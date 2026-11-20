@@ -12,9 +12,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Trash2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { canDeleteFromPlatform } from '@/lib/posts/platform-deletion'
-import { getPlatformDisplayName, getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
-import { cn } from '@/lib/utils'
 import { formatList } from '@/components/posts/details/post-view'
 import type { PlatformError, PlatformSuccess, ScheduledPost } from '@/types/database'
 
@@ -115,7 +114,7 @@ export function DeletePostConfirmationDialog({
                     alt=""
                     width={14}
                     height={14}
-                    className={cn('w-3.5 h-3.5 object-contain', platformLogoNeedsInvert(platform) && 'brightness-0')}
+                    className="w-3.5 h-3.5 object-contain"
                   />
                 )}
                 {t('notDeletableNote', { platforms: getPlatformDisplayName(platform) })}

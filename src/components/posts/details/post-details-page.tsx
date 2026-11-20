@@ -45,7 +45,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { getPlatformDisplayName, getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { getPublishedLink } from '@/components/posts/shared/table-utils'
 import { accountLabel, accountSubtitle } from '@/lib/platforms/display-handle'
 import { translatePlatformError } from '@/lib/error-translations'
@@ -841,7 +841,7 @@ function PostDetails({
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13px] text-ink-soft">
                   <span className="flex items-center gap-1.5 text-ink font-medium">
                     {logo && (
-                      <Image src={logo} alt="" width={13} height={13} className={cn('w-[13px] h-[13px] object-contain', platformLogoNeedsInvert(platform) && 'brightness-0')} />
+                      <Image src={logo} alt="" width={13} height={13} className="w-[13px] h-[13px] object-contain" />
                     )}
                     {handle || t('noPlatforms')}
                   </span>

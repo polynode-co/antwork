@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import type { ScheduledPost } from '@/types/database'
-import { getPlatformDisplayName, getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
 import { detailsStatus, toDate } from './post-view'
 
@@ -55,7 +55,7 @@ export function VersionsStrip({
         alt=""
         width={size}
         height={size}
-        className={cn('object-contain', platformLogoNeedsInvert(platform) && 'brightness-0')}
+        className="object-contain"
         style={{ width: size, height: size }}
       />
     ) : null

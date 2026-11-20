@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { getImageUrl } from '@/lib/image-utils'
 import { seekToPosterFrame } from '@/lib/media/media-display'
-import { getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { getPlatformLogo } from '@/lib/platform-utils'
 import { isPdfUrl, isVideoUrl } from '@/components/posts/shared/table-utils'
 import { mediaExtension, mediaSummary } from './post-view'
 
@@ -126,7 +126,7 @@ export function PostCard({
           {subtitle && <span className="font-sans text-[12.5px] text-ink-soft truncate">{subtitle}</span>}
         </span>
         {logo && (
-          <Image src={logo} alt="" width={18} height={18} className={cn('w-[18px] h-[18px] object-contain', platformLogoNeedsInvert(platform) && 'brightness-0')} />
+          <Image src={logo} alt="" width={18} height={18} className="w-[18px] h-[18px] object-contain" />
         )}
       </div>
 
