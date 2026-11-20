@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import {
   ArrowUpRight,
+  BellOff,
   Bot,
   CalendarX2,
   Check,
@@ -27,6 +28,7 @@ import { PageShell } from '@/components/ui/app-page'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedClass } from '@/components/ui/raised-button'
 import { buildNeeds, type Need } from '@/lib/home/overview'
+import { useRoutineWarnings } from '@/components/routines/use-routine-warnings'
 import { buildPulse, postPerformance } from '@/lib/home/insights'
 import { buildWeek } from '@/lib/home/week'
 import { Glance, HomeSection, Tile, UpNext } from '@/components/home/home-v3'
@@ -72,6 +74,7 @@ export default function WorkspaceHomePage() {
   // Whether an AI is connected. Unknown until the shared poll answers, which
   // shows no "connect your AI" item rather than a wrong one.
   const clients = useConnectedClientsPolling('authenticated', true)
+  const routineWarnings = useRoutineWarnings(currentWorkspace?.id)
   const aiSettled = clients == null ? undefined : clients.length > 0
 
   // AI and an account connected, nothing drafted: the next step is asking the
@@ -114,6 +117,7 @@ export default function WorkspaceHomePage() {
     aiSettled,
     emptyWeek: false,
     firstPost: firstPost?.account,
+    routineWarnings,
   })
 
   if ((postsLoading || accountsLoading) && scheduledPosts.length === 0 && socialAccounts.length === 0) {
@@ -195,6 +199,7 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   connectAccount: { icon: Plug, tone: 'bg-flame-tint text-flame', href: '/connections' },
   connectAi: { icon: Bot, tone: 'bg-flame-tint text-flame', href: '/connections' },
   failed: { icon: RotateCcw, tone: 'bg-[#FBEDEA] text-danger', href: '/posts' },
+  routineNotListening: { icon: BellOff, tone: 'bg-flame-tint text-flame', href: '/routines' },
   reconnect: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
   expiring: { icon: PlugZap, tone: 'bg-flame-tint text-flame', href: '/connections' },
   emptyWeek: { icon: CalendarX2, tone: 'bg-flame-tint text-flame', href: '/compose' },

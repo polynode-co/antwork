@@ -28,6 +28,20 @@ describe('buildNeeds', () => {
     expect(needs.find(n => n.kind === 'staleDrafts')?.days).toBe(10)
   })
 
+  it('puts a ChatGPT routine that will not run right under failed posts, opening its setup when it is the only one', () => {
+    const healthy = [account('a', { tokenHealthStatus: 'healthy' } as Partial<SocialAccount>)]
+    const posts = [post('f', { status: 'failed' }), post('s', { status: 'scheduled', scheduledFor: new Date(NOW + DAY) })]
+    const one = buildNeeds(healthy, posts, NOW, { routineWarnings: [{ id: 'r1', name: 'Daily X post' }] })
+    expect(one.map(n => n.kind)).toEqual(['failed', 'routineNotListening'])
+    expect(one[1]).toMatchObject({ count: 1, names: ['Daily X post'], path: '/routines/r1?setup=1' })
+
+    const two = buildNeeds(healthy, posts, NOW, { routineWarnings: [{ id: 'r1', name: 'A' }, { id: 'r2', name: 'B' }] })
+    expect(two[1]).toMatchObject({ kind: 'routineNotListening', count: 2, names: ['A', 'B'] })
+    expect(two[1].path).toBeUndefined()
+
+    expect(buildNeeds(healthy, posts, NOW, { routineWarnings: [] }).map(n => n.kind)).toEqual(['failed'])
+  })
+
   describe('drafts that cannot publish without media', () => {
     const healthy = [account('a', { tokenHealthStatus: 'healthy' } as Partial<SocialAccount>)]
     const queued = post('s', { status: 'scheduled', scheduledFor: new Date(NOW + 2 * DAY) })

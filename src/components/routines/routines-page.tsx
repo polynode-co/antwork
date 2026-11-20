@@ -12,6 +12,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PageShell } from '@/components/ui/app-page'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { flatButtonClass } from '@/components/ui/flat-button'
+import { ListenWarning } from './listen-warning'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import type { PublicRoutine } from '@/lib/routines/routines'
@@ -184,6 +185,23 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
               </div>
             )
           })}
+
+          {rows.map((r) =>
+            r.warning ? (
+              <ListenWarning
+                key={`listen-${r.id}`}
+                routine={{ ...r, warning: r.warning }}
+                named
+                locale={locale}
+                t={tr}
+                action={
+                  <Link href={setupHref(r)} className={flatButtonClass()}>
+                    {t('listenWarning.cta')}
+                  </Link>
+                }
+              />
+            ) : null,
+          )}
 
           {planPaused.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-white border border-rule rounded-[8px]">

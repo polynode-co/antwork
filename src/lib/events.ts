@@ -576,6 +576,12 @@ export const EVENTS = {
   ROUTINE_FIRED: 'routine_fired',
   /** Antwork could not start a routine's run: `reason` (token_invalid, no_subscriptions, expired, gave_up, …). */
   ROUTINE_FIRE_FAILED: 'routine_fire_failed',
+  /**
+   * Ahead of a ChatGPT routine's run, the hourly check found ChatGPT is not
+   * subscribed (`src/lib/routines/listen-check.ts`): once per due time, with
+   * `due_at`, `minutes_ahead` and the `routineAlertProps` an email would need.
+   */
+  ROUTINE_NOT_LISTENING: 'routine_not_listening',
 
   // Ideas (`src/lib/ideas/`): notes for a post not yet bound to an account,
   // on the Ideas tab of Posts. Server-side, `surface` app|mcp.

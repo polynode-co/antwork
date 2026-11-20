@@ -37,15 +37,20 @@ export function runTotals(runs: Pick<PublicRoutineRun, 'outcome' | 'posts' | 'sc
   )
 }
 
-/** The "Needs you" tab: an active routine whose latest run didn't happen, or one Antwork paused for the plan. */
-export function needsYou(r: Pick<PublicRoutine, 'runs' | 'status' | 'statusReason'>): boolean {
-  return problemRun(r) !== null || r.statusReason === 'plan'
+type NeedsYouFields = Pick<PublicRoutine, 'runs' | 'status' | 'statusReason'> & { warning?: PublicRoutine['warning'] }
+
+/**
+ * The "Needs you" tab: an active routine whose latest run didn't happen, one
+ * Antwork paused for the plan, or one whose next run will not start (`warning`).
+ */
+export function needsYou(r: NeedsYouFields): boolean {
+  return problemRun(r) !== null || r.statusReason === 'plan' || !!r.warning
 }
 
 export type RoutineTab = 'all' | 'on' | 'paused' | 'needsYou'
 export const ROUTINE_TABS: readonly RoutineTab[] = ['all', 'on', 'paused', 'needsYou']
 
-export function inTab(r: Pick<PublicRoutine, 'runs' | 'status' | 'statusReason'>, tab: RoutineTab): boolean {
+export function inTab(r: NeedsYouFields, tab: RoutineTab): boolean {
   if (tab === 'on') return r.status === 'active'
   if (tab === 'paused') return r.status !== 'active'
   if (tab === 'needsYou') return needsYou(r)

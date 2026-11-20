@@ -13180,6 +13180,12 @@
       "runNow": "Ejecutar ahora",
       "checkSetup": "Revisar configuración"
     },
+    "listenWarning": {
+      "title": "{name} no se ejecutará el {day} a las {time}.",
+      "titleHere": "Esta rutina no se ejecutará el {day} a las {time}.",
+      "body": "ChatGPT no la está escuchando, así que Antwork no tiene ninguna tarea que iniciar. Pídele a ChatGPT que vuelva a suscribirse antes de esa hora y la ejecución sale adelante.",
+      "cta": "Ver qué pedirle a ChatGPT"
+    },
     "runsIn": {
       "antwork": "La inicia Antwork",
       "own": "Calendario propio de {ai}"
@@ -13721,6 +13727,11 @@
         "title": "{count, plural, one {# borrador esperando} other {# borradores esperando}}",
         "detail": "El más antiguo tiene {days} días. Prográmalo o bórralo.",
         "cta": "Revisar borradores"
+      },
+      "routineNotListening": {
+        "title": "{count, plural, one {Una rutina de ChatGPT no se ejecutará} other {# rutinas de ChatGPT no se ejecutarán}}",
+        "detail": "ChatGPT no está escuchando {names}. Pídele que vuelva a suscribirse antes de la próxima ejecución.",
+        "cta": "Ver cómo"
       },
       "connectAccount": {
         "title": "Conecta la cuenta en la que más publicas",
