@@ -3,7 +3,7 @@
  * by status, for a post alone, and for a lead whose actions cover its versions.
  */
 import type { ScheduledPost } from '@/types/database'
-import { postQuickActions, proposedTime, rowQuickActions } from '@/components/posts/shared/quick-actions'
+import { postQuickActions, proposedTime, rowMenu, rowQuickActions } from '@/components/posts/shared/quick-actions'
 
 const NOW = new Date('2026-11-19T10:00:00Z')
 
@@ -126,5 +126,42 @@ describe('rowQuickActions', () => {
 
   it('has nothing for an empty row', () => {
     expect(rowQuickActions([], NOW)).toEqual([])
+  })
+})
+
+describe('rowMenu: the "…" menu reads the row status', () => {
+  it('offers Schedule on a draft and Reschedule on a scheduled post', () => {
+    expect(rowMenu(post({ status: 'draft' })).schedule).toBe('schedule')
+    expect(rowMenu(post({ status: 'scheduled' })).schedule).toBe('reschedule')
+  })
+
+  it('moves only a scheduled post back to drafts', () => {
+    expect(rowMenu(post({ status: 'scheduled' })).moveToDraft).toBe(true)
+    expect(rowMenu(post({ status: 'draft' })).moveToDraft).toBe(false)
+  })
+
+  it('offers Retry, not Schedule or Post now, on a failure', () => {
+    expect(rowMenu(post({ status: 'failed' }))).toEqual({
+      schedule: null,
+      postNow: false,
+      moveToDraft: false,
+      retry: true,
+      edit: true,
+    })
+  })
+
+  it('never offers to schedule or send a post held for approval', () => {
+    const menu = rowMenu(post({ status: 'pending_approval' }))
+    expect(menu.schedule).toBeNull()
+    expect(menu.postNow).toBe(false)
+  })
+
+  it('treats a scheduled post its network published as published: nothing to schedule or edit', () => {
+    const sent = post({
+      status: 'scheduled',
+      platform: 'linkedin',
+      platformStatus: { linkedin: { status: 'success' } } as unknown as ScheduledPost['platformStatus'],
+    })
+    expect(rowMenu(sent)).toEqual({ schedule: null, postNow: false, moveToDraft: false, retry: false, edit: false })
   })
 })

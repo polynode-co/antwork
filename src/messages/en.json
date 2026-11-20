@@ -4335,7 +4335,8 @@
       "metricViews": "Views",
       "metricLikes": "Likes",
       "metricComments": "Comments",
-      "account": "Account"
+      "account": "Account",
+      "reschedule": "Reschedule"
     },
     "schedule": {
       "title": "Schedule Post",
@@ -4349,7 +4350,8 @@
       "selectDateTime": "Please select a date and time",
       "mustBeFuture": "Scheduled time must be in the future",
       "success": "Post scheduled successfully",
-      "failed": "Failed to schedule post"
+      "failed": "Failed to schedule post",
+      "rescheduleTitle": "Reschedule post"
     },
     "errors": {
       "errorDetails": "Error Details",
@@ -5101,7 +5103,9 @@
         "draft": "Draft",
         "published": "Published",
         "unknown": "Unknown",
-        "disconnected": "account disconnected"
+        "disconnected": "account disconnected",
+        "proposed": "proposed time",
+        "proposalPassed": "proposed time passed"
       },
       "today": "Today",
       "noTime": "No time yet",
@@ -5146,7 +5150,9 @@
         "published": "{count, plural, one {Post goes out in about a minute} other {# posts go out in about a minute}}",
         "unscheduled": "{count, plural, one {Moved back to drafts} other {# posts moved back to drafts}}",
         "retried": "{count, plural, one {Queued. It goes out in about a minute.} other {# posts queued. They go out in about a minute.}}"
-      }
+      },
+      "proposedHint": "Proposed time. Nothing goes out until it is scheduled.",
+      "proposalPassedHint": "The proposed time passed and nothing was sent. It is still a draft."
     },
     "ideas": {
       "subtitle": "{count, plural, one {# idea waiting} other {# ideas waiting}}",

@@ -4335,7 +4335,8 @@
       "metricViews": "Visualizaciones",
       "metricLikes": "Me gusta",
       "metricComments": "Comentarios",
-      "account": "Cuenta"
+      "account": "Cuenta",
+      "reschedule": "Reprogramar"
     },
     "schedule": {
       "title": "Programar Publicación",
@@ -4349,7 +4350,8 @@
       "selectDateTime": "Por favor selecciona una fecha y hora",
       "mustBeFuture": "La hora programada debe ser en el futuro",
       "success": "Publicación programada exitosamente",
-      "failed": "Error al programar la publicación"
+      "failed": "Error al programar la publicación",
+      "rescheduleTitle": "Reprogramar publicación"
     },
     "errors": {
       "errorDetails": "Detalles del Error",
@@ -5101,7 +5103,9 @@
         "draft": "Borrador",
         "published": "Publicada",
         "unknown": "Desconocido",
-        "disconnected": "cuenta desconectada"
+        "disconnected": "cuenta desconectada",
+        "proposed": "hora propuesta",
+        "proposalPassed": "la hora propuesta ya pasó"
       },
       "today": "Hoy",
       "noTime": "Aún sin hora",
@@ -5146,7 +5150,9 @@
         "published": "{count, plural, one {Sale en un minuto, más o menos} other {# publicaciones salen en un minuto, más o menos}}",
         "unscheduled": "{count, plural, one {Vuelve a borradores} other {# publicaciones vuelven a borradores}}",
         "retried": "{count, plural, one {En cola. Sale en un minuto, más o menos.} other {# publicaciones en cola. Salen en un minuto, más o menos.}}"
-      }
+      },
+      "proposedHint": "Hora propuesta. No sale nada hasta que se programe.",
+      "proposalPassedHint": "La hora propuesta ya pasó y no se envió nada. Sigue siendo un borrador."
     },
     "ideas": {
       "subtitle": "{count, plural, one {# idea esperando} other {# ideas esperando}}",

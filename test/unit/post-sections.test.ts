@@ -7,6 +7,7 @@ import {
   limitSections,
   missingMedia,
   needsYou,
+  proposalOf,
   sectionFor,
 } from '@/components/posts/shared/post-sections'
 
@@ -42,6 +43,10 @@ const published = (id: string, at: Date, over: Partial<ScheduledPost> = {}) =>
     ...over,
   } as Partial<ScheduledPost> & { id: string })
 
+// A draft whose date is the creation stamp the web app writes: no time chosen.
+const stamped = (id: string) =>
+  post({ id, status: 'draft', createdAt: local(2026, 11, 1, 9), scheduledFor: local(2026, 11, 1, 9) })
+
 const ids = (sections: ReturnType<typeof buildSections<{ post: ScheduledPost }>>) =>
   sections.map((s) => [s.key, s.entries.map((e) => `${e.version ? '↳' : ''}${e.row.post.id}`)])
 
@@ -63,9 +68,41 @@ describe('sectionFor', () => {
     expect(sectionFor(post({ id: 'd', scheduledFor: local(2026, 11, 16, 9) }), NOW)).toBe('later')
   })
 
-  it('puts a draft with no time under No date', () => {
-    expect(sectionFor(post({ id: 'd', status: 'draft' }), NOW)).toBe('noDate')
-    expect(goesOutAt(post({ id: 'd', status: 'draft' }))).toBeNull()
+  it('puts a draft with no chosen time (the creation stamp) under No date', () => {
+    expect(sectionFor(stamped('d'), NOW)).toBe('noDate')
+    expect(goesOutAt(stamped('d'))).toBeNull()
+    expect(proposalOf(stamped('d'), NOW)).toBeNull()
+    // Within a minute of creation is still the stamp, not a choice.
+    const nearStamp = post({ id: 'n', status: 'draft', createdAt: local(2026, 11, 1, 9), scheduledFor: new Date(local(2026, 11, 1, 9).getTime() + 30_000) })
+    expect(sectionFor(nearStamp, NOW)).toBe('noDate')
+  })
+
+  it('files a draft with a proposed time under its day, as a proposal', () => {
+    // Created on 1 Nov, proposing Friday 13 Nov 19:00 and Saturday 19 Dec.
+    const fri = post({ id: 'pf', status: 'draft', scheduledFor: local(2026, 11, 13, 19) })
+    const dec = post({ id: 'pd', status: 'draft', scheduledFor: local(2026, 12, 19, 9) })
+    const today = post({ id: 'pt', status: 'draft', scheduledFor: local(2026, 11, 11, 18) })
+    expect(goesOutAt(dec)).toEqual(local(2026, 12, 19, 9))
+    expect(sectionFor(fri, NOW)).toBe('thisWeek')
+    expect(sectionFor(dec, NOW)).toBe('later')
+    expect(sectionFor(today, NOW)).toBe('today')
+    expect(proposalOf(dec, NOW)).toBe('proposed')
+  })
+
+  it('marks a draft whose proposed time passed, and files it behind you', () => {
+    const passed = post({ id: 'pp', status: 'draft', scheduledFor: local(2026, 11, 9, 9) })
+    expect(proposalOf(passed, NOW)).toBe('passed')
+    expect(goesOutAt(passed)).toEqual(local(2026, 11, 9, 9))
+    expect(sectionFor(passed, NOW)).toBe('earlier')
+    // Earlier today it has passed but stays under today.
+    const thisMorning = post({ id: 'pm', status: 'draft', scheduledFor: local(2026, 11, 11, 8) })
+    expect(proposalOf(thisMorning, NOW)).toBe('passed')
+    expect(sectionFor(thisMorning, NOW)).toBe('today')
+  })
+
+  it('never calls a scheduled or published time a proposal', () => {
+    expect(proposalOf(post({ id: 's', scheduledFor: local(2026, 11, 13, 19) }), NOW)).toBeNull()
+    expect(proposalOf(published('p', local(2026, 11, 10, 19)), NOW)).toBeNull()
   })
 
   it('splits published posts at seven days, by publishedAt', () => {
@@ -90,17 +127,18 @@ describe('buildSections', () => {
     const rows = [
       { post: published('old', local(2026, 10, 1)) },
       { post: post({ id: 'fri', scheduledFor: local(2026, 11, 13, 19) }) },
-      { post: post({ id: 'draft', status: 'draft' }) },
+      { post: stamped('draft') },
       { post: post({ id: 'noon', scheduledFor: local(2026, 11, 11, 12) }) },
       { post: post({ id: 'nine', scheduledFor: local(2026, 11, 11, 9, 30) }) },
       { post: published('yday', local(2026, 11, 10, 19)) },
       { post: published('mon', local(2026, 11, 9, 12)) },
       { post: post({ id: 'dec', scheduledFor: local(2026, 12, 1) }) },
+      { post: post({ id: 'proposed', status: 'draft', scheduledFor: local(2026, 12, 19, 9) }) },
     ]
     expect(ids(buildSections(rows, NOW))).toEqual([
       ['today', ['nine', 'noon']],
       ['thisWeek', ['fri']],
-      ['later', ['dec']],
+      ['later', ['dec', 'proposed']],
       ['noDate', ['draft']],
       ['published', ['yday', 'mon']],
       ['earlier', ['old']],

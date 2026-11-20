@@ -137,7 +137,7 @@ export function SchedulePostModal({
 
         <div className="flex items-center justify-between gap-4 px-5 py-4 border-b-[1.5px] border-ink">
           <DialogTitle className="font-ibm-plex text-[18px] font-bold text-ink">
-            {t('title')}
+            {post?.status === 'scheduled' ? t('rescheduleTitle') : t('title')}
           </DialogTitle>
           <button
             type="button"

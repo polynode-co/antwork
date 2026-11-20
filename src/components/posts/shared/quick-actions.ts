@@ -108,3 +108,28 @@ export function rowQuickActions(
   }
   return actions
 }
+
+/**
+ * The row's "…" menu, by the status the row shows (the same one the quick
+ * actions read), so its labels never contradict the Status column: a post
+ * already scheduled offers Reschedule, not Schedule; a failure offers Retry,
+ * not Post now; a published post is not edited.
+ */
+export interface RowMenu {
+  schedule: 'schedule' | 'reschedule' | null
+  postNow: boolean
+  moveToDraft: boolean
+  retry: boolean
+  edit: boolean
+}
+
+export function rowMenu(post: ScheduledPost): RowMenu {
+  const status = getPostOverallStatus(post)
+  return {
+    schedule: status === 'draft' ? 'schedule' : status === 'scheduled' ? 'reschedule' : null,
+    postNow: status === 'draft' || status === 'scheduled',
+    moveToDraft: status === 'scheduled',
+    retry: status === 'failed',
+    edit: status !== 'success' && post.status !== 'published',
+  }
+}

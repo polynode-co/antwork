@@ -42,6 +42,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { RowQuickActions, RowQuickMenu } from './quick-actions'
+import { rowMenu } from '../shared/quick-actions'
 import { SchedulePostModal } from '../dialogs/schedule-post-modal'
 import { heldForApproval } from '../shared/approval'
 import { ApprovalPanel, useApproveAction, type ApprovalPanelMode } from '../shared/approval-panel'
@@ -57,6 +58,7 @@ import {
   formatWhen,
   goesOutAt,
   missingMedia,
+  proposalOf,
   type ListEntry,
   type ListSection,
 } from '../shared/post-sections'
@@ -392,10 +394,9 @@ function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Pos
   const { post } = row
   const platform = row.platformAccounts[0]?.platform ?? row.platform
   const account = row.platformAccounts[0]?.account ?? row.account
-  const state = useRowState(row)
+  const state = useRowState(row, now)
   const metrics = metricsOf(post)
   const number = new Intl.NumberFormat(locale)
-  const at = goesOutAt(post)
 
   // The note or the "time has passed" choice, open under this row.
   const [panel, setPanel] = React.useState<ApprovalPanelMode | null>(null)
@@ -439,8 +440,8 @@ function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Pos
           <StatusLabel state={state} />
         </span>
 
-        <span role="cell" className={cn('font-mono text-[12px] whitespace-nowrap', at ? 'text-ink' : 'text-ink-muted')}>
-          {at ? formatWhen(at, now, locale, t('today')) : t('noTime')}
+        <span role="cell" className="min-w-0">
+          <WhenLabel post={post} now={now} />
         </span>
 
         <span role="cell">
@@ -491,12 +492,8 @@ function MobileRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Post
   const { row, version } = entry
   const { post } = row
   const platform = row.platformAccounts[0]?.platform ?? row.platform
-  const state = useRowState(row)
+  const state = useRowState(row, now)
   const metrics = state.kind === 'published' ? metricsOf(post) : null
-  const at = goesOutAt(post)
-  // The phone has room for the time only; the day is in the section header
-  // for today and this week, and leads the time further out.
-  const when = at ? formatWhen(at, now, locale, t('today')).replace(`${t('today')} `, '') : t('noTime')
 
   return (
     <div
@@ -527,7 +524,7 @@ function MobileRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Post
           )}
         </span>
       </div>
-      <span className={cn('shrink-0 font-mono text-[12px] whitespace-nowrap', at ? 'text-ink' : 'text-ink-muted')}>{when}</span>
+      <WhenLabel post={post} now={now} compact className="shrink-0" />
       {!hideActions && <RowQuickMenu {...quickActionProps(entry, handlers)} />}
     </div>
   )
@@ -552,7 +549,42 @@ const STATE_LOOK: Record<RowState['kind'], { icon: LucideIcon; className: string
   draft: { icon: CircleDashed, className: 'text-ink-muted', text: 'text-ink-soft' },
 }
 
-function useRowState(row: PostRow): RowState {
+/**
+ * The When column. A scheduled or published time is plain ink. A draft's
+ * proposed time is muted with the dashed rule the calendar gives a draft's
+ * entry, because nothing is booked; one that passed is struck through. A
+ * draft with no chosen time reads "No time yet".
+ */
+function WhenLabel({ post, now, compact, className }: { post: ScheduledPost; now: Date; compact?: boolean; className?: string }) {
+  const t = useTranslations('posts.list')
+  const locale = useLocale()
+  const at = goesOutAt(post)
+  const proposal = proposalOf(post, now)
+  // The phone has room for the time only; the day is in the section header
+  // for today and this week, and leads the time further out.
+  const text = at
+    ? compact
+      ? formatWhen(at, now, locale, t('today')).replace(`${t('today')} `, '')
+      : formatWhen(at, now, locale, t('today'))
+    : t('noTime')
+  return (
+    <span
+      className={cn(
+        'font-mono text-[12px] whitespace-nowrap',
+        !at && 'text-ink-muted',
+        at && !proposal && 'text-ink',
+        proposal && 'text-ink-muted border-b border-dashed border-ink-muted/60',
+        proposal === 'passed' && 'line-through',
+        className,
+      )}
+      title={proposal === 'passed' ? t('proposalPassedHint') : proposal ? t('proposedHint') : undefined}
+    >
+      {text}
+    </span>
+  )
+}
+
+function useRowState(row: PostRow, now: Date): RowState {
   const t = useTranslations('posts.list.state')
   const status = getPostOverallStatus(row.post)
   if (status === 'success') return { kind: 'published', label: t('published') }
@@ -563,6 +595,9 @@ function useRowState(row: PostRow): RowState {
   if (missing === 'media') return { kind: 'needsMedia', label: t('needsMedia') }
   if (status === 'pending_approval') return { kind: 'pendingApproval', label: t('pendingApproval') }
   if (status === 'scheduled') return { kind: 'scheduled', label: t('scheduled') }
+  // A draft's chosen time is a proposal: the status says so, never "Scheduled".
+  const proposal = proposalOf(row.post, now)
+  if (proposal) return { kind: 'draft', label: t('draft'), reason: t(proposal === 'passed' ? 'proposalPassed' : 'proposed') }
   return { kind: 'draft', label: t('draft') }
 }
 
@@ -733,13 +768,13 @@ function RowActions({
   const { post, platformAccounts } = row
   const [busy, setBusy] = React.useState<'postNow' | 'unschedule' | null>(null)
 
-  const overall = getPostOverallStatus(post)
-  const canSchedule = (post.status === 'draft' || post.status === 'scheduled') && overall !== 'failed'
+  const menu = rowMenu(post)
+  const canSchedule = menu.schedule !== null
   const canPreview = platformAccounts.length > 0 && !!onPreviewClick
-  const canPostNow = post.status === 'scheduled' || post.status === 'draft'
-  const canMoveToDraft = post.status === 'scheduled'
-  const canRetry = post.status === 'failed' && !!onEditPost
-  const canEdit = !!onEditPost && post.status !== 'published'
+  const canPostNow = menu.postNow
+  const canMoveToDraft = menu.moveToDraft
+  const canRetry = menu.retry && !!onEditPost
+  const canEdit = !!onEditPost && menu.edit
   const canReuse = !!onReusePost
   const canDelete = !!onDeletePost && canDeletePost(post)
 
@@ -852,7 +887,7 @@ function RowActions({
           {canSchedule && (
             <DropdownMenuItem onClick={() => onSchedule(post)}>
               <Clock />
-              {t('schedulePost')}
+              {menu.schedule === 'reschedule' ? t('reschedule') : t('schedulePost')}
             </DropdownMenuItem>
           )}
           {canPostNow && (

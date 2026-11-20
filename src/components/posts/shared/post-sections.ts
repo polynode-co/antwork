@@ -1,5 +1,6 @@
 import type { ScheduledPost } from '@/types/database'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
+import { draftProposal, type DraftProposal } from '@/lib/posts/draft-proposal'
 import { daysUntil } from './post-groups'
 import { getPostOverallStatus } from './table-utils'
 
@@ -42,14 +43,33 @@ export interface ListSection<T> {
 
 /**
  * When a post goes out, or went out: `publishedAt` once published (falling
- * back to the time it was scheduled for), `scheduledFor` while it is ahead,
- * and nothing for a draft, which has no time of its own yet.
+ * back to the time it was scheduled for), `scheduledFor` while it is ahead.
+ * A draft has a time only when somebody chose one (`draftProposal`): the
+ * proposed date, which files it under its day like any other post but is
+ * drawn as a proposal. A draft whose date is the creation stamp has none.
  */
 export function goesOutAt(post: ScheduledPost): Date | null {
   const status = getPostOverallStatus(post)
-  if (status === 'draft') return null
+  if (status === 'draft') return draftProposalOf(post) === 'none' ? null : validDate(post.scheduledFor)
   if (status === 'success') return validDate(post.publishedAt) ?? validDate(post.scheduledFor)
   return validDate(post.scheduledFor)
+}
+
+/**
+ * Whether a row's time is only a draft's proposal, still ahead or already
+ * passed with nothing sent; null for a post whose time is real or that has none.
+ */
+export function proposalOf(post: ScheduledPost, now: Date): Exclude<DraftProposal, 'none'> | null {
+  if (getPostOverallStatus(post) !== 'draft') return null
+  const proposal = draftProposalOf(post, now)
+  return proposal === 'none' ? null : proposal
+}
+
+function draftProposalOf(post: ScheduledPost, now: Date = new Date()): DraftProposal {
+  return draftProposal(
+    { status: 'draft', scheduledFor: validDate(post.scheduledFor), createdAt: validDate(post.createdAt) },
+    now,
+  )
 }
 
 /** Which section a post (a group's lead) sits in. */
@@ -60,8 +80,8 @@ export function sectionFor(post: ScheduledPost, now: Date): SectionKey {
   if (getPostOverallStatus(post) === 'success') {
     return days > -RECENT_PUBLISHED_DAYS ? 'published' : 'earlier'
   }
-  // A time that has passed without the post going out (failed, held, or
-  // overdue) is not "today" unless it is today.
+  // A time that has passed without the post going out (failed, held,
+  // overdue, or a draft's passed proposal) is not "today" unless it is today.
   if (days < 0) return 'earlier'
   if (days === 0) return 'today'
   // The rest of this calendar week, Monday to Sunday.
