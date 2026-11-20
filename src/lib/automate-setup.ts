@@ -13,11 +13,16 @@ import { CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
  * claude.ai's add-connector dialog (ChatGPT has its own card; Grok's dialog is
  * a different site with different stalls).
  *
+ * The link carries Antwork's name and server URL, which claude.ai fills into
+ * the dialog (`claudeAddConnectorUrl`, #3185).
+ *
  * On a phone this is the same link as on desktop. claude.ai's iOS
- * apple-app-site-association (fetched 2026-10-21) claims
- * `/customize/connectors?modal=add-custom-connector` for the Claude iOS app,
- * so a tap opens the app on the add-connector screen when it is installed and
- * claude.ai in the browser when it is not.
+ * apple-app-site-association (fetched again 2026-11-20) claims
+ * `/customize/connectors` with `modal=add-custom-connector` for the Claude iOS
+ * app, and the two extra query items do not stop that match, so a tap opens
+ * the app on the add-connector screen when it is installed and claude.ai in
+ * the browser when it is not. Whether the app fills the fields in is unseen,
+ * which is why the card keeps its copy step.
  */
 export function claudeAiSetupHref(client: string): string | null {
   const install = MCP_CLIENTS.find((c) => c.id === client)?.install

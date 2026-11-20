@@ -4,7 +4,7 @@ import { CopyButton } from '@/components/docs/copy-button'
 import { ConnectCta } from '@/components/automate/connect-cta'
 import { ClaudeLeafSetup, SetupStepRow } from '@/components/automate/claude-leaf-setup'
 import { claudeAiSetupHref } from '@/lib/automate-setup'
-import { ANTWORK_MCP_URL } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, CLAUDE_CONNECTOR_NAME } from '@/lib/mcp-install'
 import type { AutomationLocale } from '@/lib/automation-pages'
 
 /**
@@ -28,7 +28,8 @@ export function isHeroConnectClient(client: string): client is HeroConnectClient
   return client === 'claude-desktop' || client === 'chatgpt'
 }
 
-const CLAUDE_NAME = 'Antwork'
+/** The name the link prefills in Claude's dialog, shown here to paste where it opens empty. */
+const CLAUDE_NAME = CLAUDE_CONNECTOR_NAME
 
 const L = {
   en: {
@@ -40,8 +41,8 @@ const L = {
       step1: 'Open Claude’s connector dialog',
       step1Note: 'Or in claude.ai: Customize, Connectors, Add, Add custom connector.',
       open: 'Open Claude',
-      urlCopied: 'URL copied, paste it in Claude',
-      step2: 'Paste these, click Continue, then Add',
+      urlCopied: 'Claude opened, URL copied too',
+      step2: 'Check these are filled in, click Continue, then Add',
       step2Note: 'Keep the options Claude detects: Sign in now and Register automatically.',
       step3: 'Sign in to Antwork and approve',
       step3Note: 'Then ask Claude to connect your social accounts.',
@@ -70,8 +71,8 @@ const L = {
       step1: 'Abre el diálogo de conectores de Claude',
       step1Note: 'O en claude.ai: Personalizar, Conectores, Añadir, Añadir conector personalizado.',
       open: 'Abrir Claude',
-      urlCopied: 'URL copiada, pégala en Claude',
-      step2: 'Pega esto, pulsa Continuar y luego Añadir',
+      urlCopied: 'Claude abierto, URL copiada también',
+      step2: 'Comprueba que esto está rellenado, pulsa Continuar y luego Añadir',
       step2Note: 'Deja las opciones que detecta Claude: Iniciar sesión ahora y Registrar automáticamente.',
       step3: 'Inicia sesión en Antwork y aprueba',
       step3Note: 'Después pide a Claude que conecte tus redes sociales.',

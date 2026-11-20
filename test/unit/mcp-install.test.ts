@@ -1,4 +1,15 @@
-import { matchMcpClient, MCP_CLIENTS, resolveMcpClient } from '@/lib/mcp-install';
+import { readdirSync, readFileSync } from 'fs';
+import { join, relative } from 'path';
+import {
+  ANTWORK_MCP_URL,
+  CLAUDE_AI_ADD_CONNECTOR_URL,
+  CLAUDE_CONNECTOR_NAME,
+  claudeAddConnectorUrl,
+  claudeConnectorName,
+  matchMcpClient,
+  MCP_CLIENTS,
+  resolveMcpClient,
+} from '@/lib/mcp-install';
 
 describe('matchMcpClient', () => {
   it('matches an exact client name (case-insensitively)', () => {
@@ -117,5 +128,57 @@ describe('the Gemini app', () => {
   it('resolves from the gemini_app surface, and gemini_cli still from its own', () => {
     expect(resolveMcpClient({ clientName: 'Google', surface: 'gemini_app' })?.id).toBe('gemini-app')
     expect(resolveMcpClient({ clientName: 'Gemini CLI MCP Client', surface: 'gemini_cli' })?.id).toBe('gemini-cli')
+  })
+})
+
+/**
+ * Every "Add to Claude" link opens claude.ai's add-connector dialog with the
+ * name and the MCP URL filled in (#3185), and is built in one place.
+ */
+describe('the Claude add-connector link', () => {
+  it('carries the name and the URL-encoded MCP URL', () => {
+    expect(claudeAddConnectorUrl('Antwork', 'https://api.antwork.io/mcp')).toBe(
+      'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Antwork&connectorUrl=https%3A%2F%2Fapi.antwork.io%2Fmcp',
+    )
+    const dev = new URL(claudeAddConnectorUrl('Antwork dev', 'https://api.dev.example/mcp?x=1&y=2'))
+    expect(dev.searchParams.get('connectorName')).toBe('Antwork dev')
+    expect(dev.searchParams.get('connectorUrl')).toBe('https://api.dev.example/mcp?x=1&y=2')
+  })
+
+  it('is built from the MCP URL and name the setup steps show', () => {
+    expect(CLAUDE_AI_ADD_CONNECTOR_URL).toBe(claudeAddConnectorUrl(CLAUDE_CONNECTOR_NAME, ANTWORK_MCP_URL))
+    for (const id of ['claude-desktop', 'claude-duet']) {
+      const install = MCP_CLIENTS.find((c) => c.id === id)?.install
+      if (install?.kind !== 'deeplink-copy') throw new Error(`${id} is not deeplink-copy`)
+      expect(install.deeplinkUrl).toBe(CLAUDE_AI_ADD_CONNECTOR_URL)
+      expect(install.clipboardValue).toBe(ANTWORK_MCP_URL)
+      expect(install.fields.map((f) => f.value)).toEqual([CLAUDE_CONNECTOR_NAME, ANTWORK_MCP_URL])
+    }
+  })
+
+  it('names production Antwork and every other server apart from it', () => {
+    expect(claudeConnectorName('https://api.antwork.io/mcp')).toBe('Antwork')
+    expect(claudeConnectorName('https://api.dev.example/mcp')).toBe('Antwork dev')
+    expect(claudeConnectorName('http://localhost:8080/mcp')).toBe('Antwork local')
+    expect(claudeConnectorName('http://127.0.0.1:8080/mcp')).toBe('Antwork local')
+    expect(claudeConnectorName('not a url')).toBe('Antwork dev')
+  })
+
+  it('is written out nowhere else: no source file links to the connectors page without the prefill', () => {
+    const root = join(__dirname, '../..')
+    const offenders: string[] = []
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx|json|mdx|py|html)$/.test(entry.name)) {
+          const rel = relative(root, full)
+          if (rel === 'src/lib/mcp-install.ts') continue
+          if (/claude\.ai\/(customize|settings)\/connectors/.test(readFileSync(full, 'utf8'))) offenders.push(rel)
+        }
+      }
+    }
+    for (const dir of ['src', 'content', 'agent-service/app']) walk(join(root, dir))
+    expect(offenders).toEqual([])
   })
 })

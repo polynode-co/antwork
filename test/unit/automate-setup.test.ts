@@ -11,18 +11,22 @@ import {
   SETUP_STEPS,
   RETURN_STEP,
 } from '@/lib/automate-setup'
-import { CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, CLAUDE_AI_ADD_CONNECTOR_URL, CLAUDE_CONNECTOR_NAME, MCP_CLIENTS } from '@/lib/mcp-install'
 import { PLATFORM_ANGLE, automationClients } from '@/lib/automation-pages'
 
 describe('claudeAiSetupHref', () => {
   it('is the claude.ai add-connector link for Claude, the universal link the iOS app claims', () => {
-    expect(claudeAiSetupHref('claude-desktop')).toBe('https://claude.ai/customize/connectors?modal=add-custom-connector')
-    expect(claudeAiSetupHref('claude-desktop')).toBe(CLAUDE_AI_ADD_CONNECTOR_URL)
+    const href = claudeAiSetupHref('claude-desktop') as string
+    expect(href).toBe(CLAUDE_AI_ADD_CONNECTOR_URL)
+    // The part claude.ai's app-site-association matches comes first, unchanged.
+    expect(href.startsWith('https://claude.ai/customize/connectors?modal=add-custom-connector&')).toBe(true)
   })
 
-  it('carries no extra query params (claude.ai bounces a link that has them)', () => {
+  it("prefills Antwork's name and MCP URL, and nothing else (#3185)", () => {
     const url = new URL(claudeAiSetupHref('claude-desktop') as string)
-    expect([...url.searchParams.keys()]).toEqual(['modal'])
+    expect([...url.searchParams.keys()]).toEqual(['modal', 'connectorName', 'connectorUrl'])
+    expect(url.searchParams.get('connectorName')).toBe(CLAUDE_CONNECTOR_NAME)
+    expect(url.searchParams.get('connectorUrl')).toBe(ANTWORK_MCP_URL)
   })
 
   it('is null for every client not set up through the claude.ai dialog', () => {

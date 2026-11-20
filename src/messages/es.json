@@ -10716,8 +10716,8 @@
         "prereqDetail": "Claude Code se autentica contra una suscripción de Anthropic o una clave de API."
       },
       "claudeDesktop": {
-        "step1": "Pulsa Conectar y abriremos el diálogo Add custom connector de Claude con la URL MCP copiada en tu portapapeles. En claude.ai también puedes llegar tú: Customize, luego Connectors, luego Add y Add custom connector.",
-        "step2": "Escribe el nombre, pega la URL en MCP server URL y pulsa Continue. En la siguiente pantalla deja las opciones que Claude detecta, Sign in now y Register automatically, y pulsa Add.",
+        "step1": "Pulsa Conectar y abriremos el diálogo Add custom connector de Claude con el nombre y la URL MCP ya rellenados. En claude.ai también puedes llegar tú: Customize, luego Connectors, luego Add y Add custom connector.",
+        "step2": "Comprueba el nombre y la MCP server URL y pulsa Continue. Si el diálogo se abrió vacío, como puede pasar en la app móvil de Claude, escribe el nombre y pega la URL, que está en tu portapapeles. En la siguiente pantalla deja las opciones que Claude detecta, Sign in now y Register automatically, y pulsa Add.",
         "buttonLabel": "Conectar con Claude",
         "nameLabel": "Name",
         "urlLabel": "Remote MCP server URL",
@@ -10790,8 +10790,8 @@
         "description": "La URL del servidor MCP que le das a Muse"
       },
       "claudeDuet": {
-        "step1": "Pulsa Conectar y abriremos el diálogo Add custom connector de Claude con la URL MCP copiada en tu portapapeles. Duet usa los conectores de tu cuenta de Claude, así que esta es toda la configuración.",
-        "step2": "Escribe el nombre, pega la URL en MCP server URL y pulsa Continue. Deja Sign in now y Register automatically, y pulsa Add.",
+        "step1": "Pulsa Conectar y abriremos el diálogo Add custom connector de Claude con el nombre y la URL MCP ya rellenados. Duet usa los conectores de tu cuenta de Claude, así que esta es toda la configuración.",
+        "step2": "Comprueba el nombre y la MCP server URL y pulsa Continue. Si el diálogo se abrió vacío, escribe el nombre y pega la URL, que está en tu portapapeles. Deja Sign in now y Register automatically, y pulsa Add.",
         "step3": "Antwork te pide iniciar sesión y aprobar la conexión. Después pídele a Duet que redacte las publicaciones de hoy; nada se publica hasta que lo apruebas."
       },
       "grokBot": {

@@ -9,7 +9,7 @@ import { HandoffFallback, useHandoff } from '@/components/ui/handoff'
 import { cn } from '@/lib/utils'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
-import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, CHATGPT_APP_URL, CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
 import { markSetupStarted } from '@/lib/automate-setup'
 
 export type ConnectCtaClient = 'claude-desktop' | 'chatgpt'
@@ -19,13 +19,14 @@ function dialogFor(client: ConnectCtaClient): string {
   const install = MCP_CLIENTS.find((c) => c.id === client)?.install
   if (install?.kind === 'deeplink-copy') return install.deeplinkUrl
   if (install?.kind === 'deeplink') return install.url
-  return client === 'chatgpt' ? CHATGPT_APP_URL : 'https://claude.ai/customize/connectors'
+  return client === 'chatgpt' ? CHATGPT_APP_URL : CLAUDE_AI_ADD_CONNECTOR_URL
 }
 
 /**
  * The hero action on the Claude and ChatGPT pages. For Claude it opens
- * claude.ai's "Add custom connector" dialog with the server URL already on the
- * clipboard, the same handoff the in-app install panel does. For ChatGPT it
+ * claude.ai's "Add custom connector" dialog with Antwork's name and server URL
+ * filled in (#3185) and the URL on the clipboard for where it opens empty,
+ * the same handoff the in-app install panel does. For ChatGPT it
  * opens the official app's directory listing, which has its own Connect
  * button, so there is nothing to copy.
  *

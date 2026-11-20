@@ -136,13 +136,47 @@ const vscodeConfig = JSON.stringify({
 })
 const vscodeDeeplink = `vscode:mcp/install?${encodeURIComponent(vscodeConfig)}`
 
-// claude.ai opens the "Add custom connector" modal at this path, and ONLY at
-// this path with no extra query params. `&name=`/`&url=` used to ride along in
-// case Anthropic ever wired prefill; the modal never read them, and claude.ai
-// now bounces a link carrying them to /settings/connectors, which since the
-// Customize move is a dead end that reads "Connectors have moved". So the link
-// stays bare and we copy the URL to the clipboard on click instead.
-export const CLAUDE_AI_ADD_CONNECTOR_URL = 'https://claude.ai/customize/connectors?modal=add-custom-connector'
+const PRODUCTION_MCP_URL = 'https://api.antwork.io/mcp'
+
+/**
+ * The name Antwork's connector gets in Claude, for the server at *mcpUrl*.
+ * Production is "Antwork"; any other server (dev, a local agent) says which it
+ * is, so someone with both added can tell them apart in Claude's list.
+ */
+export function claudeConnectorName(mcpUrl: string): string {
+  if (mcpUrl === PRODUCTION_MCP_URL) return 'Antwork'
+  let host = ''
+  try {
+    host = new URL(mcpUrl).hostname
+  } catch {
+    // error-reporting: log-only — a malformed NEXT_PUBLIC_MCP_URL is still not production.
+  }
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' ? 'Antwork local' : 'Antwork dev'
+}
+
+/** The connector name this build shows in its Claude setup steps and prefills in Claude's dialog. */
+export const CLAUDE_CONNECTOR_NAME = claudeConnectorName(ANTWORK_MCP_URL)
+
+/**
+ * claude.ai's "Add custom connector" dialog, opened with the name and the
+ * server URL already filled in (#3185): the person only presses Continue.
+ * Claude reads them from `connectorName` and `connectorUrl` and shows a note
+ * that the connector was suggested by an external link (checked on claude.ai,
+ * 2026-11-20). The older guesses `&name=` / `&url=` were never read, and for a
+ * while made claude.ai bounce the link to a dead end; do not bring them back.
+ *
+ * `modal=add-custom-connector` stays first and unchanged: it is the query item
+ * claude.ai's iOS apple-app-site-association claims as a universal link, and
+ * the extra items do not stop that match. Whether the mobile apps fill the
+ * fields in is not something we have seen, so every entry point still copies
+ * the URL on click and keeps its copy-paste steps.
+ */
+export function claudeAddConnectorUrl(name: string, mcpUrl: string): string {
+  return `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(name)}&connectorUrl=${encodeURIComponent(mcpUrl)}`
+}
+
+/** Every "Add to Claude" link in the app and on the site. Built once, here. */
+export const CLAUDE_AI_ADD_CONNECTOR_URL = claudeAddConnectorUrl(CLAUDE_CONNECTOR_NAME, ANTWORK_MCP_URL)
 
 // Antwork's official app in ChatGPT's app directory. Its Connect button replaces the Developer-mode "Create app" form,
 // so there is no URL to paste and no prerequisite.
@@ -173,11 +207,12 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       kind: 'deeplink-copy',
       deeplinkUrl: CLAUDE_AI_ADD_CONNECTOR_URL,
       labelKey: 'aiNative.mcpInstall.claudeDesktop.buttonLabel',
-      // URL is what's pre-loaded into the clipboard since it's the long/painful
-      // value to retype; the name is short ("antwork") and just shown below.
+      // The dialog opens with both filled in. The fields below are the
+      // fallback for where it opens empty (the mobile apps): the URL is what
+      // goes on the clipboard since it's the long/painful value to retype.
       clipboardValue: ANTWORK_MCP_URL,
       fields: [
-        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.claudeDesktop.nameLabel' },
+        { value: CLAUDE_CONNECTOR_NAME, labelKey: 'aiNative.mcpInstall.claudeDesktop.nameLabel' },
         { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.claudeDesktop.urlLabel' },
       ],
     },
@@ -367,7 +402,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       labelKey: 'aiNative.mcpInstall.claudeDesktop.buttonLabel',
       clipboardValue: ANTWORK_MCP_URL,
       fields: [
-        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.claudeDesktop.nameLabel' },
+        { value: CLAUDE_CONNECTOR_NAME, labelKey: 'aiNative.mcpInstall.claudeDesktop.nameLabel' },
         { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.claudeDesktop.urlLabel' },
       ],
     },
