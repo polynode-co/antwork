@@ -149,6 +149,17 @@ describe('the buttons that hand off', () => {
     }
   })
 
+  it("keep the fallback legible on the phone's sticky bar when it takes the dark footer's colour", () => {
+    // The bar says which surface it is; the fallback's text and both its actions answer it.
+    const bar = read('src/components/automate/phone-sticky-bar.tsx')
+    expect(bar).toMatch(/data-surface=\{onFooter \? 'dark' : 'light'\}/)
+    expect(bar).toMatch(/'group\/bar /)
+    const fallback = read('src/components/ui/handoff.tsx')
+    expect(fallback).toMatch(/text-ink-soft group-data-\[surface=dark\]\/bar:text-white\/75/)
+    expect(fallback).toMatch(/FALLBACK_LINK = 'text-ink group-data-\[surface=dark\]\/bar:text-white'/)
+    expect(fallback.match(/cn\([^)]*FALLBACK_LINK\)/g)).toHaveLength(2)
+  })
+
   it('answer a stalled tap with the fallback, on /automate and in the app', () => {
     for (const path of ['src/components/automate/connect-cta.tsx', 'src/components/onboarding/install-instructions.tsx']) {
       const src = read(path)
