@@ -113,6 +113,38 @@ describe('respondToProviderError', () => {
     )
   })
 
+  it('an Instagram decline in Facebook\'s dialog says so to Connections and is stamped with its guide (#3067)', async () => {
+    await respondToProviderError({
+      platform: 'instagram',
+      loginType: 'unified',
+      state: state({ workspaceId: 'ws1', userId: 'u1' }),
+      error: 'access_denied',
+      errorReason: 'user_denied',
+      failureCode: 'instagram_auth_failed',
+    })
+    expect(redirectWithConnectFailure).toHaveBeenCalledWith(
+      expect.objectContaining({
+        platform: 'instagram',
+        reason: 'user_denied',
+        recoveryShown: 'instagram_decline_guide',
+        redirectUrl: 'https://antwork.io/workspace/ws1/connections?error=connect_cancelled&platform=instagram&declinedVia=unified',
+      }),
+    )
+  })
+
+  it('an Instagram decline in Instagram\'s own login keeps the plain cancel', async () => {
+    await respondToProviderError({
+      platform: 'instagram',
+      loginType: 'instagram',
+      state: state({ workspaceId: 'ws1', userId: 'u1' }),
+      error: 'access_denied',
+      failureCode: 'instagram_auth_failed',
+    })
+    const args = redirectWithConnectFailure.mock.calls[0][0] as unknown as Record<string, unknown>
+    expect(args.redirectUrl).toBe('https://antwork.io/workspace/ws1/connections?error=connect_cancelled&platform=instagram')
+    expect(args.recoveryShown).toBeUndefined()
+  })
+
   it('a provider failure keeps the platform code and records what the provider said', async () => {
     await respondToProviderError({
       platform: 'youtube',

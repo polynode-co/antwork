@@ -6744,6 +6744,17 @@
       "alreadyConnected": "@{handle} is already connected",
       "alreadyConnectedDescription": "Instagram signed you in as the account you already have. To add another, log out of Instagram in this browser, then use a different account and log in with it."
     },
+    "instagramDeclineRecovery": {
+      "title": "Instagram didn't finish connecting through Facebook",
+      "body": "Facebook's window counts any step left unfinished as a cancel. The quickest way on is Instagram's own login: it needs a Professional account, but no Facebook Page or Business portfolio.",
+      "instagramLogin": "Connect with Instagram's own login",
+      "facebookIntro": "Or go through Facebook again:",
+      "step1": "Press Continue, or Edit access if Facebook shows it.",
+      "step2": "Pick the Business portfolio, then tick the Page linked to your Instagram and the Instagram account itself.",
+      "step3": "Leave every permission on. Antwork can't post without them.",
+      "facebookAgain": "Try Facebook again",
+      "dismiss": "Dismiss"
+    },
     "facebookRecovery": {
       "title": "Facebook didn't share a Page with Antwork",
       "body": "Posting to Facebook needs a Facebook Page that you manage. Personal profiles can't be posted to by Antwork or any other tool: Meta switched that off in 2018.",

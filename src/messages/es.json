@@ -6744,6 +6744,17 @@
       "alreadyConnected": "@{handle} ya está conectada",
       "alreadyConnectedDescription": "Instagram ha iniciado sesión con la cuenta que ya tienes. Para añadir otra, cierra sesión en Instagram en este navegador y usa otra cuenta para iniciar sesión."
     },
+    "instagramDeclineRecovery": {
+      "title": "Instagram no terminó de conectarse a través de Facebook",
+      "body": "La ventana de Facebook cuenta cualquier paso sin terminar como una cancelación. Lo más rápido es el inicio de sesión de Instagram: necesita una cuenta profesional, pero no una Página de Facebook ni un portfolio comercial.",
+      "instagramLogin": "Conecta con el inicio de sesión de Instagram",
+      "facebookIntro": "O vuelve a intentarlo con Facebook:",
+      "step1": "Pulsa Continuar, o Editar acceso si Facebook lo muestra.",
+      "step2": "Elige el portfolio comercial y marca la Página vinculada a tu Instagram y la propia cuenta de Instagram.",
+      "step3": "Deja todos los permisos activados. Sin ellos Antwork no puede publicar.",
+      "facebookAgain": "Volver a intentarlo con Facebook",
+      "dismiss": "Cerrar"
+    },
     "facebookRecovery": {
       "title": "Facebook no compartió ninguna Página con Antwork",
       "body": "Para publicar en Facebook necesitas una Página de Facebook que administres. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales: Meta lo desactivó en 2018.",

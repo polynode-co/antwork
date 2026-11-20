@@ -3,6 +3,7 @@ import { readConnectStateOwner } from './oauth-state'
 import { redirectWithConnectFailure } from '@/lib/social-connect-analytics'
 import type { MetaLoginType } from '@/lib/socials/instagram-login-type'
 import { FACEBOOK_DECLINE_GUIDE } from '@/lib/socials/facebook-page-recovery'
+import { INSTAGRAM_DECLINED_VIA_PARAM, INSTAGRAM_DECLINE_GUIDE } from '@/lib/socials/instagram-decline-guide'
 
 /**
  * The provider came back with `?error=` instead of a code.
@@ -123,7 +124,10 @@ export async function respondToProviderError(args: {
     classifiedAs: reason,
   })
 
-  const query = `error=${code}&platform=${args.platform}`
+  // An Instagram decline in Facebook's dialog (Unified Login) is answered with
+  // its own guide (#3067), so Connections needs to know which dialog it was.
+  const instagramViaFacebook = denied && args.platform === 'instagram' && args.loginType === 'unified'
+  const query = `error=${code}&platform=${args.platform}${instagramViaFacebook ? `&${INSTAGRAM_DECLINED_VIA_PARAM}=unified` : ''}`
   const redirectUrl = workspaceId
     ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?${query}`
     : `${process.env.APP_URL}/home?${query}`
@@ -137,6 +141,7 @@ export async function respondToProviderError(args: {
     loginType: args.loginType,
     // A Facebook decline is answered with the decline guide, not a toast (#3055).
     ...(denied && args.platform === 'facebook' ? { recoveryShown: FACEBOOK_DECLINE_GUIDE } : {}),
+    ...(instagramViaFacebook ? { recoveryShown: INSTAGRAM_DECLINE_GUIDE } : {}),
   })
 }
 
