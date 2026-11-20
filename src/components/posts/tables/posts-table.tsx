@@ -13,7 +13,6 @@ import {
   CircleDashed,
   Clock,
   Copy,
-  CornerDownRight,
   Ellipsis,
   Eye,
   FileText,
@@ -57,8 +56,10 @@ import { firstLine, metricsOf, nextSort, type PostSort, type PostSortKey } from 
 import {
   formatWhen,
   goesOutAt,
+  groupPlaces,
   missingMedia,
   proposalOf,
+  type GroupPlace,
   type ListEntry,
   type ListSection,
 } from '../shared/post-sections'
@@ -70,8 +71,9 @@ export type PostRow = PostPlatformRow & {
 /**
  * Posts v3 (Pencil `jqMAq`, mobile `C6qBX`): one dense, flat row per account
  * post, modelled on PostHog's tables. Nothing expands. The versions of one
- * post sit under the one that goes out first, indented with ↳, so a post on
- * four networks reads as one block without hiding any of its four rows.
+ * post are equal rows (Pencil `y25U0u`, variant G): the table's left edge runs
+ * darker along them and no divider separates them, so a post on four networks
+ * reads as one block without any of its rows owning the others.
  *
  * Desktop is a full-width grid that scrolls sideways before it squeezes the
  * post text; below `md` the same sections render as a two-line list.
@@ -179,36 +181,48 @@ export function PostsTable({
           {/* Desktop: the ruled grid. It scrolls sideways below 980px, never up and down:
               overflow-x alone makes overflow-y auto too, and a stray pixel of height then
               gave the table its own vertical scrollbar that caught the wheel before the page. */}
-          <div className="hidden md:block bg-white border border-rule rounded-[6px] overflow-x-auto overflow-y-hidden">
-            <div role="table" className="min-w-[980px]">
-              <HeadRow
-                selectable={selectable}
-                allSelected={allSelected}
-                onToggleAll={() => onSelect?.(shownIds, !allSelected)}
-                sort={sort ?? null}
-                onSort={onSortChange ? (key) => onSortChange(nextSort(sort ?? null, key)) : undefined}
-              />
-              {sections.map((section) => (
-                <div role="rowgroup" key={section.key}>
-                  <SectionRow section={section} now={now} />
-                  {section.entries.map((entry) => (
-                    <DesktopRow key={entry.row.post.id} entry={entry} {...handlers} />
-                  ))}
-                </div>
-              ))}
+          {/* The border is a ring laid over the rows, not a border around them: a
+              scroller clips its content at its own border, and a post's darker
+              edge (GroupEdgeMark) has to replace the table's edge, not sit beside it. */}
+          <div className="hidden md:block relative isolate bg-white rounded-[6px] overflow-hidden">
+            <div className="overflow-x-auto overflow-y-hidden">
+              <div role="table" className="min-w-[980px]">
+                <HeadRow
+                  selectable={selectable}
+                  allSelected={allSelected}
+                  onToggleAll={() => onSelect?.(shownIds, !allSelected)}
+                  sort={sort ?? null}
+                  onSort={onSortChange ? (key) => onSortChange(nextSort(sort ?? null, key)) : undefined}
+                />
+                {sections.map((section) => {
+                  const places = groupPlaces(section.entries)
+                  return (
+                    <div role="rowgroup" key={section.key}>
+                      <SectionRow section={section} now={now} />
+                      {section.entries.map((entry, i) => (
+                        <DesktopRow key={entry.row.post.id} entry={entry} place={places[i]} {...handlers} />
+                      ))}
+                    </div>
+                  )
+                })}
+              </div>
             </div>
+            <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[6px] border border-rule" />
           </div>
 
           {/* Phone: the same sections as a two-line list (C6qBX). */}
-          <div className="md:hidden -mx-4 sm:-mx-6 border-b border-rule bg-white">
-            {sections.map((section) => (
-              <div key={section.key}>
-                <SectionRow section={section} now={now} compact />
-                {section.entries.map((entry) => (
-                  <MobileRow key={entry.row.post.id} entry={entry} {...handlers} />
-                ))}
-              </div>
-            ))}
+          <div className="md:hidden isolate -mx-4 sm:-mx-6 border-b border-rule bg-white">
+            {sections.map((section) => {
+              const places = groupPlaces(section.entries)
+              return (
+                <div key={section.key}>
+                  <SectionRow section={section} now={now} compact />
+                  {section.entries.map((entry, i) => (
+                    <MobileRow key={entry.row.post.id} entry={entry} place={places[i]} {...handlers} />
+                  ))}
+                </div>
+              )
+            })}
           </div>
         </>
       )}
@@ -385,12 +399,46 @@ function quickActionProps(entry: ListEntry<PostRow>, handlers: RowHandlers) {
   }
 }
 
-function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<PostRow> }) {
+/**
+ * The table's left edge, 2px and darker, along the rows of one post. It stops
+ * 7px short at each end of the post, so two posts in a row show a 14px break.
+ * A post on one account, or a version drawn away from its siblings, has none.
+ * Above the table's border ring (z-10), so it replaces the edge it runs along.
+ */
+function GroupEdgeMark({ place }: { place: GroupPlace }) {
+  if (place.edge === 'single') return null
+  return (
+    <span
+      aria-hidden
+      data-group-edge={place.edge}
+      className={cn(
+        'pointer-events-none absolute left-0 z-10 w-[2px] bg-ink-warm',
+        // 6px under the first row's 1px divider: 7px from the row's own top.
+        place.edge === 'first' ? 'top-[6px]' : 'top-0',
+        place.edge === 'last' ? 'bottom-[7px]' : 'bottom-0',
+      )}
+    />
+  )
+}
+
+/** A divider means "a new post": the rows inside one post have none between them. */
+function startsPost(place: GroupPlace): boolean {
+  return place.edge === 'single' || place.edge === 'first'
+}
+
+/** What a screen reader hears in place of the edge: "Version 2 of 4 of the same post". */
+function VersionOf({ place }: { place: GroupPlace }) {
+  const t = useTranslations('posts.list')
+  if (place.edge === 'single') return null
+  return <span className="sr-only">{t('versionOf', { index: place.index, count: place.size })}</span>
+}
+
+function DesktopRow({ entry, place, ...handlers }: RowHandlers & { entry: ListEntry<PostRow>; place: GroupPlace }) {
   const { now, hideActions, selectable, selected, onSelect, onRowClick, onOpenMedia, onAddMedia, onRefresh, canDecide } =
     handlers
   const t = useTranslations('posts.list')
   const locale = useLocale()
-  const { row, version } = entry
+  const { row } = entry
   const { post } = row
   const platform = row.platformAccounts[0]?.platform ?? row.platform
   const account = row.platformAccounts[0]?.account ?? row.account
@@ -410,24 +458,24 @@ function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Pos
         role="row"
         className={cn(
           GRID,
-          'group/row relative h-9 border-t border-rule transition-colors font-sans text-[13px]',
+          'group/row relative h-9 transition-colors font-sans text-[13px]',
+          startsPost(place) && 'border-t border-rule',
           state.kind === 'failed' ? 'bg-[#FDF3F1]' : isSelected && 'bg-flame-tint/40',
           onRowClick && 'cursor-pointer hover:bg-band/70',
         )}
         onClick={onRowClick ? () => onRowClick(post) : undefined}
       >
+        <GroupEdgeMark place={place} />
         <span role="cell" className="flex items-center">
           {selectable && (
             <RowCheckbox checked={isSelected} onChange={() => onSelect?.([post.id], !isSelected)} label={t('selectRow')} />
           )}
         </span>
 
-        <span role="cell" className={cn('flex items-center gap-2 min-w-0', version && 'pl-5')}>
-          {version && (
-            <CornerDownRight className="w-3.5 h-3.5 shrink-0 text-ink-faint" aria-label={t('version')} />
-          )}
+        <span role="cell" className="flex items-center gap-2 min-w-0">
+          <VersionOf place={place} />
           <PlatformLogo platform={platform} />
-          <span className={cn('truncate', version ? 'text-ink-soft' : 'text-ink')} title={post.content.text || undefined}>
+          <span className="truncate text-ink" title={post.content.text || undefined}>
             {firstLine(post.content.text) || <span className="italic text-ink-muted">{t('noContent')}</span>}
           </span>
         </span>
@@ -485,11 +533,11 @@ function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Pos
   )
 }
 
-function MobileRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<PostRow> }) {
+function MobileRow({ entry, place, ...handlers }: RowHandlers & { entry: ListEntry<PostRow>; place: GroupPlace }) {
   const { now, onRowClick, hideActions } = handlers
   const t = useTranslations('posts.list')
   const locale = useLocale()
-  const { row, version } = entry
+  const { row } = entry
   const { post } = row
   const platform = row.platformAccounts[0]?.platform ?? row.platform
   const state = useRowState(row, now)
@@ -507,14 +555,16 @@ function MobileRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Post
         }
       }}
       className={cn(
-        'flex items-center gap-3 min-h-[50px] py-2 px-4 sm:px-6 border-t border-rule',
+        'relative flex items-center gap-3 min-h-[50px] py-2 px-4 sm:px-6',
+        startsPost(place) && 'border-t border-rule',
         state.kind === 'failed' && 'bg-[#FDF3F1]',
       )}
     >
-      {version && <CornerDownRight className="w-3.5 h-3.5 shrink-0 text-ink-faint" aria-label={t('version')} />}
+      <GroupEdgeMark place={place} />
+      <VersionOf place={place} />
       <PlatformLogo platform={platform} size={18} />
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span className={cn('truncate font-sans text-[14px]', version ? 'text-ink-soft' : 'text-ink')}>
+        <span className="truncate font-sans text-[14px] text-ink">
           {firstLine(post.content.text) || <span className="italic text-ink-muted">{t('noContent')}</span>}
         </span>
         <span className="flex items-center gap-1 min-w-0 font-sans text-[12px]">

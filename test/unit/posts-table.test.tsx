@@ -1,7 +1,7 @@
 /**
- * The Posts v3 table renders flat: one row per account post, a post's other
- * versions indented under it, the status with its reason, the network's own
- * numbers, and never the word "campaign".
+ * The Posts v3 table renders flat: one row per account post, a post's
+ * versions as equal rows joined by the table's edge, the status with its
+ * reason, the network's own numbers, and never the word "campaign".
  */
 jest.mock('@/components/auth/auth-context', () => ({ useAuth: () => ({ user: null }) }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
@@ -73,15 +73,37 @@ const rows = [
 ]
 
 describe('PostsTable', () => {
-  it('renders sections, the first line of each post, and versions indented', () => {
+  it('renders sections and the first line of each post', () => {
     const html = render('en', rows)
     expect(html).toMatch(/Today · Wed (11 Nov|Nov 11)/)
     expect(html).toContain('This week')
     expect(html).toContain('Published · last 7 days')
     expect(html).toContain('Bites drop Friday.')
     expect(html).not.toContain('Garlic knots</span>')
-    expect(html).toContain('Another version of the post above')
     expect(html).toContain('Today 12:05')
+  })
+
+  it("joins a post's versions by the table edge, as equal rows a screen reader hears as versions", () => {
+    const html = render('en', rows)
+    // Desktop and phone each draw the two-version post once: one first, one last.
+    expect(html.match(/data-group-edge="first"/g)).toHaveLength(2)
+    expect(html.match(/data-group-edge="last"/g)).toHaveLength(2)
+    expect(html).not.toContain('data-group-edge="middle"')
+    expect(html).toContain('Version 1 of 2 of the same post')
+    expect(html).toContain('Version 2 of 2 of the same post')
+    expect(render('es', rows)).toContain('Versión 2 de 2 de la misma publicación')
+    // No arrow, no indent, no quieter text on the versions that follow.
+    expect(html).not.toContain('lucide-corner-down-right')
+    expect(html).not.toContain('pl-5')
+    // A divider starts a post: every desktop row but the second version has one.
+    const desktopRows = [...html.matchAll(/<div role="row" class="([^"]*group\/row[^"]*)"/g)].map((m) => m[1])
+    expect(desktopRows.map((c) => c.includes('border-t'))).toEqual([true, true, false, true, true])
+  })
+
+  it('marks nothing on a table of posts that each have one account', () => {
+    const html = render('en', rows.filter((r) => r.post.id !== 'version'))
+    expect(html).not.toContain('data-group-edge')
+    expect(html).not.toContain('of the same post')
   })
 
   it('says what state each row is in, with the reason a post failed', () => {

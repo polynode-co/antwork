@@ -9,8 +9,9 @@ import { getPostOverallStatus } from './table-utils'
  * sections, with the versions of one post kept next to each other.
  *
  * Posts that share a `campaignId` are one post with a version per network. The
- * version that goes out first leads; the others follow it, indented, and the
- * whole group sorts at its lead's time. Users never see the word "campaign".
+ * version that goes out first leads and the others follow it, as equal rows
+ * joined by the table's darker left edge (`groupPlaces`); the whole group
+ * sorts at its lead's time. Users never see the word "campaign".
  *
  * Pure and deterministic: everything is decided from the posts and one `now`.
  */
@@ -25,7 +26,7 @@ export const RECENT_PUBLISHED_DAYS = 7
 
 export interface ListEntry<T> {
   row: T
-  /** A following version of the post above it, rendered indented with ↳. */
+  /** A following version of the post above it: it moves and pages with its lead. */
   version: boolean
   /** The group it belongs to: the shared campaign, or the post itself. */
   groupKey: string
@@ -148,6 +149,43 @@ export function limitSections<T>(sections: Array<ListSection<T>>, limit: number)
     if (entries.length) out.push({ ...section, entries })
   }
   return { sections: out, shown, total }
+}
+
+/**
+ * Where a row sits in its post's run of rows (Pencil `y25U0u`, variant G).
+ * `first`, `middle` and `last` carry the darker left edge and have no divider
+ * between them; `single` carries nothing.
+ */
+export type GroupEdge = 'single' | 'first' | 'middle' | 'last'
+
+export interface GroupPlace {
+  edge: GroupEdge
+  /** 1-based position in the run, and the run's length: "version 2 of 4". */
+  index: number
+  size: number
+}
+
+/**
+ * The place of every row among the rows drawn next to it, one per entry.
+ *
+ * Only neighbours count: versions of one post are joined while they are
+ * adjacent, so a version that a sort or a filter moved away from its siblings
+ * is a `single`, like a post on one account.
+ */
+export function groupPlaces<T>(entries: ReadonlyArray<ListEntry<T>>): GroupPlace[] {
+  const places: GroupPlace[] = []
+  let start = 0
+  while (start < entries.length) {
+    let end = start + 1
+    while (end < entries.length && entries[end].groupKey === entries[start].groupKey) end += 1
+    const size = end - start
+    for (let i = 0; i < size; i += 1) {
+      const edge: GroupEdge = size === 1 ? 'single' : i === 0 ? 'first' : i === size - 1 ? 'last' : 'middle'
+      places.push({ edge, index: i + 1, size })
+    }
+    start = end
+  }
+  return places
 }
 
 /** What a draft, held or scheduled post still needs before it can go out. */

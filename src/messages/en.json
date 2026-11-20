@@ -5118,7 +5118,7 @@
       "today": "Today",
       "noTime": "No time yet",
       "noContent": "No text yet",
-      "version": "Another version of the post above",
+      "versionOf": "Version {index} of {count} of the same post",
       "addVideo": "Add a video",
       "addMedia": "Add media",
       "moreMedia": "{count, plural, one {# more attachment} other {# more attachments}}",

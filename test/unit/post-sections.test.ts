@@ -4,6 +4,7 @@ import {
   buildSections,
   formatWhen,
   goesOutAt,
+  groupPlaces,
   limitSections,
   missingMedia,
   needsYou,
@@ -193,6 +194,49 @@ describe('limitSections', () => {
 
   it('shows everything once the limit covers it', () => {
     expect(limitSections(buildSections(rows, NOW), 25).shown).toBe(4)
+  })
+})
+
+describe('groupPlaces', () => {
+  const entry = (id: string, groupKey: string) => ({ row: { post: post({ id }) }, version: false, groupKey })
+  const edges = (keys: string[]) => groupPlaces(keys.map((k, i) => entry(`p${i}`, k))).map((p) => p.edge)
+
+  it('gives the rows of one post a first, middles and a last', () => {
+    expect(edges(['a', 'a', 'a', 'a'])).toEqual(['first', 'middle', 'middle', 'last'])
+    expect(edges(['a', 'a'])).toEqual(['first', 'last'])
+  })
+
+  it('leaves a post on one account unmarked', () => {
+    expect(edges(['a'])).toEqual(['single'])
+    expect(edges(['a', 'b', 'c'])).toEqual(['single', 'single', 'single'])
+    expect(edges([])).toEqual([])
+  })
+
+  it('ends one post and starts the next when two posts sit in a row', () => {
+    expect(edges(['a', 'a', 'b', 'b', 'b', 'c'])).toEqual(['first', 'last', 'first', 'middle', 'last', 'single'])
+  })
+
+  it('joins only rows that are next to each other: a version sorted away is a single row', () => {
+    // Sorted by views: two versions of `a` stay together, the third lands below another post.
+    expect(edges(['a', 'a', 'b', 'a'])).toEqual(['first', 'last', 'single', 'single'])
+    // Every version apart from the others.
+    expect(edges(['a', 'b', 'a', 'b'])).toEqual(['single', 'single', 'single', 'single'])
+  })
+
+  it('counts each row inside its own run, for "version 2 of 4"', () => {
+    expect(groupPlaces(['a', 'a', 'a', 'b', 'a'].map((k, i) => entry(`p${i}`, k))).map((p) => `${p.index}/${p.size}`)).toEqual([
+      '1/3', '2/3', '3/3', '1/1', '1/1',
+    ])
+  })
+
+  it('reads the places straight off built sections', () => {
+    const rows = [
+      { post: post({ id: 'ig', campaignId: 'c', scheduledFor: local(2026, 11, 11, 12) }) },
+      { post: post({ id: 'x', campaignId: 'c', scheduledFor: local(2026, 11, 11, 12, 5) }) },
+      { post: post({ id: 'solo', scheduledFor: local(2026, 11, 11, 13) }) },
+    ]
+    const [today] = buildSections(rows, NOW)
+    expect(groupPlaces(today.entries).map((p) => p.edge)).toEqual(['first', 'last', 'single'])
   })
 })
 

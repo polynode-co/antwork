@@ -5118,7 +5118,7 @@
       "today": "Hoy",
       "noTime": "Aún sin hora",
       "noContent": "Aún sin texto",
-      "version": "Otra versión de la publicación de arriba",
+      "versionOf": "Versión {index} de {count} de la misma publicación",
       "addVideo": "Añadir un vídeo",
       "addMedia": "Añadir un archivo",
       "moreMedia": "{count, plural, one {# archivo más} other {# archivos más}}",
