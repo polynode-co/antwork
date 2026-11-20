@@ -224,6 +224,52 @@ describe('list-posts and post-read routes', () => {
       expect(answer).toMatchObject({ status: 400, body: { error: 'invalid_cursor' } })
     }
   })
+
+  // 2026-11: list_posts(query="QA test") with 1-7 matches said hasMore with a
+  // nextCursor, because the cursor came from the 200-post scan window, not the matches.
+  const filler = (n: number, match: (i: number) => boolean = () => false) => {
+    for (let i = 0; i < n; i++) {
+      const ts = new FakeTs(new Date(Date.parse('2026-01-01T00:00:00Z') + i * 3_600_000).toISOString())
+      store.posts[`f${String(i).padStart(4, '0')}`] = {
+        workspaceId: 'ws-1',
+        status: 'published',
+        platform: 'x',
+        accountId: 'acc-x',
+        content: { text: match(i) ? `QA test number ${i}` : `filler ${i}` },
+        scheduledFor: ts,
+        createdAt: ts,
+      }
+    }
+  }
+  const list = async (body: Doc) => (await json(await call('list', 'ws-1', { actorId: 'user-1', ...body }))).body
+
+  it.each([1, 2, 3, 7])('a keyword with %i matches among 600 posts says hasMore: false', async (matches) => {
+    const at = new Set(Array.from({ length: matches }, (_, k) => 37 + k * 71))
+    filler(600, (i) => at.has(i))
+    const page = await list({ limit: 50, query: 'QA test' })
+    expect(page).toMatchObject({ totalCount: matches, hasMore: false, nextCursor: null })
+    expect(page.searchIncomplete).toBeUndefined()
+  })
+
+  it('a keyword page is filled across scan batches, and hasMore means another match exists', async () => {
+    filler(600, (i) => i % 50 === 0) // 12 matches, spread past the first 200 rows
+    const first = await list({ limit: 10, query: 'qa TEST' })
+    expect(first).toMatchObject({ totalCount: 10, hasMore: true })
+    const second = await list({ limit: 10, query: 'qa TEST', cursor: first.nextCursor })
+    expect(second).toMatchObject({ totalCount: 2, hasMore: false, nextCursor: null })
+    const ids = [...(first.posts as Doc[]), ...(second.posts as Doc[])].map((p) => p.id)
+    expect(new Set(ids).size).toBe(12)
+    // Exactly `limit` matches: no phantom next page.
+    expect(await list({ limit: 12, query: 'qa test' })).toMatchObject({ totalCount: 12, hasMore: false, nextCursor: null })
+  })
+
+  it('stops after the scan cap and says the rest is unsearched, not that more matches exist', async () => {
+    filler(1500, (i) => i === 3) // the oldest posts; read last
+    const first = await list({ limit: 50, query: 'QA test' })
+    expect(first).toMatchObject({ totalCount: 0, hasMore: true, searchIncomplete: true })
+    const rest = await list({ limit: 50, query: 'QA test', cursor: first.nextCursor })
+    expect(rest).toMatchObject({ totalCount: 1, hasMore: false, nextCursor: null })
+  })
 })
 
 describe('summarizePlatformMetrics', () => {

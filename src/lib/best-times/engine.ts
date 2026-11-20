@@ -87,6 +87,21 @@ const STUDY_PLATFORM: Record<string, StudyPlatform> = {
   threads: 'threads',
 }
 
+/**
+ * The prior for a network no study covers (Slack, Discord, Telegram, Mastodon,
+ * Bluesky, Google Business Profile). A flat prior ties all 24 hours, and a tie
+ * sorts to midnight, so an account with no signal was offered 00:00-02:00.
+ * Instead: the plain common times the composer has always fallen back on
+ * (morning, lunch, early evening, as suggested-times.ts COMMON), working days
+ * a touch above the weekend. Basis stays 'common', so nothing claims a
+ * measurement.
+ */
+export const COMMON_HOURS = [9, 12, 18]
+const COMMON_PRIOR: { hours: number[]; days: number[] } = {
+  hours: Array.from({ length: 24 }, (_, h) => (COMMON_HOURS.includes(h) ? 1.1 : h >= 8 && h <= 20 ? 1 : 0.9)),
+  days: Array.from({ length: 7 }, (_, d) => (d < 5 ? 1 : 0.95)),
+}
+
 const WEEKDAY: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }
 
 /** Weekday (0 = Monday) and hour of an instant, in `timezone`. */
@@ -137,7 +152,7 @@ export function postLifts(
 /** The study's windows as lifts around 1.0, so they blend with measured ones. */
 function studyPrior(platform: string): { hours: number[]; days: number[] } {
   const study = STUDY_PLATFORM[platform]
-  if (!study) return { hours: Array(24).fill(1), days: Array(7).fill(1) }
+  if (!study) return COMMON_PRIOR
   const normalise = (xs: number[]) => {
     const mean = xs.reduce((a, b) => a + b, 0) / xs.length
     // Squeeze to 0.8-1.2: the study says WHERE, not how much better.

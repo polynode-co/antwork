@@ -327,17 +327,26 @@ function decodeAgentListCursor(cursor: string): string | null {
   return isDocumentId(id) ? id : null;
 }
 
-/** Posts a filtered page reads to find its matches, as the unpaged list did. */
+/** Posts a filtered page reads per Firestore query while it looks for matches. */
 const FILTERED_SCAN = 200;
+/**
+ * The most posts one page reads looking for matches. A keyword that matches
+ * nothing in a large workspace stops here, and the answer says the rest is
+ * unsearched (`searchIncomplete`) instead of claiming more matches.
+ */
+const MAX_SCAN = 1000;
 
 /**
  * One page of a workspace's posts, newest `scheduledFor` first (soonest first
- * with `status: 'scheduled'`), resuming
- * after `cursor`. A page takes posts in Firestore order until it has `limit`
- * that pass the filters, then shows them in `byStatusGroup` order; it reads at
- * most `FILTERED_SCAN` when filtered, so a filtered page can be short, and
- * `nextCursor` (null at the end) is the only "there is more". Null when the
- * cursor names no post of this workspace.
+ * with `status: 'scheduled'`), resuming after `cursor`. A page reads posts in
+ * Firestore order, a batch at a time, until it has found one more match than
+ * `limit` (so `hasMore` means a further match exists, not just further rows:
+ * 2026-11, `list_posts(query=)` said hasMore with nothing more), the
+ * workspace runs out, or it has read `MAX_SCAN`. Shown in `byStatusGroup`
+ * order. Stopping at `MAX_SCAN` with the page short is the one case
+ * `nextCursor` means "not searched yet" rather than "more matches", and it
+ * comes with `searchIncomplete: true`. Null when the cursor names no post of
+ * this workspace.
  */
 async function pageWorkspacePosts(input: {
   workspaceId: string;
@@ -345,7 +354,7 @@ async function pageWorkspacePosts(input: {
   status?: string | null;
   cursor?: string | null;
   filters: { query?: string | null; platform?: string | null; dateFrom?: string | null; dateTo?: string | null };
-}): Promise<{ posts: Doc[]; nextCursor: string | null } | null> {
+}): Promise<{ posts: Doc[]; nextCursor: string | null; searchIncomplete?: true } | null> {
   const db = getAdminDb();
   let query = db.collection('posts').where('workspaceId', '==', input.workspaceId) as FirebaseFirestore.Query;
   if (input.status) query = query.where('status', '==', input.status);
@@ -360,27 +369,40 @@ async function pageWorkspacePosts(input: {
     query = query.startAfter(after);
   }
   const f = input.filters;
-  const scan = f.query || f.platform || f.dateFrom || f.dateTo ? FILTERED_SCAN : input.limit;
-  // One extra row says whether anything follows the window.
-  const docs = (await query.limit(scan + 1).get()).docs.map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }));
-  const window = docs.slice(0, scan);
-  const live = window.filter((d) => !truthy(d.data.deletedAt));
-  const names = await clientLinkNames(live.map((d) => d.data));
+  const filtered = Boolean(f.query || f.platform || f.dateFrom || f.dateTo);
+  // Unfiltered, one extra row says whether anything follows the page.
+  const batch = filtered ? FILTERED_SCAN : input.limit + 1;
 
-  const picked: Doc[] = [];
-  let last = window.length - 1;
-  for (let i = 0; i < window.length; i++) {
-    if (truthy(window[i].data.deletedAt)) continue;
-    const post = agentListedPost(window[i].id, window[i].data, names);
-    if (!filterPosts([post], f).length) continue;
-    picked.push(post);
-    if (picked.length === input.limit) {
-      last = i;
-      break;
+  const picked: Array<{ id: string; post: Doc }> = [];
+  let scanned = 0;
+  let lastScanned: string | null = null;
+  let exhausted = false;
+  let next = query;
+  while (picked.length <= input.limit && !exhausted && scanned < MAX_SCAN) {
+    const want = Math.min(batch, MAX_SCAN - scanned);
+    const snap = await next.limit(want).get();
+    if (snap.docs.length < want) exhausted = true;
+    if (!snap.docs.length) break;
+    const docs = snap.docs.map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }));
+    const names = await clientLinkNames(docs.filter((d) => !truthy(d.data.deletedAt)).map((d) => d.data));
+    for (const d of docs) {
+      scanned++;
+      lastScanned = d.id;
+      if (truthy(d.data.deletedAt)) continue;
+      const post = agentListedPost(d.id, d.data, names);
+      if (!filterPosts([post], f).length) continue;
+      picked.push({ id: d.id, post });
+      if (picked.length > input.limit) break;
     }
+    next = query.startAfter(snap.docs[snap.docs.length - 1]);
   }
-  const more = last >= 0 && last < docs.length - 1;
-  return { posts: byStatusGroup(picked), nextCursor: more ? encodeAgentListCursor(window[last].id) : null };
+
+  const page = picked.slice(0, input.limit);
+  const posts = byStatusGroup(page.map((p) => p.post));
+  if (picked.length > input.limit) return { posts, nextCursor: encodeAgentListCursor(page[page.length - 1].id) };
+  if (exhausted || !lastScanned) return { posts, nextCursor: null };
+  // Read MAX_SCAN without filling the page: what follows is unsearched.
+  return { posts, nextCursor: encodeAgentListCursor(lastScanned), searchIncomplete: true };
 }
 
 /** Python's `str.lower()` for a search: close enough for every script Antwork posts in. */
@@ -429,7 +451,18 @@ function isoDate(value: string): { y: number; m: number; d: number } | null {
 }
 
 export type AgentPostList =
-  | { ok: true; kind: 'list'; posts: Doc[]; totalCount: number; hasMore: boolean; nextCursor: string | null; query?: string }
+  | {
+      ok: true;
+      kind: 'list';
+      posts: Doc[];
+      totalCount: number;
+      hasMore: boolean;
+      nextCursor: string | null;
+      query?: string;
+      /** The page stopped after MAX_SCAN posts: `nextCursor` resumes an unfinished search, not a known match. */
+      searchIncomplete?: true;
+      message?: string;
+    }
   | { ok: true; kind: 'calendar'; calendar: Record<string, Doc[]>; dateRange: { from: string; to: string }; totalPosts: number }
   | { ok: false; code: 'invalid_date_from' | 'invalid_cursor'; message: string };
 
@@ -454,6 +487,7 @@ export async function agentListPosts(input: {
 
   let posts: Doc[];
   let nextCursor: string | null = null;
+  let searchIncomplete = false;
   if (input.campaignId) {
     // A campaign is one post per account, read whole: it has no next page.
     const candidates = await listWorkspacePostsForAgent({
@@ -479,6 +513,7 @@ export async function agentListPosts(input: {
       };
     }
     ({ posts, nextCursor } = page);
+    searchIncomplete = page.searchIncomplete === true;
   }
   return {
     ok: true,
@@ -488,6 +523,12 @@ export async function agentListPosts(input: {
     hasMore: nextCursor !== null,
     nextCursor,
     ...(input.query ? { query: input.query } : {}),
+    ...(searchIncomplete
+      ? {
+          searchIncomplete: true as const,
+          message: `Searched ${MAX_SCAN} posts without filling the page; older posts are not searched yet. Pass nextCursor to keep searching.`,
+        }
+      : {}),
   };
 }
 

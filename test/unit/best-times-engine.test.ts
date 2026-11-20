@@ -67,3 +67,25 @@ describe('research fades as an account builds history', () => {
     expect(best.top.slice(0, 2).map((w) => w.hour).sort((a, b) => a - b)).toEqual([7, 22])
   })
 })
+
+describe('a network no study covers', () => {
+  it.each(['slack', 'discord', 'telegram', 'mastodon', 'bluesky', 'google_business'])(
+    'a %s account with no history gets common daytime times, never midnight',
+    (platform) => {
+      const best = bestTimesForAccount([], { id: 'acc', platform }, 'UTC')
+      expect(best.basis).toBe('common')
+      const times = suggestedTimesFromBest(best, '2026-10-19')
+      expect(times.map((t) => t.time)).toEqual(['09:00', '12:00', '18:00'])
+      expect(times.every((t) => t.basis === 'common' && t.lift === undefined)).toBe(true)
+      // get_post_context / performance findings read `top`: working days, common hours.
+      expect(best.top.map((w) => w.hour).sort((a, b) => a - b)).toEqual([9, 12, 18])
+      expect(best.top.every((w) => w.day < 5)).toBe(true)
+    },
+  )
+
+  it('a flat set of hours falls back to the plain common times instead of 00:00', () => {
+    const best = bestTimesForAccount([], { id: 'acc', platform: 'slack' }, 'UTC')
+    const flat = { ...best, hours: best.hours.map((h) => ({ ...h, score: 1 })) }
+    expect(suggestedTimesFromBest(flat, '2026-10-19').map((t) => t.time)).toEqual(['09:30', '12:00', '18:00'])
+  })
+})

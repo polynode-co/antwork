@@ -60,6 +60,12 @@ export function suggestedTimes(posts: ScheduledPost[], limit = 3): SuggestedTime
 export function suggestedTimesFromBest(best: BestTimes, date?: string, limit = 3): SuggestedTime[] {
   const day = weekdayOf(date || tomorrowISODate())
   const dayScore = best.days[day]?.score ?? 1
+  const values = best.hours.map((h) => rankValue(h, best.basedOnPosts))
+  // Nothing to tell the hours apart: a tie sorts to 00:00, so offer the plain
+  // common times instead of midnight.
+  if (values.length === 0 || values.every((v) => Math.abs(v - values[0]) < 1e-9)) {
+    return COMMON.slice(0, limit).map((time) => ({ time, basis: 'common' as const }))
+  }
   return [...best.hours]
     .sort((a, b) => rankValue(b, best.basedOnPosts) - rankValue(a, best.basedOnPosts))
     .slice(0, limit)
