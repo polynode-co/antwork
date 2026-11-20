@@ -104,6 +104,7 @@ export function ComposeSendButton({
   // label grew with the count, "Save draft" beside it slid left, and a click
   // where it had been landed on this button and published (2026-11-20).
   const widestLabels = [t(single), t(all, { count: 88 }), t(partial, { count: 88, total: 88 })]
+  const label = sendLabel(single, all, partial)
 
   const Icon = !scheduling && isPosting ? Loader2 : scheduling ? CalendarClock : Send
   const button = (
@@ -112,13 +113,24 @@ export function ComposeSendButton({
       onClick={onSend}
       disabled={isDisabled}
       data-compose-send
+      // The name is the visible label alone. The sizers below are hidden
+      // from assistive tech too, but a reader that takes the text content
+      // read all four ("Post Now Post Now Post to 88 accounts ...").
+      aria-label={label}
       className={flatButtonClass('primary', 'sm', className)}
     >
       <Icon className={cn('h-3.5 w-3.5 shrink-0', !scheduling && isPosting && 'animate-spin')} aria-hidden />
       <span className="grid justify-items-center">
-        <span className="col-start-1 row-start-1 truncate">{sendLabel(single, all, partial)}</span>
-        {widestLabels.map((label, i) => (
-          <span key={i} aria-hidden className="invisible col-start-1 row-start-1 whitespace-nowrap">{label}</span>
+        <span className="col-start-1 row-start-1 truncate">{label}</span>
+        {widestLabels.map((sizer, i) => (
+          <span
+            key={i}
+            aria-hidden="true"
+            data-send-sizer
+            className="invisible pointer-events-none select-none col-start-1 row-start-1 whitespace-nowrap"
+          >
+            {sizer}
+          </span>
         ))}
       </span>
     </button>
