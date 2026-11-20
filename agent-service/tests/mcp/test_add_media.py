@@ -406,6 +406,39 @@ async def test_upload_checks_a_declared_type_or_size(env):
     assert env["minted"] == []
 
 
+@pytest.mark.parametrize("mime_type", ["application/x-subrip", "text/vtt", "Text/VTT; charset=utf-8"])
+async def test_upload_of_a_caption_file_names_where_captions_go(env, mime_type):
+    """#3026: an AI sent a video's `.srt`, read a list of media types, and published without captions."""
+    refused = await server.add_media(upload=server.UploadRequest(mime_type=mime_type))
+    assert refused["error"] == "unsupported_mime_type"
+    assert "update_post" in refused["message"]
+    assert 'platform_options={"captions": [{"language"' in refused["message"]
+    assert "once it is published" in refused["message"]
+
+
+async def test_a_link_to_a_caption_file_names_where_captions_go(env, monkeypatch):
+    monkeypatch.setattr(
+        server.nextjs_client, "ingest_media", lambda w, u, *, actor_id: {"failure": {"code": "unsupported_type"}}
+    )
+    captions = await server.add_media(url="https://files.example.com/video.es.srt?sig=1")
+    assert captions["code"] == "unsupported_type"
+    assert captions["error"] == server._CAPTIONS_HINT
+    other = await server.add_media(url="https://files.example.com/logo.svg")
+    assert other["code"] == "unsupported_type"
+    assert "update_post" not in other["error"]
+
+
+def test_a_caption_file_is_known_by_its_type_or_its_name():
+    assert server._is_subtitle_file("application/x-subrip", None)
+    assert server._is_subtitle_file("", "captions.VTT")
+    assert not server._is_subtitle_file("video/mp4", "clip.mp4")
+    assert not server._is_subtitle_file(None, None)
+    refusal = server._with_captions_hint({"error": "x", "code": "unsupported_type"}, "", "es.srt")
+    assert refusal["error"] == server._CAPTIONS_HINT
+    # Only the type refusal: a caption file that was too large keeps its own message.
+    assert server._with_captions_hint({"error": "x", "code": "too_large"}, "", "es.srt")["error"] == "x"
+
+
 async def test_upload_reads_a_zero_byte_size_as_unknown(env):
     # Two refusals on 2026-10-18: an agent's placeholder 0, not a real size.
     result = await server.add_media(upload=server.UploadRequest(mime_type="image/png", byte_size=0))

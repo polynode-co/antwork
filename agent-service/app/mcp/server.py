@@ -6294,6 +6294,36 @@ _LOCAL_FILE_HINT = (
 )
 
 
+_SUBTITLE_MIME_TYPES = frozenset(
+    {"application/x-subrip", "application/x-srt", "text/srt", "application/srt", "text/vtt"}
+)
+
+#: Where a caption file goes instead of add_media. An AI sent a video's Spanish
+#: `.srt` here, read a list of media types, and published without captions (#3026).
+_CAPTIONS_HINT = (
+    "A caption or subtitle file is not media, so add_media does not take it. YouTube captions go "
+    "on the video once it is published: update_post with post_id and "
+    'platform_options={"captions": [{"language": "es", "srt": "<the file\'s text>"}]}, where '
+    "`language` is the track's language code and `srt` is the SRT or WebVTT file's text, not a link. "
+    "Where the channel does not allow it yet, update_post answers with why."
+)
+
+
+def _is_subtitle_file(mime_type: str | None, name: str | None) -> bool:
+    """A caption track by its declared type, or by a `.srt` / `.vtt` name or link."""
+    if (mime_type or "").split(";")[0].strip().lower() in _SUBTITLE_MIME_TYPES:
+        return True
+    path = urlparse(name or "").path.lower()
+    return path.endswith((".srt", ".vtt"))
+
+
+def _with_captions_hint(out: dict[str, Any], mime_type: str | None, name: str | None) -> dict[str, Any]:
+    """An `unsupported_type` refusal for a caption file, naming where captions go."""
+    if out.get("code") == "unsupported_type" and _is_subtitle_file(mime_type, name):
+        out["error"] = _CAPTIONS_HINT
+    return out
+
+
 def _mb(n: int) -> str:
     if n >= 1024 * 1024 * 1024:
         return f"{round(n / (1024 * 1024 * 1024))} GB"
@@ -6950,7 +6980,7 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
         if storage_refusal:
             return _storage_refusal(wid, storage_refusal)
         if not isinstance(stored, str):
-            return _chatgpt_file_failure_response(stored)
+            return _with_captions_hint(_chatgpt_file_failure_response(stored), file.mime_type, file.file_name)
         url = stored
 
         return await _stored_response(
@@ -7194,18 +7224,22 @@ async def _add_from_url_via_next(
             return {"_folder": answer["folder"]}
         failure = answer.get("failure")
         if isinstance(failure, dict):
-            return _url_upload_failure_response(
-                UrlUploadFailure(
-                    str(failure.get("code") or "storage_failed"),
-                    status=failure.get("status"),
-                    size=failure.get("size"),
-                    max_size=failure.get("maxSize"),
-                    provider=failure.get("provider"),
-                    folder=failure.get("folder") is True,
-                    reason=failure.get("reason") if isinstance(failure.get("reason"), str) else None,
+            return _with_captions_hint(
+                _url_upload_failure_response(
+                    UrlUploadFailure(
+                        str(failure.get("code") or "storage_failed"),
+                        status=failure.get("status"),
+                        size=failure.get("size"),
+                        max_size=failure.get("maxSize"),
+                        provider=failure.get("provider"),
+                        folder=failure.get("folder") is True,
+                        reason=failure.get("reason") if isinstance(failure.get("reason"), str) else None,
+                    ),
+                    host=_url_host(source_url) or None,
+                    wid=wid,
                 ),
-                host=_url_host(source_url) or None,
-                wid=wid,
+                None,
+                source_url,
             )
         response: dict[str, Any] = {
             "success": True,
@@ -7318,6 +7352,8 @@ async def _add_upload_address(
     if mime_type:
         cap = upload_size_cap_for_mime(mime_type)
         if cap is None:
+            if _is_subtitle_file(mime_type, None):
+                return {"error": "unsupported_mime_type", "message": _CAPTIONS_HINT}
             return {
                 "error": "unsupported_mime_type",
                 "message": (
