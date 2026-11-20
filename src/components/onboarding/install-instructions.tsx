@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Copy, Check, ExternalLink, AlertTriangle, PlayCircle } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { raisedButtonClass } from '@/components/ui/raised-button'
+import { HandoffFallback, useHandoff } from '@/components/ui/handoff'
 import { activation } from '@/lib/analytics'
 import { walkthroughVideoSrc } from '@/components/video/walkthrough-video'
 import type { McpClientMeta, InstallMethod, WalkthroughMedia } from '@/lib/mcp-install'
@@ -98,34 +99,47 @@ function CopyField({
 
 function InstallAction({
   install,
+  appName,
   onAttempt,
 }: {
   install: InstallMethod
+  /** The client's name, for the line shown when its link led nowhere. */
+  appName: string
   onAttempt?: OnInstallAttempt
 }) {
   const t = useTranslations('aiNative.installInstructions')
+  const { phase, onTap } = useHandoff()
   // Translation lookups across the full message tree (mcp-install descriptions/labels
   // live under aiNative.mcpInstall.*, which differs from the namespace above).
   const tMessages = useTranslations()
 
   if (install.kind === 'deeplink') {
+    // A web link (ChatGPT's app listing) opens beside the app; an app scheme
+    // (cursor://, vscode:) hands off to the desktop app as before.
+    const web = install.url.startsWith('https://')
     return (
-      <a
-        href={install.url}
-        // A web link (ChatGPT's app listing) opens beside the app; an app
-        // scheme (cursor://, vscode:) hands off to the desktop app as before.
-        {...(install.url.startsWith('https://') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        onClick={() => onAttempt?.('deeplink')}
-        className={raisedButtonClass('primary', 'md', 'self-start')}
-      >
-        <ExternalLink className="w-3.5 h-3.5" />
-        {tMessages(install.labelKey)}
-      </a>
+      <div className="flex flex-col gap-2 items-start">
+        <a
+          href={install.url}
+          {...(web ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          onClick={(e) => {
+            // A web link that led nowhere is answered below (#3034), and taps
+            // repeated meanwhile are one attempt. An app scheme leaves the page
+            // in front by design, so it is not watched.
+            if (!web || onTap(e)) onAttempt?.('deeplink')
+          }}
+          className={raisedButtonClass('primary', 'md', 'self-start')}
+        >
+          <ExternalLink className="w-3.5 h-3.5" />
+          {web && phase === 'opening' ? t('opening', { app: appName }) : tMessages(install.labelKey)}
+        </a>
+        {web && phase === 'stalled' && <HandoffFallback url={install.url} app={appName} />}
+      </div>
     )
   }
 
   if (install.kind === 'deeplink-copy') {
-    return <DeeplinkCopyAction install={install} onAttempt={onAttempt} />
+    return <DeeplinkCopyAction install={install} appName={appName} onAttempt={onAttempt} />
   }
 
   if (install.kind === 'command') {
@@ -185,19 +199,23 @@ function InstallAction({
 
 function DeeplinkCopyAction({
   install,
+  appName,
   onAttempt,
 }: {
   install: Extract<InstallMethod, { kind: 'deeplink-copy' }>
+  appName: string
   onAttempt?: OnInstallAttempt
 }) {
   const t = useTranslations('aiNative.installInstructions')
   const tMessages = useTranslations()
   const [copied, setCopied] = useState(false)
+  const { phase, onTap } = useHandoff()
 
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     // Fires before the clipboard promise settles: the deeplink opens either
     // way, so the handoff has happened whether or not the copy succeeded.
-    onAttempt?.('deeplink-copy')
+    // Taps repeated while nothing opens are one attempt (#3034).
+    if (onTap(e)) onAttempt?.('deeplink-copy')
     navigator.clipboard
       ?.writeText(install.clipboardValue)
       .then(() => {
@@ -221,8 +239,9 @@ function DeeplinkCopyAction({
         className={raisedButtonClass('primary', 'md', 'self-start')}
       >
         <ExternalLink className="w-3.5 h-3.5" />
-        {tMessages(install.labelKey)}
+        {phase === 'opening' ? t('opening', { app: appName }) : tMessages(install.labelKey)}
       </a>
+      {phase === 'stalled' && <HandoffFallback url={install.deeplinkUrl} app={appName} />}
       {copied && (
         <span className="inline-flex items-center gap-1.5 font-sans text-[12px] text-[#16A34A]">
           <Check className="w-3.5 h-3.5" />
@@ -358,7 +377,7 @@ export function InstallInstructions({
                 {tMessages(stepKey)}
               </span>
               {attachAfter === i + 1 && (
-                <InstallAction install={install} onAttempt={onAttempt} />
+                <InstallAction install={install} appName={client.name} onAttempt={onAttempt} />
               )}
             </div>
           </li>
