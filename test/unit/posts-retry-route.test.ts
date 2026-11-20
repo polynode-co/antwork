@@ -67,7 +67,8 @@ describe('POST /api/posts/retry', () => {
         postId: 'post-1',
         toStatus: 'scheduled',
         surface: 'web_retry',
-        fields: { platformStatus: '__delete__', errorMessage: '__delete__' },
+        // #3041: stamped as a retry from the web in the same write.
+        fields: { platformStatus: '__delete__', errorMessage: '__delete__', publishTrigger: 'retry', retrySurface: 'web' },
       }),
     )
     expect(CloudTasksService.schedulePost).toHaveBeenCalledWith('post-1', expect.any(Date), 'linkedin', false)

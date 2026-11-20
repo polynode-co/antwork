@@ -92,6 +92,8 @@ describe('retry-our-side-failures cron', () => {
     expect(await res.json()).toMatchObject({ marked: 2, requeued: 1, skipped: 0 })
     expect(requeue).toHaveBeenCalledTimes(1)
     expect(requeue.mock.calls[0][2]).toBe('internal_retry')
+    // #3041: named as Antwork's own retry on the post, not as the user's AI.
+    expect(requeue.mock.calls[0][3]).toBe('internal_retry')
     expect(docs[0].ref.update).toHaveBeenCalledWith({ 'ourSideFailure.attempts': 3 })
     expect(where.mock.calls[0][0]).toBe('ourSideFailure.firstAt')
   })
@@ -121,7 +123,7 @@ describe('retry-our-side-failures cron', () => {
     const res = await GET()
     expect(await res.json()).toMatchObject({ requeued: 1, skipped: 0 })
     expect(requeue).toHaveBeenCalledTimes(2)
-    expect(requeue.mock.calls[1][3]).toBe(slot)
+    expect(requeue.mock.calls[1][4]).toBe(slot)
   })
 
   it('still skips a duplicate rather than rescheduling it', async () => {
@@ -145,7 +147,7 @@ describe('retry-our-side-failures cron', () => {
       .mockRejectedValueOnce(new PostingGuardRefusal({ code: 'posting_too_close', platform: 'x', nextAvailableAt: second }))
       .mockResolvedValueOnce({})
     expect(await (await GET()).json()).toMatchObject({ requeued: 1, skipped: 0 })
-    expect(requeue.mock.calls.map((c) => c[3])).toEqual([undefined, first, second])
+    expect(requeue.mock.calls.map((c) => c[4])).toEqual([undefined, first, second])
   })
 
   it('gives up after a bounded number of hops', async () => {

@@ -247,6 +247,11 @@ export const EVENTS = {
   POST_CREATED: 'post_created',
   // Emitted by the Cloud Tasks publish worker, NOT the browser. It is the only
   // place a post genuinely goes out, and it runs long after any page is open.
+  // `trigger` is now | scheduled | retry. `retry` means a failed post was
+  // re-queued (`requeueFailedPost`), and `retry_surface` says by whom: web |
+  // mcp | api | slack | internal_retry (Antwork's own retry of a failure on
+  // its side); null on any other send (#3041). `post_publish_failed` carries
+  // the same two.
   POST_PUBLISHED: 'post_published',
   // A published post's text changed on the platform itself (`editPublishedPost`),
   // from the post details dialog, MCP `update_post` or `PATCH /api/v1/posts/{id}`.

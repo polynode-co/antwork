@@ -98,7 +98,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     let scheduledFor: Date;
     let pendingApproval: true | undefined;
     try {
-      ({ scheduledFor, pendingApproval } = await requeueFailedPost(postDoc, params.workspaceId, 'internal_retry'));
+      // The agent's route: `publish_post` on a failed post. The quota surface is
+      // shared with the our-side retry cron; `mcp` is what tells them apart.
+      ({ scheduledFor, pendingApproval } = await requeueFailedPost(postDoc, params.workspaceId, 'internal_retry', 'mcp'));
     } catch (error) {
       if (isDailyCapRefusal(error)) {
         // error-reporting: log-only — the account's daily cap, a product outcome

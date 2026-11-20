@@ -139,7 +139,7 @@ async function act(action: SlackActionId, postId: string, post: Json, workspaceI
       if (guard) return sendRefusalText({ kind: 'dispatch', refusal: guard });
       const snap = await getAdminDb().collection('posts').doc(postId).get();
       try {
-        await requeueFailedPost(snap, workspaceId, 'slack');
+        await requeueFailedPost(snap, workspaceId, 'slack', 'slack');
         return null;
       } catch (error) {
         if (isDailyCapRefusal(error) || error instanceof PostQuotaExceededError || isPostingGuardRefusal(error)) {

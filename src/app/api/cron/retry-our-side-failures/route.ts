@@ -59,7 +59,7 @@ async function requeueSpaced(doc: QueryDocumentSnapshot, workspaceId: string) {
   let at: Date | undefined;
   for (let hop = 0; ; hop++) {
     try {
-      await requeueFailedPost(doc, workspaceId, 'internal_retry', at);
+      await requeueFailedPost(doc, workspaceId, 'internal_retry', 'internal_retry', at);
       return;
     } catch (error) {
       // error-reporting: log-only — rethrown unless it is the burst guard, and

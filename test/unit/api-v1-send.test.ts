@@ -166,7 +166,7 @@ describe('POST /api/v1/posts/{id}/publish', () => {
     expect(res.status).toBe(202)
     expect(await res.json()).toMatchObject({ retried: true })
     expect(guard).toHaveBeenCalled()
-    expect(requeue).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }), 'ws-1', 'api_retry')
+    expect(requeue).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }), 'ws-1', 'api_retry', 'api')
     expect(publishOne).not.toHaveBeenCalled()
 
     guard.mockResolvedValueOnce({ error: 'over_character_limit', message: 'long' })
