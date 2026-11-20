@@ -87,14 +87,49 @@ beforeEach(() => {
   discoverBluesky.mockReset().mockResolvedValue(raw(30))
 })
 
-it('refuses Free with the upgrade link and reads nothing', async () => {
+it('refuses Free with the upgrade link and never bills an X read for it', async () => {
   paid = false
   const outcome = await search('x', 'ai agents')
   expect(outcome).toMatchObject({ ok: false, code: 'discovery_requires_upgrade', status: 402 })
   if (outcome.ok) throw new Error('unreachable')
   expect(outcome.upgradeUrl).toContain('/workspace/ws1/settings?section=billing&plan=pro&reason=discovery&ref=mcp_discovery')
   expect(outcome.userMessage).toContain('Free')
+  expect(outcome.preview).toBeUndefined()
   expect(discoverX).not.toHaveBeenCalled()
+})
+
+it('gives Free a preview (count and topics, no posts) from a network that does not bill the read', async () => {
+  paid = false
+  discoverBluesky.mockResolvedValue(
+    raw(6).map((p, i) => ({ ...p, text: i < 4 ? `Shipping #buildinpublic agents today ${i}` : `pricing thoughts ${i}` })),
+  )
+  const outcome = await search('bluesky', 'agents')
+  expect(outcome).toMatchObject({ ok: false, code: 'discovery_requires_upgrade', status: 402 })
+  if (outcome.ok) throw new Error('unreachable')
+  expect(outcome.preview).toMatchObject({ postCount: 6, formats: [{ format: 'text', posts: 6 }] })
+  expect(outcome.preview?.topTopics[0]).toEqual({ topic: '#buildinpublic', posts: 4 })
+  expect(outcome.preview?.topTopics.map((t) => t.topic)).not.toContain('agents')
+  expect(JSON.stringify(outcome)).not.toContain('Shipping')
+  expect(outcome.message).toMatch(/found 6 posts/)
+})
+
+it('answers a Free X search from the day cache a paid read left, without a new read', async () => {
+  await search('x', 'ai agents')
+  expect(discoverX).toHaveBeenCalledTimes(1)
+  paid = false
+  const outcome = await search('x', 'ai agents')
+  if (outcome.ok) throw new Error('unreachable')
+  expect(outcome.preview?.postCount).toBe(10)
+  expect(discoverX).toHaveBeenCalledTimes(1)
+})
+
+it('still refuses Free plainly when the preview read fails', async () => {
+  paid = false
+  discoverBluesky.mockRejectedValue(new DiscoveryPlatformError('bluesky', 'unavailable', 503, 'down'))
+  const outcome = await search('bluesky', 'agents')
+  expect(outcome).toMatchObject({ ok: false, code: 'discovery_requires_upgrade', status: 402 })
+  if (outcome.ok) throw new Error('unreachable')
+  expect(outcome.preview).toBeUndefined()
 })
 
 it('answers unsupported with the paste-it-in hint for networks with no read path', async () => {

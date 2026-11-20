@@ -8,6 +8,7 @@ import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/comm
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { discoverPlatformPosts, type DiscoveryOutcome } from '@/lib/platforms/discovery';
+import type { DiscoveryPreview } from '@/lib/platforms/discovery/preview';
 
 /** Token states the publisher refuses; the platform would refuse the read too. */
 const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
@@ -36,13 +37,21 @@ const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
 const SOURCES = new Set(['own', 'search', 'account']);
 const FIELDS = new Set(['maxPosts', 'source', 'query', 'handle', 'sinceDays']);
 
+/** The Free preview (#2944) as a lead sentence: the `/api/v1` error envelope carries a message, not extra fields. */
+function previewSentence(preview: DiscoveryPreview | undefined): string {
+  if (!preview) return ''
+  if (!preview.postCount) return 'The read found no posts for this. '
+  const topics = preview.topTopics.map((t) => t.topic).join(', ')
+  return `The read found ${preview.postCount} posts${topics ? `; top topics: ${topics}` : ''}. `
+}
+
 /** A discovery refusal in the `/api/v1` envelope, one literal code per branch. */
 function discoveryRefusal(outcome: Extract<DiscoveryOutcome, { ok: false }>, headers: Record<string, string>) {
   switch (outcome.code) {
     case 'invalid_arguments':
       return apiError(400, 'invalid_request_error', 'invalid_body', outcome.message, undefined, headers);
     case 'discovery_requires_upgrade':
-      return apiError(402, 'permission_error', 'discovery_requires_upgrade', `Reading other people's posts is part of every paid plan, and this workspace's owner is on Free. Upgrade: ${outcome.upgradeUrl ?? ''}`.trim(), undefined, headers);
+      return apiError(402, 'permission_error', 'discovery_requires_upgrade', `${previewSentence(outcome.preview)}Reading other people's posts is part of every paid plan, and this workspace's owner is on Free. Upgrade: ${outcome.upgradeUrl ?? ''}`.trim(), undefined, headers);
     case 'discovery_x_weekly_limit':
       return apiError(429, 'rate_limit_error', 'discovery_x_weekly_limit', outcome.message, undefined, { ...headers, ...(outcome.resetsAt ? { 'X-Discovery-Resets-At': outcome.resetsAt } : {}) });
     case 'creator_not_found':
