@@ -96,6 +96,8 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
         { label: t('links.live'), href: '/live' },
         // The local-business page (#2726): Google Business Profile, Instagram, Facebook.
         { label: t('links.forLocalBusinesses'), href: '/for/local-businesses' },
+        // The creator page (#2955): YouTube Shorts, TikTok and Reels from one chat.
+        { label: t('links.forCreators'), href: '/for/creators' },
         // The leaves ChatGPT cites, kept sitewide when the Guides column went.
         ...(nav.popularGuides.length > 0
           ? [{ label: t('sections.popularGuides'), href: '#popular-guides', heading: true }, ...named(nav.popularGuides)]
