@@ -1,8 +1,9 @@
 /**
  * Copy for the landing (antwork.pen "Landing — agentic scheduler, ColdIQ-style").
  *
- * Written for the ICP (the product notes): one person whose AI runs one brand's
- * or one page's social media. The lead is the outcome ("your AI runs your
+ * Written for the person the product is for, leading with the job rather than a kind of
+ * customer (#2954): one person whose AI runs
+ * several accounts across networks, a business's or a page's. The lead is the outcome ("your AI runs your
  * social media"), the category is named the way searchers and AI answers name
  * it ("AI social media manager"), and Claude and Claude Code come before
  * ChatGPT.
@@ -254,13 +255,14 @@ export const LANDING_V5 = {
 
   who: {
     label: { en: "Who it's for", es: 'Para quién es' },
-    title: { en: 'Built for people who post for themselves', es: 'Para quien publica por sí mismo' },
+    title: { en: 'Built for one person running several accounts', es: 'Para una persona que lleva varias cuentas' },
     sub: {
-      en: 'One person, one brand or page, and the AI assistant they already use. **No dashboard to learn.**',
-      es: 'Una persona, una marca o una página, y el asistente de IA que ya usa. **Sin un panel que aprender.**',
+      en: 'A business or a page, on every network it posts to, from the AI assistant you already use. **No dashboard to learn.**',
+      es: 'Un negocio o una página, en todas las redes donde publica, desde el asistente de IA que ya usas. **Sin un panel que aprender.**',
     },
     // antwork.pen "WHO IT'S FOR — alt J: bento": four kinds of customer, each with one thing
     // to ask.
+    // They are examples of the one job the section names, not four audiences.
     cards: [
       {
         art: 'content-pages',
