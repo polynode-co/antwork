@@ -7749,7 +7749,7 @@ async def update_workspace_tool(
     timezone: str | None = None,
     preferred_times: list[str] | None = None,
     tag_outbound_links: bool | None = None,
-    account_posting: dict[str, dict[str, Any]] | None = None,
+    account_posting: dict[str, dict[str, Any] | None] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """Update the workspace's identity (name, website, logo), its settings, or its accounts' posting rules.
@@ -7770,7 +7770,8 @@ async def update_workspace_tool(
             when the user asks; a limit they state for posting ("at most 4 a
             day", "30 minutes apart") lives here, held on every send rather
             than counted by hand: {maxPostsPerDay, minGapMinutes, timezone, slots:
-            [{day: 1-7 (Monday=1), time: "HH:MM"}]}; null removes one. Enforced
+            [{day: 1-7 (Monday=1), time: "HH:MM"}]}. A null field removes that
+            rule; null in place of the object removes all the account's rules. Enforced
             like the platform caps (`account_limit_reached`); slots are what
             schedule_post(scheduled_for="next_slot") fills.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.

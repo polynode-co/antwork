@@ -1355,7 +1355,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/socials/posting-schedule-dialog.tsx',
       'src/lib/posts/posting-settings-store.ts',
     ),
-    mcp: okNote('`update_workspace(account_posting={account_id: {...}})`, the same `updateAccountPosting` (internal account-posting route). Read back as `posting` and `dailyPostCap.accountLimit` in `get_post_context` and `list_social_accounts`. On `update_workspace` rather than a new tool: every tool description loads into every session. Found from the `schedule_post` description and the `cadenceHint` on `daily_cap_reached` / `schedule_queue_full` / `posting_too_close` refusals (people asked for a cadence in their own words).', 'update_workspace'),
+    mcp: okNote('`update_workspace(account_posting={account_id: {...}})`, the same `updateAccountPosting` (internal account-posting route); `{account_id: null}` removes all of that account\'s rules (#3144). Read back as `posting` and `dailyPostCap.accountLimit` in `get_post_context` and `list_social_accounts`. On `update_workspace` rather than a new tool: every tool description loads into every session. Found from the `schedule_post` description and the `cadenceHint` on `daily_cap_reached` / `schedule_queue_full` / `posting_too_close` refusals (people asked for a cadence in their own words).', 'update_workspace'),
     api: okNote('`{posting}`, the same `updateAccountPosting`; GET answers `posting` too.', 'PATCH /api/v1/accounts/[accountId]'),
   },
   {

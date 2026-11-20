@@ -43,6 +43,16 @@ describe('validatePostingPatch', () => {
     expect(applyPostingPatch(stored, { maxPostsPerDay: null, slots: null })).toBeNull()
   })
 
+  // #3144: `update_workspace(account_posting={id: null})`, an AI removing one account's rules.
+  it('takes null in place of the object as "remove every rule"', () => {
+    const checked = validatePostingPatch(null, 15)
+    if (!checked.ok) throw new Error(checked.message)
+    const stored = parsePostingSettings({ maxPostsPerDay: 4, minGapMinutes: 30, timezone: 'Europe/Madrid', slots: [{ day: 1, time: '09:00' }] })
+    expect(applyPostingPatch(stored, checked.patch)).toBeNull()
+    // Anything else that is not an object is still refused.
+    for (const input of [undefined, 'none', 0, []]) expect(validatePostingPatch(input, 15).ok).toBe(false)
+  })
+
   it('reads a stored map leniently, dropping what is malformed', () => {
     expect(parsePostingSettings({ maxPostsPerDay: 'four', slots: [{ day: 1, time: '09:00' }, { day: 9 }], timezone: 'Nope/Nope' })).toEqual({
       slots: [{ day: 1, time: '09:00' }],
