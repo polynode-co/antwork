@@ -72,6 +72,8 @@ jest.mock('@/services/cloud-tasks-service', () => ({
     cancelScheduledPost: jest.fn(async () => true),
   },
 }))
+// A draft being scheduled has its connection checked (`sendTokenRefusal`); healthy here.
+jest.mock('@/lib/posts/send-token-gate', () => ({ sendTokenRefusal: jest.fn(async () => null) }))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async () => new Response('{}', { status: 500 })),
 }))
@@ -114,6 +116,41 @@ describe('PUT /api/posts/update scheduling', () => {
     account = { workspaceId: 'ws-2', platform: 'facebook' }
     const res = await send({ status: 'scheduled' })
     expect(res.status).toBe(400)
+    expect(mint).not.toHaveBeenCalled()
+  })
+
+  it("the composer's Schedule on a saved draft schedules that same post, under its id (2026-11-20)", async () => {
+    stored.accountId = 'acc-ig'
+    account = { workspaceId: 'ws-1', platform: 'instagram' }
+    const at = new Date(Date.now() + 2 * DAY)
+    const res = await send({
+      content: { text: 'Final copy', mediaUrls: [PHOTO] },
+      accountId: 'acc-ig',
+      campaignId: null,
+      status: 'scheduled',
+      scheduledFor: at.toISOString(),
+    })
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.postId).toBe('post-1')
+    expect(commitPost).toHaveBeenCalledWith(expect.objectContaining({ postId: 'post-1', toStatus: 'scheduled', deliverAt: at }))
+    expect(mint).toHaveBeenCalledWith('post-1', at, 'instagram', false)
+    expect(stored.status).toBe('scheduled')
+    expect((stored.content as { text: string }).text).toBe('Final copy')
+  })
+
+  it('a draft whose connection needs the user is refused as a fresh schedule is, before anything is written', async () => {
+    const { sendTokenRefusal } = jest.requireMock('@/lib/posts/send-token-gate') as { sendTokenRefusal: jest.Mock }
+    sendTokenRefusal.mockResolvedValueOnce({
+      error: 'Please reconnect: Shop (Instagram)',
+      code: 'token_invalid',
+      failedAccounts: [{ accountId: 'acc-ig', error: 'Token is invalid' }],
+    })
+    stored.accountId = 'acc-ig'
+    const res = await send({ status: 'scheduled', content: { text: 'New', mediaUrls: [PHOTO] } })
+    expect(res.status).toBe(400)
+    expect((await res.json()).code).toBe('token_invalid')
+    expect(update).not.toHaveBeenCalled()
     expect(mint).not.toHaveBeenCalled()
   })
 

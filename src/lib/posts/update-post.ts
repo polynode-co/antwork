@@ -91,6 +91,13 @@ export interface UpdatePostInput {
   baseUrl?: string;
   /** Batch posts that move after this one (`CommitPostInput.movingPostIds`); MCP `update_post(updates)`. */
   movingPostIds?: readonly string[];
+  /**
+   * A draft being scheduled: the caller's own account check (the web's token
+   * check, `sendTokenRefusal`), run after the dispatch guards and before
+   * anything is written, as `createPosts` orders them. A refusal answers
+   * `{kind: 'account', refusal}` with the caller's own body.
+   */
+  draftAccountCheck?: (accountId: string, at: Date) => Promise<Json | null>;
 }
 
 export type UpdateRefusal =
@@ -114,6 +121,8 @@ export type UpdateRefusal =
    * Otherwise the edit is saved and only the new schedule was refused.
    */
   | { kind: 'posting_guard'; error: PostingGuardRefusal; saved?: false }
+  /** `draftAccountCheck` refused the draft's account; nothing was written. */
+  | { kind: 'account'; refusal: Json }
   /** Cloud Tasks failed after the edit was written; the post was put back to its old schedule. */
   | { kind: 'schedule_failed'; error: unknown };
 
@@ -376,6 +385,14 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
         throw error;
       }
     }
+  }
+
+  // A draft going out for the first time has its account checked, as a
+  // fresh schedule's is, before the edit is written.
+  if (commitTo === 'scheduled' && current === 'draft' && at && input.draftAccountCheck) {
+    const bound = input.account?.id ?? (typeof post.accountId === 'string' ? post.accountId : undefined);
+    const refusal = bound ? await input.draftAccountCheck(bound, at) : null;
+    if (refusal) return { ok: false, refusal: { kind: 'account', refusal } };
   }
 
   await postRef.update(updateData);
