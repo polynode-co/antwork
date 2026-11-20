@@ -19,6 +19,8 @@ const V1_DIR = path.join(ROOT, 'src/app/api/v1')
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 /** One post's edit, shared by `PATCH /posts/{postId}` and `PATCH /posts`. */
 const PATCH_POST = fs.readFileSync(path.join(ROOT, 'src/lib/api-v1/patch-post.ts'), 'utf8')
+/** One post's media set, shared by `PUT /posts/{postId}/media` and `PUT /posts/media`. */
+const POST_MEDIA = fs.readFileSync(path.join(ROOT, 'src/lib/api-v1/post-media.ts'), 'utf8')
 
 function loadSpecs(): { endpoints: Array<[string, EndpointSpec]>; schemas: Record<string, unknown> } {
   const endpoints: Array<[string, EndpointSpec]> = []
@@ -121,6 +123,12 @@ describe('API v1 endpoint specs', () => {
         ]) {
           emitted.add(code)
         }
+      }
+      // The same for a media set: `setOnePostMedia`, alone or for each entry
+      // of the batch (`setPostsMedia`), where a refusal is the request's
+      // error when no post went through.
+      if (/setOnePostMedia\(|setPostsMedia\(/.test(src)) {
+        for (const code of matches(POST_MEDIA, /refuse\(\s*\d+,\s*'[a-z_]+',\s*'([a-z_]+)'/g)) emitted.add(code)
       }
       if (/withIdempotency\(|beginIdempotent\(/.test(src)) {
         emitted.add('idempotency_in_flight')

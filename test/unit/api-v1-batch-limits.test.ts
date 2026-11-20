@@ -12,6 +12,7 @@ import path from 'path'
 import {
   MAX_BATCH_CHANGE,
   MAX_BATCH_COMMENTS,
+  MAX_BATCH_MEDIA,
   MAX_BATCH_PUBLISH,
   MAX_BATCH_READ,
   MAX_BATCH_SCHEDULE,
@@ -43,6 +44,7 @@ describe('REST batch bounds', () => {
     expect(MAX_BATCH_PUBLISH).toBe(mcp('_MAX_CAMPAIGN_POSTS'))
     expect(MAX_BATCH_CHANGE).toBe(mcp('_MAX_BULK_UPDATE'))
     expect(MAX_BATCH_COMMENTS).toBe(mcp('_COMMENTS_MAX_POSTS'))
+    expect(MAX_BATCH_MEDIA).toBe(mcp('_MAX_ATTACH_UPDATES'))
   })
 
   it('publish as many posts as a campaign send does', () => {
@@ -58,6 +60,8 @@ describe('REST batch bounds', () => {
     expect(schema('UpdatePostsBody').properties.updates.maxItems).toBe(MAX_BATCH_CHANGE)
     expect(specs.updatePosts.description).toContain(`at most ${MAX_BATCH_CHANGE}:`)
     expect(schema('DeletePostsBody').properties.postIds.maxItems).toBe(MAX_BATCH_CHANGE)
+    expect(schema('PostsMediaBody').properties.updates.maxItems).toBe(MAX_BATCH_MEDIA)
+    expect(specs.setPostsMedia.description).toContain(`at most ${MAX_BATCH_MEDIA}:`)
     expect(specs.publishPosts.description).toContain(`at most ${MAX_BATCH_PUBLISH}.`)
     expect(specs.unschedulePosts.description).toContain(`at most ${MAX_BATCH_CHANGE}.`)
     expect(specs.deletePosts.description).toContain(`at most ${MAX_BATCH_CHANGE}.`)
@@ -75,6 +79,8 @@ describe('REST batch bounds', () => {
     expect(route('publish/')).toContain("readPostIds(body.postIds, MAX_BATCH_PUBLISH, 'postIds')")
     const update = fs.readFileSync(path.join(ROOT, 'src/lib/api-v1/update-batch.ts'), 'utf8')
     expect(update).toContain("tooManyPosts(raw.length, MAX_BATCH_CHANGE, 'updates')")
+    const media = fs.readFileSync(path.join(ROOT, 'src/lib/api-v1/media-batch.ts'), 'utf8')
+    expect(media).toContain("tooManyPosts(raw.length, MAX_BATCH_MEDIA, 'updates')")
     expect(route('unschedule/')).toContain("readPostIds(body.postIds, MAX_BATCH_CHANGE, 'postIds')")
     expect(route('delete/')).toContain("readPostIds(body.postIds, MAX_BATCH_CHANGE, 'postIds')")
     expect(route('')).toContain("readPostIds(url.searchParams.get('ids'), MAX_BATCH_READ, 'ids')")
@@ -85,9 +91,9 @@ describe('REST batch bounds', () => {
     const messages = JSON.parse(fs.readFileSync(path.join(ROOT, `src/messages/${locale}.json`), 'utf8'))
     const copy = JSON.stringify(messages.docsApi.pages.batch)
     // The page fills {read}, {publish} and {change} from the constants.
-    for (const placeholder of ['{schedule}', '{read}', '{comments}', '{publish}', '{change}']) expect(copy).toContain(placeholder)
+    for (const placeholder of ['{schedule}', '{read}', '{comments}', '{publish}', '{change}', '{media}']) expect(copy).toContain(placeholder)
     // A digit here is a status code or nothing: no bound is written out.
-    for (const n of new Set([MAX_BATCH_SCHEDULE, MAX_BATCH_READ, MAX_BATCH_COMMENTS, MAX_BATCH_PUBLISH, MAX_BATCH_CHANGE])) {
+    for (const n of new Set([MAX_BATCH_SCHEDULE, MAX_BATCH_READ, MAX_BATCH_COMMENTS, MAX_BATCH_PUBLISH, MAX_BATCH_CHANGE, MAX_BATCH_MEDIA])) {
       expect(copy).not.toMatch(new RegExp(`(hasta|up to|at most|máximo) ${n}\\b`))
     }
   })

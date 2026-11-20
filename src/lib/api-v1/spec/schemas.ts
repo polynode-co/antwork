@@ -547,6 +547,42 @@ export const schemas: { [name: string]: JsonSchema } = {
       posts: { type: 'array', items: { oneOf: [{ $ref: 'PostDetail' }, { $ref: 'PostError' }] }, description: 'One row per entry, in the order given.' },
     },
   },
+  PostsMediaBody: {
+    type: 'object',
+    required: ['updates'],
+    additionalProperties: false,
+    properties: {
+      updates: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 25,
+        description: 'One entry per post: its id and the media it should carry. A post may have one entry.',
+        items: {
+          type: 'object',
+          required: ['postId', 'media'],
+          properties: {
+            postId: { type: 'string' },
+            media: { type: 'array', maxItems: 20, items: { type: 'string' }, description: "Media ids or URLs from this workspace's library, in order. `[]` clears them." },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+  },
+  PostMediaBatch: {
+    type: 'object',
+    required: ['object', 'updatedCount', 'failedCount', 'posts'],
+    properties: {
+      object: { const: 'post_media_batch' },
+      updatedCount: { type: 'integer' },
+      failedCount: { type: 'integer', description: 'Rows that are a `post_error`.' },
+      posts: {
+        type: 'array',
+        items: { oneOf: [{ $ref: 'PostDetail' }, { $ref: 'PostError' }] },
+        description: 'One row per entry, in the order given. On Instagram a post may also carry `originalityWarning`, as PUT /posts/{postId}/media answers it.',
+      },
+    },
+  },
   PostUnscheduleBatch: {
     type: 'object',
     required: ['object', 'unscheduledCount', 'failedCount', 'posts'],

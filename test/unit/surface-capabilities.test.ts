@@ -23,6 +23,7 @@ const BATCH_V1_ROUTES = new Set([
   'GET /api/v1/posts',
   'GET /api/v1/posts/comments',
   'PATCH /api/v1/posts',
+  'PUT /api/v1/posts/media',
   'POST /api/v1/posts/schedule',
   'POST /api/v1/posts/publish',
   'POST /api/v1/posts/unschedule',
@@ -169,18 +170,18 @@ describe('surface capability table', () => {
       }
     }
     // A pattern that matches nothing would make this vacuous.
-    expect(matched).toEqual(expect.arrayContaining(['edit_post', 'schedule_existing', 'publish_existing', 'unschedule', 'delete_post', 'get_post', 'comments_read']))
+    expect(matched).toEqual(expect.arrayContaining(['edit_post', 'schedule_existing', 'publish_existing', 'unschedule', 'delete_post', 'get_post', 'comments_read', 'media_replace']))
     expect(problems).toEqual([])
   })
 
   it('counts as batch routes only routes that exist and read several posts', () => {
     const served = new Set(v1Routes())
     expect([...BATCH_V1_ROUTES].filter((route) => !served.has(route))).toEqual([])
-    // Each reads its posts through one of the two batch readers.
+    // Each reads its posts through one of the batch readers.
     for (const route of BATCH_V1_ROUTES) {
       const parsed = parseRouteEntry(route)!
       const source = fs.readFileSync(parsed.file, 'utf8')
-      expect(`${route}: ${/readPostIds\(|readScheduleEntries\(|readUpdateEntries\(/.test(source)}`).toBe(`${route}: true`)
+      expect(`${route}: ${/readPostIds\(|readScheduleEntries\(|readUpdateEntries\(|readMediaEntries\(/.test(source)}`).toBe(`${route}: true`)
     }
   })
 

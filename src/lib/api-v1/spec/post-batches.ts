@@ -99,3 +99,22 @@ export const deletePosts: EndpointSpec = {
   codes: ['invalid_body', 'too_many_posts', 'post_not_found'],
   statuses: { post_not_found: 404 },
 }
+
+/** `src/app/api/v1/posts/media/route.ts` (#3181). */
+export const setPostsMedia: EndpointSpec = {
+  method: 'PUT',
+  path: '/posts/media',
+  summary: 'Set the media of several posts, each its own list.',
+  description:
+    `PUT /posts/{postId}/media for each entry of \`updates\`, at most 25: \`{postId, media}\`, and that post's media becomes exactly \`media\` (reordered, trimmed, or \`[]\` to clear it). ${ONE_REQUEST} ` +
+    'Each row of `posts` is the post with its new media, or a `post_error` with the error PUT /posts/{postId}/media would have answered. 200 when any post was set; when none was, the first error with its status, and the rows still in `posts`. ' +
+    'A post may have one entry. Sending the same lists twice changes nothing, so no Idempotency-Key is read.',
+  scope: 'media',
+  docs: '/docs/api/batch',
+  body: { required: true, schema: { $ref: 'PostsMediaBody' } },
+  responses: {
+    '200': { description: 'Each post with its new media, or its error.', schema: { $ref: 'PostMediaBatch' } },
+  },
+  codes: ['invalid_body', 'too_many_posts', 'invalid_media', 'media_not_found', 'media_not_in_library', 'post_not_found', 'post_already_published', 'post_not_editable'],
+  statuses: { post_not_found: 404, post_already_published: 409, post_not_editable: 409, media_not_found: 400 },
+}

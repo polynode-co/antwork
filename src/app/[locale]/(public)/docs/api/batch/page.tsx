@@ -4,12 +4,13 @@ import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, Callout, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
 import { ApiDocsFrame, bodySamples, simpleSamples, docsPageMetadata } from '@/components/docs/api-docs'
-import { MAX_BATCH_CHANGE, MAX_BATCH_COMMENTS, MAX_BATCH_PUBLISH, MAX_BATCH_READ, MAX_BATCH_SCHEDULE } from '@/lib/api-v1/batch-limits'
+import { MAX_BATCH_CHANGE, MAX_BATCH_COMMENTS, MAX_BATCH_MEDIA, MAX_BATCH_PUBLISH, MAX_BATCH_READ, MAX_BATCH_SCHEDULE } from '@/lib/api-v1/batch-limits'
 
 /**
  * Several stored posts in one request (#3096): `POST /api/v1/posts/schedule`,
- * `/publish`, `/unschedule` and `/delete`, `PATCH /api/v1/posts`, and
- * `GET /api/v1/posts?ids=` and `/posts/comments?ids=`.
+ * `/publish`, `/unschedule` and `/delete`, `PATCH /api/v1/posts`,
+ * `PUT /api/v1/posts/media` (#3181), and `GET /api/v1/posts?ids=` and
+ * `/posts/comments?ids=`.
  *
  * Every bound on the page is read from `batch-limits.ts`, the constants the
  * routes enforce, so the page cannot name a number the API does not hold.
@@ -36,6 +37,7 @@ export default async function BatchPostsPage({ params }: { params: Promise<{ loc
     comments: String(MAX_BATCH_COMMENTS),
     publish: String(MAX_BATCH_PUBLISH),
     change: String(MAX_BATCH_CHANGE),
+    media: String(MAX_BATCH_MEDIA),
     id: '{id}',
   }
 
@@ -172,6 +174,38 @@ export default async function BatchPostsPage({ params }: { params: Promise<{ loc
   ]
 }`}</Pre>
           <P>{renderInlineCode(t('pages.batch.updateMovesBody', vars))}</P>
+        </>
+      ),
+    },
+    {
+      id: 'media',
+      title: t('pages.batch.mediaTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('pages.batch.mediaBody', vars))}</P>
+          <CodeTabs
+            samples={bodySamples(
+              'PUT',
+              '/posts/media',
+              {
+                updates: [
+                  { postId: 'pQ7x...', media: ['med_8sKq...'] },
+                  { postId: 'pR2k...', media: [] },
+                ],
+              },
+              'batch',
+            )}
+          />
+          <Pre label="200 OK">{`{
+  "object": "post_media_batch",
+  "updatedCount": 1,
+  "failedCount": 1,
+  "posts": [
+    { "object": "post", "id": "pQ7x...", "status": "scheduled", "readiness": { ... }, ... },
+    { "object": "post_error", "id": "pR2k...",
+      "error": { "type": "invalid_request_error", "code": "post_already_published", "message": "..." } }
+  ]
+}`}</Pre>
         </>
       ),
     },

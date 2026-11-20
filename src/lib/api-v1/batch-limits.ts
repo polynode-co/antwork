@@ -39,3 +39,10 @@ export const MAX_BATCH_PUBLISH = 10;
  * `_MAX_BULK_UPDATE`.
  */
 export const MAX_BATCH_CHANGE = 50;
+
+/**
+ * `PUT /posts/media`: MCP `attach_media(updates=…)`, `_MAX_ATTACH_UPDATES`.
+ * Lower than the other changes because every entry checks its files against
+ * the workspace's media library.
+ */
+export const MAX_BATCH_MEDIA = 25;

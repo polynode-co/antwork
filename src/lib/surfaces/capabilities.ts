@@ -416,13 +416,11 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "Replace or reorder an existing post's media",
     web: ok('PUT /api/posts/update', 'src/components/workspace/compose/sortable-media-item.tsx'),
     mcp: okNote('attach_media sets the exact list; `updates` sets up to 25 posts\' lists (media_urls or media_ids) in one call, each the one-post path and answered alone (2026-11-09).', 'attach_media', 'add_media'),
-    api: {
-      state: 'supported',
-      entry: ['PUT /api/v1/posts/[postId]/media'],
-      note: '`{media: [...]}` sets the exact list (`attachMedia` replace, as MCP `attach_media`); library files only.',
-      oneAtATime:
-        'One post a request. Not in the batch routes of #3096, whose table was schedule, publish, unschedule, update, delete and read. Tracked in #3181.',
-    },
+    api: okNote(
+      '`{media: [...]}` sets the exact list (`attachMedia` replace, as MCP `attach_media`); library files only. `PUT /api/v1/posts/media` takes `updates`, up to 25 posts (`MAX_BATCH_MEDIA`), each the one-post set (`setOnePostMedia`) and answered alone (#3181).',
+      'PUT /api/v1/posts/[postId]/media',
+      'PUT /api/v1/posts/media',
+    ),
   },
   {
     id: 'media_fit',

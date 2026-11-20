@@ -57,7 +57,7 @@ describe('every caller-supplied post lookup checks the id first', () => {
     'src/lib/posts/delete-post.ts',
     'src/lib/api-v1/send.ts',
     'src/app/api/v1/posts/[postId]/route.ts',
-    'src/app/api/v1/posts/[postId]/media/route.ts',
+    'src/lib/api-v1/post-media.ts',
     'src/app/api/internal/workspace/[workspaceId]/update-post/route.ts',
   ])('%s', (file) => {
     expect(read(file)).toContain('isDocumentId(postId)')

@@ -4671,6 +4671,140 @@
         }
       }
     },
+    "/posts/media": {
+      "put": {
+        "operationId": "setPostsMedia",
+        "summary": "Set the media of several posts, each its own list.",
+        "description": "PUT /posts/{postId}/media for each entry of `updates`, at most 25: `{postId, media}`, and that post's media becomes exactly `media` (reordered, trimmed, or `[]` to clear it). Each post is answered alone: one that is missing or refused does not hold the others back. The call is one request against the rate limit, whatever the number of posts. Each row of `posts` is the post with its new media, or a `post_error` with the error PUT /posts/{postId}/media would have answered. 200 when any post was set; when none was, the first error with its status, and the rows still in `posts`. A post may have one entry. Sending the same lists twice changes nothing, so no Idempotency-Key is read.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/batch",
+        "x-antwork-scope": "media",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/batch"
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostsMediaBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Each post with its new media, or its error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostMediaBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `too_many_posts`, `invalid_media`, `media_not_found`, `media_not_in_library`.",
+            "x-error-codes": [
+              "invalid_body",
+              "too_many_posts",
+              "invalid_media",
+              "media_not_found",
+              "media_not_in_library"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`.",
+            "x-error-codes": [
+              "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`.",
+            "x-error-codes": [
+              "post_already_published",
+              "post_not_editable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts/publish": {
       "post": {
         "operationId": "publishPosts",
@@ -9837,6 +9971,41 @@
           }
         }
       },
+      "PostMediaBatch": {
+        "type": "object",
+        "required": [
+          "object",
+          "updatedCount",
+          "failedCount",
+          "posts"
+        ],
+        "properties": {
+          "object": {
+            "const": "post_media_batch"
+          },
+          "updatedCount": {
+            "type": "integer"
+          },
+          "failedCount": {
+            "type": "integer",
+            "description": "Rows that are a `post_error`."
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PostDetail"
+                },
+                {
+                  "$ref": "#/components/schemas/PostError"
+                }
+              ]
+            },
+            "description": "One row per entry, in the order given. On Instagram a post may also carry `originalityWarning`, as PUT /posts/{postId}/media answers it."
+          }
+        }
+      },
       "PostMediaFit": {
         "type": "object",
         "required": [
@@ -10224,6 +10393,42 @@
             }
           }
         ]
+      },
+      "PostsMediaBody": {
+        "type": "object",
+        "required": [
+          "updates"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "updates": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 25,
+            "description": "One entry per post: its id and the media it should carry. A post may have one entry.",
+            "items": {
+              "type": "object",
+              "required": [
+                "postId",
+                "media"
+              ],
+              "properties": {
+                "postId": {
+                  "type": "string"
+                },
+                "media": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Media ids or URLs from this workspace's library, in order. `[]` clears them."
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
       },
       "PostUnscheduleBatch": {
         "type": "object",
