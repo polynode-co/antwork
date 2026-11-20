@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { readConnectStateOwner } from './oauth-state'
 import { redirectWithConnectFailure } from '@/lib/social-connect-analytics'
 import type { MetaLoginType } from '@/lib/socials/instagram-login-type'
+import { FACEBOOK_DECLINE_GUIDE } from '@/lib/socials/facebook-page-recovery'
 
 /**
  * The provider came back with `?error=` instead of a code.
@@ -134,6 +135,8 @@ export async function respondToProviderError(args: {
     reason,
     redirectUrl,
     loginType: args.loginType,
+    // A Facebook decline is answered with the decline guide, not a toast (#3055).
+    ...(denied && args.platform === 'facebook' ? { recoveryShown: FACEBOOK_DECLINE_GUIDE } : {}),
   })
 }
 

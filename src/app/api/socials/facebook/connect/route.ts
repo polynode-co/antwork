@@ -5,10 +5,13 @@ import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
-import { FACEBOOK_AUTO_BUSINESS, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { FACEBOOK_AUTO_BUSINESS, FACEBOOK_DECLINE_GUIDE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { recentlyFoundNoFacebookPages } from '@/lib/socials/facebook-no-pages';
 import { facebookDialogUrl } from '@/lib/socials/facebook-connect-dialog';
 import { facebookLoginVariant } from '@/lib/socials/facebook-login-variant';
+
+/** The Connections panels whose retry may name itself as `recovery`. */
+const PANEL_RECOVERIES = [FACEBOOK_PAGE_RECOVERY, FACEBOOK_DECLINE_GUIDE] as const;
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -128,11 +131,11 @@ export async function GET(request: NextRequest) {
     // retry asks for it; without this on the event, a retry that loops on
     // zero Pages cannot be told from one that escalated.
     businessAccess,
-    // A retry from the no-Pages panel. Allowlisted: the value lands in an
-    // event property and nothing else may put arbitrary text there.
+    // A retry from the no-Pages panel or the decline guide. Allowlisted: the
+    // value lands in an event property and nothing else may put arbitrary text there.
     recovery: autoBusiness
       ? FACEBOOK_AUTO_BUSINESS
-      : searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY ? FACEBOOK_PAGE_RECOVERY : undefined,
+      : PANEL_RECOVERIES.find((r) => r === searchParams.get('recovery')),
     flowId,
     loginType: login.variant,
     loginVariantSource: login.source,

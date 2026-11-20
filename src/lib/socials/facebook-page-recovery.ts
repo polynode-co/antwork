@@ -25,5 +25,12 @@ export const FACEBOOK_AUTO_BUSINESS = 'facebook_auto_business'
  */
 export const FACEBOOK_AUTO_CONTINUE = 'facebook_auto_continue'
 
+/**
+ * The guide Connections shows after a Facebook connect comes back declined
+ * (`connect_cancelled`, `user_denied`), stamped as `recovery` on the retry
+ * launched from it (#3055), so the funnel can see whether it helps.
+ */
+export const FACEBOOK_DECLINE_GUIDE = 'facebook_decline_guide'
+
 /** Meta's own "create a Page" flow. */
 export const FACEBOOK_CREATE_PAGE_URL = 'https://www.facebook.com/pages/create'

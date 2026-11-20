@@ -100,6 +100,19 @@ describe('respondToProviderError', () => {
     })
   })
 
+  it('a Facebook decline is stamped with the decline guide Connections shows for it (#3055)', async () => {
+    await respondToProviderError({
+      platform: 'facebook',
+      state: state({ workspaceId: 'ws1', userId: 'u1' }),
+      error: 'access_denied',
+      errorReason: 'user_denied',
+      failureCode: 'facebook_auth_failed',
+    })
+    expect(redirectWithConnectFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ platform: 'facebook', reason: 'user_denied', recoveryShown: 'facebook_decline_guide' }),
+    )
+  })
+
   it('a provider failure keeps the platform code and records what the provider said', async () => {
     await respondToProviderError({
       platform: 'youtube',

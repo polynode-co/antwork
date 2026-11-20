@@ -6770,6 +6770,15 @@
         "step3": "Vuelve a conectar y, cuando Facebook pregunte qué Páginas puede usar Antwork, marca la nueva Página.",
         "someoneElse": "¿La Página la creó otra persona? Pídele que te dé control total desde la configuración de la Página y vuelve a conectar.",
         "retry": "Ya he creado una Página, volver a conectar"
+      },
+      "declined": {
+        "title": "Facebook no terminó de conectarse",
+        "body": "La ventana de Meta cuenta cualquier paso sin terminar como una cancelación. Al volver a intentarlo:",
+        "step1": "Pulsa Continuar, o Editar acceso si Facebook lo muestra.",
+        "step2": "Elige el portfolio comercial al que pertenece tu Página y marca la Página.",
+        "step3": "Deja todos los permisos activados. Sin ellos Antwork no puede publicar.",
+        "noPage": "¿Aún no tienes Página? Crea una primero, es gratis.",
+        "retry": "Volver a intentarlo"
       }
     },
     "youtubeRecovery": {

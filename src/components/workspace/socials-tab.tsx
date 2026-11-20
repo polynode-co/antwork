@@ -44,9 +44,9 @@ import { ConnectedAccountsList } from '@/components/socials/connected-accounts-l
 import { INSTAGRAM_LOGIN_VIA_PARAM } from '@/lib/socials/instagram-login-type';
 import {
   FacebookPageRecovery,
-  type FacebookNoPagesReason,
+  type FacebookRecoveryReason,
 } from '@/components/socials/facebook-page-recovery';
-import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { FACEBOOK_DECLINE_GUIDE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { YouTubeChannelRecovery } from '@/components/socials/youtube-channel-recovery';
 import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
 import {
@@ -242,7 +242,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const [panelOpen, setPanelOpen] = useState(false);
   // Facebook returned no Pages. A panel rather than a toast: see
   // `FacebookPageRecovery` for why this one outcome needs room to explain.
-  const [facebookNoPages, setFacebookNoPages] = useState<FacebookNoPagesReason | null>(null);
+  const [facebookRecovery, setFacebookRecovery] = useState<FacebookRecoveryReason | null>(null);
   // YouTube found no channel on the Google account picked: the same kind of
   // panel (`YouTubeChannelRecovery`).
   const [youtubeNoChannel, setYoutubeNoChannel] = useState(false);
@@ -535,6 +535,13 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             // portfolio the user may not have or want to use, so the next try
             // is Instagram's own login.
             if (searchParams.get('platform') === 'instagram') preferInstagramLoginNext();
+            // Cancelled Facebook: Meta reports a dialog left at its Business
+            // portfolio or Page step as a decline, so a plain retry can
+            // "decline" again (#3055). The guide says what to pick before Try again.
+            if (searchParams.get('platform') === 'facebook') {
+              setFacebookRecovery('declined');
+              break;
+            }
             if (platformName) {
               toast.info(tErrorToasts('connectCancelled', { platform: platformName }), { duration: 6000 });
             } else {
@@ -732,7 +739,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           // only arrives from old links and states minted before 2026-11-06.
           case 'no_facebook_pages':
           case 'no_facebook_pages_retry_business':
-            setFacebookNoPages(error);
+            setFacebookRecovery(error);
             break;
           case 'connection_failed':
             toast.error(tErrorToasts('connectionFailed'));
@@ -1397,12 +1404,15 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             </div>
           )}
 
-          {facebookNoPages && (
+          {facebookRecovery && (
             <FacebookPageRecovery
-              reason={facebookNoPages}
-              onDismiss={() => setFacebookNoPages(null)}
+              reason={facebookRecovery}
+              onDismiss={() => setFacebookRecovery(null)}
               onRetry={({ businessAccess }) =>
-                handleConnect('facebook', { businessAccess, recovery: FACEBOOK_PAGE_RECOVERY })
+                handleConnect('facebook', {
+                  businessAccess,
+                  recovery: facebookRecovery === 'declined' ? FACEBOOK_DECLINE_GUIDE : FACEBOOK_PAGE_RECOVERY,
+                })
               }
             />
           )}
@@ -1461,12 +1471,15 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
 
         {/* No account yet: the facebook and youtube recoveries still need a
             place, and the accounts section above is not drawn. */}
-        {noAccountsYet && pendingAccounts.length === 0 && facebookNoPages && (
+        {noAccountsYet && pendingAccounts.length === 0 && facebookRecovery && (
           <FacebookPageRecovery
-            reason={facebookNoPages}
-            onDismiss={() => setFacebookNoPages(null)}
+            reason={facebookRecovery}
+            onDismiss={() => setFacebookRecovery(null)}
             onRetry={({ businessAccess }) =>
-              handleConnect('facebook', { businessAccess, recovery: FACEBOOK_PAGE_RECOVERY })
+              handleConnect('facebook', {
+                  businessAccess,
+                  recovery: facebookRecovery === 'declined' ? FACEBOOK_DECLINE_GUIDE : FACEBOOK_PAGE_RECOVERY,
+                })
             }
           />
         )}

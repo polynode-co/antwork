@@ -410,6 +410,17 @@ describe('connect attempts', () => {
       expect(by.pinterest.nextStep).toContain('requirements')
     })
 
+    it('says what to pick in Meta\'s dialog after a Facebook decline (#3055)', async () => {
+      state.docs = [
+        doc({ platform: 'facebook', status: 'failed', failureReason: 'user_denied', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+      ]
+      const [fb] = await recentConnectAttempts('w1', NOW)
+      expect(fb).toMatchObject({ platform: 'facebook', outcome: 'failed', reason: 'user_denied' })
+      expect(fb.nextStep).toContain('Business portfolio')
+      expect(fb.nextStep).toContain('every permission')
+      expect(fb.nextStep).toContain('facebook.com/pages/create')
+    })
+
     it('says a YouTube connect that granted the channel already here, and how to pick the other one', async () => {
       state.docs = [
         doc({ platform: 'youtube', status: 'connected', connectedNote: 'same_channel_again', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),

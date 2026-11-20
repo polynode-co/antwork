@@ -15,6 +15,15 @@ import {
 } from '@/components/socials/connect-recovery-panel';
 
 export type FacebookNoPagesReason = 'no_facebook_pages' | 'no_facebook_pages_retry_business';
+/**
+ * `declined`: Meta answered the dialog with `access_denied` (#3055). It need
+ * not be a real no: someone can "decline" and still connect on a later try.
+ * Meta ends the dialog that
+ * way when the user presses Edit access and stops at the Business portfolio
+ * or Page step, or unticks a permission. So instead of a "cancelled" toast,
+ * the panel says what to pick before the retry.
+ */
+export type FacebookRecoveryReason = FacebookNoPagesReason | 'declined';
 
 /**
  * Facebook came back with zero Pages. The panel that replaces the toast.
@@ -45,7 +54,7 @@ export function FacebookPageRecovery({
   onRetry,
   onDismiss,
 }: {
-  reason: FacebookNoPagesReason;
+  reason: FacebookRecoveryReason;
   onRetry: (options: { businessAccess: boolean }) => void;
   onDismiss: () => void;
 }) {
@@ -56,6 +65,35 @@ export function FacebookPageRecovery({
       <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
     </a>
   );
+
+  if (reason === 'declined') {
+    return (
+      <ConnectRecoveryPanel
+        id="facebook-recovery"
+        logo={PLATFORM_BRAND.facebook.logo}
+        title={t('declined.title')}
+        body={t('declined.body')}
+        dismissLabel={t('dismiss')}
+        onDismiss={onDismiss}
+      >
+        <ol className={`${recoveryListClass} list-decimal pl-[45px]`}>
+          <RecoveryStep>{t('declined.step1')}</RecoveryStep>
+          <RecoveryStep>{t('declined.step2')}</RecoveryStep>
+          <RecoveryStep>{t('declined.step3')}</RecoveryStep>
+        </ol>
+        <p className="pl-[29px] font-sans text-[12px] leading-[1.5] text-ink-muted">
+          {t('declined.noPage')} {createPageLink(t('noPage.link'), recoveryLinkClass)}
+        </p>
+        <div className={recoveryActionsClass}>
+          {/* Business access, like the no-Pages retry: Business Login always
+              shows Meta's portfolio and Page picker, the steps above. */}
+          <button type="button" className={raisedButtonClass('primary', 'sm')} onClick={() => onRetry({ businessAccess: true })}>
+            {t('declined.retry')}
+          </button>
+        </div>
+      </ConnectRecoveryPanel>
+    );
+  }
 
   if (reason === 'no_facebook_pages') {
     return (
