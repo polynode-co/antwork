@@ -56,6 +56,7 @@ import { claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
 import { failureKind } from '@/lib/posts/failure-kind';
+import { retrySurfaceOf } from '@/lib/posts/retry-surface';
 import { isRecoverableOnOurSide, ourSideFailureKind, ourSideRetryAfter } from '@/lib/posts/our-side-failure';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -241,6 +242,8 @@ async function capturePublishFailure(
     reason,
     created_via: post.createdVia ?? 'unknown',
     trigger: post.publishTrigger ?? 'scheduled',
+    // Who re-queued it, when `trigger` is `retry` (#3041); null otherwise.
+    retry_surface: retrySurfaceOf(post),
     ...extra,
   });
 
@@ -1281,6 +1284,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         workspace_id: workspaceId,
         created_via: post.createdVia ?? 'unknown',
         trigger: post.publishTrigger ?? 'scheduled',
+        retry_surface: retrySurfaceOf(post),
         has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
         // 1 for a single post; the posts in an X thread chain otherwise.
         thread_parts: result?.thread?.total ?? 1,

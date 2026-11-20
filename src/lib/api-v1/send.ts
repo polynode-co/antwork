@@ -110,7 +110,7 @@ export async function sendStoredPost(snap: DocumentSnapshot, mode: SendMode): Pr
     if (guard) return { ok: false, refusal: guardRefusal(guard) };
     let requeued: Awaited<ReturnType<typeof requeueFailedPost>>;
     try {
-      requeued = await requeueFailedPost(snap, workspaceId, 'api_retry');
+      requeued = await requeueFailedPost(snap, workspaceId, 'api_retry', 'api');
     } catch (error) {
       // error-reporting: log-only — a commit refusal is answered with its
       // code; anything else is rethrown to the route's `apiServerError`.

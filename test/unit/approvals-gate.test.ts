@@ -185,16 +185,18 @@ describe('requeueFailedPost under approvals', () => {
   it('retries an approved post straight through', async () => {
     seed()
     db.posts['p-1'] = { workspaceId: 'ws-1', ownerId: 'owner-1', status: 'failed', platform: 'x', approval: { state: 'approved' } }
-    const result = await requeueFailedPost(snapshot('p-1'), 'ws-1', 'internal_retry')
+    const result = await requeueFailedPost(snapshot('p-1'), 'ws-1', 'internal_retry', 'mcp')
     expect(result.pendingApproval).toBeUndefined()
     expect(mint).toHaveBeenCalledTimes(1)
     expect(db.posts['p-1'].status).toBe('scheduled')
+    // #3041: the post says it was re-queued and by whom, whatever it said before.
+    expect(db.posts['p-1']).toMatchObject({ publishTrigger: 'retry', retrySurface: 'mcp' })
   })
 
   it('holds a never-approved failed post instead of requeueing it', async () => {
     seed()
     db.posts['p-1'] = { workspaceId: 'ws-1', ownerId: 'owner-1', status: 'failed', platform: 'x' }
-    const result = await requeueFailedPost(snapshot('p-1'), 'ws-1', 'internal_retry')
+    const result = await requeueFailedPost(snapshot('p-1'), 'ws-1', 'internal_retry', 'mcp')
     expect(result.pendingApproval).toBe(true)
     expect(mint).not.toHaveBeenCalled()
     expect(db.posts['p-1'].status).toBe('pending_approval')

@@ -339,7 +339,14 @@ export interface ScheduledPost {
    * paths write `status: 'scheduled'` and go through Cloud Tasks, so they are
    * otherwise indistinguishable once the request is over.
    */
-  publishTrigger?: 'now' | 'scheduled';
+  publishTrigger?: 'now' | 'scheduled' | 'retry';
+  /**
+   * Who re-queued a failed post, set with `publishTrigger: 'retry'` by
+   * `requeueFailedPost`: the web's Retry, the user's AI (`mcp`), the REST API,
+   * the Slack button, or Antwork's own retry of a failure on its side
+   * (`internal_retry`).
+   */
+  retrySurface?: 'web' | 'mcp' | 'api' | 'slack' | 'internal_retry';
   /** Cloud Tasks task name for cancellation. Single task per post (single-account). */
   cloudTaskName?: string;
   /**

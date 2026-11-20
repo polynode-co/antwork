@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const { scheduledFor, pendingApproval } = await requeueFailedPost(postDoc, postData.workspaceId as string, 'web_retry');
+      const { scheduledFor, pendingApproval } = await requeueFailedPost(postDoc, postData.workspaceId as string, 'web_retry', 'web');
       // `status: 'pending_approval'`: held for approval (never approved, in a
       // workspace that now requires it), not requeued.
       return NextResponse.json({

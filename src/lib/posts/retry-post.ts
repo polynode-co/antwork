@@ -3,6 +3,7 @@ import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { commitPost } from '@/lib/posts/commit-post';
 import type { QuotaSurface } from '@/lib/quota-helpers';
 import { emitPostEvent } from '@/lib/webhooks/emit';
+import type { RetrySurface } from './retry-surface';
 
 /**
  * Re-queue a failed post one minute out, or at `at` when the caller has a slot.
@@ -18,11 +19,21 @@ import { emitPostEvent } from '@/lib/webhooks/emit';
  * An approved post retries straight through; one that never had a yes in a
  * workspace that now requires it is held for approval instead
  * (`pendingApproval`), its old task already cancelled above.
+ *
+ * The post is stamped `publishTrigger: 'retry'` and `retrySurface` (who asked:
+ * `via`), so the `post_published` or `post_publish_failed` that follows says it
+ * was a retry and from where (#3041). Without it a post that failed for good
+ * (`retryable: false`) and then went out read as `trigger: scheduled`, as if
+ * Antwork had re-sent it on its own; every such case traced back to a person,
+ * their AI, or the our-side retry cron. `via` is its own argument because the
+ * quota `surface` cannot tell them apart: the MCP route and the cron both
+ * count as `internal_retry`.
  */
 export async function requeueFailedPost(
   postDoc: DocumentSnapshot,
   workspaceId: string,
   surface: QuotaSurface,
+  via: RetrySurface,
   at?: Date,
 ): Promise<{ scheduledFor: Date; platform: string; pendingApproval?: true }> {
   const postData = postDoc.data()!;
@@ -53,6 +64,10 @@ export async function requeueFailedPost(
     fields: {
       platformStatus: FieldValue.delete(),
       errorMessage: FieldValue.delete(),
+      // In the same write as the transition, so a post never reads as
+      // re-queued without saying who re-queued it.
+      publishTrigger: 'retry',
+      retrySurface: via,
     },
   });
   if (committed?.status === 'pending_approval') return { scheduledFor, platform, pendingApproval: true };
