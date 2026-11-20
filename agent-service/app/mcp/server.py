@@ -2285,11 +2285,43 @@ def _write_timed_out(e: Exception) -> bool:
     return isinstance(e, nextjs_client.InternalServerError) and e.status_code == 504
 
 
+async def _read_post_following(post_id: str, user_wid: str) -> dict[str, Any]:
+    """`_read_post_in`, but a draft the web app replaced with ONE post reads as that post.
+
+    The composer sends a loaded draft as a fresh post and deletes the draft, so
+    an AI checking "is the Day 6 video attached?" held a dead id and met
+    `post_replaced`, one hop from the answer: it names
+    the id it replaced. Several (one draft sent to many accounts) keep the
+    `replacedBy` list: which one the AI meant is its call. Reads only: a send
+    or an edit on the old id still refuses, so nothing acts on a post the AI
+    did not name.
+    """
+    post = await _read_post_in(post_id, user_wid)
+    replaced_by = post.get("replacedBy") if post.get("error") == "post_replaced" else None
+    if not isinstance(replaced_by, list) or len(replaced_by) != 1:
+        return post
+    entry = replaced_by[0]
+    new_id = entry.get("postId") if isinstance(entry, dict) else entry
+    if not isinstance(new_id, str) or not new_id or new_id == post_id:
+        return post
+    follow = await _read_post_in(new_id, user_wid)
+    if "error" in follow:
+        return post
+    return {
+        **follow,
+        "replacedFrom": post_id,
+        "replacedNote": (
+            f"Draft {post_id} was sent from the Antwork web app as this post ({new_id}), "
+            "and the draft was removed. Use this post's id from now on."
+        ),
+    }
+
+
 async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str, Any]:
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid:
         return await _post_not_found(post_id, None)
-    post = await _read_post_in(post_id, user_wid)
+    post = await _read_post_following(post_id, user_wid)
     if "error" in post:
         return post
     return await _stamp_connections(post, user_wid)
@@ -2322,7 +2354,7 @@ async def _get_posts_via_next(ids: list[str], workspace_id: str | None) -> dict[
     async def one(pid: str) -> dict[str, Any]:
         try:
             async with gate:
-                out = await _read_post_in(pid, user_wid) if user_wid else await _post_not_found(pid, None)
+                out = await _read_post_following(pid, user_wid) if user_wid else await _post_not_found(pid, None)
         except Exception:
             logger.exception("[MCP get_post] batch read failed")
             out = {"error": "Failed to read the post."}

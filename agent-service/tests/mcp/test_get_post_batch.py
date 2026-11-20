@@ -19,7 +19,12 @@ def _wire(monkeypatch, wid: str | None = "ws1"):
         if post_id == "gone":
             return dict(server._NOT_FOUND)
         if post_id == "old":
-            return {"error": "post_replaced", "postId": "old", "replacedBy": ["new"]}
+            # Sent to two accounts: which one the AI meant is its call.
+            return {"error": "post_replaced", "postId": "old", "replacedBy": [{"postId": "new-a"}, {"postId": "new-b"}]}
+        if post_id == "sent":
+            return {"error": "post_replaced", "postId": "sent", "replacedBy": [{"postId": "p9", "platform": "instagram"}]}
+        if post_id == "sent-to-gone":
+            return {"error": "post_replaced", "postId": "sent-to-gone", "replacedBy": [{"postId": "gone"}]}
         return {"id": post_id, "text": f"copy {post_id}", "status": "draft", "editUrl": f"https://antwork.io/e/{post_id}"}
 
     async def not_found(post_id, _wid, _post=None):
@@ -46,7 +51,7 @@ async def test_one_entry_per_id_in_order_with_its_own_error(monkeypatch):
     assert [r.get("id") or r["postId"] for r in out["posts"]] == ["p1", "gone", "old", "p2"]
     assert out["posts"][0] == {"id": "p1", "text": "copy p1", "status": "draft", "editUrl": "https://antwork.io/e/p1"}
     assert out["posts"][1]["postId"] == "gone" and out["posts"][1]["error"] == "Post not found."
-    assert out["posts"][2]["replacedBy"] == ["new"]
+    assert [r["postId"] for r in out["posts"][2]["replacedBy"]] == ["new-a", "new-b"]
     assert (out["foundCount"], out["failedCount"]) == (2, 2)
     # Stamped once on the batch, not on each post.
     assert out["activeWorkspace"] == {"id": "ws1"}
@@ -119,3 +124,33 @@ async def test_comments_for_a_few_posts_in_one_call_published_ones_only(monkeypa
     assert by["gone"]["error"] == "Post not found."
     assert by["meta"]["commentsUnavailable"]["reason"] == "coming_soon"
     assert out["activeWorkspace"] == {"id": "ws1"}
+
+
+# #2881: an AI holding a draft id the web composer replaced asked get_post for
+# it and met post_replaced, one hop from the post it wanted.
+
+
+async def test_a_draft_replaced_by_one_post_reads_as_that_post(monkeypatch):
+    reads = _wire(monkeypatch)
+    out = await server.get_post(post_id="sent")
+    assert [r[0] for r in reads] == ["sent", "p9"]
+    assert out["id"] == "p9" and out["text"] == "copy p9"
+    assert out["replacedFrom"] == "sent"
+    assert "sent" in out["replacedNote"] and "p9" in out["replacedNote"]
+    assert out["activeWorkspace"] == {"id": "ws1"}
+
+
+async def test_a_batch_entry_follows_a_single_replacement(monkeypatch):
+    _wire(monkeypatch)
+    out = await server.get_post(post_ids=["p1", "sent", "old"])
+    assert [r.get("id") or r["postId"] for r in out["posts"]] == ["p1", "p9", "old"]
+    assert out["posts"][1]["replacedFrom"] == "sent"
+    assert out["posts"][2]["error"] == "post_replaced"
+    assert (out["foundCount"], out["failedCount"]) == (2, 1)
+
+
+async def test_a_replacement_that_cannot_be_read_keeps_the_refusal(monkeypatch):
+    _wire(monkeypatch)
+    out = await server.get_post(post_id="sent-to-gone")
+    assert out["error"] == "post_replaced"
+    assert out["replacedBy"] == [{"postId": "gone"}]
