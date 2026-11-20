@@ -189,6 +189,8 @@ describe('PATCH /api/v1/posts/{id}', () => {
     auth.mockResolvedValue({ ok: true, principal: principal(['write', 'publish']), rateLimit: RATE })
     const res = await patch({ text: 'fixed' })
     expect(res.status).toBe(200)
+    // The post itself: it was spread un-awaited once, and the answer read `{}`.
+    expect(await res.json()).toMatchObject({ object: 'post', id: 'p1', status: 'published' })
     expect(editPublishedPost).toHaveBeenCalledWith(expect.objectContaining({ postId: 'p1', text: 'fixed', surface: 'api', actorId: 'user-1' }))
     expect(update).not.toHaveBeenCalled()
 

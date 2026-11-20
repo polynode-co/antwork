@@ -17,6 +17,8 @@ const ROOT = path.resolve(__dirname, '../..')
 const SPEC_DIR = path.join(ROOT, 'src/lib/api-v1/spec')
 const V1_DIR = path.join(ROOT, 'src/app/api/v1')
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
+/** One post's edit, shared by `PATCH /posts/{postId}` and `PATCH /posts`. */
+const PATCH_POST = fs.readFileSync(path.join(ROOT, 'src/lib/api-v1/patch-post.ts'), 'utf8')
 
 function loadSpecs(): { endpoints: Array<[string, EndpointSpec]>; schemas: Record<string, unknown> } {
   const endpoints: Array<[string, EndpointSpec]> = []
@@ -110,6 +112,16 @@ describe('API v1 endpoint specs', () => {
         ...matches(src, /apiError\(\s*\d+,\s*'[a-z_]+',\s*'([a-z_]+)'/g),
         ...matches(src, /code: '([a-z_]+)'/g),
       ])
+      // An edit is made by `planPatch`, for one post and for each entry of a
+      // batch: its refusals are the handler's, so they are read from there.
+      if (/planPatch\(|patchBodyProblem\(/.test(src)) {
+        for (const code of [
+          ...matches(PATCH_POST, /refuse\(\s*\d+,\s*'[a-z_]+',\s*'([a-z_]+)'/g),
+          ...matches(PATCH_POST, /bad\(\s*'([a-z_]+)'/g),
+        ]) {
+          emitted.add(code)
+        }
+      }
       if (/withIdempotency\(|beginIdempotent\(/.test(src)) {
         emitted.add('idempotency_in_flight')
         emitted.add('idempotency_key_reused')

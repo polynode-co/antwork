@@ -79,6 +79,9 @@ function emittedErrorCodes(reasons: Set<string>): Set<string> {
   const codes = [
     // apiError(status, 'type', 'code', ...)
     ...matches(API_SOURCE, /apiError\(\s*\d+,\s*'[a-z_]+',\s*'([a-z_]+)'/g),
+    // The same envelope as plain data, for an answer a batch puts on a post's
+    // row: refuse(status, 'type', 'code', ...) in `patch-post.ts`.
+    ...matches(API_SOURCE, /refuse\(\s*\d+,\s*'[a-z_]+',\s*'([a-z_]+)'/g),
     // The `posts[]` parser's refusals: fail('code', ...)
     ...matches(API_SOURCE, /fail\(\s*'([a-z_]+)'/g),
     // Literal codes in hand-built bodies, helper results and ternaries.

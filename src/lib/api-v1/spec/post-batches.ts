@@ -64,6 +64,25 @@ export const unschedulePosts: EndpointSpec = {
   statuses: { post_not_found: 404, post_already_published: 409 },
 }
 
+export const updatePosts: EndpointSpec = {
+  method: 'PATCH',
+  path: '/posts',
+  summary: 'Change several posts, each its own way.',
+  description:
+    `PATCH /posts/{postId} for each entry of \`updates\`, at most 50: \`{postId, ...}\` with the fields to change on that post. ${ONE_REQUEST} ` +
+    'Each row of `posts` is the post as it now stands, or a `post_error` with the error PATCH /posts/{postId} would have answered (and the `post`, when the edit was saved and only its new time refused). 200 when any post was changed; when none was, the first error with its status, and the rows still in `posts`. ' +
+    'Entries that move scheduled posts are applied in an order that never crosses a post still waiting, and held to the layout they end in; a move that would end too close to a post whose own entry was refused is a `batch_conflict` with `dependsOn`. A post may have one entry.',
+  scope: 'write',
+  scopeNote: 'An entry that moves a scheduled post to a new time, or changes a published post, also needs `publish`; without it that entry is refused on its own row.',
+  docs: '/docs/api/batch',
+  body: { required: true, schema: { $ref: 'UpdatePostsBody' } },
+  responses: {
+    '200': { description: 'Each post as changed, or its error.', schema: { $ref: 'PostUpdateBatch' } },
+  },
+  codes: ['invalid_body', 'too_many_posts', 'idempotency_in_flight', 'idempotency_key_reused'],
+  idempotent: true,
+}
+
 export const deletePosts: EndpointSpec = {
   method: 'POST',
   path: '/posts/delete',

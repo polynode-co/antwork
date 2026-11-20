@@ -29,7 +29,9 @@ import {
   completeIdempotent,
   hashRequestBody,
   releaseIdempotent,
+  withIdempotency,
 } from '@/lib/api-v1/idempotency';
+import { readUpdateEntries, updatePosts } from '@/lib/api-v1/update-batch';
 import { parsePostEntries } from '@/lib/api-v1/post-entries';
 import { postReadiness, postResultLinks } from '@/lib/api-v1/post-result';
 import { batchAnswer, rejectedRow, type PostResultRow } from '@/lib/api-v1/post-batch';
@@ -811,5 +813,48 @@ async function handleGet(request: NextRequest) {
   }
 }
 
+/**
+ * `PATCH /api/v1/posts` `{updates: [{postId, ...}]}` — change several posts,
+ * each its own way.
+ *
+ * MCP `update_post(updates=…)`: every entry is `PATCH /api/v1/posts/{id}` for
+ * that post (`planPatch`), answered alone, at most 50. Entries that move
+ * scheduled posts run in the batch's order and are held to its final layout
+ * (`updatePosts`), so a queue can be retimed in one request. One request
+ * against the rate limit.
+ *
+ * `write`; an entry that moves a scheduled post or changes a live one also
+ * needs `publish`, and is refused on its own row without it. The whole call
+ * runs under the `Idempotency-Key`, because an entry's `newBoardName` creates
+ * a Pinterest board.
+ */
+async function handlePatch(request: NextRequest) {
+  let ownerId: string | undefined;
+
+  try {
+    const auth = await authenticateApiV1(request, { scope: 'write' });
+    if (!auth.ok) return auth.response;
+    ownerId = auth.principal.ownerId;
+    const headers = rateLimitHeaders(auth.rateLimit);
+    const scopes = auth.principal.scopes;
+
+    const body = (await request
+      .json()
+      // error-reporting: log-only — a batch edit with no readable body names
+      // no posts: refused as invalid_body, nothing changed.
+      .catch(() => null)) as Record<string, unknown> | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object: `{"updates": [{"postId": "...", ...}]}`.', undefined, headers);
+    }
+    const read = readUpdateEntries(body);
+    if (!read.ok) return apiError(400, 'invalid_request_error', read.code, read.message, read.param, headers);
+
+    return await withIdempotency(request, ownerId, { action: 'update_batch', ...body }, headers, () => updatePosts(read.entries, ownerId!, scopes));
+  } catch (error) {
+    return apiServerError(error, 'api.v1.posts.update_batch', ownerId);
+  }
+}
+
 export const POST = withApiRequestAnalytics('POST /v1/posts', handlePost);
 export const GET = withApiRequestAnalytics('GET /v1/posts', handleGet);
+export const PATCH = withApiRequestAnalytics('PATCH /v1/posts', handlePatch);

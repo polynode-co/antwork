@@ -8,7 +8,8 @@ import { MAX_BATCH_CHANGE, MAX_BATCH_PUBLISH, MAX_BATCH_READ, MAX_BATCH_SCHEDULE
 
 /**
  * Several stored posts in one request (#3096): `POST /api/v1/posts/schedule`,
- * `/publish`, `/unschedule` and `/delete`, and `GET /api/v1/posts?ids=`.
+ * `/publish`, `/unschedule` and `/delete`, `PATCH /api/v1/posts` and
+ * `GET /api/v1/posts?ids=`.
  *
  * Every bound on the page is read from `batch-limits.ts`, the constants the
  * routes enforce, so the page cannot name a number the API does not hold.
@@ -115,6 +116,41 @@ export default async function BatchPostsPage({ params }: { params: Promise<{ loc
   "nextCursor": null,
   "notFound": ["pR2k..."]
 }`}</Pre>
+        </>
+      ),
+    },
+    {
+      id: 'update',
+      title: t('pages.batch.updateTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('pages.batch.updateBody', vars))}</P>
+          <CodeTabs
+            samples={bodySamples(
+              'PATCH',
+              '/posts',
+              {
+                updates: [
+                  { postId: 'pQ7x...', text: 'New copy for this one.' },
+                  { postId: 'pR2k...', scheduledFor: '2026-12-02T09:30:00Z' },
+                ],
+              },
+              'batch',
+              { idempotent: true },
+            )}
+          />
+          <Pre label="200 OK">{`{
+  "object": "post_update_batch",
+  "updatedCount": 1,
+  "failedCount": 1,
+  "posts": [
+    { "object": "post", "id": "pQ7x...", "status": "draft", ... },
+    { "object": "post_error", "id": "pR2k...",
+      "error": { "type": "invalid_request_error", "code": "daily_cap_reached", "message": "..." },
+      "post": { "object": "post", "id": "pR2k...", "status": "scheduled", ... } }
+  ]
+}`}</Pre>
+          <P>{renderInlineCode(t('pages.batch.updateMovesBody', vars))}</P>
         </>
       ),
     },

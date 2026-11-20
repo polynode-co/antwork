@@ -2035,6 +2035,145 @@
           }
         }
       },
+      "patch": {
+        "operationId": "updatePosts",
+        "summary": "Change several posts, each its own way.",
+        "description": "PATCH /posts/{postId} for each entry of `updates`, at most 50: `{postId, ...}` with the fields to change on that post. Each post is answered alone: one that is missing or refused does not hold the others back. The call is one request against the rate limit, whatever the number of posts. Each row of `posts` is the post as it now stands, or a `post_error` with the error PATCH /posts/{postId} would have answered (and the `post`, when the edit was saved and only its new time refused). 200 when any post was changed; when none was, the first error with its status, and the rows still in `posts`. Entries that move scheduled posts are applied in an order that never crosses a post still waiting, and held to the layout they end in; a move that would end too close to a post whose own entry was refused is a `batch_conflict` with `dependsOn`. A post may have one entry.\n\nScope: `write`. An entry that moves a scheduled post to a new time, or changes a published post, also needs `publish`; without it that entry is refused on its own row.\n\nDocs: https://antwork.io/docs/api/batch",
+        "x-antwork-scope": "write",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/batch"
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A retry with the same key and body replays the first answer instead of acting twice. See /docs/api/idempotency.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePostsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Each post as changed, or its error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostUpdateBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `too_many_posts`.",
+            "x-error-codes": [
+              "invalid_body",
+              "too_many_posts"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `idempotency_in_flight`.",
+            "x-error-codes": [
+              "idempotency_in_flight"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable. Codes: `idempotency_key_reused`.",
+            "x-error-codes": [
+              "idempotency_key_reused"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "operationId": "createPost",
         "summary": "Create posts, now, scheduled, or as drafts: one per account, or one per entry in `posts`.",
@@ -9373,6 +9512,17 @@
                 "type": "string"
               }
             }
+          },
+          "post": {
+            "$ref": "#/components/schemas/PostDetail",
+            "description": "PATCH /posts: the post as it now stands, when the edit was saved and only its new time was refused."
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`batch_conflict`: the posts of the same call this one would sit too close to, which stay at their old time."
           }
         }
       },
@@ -9969,6 +10119,41 @@
           }
         }
       },
+      "PostUpdateBatch": {
+        "type": "object",
+        "required": [
+          "object",
+          "updatedCount",
+          "failedCount",
+          "posts"
+        ],
+        "properties": {
+          "object": {
+            "const": "post_update_batch"
+          },
+          "updatedCount": {
+            "type": "integer"
+          },
+          "failedCount": {
+            "type": "integer",
+            "description": "Rows that are a `post_error`."
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PostDetail"
+                },
+                {
+                  "$ref": "#/components/schemas/PostError"
+                }
+              ]
+            },
+            "description": "One row per entry, in the order given."
+          }
+        }
+      },
       "PostUserTag": {
         "type": "object",
         "required": [
@@ -10556,6 +10741,65 @@
           "userConsented": {
             "const": true,
             "description": "The user agreed to their usual settings and the declaration for this post."
+          }
+        }
+      },
+      "UpdatePostsBody": {
+        "type": "object",
+        "required": [
+          "updates"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "updates": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "One entry per post: its id and the fields to change on it. A post may have one entry.",
+            "items": {
+              "type": "object",
+              "required": [
+                "postId"
+              ],
+              "description": "The post, and the fields of `PostUpdate` to change on it: `text`, `hashtags`, `goal`, `accountId`, `options`, `newBoardName`, `scheduledFor`, `status`. At least one.",
+              "properties": {
+                "postId": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "hashtags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "goal": {
+                  "type": "string"
+                },
+                "accountId": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "newBoardName": {
+                  "type": "string"
+                },
+                "scheduledFor": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "status": {
+                  "const": "draft"
+                }
+              },
+              "additionalProperties": false
+            }
           }
         }
       },

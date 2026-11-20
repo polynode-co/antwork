@@ -495,6 +495,56 @@ export const schemas: { [name: string]: JsonSchema } = {
           param: { type: 'string' },
         },
       },
+      post: {
+        $ref: 'PostDetail',
+        description: 'PATCH /posts: the post as it now stands, when the edit was saved and only its new time was refused.',
+      },
+      dependsOn: {
+        type: 'array',
+        items: { type: 'string' },
+        description: '`batch_conflict`: the posts of the same call this one would sit too close to, which stay at their old time.',
+      },
+    },
+  },
+  UpdatePostsBody: {
+    type: 'object',
+    required: ['updates'],
+    additionalProperties: false,
+    properties: {
+      updates: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 50,
+        description: 'One entry per post: its id and the fields to change on it. A post may have one entry.',
+        items: {
+          type: 'object',
+          required: ['postId'],
+          description:
+            'The post, and the fields of `PostUpdate` to change on it: `text`, `hashtags`, `goal`, `accountId`, `options`, `newBoardName`, `scheduledFor`, `status`. At least one.',
+          properties: {
+            postId: { type: 'string' },
+            text: { type: 'string' },
+            hashtags: { type: 'array', items: { type: 'string' } },
+            goal: { type: 'string' },
+            accountId: { type: 'string' },
+            options: { type: ['object', 'null'] },
+            newBoardName: { type: 'string' },
+            scheduledFor: { type: 'string', format: 'date-time' },
+            status: { const: 'draft' },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+  },
+  PostUpdateBatch: {
+    type: 'object',
+    required: ['object', 'updatedCount', 'failedCount', 'posts'],
+    properties: {
+      object: { const: 'post_update_batch' },
+      updatedCount: { type: 'integer' },
+      failedCount: { type: 'integer', description: 'Rows that are a `post_error`.' },
+      posts: { type: 'array', items: { oneOf: [{ $ref: 'PostDetail' }, { $ref: 'PostError' }] }, description: 'One row per entry, in the order given.' },
     },
   },
   PostUnscheduleBatch: {

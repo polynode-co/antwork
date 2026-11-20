@@ -80,6 +80,18 @@ export function postErrorRow(
   return row;
 }
 
+/**
+ * A one-post answer that refused, as that post's row: the answer's `error`,
+ * and whatever rode beside it (the `post` as it now stands when an edit was
+ * saved and only its new time refused).
+ */
+export function postErrorFromAnswer(id: string, status: number, body: Json): PostErrorRow {
+  const { error, ...rest } = body;
+  const row = { object: 'post_error' as const, id, error: error as PostErrorRow['error'], ...rest };
+  rowStatus.set(row, status);
+  return row;
+}
+
 export const postNotFoundRow = (id: string): PostErrorRow =>
   postErrorRow(id, 404, 'invalid_request_error', 'post_not_found', `No post \`${id}\` on this account.`);
 
