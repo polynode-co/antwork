@@ -13178,6 +13178,12 @@
       "runNow": "Run it now",
       "checkSetup": "Check setup"
     },
+    "listenWarning": {
+      "title": "{name} won't run on {day} at {time}.",
+      "titleHere": "This routine won't run on {day} at {time}.",
+      "body": "ChatGPT is not listening for it, so Antwork has no task to start. Ask ChatGPT to subscribe again before then and the run goes ahead.",
+      "cta": "See what to ask ChatGPT"
+    },
     "runsIn": {
       "antwork": "Started by Antwork",
       "own": "{ai}'s own schedule"
@@ -13719,6 +13725,11 @@
         "title": "{count, plural, one {# draft waiting} other {# drafts waiting}}",
         "detail": "The oldest is {days} days old. Schedule it or clear it out.",
         "cta": "Review drafts"
+      },
+      "routineNotListening": {
+        "title": "{count, plural, one {A ChatGPT routine won't run} other {# ChatGPT routines won't run}}",
+        "detail": "ChatGPT is not listening for {names}. Ask it to subscribe again before the next run.",
+        "cta": "See how"
       },
       "connectAccount": {
         "title": "Connect the account you post to most",

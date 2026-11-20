@@ -45,6 +45,7 @@ import { outcomeLabel, routineAi, runTone, runTotals, shortCadence, shortReason,
 import { DeleteRoutineDialog, RoutineSetupDialog } from './routine-dialogs'
 import { AiLogo, PlatformIcon, RoutineSwitch } from './routine-visuals'
 import { useRoutines } from './use-routines'
+import { ListenWarning } from './listen-warning'
 
 /**
  * One routine (Pencil mWGhu): its sentence and switch, what its kept runs
@@ -128,6 +129,20 @@ export function RoutineDetailPage({ workspaceId, routineId }: { workspaceId: str
                   {headerActions()}
                 </div>
               </header>
+
+              {r.warning && (
+                <ListenWarning
+                  routine={{ ...r, warning: r.warning }}
+                  named={false}
+                  locale={locale}
+                  t={t}
+                  action={
+                    <button type="button" onClick={() => setSetupOpen(true)} className={flatButtonClass()}>
+                      {t('listenWarning.cta')}
+                    </button>
+                  }
+                />
+              )}
 
               {r.statusReason === 'plan' && (
                 <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-white border border-rule rounded-[8px]">

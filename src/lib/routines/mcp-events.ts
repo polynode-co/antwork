@@ -194,6 +194,8 @@ export async function subscribeMcpEvent(userId: string, params: Record<string, u
     refreshBefore: Timestamp.fromMillis(refreshBefore),
   };
   await ref.set(doc, { merge: true });
+  // ChatGPT is listening again: the "not listening" notice goes now, not at the next hourly check.
+  if (routine.listenWarning) await db.collection('routines').doc(routineId).update({ listenWarning: null });
   return { result: { id, refreshBefore: new Date(refreshBefore).toISOString(), cursor: null, truncated: false } };
 }
 
@@ -215,6 +217,15 @@ export function routineDueEventBody(routineId: string, doc: Pick<RoutineDoc, 'na
     data: { routine_id: routineId, name: doc.name, brief: doc.brief.slice(0, 4000), due_at: new Date(dueAt).toISOString(), instructions },
     cursor: null,
   };
+}
+
+/**
+ * How many subscriptions for the routine will still be live at `at`: what a
+ * delivery at that time would find. One query, a read per subscription.
+ */
+export async function liveSubscriptionCount(routineId: string, at: number): Promise<number> {
+  const snap = await getAdminDb().collection(MCP_EVENT_SUBSCRIPTIONS).where('routineId', '==', routineId).get();
+  return snap.docs.filter((d) => ((d.get('refreshBefore') as Timestamp | undefined)?.toMillis() ?? 0) > at).length;
 }
 
 /**

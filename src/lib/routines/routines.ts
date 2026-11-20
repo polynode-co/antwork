@@ -19,6 +19,7 @@ import {
 import { isAntworkStarted, publicTrigger, validateTrigger, type PublicRoutineTrigger, type RoutineTriggerKind, type StoredRoutineTrigger } from './trigger';
 import { FIRE_GIVE_UP_MS, fireRoutineDue, nextTriggerGen, scheduleNextFire } from './fire';
 import { logRoutineRunFailure } from './run-failure-log';
+import { checkRoutineListening } from './listen-check';
 
 /**
  * Routines: a cadence and a brief the user's own AI follows on its own
@@ -99,6 +100,12 @@ export interface RoutineDoc extends RoutineFields {
   triggerGen?: number;
   /** Why Antwork paused it itself: `plan` when the owner's plan keeps fewer routines. */
   statusReason?: 'plan' | null;
+  /**
+   * Set ahead of a run by the hourly check when ChatGPT is not subscribed to
+   * this routine (`listen-check.ts`), cleared when it subscribes again or a
+   * later check finds it listening. `dueAt` is the run it was found for (ms).
+   */
+  listenWarning?: { dueAt: number; at: number } | null;
 }
 
 export type RoutineRefusalCode =
@@ -159,6 +166,12 @@ export interface PublicRoutine {
   nextDueAt: string | null;
   /** The latest run, or null before the first. */
   lastRun: PublicRoutineRun | null;
+  /**
+   * Something that will make the next run fail unless the user acts first.
+   * `chatgpt_not_listening`: ChatGPT is not subscribed to this routine, so
+   * the run due at `dueAt` will not start until the user asks ChatGPT again.
+   */
+  warning: { kind: 'chatgpt_not_listening'; dueAt: string } | null;
   /** Runs that did not happen among the kept ones: missed, failed to start, or never picked up. */
   missedRuns: number;
   /** Kept runs, newest first. */
@@ -218,6 +231,14 @@ export function serializeRoutine(id: string, d: RoutineDoc, now: number = Date.n
     lastRunAt: iso(tsMs(d.lastRunAt)),
     nextDueAt: d.status === 'active' ? iso(nextDueAfter(d.cadence, anchor, now)) : null,
     lastRun: runs.length ? serializeRun(runs[runs.length - 1]) : null,
+    warning:
+      d.status === 'active' && d.trigger?.kind === 'chatgpt_events' && d.listenWarning
+        ? {
+            kind: 'chatgpt_not_listening',
+            // Nothing cleared it since the run it was found for: the next one is the one at risk.
+            dueAt: new Date(d.listenWarning.dueAt > now ? d.listenWarning.dueAt : nextDueAfter(d.cadence, anchor, now) ?? d.listenWarning.dueAt).toISOString(),
+          }
+        : null,
     missedRuns: runs.filter((r) => DID_NOT_HAPPEN.has(r.outcome)).length,
     runs: runs.reverse().map(serializeRun),
   };
@@ -461,6 +482,8 @@ export async function updateRoutine(userId: string, workspaceId: string, routine
     const triggerGate = await webhookTriggerGate(trigger.trigger, loaded.doc.ownerId, workspaceId);
     if (triggerGate) return triggerGate;
     patch.trigger = trigger.trigger;
+    // A notice about the old trigger says nothing about the new one; the next check decides again.
+    if (loaded.doc.listenWarning && trigger.trigger.kind !== loaded.doc.trigger?.kind) patch.listenWarning = null;
   }
   // Any change to when or how Antwork starts it retires the tasks already queued.
   if (patch.cadence || patch.status || patch.trigger) patch.triggerGen = nextTriggerGen(loaded.doc);
@@ -797,8 +820,9 @@ export async function recordRoutinePosts(input: {
  * window: if no run came for it, record a missed run. One query for the
  * active routines, and a write only when something is settled.
  */
-export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{ checked: number; missed: number; settled: number; queued: number }> {
+export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{ checked: number; missed: number; settled: number; queued: number; warned: number }> {
   const snap = await getAdminDb().collection(ROUTINES_COLLECTION).where('status', '==', 'active').limit(1000).get();
+  let warned = 0;
   let missed = 0;
   let settled = 0;
   let queued = 0;
@@ -846,6 +870,14 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
     // 30-day reach when it was last scheduled). A repeat is a no-op.
     if (isAntworkStarted(d.trigger) && (await scheduleNextFire(docSnap.id, d, now)) !== null) queued++;
 
+    // Ahead of a ChatGPT routine's next run: is ChatGPT still subscribed? Its
+    // own catch, so a failed look-ahead never stops the missed-run check below.
+    try {
+      if ((await checkRoutineListening(docSnap.id, docSnap.ref, d, now)) === 'warned') warned++;
+    } catch (error) {
+      await reportServerError(error, 'cron.routine_listen_check', { distinctId: d.ownerId });
+    }
+
     const due = lastDueAtOrBefore(d.cadence, anchor, now - RUN_GRACE_MS);
     if (due === null || due < anchor || due <= (d.lastCheckedDueAt ?? 0)) continue;
     if (ranFor(runs, due)) {
@@ -881,7 +913,7 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
       dueAt: due,
     });
   }
-  return { checked: snap.size, missed, settled, queued };
+  return { checked: snap.size, missed, settled, queued, warned };
 }
 
 /**

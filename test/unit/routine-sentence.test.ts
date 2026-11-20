@@ -46,6 +46,7 @@ const run = (over: Partial<PublicRoutineRun>): PublicRoutineRun => ({
 })
 
 const routine = (over: Partial<PublicRoutine>): PublicRoutine => ({
+  warning: null,
   object: 'routine',
   id: 'rt1',
   workspaceId: 'ws1',

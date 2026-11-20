@@ -150,7 +150,8 @@ jest.mock('@/lib/ssrf-safe-fetch', () => {
 process.env.MCP_CONNECT_SECRET = 'test-connect-secret'
 
 import { createHmac } from 'node:crypto'
-import { createRoutine, markMissedRoutineRuns, openRoutineRun, openRun, runRoutineNow, settleStaleFires, updateRoutine, type RoutineDoc, type RoutineRun } from '@/lib/routines/routines'
+import { createRoutine, markMissedRoutineRuns, openRoutineRun, openRun, runRoutineNow, serializeRoutine, settleStaleFires, updateRoutine, type RoutineDoc, type RoutineRun } from '@/lib/routines/routines'
+import { LISTEN_CHECK_AHEAD_MS, listenCheckDueAt } from '@/lib/routines/listen-check'
 import { claimDecision, fireRoutineDue, fireTaskName, FIRE_GIVE_UP_MS } from '@/lib/routines/fire'
 import { publicTrigger, validateTrigger } from '@/lib/routines/trigger'
 import { claudeFireText } from '@/lib/routines/claude-fire'
@@ -445,6 +446,83 @@ describe('ChatGPT MCP Events', () => {
     expect(await unsubscribeMcpEvent('user1', params())).toEqual({ result: {} })
     expect(await unsubscribeMcpEvent('user1', params())).toEqual({ result: {} })
     expect(store.get('mcp_event_subscriptions')!.size).toBe(0)
+  })
+})
+
+describe('the look-ahead for a ChatGPT routine (#3005)', () => {
+  const HOUR = 3600_000
+  const echo = (_url: string, body: string) => ({ status: 200, body: JSON.stringify({ challenge: JSON.parse(body).challenge }) })
+  const subscribe = (id: string, now: number) =>
+    subscribeMcpEvent('user1', { name: 'routine.due', arguments: { routine_id: id }, delivery: { mode: 'webhook', url: 'https://chatgpt.example/cb/1', secret: SECRET } }, now)
+
+  async function chatgptRoutine(): Promise<{ id: string; due: number }> {
+    const r = await createRoutine('user1', 'ws1', base({ trigger: { kind: 'chatgpt_events' } }))
+    if (!r.ok) throw new Error(JSON.stringify(r))
+    return { id: r.routine.id, due: enqueued[0].task.dueAt as number }
+  }
+  const listenEvents = () => captured.filter((c) => c.event === 'routine_not_listening')
+
+  it('checks only an active ChatGPT routine with a run in the next two hours', async () => {
+    const { id, due } = await chatgptRoutine()
+    const doc = routine(id)
+    expect(listenCheckDueAt(doc, due - LISTEN_CHECK_AHEAD_MS - 1)).toBeNull()
+    expect(listenCheckDueAt(doc, due - HOUR)).toBe(due)
+    expect(listenCheckDueAt({ ...doc, status: 'paused' }, due - HOUR)).toBeNull()
+    expect(listenCheckDueAt({ ...doc, trigger: { kind: 'webhook' } }, due - HOUR)).toBeNull()
+    expect(listenCheckDueAt({ ...doc, runs: [{ dueAt: due } as RoutineRun] }, due - HOUR)).toBeNull()
+  })
+
+  it('warns once ahead of a run nobody is listening for, and says so on the routine', async () => {
+    const { id, due } = await chatgptRoutine()
+    expect((await markMissedRoutineRuns(due - 3 * HOUR)).warned).toBe(0)
+    expect(routine(id).listenWarning ?? null).toBeNull()
+
+    expect((await markMissedRoutineRuns(due - 100 * 60_000)).warned).toBe(1)
+    expect(routine(id).listenWarning).toMatchObject({ dueAt: due })
+    expect(listenEvents()).toHaveLength(1)
+    expect(listenEvents()[0].props).toMatchObject({ routine_id: id, trigger: 'chatgpt_events', minutes_ahead: 100, reason: 'no_subscriptions', ai_name: 'ChatGPT' })
+    expect(serializeRoutine(id, routine(id), due - HOUR).warning).toEqual({ kind: 'chatgpt_not_listening', dueAt: new Date(due).toISOString() })
+
+    // The next hourly check, same run: no second event.
+    expect((await markMissedRoutineRuns(due - 40 * 60_000)).warned).toBe(0)
+    expect(listenEvents()).toHaveLength(1)
+  })
+
+  it('says nothing while ChatGPT is subscribed, and a subscription expiring before the run counts as none', async () => {
+    const { id, due } = await chatgptRoutine()
+    answer = echo
+    await subscribe(id, due - HOUR)
+    expect((await markMissedRoutineRuns(due - HOUR)).warned).toBe(0)
+    expect(routine(id).listenWarning ?? null).toBeNull()
+
+    // Its refreshBefore now falls ten minutes before the run.
+    const sub = [...coll('mcp_event_subscriptions').entries()][0]
+    coll('mcp_event_subscriptions').set(sub[0], { ...sub[1], refreshBefore: new FakeTs(due - 10 * 60_000) })
+    expect((await markMissedRoutineRuns(due - HOUR)).warned).toBe(1)
+  })
+
+  it('drops the warning the moment ChatGPT subscribes again, and when the trigger changes', async () => {
+    const { id, due } = await chatgptRoutine()
+    await markMissedRoutineRuns(due - HOUR)
+    expect(routine(id).listenWarning).toBeTruthy()
+    answer = echo
+    await subscribe(id, due - 30 * 60_000)
+    expect(routine(id).listenWarning).toBeNull()
+    expect(serializeRoutine(id, routine(id), due - 30 * 60_000).warning).toBeNull()
+
+    const other = await chatgptRoutine()
+    await markMissedRoutineRuns(due - HOUR)
+    expect(routine(other.id).listenWarning).toBeTruthy()
+    await updateRoutine('user1', 'ws1', other.id, { trigger: { kind: 'own_scheduler' } })
+    expect(routine(other.id).listenWarning).toBeNull()
+  })
+
+  it('after the run it warned about has passed, names the next one', async () => {
+    const { id, due } = await chatgptRoutine()
+    await markMissedRoutineRuns(due - HOUR)
+    const shown = serializeRoutine(id, routine(id), due + HOUR).warning
+    expect(shown?.kind).toBe('chatgpt_not_listening')
+    expect(new Date(shown!.dueAt).getTime()).toBeGreaterThan(due)
   })
 })
 

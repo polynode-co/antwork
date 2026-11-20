@@ -8,7 +8,10 @@ import { getPlatformSpecs, isMediaRequired } from '@/lib/platforms/common/media-
  *
  * Pure so the ranking and the edge cases are testable without a DOM. Nothing
  * here fetches; a Home that cost extra reads on every open would be a poor
- * trade for a page whose job is to be glanced at.
+ * trade for a page whose job is to be glanced at. The one exception is the
+ * caller's: the workspace's routines, read once per open for
+ * `routineNotListening`, because a run about to be missed is worth a handful
+ * of reads and nothing the app already holds can say it.
  */
 
 const DAY = 86_400_000
@@ -18,6 +21,7 @@ export type NeedKind =
   | 'connectAi'
   | 'connectAccount'
   | 'failed'
+  | 'routineNotListening'
   | 'reconnect'
   | 'expiring'
   | 'emptyWeek'
@@ -67,7 +71,13 @@ export function buildNeeds(
   accounts: SocialAccount[],
   posts: ScheduledPost[],
   now = Date.now(),
-  options: { aiSettled?: boolean; emptyWeek?: boolean; firstPost?: string | null } = {}
+  options: {
+    aiSettled?: boolean
+    emptyWeek?: boolean
+    firstPost?: string | null
+    /** Routines that will not run unless the user acts; the caller reads them (`useRoutineWarnings`). */
+    routineWarnings?: { id: string; name: string }[]
+  } = {}
 ): Need[] {
   const needs: Need[] = []
 
@@ -81,6 +91,19 @@ export function buildNeeds(
 
   const failed = posts.filter(p => p.status === 'failed' && !p.deletedAt)
   if (failed.length > 0) needs.push({ kind: 'failed', count: failed.length, names: [], days: null })
+
+  // A ChatGPT routine whose next run will not start (#3005): a post about to
+  // be missed, so it sits right under the ones that already were.
+  const deaf = options.routineWarnings ?? []
+  if (deaf.length > 0) {
+    needs.push({
+      kind: 'routineNotListening',
+      count: deaf.length,
+      names: deaf.map(r => r.name),
+      days: null,
+      path: deaf.length === 1 ? `/routines/${deaf[0].id}?setup=1` : undefined,
+    })
+  }
 
   const broken = accounts.filter(
     a => a.tokenHealthStatus === 'expired' || a.tokenHealthStatus === 'needs_reconnection'
