@@ -13,6 +13,13 @@
 export const MAX_BATCH_READ = 25;
 
 /**
+ * `GET /posts/comments?ids=`: MCP `get_post(post_ids=…, include_comments=True)`,
+ * `_COMMENTS_MAX_POSTS`. Lower than a plain read because every post is a live
+ * read of its network.
+ */
+export const MAX_BATCH_COMMENTS = 5;
+
+/**
  * `POST /posts/schedule`, in both its forms: MCP `schedule_post(schedules=…)`,
  * `_MAX_SCHEDULES`. (MCP's `post_ids` form takes 10 because it shares the
  * publish path, which waits on the platform; a schedule waits on nothing, and

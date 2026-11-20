@@ -9,7 +9,14 @@
  */
 import fs from 'fs'
 import path from 'path'
-import { MAX_BATCH_CHANGE, MAX_BATCH_PUBLISH, MAX_BATCH_READ, MAX_BATCH_SCHEDULE } from '@/lib/api-v1/batch-limits'
+import {
+  MAX_BATCH_CHANGE,
+  MAX_BATCH_COMMENTS,
+  MAX_BATCH_PUBLISH,
+  MAX_BATCH_READ,
+  MAX_BATCH_SCHEDULE,
+} from '@/lib/api-v1/batch-limits'
+import { listPostsComments } from '@/lib/api-v1/spec/comments'
 import * as batchSpecs from '@/lib/api-v1/spec/post-batches'
 import { listPosts } from '@/lib/api-v1/spec/posts'
 import { schemas } from '@/lib/api-v1/spec/schemas'
@@ -35,6 +42,7 @@ describe('REST batch bounds', () => {
     expect(MAX_BATCH_SCHEDULE).toBe(mcp('_MAX_SCHEDULES'))
     expect(MAX_BATCH_PUBLISH).toBe(mcp('_MAX_CAMPAIGN_POSTS'))
     expect(MAX_BATCH_CHANGE).toBe(mcp('_MAX_BULK_UPDATE'))
+    expect(MAX_BATCH_COMMENTS).toBe(mcp('_COMMENTS_MAX_POSTS'))
   })
 
   it('publish as many posts as a campaign send does', () => {
@@ -53,6 +61,8 @@ describe('REST batch bounds', () => {
     expect(specs.publishPosts.description).toContain(`at most ${MAX_BATCH_PUBLISH}.`)
     expect(specs.unschedulePosts.description).toContain(`at most ${MAX_BATCH_CHANGE}.`)
     expect(specs.deletePosts.description).toContain(`at most ${MAX_BATCH_CHANGE}.`)
+    expect(listPostsComments.description).toContain(`at most ${MAX_BATCH_COMMENTS}:`)
+    expect(listPostsComments.params?.find((p) => p.name === 'ids')?.description).toContain(`at most ${MAX_BATCH_COMMENTS}.`)
     const ids = listPosts.params?.find((p) => p.name === 'ids')
     expect(ids?.description).toContain(`at most ${MAX_BATCH_READ}:`)
   })
@@ -68,16 +78,30 @@ describe('REST batch bounds', () => {
     expect(route('unschedule/')).toContain("readPostIds(body.postIds, MAX_BATCH_CHANGE, 'postIds')")
     expect(route('delete/')).toContain("readPostIds(body.postIds, MAX_BATCH_CHANGE, 'postIds')")
     expect(route('')).toContain("readPostIds(url.searchParams.get('ids'), MAX_BATCH_READ, 'ids')")
+    expect(route('comments/')).toContain("readPostIds(query.get('ids'), MAX_BATCH_COMMENTS, 'ids')")
   })
 
   it.each(['en', 'es'])('are not typed into the %s batch page copy', (locale) => {
     const messages = JSON.parse(fs.readFileSync(path.join(ROOT, `src/messages/${locale}.json`), 'utf8'))
     const copy = JSON.stringify(messages.docsApi.pages.batch)
     // The page fills {read}, {publish} and {change} from the constants.
-    for (const placeholder of ['{schedule}', '{read}', '{publish}', '{change}']) expect(copy).toContain(placeholder)
+    for (const placeholder of ['{schedule}', '{read}', '{comments}', '{publish}', '{change}']) expect(copy).toContain(placeholder)
     // A digit here is a status code or nothing: no bound is written out.
-    for (const n of new Set([MAX_BATCH_SCHEDULE, MAX_BATCH_READ, MAX_BATCH_PUBLISH, MAX_BATCH_CHANGE])) {
+    for (const n of new Set([MAX_BATCH_SCHEDULE, MAX_BATCH_READ, MAX_BATCH_COMMENTS, MAX_BATCH_PUBLISH, MAX_BATCH_CHANGE])) {
       expect(copy).not.toMatch(new RegExp(`(hasta|up to|at most|máximo) ${n}\\b`))
     }
+  })
+
+  // The MCP tools page states its tools' bounds in prose (`docsMcp`), and the
+  // REST batch page prints the same constants: one number on both.
+  it.each([
+    ['en', (n: number) => `\`post_ids\` reads up to ${n} posts in one call`, (n: number) => `\`post_ids\` deletes up to ${n} in one call`, (n: number) => `\`schedules\` gives up to ${n} posts each its own time`],
+    ['es', (n: number) => `\`post_ids\` lee hasta ${n} posts en una llamada`, (n: number) => `\`post_ids\` borra hasta ${n} en una llamada`, (n: number) => `\`schedules\` programa hasta ${n}, cada una a su hora`],
+  ] as const)('are the bounds the %s MCP tools page states', (locale, read, remove, schedule) => {
+    const messages = JSON.parse(fs.readFileSync(path.join(ROOT, `src/messages/${locale}.json`), 'utf8'))
+    const copy = JSON.stringify(messages.docsMcp).replace(/\\"/g, '"')
+    expect(copy).toContain(read(MAX_BATCH_READ))
+    expect(copy).toContain(remove(MAX_BATCH_CHANGE))
+    expect(copy).toContain(schedule(MAX_BATCH_SCHEDULE))
   })
 })

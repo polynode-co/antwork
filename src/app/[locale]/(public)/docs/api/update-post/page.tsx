@@ -3,7 +3,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, Callout, FieldTable, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
-import { ApiDocsFrame, docsPageMetadata, bodySamples } from '@/components/docs/api-docs'
+import { ApiDocsFrame, docsPageMetadata, bodySamples, batchPointerSection } from '@/components/docs/api-docs'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts'
 
 /** `PATCH /api/v1/posts/{id}` and `PUT /api/v1/posts/{id}/media`. */
@@ -104,6 +104,8 @@ export default async function UpdatePostPage({ params }: { params: Promise<{ loc
       ),
     },
   ]
+  // The batch form of this endpoint (#3096).
+  sections.push(batchPointerSection(t, 'update'))
 
   return (
     <ApiDocsFrame

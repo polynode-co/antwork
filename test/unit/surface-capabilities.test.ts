@@ -18,6 +18,17 @@ const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 
 const tools = registeredMcpTools()
 
+/** The `/api/v1` routes that take several posts in one request (#3096). */
+const BATCH_V1_ROUTES = new Set([
+  'GET /api/v1/posts',
+  'GET /api/v1/posts/comments',
+  'PATCH /api/v1/posts',
+  'POST /api/v1/posts/schedule',
+  'POST /api/v1/posts/publish',
+  'POST /api/v1/posts/unschedule',
+  'POST /api/v1/posts/delete',
+])
+
 function supportedEntries(surface: Surface): string[] {
   return CAPABILITIES.flatMap((c) => {
     const s: SurfaceState = c[surface]
@@ -123,6 +134,54 @@ describe('surface capability table', () => {
       }
     }
     expect(problems).toEqual([])
+  })
+
+  // #3096: every REST cell here read "supported" while it did one post a
+  // request, because a one-post route is still a route. Several posts then
+  // meant a burst of requests, and the excess was lost to the rate limit.
+  it('gives the REST API a batch route wherever the MCP tool takes several posts', () => {
+    // An MCP note that names one of the arguments a batch is passed in.
+    const takesSeveral = /(?<![a-z_])(post_ids|schedules|updates)(?![a-z_])/
+    const problems: string[] = []
+    const matched: string[] = []
+    for (const c of CAPABILITIES) {
+      if (c.mcp.state !== 'supported' || !takesSeveral.test(c.mcp.note ?? '')) continue
+      matched.push(c.id)
+      // A gap written down (`missing` with a note, `deliberately_absent` with
+      // a reason) is a decision; a one-post route called "supported" is not.
+      if (c.api.state !== 'supported') continue
+      // One post a request, said so with the reason and where the batch route is tracked.
+      if (c.api.oneAtATime?.trim()) {
+        if (!/#\d+/.test(c.api.oneAtATime)) problems.push(`${c.id}: \`oneAtATime\` names no issue that tracks the batch route`)
+        continue
+      }
+      if (!c.api.entry.some((entry) => BATCH_V1_ROUTES.has(entry))) {
+        problems.push(
+          `${c.id}: MCP takes several posts in one call, and the REST cell names no batch route (${[...BATCH_V1_ROUTES].join(', ')}). ` +
+            'Add the batch route, write the gap down as `oneAtATime` with its reason and tracking issue, or mark the cell `missing` / `deliberately_absent`.',
+        )
+      }
+    }
+    // A cell that has a batch route no longer needs the excuse.
+    for (const c of CAPABILITIES) {
+      if (c.api.state === 'supported' && c.api.oneAtATime && c.api.entry.some((entry) => BATCH_V1_ROUTES.has(entry) && entry !== 'GET /api/v1/posts')) {
+        problems.push(`${c.id}: has a batch route and still says \`oneAtATime\``)
+      }
+    }
+    // A pattern that matches nothing would make this vacuous.
+    expect(matched).toEqual(expect.arrayContaining(['edit_post', 'schedule_existing', 'publish_existing', 'unschedule', 'delete_post', 'get_post', 'comments_read']))
+    expect(problems).toEqual([])
+  })
+
+  it('counts as batch routes only routes that exist and read several posts', () => {
+    const served = new Set(v1Routes())
+    expect([...BATCH_V1_ROUTES].filter((route) => !served.has(route))).toEqual([])
+    // Each reads its posts through one of the two batch readers.
+    for (const route of BATCH_V1_ROUTES) {
+      const parsed = parseRouteEntry(route)!
+      const source = fs.readFileSync(parsed.file, 'utf8')
+      expect(`${route}: ${/readPostIds\(|readScheduleEntries\(|readUpdateEntries\(/.test(source)}`).toBe(`${route}: true`)
+    }
   })
 
   it('keeps the CLI a pure MCP client, so the MCP column is its parity', () => {

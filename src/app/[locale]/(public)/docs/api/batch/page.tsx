@@ -4,12 +4,12 @@ import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, Callout, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
 import { ApiDocsFrame, bodySamples, simpleSamples, docsPageMetadata } from '@/components/docs/api-docs'
-import { MAX_BATCH_CHANGE, MAX_BATCH_PUBLISH, MAX_BATCH_READ, MAX_BATCH_SCHEDULE } from '@/lib/api-v1/batch-limits'
+import { MAX_BATCH_CHANGE, MAX_BATCH_COMMENTS, MAX_BATCH_PUBLISH, MAX_BATCH_READ, MAX_BATCH_SCHEDULE } from '@/lib/api-v1/batch-limits'
 
 /**
  * Several stored posts in one request (#3096): `POST /api/v1/posts/schedule`,
- * `/publish`, `/unschedule` and `/delete`, `PATCH /api/v1/posts` and
- * `GET /api/v1/posts?ids=`.
+ * `/publish`, `/unschedule` and `/delete`, `PATCH /api/v1/posts`, and
+ * `GET /api/v1/posts?ids=` and `/posts/comments?ids=`.
  *
  * Every bound on the page is read from `batch-limits.ts`, the constants the
  * routes enforce, so the page cannot name a number the API does not hold.
@@ -33,6 +33,7 @@ export default async function BatchPostsPage({ params }: { params: Promise<{ loc
   const vars = {
     schedule: String(MAX_BATCH_SCHEDULE),
     read: String(MAX_BATCH_READ),
+    comments: String(MAX_BATCH_COMMENTS),
     publish: String(MAX_BATCH_PUBLISH),
     change: String(MAX_BATCH_CHANGE),
     id: '{id}',
@@ -115,6 +116,26 @@ export default async function BatchPostsPage({ params }: { params: Promise<{ loc
   ],
   "nextCursor": null,
   "notFound": ["pR2k..."]
+}`}</Pre>
+        </>
+      ),
+    },
+    {
+      id: 'comments',
+      title: t('pages.batch.commentsTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('pages.batch.commentsBody', vars))}</P>
+          <CodeTabs samples={simpleSamples('GET', '/posts/comments?ids=pQ7x...,pR2k...', 'batch')} />
+          <Pre label="200 OK">{`{
+  "object": "post_comments_batch",
+  "readCount": 1,
+  "failedCount": 1,
+  "posts": [
+    { "postId": "pQ7x...", "platform": "x", "comments": [ { "id": "...", "text": "..." } ], "nextCursor": null, ... },
+    { "object": "post_error", "id": "pR2k...",
+      "error": { "type": "invalid_request_error", "code": "comments_unsupported", "message": "..." } }
+  ]
 }`}</Pre>
         </>
       ),

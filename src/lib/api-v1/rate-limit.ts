@@ -219,5 +219,10 @@ export function rateLimitHeaders(verdict: RateLimitVerdict | undefined): Record<
  */
 export function burstLimitMessage(verdict: Pick<RateLimitVerdict, 'limit' | 'retryAfterSeconds'>): string {
   const seconds = Math.max(1, Math.ceil(verdict.retryAfterSeconds));
-  return `Too many requests. This key allows ${verdict.limit} per minute; retry in ${seconds} ${seconds === 1 ? 'second' : 'seconds'} (also in the \`Retry-After\` header).`;
+  // The way out, not only the wait: a caller sending one request per post
+  // meets this limit long before one using a batch endpoint (#3096).
+  return (
+    `Too many requests. This key allows ${verdict.limit} per minute; retry in ${seconds} ${seconds === 1 ? 'second' : 'seconds'} (also in the \`Retry-After\` header). ` +
+    'If you send one request per post, use a batch endpoint instead: it takes many posts and counts as one request (https://antwork.io/docs/api/batch).'
+  );
 }

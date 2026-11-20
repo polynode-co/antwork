@@ -3,7 +3,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, Callout, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
-import { ApiDocsFrame, docsPageMetadata, simpleSamples } from '@/components/docs/api-docs'
+import { ApiDocsFrame, docsPageMetadata, simpleSamples, batchPointerSection } from '@/components/docs/api-docs'
 
 /** `DELETE /api/v1/posts/{id}`. */
 export const revalidate = 3600
@@ -52,6 +52,8 @@ export default async function DeletePostPage({ params }: { params: Promise<{ loc
       ),
     },
   ]
+  // The batch form of this endpoint (#3096).
+  sections.push(batchPointerSection(t, 'delete'))
 
   return (
     <ApiDocsFrame

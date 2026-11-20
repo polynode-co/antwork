@@ -187,7 +187,11 @@ describe('rate limiting', () => {
     const { message } = (await auth.response.json()).error
     const header = auth.response.headers.get('Retry-After')
     expect(header).toBe('42')
-    expect(message).toBe('Too many requests. This key allows 120 per minute; retry in 42 seconds (also in the `Retry-After` header).')
+    expect(message).toBe(
+      'Too many requests. This key allows 120 per minute; retry in 42 seconds (also in the `Retry-After` header). ' +
+        // The way out as well as the wait (#3096): a caller sending one request per post.
+        'If you send one request per post, use a batch endpoint instead: it takes many posts and counts as one request (https://antwork.io/docs/api/batch).',
+    )
     expect(message).toContain(`retry in ${header} seconds`)
   })
 

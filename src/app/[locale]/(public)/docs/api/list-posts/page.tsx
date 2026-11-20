@@ -3,7 +3,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, FieldTable, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
-import { ApiDocsFrame, docsPageMetadata, simpleSamples } from '@/components/docs/api-docs'
+import { ApiDocsFrame, docsPageMetadata, simpleSamples, batchPointerSection } from '@/components/docs/api-docs'
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/api-v1/constants'
 
 /** `GET /api/v1/posts`. Page sizes are the route's own constants. */
@@ -84,6 +84,8 @@ export default async function ListPostsPage({ params }: { params: Promise<{ loca
       ),
     },
   ]
+  // The batch form of this endpoint (#3096).
+  sections.push(batchPointerSection(t, 'list'))
 
   return (
     <ApiDocsFrame

@@ -4382,6 +4382,178 @@
         }
       }
     },
+    "/posts/comments": {
+      "get": {
+        "operationId": "listPostsComments",
+        "summary": "Read the comments on several published posts.",
+        "description": "GET /posts/{postId}/comments for each post in `ids`, at most 5: fewer than a plain read, because every post is a live read of its network. Each post is answered alone: its comments, or a `post_error` with the code the one-post call would have answered (`comments_unsupported`, `not_published`…). The call is one request against the rate limit. There is no cursor here; page one post with GET /posts/{postId}/comments. 200 when any post was read; when none was, the first error with its status, and the rows still in `posts`.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/batch",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/batch"
+        },
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "description": "Published post ids separated by commas, at most 5.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Comments to return per post, 1-50. Default 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Each post's comments, or its error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostCommentsBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_filter`, `invalid_limit`, `too_many_posts`.",
+            "x-error-codes": [
+              "invalid_filter",
+              "invalid_limit",
+              "too_many_posts"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Refused. Codes: `comments_requires_upgrade`.",
+            "x-error-codes": [
+              "comments_requires_upgrade"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`.",
+            "x-error-codes": [
+              "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `not_published`, `comments_unsupported`, `reconnect_for_comments`, `account_inactive`.",
+            "x-error-codes": [
+              "not_published",
+              "comments_unsupported",
+              "reconnect_for_comments",
+              "account_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Refused. Codes: `platform_error`.",
+            "x-error-codes": [
+              "platform_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts/delete": {
       "post": {
         "operationId": "deletePosts",
@@ -9316,6 +9488,41 @@
             "items": {
               "$ref": "#/components/schemas/PostResult"
             }
+          }
+        }
+      },
+      "PostCommentsBatch": {
+        "type": "object",
+        "required": [
+          "object",
+          "readCount",
+          "failedCount",
+          "posts"
+        ],
+        "properties": {
+          "object": {
+            "const": "post_comments_batch"
+          },
+          "readCount": {
+            "type": "integer"
+          },
+          "failedCount": {
+            "type": "integer",
+            "description": "Rows that are a `post_error`."
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CommentList"
+                },
+                {
+                  "$ref": "#/components/schemas/PostError"
+                }
+              ]
+            },
+            "description": "One row per post, in the order asked."
           }
         }
       },

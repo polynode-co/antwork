@@ -5,7 +5,7 @@ import { getPlatformSpecs, getRequiredMediaTypes } from '@/lib/platforms/common/
 import { isPublicApiPlatform } from '@/lib/platforms/common/platform-options';
 import { MAX_TARGETS_PER_REQUEST, MAX_PAGE_SIZE, URL_INGEST_PER_WINDOW } from '@/lib/api-v1/constants';
 import { MAX_CAMPAIGN_POSTS } from '@/lib/api-v1/send';
-import { MAX_BATCH_CHANGE, MAX_BATCH_PUBLISH, MAX_BATCH_READ, MAX_BATCH_SCHEDULE } from '@/lib/api-v1/batch-limits';
+import { MAX_BATCH_CHANGE, MAX_BATCH_COMMENTS, MAX_BATCH_PUBLISH, MAX_BATCH_READ, MAX_BATCH_SCHEDULE } from '@/lib/api-v1/batch-limits';
 import { PLATFORM_READS_PER_WINDOW } from '@/lib/api-v1/platform-read-limit';
 import { MAX_IMAGE_UPLOAD_BYTES, MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits';
 import { BURST_PER_MINUTE, DAILY_CALL_LIMIT } from '@/lib/api-v1/rate-limit';
@@ -125,6 +125,7 @@ export function developersApiTokens(locale: Locale): Record<string, string> {
     maxCampaignPosts: String(MAX_CAMPAIGN_POSTS),
     maxBatchSchedule: String(MAX_BATCH_SCHEDULE),
     maxBatchRead: String(MAX_BATCH_READ),
+    maxBatchComments: String(MAX_BATCH_COMMENTS),
     maxBatchPublish: String(MAX_BATCH_PUBLISH),
     maxBatchChange: String(MAX_BATCH_CHANGE),
     urlIngestPerWindow: String(URL_INGEST_PER_WINDOW),

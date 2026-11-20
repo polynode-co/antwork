@@ -4,7 +4,8 @@ import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata, siteConfig, breadcrumbStructuredData } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { DocsPageLayout, type DocsMetaChip, type DocsSection } from '@/components/docs/docs-page-layout'
+import { DocsPageLayout, P, renderInlineCode, type DocsMetaChip, type DocsSection } from '@/components/docs/docs-page-layout'
+import { Link } from '@/i18n/routing'
 import type { CodeSample } from '@/components/docs/code-tabs'
 import { isPublicApiPlatform } from '@/lib/platforms/common/platform-options'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
@@ -250,4 +251,27 @@ res = requests.${method.toLowerCase()}(
 ${resultName} = res.json()`,
     },
   ]
+}
+
+/** Which one-post page is pointing at the batch form of its endpoint. */
+export type BatchPointerKind = 'send' | 'get' | 'list' | 'update' | 'delete'
+
+/**
+ * The closing section of a one-post page: the batch form of the same
+ * endpoint, and the link to `/docs/api/batch` (#3096). A caller who loops over
+ * a one-post endpoint reads this page, not that one.
+ */
+export function batchPointerSection(t: (key: string) => string, kind: BatchPointerKind): DocsSection {
+  return {
+    id: 'batch',
+    title: t('pages.batch.pointerTitle'),
+    content: (
+      <P>
+        {renderInlineCode(t(`pages.batch.pointers.${kind}`))}{' '}
+        <Link href="/docs/api/batch" className="font-semibold text-ink underline underline-offset-2 hover:text-flame">
+          {t('pages.batch.pointerLink')} →
+        </Link>
+      </P>
+    ),
+  }
 }

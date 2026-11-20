@@ -39,6 +39,13 @@ export type SurfaceState =
       entry: readonly [string, ...string[]]
       /** Where this surface's version differs in shape, not in kind. */
       note?: string
+      /**
+       * The REST API only: this cell does one post a request where the MCP
+       * tool takes several. Why, and the issue that tracks the batch route.
+       * `surface-capabilities.test.ts` fails such a cell that names no batch
+       * route and has none of this, so the gap is written down, not assumed (#3096).
+       */
+      oneAtATime?: string
     }
   | {
       state: 'deliberately_absent'
@@ -258,7 +265,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Read the comments on a published post',
     web: okNote(COMMENTS_NETWORKS, 'GET /api/posts/[postId]/comments', COMMENTS_PANEL),
     mcp: okNote('`get_post(include_comments=True)`: the latest 20, through the internal post-comments route; with `post_ids`, for up to 5 published posts in one call (daily reply routines opened posts one at a time, 2026-11-09).', 'get_post'),
-    api: okNote('`limit` 1-50, `cursor` where the network pages.', 'GET /api/v1/posts/[postId]/comments'),
+    api: okNote('`limit` 1-50, `cursor` where the network pages. `GET /api/v1/posts/comments?ids=` reads up to 5 posts (`MAX_BATCH_COMMENTS`) in one request, each answered alone, no cursor (#3096).', 'GET /api/v1/posts/[postId]/comments', 'GET /api/v1/posts/comments'),
   },
   {
     id: 'comments_reply',
@@ -408,8 +415,14 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: "Replace or reorder an existing post's media",
     web: ok('PUT /api/posts/update', 'src/components/workspace/compose/sortable-media-item.tsx'),
-    mcp: okNote('attach_media sets the exact list; `updates` sets up to 25 posts\' lists (media_urls or media_ids) in one call, each the one-post path and answered alone (2026-11-09). REST is one post a request: a shape difference.', 'attach_media', 'add_media'),
-    api: okNote('`{media: [...]}` sets the exact list (`attachMedia` replace, as MCP `attach_media`); library files only.', 'PUT /api/v1/posts/[postId]/media'),
+    mcp: okNote('attach_media sets the exact list; `updates` sets up to 25 posts\' lists (media_urls or media_ids) in one call, each the one-post path and answered alone (2026-11-09).', 'attach_media', 'add_media'),
+    api: {
+      state: 'supported',
+      entry: ['PUT /api/v1/posts/[postId]/media'],
+      note: '`{media: [...]}` sets the exact list (`attachMedia` replace, as MCP `attach_media`); library files only.',
+      oneAtATime:
+        'One post a request. Not in the batch routes of #3096, whose table was schedule, publish, unschedule, update, delete and read. Tracked in #3181.',
+    },
   },
   {
     id: 'media_fit',
@@ -1251,11 +1264,13 @@ export const CAPABILITIES: readonly Capability[] = [
       'schedule_post',
     ),
     api: okNote(
-      "The same per-post choice: `tiktokSettings` on /publish and /schedule (keyed by post id on the campaign endpoints, or one answer for the campaign's TikTok posts when they are on one account, #3047), or a non-draft `posts[]` entry's `options`. Without them, `tiktok_choices_needed` carries `tiktokChoices` (with `lastUsed` when the account has answers that still apply) for the caller's own UI; `{useLast: true, userConsented: true}` applies those after the user's yes. Never shared across accounts (`options.tiktok` on the `accounts` form stays refused). Decided by Iker, 2026-10-23; one-tap reuse 2026-10-30.",
+      "The same per-post choice: `tiktokSettings` on /publish and /schedule (keyed by post id on the campaign endpoints and on the `postIds` / `schedules` batches of `POST /api/v1/posts/publish` and `/schedule`, or one answer for their TikTok posts when they are on one account, #3047, #3096), or a non-draft `posts[]` entry's `options`. Without them, `tiktok_choices_needed` carries `tiktokChoices` (with `lastUsed` when the account has answers that still apply) for the caller's own UI; `{useLast: true, userConsented: true}` applies those after the user's yes. Never shared across accounts (`options.tiktok` on the `accounts` form stays refused). Decided by Iker, 2026-10-23; one-tap reuse 2026-10-30.",
       'POST /api/v1/posts/[postId]/publish',
       'POST /api/v1/posts/[postId]/schedule',
       'POST /api/v1/campaigns/[campaignId]/publish',
       'POST /api/v1/campaigns/[campaignId]/schedule',
+      'POST /api/v1/posts/publish',
+      'POST /api/v1/posts/schedule',
       'POST /api/v1/posts',
     ),
   },
@@ -1281,7 +1296,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Instagram / Facebook story vs feed, Instagram post-to-grid and Reel cover',
     web: ok(COMPOSE_SIDEBAR),
     mcp: okNote('A story with several `media_urls` drafts one story post per file, in order, sharing a `campaignId`, proposed times a minute apart, `storySets[].schedules` for one schedule_post(schedules=…) (`_draft_story_frames`, 2026-11-09). The web composer and the API make one story per post; no change there: a set is N posts on every surface.', 'create_post', 'update_post'),
-    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
+    api: okNote(`${API_OPTIONS_NOTE} A story set is N posts here too, scheduled in one request with \`POST /api/v1/posts/schedule\` \`schedules\` (#3096).`, 'POST /api/v1/posts', 'POST /api/v1/posts/schedule'),
   },
   {
     id: 'pinterest_pin_settings',

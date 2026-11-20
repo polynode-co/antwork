@@ -3,7 +3,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, List, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
-import { ApiDocsFrame, docsPageMetadata, simpleSamples } from '@/components/docs/api-docs'
+import { ApiDocsFrame, docsPageMetadata, simpleSamples, batchPointerSection } from '@/components/docs/api-docs'
 import { POST_STATUSES } from '@/lib/api-v1/constants'
 
 /** `GET /api/v1/posts/{id}`. The status list is `POST_STATUSES`, the set the route can return. */
@@ -69,6 +69,8 @@ export default async function GetPostPage({ params }: { params: Promise<{ locale
       content: <List items={POST_STATUSES.map((status) => renderInlineCode(t(`poll.statuses.${status}`)))} />,
     },
   ]
+  // The batch form of this endpoint (#3096).
+  sections.push(batchPointerSection(t, 'get'))
 
   return (
     <ApiDocsFrame

@@ -3,7 +3,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, Callout, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
-import { ApiDocsFrame, bodySamples, docsPageMetadata } from '@/components/docs/api-docs'
+import { ApiDocsFrame, bodySamples, docsPageMetadata, batchPointerSection } from '@/components/docs/api-docs'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts'
 import { MAX_CAMPAIGN_POSTS } from '@/lib/api-v1/send'
 
@@ -102,6 +102,8 @@ export default async function SendPostPage({ params }: { params: Promise<{ local
       ),
     },
   ]
+  // The batch form of this endpoint (#3096).
+  sections.push(batchPointerSection(t, 'send'))
 
   return (
     <ApiDocsFrame

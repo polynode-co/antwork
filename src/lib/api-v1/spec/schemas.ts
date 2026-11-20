@@ -673,6 +673,16 @@ export const schemas: { [name: string]: JsonSchema } = {
       isOwn: { type: 'boolean', description: 'Written by the connected account itself.' },
     },
   },
+  PostCommentsBatch: {
+    type: 'object',
+    required: ['object', 'readCount', 'failedCount', 'posts'],
+    properties: {
+      object: { const: 'post_comments_batch' },
+      readCount: { type: 'integer' },
+      failedCount: { type: 'integer', description: 'Rows that are a `post_error`.' },
+      posts: { type: 'array', items: { oneOf: [{ $ref: 'CommentList' }, { $ref: 'PostError' }] }, description: 'One row per post, in the order asked.' },
+    },
+  },
   CommentList: {
     type: 'object',
     required: ['postId', 'platform', 'accountId', 'comments', 'nextCursor', 'reply'],

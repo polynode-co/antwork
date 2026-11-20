@@ -34,6 +34,26 @@ export const listPostComments: EndpointSpec = {
   statuses: REFUSAL_STATUSES,
 }
 
+/** `src/app/api/v1/posts/comments/route.ts`. The bound is held to `batch-limits.ts` by `api-v1-batch-limits.test.ts`. */
+export const listPostsComments: EndpointSpec = {
+  method: 'GET',
+  path: '/posts/comments',
+  summary: 'Read the comments on several published posts.',
+  description:
+    'GET /posts/{postId}/comments for each post in `ids`, at most 5: fewer than a plain read, because every post is a live read of its network. Each post is answered alone: its comments, or a `post_error` with the code the one-post call would have answered (`comments_unsupported`, `not_published`…). The call is one request against the rate limit. There is no cursor here; page one post with GET /posts/{postId}/comments. 200 when any post was read; when none was, the first error with its status, and the rows still in `posts`.',
+  scope: 'read',
+  docs: '/docs/api/batch',
+  params: [
+    { name: 'ids', in: 'query', required: true, description: 'Published post ids separated by commas, at most 5.', schema: { type: 'string' } },
+    { name: 'limit', in: 'query', description: 'Comments to return per post, 1-50. Default 20.', schema: { type: 'integer', minimum: 1, maximum: 50 } },
+  ],
+  responses: {
+    '200': { description: 'Each post\'s comments, or its error.', schema: { $ref: 'PostCommentsBatch' } },
+  },
+  codes: ['invalid_filter', 'invalid_limit', 'too_many_posts', ...REFUSALS],
+  statuses: { ...REFUSAL_STATUSES, post_not_found: 404 },
+}
+
 export const replyToPostComment: EndpointSpec = {
   method: 'POST',
   path: '/posts/{postId}/comments',
