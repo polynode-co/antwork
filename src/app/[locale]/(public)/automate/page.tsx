@@ -281,6 +281,12 @@ const LABELS = {
         body: 'One post per account, grouped under a shared campaign so they stay findable together. Each is written against its own limits rather than one text truncated four times \u2014 3,000 characters on LinkedIn and 280 on X are not the same post.',
       },
       {
+        // One video to three networks from one chat (#2956), kept beside
+        // the Instagram ask rather than ahead of it.
+        prompt: 'Turn this video into a YouTube Short, a TikTok and an Instagram Reel.',
+        body: 'The video is attached once, from the chat, a link or your Antwork library, and becomes one post with a version for each network: a title and description on YouTube, a caption each on TikTok and Instagram. Each version goes out on its own, so a problem on one network never holds up the other two.',
+      },
+      {
         prompt: 'Queue it for Tuesday at 09:00.',
         body: 'Scheduling hands the post to a timed job on Antwork\u2019s side. Your laptop can be shut and the assistant closed; the post still goes out, and comes back with a published state you can ask about later.',
       },
@@ -336,6 +342,10 @@ const LABELS = {
       {
         prompt: 'La misma idea para X, Threads e Instagram.',
         body: 'Una publicaci\u00f3n por cuenta, agrupadas bajo una campa\u00f1a com\u00fan para que sigan encontr\u00e1ndose juntas. Cada una se escribe contra sus propios l\u00edmites en vez de recortar un mismo texto cuatro veces: 3.000 caracteres en LinkedIn y 280 en X no son el mismo post.',
+      },
+      {
+        prompt: 'Convierte este v\u00eddeo en un Short de YouTube, un TikTok y un Reel de Instagram.',
+        body: 'El v\u00eddeo se adjunta una vez, desde el chat, un enlace o tu biblioteca de Antwork, y se convierte en una publicaci\u00f3n con una versi\u00f3n para cada red: t\u00edtulo y descripci\u00f3n en YouTube, y un texto propio en TikTok y en Instagram. Cada versi\u00f3n sale por su cuenta, as\u00ed que un problema en una red nunca frena a las otras dos.',
       },
       {
         prompt: 'Prog\u00e1malo para el martes a las 09:00.',
