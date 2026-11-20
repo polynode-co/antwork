@@ -305,8 +305,18 @@ const FAILURE_NEXT_STEP: Record<string, string> = {
 const FACEBOOK_DECLINED =
   'Facebook reported the dialog as declined, which usually means a step in it was missed rather than a no. A fresh link from get_connection_urls; in Meta\'s window the user presses Continue (or Edit access), picks the Business portfolio that owns their Page, ticks the Page, and leaves every permission on: Antwork cannot post without them. With no Page yet, they create one at facebook.com/pages/create first.'
 
+/**
+ * An Instagram decline can happen in Facebook's dialog (Unified Login, the
+ * default for new connects), with the same missed steps (#3067). The way
+ * round them is Instagram's own login, which needs no Page or portfolio;
+ * like the web panel (`InstagramDeclineRecovery`), the step offers both.
+ */
+const INSTAGRAM_DECLINED =
+  'Instagram reported the sign-in as declined, which usually means a step in Facebook\'s window was missed rather than a no. Two ways on: in Antwork\'s Connections page, "Connect with Instagram\'s own login" (it needs a Professional account, but no Facebook Page or Business portfolio); or a fresh link from get_connection_urls, where in Facebook\'s window the user presses Continue (or Edit access), picks the Business portfolio, ticks the Page linked to their Instagram and the Instagram account itself, and leaves every permission on: Antwork cannot post without them.'
+
 const nextStepForFailure = (platform: string, reason: string | undefined): string =>
   (reason === 'user_denied' && platform === 'facebook' && FACEBOOK_DECLINED) ||
+  (reason === 'user_denied' && platform === 'instagram' && INSTAGRAM_DECLINED) ||
   (reason && FAILURE_NEXT_STEP[reason]) ||
   GENERIC_FAILURE
 

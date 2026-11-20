@@ -58,7 +58,9 @@ describe('the next-connect preference', () => {
 describe('Connections wiring', () => {
   const tab = readFileSync(join(process.cwd(), 'src/components/workspace/socials-tab.tsx'), 'utf8')
   it('falls back after a cancelled or abandoned Instagram connect, and the connect reads it', () => {
-    expect(tab).toMatch(/case 'connect_cancelled':[\s\S]{0,400}=== 'instagram'\) preferInstagramLoginNext\(\)/)
+    // A decline in Facebook's dialog opens the decline panel first (#3067,
+    // instagram-decline-recovery.test.ts); any other cancel still falls back.
+    expect(tab).toMatch(/case 'connect_cancelled':[\s\S]{0,600}=== 'instagram'\) preferInstagramLoginNext\(\)/)
     expect(tab).toMatch(/forgetInstagramConfirmed\(\);\s*preferInstagramLoginNext\(\);/)
     expect(tab).toMatch(/takeInstagramLoginNext\(\)[\s\S]{0,200}INSTAGRAM_LOGIN_VIA_PARAM, 'instagram'/)
   })

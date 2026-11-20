@@ -421,6 +421,16 @@ describe('connect attempts', () => {
       expect(fb.nextStep).toContain('facebook.com/pages/create')
     })
 
+    it('offers Instagram\'s own login after an Instagram decline (#3067)', async () => {
+      state.docs = [
+        doc({ platform: 'instagram', status: 'failed', failureReason: 'user_denied', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+      ]
+      const [ig] = await recentConnectAttempts('w1', NOW)
+      expect(ig).toMatchObject({ platform: 'instagram', outcome: 'failed', reason: 'user_denied' })
+      expect(ig.nextStep).toContain("Connect with Instagram's own login")
+      expect(ig.nextStep).toContain('every permission')
+    })
+
     it('says a YouTube connect that granted the channel already here, and how to pick the other one', async () => {
       state.docs = [
         doc({ platform: 'youtube', status: 'connected', connectedNote: 'same_channel_again', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),

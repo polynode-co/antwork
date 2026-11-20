@@ -49,6 +49,8 @@ import {
 import { FACEBOOK_DECLINE_GUIDE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { YouTubeChannelRecovery } from '@/components/socials/youtube-channel-recovery';
 import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
+import { InstagramDeclineRecovery } from '@/components/socials/instagram-decline-recovery';
+import { INSTAGRAM_DECLINED_VIA_PARAM } from '@/lib/socials/instagram-decline-guide';
 import {
   PLATFORM_BRAND,
   PLATFORM_ORDER,
@@ -246,6 +248,11 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // YouTube found no channel on the Google account picked: the same kind of
   // panel (`YouTubeChannelRecovery`).
   const [youtubeNoChannel, setYoutubeNoChannel] = useState(false);
+  // Instagram declined in Facebook's dialog (Unified Login; the callback adds
+  // `declinedVia=unified`, only ever on Instagram): `InstagramDeclineRecovery`,
+  // the choice in the open instead of the silent one-try fallback, which left people back in
+  // the same dialog, again and again (#3067).
+  const [instagramDeclined, setInstagramDeclined] = useState(false);
   // The Professional-account question shown before an Instagram connect.
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false);
   // Opened by a return from Instagram with no account, not by a click.
@@ -534,6 +541,10 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             // Cancelled Instagram: Facebook's screen asks for a Business
             // portfolio the user may not have or want to use, so the next try
             // is Instagram's own login.
+            if (searchParams.get(INSTAGRAM_DECLINED_VIA_PARAM) === 'unified') {
+              setInstagramDeclined(true);
+              break;
+            }
             if (searchParams.get('platform') === 'instagram') preferInstagramLoginNext();
             // Cancelled Facebook: Meta reports a dialog left at its Business
             // portfolio or Page step as a decline, so a plain retry can
@@ -787,6 +798,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       cleanParams.delete('error');
       cleanParams.delete('platform');
       cleanParams.delete('details');
+      cleanParams.delete(INSTAGRAM_DECLINED_VIA_PARAM);
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
     }
@@ -1298,6 +1310,19 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // With no account yet the panel is the whole section, so it stays open.
   const noAccountsYet = !accountsLoading && accounts.length === 0;
   const showPanel = panelOpen || instagramCheckOpen || noAccountsYet;
+  const instagramDeclinePanel = (
+    <InstagramDeclineRecovery
+      onDismiss={() => setInstagramDeclined(false)}
+      onInstagramLogin={() => {
+        setInstagramDeclined(false);
+        void handleConnect('instagram', { instagramLogin: true });
+      }}
+      onFacebookAgain={() => {
+        setInstagramDeclined(false);
+        void handleConnect('instagram');
+      }}
+    />
+  );
   const openPanel = (platform?: SocialPlatform) => {
     if (platform) setPickedPlatform(platform);
     setPanelOpen(true);
@@ -1424,6 +1449,8 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             />
           )}
 
+          {instagramDeclined && instagramDeclinePanel}
+
           {accountsLoading ? (
             <div className="flex items-center justify-center py-12 rounded-[6px] border border-rule bg-white">
               <BrandedLoading />
@@ -1489,6 +1516,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             onRetry={() => handleConnect('youtube', { recovery: YOUTUBE_CHANNEL_RECOVERY })}
           />
         )}
+        {noAccountsYet && pendingAccounts.length === 0 && instagramDeclined && instagramDeclinePanel}
 
         {/* Paused accounts: a thin line over the networks (antwork.pen lidk8 [C]). */}
         {plans && plans.accountsPaused > 0 && (
