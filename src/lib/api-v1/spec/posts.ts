@@ -109,10 +109,20 @@ export const listPosts: EndpointSpec = {
         '`true` answers `PostAttention` instead: what needs a person in one call (failed in the last three days with `advice`, pending approval, drafts with `stale` and `mediaRequired`, upcoming), `limit` per bucket (1 to 10, default 5) with `attentionCounts`. Takes `workspaceId` (required with more than one workspace) and `limit` only.',
       schema: { type: 'boolean' },
     },
+    {
+      name: 'ids',
+      in: 'query',
+      description:
+        'Post ids separated by commas, at most 25: those posts, each as GET /posts/{postId} answers it (`PostDetail`), in the order asked, with `notFound` listing the ids that are not posts on this account. One request against the rate limit: the way to poll a batch. Combines with no other parameter.',
+      schema: { type: 'string' },
+    },
   ],
   responses: {
-    '200': { description: 'One page of posts, or with `attention=true` the attention buckets.', schema: { oneOf: [{ $ref: 'PostList' }, { $ref: 'PostAttention' }] } },
+    '200': {
+      description: 'One page of posts; with `ids` those posts in full; or with `attention=true` the attention buckets.',
+      schema: { oneOf: [{ $ref: 'PostList' }, { $ref: 'PostsByIds' }, { $ref: 'PostAttention' }] },
+    },
   },
-  codes: ['invalid_status', 'invalid_limit', 'invalid_cursor', 'invalid_filter', 'workspace_required', 'workspace_not_found', 'account_not_found'],
+  codes: ['invalid_status', 'invalid_limit', 'invalid_cursor', 'invalid_filter', 'too_many_posts', 'workspace_required', 'workspace_not_found', 'account_not_found'],
   statuses: { workspace_not_found: 404, account_not_found: 404 },
 }

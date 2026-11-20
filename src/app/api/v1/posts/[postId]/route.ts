@@ -5,7 +5,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError, type ApiErrorType } from '@/lib/api-v1/errors';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
 import { postDetail } from '@/lib/api-v1/post-result';
-import { liveReadNow, wantsLiveRead } from '@/lib/services/metrics-refresh-service';
+import { readPostDetail } from '@/lib/api-v1/read-posts';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
 import { accountRefusal, commitRefusal, guardRefusal, sendRefusalBody } from '@/lib/api-v1/commit-refusals';
@@ -48,25 +48,13 @@ async function handleGet(
     ownerId = auth.principal.ownerId;
 
     const { postId } = await params;
-    const ref = isDocumentId(postId) ? getAdminDb().collection('posts').doc(postId) : null;
-    const snap = ref ? await ref.get() : null;
-    let data = snap?.exists ? (snap.data() as Record<string, unknown>) : undefined;
-
-    // Soft-deleted posts are gone as far as the API is concerned. The document
-    // survives for analytics; that is not the caller's concern.
-    if (!data || data.deletedAt || !(await isWorkspaceMember(ownerId, String(data.workspaceId ?? '')))) {
+    // The read `GET /api/v1/posts?ids=` shares (`readPostDetail`): a deleted
+    // post or another owner's is missing, a stale published one is read live.
+    const detail = await readPostDetail(ownerId, postId);
+    if (!detail) {
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`);
     }
-
-    // A published post whose numbers are older than its network's floor is
-    // read from its network now, as MCP `get_post` does (`liveReadNow`), rather than answered empty.
-    if (ref && wantsLiveRead(data, Date.now()) && (await liveReadNow(ref))) {
-      data = ((await ref.get()).data() as Record<string, unknown> | undefined) ?? data;
-    }
-
-    // What it still needs before it can publish, and the composer links: the
-    // same `readiness` a created `post_result` carries, from the same helpers.
-    return NextResponse.json(await postDetail(postId, data), { headers: rateLimitHeaders(auth.rateLimit) });
+    return NextResponse.json(detail, { headers: rateLimitHeaders(auth.rateLimit) });
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.get', ownerId);
   }

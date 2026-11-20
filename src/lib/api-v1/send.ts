@@ -56,6 +56,8 @@ export function readTikTokSettings(body: unknown): { ok: true; settings: unknown
 export function campaignTikTokSettings(
   snaps: DocumentSnapshot[],
   settings: unknown,
+  /** What the posts are, for the refusal: a campaign, or a `postIds` batch. */
+  what: 'campaign' | 'batch' = 'campaign',
 ): { ok: true; settings: Record<string, unknown> | undefined } | { ok: false; message: string } {
   if (!isPlainObject(settings)) return { ok: true, settings: undefined };
   const values = Object.values(settings);
@@ -66,7 +68,7 @@ export function campaignTikTokSettings(
     return {
       ok: false,
       message:
-        'This campaign has TikTok posts on several accounts, and one answer never covers two accounts: key `tiktokSettings` by post id, `{"<postId>": {privacyLevel, ...}}`.',
+        `This ${what} has TikTok posts on several accounts, and one answer never covers two accounts: key \`tiktokSettings\` by post id, \`{"<postId>": {privacyLevel, ...}}\`.`,
     };
   }
   return { ok: true, settings: Object.fromEntries(tiktok.map((snap) => [snap.id, settings])) };
@@ -201,60 +203,105 @@ export async function sendCampaign(
   const rows: PostResultRow[] = [];
   const perPost = (mode.tiktokSettings ?? {}) as Record<string, unknown>;
   for (const snap of snaps) {
-    const post = snap.data() as Json;
-    const workspaceId = String(post.workspaceId ?? '');
-    const base = {
-      object: 'post_result' as const,
-      id: snap.id,
-      accountId: (post.accountId as string | undefined) ?? null,
-      platform: (post.platform as string | undefined) ?? null,
-    };
-    let sent: SentOutcome;
-    try {
-      sent = await sendStoredPost(snap, { ...mode, tiktokSettings: perPost[snap.id] });
-    } catch (error) {
-      // One post's Cloud Tasks failure is ours to look at, and must not stop
-      // the rest of the campaign.
-      await reportServerError(error, 'api.v1.campaigns.send', { distinctId: ownerId });
-      rows.push({
-        ...base,
-        status: 'failed',
-        reason: 'schedule_failed',
-        message: 'This post could not be queued. Retry it with /api/v1/posts/{id}/publish or /schedule.',
-        readiness: null,
-        ...postResultLinks(workspaceId, snap.id),
-      });
-      continue;
-    }
-    const fresh = (await snap.ref.get()).data() as Json;
-    const detail = await postDetail(snap.id, fresh);
-    rows.push(
-      sent.ok
-        ? {
-            ...base,
-            status: 'accepted',
-            reason: null,
-            message: null,
-            readiness: detail.readiness,
-            editUrl: detail.editUrl,
-            settingsUrl: detail.settingsUrl,
-            retried: sent.retried,
-            ...(sent.pendingApproval ? { pendingApproval: true } : {}),
-          }
-        : {
-            ...base,
-            status: 'rejected',
-            reason: sent.refusal.code,
-            message: sent.refusal.message,
-            readiness: detail.readiness,
-            editUrl: detail.editUrl,
-            settingsUrl: detail.settingsUrl,
-            ...(sent.refusal.details?.tiktokChoices
-              ? { tiktokChoices: sent.refusal.details.tiktokChoices as Record<string, unknown> }
-              : {}),
-            ...(sent.refusal.details?.problems ? { problems: sent.refusal.details.problems as unknown[] } : {}),
-          },
-    );
+    rows.push(await sendRow(snap, { ...mode, tiktokSettings: perPost[snap.id] }, ownerId, 'api.v1.campaigns.send'));
   }
   return batchAnswer(rows, campaignId, 'campaignId');
+}
+
+/** The `post_result` of an id that is not a post on this account: rejected, `post_not_found`. */
+export const missingPostRow = (postId: string): PostResultRow => ({
+  object: 'post_result',
+  id: postId,
+  accountId: null,
+  platform: null,
+  status: 'rejected',
+  reason: 'post_not_found',
+  message: `No post \`${postId}\` on this account.`,
+  readiness: null,
+  editUrl: null,
+  settingsUrl: null,
+});
+
+/**
+ * Send the posts named by `postIds` now, each on its own
+ * (`POST /api/v1/posts/publish`, MCP `publish_post(post_ids=…)`): an id that
+ * is not the caller's post is its own rejected row, and the rest still go.
+ * One after another, so each post's daily cap and gap checks count the ones
+ * before it. *snaps* is in the order asked, null for a missing post.
+ */
+export async function publishPosts(
+  postIds: string[],
+  snaps: Array<DocumentSnapshot | null>,
+  tiktokSettings: Record<string, unknown> | undefined,
+  ownerId: string,
+): Promise<{ status: number; body: unknown }> {
+  const rows: PostResultRow[] = [];
+  for (const [i, snap] of snaps.entries()) {
+    rows.push(
+      snap
+        ? await sendRow(snap, { kind: 'publish', tiktokSettings: tiktokSettings?.[snap.id], actorId: ownerId }, ownerId, 'api.v1.posts.publish_batch')
+        : missingPostRow(postIds[i]),
+    );
+  }
+  return batchAnswer(rows, null, 'postIds');
+}
+
+/**
+ * One post of a batch, sent and answered as its `post_result`: accepted,
+ * rejected with the refusal's code, or `failed` when it could not be queued
+ * (reported under *scope*, and never stopping the posts after it). The
+ * campaign sends and the `postIds` batches share it.
+ */
+export async function sendRow(snap: DocumentSnapshot, mode: SendMode, ownerId: string, scope: string): Promise<PostResultRow> {
+  const post = snap.data() as Json;
+  const workspaceId = String(post.workspaceId ?? '');
+  const base = {
+    object: 'post_result' as const,
+    id: snap.id,
+    accountId: (post.accountId as string | undefined) ?? null,
+    platform: (post.platform as string | undefined) ?? null,
+  };
+  let sent: SentOutcome;
+  try {
+    sent = await sendStoredPost(snap, mode);
+  } catch (error) {
+    // One post's Cloud Tasks failure is ours to look at, and must not stop
+    // the rest of the batch.
+    await reportServerError(error, scope, { distinctId: ownerId });
+    return {
+      ...base,
+      status: 'failed',
+      reason: 'schedule_failed',
+      message: 'This post could not be queued. Retry it with /api/v1/posts/{id}/publish or /schedule.',
+      readiness: null,
+      ...postResultLinks(workspaceId, snap.id),
+    };
+  }
+  const fresh = (await snap.ref.get()).data() as Json;
+  const detail = await postDetail(snap.id, fresh);
+  return sent.ok
+    ? {
+        ...base,
+        status: 'accepted',
+        reason: null,
+        message: null,
+        readiness: detail.readiness,
+        editUrl: detail.editUrl,
+        settingsUrl: detail.settingsUrl,
+        retried: sent.retried,
+        ...(sent.pendingApproval ? { pendingApproval: true } : {}),
+      }
+    : {
+        ...base,
+        status: 'rejected',
+        reason: sent.refusal.code,
+        message: sent.refusal.message,
+        readiness: detail.readiness,
+        editUrl: detail.editUrl,
+        settingsUrl: detail.settingsUrl,
+        ...(sent.refusal.details?.tiktokChoices
+          ? { tiktokChoices: sent.refusal.details.tiktokChoices as Record<string, unknown> }
+          : {}),
+        ...(sent.refusal.details?.problems ? { problems: sent.refusal.details.problems as unknown[] } : {}),
+      };
 }

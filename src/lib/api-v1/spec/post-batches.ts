@@ -1,0 +1,63 @@
+import type { EndpointSpec } from './types'
+
+/**
+ * `src/app/api/v1/posts/{publish,unschedule,delete}/route.ts`: several stored
+ * posts in one request (#3096). Plain data only: see `types.ts`, which is why
+ * the bounds are written out here; `api-v1-batch-limits.test.ts` holds them to
+ * `src/lib/api-v1/batch-limits.ts`.
+ */
+
+const ONE_REQUEST =
+  'Each post is answered alone: one that is missing or refused does not hold the others back. The call is one request against the rate limit, whatever the number of posts.'
+
+export const publishPosts: EndpointSpec = {
+  method: 'POST',
+  path: '/posts/publish',
+  summary: 'Send several stored posts now; failed ones are retried.',
+  description:
+    `POST /posts/{postId}/publish for each post in \`postIds\`, at most 10. ${ONE_REQUEST} ` +
+    'Answers like POST /posts: a `post_result` per post in the order asked, 202 when any was accepted, 400 with the first reason when none was. An id that is not a post on this account is rejected with `post_not_found`. ' +
+    'Poll the accepted posts with GET /posts?ids=. TikTok posts take the user\'s choices in `tiktokSettings`, keyed by post id, or one answer for all of them when they are on one TikTok account.',
+  scope: 'publish',
+  docs: '/docs/api/batch',
+  body: { required: true, schema: { $ref: 'PublishPostsBody' } },
+  responses: {
+    '202': { description: 'At least one post was queued.', schema: { $ref: 'PostBatch' } },
+  },
+  codes: ['invalid_body', 'invalid_option', 'too_many_posts', 'idempotency_in_flight', 'idempotency_key_reused'],
+  idempotent: true,
+}
+
+export const unschedulePosts: EndpointSpec = {
+  method: 'POST',
+  path: '/posts/unschedule',
+  summary: 'Move several scheduled posts back to draft; their queued publishes are cancelled.',
+  description:
+    `POST /posts/{postId}/unschedule for each post in \`postIds\`, at most 50. ${ONE_REQUEST} ` +
+    'A post that is not scheduled is answered as it is, with `unscheduled: false`; a published one is a `post_error` with `post_already_published`. 200 when any post was answered; when none was, the first error with its status, and the rows still in `posts`.',
+  scope: 'write',
+  docs: '/docs/api/batch',
+  body: { required: true, schema: { $ref: 'PostIdsBody' } },
+  responses: {
+    '200': { description: 'Each post, now a draft, or its error.', schema: { $ref: 'PostUnscheduleBatch' } },
+  },
+  codes: ['invalid_body', 'too_many_posts', 'post_not_found', 'post_already_published'],
+  statuses: { post_not_found: 404, post_already_published: 409 },
+}
+
+export const deletePosts: EndpointSpec = {
+  method: 'POST',
+  path: '/posts/delete',
+  summary: 'Cancel or remove several posts.',
+  description:
+    `DELETE /posts/{postId} for each post in \`postIds\`, at most 50. ${ONE_REQUEST} ` +
+    'A POST, because a DELETE request\'s body is dropped by enough clients and proxies that the ids would not arrive. `deleteFromPlatform: true` also removes the live posts from their networks, for every post in the call. 200 when any post was deleted; when none was, the first error with its status, and the rows still in `posts`.',
+  scope: 'write',
+  docs: '/docs/api/batch',
+  body: { required: true, schema: { $ref: 'DeletePostsBody' } },
+  responses: {
+    '200': { description: 'Each post deleted, or its error.', schema: { $ref: 'PostDeleteBatch' } },
+  },
+  codes: ['invalid_body', 'too_many_posts', 'post_not_found'],
+  statuses: { post_not_found: 404 },
+}

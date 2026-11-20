@@ -1912,17 +1912,29 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "description": "Post ids separated by commas, at most 25: those posts, each as GET /posts/{postId} answers it (`PostDetail`), in the order asked, with `notFound` listing the ids that are not posts on this account. One request against the rate limit: the way to poll a batch. Combines with no other parameter.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "One page of posts, or with `attention=true` the attention buckets.",
+            "description": "One page of posts; with `ids` those posts in full; or with `attention=true` the attention buckets.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/PostList"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PostsByIds"
                     },
                     {
                       "$ref": "#/components/schemas/PostAttention"
@@ -1933,12 +1945,13 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_status`, `invalid_limit`, `invalid_cursor`, `invalid_filter`, `workspace_required`.",
+            "description": "The request was refused. Codes: `invalid_status`, `invalid_limit`, `invalid_cursor`, `invalid_filter`, `too_many_posts`, `workspace_required`.",
             "x-error-codes": [
               "invalid_status",
               "invalid_limit",
               "invalid_cursor",
               "invalid_filter",
+              "too_many_posts",
               "workspace_required"
             ],
             "content": {
@@ -4140,6 +4153,395 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PostUnscheduled"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`.",
+            "x-error-codes": [
+              "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `post_already_published`.",
+            "x-error-codes": [
+              "post_already_published"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/delete": {
+      "post": {
+        "operationId": "deletePosts",
+        "summary": "Cancel or remove several posts.",
+        "description": "DELETE /posts/{postId} for each post in `postIds`, at most 50. Each post is answered alone: one that is missing or refused does not hold the others back. The call is one request against the rate limit, whatever the number of posts. A POST, because a DELETE request's body is dropped by enough clients and proxies that the ids would not arrive. `deleteFromPlatform: true` also removes the live posts from their networks, for every post in the call. 200 when any post was deleted; when none was, the first error with its status, and the rows still in `posts`.\n\nScope: `write`.\n\nDocs: https://antwork.io/docs/api/batch",
+        "x-antwork-scope": "write",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/batch"
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletePostsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Each post deleted, or its error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDeleteBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `too_many_posts`.",
+            "x-error-codes": [
+              "invalid_body",
+              "too_many_posts"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`.",
+            "x-error-codes": [
+              "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/publish": {
+      "post": {
+        "operationId": "publishPosts",
+        "summary": "Send several stored posts now; failed ones are retried.",
+        "description": "POST /posts/{postId}/publish for each post in `postIds`, at most 10. Each post is answered alone: one that is missing or refused does not hold the others back. The call is one request against the rate limit, whatever the number of posts. Answers like POST /posts: a `post_result` per post in the order asked, 202 when any was accepted, 400 with the first reason when none was. An id that is not a post on this account is rejected with `post_not_found`. Poll the accepted posts with GET /posts?ids=. TikTok posts take the user's choices in `tiktokSettings`, keyed by post id, or one answer for all of them when they are on one TikTok account.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/batch",
+        "x-antwork-scope": "publish",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/batch"
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A retry with the same key and body replays the first answer instead of acting twice. See /docs/api/idempotency.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPostsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "At least one post was queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_option`, `too_many_posts`.",
+            "x-error-codes": [
+              "invalid_body",
+              "invalid_option",
+              "too_many_posts"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `idempotency_in_flight`.",
+            "x-error-codes": [
+              "idempotency_in_flight"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable. Codes: `idempotency_key_reused`.",
+            "x-error-codes": [
+              "idempotency_key_reused"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/unschedule": {
+      "post": {
+        "operationId": "unschedulePosts",
+        "summary": "Move several scheduled posts back to draft; their queued publishes are cancelled.",
+        "description": "POST /posts/{postId}/unschedule for each post in `postIds`, at most 50. Each post is answered alone: one that is missing or refused does not hold the others back. The call is one request against the rate limit, whatever the number of posts. A post that is not scheduled is answered as it is, with `unscheduled: false`; a published one is a `post_error` with `post_already_published`. 200 when any post was answered; when none was, the first error with its status, and the rows still in `posts`.\n\nScope: `write`.\n\nDocs: https://antwork.io/docs/api/batch",
+        "x-antwork-scope": "write",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/batch"
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostIdsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Each post, now a draft, or its error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostUnscheduleBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `too_many_posts`.",
+            "x-error-codes": [
+              "invalid_body",
+              "too_many_posts"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -6864,6 +7266,28 @@
           }
         }
       },
+      "DeletePostsBody": {
+        "type": "object",
+        "required": [
+          "postIds"
+        ],
+        "properties": {
+          "postIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Post ids. A repeated id counts once."
+          },
+          "deleteFromPlatform": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also remove the live posts from their networks. Irreversible, and for every post in the call."
+          }
+        }
+      },
       "DiscoveredPosts": {
         "type": "object",
         "required": [
@@ -8614,6 +9038,41 @@
           }
         }
       },
+      "PostDeleteBatch": {
+        "type": "object",
+        "required": [
+          "object",
+          "deletedCount",
+          "failedCount",
+          "posts"
+        ],
+        "properties": {
+          "object": {
+            "const": "post_delete_batch"
+          },
+          "deletedCount": {
+            "type": "integer"
+          },
+          "failedCount": {
+            "type": "integer",
+            "description": "Rows that are a `post_error`."
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PostDeleted"
+                },
+                {
+                  "$ref": "#/components/schemas/PostError"
+                }
+              ]
+            },
+            "description": "One row per post, in the order asked."
+          }
+        }
+      },
       "PostDeleted": {
         "type": "object",
         "required": [
@@ -8728,6 +9187,68 @@
           "options": {
             "type": "object",
             "description": "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`, Pinterest `{boardId}`, Slack `{channel}`: a channel id or #name from the account's `slackChannels`). For a TikTok post, the user's choices in the `TikTokSettings` shape."
+          }
+        }
+      },
+      "PostError": {
+        "type": "object",
+        "description": "One post of a batch that could not be acted on: the error a one-post call would have answered with.",
+        "required": [
+          "object",
+          "id",
+          "error"
+        ],
+        "properties": {
+          "object": {
+            "const": "post_error"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The post id as it was sent."
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "type",
+              "code",
+              "message"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string",
+                "description": "An error code from /docs/api/errors."
+              },
+              "message": {
+                "type": "string"
+              },
+              "param": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "PostIdsBody": {
+        "type": "object",
+        "required": [
+          "postIds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "postIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Post ids. A repeated id counts once."
           }
         }
       },
@@ -9138,6 +9659,38 @@
           }
         }
       },
+      "PostsByIds": {
+        "type": "object",
+        "description": "GET /posts?ids=: the posts found, in the order asked, each as GET /posts/{postId} answers it.",
+        "required": [
+          "object",
+          "posts",
+          "nextCursor",
+          "notFound"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostDetail"
+            }
+          },
+          "nextCursor": {
+            "type": "null",
+            "description": "Always null: `ids` is not paged."
+          },
+          "notFound": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ids asked for that are not posts on this account."
+          }
+        }
+      },
       "PostSent": {
         "allOf": [
           {
@@ -9156,6 +9709,42 @@
             }
           }
         ]
+      },
+      "PostUnscheduleBatch": {
+        "type": "object",
+        "required": [
+          "object",
+          "unscheduledCount",
+          "failedCount",
+          "posts"
+        ],
+        "properties": {
+          "object": {
+            "const": "post_unschedule_batch"
+          },
+          "unscheduledCount": {
+            "type": "integer",
+            "description": "Posts that left the queue. One that was not scheduled is answered and not counted."
+          },
+          "failedCount": {
+            "type": "integer",
+            "description": "Rows that are a `post_error`."
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PostUnscheduled"
+                },
+                {
+                  "$ref": "#/components/schemas/PostError"
+                }
+              ]
+            },
+            "description": "One row per post, in the order asked."
+          }
+        }
       },
       "PostUnscheduled": {
         "allOf": [
@@ -9261,6 +9850,38 @@
         "properties": {
           "tiktokSettings": {
             "$ref": "#/components/schemas/TikTokSettings"
+          }
+        }
+      },
+      "PublishPostsBody": {
+        "type": "object",
+        "required": [
+          "postIds"
+        ],
+        "properties": {
+          "postIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Post ids. A repeated id counts once."
+          },
+          "tiktokSettings": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/TikTokSettings"
+                },
+                "description": "Each TikTok post's settings, keyed by post id."
+              },
+              {
+                "$ref": "#/components/schemas/TikTokSettings"
+              }
+            ],
+            "description": "Keyed by post id, or one answer for every TikTok post in the call when they are on one TikTok account (each still checked against its creator's options)."
           }
         }
       },

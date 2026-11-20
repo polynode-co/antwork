@@ -11880,6 +11880,11 @@
         "lede": "Publica o programa una publicación guardada o una campaña entera, reintenta una fallida o devuélvela a borrador.",
         "meta": "POST /v1/posts/{id}/publish"
       },
+      "apiBatch": {
+        "name": "Operaciones por lotes",
+        "lede": "Lee, publica, desprograma o elimina muchas publicaciones en una sola petición en lugar de un bucle.",
+        "meta": "POST /v1/posts/publish"
+      },
       "apiDelete": {
         "name": "Eliminar una publicación",
         "lede": "Cancela una publicación programada o elimina un borrador, y borra la publicada solo si lo pides.",
@@ -12771,6 +12776,25 @@
         "campaignsTitle": "Campañas",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` envía todas las publicaciones de una campaña (el `campaignId` que devuelve una creación), cada una por su cuenta: una rechazada no frena a las demás, y una fallida se reintenta. Como mucho {max} publicaciones por campaña. La respuesta es el lote de la creación: un `post_result` por publicación, `202` si se aceptó alguna y un `400` con el primer motivo si no se aceptó ninguna. Consulta cada publicación.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` con `{\"scheduledFor\": \"...\"}` las programa todas a la misma hora. Una campaña que no es tuya responde `404` `campaign_not_found`."
+      },
+      "batch": {
+        "subtitle": "Lee, publica, desprograma o elimina muchas publicaciones en una sola petición, cada una con su propia respuesta.",
+        "description": "POST /api/v1/posts/publish, /unschedule y /delete, y GET /api/v1/posts?ids=: actúa sobre varias publicaciones guardadas de Antwork en una sola petición.",
+        "overviewTitle": "Una petición, muchas publicaciones",
+        "overviewBody": "Los endpoints de una publicación tienen una forma por lotes que recibe una lista de ids. Aplica a cada publicación las mismas comprobaciones que el endpoint de una sola y responde por cada una, así que una publicación que falta o que se rechaza nunca frena a las demás. La llamada cuenta como una sola petición en tu límite de frecuencia. Usa un lote en lugar de un bucle: enviar una petición por publicación es como un cliente acaba en `rate_limit_exceeded`.",
+        "limitsBody": "Por llamada: `GET /api/v1/posts?ids=` lee hasta {read} publicaciones, `POST /api/v1/posts/publish` envía hasta {publish}, y `POST /api/v1/posts/unschedule` y `/delete` aceptan hasta {change}. Por encima del límite la respuesta es un `400` `too_many_posts`, y su mensaje indica cómo repartirlas. Un id repetido cuenta una vez.",
+        "publishTitle": "Publicar varias publicaciones",
+        "publishBody": "`POST /api/v1/posts/publish` con `{\"postIds\": [...]}` envía cada publicación ahora, como `POST /api/v1/posts/{id}/publish`, y reintenta una fallida. La respuesta es el lote de los endpoints de campaña: un `post_result` por publicación en el orden en que las enviaste, `202` cuando se aceptó alguna y un `400` con el primer motivo cuando no se aceptó ninguna. Un id que no es una publicación de tu cuenta se rechaza con `post_not_found`. Necesita el permiso `publish`. Envía un `Idempotency-Key`: una petición reintentada no debe enviar las publicaciones dos veces.",
+        "publishTikTokBody": "Las publicaciones de TikTok reciben las elecciones del usuario en `tiktokSettings`, por id de publicación, o como una sola respuesta cuando todas las de TikTok de la llamada están en la misma cuenta de TikTok. Una sin ellas se rechaza con `tiktok_choices_needed` y los `tiktokChoices` que hay que preguntar.",
+        "readTitle": "Leer varias publicaciones",
+        "readBody": "`GET /api/v1/posts?ids=a,b,c` responde esas publicaciones completas, cada una como `GET /api/v1/posts/{id}`, en el orden en que las pediste, y lista en `notFound` los ids que no encontró. Es la forma de consultar un lote: una petición para todas. `ids` no se combina con ningún otro parámetro. Necesita `read`.",
+        "unscheduleTitle": "Devolver varias publicaciones a borrador",
+        "unscheduleBody": "`POST /api/v1/posts/unschedule` con `{\"postIds\": [...]}` devuelve cada publicación programada a borrador y cancela su envío en cola. Una publicación que no estaba programada se responde tal cual, con `unscheduled: false`. Cada fila de `posts` es la publicación, o un `post_error` con el código que habría respondido una llamada de una sola publicación. Necesita `write`.",
+        "deleteTitle": "Eliminar varias publicaciones",
+        "deleteBody": "`POST /api/v1/posts/delete` con `{\"postIds\": [...]}` elimina cada publicación como `DELETE /api/v1/posts/{id}`: una programada se cancela, un borrador se elimina y una publicada conserva su historial. Es un POST porque el cuerpo de una petición DELETE no siempre llega. Necesita `write`.",
+        "deletePlatformBody": "`\"deleteFromPlatform\": true` también borra las publicaciones en sus redes, para todas las de la llamada. No se puede deshacer, así que está desactivado salvo que lo envíes.",
+        "failuresTitle": "Cuando ninguna publicación sale adelante",
+        "failuresBody": "`/unschedule` y `/delete` responden `200` cuando se respondió al menos una publicación. Cuando todas fallaron, la respuesta es el error de la primera con su estado (`404` `post_not_found`, `409` `post_already_published`), y las filas siguen en `posts`."
       },
       "mediaUpload": {
         "subtitle": "Añade una imagen, un vídeo o un PDF a la biblioteca de medios desde un enlace público y ponlo en publicaciones en la misma llamada.",

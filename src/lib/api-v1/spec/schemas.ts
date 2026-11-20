@@ -389,6 +389,91 @@ export const schemas: { [name: string]: JsonSchema } = {
       tiktokSettings: { $ref: 'TikTokSettings' },
     },
   },
+  PostsByIds: {
+    type: 'object',
+    description: 'GET /posts?ids=: the posts found, in the order asked, each as GET /posts/{postId} answers it.',
+    required: ['object', 'posts', 'nextCursor', 'notFound'],
+    properties: {
+      object: { const: 'list' },
+      posts: { type: 'array', items: { $ref: 'PostDetail' } },
+      nextCursor: { type: 'null', description: 'Always null: `ids` is not paged.' },
+      notFound: { type: 'array', items: { type: 'string' }, description: 'The ids asked for that are not posts on this account.' },
+    },
+  },
+  PostIdsBody: {
+    type: 'object',
+    required: ['postIds'],
+    additionalProperties: false,
+    properties: {
+      postIds: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 50, description: 'Post ids. A repeated id counts once.' },
+    },
+  },
+  PublishPostsBody: {
+    type: 'object',
+    required: ['postIds'],
+    properties: {
+      postIds: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 10, description: 'Post ids. A repeated id counts once.' },
+      tiktokSettings: {
+        oneOf: [
+          { type: 'object', additionalProperties: { $ref: 'TikTokSettings' }, description: 'Each TikTok post\'s settings, keyed by post id.' },
+          { $ref: 'TikTokSettings' },
+        ],
+        description:
+          'Keyed by post id, or one answer for every TikTok post in the call when they are on one TikTok account (each still checked against its creator\'s options).',
+      },
+    },
+  },
+  DeletePostsBody: {
+    type: 'object',
+    required: ['postIds'],
+    properties: {
+      postIds: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 50, description: 'Post ids. A repeated id counts once.' },
+      deleteFromPlatform: {
+        type: 'boolean',
+        default: false,
+        description: 'Also remove the live posts from their networks. Irreversible, and for every post in the call.',
+      },
+    },
+  },
+  PostError: {
+    type: 'object',
+    description: 'One post of a batch that could not be acted on: the error a one-post call would have answered with.',
+    required: ['object', 'id', 'error'],
+    properties: {
+      object: { const: 'post_error' },
+      id: { type: ['string', 'null'], description: 'The post id as it was sent.' },
+      error: {
+        type: 'object',
+        required: ['type', 'code', 'message'],
+        properties: {
+          type: { type: 'string' },
+          code: { type: 'string', description: 'An error code from /docs/api/errors.' },
+          message: { type: 'string' },
+          param: { type: 'string' },
+        },
+      },
+    },
+  },
+  PostUnscheduleBatch: {
+    type: 'object',
+    required: ['object', 'unscheduledCount', 'failedCount', 'posts'],
+    properties: {
+      object: { const: 'post_unschedule_batch' },
+      unscheduledCount: { type: 'integer', description: 'Posts that left the queue. One that was not scheduled is answered and not counted.' },
+      failedCount: { type: 'integer', description: 'Rows that are a `post_error`.' },
+      posts: { type: 'array', items: { oneOf: [{ $ref: 'PostUnscheduled' }, { $ref: 'PostError' }] }, description: 'One row per post, in the order asked.' },
+    },
+  },
+  PostDeleteBatch: {
+    type: 'object',
+    required: ['object', 'deletedCount', 'failedCount', 'posts'],
+    properties: {
+      object: { const: 'post_delete_batch' },
+      deletedCount: { type: 'integer' },
+      failedCount: { type: 'integer', description: 'Rows that are a `post_error`.' },
+      posts: { type: 'array', items: { oneOf: [{ $ref: 'PostDeleted' }, { $ref: 'PostError' }] }, description: 'One row per post, in the order asked.' },
+    },
+  },
   CampaignPublishBody: {
     type: 'object',
     properties: {

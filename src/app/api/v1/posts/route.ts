@@ -47,6 +47,9 @@ import {
 import { createCachedLookups } from '@/lib/posts/post-readiness';
 import { firstCommentPlanCheck } from '@/lib/comments/first-comment-plan';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { readPostIds } from '@/lib/api-v1/post-ids-batch';
+import { readPostDetails } from '@/lib/api-v1/read-posts';
+import { MAX_BATCH_READ } from '@/lib/api-v1/batch-limits';
 
 /**
  * `POST /api/v1/posts` — create one post per target account.
@@ -654,6 +657,8 @@ async function idempotencyGate(
 const ATTENTION_DEFAULT_PER_BUCKET = 5;
 /** List filters that mean nothing to the fixed attention buckets. */
 const ATTENTION_EXCLUSIVE = ['status', 'accountId', 'campaignId', 'from', 'to', 'updatedSince', 'cursor'] as const;
+/** What `ids` does not combine with: it already names the posts. */
+const IDS_EXCLUSIVE = [...ATTENTION_EXCLUSIVE, 'attention', 'workspaceId', 'limit'] as const;
 
 async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
@@ -668,6 +673,29 @@ async function handleGet(request: NextRequest) {
     const q = (name: string) => url.searchParams.get(name) || undefined;
     const status = q('status');
     const rawLimit = url.searchParams.get('limit');
+
+    // `ids=a,b,c`: those posts, each as GET /posts/{id} answers it. MCP
+    // `get_post(post_ids=…)`, so a client polling a batch reads it in one
+    // request instead of one per post (#3096).
+    if (url.searchParams.has('ids')) {
+      const mixed = IDS_EXCLUSIVE.find((name) => url.searchParams.has(name));
+      if (mixed) {
+        return apiError(
+          400,
+          'invalid_request_error',
+          'invalid_filter',
+          `\`ids\` names the posts to read; \`${mixed}\` does not combine with it.`,
+          mixed,
+          headers,
+        );
+      }
+      const ids = readPostIds(url.searchParams.get('ids'), MAX_BATCH_READ, 'ids');
+      if (!ids.ok) {
+        return apiError(400, 'invalid_request_error', ids.code === 'too_many_posts' ? 'too_many_posts' : 'invalid_filter', ids.message, 'ids', headers);
+      }
+      const read = await readPostDetails(ownerId, ids.ids);
+      return NextResponse.json({ object: 'list', posts: read.posts, nextCursor: null, notFound: read.notFound }, { headers });
+    }
 
     // `attention=true`: what needs a person, in one call. MCP
     // `list_posts(attention=true)`, the same `agentAttention` (four indexed

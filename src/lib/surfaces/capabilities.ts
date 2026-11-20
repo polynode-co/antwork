@@ -473,7 +473,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish an existing draft now (one, several, a campaign)',
     web: okNote('Post now on a loaded scheduled post (or a campaign with a scheduled version) publishes those same documents, edits applied, through PUT /api/posts/update a minute out, as the post page and the Posts list do (2026-11-19, `saveScheduledEdit`). A loaded draft goes out the same way, as itself, keeping its id as MCP publish_post and the REST publish always kept it (2026-11-20, `planDraftSend`): every version through `updatePost` draft -> scheduled, a refused one failing alone, an added account created, a left-out one kept as a draft; a dead connection is refused as a fresh send\'s is (`sendTokenRefusal`). Only a never-saved post (and a loaded failed or held one) is created fresh.', COMPOSE, 'PUT /api/posts/update'),
     mcp: okNote('`post_id`, `post_ids` or `campaign_id`; waits up to 25s. The account check runs first, as for schedule_post. A publish still processing answers `pending` with `checkAfterSeconds` (an estimate per platform and media, `publish_timing.py`) and a `nextStep` to check once, and get_post on a post still going out carries the same (`publishing: true`).', 'publish_post'),
-    api: okNote('One post, or a campaign (at most 10); 202 and no wait, poll GET (MCP waits up to 25s). The account check runs first, as for schedule.', 'POST /api/v1/posts/[postId]/publish', 'POST /api/v1/campaigns/[campaignId]/publish'),
+    api: okNote('One post, `postIds` (at most 10, `MAX_BATCH_PUBLISH`, each post the one-post publish and answered alone as a `post_result`; one request against the rate limit, #3096), or a campaign (at most 10); 202 and no wait, poll GET (MCP waits up to 25s). The account check runs first, as for schedule.', 'POST /api/v1/posts/[postId]/publish', 'POST /api/v1/posts/publish', 'POST /api/v1/campaigns/[campaignId]/publish'),
   },
   {
     id: 'unschedule',
@@ -481,7 +481,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Move a scheduled post back to draft (cancels its task)',
     web: ok('POST /api/posts/disapprove', COMPOSE),
     mcp: okNote('`status="draft"`; with `post_ids`, up to 50 posts in one call (a session unscheduled 54 one call each, 2026-11-01).', 'update_post'),
-    api: okNote('`/unschedule`, or PATCH `status: "draft"`; cancels the queued task as MCP does.', 'POST /api/v1/posts/[postId]/unschedule', 'PATCH /api/v1/posts/[postId]'),
+    api: okNote('`/unschedule`, or PATCH `status: "draft"`; cancels the queued task as MCP does. `POST /api/v1/posts/unschedule` takes `postIds`, up to 50 (`MAX_BATCH_CHANGE`), each answered alone (#3096).', 'POST /api/v1/posts/[postId]/unschedule', 'POST /api/v1/posts/unschedule', 'PATCH /api/v1/posts/[postId]'),
   },
   // Approvals (Agency, `settings.requireApproval`): every send is held as
   // `pending_approval` until a person approves it (src/lib/posts/approval-gate.ts).
@@ -576,8 +576,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Delete a post from Antwork',
     web: ok('DELETE /api/posts/delete', POSTS_PAGE),
-    mcp: okNote('`post_ids` deletes up to 50 with the same options, each answered alone (2026-11-09); REST is one per request.', 'delete_post'),
-    api: ok('DELETE /api/v1/posts/[postId]'),
+    mcp: okNote('`post_ids` deletes up to 50 with the same options, each answered alone (2026-11-09).', 'delete_post'),
+    api: okNote('One post, or `POST /api/v1/posts/delete` with `postIds`, up to 50 (`MAX_BATCH_CHANGE`), each answered alone (#3096). A POST because a DELETE body does not always arrive.', 'DELETE /api/v1/posts/[postId]', 'POST /api/v1/posts/delete'),
   },
   {
     id: 'edit_live_post',
@@ -651,7 +651,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Get one post with its outcome',
     web: okNote('Opening the post page re-reads it from its network when its numbers are older than the floor (`liveReadNow`, 15 min, LinkedIn 1 h; never X, which is billed), through `GET /api/posts/[postId]/performance` (2026-11-18).', 'GET /api/posts/[postId]'),
     mcp: okNote('The same live read on `get_post` (an X post only when nothing has read it). `agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id; with comments, up to 5 (2026-11-09). A soft-deleted (published) post answers a tombstone: `status: "deleted"`, `deletedAt`, `platformDeletion` per network (done / queued / failed / unsupported / not_requested); a TikTok post still to send carries `settingsRequired.tiktokChoices` (2026-11-09).', 'get_post'),
-    api: okNote('The same live read as MCP `get_post`.', 'GET /api/v1/posts/[postId]'),
+    api: okNote('The same live read as MCP `get_post`. `GET /api/v1/posts?ids=` reads up to 25 (`MAX_BATCH_READ`) in one request through the same read (`readPostDetail`), with `notFound` for the ids that are not posts (#3096).', 'GET /api/v1/posts/[postId]', 'GET /api/v1/posts'),
   },
   {
     id: 'calendar',

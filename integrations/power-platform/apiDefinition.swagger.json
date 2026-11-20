@@ -310,7 +310,7 @@
         ],
         "responses": {
           "200": {
-            "description": "One page of posts, or with attention=true the attention buckets.",
+            "description": "One page of posts; with ids those posts in full; or with attention=true the attention buckets.",
             "schema": {
               "$ref": "#/definitions/PostList"
             }

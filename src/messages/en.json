@@ -11880,6 +11880,11 @@
         "lede": "Publish or schedule a stored post or a whole campaign, retry a failed one, or move it back to draft.",
         "meta": "POST /v1/posts/{id}/publish"
       },
+      "apiBatch": {
+        "name": "Batch operations",
+        "lede": "Read, publish, unschedule or delete many posts in one request instead of looping.",
+        "meta": "POST /v1/posts/publish"
+      },
       "apiDelete": {
         "name": "Deleting a post",
         "lede": "Cancel a scheduled post or remove a draft, and delete the live post only if you ask.",
@@ -12771,6 +12776,25 @@
         "campaignsTitle": "Campaigns",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` sends every post of a campaign (the `campaignId` a create returns), each on its own: one refused post does not hold the others back, and a failed one is retried. At most {max} posts per campaign. The answer is the create's batch: a `post_result` per post, `202` when any was accepted, and a `400` with the first reason when none was. Poll each post.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` with `{\"scheduledFor\": \"...\"}` schedules them all at one time. A campaign that is not yours answers `404` `campaign_not_found`."
+      },
+      "batch": {
+        "subtitle": "Read, publish, unschedule or delete many posts in one request, each answered on its own.",
+        "description": "POST /api/v1/posts/publish, /unschedule and /delete, and GET /api/v1/posts?ids=: act on several stored Antwork posts in one request.",
+        "overviewTitle": "One request, many posts",
+        "overviewBody": "The one-post endpoints have a batch form that takes a list of post ids. It runs the same checks as the one-post endpoint for each post and answers each post alone, so a post that is missing or refused never stops the others. The call counts as one request against your rate limit. Use a batch instead of a loop: sending one request per post is how a client runs into `rate_limit_exceeded`.",
+        "limitsBody": "Per call: `GET /api/v1/posts?ids=` reads up to {read} posts, `POST /api/v1/posts/publish` sends up to {publish}, and `POST /api/v1/posts/unschedule` and `/delete` take up to {change}. Past the limit the answer is a `400` `too_many_posts`, and its message gives the split to send instead. A repeated id counts once.",
+        "publishTitle": "Publishing several posts",
+        "publishBody": "`POST /api/v1/posts/publish` with `{\"postIds\": [...]}` sends each post now, as `POST /api/v1/posts/{id}/publish` does, and retries a failed one. The answer is the campaign endpoints' batch: a `post_result` per post in the order you sent them, `202` when any was accepted, and a `400` with the first reason when none was. An id that is not a post on your account is rejected with `post_not_found`. Needs the `publish` scope. Send an `Idempotency-Key`: a retried request must not send the posts twice.",
+        "publishTikTokBody": "TikTok posts take the user's choices in `tiktokSettings`, keyed by post id, or as one answer when every TikTok post in the call is on the same TikTok account. One without them is rejected with `tiktok_choices_needed` and the `tiktokChoices` to ask from.",
+        "readTitle": "Reading several posts",
+        "readBody": "`GET /api/v1/posts?ids=a,b,c` answers those posts in full, each as `GET /api/v1/posts/{id}` does, in the order you asked, and lists the ids it did not find in `notFound`. It is the way to poll a batch: one request for all of them. `ids` combines with no other parameter. Needs `read`.",
+        "unscheduleTitle": "Moving several posts back to draft",
+        "unscheduleBody": "`POST /api/v1/posts/unschedule` with `{\"postIds\": [...]}` moves each scheduled post back to draft and cancels its queued publish. A post that was not scheduled is answered as it is, with `unscheduled: false`. Each row of `posts` is the post, or a `post_error` with the code a one-post call would have answered. Needs `write`.",
+        "deleteTitle": "Deleting several posts",
+        "deleteBody": "`POST /api/v1/posts/delete` with `{\"postIds\": [...]}` deletes each post as `DELETE /api/v1/posts/{id}` does: a scheduled post is cancelled, a draft is removed, a published post keeps its history. It is a POST because the body of a DELETE request does not always arrive. Needs `write`.",
+        "deletePlatformBody": "`\"deleteFromPlatform\": true` also removes the live posts from their networks, for every post in the call. It cannot be undone, so it is off unless you send it.",
+        "failuresTitle": "When no post went through",
+        "failuresBody": "`/unschedule` and `/delete` answer `200` when at least one post was answered. When every post failed, the answer is the first post's error with its status (`404` `post_not_found`, `409` `post_already_published`), and the rows are still in `posts`."
       },
       "mediaUpload": {
         "subtitle": "Add an image, video or PDF to the media library from a public link, and put it on posts in the same call.",
