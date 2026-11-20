@@ -15,7 +15,18 @@ const WORKSPACE_ID = /^[A-Za-z0-9]{1,40}$/;
  * A code past its token's expiry sends the user to sign in and land on that
  * workspace's Connections with the connect restarted, as an expired long link
  * does (`connectAuthFailureResponse`); an unknown code goes to sign-in.
+ *
+ * Every answer carries `X-Robots-Tag: noindex`. robots.txt already disallows
+ * `/api/*`, but a link pasted somewhere public can still be indexed as
+ * "Indexed, though blocked" (#3146); the header
+ * keeps any crawler that does fetch it from listing a personal connect link.
  */
+function redirect(url: string): NextResponse {
+  const response = NextResponse.redirect(url);
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return response;
+}
+
 export const GET = withRouteErrorReporting(
   'api.connect_short_link',
   async (_request: NextRequest, props: { params: Promise<{ code: string; platform: string }> }) => {
@@ -23,11 +34,11 @@ export const GET = withRouteErrorReporting(
     const base = process.env.APP_URL || 'https://antwork.io';
     const platform = parseConnectIntent(raw);
     const found = platform ? await resolveConnectShortCode(code) : ({ ok: false, reason: 'unknown' } as const);
-    if (found.ok) return NextResponse.redirect(`${base}/connect/${platform}?${found.query}`);
+    if (found.ok) return redirect(`${base}/connect/${platform}?${found.query}`);
     if (found.reason === 'expired' && WORKSPACE_ID.test(found.workspaceId)) {
       const returnUrl = `/workspace/${found.workspaceId}/connections?${CONNECT_PARAM}=${platform}`;
-      return NextResponse.redirect(`${base}/login?returnUrl=${encodeURIComponent(returnUrl)}`);
+      return redirect(`${base}/login?returnUrl=${encodeURIComponent(returnUrl)}`);
     }
-    return NextResponse.redirect(`${base}/login`);
+    return redirect(`${base}/login`);
   }
 );

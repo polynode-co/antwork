@@ -147,7 +147,8 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
     // plugins listicle (`chatgpt plugins` 3,600/mo, KD 7), Social media MCP
     // servers (`metricool mcp` 720-1,300/mo, `buffer mcp` 480-720/mo),
     // `linkedin mcp` 2,400/mo (KD 2), `instagram mcp` 210/mo, `buffer
-    // alternatives` 390/mo (KD 1). Labels are the searched words alone. The
+    // alternatives` 390/mo (KD 1), `hootsuite alternatives` 720/mo (KD 2,
+    // added 2026-11-20, #3146). Labels are the searched words alone. The
     // per-network MCP pages (X, TikTok, YouTube, Facebook, Meta, Pinterest)
     // left the footer on 2026-10-26 for the Networks column; /compare links
     // every one.
@@ -160,6 +161,7 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
         { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
         { label: t('links.instagramMcpServers'), href: '/compare/instagram-mcp-servers' },
         { label: t('links.bufferAlternatives'), href: '/compare/buffer-alternatives' },
+        { label: t('links.hootsuiteAlternatives'), href: '/compare/hootsuite-alternatives' },
         { label: t('links.compare'), href: '/compare', more: true },
       ],
     },

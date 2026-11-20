@@ -3558,6 +3558,12 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
 const LEAF_NOV4_UPDATED = '2026-11-04'
 /** Claude Code x X, added 2026-11-10. */
 const LEAF_NOV10_UPDATED = '2026-11-10'
+/**
+ * Titles, descriptions and openers aimed at the searched words (#3146, DataForSEO
+ * 2026-11-20): `claude linkedin connector` 320/mo US, `claude instagram` and `chatgpt
+ * instagram` 210/mo each.
+ */
+const LEAF_NOV20_UPDATED = '2026-11-20'
 /** "Pro", as the plan is sold. */
 const PRO = PAID_PLAN_NAMES.builder
 /** Every network a public page may name, in the rules file's order. */
@@ -3606,16 +3612,19 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // Retitled 2026-10-21 to the YouTube leaf's shape: the query names first
       // (`linkedin mcp`, `claude linkedin connector`), then the price, the
       // usual follow-up question.
-      title: 'LinkedIn MCP & Connector for Claude, Free to Start | Antwork',
+      // Retitled 2026-11-20 (#3146) to lead with `claude linkedin connector`
+      // (320/mo US, 880 in October).
+      title: 'Claude LinkedIn Connector: Post & Schedule Free | Antwork',
       description:
-        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: Claude drafts, schedules and publishes to your LinkedIn profile or Company Page via LinkedIn's API.`,
+        `Claude has no official LinkedIn connector. Antwork adds one on LinkedIn's API, free for ${PLANS.free.accounts} accounts with no card: Claude drafts, schedules and publishes to your profile or Company Page.`,
       h1: ['Post to LinkedIn from', 'Claude', ''],
       subhead:
         'Claude drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or Company Page once you approve. No copying drafts between tabs.',
       answer:
-        `Yes. Claude can post to LinkedIn through Antwork, a Model Context Protocol (MCP) connector. ` +
-        `You paste one URL into Claude's Add custom connector dialog, approve LinkedIn once on LinkedIn's own ` +
-        `OAuth screen, and from then on Claude drafts, schedules and publishes posts to your personal LinkedIn ` +
+        `Claude has no official LinkedIn connector, but it can post to LinkedIn through Antwork, a ` +
+        `third-party Claude LinkedIn connector built on the Model Context Protocol (MCP). Setup takes three ` +
+        `steps: paste one URL into Claude's Add custom connector dialog, approve LinkedIn once on LinkedIn's own ` +
+        `OAuth screen, and ask Claude for a post. From then on Claude drafts, schedules and publishes posts to your personal LinkedIn ` +
         `profile or to a Company Page you manage, from inside the conversation. Antwork calls LinkedIn's ` +
         `official API with the scopes you granted (w_member_social for your profile, w_organization_social ` +
         `for Company Pages), so ` +
@@ -3634,7 +3643,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `settings, approve LinkedIn on its own consent screen, and its tools appear like any other.`,
       faq: [
         {
-          question: 'Is there a LinkedIn connector for Claude?',
+          question: 'Is there an official Claude LinkedIn connector?',
           answer:
             `Not an official one. Neither Anthropic nor LinkedIn ships a LinkedIn connector for Claude. Claude ` +
             `supports custom connectors over the Model Context Protocol (MCP), and Antwork is a third-party ` +
@@ -3730,7 +3739,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `Comments come with ${PRO} and its ${PLANS.trialDays}-day trial, not the Free plan.`,
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_NOV20_UPDATED,
     },
     es: {
       title: 'MCP y conector de LinkedIn para Claude, gratis | Antwork',
@@ -4191,9 +4200,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // query, as the ChatGPT leaves do.
       // 2026-11-20 (#3146): the query is asked as a question, so the
       // description now opens with the answer.
-      title: 'Connect YouTube to Claude: Upload Videos Free | Antwork',
+      title: 'Connect YouTube to Claude: Free YouTube Connector | Antwork',
       description:
-        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: Claude uploads and schedules videos to your YouTube channel. No Google Cloud project, no API key.`,
+        `Yes, Claude can upload videos to YouTube. Antwork is the YouTube connector for Claude, free for ${PLANS.free.accounts} accounts with no card: it uploads and schedules to your channel, no Google Cloud project or API key.`,
       h1: ['Post to YouTube from', 'Claude', ''],
       subhead:
         'Claude writes the title and description for your video, you pick public, unlisted or private, and it uploads to your channel now or on schedule once you approve.',
@@ -4478,7 +4487,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // allowance.
       title: 'Connect ChatGPT to Instagram: Post & Schedule Free | Antwork',
       description:
-        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts, posts and schedules your Instagram photos, carousels, Reels and Stories once you approve.`,
+        `Yes, ChatGPT can post to Instagram. Antwork is free for ${PLANS.free.accounts} accounts with no card: ChatGPT drafts, posts and schedules your photos, carousels, Reels and Stories once you approve.`,
       h1: ['Post to Instagram from', 'ChatGPT', ''],
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
@@ -4610,7 +4619,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // And 2026-10-22: the title is the connect query ("connect chatgpt to x").
       title: 'Connect ChatGPT to X (Twitter): Post & Schedule Free | Antwork',
       description:
-        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts X posts in your voice, fits them to the limit, and posts or schedules them once you approve.`,
+        `Yes, ChatGPT can post to X. Antwork is free for ${PLANS.free.accounts} accounts with no card: ChatGPT drafts X posts in your voice, fits them to the limit, and posts or schedules them once you approve.`,
       h1: ['Post to X (Twitter) from', 'ChatGPT', ''],
       subhead:
         `ChatGPT drafts posts in the voice of your recent ones, fits them to X's limit, and schedules or publishes them to your account once you approve, then, ${METRICS_PLAN.en}, shows you how they did.`,
