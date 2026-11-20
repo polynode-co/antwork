@@ -6446,10 +6446,12 @@
       "needsYouHint": "Las publicaciones en estas cuentas fallan hasta que arregles cada una.",
       "posting": "Publicando · {count}",
       "openInstagram": "Abrir Instagram",
+      "openThreads": "Abrir Threads",
       "openX": "Abrir X",
       "fix": {
         "reconnect": "{count, plural, =0 {Las publicaciones fallan hasta que reconectes. Son diez segundos.} one {# publicación programada falla hasta que reconectes. Son diez segundos.} other {# publicaciones programadas fallan hasta que reconectes. Son diez segundos.}}",
         "instagramCheckpoint": "Confirma el aviso en Instagram. Reconectar no lo soluciona.",
+        "threadsCheckpoint": "Completa la verificación en Threads. Reconectar no lo soluciona.",
         "instagramBlocked": "Instagram está limitando esta cuenta, así que Antwork retiene sus publicaciones un día. Reconectar no lo soluciona.",
         "xRestricted": "Resuelve el aviso en X con esta cuenta. Reconectar no lo soluciona."
       },
@@ -6460,6 +6462,7 @@
         "expired": "Caducada",
         "needsReconnection": "Hay que reconectar",
         "instagramCheckpoint": "Aviso de Instagram",
+        "threadsCheckpoint": "Aviso de Threads",
         "instagramBlocked": "Bloqueada por Instagram",
         "xRestricted": "Restringida por X",
         "unknown": "Desconocido"

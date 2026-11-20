@@ -33,11 +33,12 @@ const CANNOT_PUBLISH = new Set(['expired', 'needs_reconnection']);
 
 const HOLD_ATTENTION = {
   instagram_checkpoint: 'instagramCheckpoint',
+  threads_checkpoint: 'threadsCheckpoint',
   instagram_action_blocked: 'instagramBlocked',
   x_account_restricted: 'xRestricted',
 } as const satisfies Record<import('@/lib/socials/platform-hold').PlatformHoldKind, string>
 
-export type AttentionKind = 'expiring' | 'expired' | 'needsReconnection' | 'instagramCheckpoint' | 'instagramBlocked' | 'xRestricted';
+export type AttentionKind = 'expiring' | 'expired' | 'needsReconnection' | 'instagramCheckpoint' | 'threadsCheckpoint' | 'instagramBlocked' | 'xRestricted';
 
 export interface Attention {
   account: SocialAccount;

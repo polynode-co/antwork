@@ -239,14 +239,20 @@ export function isFacebookPageTokenMismatch(message: string): boolean {
 }
 
 /**
- * Instagram holding the account at a checkpoint: 400, "Error validating access
- * token: You cannot access the app till you log in to www.instagram.com and
- * follow the instructions given" (prd 2026-10-23 to 10-25, two accounts). The
- * user clears it in Instagram itself; it read as bad content, and reconnecting
- * before the checkpoint is cleared fails the same way.
+ * Meta holding an Instagram or Threads account at a checkpoint. Two wordings:
+ * - 400, "Error validating access token: You cannot access the app till you
+ *   log in to www.instagram.com and follow the instructions given" (prd
+ *   2026-10-23 to 10-25, two accounts);
+ * - 400, "Error validating access token: This Instagram account needs to
+ *   complete a checkpoint before it can access this app", and the same with
+ *   "This Threads account" (#3148: one Instagram
+ *   and one Threads post, both read as `platform_rejected`).
+ * The user clears it in the app itself; it read as bad content, and
+ * reconnecting before the checkpoint is cleared fails the same way.
  */
 export function isInstagramCheckpoint(message: string): boolean {
-  return message.toLowerCase().includes('log in to www.instagram.com')
+  const m = message.toLowerCase()
+  return m.includes('log in to www.instagram.com') || m.includes('needs to complete a checkpoint')
 }
 
 /**
@@ -425,6 +431,10 @@ export function parsePlatformError(
   // Before the 400 branch, which would call either one bad content.
   else if (platform === 'instagram' && isInstagramCheckpoint(errorMessage)) {
     actionableAdvice = 'Instagram is asking you to confirm something on this account before apps can post. Open instagram.com or the Instagram app, follow the notice there, then publish again.';
+  }
+  // The same Meta checkpoint on a Threads account (#3148).
+  else if (platform === 'threads' && isInstagramCheckpoint(errorMessage)) {
+    actionableAdvice = "Threads is asking you to complete a checkpoint on this account before apps can post. Your connection is fine, so reconnecting will not help. Open the Threads app (or threads.net), follow the notice there, then publish again.";
   }
   // Before the 400 branch, which would call it bad content.
   else if (platform === 'facebook' && isFacebookIdentityCheck(errorMessage)) {

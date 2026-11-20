@@ -6,6 +6,9 @@ import { isInstagramActionBlocked, isInstagramCheckpoint, isXAccountRestricted }
  * - `instagram_checkpoint`: Instagram wants the owner to clear a notice on
  *   instagram.com before apps can post. The account stays publishable (the
  *   moment they clear it, the next post goes out; `token-refresh-service`).
+ * - `threads_checkpoint`: the same Meta checkpoint on a Threads account
+ *   (#3148), stored in the same `instagramCheckpointAt` mark; the owner clears
+ *   it in the Threads app.
  * - `instagram_action_blocked`: Instagram blocked the account's actions
  *   ("to protect our community"). Posting again while blocked can extend it,
  *   so the account's posts are held for a day without calling Instagram.
@@ -24,7 +27,7 @@ import { isInstagramActionBlocked, isInstagramCheckpoint, isXAccountRestricted }
  * `instagramActionBlockedAt`), set by a publish that met it and cleared by
  * the next publish that succeeds.
  */
-export type PlatformHoldKind = 'instagram_checkpoint' | 'instagram_action_blocked' | 'x_account_restricted';
+export type PlatformHoldKind = 'instagram_checkpoint' | 'threads_checkpoint' | 'instagram_action_blocked' | 'x_account_restricted';
 
 export interface PlatformHold {
   kind: PlatformHoldKind;
@@ -41,6 +44,9 @@ const CHECKPOINT_SHOWN_MS = 14 * 24 * 60 * 60 * 1000;
 
 export const PLATFORM_HOLD_FIELDS = {
   instagram_checkpoint: 'instagramCheckpointAt',
+  // The same Meta checkpoint on a Threads account (#3148): the same mark, so
+  // every reader and the clear on the next success already cover it.
+  threads_checkpoint: 'instagramCheckpointAt',
   instagram_action_blocked: 'instagramActionBlockedAt',
   x_account_restricted: 'xRestrictedAt',
 } as const satisfies Record<PlatformHoldKind, string>;
@@ -60,7 +66,7 @@ function toDate(value: unknown): Date | null {
 
 /** The hold on this account now, or null. An action block outranks a checkpoint. */
 export function platformHold(
-  account: { instagramCheckpointAt?: unknown; instagramActionBlockedAt?: unknown; xRestrictedAt?: unknown } | null | undefined,
+  account: { platform?: string; instagramCheckpointAt?: unknown; instagramActionBlockedAt?: unknown; xRestrictedAt?: unknown } | null | undefined,
   now = Date.now(),
 ): PlatformHold | null {
   if (!account) return null;
@@ -70,7 +76,7 @@ export function platformHold(
   }
   const checkpoint = toDate(account.instagramCheckpointAt);
   if (checkpoint && now - checkpoint.getTime() < CHECKPOINT_SHOWN_MS) {
-    return { kind: 'instagram_checkpoint', since: checkpoint };
+    return { kind: account.platform === 'threads' ? 'threads_checkpoint' : 'instagram_checkpoint', since: checkpoint };
   }
   const restricted = toDate(account.xRestrictedAt);
   if (restricted && now - restricted.getTime() < CHECKPOINT_SHOWN_MS) {
@@ -82,6 +88,7 @@ export function platformHold(
 /** Which hold a publish error is, if any. */
 export function platformHoldKindFor(platform: string, message: string): PlatformHoldKind | null {
   if ((platform === 'x' || platform === 'twitter') && isXAccountRestricted(message)) return 'x_account_restricted';
+  if (platform === 'threads') return isInstagramCheckpoint(message) ? 'threads_checkpoint' : null;
   if (platform !== 'instagram') return null;
   if (isInstagramActionBlocked(message)) return 'instagram_action_blocked';
   if (isInstagramCheckpoint(message)) return 'instagram_checkpoint';
@@ -103,6 +110,13 @@ export function platformHoldAdvice(hold: PlatformHold): string {
       `Antwork holds this account's posts until ${hold.until!.toISOString().slice(0, 16).replace('T', ' ')} UTC, ` +
       'because posting while blocked can extend it. The connection is fine: reconnecting will not help. ' +
       'Open Instagram to check for a notice, then publish or reschedule the held posts.'
+    );
+  }
+  if (hold.kind === 'threads_checkpoint') {
+    return (
+      'Threads is asking the owner to complete a checkpoint on this account before apps can post. ' +
+      'Open the Threads app or threads.net and follow the notice there; until then every post on this account fails. ' +
+      'The connection is fine: reconnecting will not help.'
     );
   }
   return (
