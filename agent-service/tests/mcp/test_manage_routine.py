@@ -24,7 +24,7 @@ FIRE_URL = "https://api.anthropic.com/v1/claude_code/routines/trig_01ABC/fire"
 def calls(monkeypatch):
     sent: list[dict] = []
 
-    async def resolve(_w=None):
+    async def resolve(_w=None, _routine_id=None):
         return "ws1"
 
     def fake(workspace_id, *, actor_id, op, routine_id=None, fields=None):

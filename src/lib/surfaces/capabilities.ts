@@ -356,7 +356,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
     ),
     mcp: okNote(
-      '`routine_id` on get_post_context (opens the run, returns `routine` with brief, mode, limits, queued posts, instructions) and on create_post / schedule_post / publish_post (held to the routine\'s accounts, mode and post limit: `routine_*` refusals; recorded on the run).',
+      '`routine_id` on get_post_context (opens the run, returns `routine` with brief, mode, limits, queued posts, instructions) and on create_post / schedule_post / publish_post (held to the routine\'s accounts, mode and post limit: `routine_*` refusals; recorded on the run). With no `workspace_id`, a call that names a routine goes to the routine\'s workspace rather than the default (#3033).',
       'get_post_context',
       'create_post',
       'schedule_post',

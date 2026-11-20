@@ -13,6 +13,7 @@ from contextvars import ContextVar
 from typing import Any
 
 from app.firestore.client import get_db
+from app.mcp import nextjs_client
 
 logger = logging.getLogger(__name__)
 
@@ -178,16 +179,46 @@ def _name_key(name: str) -> str:
     return "".join(ch for ch in name.casefold() if ch.isalnum())
 
 
-async def resolve_workspace_id(workspace_id: str | None = None) -> str | None:
+def _routine_workspace_sync(routine_id: str) -> str | None:
+    snap = get_db().collection("routines").document(routine_id).get()
+    workspace_id = (snap.to_dict() or {}).get("workspaceId") if snap.exists else None
+    return workspace_id if isinstance(workspace_id, str) and workspace_id else None
+
+
+async def routine_workspace_id(routine_id: str | None, workspaces: list[dict[str, Any]]) -> str | None:
+    """The workspace a routine lives in, when it is one of the user's *workspaces*.
+
+    A routine id is unique across the account, so a call that names one already
+    says which workspace it is for. Resolving the default instead answered "No
+    routine in this workspace" for a routine in the user's other workspace
+    (prd, 2026-11-18, #3033). None for an unknown routine, another account's,
+    or a failed read: the caller falls back to the default, and Next.js refuses
+    the routine as before.
+    """
+    routine_id = (routine_id or "").strip()
+    if not routine_id or "/" in routine_id:
+        return None
+    try:
+        workspace_id = await asyncio.to_thread(_routine_workspace_sync, routine_id)
+    except Exception as exc:
+        # error-reporting: log-only — the default workspace still answers.
+        logger.warning("[MCP routine workspace] read failed: %s", exc)
+        return None
+    return workspace_id if any(w["id"] == workspace_id for w in workspaces) else None
+
+
+async def resolve_workspace_id(workspace_id: str | None = None, routine_id: str | None = None) -> str | None:
     """Resolve workspace ID — accepts ID or name, auto-selects if single workspace.
 
     Resolution order when *workspace_id* is None:
       1. The user's only workspace (auto-select).
-      2. The user's persisted `defaultWorkspaceId`, if it still names a
+      2. The workspace of the routine the call is for: *routine_id*, or the
+         routine scope a tool entered (`nextjs_client.routine_scope`).
+      3. The user's persisted `defaultWorkspaceId`, if it still names a
          workspace they belong to. Lets the agent stop passing
          workspace_id on every call once the user has picked one for the
          account via `set_default_workspace`.
-      3. Otherwise None — the caller must surface ambiguity to the user.
+      4. Otherwise None — the caller must surface ambiguity to the user.
 
     Returns the workspace ID if resolved, or None if the user needs to
     specify one. Also validates that the user is a member of the
@@ -229,8 +260,13 @@ async def resolve_workspace_id(workspace_id: str | None = None) -> str | None:
         # everywhere already.
         return workspaces[0]["id"]
     else:
-        # Multi-workspace user with no explicit choice — fall back to the
+        # Multi-workspace user with no explicit choice. A call for a routine
+        # goes to the routine's workspace; anything else falls back to the
         # persisted default. Verify membership in case they were removed.
+        scope = nextjs_client.routine_scope.get()
+        routine_wid = await routine_workspace_id(routine_id or (scope or {}).get("routineId"), workspaces)
+        if routine_wid:
+            return routine_wid
         default_wid = await get_user_default_workspace_id()
         if default_wid and any(w["id"] == default_wid for w in workspaces):
             return default_wid

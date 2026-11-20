@@ -4961,7 +4961,8 @@ async def manage_routine(
             "message": "routine_id is required for this action.",
             "nextStep": 'Call manage_routine(action="list") for the ids.',
         }
-    wid = await resolve_workspace_id(workspace_id)
+    # A named routine says which workspace it is for (#3033); list and create do not.
+    wid = await resolve_workspace_id(workspace_id, None if act in ("list", "create") else routine_id)
     if not wid:
         return dict(_NOT_FOUND)
 

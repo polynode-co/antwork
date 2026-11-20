@@ -332,6 +332,23 @@ async function webhookTriggerGate(
 
 const notFound = (routineId: string) => refuse('routine_not_found', `No routine \`${routineId}\` in this workspace.`);
 
+/**
+ * A routine asked for in a workspace it is not in. When it is in another of
+ * the actor's workspaces the refusal names that one, so the AI's next call
+ * goes there instead of looking for it (#3033). Anyone else's routine stays
+ * "not found".
+ */
+async function inAnotherWorkspace(actorId: string, routineId: string, workspaceId: string): Promise<RoutineRefusal> {
+  if (!(await isWorkspaceMember(actorId, workspaceId))) return notFound(routineId);
+  const snap = await getAdminDb().collection('workspaces').doc(workspaceId).get();
+  const name = snap.get('name');
+  const where = typeof name === 'string' && name ? `the workspace "${name}"` : 'another of your workspaces';
+  return refuse(
+    'routine_not_found',
+    `Routine \`${routineId}\` is in ${where}, not this one. Pass workspace_id="${workspaceId}" on every call for it.`,
+  );
+}
+
 export async function listRoutines(userId: string, workspaceId: string) {
   const gate = await workspaceGate(userId, workspaceId, false);
   if (gate) return gate;
@@ -605,7 +622,8 @@ export async function openRoutineRun(input: {
   const now = input.now ?? Date.now();
   if (!(await isWorkspaceMember(input.actorId, input.workspaceId))) return notFound(input.routineId);
   const loaded = await loadRoutine(input.routineId);
-  if (!loaded || loaded.doc.workspaceId !== input.workspaceId) return notFound(input.routineId);
+  if (!loaded) return notFound(input.routineId);
+  if (loaded.doc.workspaceId !== input.workspaceId) return inAnotherWorkspace(input.actorId, input.routineId, loaded.doc.workspaceId);
   if (loaded.doc.status === 'active' && (await enforceRoutineLimit(loaded.doc.ownerId, now)).includes(input.routineId)) {
     loaded.doc.status = 'paused';
     loaded.doc.statusReason = 'plan';
