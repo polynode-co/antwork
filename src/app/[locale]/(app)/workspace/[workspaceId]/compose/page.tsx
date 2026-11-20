@@ -2974,14 +2974,22 @@ export default function ComposePage() {
                           {savedLabel}
                         </span>
                       ) : null}
-                      <button
-                        type="button"
-                        onClick={handleSaveDraft}
-                        disabled={isSaving || !content.trim()}
-                        className={flatButtonClass('neutral')}
-                      >
-                        {isSaving ? tCompose('saving') : loadedPostStatus === 'scheduled' ? tCompose('saveChanges') : tCompose('saveDraft')}
-                      </button>
+                      {/* A scheduled post's Save and Update do the same write
+                          (handleUpdateScheduled at the composer's time), so
+                          with Update on screen Save is only a second button
+                          for it. It stays on the phone, whose bar has no
+                          Update, and in Post now mode, where it is the one way
+                          to keep edits without sending. */}
+                      {sendButton && loadedPostStatus === 'scheduled' && publishMode === 'schedule' ? null : (
+                        <button
+                          type="button"
+                          onClick={handleSaveDraft}
+                          disabled={isSaving || !content.trim()}
+                          className={flatButtonClass('neutral')}
+                        >
+                          {isSaving ? tCompose('saving') : loadedPostStatus === 'scheduled' ? tCompose('saveChanges') : tCompose('saveDraft')}
+                        </button>
+                      )}
                       {sendButton}
                       {/* Phone only: the tab bar steps aside on Compose, so
                           this is the way back out. */}
