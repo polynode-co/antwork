@@ -1,7 +1,14 @@
 import type { SocialAccount, UserTag } from '@/types/database'
 import { ApiResponseError, apiResponseError } from '@/lib/client-failure'
 import { buildTargetDraftPayload } from './draft-payload'
-import { addedTargetsBody, planScheduledEdit, scheduledEditTiming, type CampaignEdit } from './campaign-targets'
+import {
+  addedTargetsBody,
+  planDraftSend,
+  planScheduledEdit,
+  scheduledEditTiming,
+  type CampaignEdit,
+  type DraftSendPlan,
+} from './campaign-targets'
 
 /**
  * Save an edit of a scheduled post over the documents it was loaded from.
@@ -21,6 +28,14 @@ import { addedTargetsBody, planScheduledEdit, scheduledEditTiming, type Campaign
  * (`publishNowTime`): the edit and the new time land in one request per
  * document, which moves its Cloud Task, so the very documents that were
  * scheduled are the ones that publish, under their own ids.
+ *
+ * `draftSend`: Schedule or Post now on a saved draft (2026-11-20). The same
+ * save, planned by `planDraftSend`: each draft is scheduled in place through
+ * `updatePost` (status draft -> scheduled, which runs every check a fresh
+ * schedule does), so it keeps its id. Two differences, both what the old
+ * create-and-delete send did: a target refused fails alone (`rejected`) and
+ * the others still go, and an account taken out of the send keeps its draft.
+ * Throws only when no target went out.
  */
 export interface ScheduledEditInput {
   edit: CampaignEdit
@@ -43,6 +58,8 @@ export interface ScheduledEditInput {
   token: string
   fetch: typeof fetch
   mintCampaignId: () => string
+  /** Sending saved drafts: targets fail alone, removed accounts keep their drafts (`planDraftSend`). */
+  draftSend?: boolean
 }
 
 export interface ScheduledEditResult {
@@ -52,15 +69,21 @@ export interface ScheduledEditResult {
   created: { accountId: string | null; postId?: string; platform?: string | null; status?: string; pendingApproval?: true }[]
   /** The documents written over in place; `pendingApproval` when the workspace held the new schedule for approval. */
   updated: { accountId: string; postId: string; pendingApproval?: true }[]
+  /** `draftSend` only: the targets refused, each with the route's answer. The others went. */
+  rejected: { accountId: string; postId?: string; error: ApiResponseError }[]
 }
 
 export async function saveScheduledEdit(input: ScheduledEditInput): Promise<ScheduledEditResult> {
-  const plan = planScheduledEdit(input.edit, input.accountIds, input.mintCampaignId)
+  const draftSend = input.draftSend === true
+  const plan: DraftSendPlan = draftSend
+    ? planDraftSend(input.edit, input.accountIds, input.mintCampaignId)
+    : { ...planScheduledEdit(input.edit, input.accountIds, input.mintCampaignId), detach: [] }
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${input.token}` }
   // Forks only exist across several targets, as the draft saves treat them.
   const texts = input.accountIds.length > 1 ? input.texts : {}
   const postIdByAccount: Record<string, string> = {}
   const updated: ScheduledEditResult['updated'] = []
+  const rejected: ScheduledEditResult['rejected'] = []
 
   for (const target of plan.update) {
     const payload = buildTargetDraftPayload({
@@ -86,7 +109,15 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
         ...scheduledEditTiming(input.stored[target.postId] ?? { status: 'scheduled' }, input.wanted, input.fallback),
       }),
     })
-    if (!response.ok) throw await apiResponseError(response, 'Failed to update the post')
+    if (!response.ok) {
+      const error = await apiResponseError(response, 'Failed to update the post')
+      if (!draftSend) throw error
+      // Refused alone: still a draft under its id, and still a version of
+      // this post, so a later send tries it again with the rest.
+      rejected.push({ accountId: target.accountId, postId: target.postId, error })
+      postIdByAccount[target.accountId] = target.postId
+      continue
+    }
     postIdByAccount[target.accountId] = target.postId
     const answer = await response.json().catch(() => {
       // error-reporting: log-only — the update was accepted; only the approval hint is lost.
@@ -100,6 +131,7 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
   }
 
   const created: ScheduledEditResult['created'] = []
+  let firstCreateRefusal: ApiResponseError | null = null
   if (plan.create.length > 0) {
     const at = input.wanted ?? input.fallback
     if (!at) throw new ApiResponseError('Pick a date and time to schedule the new versions.', 400)
@@ -110,7 +142,7 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
       kept: plan.update.map(target => target.accountId),
       text: input.text,
       texts,
-      removedTexts: plan.remove
+      removedTexts: [...plan.remove, ...plan.detach]
         .map(target => input.stored[target.postId]?.text)
         .filter((text): text is string => typeof text === 'string'),
       platformMetadata: input.platformMetadata,
@@ -135,20 +167,35 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
         ...(Object.keys(added.platformMetadata).length > 0 && { platformMetadata: added.platformMetadata }),
       }),
     })
-    if (!response.ok) throw await apiResponseError(response, 'Failed to add the new versions')
-    const body = await response.json() as {
-      success?: boolean
-      error?: string
-      code?: string
-      posts?: ScheduledEditResult['created']
+    if (!response.ok) {
+      const error = await apiResponseError(response, 'Failed to add the new versions')
+      if (!draftSend) throw error
+      for (const accountId of plan.create) rejected.push({ accountId, error })
+    } else {
+      const body = await response.json() as {
+        success?: boolean
+        error?: string
+        code?: string
+        posts?: ScheduledEditResult['created']
+      }
+      if (body.success === false) {
+        const error = new ApiResponseError(body.error || 'Failed to add the new versions', response.status, body.error, body.code)
+        if (!draftSend) throw error
+        // Each refused target is in `posts` with its own reason; this is the
+        // sentence the send shows if nothing else went either.
+        if ((body.posts ?? []).length === 0) for (const accountId of plan.create) rejected.push({ accountId, error })
+        else firstCreateRefusal = error
+      }
+      for (const post of body.posts ?? []) {
+        created.push(post)
+        if (post.accountId && post.postId && post.status === 'queued') postIdByAccount[post.accountId] = post.postId
+      }
     }
-    if (body.success === false) {
-      throw new ApiResponseError(body.error || 'Failed to add the new versions', response.status, body.error, body.code)
-    }
-    for (const post of body.posts ?? []) {
-      created.push(post)
-      if (post.accountId && post.postId && post.status === 'queued') postIdByAccount[post.accountId] = post.postId
-    }
+  }
+
+  if (draftSend) {
+    const sent = updated.length > 0 || created.some(post => post.status === 'queued')
+    if (!sent) throw rejected[0]?.error ?? firstCreateRefusal ?? new ApiResponseError('Failed to send the post', 400)
   }
 
   for (const target of plan.remove) {
@@ -160,5 +207,22 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
     if (!response.ok) throw await apiResponseError(response, 'Failed to remove a version')
   }
 
-  return { edit: { campaignId: plan.campaignId ?? '', postIdByAccount }, created, updated }
+  // A draft left out of the send leaves the campaign the sent versions keep.
+  // Best effort: the send already happened, and a draft still grouped with
+  // them is only a draft version of the same post.
+  for (const target of plan.detach) {
+    const response = await input.fetch('/api/posts/update', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ postId: target.postId, userId: input.userId, campaignId: target.campaignId }),
+    }).catch((error: unknown) => {
+      // error-reporting: log-only — the send went out; this only regroups a draft.
+      console.warn('[compose] could not take a left-out draft out of the post', error)
+      return null
+    })
+    // error-reporting: log-only — same: the send went out, the draft is intact.
+    if (response && !response.ok) console.warn('[compose] could not take a left-out draft out of the post', response.status)
+  }
+
+  return { edit: { campaignId: plan.campaignId ?? '', postIdByAccount }, created, updated, rejected }
 }

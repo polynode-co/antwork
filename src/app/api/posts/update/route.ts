@@ -8,6 +8,7 @@ import { postingGuardMessage } from '@/lib/posts/posting-guards';
 import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import { billingHref } from '@/lib/billing/billing-link';
 import { PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
+import { sendTokenRefusal } from '@/lib/posts/send-token-gate';
 import { updatePost, type ContentChange, type MetadataChange, type UpdateRefusal } from '@/lib/posts/update-post';
 
 const adminDb = getAdminDb();
@@ -175,6 +176,11 @@ async function updateOne(body: Json, authenticatedUserId: string, movingPostIds?
     // A schedule is refused for what the platform would reject, as every
     // other dispatch is (`dispatch-guards.ts`).
     dispatchGuards: true,
+    // A draft being scheduled (the composer's Schedule / Post now on a saved
+    // draft, the Posts list's Schedule) has its connection checked as a fresh
+    // schedule's is in `createPosts`: a dead token is refused now, not at its time.
+    draftAccountCheck: async (accountId, at) =>
+      (await sendTokenRefusal(accountId, at)) as Record<string, unknown> | null,
   });
 
   if (!outcome.ok) {
@@ -209,6 +215,8 @@ async function updateOne(body: Json, authenticatedUserId: string, movingPostIds?
 // answered with a 4xx the composer shows as a toast.
 function webRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>, workspaceId: string | null) {
   switch (refusal.kind) {
+    case 'account':
+      return NextResponse.json(refusal.refusal, { status: 400 });
     case 'not_found':
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     case 'forbidden':

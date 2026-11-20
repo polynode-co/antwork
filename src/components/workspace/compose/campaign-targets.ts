@@ -170,8 +170,10 @@ export function planCampaignSave(
 /**
  * The drafts a send leaves behind: only those of accounts that went out.
  *
- * Publishing or scheduling from the composer creates fresh documents, so the
- * loaded drafts of the accounts that were sent are leftovers. A campaign
+ * Only for a send that creates fresh documents: a loaded failed post or one
+ * held for approval. A saved draft is sent in place (`planDraftSend`) and
+ * leaves nothing behind. For those that do, the loaded drafts of the
+ * accounts that were sent are leftovers. A campaign
  * target the user left out of the send, or one the send rejected, is still
  * the only copy of that post: on 2026-11-02 publishing a campaign's LinkedIn
  * draft alone deleted its X draft too, and the X link answered "post not
@@ -236,6 +238,46 @@ export function planScheduledEdit(
     create: base.create,
     remove: base.remove,
     campaignId: targets > 1 ? (edit.campaignId || mintCampaignId()) : null,
+  }
+}
+
+export interface DraftSendPlan extends ScheduledEditPlan {
+  /**
+   * Drafts of accounts the user took out of the send. They stay drafts, under
+   * their own ids, and leave the campaign the sent versions keep: alone
+   * (`campaignId: null`), or several together under a campaign of their own.
+   */
+  detach: { accountId: string; postId: string; campaignId: string | null }[]
+}
+
+/**
+ * What Schedule or Post now does to a saved draft (one post, or several
+ * versions of one): the same documents, scheduled in place under their own
+ * ids, as an edit of a scheduled post is saved (`planScheduledEdit`), and as
+ * MCP `schedule_post` / `publish_post` and the REST send have always done.
+ * Until 2026-11-20 the composer created fresh posts and deleted the drafts,
+ * so the draft's id (its details link, an AI's handle on it) died with it.
+ *
+ * - every selected account that has a draft keeps it (`update`), and a single
+ *   draft whose one account was swapped is rebound in place;
+ * - an account added in the composer gets a new post (`create`), in the
+ *   same campaign;
+ * - an account taken out of the send is never deleted: its draft is still
+ *   the only copy of that version (on 2026-11-02 publishing a campaign's
+ *   LinkedIn draft alone deleted its X draft). It leaves the campaign
+ *   (`detach`), so a later edit of the sent post does not schedule it too.
+ */
+export function planDraftSend(
+  edit: CampaignEdit,
+  selectedAccountIds: readonly string[],
+  mintCampaignId: () => string,
+): DraftSendPlan {
+  const plan = planScheduledEdit(edit, selectedAccountIds, mintCampaignId)
+  const detachTo = plan.remove.length > 1 ? mintCampaignId() : null
+  return {
+    ...plan,
+    remove: [],
+    detach: plan.remove.map(target => ({ ...target, campaignId: detachTo })),
   }
 }
 

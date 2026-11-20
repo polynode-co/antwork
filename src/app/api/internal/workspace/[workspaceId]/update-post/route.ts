@@ -68,6 +68,10 @@ const PUBLISHED_MESSAGE =
 /** The tool's answer for each refusal `updatePost` can give, as the agent gave it. */
 async function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>, postId: string, workspaceId: string) {
   switch (refusal.kind) {
+    // Only the web passes `draftAccountCheck`; the agent checks the account
+    // itself (`accountDispatchRefusal`) before it calls the engine.
+    case 'account':
+      return refused(refusal.refusal);
     case 'not_found':
       return refused({ error: 'Post not found.' });
     case 'forbidden':

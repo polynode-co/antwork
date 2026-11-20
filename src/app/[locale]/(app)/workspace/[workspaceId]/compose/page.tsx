@@ -1952,8 +1952,9 @@ export default function ComposePage() {
   const editsScheduledSet = loadedSetIsScheduled(loadedPostStatus, campaignEdit, workspacePosts)
 
   // Clear draft after successful post
-  // The drafts a send replaces: every version of a loaded post, or the one
-  // draft (never a scheduled one: `editsScheduledSet` sends those in place).
+  // The posts a fresh send replaces: a loaded failed post or one held for
+  // approval (a saved draft and a scheduled post are sent in place, under
+  // their own ids, and replace nothing).
   // Sent with the create so its near-duplicate hint skips them and an AI
   // asking for a deleted draft hears where it went; no posting guard reads it.
   const replacedDraftIds = useMemo(
@@ -1974,8 +1975,8 @@ export default function ComposePage() {
     // recent post on the account. Informational; the post is already saved.
     const similar = (result?.posts ?? []).flatMap((p) => p.similarRecent ?? [])
     if (similar.length > 0) toast.warning(tToasts('similarRecent', { count: similar.length }))
-    // Publishing and scheduling create fresh documents, so whatever was loaded
-    // is now a leftover. For a campaign that is every one of its drafts, not
+    // A fresh send (a never-saved post, a loaded failed or held post) creates
+    // new documents, so whatever was loaded is now a leftover. For a campaign that is every one of its drafts, not
     // just the one `draftId` names — deleting only that one leaves the other
     // targets sitting in the list as drafts of a post that already went out.
     // Read before the form state below is cleared.
@@ -2414,8 +2415,16 @@ export default function ComposePage() {
    * and the new time go in one request per document and the documents that
    * were scheduled are the ones that publish, under their own ids. Until
    * 2026-11-19 it created fresh copies and deleted the scheduled ones.
+   *
+   * `sendDraft`: Schedule or Post now on a saved draft (Iker, 2026-11-20: a
+   * draft keeps its post id when it is sent). The same in-place save
+   * (`saveScheduledEdit` with `draftSend`, planned by `planDraftSend`): each
+   * draft goes draft -> scheduled through `updatePost`, which runs every check
+   * a fresh schedule does, a refused version fails alone, and an account taken
+   * out of the send keeps its draft. Until then the send created fresh posts
+   * and deleted the drafts, so their links and an AI's ids died with them.
    */
-  const handleUpdateScheduled = useCallback(async ({ useComposerTime, publishNow = false }: { useComposerTime: boolean; publishNow?: boolean }) => {
+  const handleUpdateScheduled = useCallback(async ({ useComposerTime, publishNow = false, sendDraft = false }: { useComposerTime: boolean; publishNow?: boolean; sendDraft?: boolean }) => {
     if (!user?.uid || !workspaceId || !draftId) return
     if (selectedPlatforms.length === 0) {
       toast.error(tToasts('selectAtLeastOnePlatform'))
@@ -2423,7 +2432,7 @@ export default function ComposePage() {
     }
     const wanted = publishNow
       ? publishNowTime()
-      : useComposerTime && publishMode === 'schedule' && scheduledDate && scheduledTime
+      : useComposerTime && (publishMode === 'schedule' || sendDraft) && scheduledDate && scheduledTime
         ? new Date(`${scheduledDate}T${scheduledTime}:00`)
         : null
     if (!publishNow && wanted && wanted <= new Date()) {
@@ -2449,12 +2458,16 @@ export default function ComposePage() {
       const loaded = loadedPostRef.current
       const edit: CampaignEdit = campaignEdit ?? {
         campaignId: '',
-        postIdByAccount: { [loaded?.accountId ?? selectedPlatforms[0]]: draftId },
+        // The account the draft was last saved to, which a Save may have moved.
+        postIdByAccount: { [draftAccountIdRef.current ?? loaded?.accountId ?? selectedPlatforms[0]]: draftId },
       }
       const stored: Record<string, { status?: string; scheduledFor?: Date | string | null; text?: string }> = {}
       for (const postId of Object.values(edit.postIdByAccount)) {
         const post = workspacePosts.find(p => p.id === postId) ?? (loaded?.id === postId ? loaded : undefined)
         if (post) stored[postId] = { status: post.status, scheduledFor: post.scheduledFor as Date | string | undefined, text: composerTextOf(post) }
+        // A version the list has not caught up with is one of the drafts
+        // being sent, so it is scheduled with them (`scheduledEditTiming`).
+        else if (sendDraft) stored[postId] = { status: 'draft' }
       }
       const loadedAt = loaded?.scheduledFor ? new Date(loaded.scheduledFor) : null
 
@@ -2475,7 +2488,43 @@ export default function ComposePage() {
         token: await user.getIdToken(),
         fetch: (input, init) => fetch(input, init),
         mintCampaignId: () => crypto.randomUUID(),
+        draftSend: sendDraft,
       })
+
+      if (sendDraft) {
+        // Answered like the fresh send it replaces (`handleSuccess`): the
+        // composer clears, the outcome is followed for Post now, a refused
+        // version is named, and nothing is deleted: these drafts are the posts.
+        const accounts = socialAccountsRef.current
+        const platformOf = (accountId: string) => accounts.find(a => a.id === accountId)?.platform ?? null
+        const sent: CreatePostResponse = {
+          campaignId: result.edit.campaignId || undefined,
+          posts: [
+            ...result.updated.map(p => ({
+              accountId: p.accountId,
+              platform: platformOf(p.accountId),
+              postId: p.postId,
+              status: 'queued' as const,
+              ...(p.pendingApproval ? { pendingApproval: true as const } : {}),
+            })),
+            ...result.rejected.map(p => ({
+              accountId: p.accountId,
+              platform: platformOf(p.accountId),
+              ...(p.postId ? { postId: p.postId } : {}),
+              status: 'rejected' as const,
+            })),
+            ...(result.created as NonNullable<CreatePostResponse['posts']>),
+          ],
+        }
+        // `post_created` per version sent, as the fresh send emitted, so the
+        // funnel reads the same; `post_scheduled` is the server's.
+        emitPostCreated(sent, publishNow ? 'published' : 'scheduled', mediaUrls.length)
+        const url = new URL(window.location.href)
+        url.searchParams.delete('postId')
+        window.history.replaceState({}, '', url.toString())
+        await handleSuccess(!publishNow, sent, { inPlace: true })
+        return
+      }
 
       if (publishNow) {
         // Followed and cleared like any Post now (`handleSuccess`), except
@@ -2528,12 +2577,14 @@ export default function ComposePage() {
       toast.success(tToasts('scheduledPostUpdated', { count: Math.max(ids.length, 1) }))
       await refreshPosts()
     } catch (error) {
-      if (publishNow) reportClientFailure(error, 'compose.publish_now_in_place')
+      if (sendDraft && publishNow) reportClientFailure(error, 'compose.publish_draft_in_place')
+      else if (sendDraft) reportClientFailure(error, 'compose.schedule_draft_in_place')
+      else if (publishNow) reportClientFailure(error, 'compose.publish_now_in_place')
       else reportClientFailure(error, 'compose.update_scheduled')
       if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
         router.push(billingHref({ plan: 'builder', reason: 'post_limit', workspaceId }))
       }
-      toast.error(publishNow ? tOutcome('sendFailed') : tToasts('scheduledPostUpdateFailed'), {
+      toast.error(publishNow ? tOutcome('sendFailed') : sendDraft ? tOutcome('scheduleFailed') : tToasts('scheduledPostUpdateFailed'), {
         description: error instanceof Error ? error.message : undefined,
         duration: 12000,
       })
@@ -2572,6 +2623,14 @@ export default function ComposePage() {
     // than fresh copies of them (`handleUpdateScheduled`).
     if (editsScheduledSet && draftId) {
       await handleUpdateScheduled({ useComposerTime: false, publishNow: true })
+      return
+    }
+
+    // A saved draft goes out as itself, under its own id (`planDraftSend`).
+    // Only a never-saved post is created here; a loaded failed post or one
+    // held for approval still sends as a fresh copy.
+    if (draftId && loadedPostStatus === 'draft') {
+      await handleUpdateScheduled({ useComposerTime: false, publishNow: true, sendDraft: true })
       return
     }
 
@@ -2724,7 +2783,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, editsScheduledSet, draftId, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, editsScheduledSet, draftId, loadedPostStatus, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
 
   // One send at a time. Each call creates fresh post documents, so a second
   // tap while the first request is in flight is a second post, not a retry:
@@ -2786,6 +2845,12 @@ export default function ComposePage() {
     // own documents and keeps them scheduled, instead of sending fresh copies.
     if (editsScheduledSet && draftId) {
       await handleUpdateScheduled({ useComposerTime: true })
+      return
+    }
+
+    // A saved draft is scheduled as itself, under its own id (`planDraftSend`).
+    if (draftId && loadedPostStatus === 'draft') {
+      await handleUpdateScheduled({ useComposerTime: true, sendDraft: true })
       return
     }
 
@@ -2935,7 +3000,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, editsScheduledSet, draftId, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, editsScheduledSet, draftId, loadedPostStatus, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
 
   const guardedSchedule = useCallback(() => sendOnce(handleSchedule), [sendOnce, handleSchedule])
   const guardedPostNow = useCallback(() => sendOnce(handlePostNow), [sendOnce, handlePostNow])
