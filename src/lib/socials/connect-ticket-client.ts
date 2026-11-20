@@ -1,17 +1,37 @@
 import type { User } from 'firebase/auth'
+import { apiResponseError } from '@/lib/client-failure'
+
+const GATEWAY_STATUSES = new Set([502, 503, 504])
 
 /**
  * A ticket for a social-connect URL, fetched with the ID token in a header so
  * the token itself never appears in a URL. See `connect-ticket.ts`.
  */
-export async function fetchConnectTicket(user: User, workspaceId: string): Promise<string> {
-  const idToken = await user.getIdToken()
-  const res = await fetch('/api/socials/connect-ticket', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify({ workspaceId }),
-  })
-  if (!res.ok) throw new Error(`connect-ticket ${res.status}`)
+export async function fetchConnectTicket(
+  user: User,
+  workspaceId: string,
+  retryDelayMs = 1000,
+): Promise<string> {
+  const request = async () => {
+    const idToken = await user.getIdToken()
+    return fetch('/api/socials/connect-ticket', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ workspaceId }),
+    })
+  }
+  let res = await request()
+  // A gateway status is the front of the service, never the route (its own
+  // failure is a 500 it has reported): one connect met a lone 502 with nothing
+  // failing behind it (prd, 2026-11-19). The ticket is a signature and writes
+  // nothing, so asking again is safe.
+  if (GATEWAY_STATUSES.has(res.status)) {
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
+    res = await request()
+  }
+  // The server's verdict, counted by status (`api_<status>`): a bare Error
+  // here read as a defect of ours and filed an `$exception` for that 502.
+  if (!res.ok) throw await apiResponseError(res, `connect-ticket ${res.status}`)
   const { ticket } = (await res.json()) as { ticket?: string }
   if (!ticket) throw new Error('connect-ticket returned no ticket')
   return ticket

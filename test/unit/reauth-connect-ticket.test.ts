@@ -14,7 +14,9 @@ import path from 'path'
 jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn(async () => true) }))
 jest.mock('@/lib/client-links/client-links', () => ({ resolveClientLinkToken: jest.fn(async () => null) }))
 
-import { reauthConnectUrl } from '@/lib/socials/connect-ticket-client'
+import type { User } from 'firebase/auth'
+import { classifyClientFailure } from '@/lib/client-failure'
+import { fetchConnectTicket, reauthConnectUrl } from '@/lib/socials/connect-ticket-client'
 import { pickerConnectedIds } from '@/lib/socials/picker-connected-ids'
 
 const REDIRECT =
@@ -43,6 +45,43 @@ describe('reauthConnectUrl', () => {
       ok: true,
       principal: { userId: 'u1', workspaceId: 'ws1', surface: 'web' },
     })
+  })
+})
+
+describe('fetchConnectTicket on a failed response (#3183)', () => {
+  const user = { getIdToken: async () => 'id-token' } as unknown as User
+  const answer = (status: number, body: unknown) =>
+    ({ ok: status < 400, status, json: async () => body }) as Response
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('asks once more after a gateway 502 and returns the ticket', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(answer(502, 'Bad Gateway'))
+      .mockResolvedValueOnce(answer(200, { ticket: 'tkt' }))
+    global.fetch = fetchMock as unknown as typeof fetch
+    await expect(fetchConnectTicket(user, 'ws1', 0)).resolves.toBe('tkt')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('counts a second 502 by its status instead of filing an exception', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(answer(502, 'Bad Gateway'))
+    global.fetch = fetchMock as unknown as typeof fetch
+    const error = await fetchConnectTicket(user, 'ws1', 0).catch((e) => e)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(error.message).toBe('connect-ticket 502')
+    expect(classifyClientFailure(error)).toEqual({ reason: 'api_502', report: false })
+  })
+
+  it("does not repeat the route's own verdict", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(answer(403, { error: 'Not a member of this workspace' }))
+    global.fetch = fetchMock as unknown as typeof fetch
+    const error = await fetchConnectTicket(user, 'ws1', 0).catch((e) => e)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(classifyClientFailure(error)).toEqual({ reason: 'api_403', report: false })
   })
 })
 
