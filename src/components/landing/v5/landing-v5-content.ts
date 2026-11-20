@@ -54,10 +54,12 @@ export const LANDING_V5 = {
       },
     },
     {
-      chip: { en: 'Repurpose a video', es: 'Reaprovecha un vídeo' },
+      // One video to three networks from one chat (#2956): it sits beside the
+      // Instagram-led launch prompt, which stays ahead of it.
+      chip: { en: 'One video, three networks', es: 'Un vídeo, tres redes' },
       text: {
-        en: 'Turn this video into a Reel, a YouTube Short and a TikTok',
-        es: 'Convierte este vídeo en un Reel, un Short de YouTube y un TikTok',
+        en: 'Post this video as a YouTube Short, a TikTok and an Instagram Reel',
+        es: 'Publica este vídeo como Short de YouTube, TikTok y Reel de Instagram',
       },
     },
     {
