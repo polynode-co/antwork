@@ -68,9 +68,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const userEmail = (await getAdminDb().collection('users').doc(userId).get()).data()?.email as
+    // The account's own email, and for an account whose document is not
+    // written yet (a sign-up seconds ago, #3097) the verified one on the
+    // sign-in token, which is what that document is about to hold.
+    const storedEmail = (await getAdminDb().collection('users').doc(userId).get()).data()?.email as
       | string
       | undefined;
+    const tokenEmail = authResult.decodedToken?.email;
+    const userEmail = storedEmail || (typeof tokenEmail === 'string' && tokenEmail ? tokenEmail : undefined);
     if (!userEmail) {
       return NextResponse.json(
         { error: 'Add an email to your account before upgrading', code: 'pro_no_email' },

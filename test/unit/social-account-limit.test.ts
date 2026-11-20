@@ -49,7 +49,9 @@ jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
     collection: (name: string) => {
       if (name === 'users') {
-        return { doc: () => ({ get: async () => ({ data: () => userDoc }) }) };
+        // `exists`, as a real snapshot has it: the billing model dates a
+        // document that does not exist yet as born now (#3097).
+        return { doc: () => ({ get: async () => ({ exists: userDoc !== undefined, data: () => userDoc }) }) };
       }
       return {
         where: (field: string, op: string, value: unknown) =>

@@ -89,14 +89,31 @@ export function resolveBillingModel(
     : 'legacy';
 }
 
+/**
+ * When a user document was born, for `resolveBillingModel`: its server
+ * `createTime`, and for a document that does not exist yet, now.
+ *
+ * A signed-in user with no document is an account seconds old: sign-in
+ * finishes before the browser's first profile write lands. Whenever that
+ * document is written its `createTime` will be no earlier than this moment, so
+ * "now" is the earliest birth it can have. Passing null instead read a
+ * brand-new account as `legacy`: on 2026-11-19 a sign-up arriving from a
+ * "Start Pro" link was refused at checkout with `pro_not_available`, one
+ * second after signing in and three before their document existed (#3097).
+ */
+export function userDocBirthMs(
+  snapshot: { exists: boolean; createTime?: { toMillis(): number } | null },
+  nowMs: number = Date.now()
+): number | null {
+  if (!snapshot.exists) return nowMs;
+  return snapshot.createTime ? snapshot.createTime.toMillis() : null;
+}
+
 export async function getBillingModel(userId: string): Promise<BillingModel> {
   try {
     const adminDb = getAdminDb();
     const snapshot = await adminDb.collection('users').doc(userId).get();
-    return resolveBillingModel(
-      snapshot.data()?.billingModel,
-      snapshot.createTime ? snapshot.createTime.toMillis() : null
-    );
+    return resolveBillingModel(snapshot.data()?.billingModel, userDocBirthMs(snapshot));
   } catch (error) {
     // Never throw. Callers include `/api/user/subscription`, where every other
     // read already swallows its own failures and degrades — this was the one
