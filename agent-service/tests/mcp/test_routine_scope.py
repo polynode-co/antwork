@@ -90,3 +90,69 @@ def test_a_routine_draft_follows_the_routine_instead_of_asking_the_user():
         assert result()["nextStep"] == server.ROUTINE_DRAFT_NEXT_STEP
     finally:
         nextjs_client.routine_scope.set(None)
+
+
+# --- the routine's workspace, not the default (#3033) ---------------------------
+
+
+@pytest.fixture
+def two_workspaces(monkeypatch):
+    """A user in workspaces A (the default) and B; routine `rB` lives in B."""
+
+    async def workspaces():
+        return [{"id": "wsA", "name": "A"}, {"id": "wsB", "name": "B"}]
+
+    async def default():
+        return "wsA"
+
+    routines = {"rB": "wsB", "rElsewhere": "wsOther"}
+    monkeypatch.setattr(context, "get_user_workspaces", workspaces)
+    monkeypatch.setattr(context, "get_user_default_workspace_id", default)
+    monkeypatch.setattr(context, "_routine_workspace_sync", lambda routine_id: routines.get(routine_id))
+    context.set_user_context("u1", ["read", "write", "publish"])
+    context.set_client_name("claude-ai")
+    yield
+    nextjs_client.routine_scope.set(None)
+
+
+async def test_get_post_context_reads_the_routines_workspace_not_the_default(monkeypatch, two_workspaces):
+    sent = _capture(monkeypatch)
+    await server.get_post_context(routine_id="rB")
+    assert "/workspace/wsB/post-context" in sent[-1]["url"]
+    assert sent[-1]["payload"]["routineId"] == "rB"
+
+
+async def test_a_named_workspace_still_wins_over_the_routines(monkeypatch, two_workspaces):
+    sent = _capture(monkeypatch)
+    await server.get_post_context(routine_id="rB", workspace_id="wsA")
+    assert "/workspace/wsA/post-context" in sent[-1]["url"]
+
+
+async def test_a_routine_outside_the_users_workspaces_falls_back_to_the_default(two_workspaces):
+    # Unknown, or in a workspace the user does not belong to: the default, and Next.js refuses it.
+    assert await context.resolve_workspace_id(None, "rElsewhere") == "wsA"
+    assert await context.resolve_workspace_id(None, "nope") == "wsA"
+    assert await context.resolve_workspace_id(None, "a/b") == "wsA"
+    # No routine named: the default, and no routine read.
+    assert await context.resolve_workspace_id() == "wsA"
+
+
+async def test_a_failed_routine_read_falls_back_to_the_default(monkeypatch, two_workspaces):
+    def boom(_routine_id):
+        raise RuntimeError("firestore down")
+
+    monkeypatch.setattr(context, "_routine_workspace_sync", boom)
+    assert await context.resolve_workspace_id(None, "rB") == "wsA"
+
+
+async def test_manage_routine_goes_to_the_routines_workspace(monkeypatch, two_workspaces):
+    seen: list[str] = []
+
+    def fake(wid, **kwargs):
+        seen.append(wid)
+        return {"routine": {"id": "rB"}}
+
+    monkeypatch.setattr(nextjs_client, "manage_routine", fake)
+    await server.manage_routine(action="get", routine_id="rB")
+    await server.manage_routine(action="list")
+    assert seen == ["wsB", "wsA"]

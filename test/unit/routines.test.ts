@@ -100,8 +100,10 @@ jest.mock('firebase-admin/firestore', () => ({
   },
 }))
 jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: () => db }))
+/** Workspaces the actor belongs to besides `ws1`. */
+const alsoMemberOf = new Set<string>()
 jest.mock('@/lib/workspace-access', () => ({
-  isWorkspaceMember: async (_u: string, ws: string) => ws === 'ws1',
+  isWorkspaceMember: async (_u: string, ws: string) => ws === 'ws1' || alsoMemberOf.has(ws),
   canInWorkspace: async (_u: string, ws: string) => ws === 'ws1',
   workspaceBillingOwner: async () => 'owner1',
 }))
@@ -140,6 +142,7 @@ beforeEach(() => {
   store.clear()
   captured.length = 0
   routineLimit = 1
+  alsoMemberOf.clear()
   coll('social_accounts').set('acc1', { workspaceId: 'ws1', platform: 'x' })
   coll('social_accounts').set('acc2', { workspaceId: 'ws1', platform: 'linkedin' })
   coll('social_accounts').set('other', { workspaceId: 'ws2', platform: 'x' })
@@ -229,6 +232,21 @@ describe('a run', () => {
     const runs = (coll('routines').get(id) as unknown as RoutineDoc).runs
     expect(runs).toHaveLength(1)
     expect(captured.filter((c) => c.event === 'routine_run_recorded' && c.props.phase === 'started')).toHaveLength(1)
+  })
+
+  it("names the workspace when the routine is in another of the actor's workspaces, and nobody else's", async () => {
+    const id = await makeRoutine()
+    coll('routines').set(id, { ...coll('routines').get(id), workspaceId: 'ws2' })
+    coll('workspaces').set('ws2', { name: 'Side project' })
+    // Not a member of ws2: the routine does not exist as far as this actor can tell.
+    const stranger = await openRoutineRun({ routineId: id, workspaceId: 'ws1', actorId: 'u1' })
+    expect(stranger).toMatchObject({ ok: false, code: 'routine_not_found' })
+    expect((stranger as { message: string }).message).not.toContain('Side project')
+    alsoMemberOf.add('ws2')
+    const member = await openRoutineRun({ routineId: id, workspaceId: 'ws1', actorId: 'u1' })
+    expect(member).toMatchObject({ ok: false, code: 'routine_not_found' })
+    expect((member as { message: string }).message).toContain('is in the workspace "Side project"')
+    expect((member as { message: string }).message).toContain('workspace_id="ws2"')
   })
 
   it('a paused routine does nothing', async () => {
