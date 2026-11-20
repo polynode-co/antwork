@@ -8436,7 +8436,7 @@
         },
         "linkedin": {
           "meta": {
-            "title": "LinkedIn Banner Size 2026, plus Post Image Sizes | Antwork",
+            "title": "LinkedIn Banner Size 2026: {coverPhoto} Profile, {companyCover} Page",
             "description": "LinkedIn banner size for 2026: {coverPhoto} for a profile, {companyCover} for a company page, {feedPost} for a post image. Every LinkedIn dimension, drawn to scale. Free."
           },
           "hero": {
@@ -10544,6 +10544,7 @@
         "instagramMcpServers": "Instagram MCP",
         "socialMediaMcpServers": "Social media MCP",
         "bufferAlternatives": "Buffer alternatives",
+        "hootsuiteAlternatives": "Hootsuite alternatives",
         "troubleshooting": "Troubleshooting",
         "allApps": "All AI agents",
         "allNetworks": "All networks",

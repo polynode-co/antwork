@@ -8436,7 +8436,7 @@
         },
         "linkedin": {
           "meta": {
-            "title": "Tamaño del banner de LinkedIn 2026 y de las imágenes de publicación | Antwork",
+            "title": "Banner de LinkedIn 2026: {coverPhoto} perfil, {companyCover} página",
             "description": "Tamaño del banner de LinkedIn en 2026: {coverPhoto} para un perfil, {companyCover} para una página de empresa, {feedPost} para la imagen de una publicación. Todas las medidas, a escala. Gratis."
           },
           "hero": {
@@ -9241,8 +9241,8 @@
       "title": "Mejor Hora para Publicar en X (Twitter)",
       "description": "Descubre las mejores horas para publicar en X (Twitter), según tu zona horaria.",
       "meta": {
-        "title": "Mejor momento para tuitear en X/Twitter 2026: 12–18 h",
-        "description": "El mejor momento para tuitear: de martes a jueves, de 12 a 18 h en la hora local de tu audiencia. El fin de semana, el peor. Datos de Sprout Social 2026."
+        "title": "Mejor momento para tuitear en X (2026): martes a jueves, 12–18 h",
+        "description": "Tuitea de martes a jueves entre las 12 y las 18 h, en la hora local de tu audiencia; el fin de semana es lo peor. Gratis: la cuadrícula convertida a tu zona horaria. Datos de Sprout Social 2026."
       },
       "hero": {
         "badge": "Herramienta gratis",
@@ -9306,8 +9306,8 @@
       "title": "Mejor Hora para Publicar en YouTube",
       "description": "Descubre las mejores horas para subir vídeos a YouTube, según tu zona horaria.",
       "meta": {
-        "title": "Mejor hora para subir un video a YouTube 2026: 14–16 h",
-        "description": "Mejor hora para subir un video a YouTube: entre semana por la tarde, de miércoles a viernes los mejores días; Shorts, el martes de 7 a 11 h. SocialPilot 2026."
+        "title": "Mejor hora para subir un video a YouTube (2026): 14–16 h",
+        "description": "Sube tu video entre semana por la tarde: de 14 a 16 h lunes y martes, de 15 a 17 h miércoles y jueves; Shorts, el martes de 7 a 11 h. Gratis: la cuadrícula en tu zona horaria. SocialPilot 2026."
       },
       "hero": {
         "badge": "Herramienta gratis",
@@ -10544,6 +10544,7 @@
         "instagramMcpServers": "Instagram MCP",
         "socialMediaMcpServers": "MCP de redes",
         "bufferAlternatives": "Alternativas a Buffer",
+        "hootsuiteAlternatives": "Alternativas a Hootsuite",
         "troubleshooting": "Errores comunes",
         "allApps": "Ver todos",
         "allNetworks": "Todas las redes",
