@@ -25,7 +25,11 @@ import { isDocumentId } from '@/lib/firestore-ids';
 
 type Json = Record<string, unknown>;
 
-export type SendMode = ({ kind: 'publish' } | { kind: 'schedule'; at: Date }) & {
+export type SendMode = (
+  | { kind: 'publish' }
+  /** `movingPostIds`: posts of the same batch that move after this one (`CommitPostInput.movingPostIds`). */
+  | { kind: 'schedule'; at: Date; movingPostIds?: readonly string[] }
+) & {
   /** This post's TikTok settings, as the user answered them (`tiktokSettings`). */
   tiktokSettings?: unknown;
   /** The key's owner, who is sending: the account check signs nothing for them, but needs who acts. */
@@ -127,7 +131,12 @@ export async function sendStoredPost(snap: DocumentSnapshot, mode: SendMode): Pr
   const outcome =
     mode.kind === 'publish'
       ? await publishPostById({ ...send, surface: 'api_publish' })
-      : await scheduleStoredPost({ ...send, surface: 'api_schedule', at: mode.at });
+      : await scheduleStoredPost({
+          ...send,
+          surface: 'api_schedule',
+          at: mode.at,
+          ...(mode.movingPostIds?.length ? { movingPostIds: mode.movingPostIds } : {}),
+        });
   if (!outcome.ok) return { ok: false, refusal: sendRefusal(outcome.refusal) };
   return { ok: true, retried: false, ...(outcome.pendingApproval ? { pendingApproval: true } : {}) };
 }

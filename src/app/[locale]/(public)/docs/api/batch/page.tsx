@@ -4,11 +4,11 @@ import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, Callout, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
 import { ApiDocsFrame, bodySamples, simpleSamples, docsPageMetadata } from '@/components/docs/api-docs'
-import { MAX_BATCH_CHANGE, MAX_BATCH_PUBLISH, MAX_BATCH_READ } from '@/lib/api-v1/batch-limits'
+import { MAX_BATCH_CHANGE, MAX_BATCH_PUBLISH, MAX_BATCH_READ, MAX_BATCH_SCHEDULE } from '@/lib/api-v1/batch-limits'
 
 /**
- * Several stored posts in one request (#3096): `POST /api/v1/posts/publish`,
- * `/unschedule` and `/delete`, and `GET /api/v1/posts?ids=`.
+ * Several stored posts in one request (#3096): `POST /api/v1/posts/schedule`,
+ * `/publish`, `/unschedule` and `/delete`, and `GET /api/v1/posts?ids=`.
  *
  * Every bound on the page is read from `batch-limits.ts`, the constants the
  * routes enforce, so the page cannot name a number the API does not hold.
@@ -30,6 +30,7 @@ export default async function BatchPostsPage({ params }: { params: Promise<{ loc
   setRequestLocale(locale)
   const t = createTranslator(getMessages(locale), 'docsApi')
   const vars = {
+    schedule: String(MAX_BATCH_SCHEDULE),
     read: String(MAX_BATCH_READ),
     publish: String(MAX_BATCH_PUBLISH),
     change: String(MAX_BATCH_CHANGE),
@@ -44,6 +45,39 @@ export default async function BatchPostsPage({ params }: { params: Promise<{ loc
         <>
           <P>{renderInlineCode(t('pages.batch.overviewBody', vars))}</P>
           <Callout>{renderInlineCode(t('pages.batch.limitsBody', vars))}</Callout>
+        </>
+      ),
+    },
+    {
+      id: 'schedule',
+      title: t('pages.batch.scheduleTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('pages.batch.scheduleBody', vars))}</P>
+          <CodeTabs
+            samples={bodySamples(
+              'POST',
+              '/posts/schedule',
+              {
+                schedules: [
+                  { postId: 'pQ7x...', scheduledFor: '2026-12-01T09:00:00Z' },
+                  { postId: 'pR2k...', scheduledFor: '2026-12-02T09:00:00Z' },
+                ],
+              },
+              'batch',
+              { idempotent: true },
+            )}
+          />
+          <Pre label="202 Accepted">{`{
+  "object": "post_batch",
+  "campaignId": null,
+  "posts": [
+    { "object": "post_result", "id": "pQ7x...", "status": "accepted", "reason": null,
+      "scheduledFor": "2026-12-01T09:00:00.000Z", ... },
+    { "object": "post_result", "id": "pR2k...", "status": "rejected", "reason": "daily_cap_reached", ... }
+  ]
+}`}</Pre>
+          <P>{renderInlineCode(t('pages.batch.scheduleMovesBody', vars))}</P>
         </>
       ),
     },
@@ -137,7 +171,7 @@ export default async function BatchPostsPage({ params }: { params: Promise<{ loc
       href={HREF}
       surfaceKey="apiBatch"
       subtitle={t('pages.batch.subtitle')}
-      endpoint={{ method: 'POST', path: '/posts/publish', scopes: 'publish' }}
+      endpoint={{ method: 'POST', path: '/posts/schedule', scopes: 'publish' }}
       sections={sections}
     />
   )

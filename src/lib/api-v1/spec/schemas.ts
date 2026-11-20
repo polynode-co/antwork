@@ -225,7 +225,14 @@ export const schemas: { [name: string]: JsonSchema } = {
       },
       editUrl: { type: ['string', 'null'], description: 'The post in the Antwork composer.' },
       settingsUrl: { type: ['string', 'null'], description: 'The post in the composer with its settings open.' },
-      retried: { type: 'boolean', description: 'Campaign publish only: a failed post was requeued (its retry).' },
+      retried: { type: 'boolean', description: 'A publish of several posts or a campaign: a failed post was requeued (its retry).' },
+      scheduledFor: { type: 'string', format: 'date-time', description: 'POST /posts/schedule, accepted posts: the time the post was scheduled for (with `next_slot`, the slot found).' },
+      slot: { type: 'object', description: 'POST /posts/schedule with `next_slot`: the posting slot the time came from.' },
+      dependsOn: {
+        type: 'array',
+        items: { type: 'string' },
+        description: '`batch_conflict`: the posts of the same call this one would sit too close to, which stay at their old time.',
+      },
       pendingApproval: {
         type: 'boolean',
         description: 'Accepted for approval, not for publishing: the workspace requires approval, so the post is `pending_approval` and goes out once a person approves it in the Antwork app.',
@@ -406,6 +413,42 @@ export const schemas: { [name: string]: JsonSchema } = {
     additionalProperties: false,
     properties: {
       postIds: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 50, description: 'Post ids. A repeated id counts once.' },
+    },
+  },
+  SchedulePostsBody: {
+    type: 'object',
+    description: 'Either `postIds` with `scheduledFor`, or `schedules`. Not both.',
+    properties: {
+      postIds: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 25, description: 'Posts to schedule at the one `scheduledFor`. A repeated id counts once.' },
+      scheduledFor: {
+        type: 'string',
+        description:
+          'When to publish: an ISO 8601 date-time in the future (Free: at most 30 days ahead; paid plans: any time), or `"next_slot"` for each post\'s next free posting slot. Required with `postIds`; with `schedules`, the time of an entry that gives none.',
+      },
+      schedules: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 25,
+        description: 'One entry per post, each with its own time. A post may have one entry.',
+        items: {
+          type: 'object',
+          required: ['postId'],
+          additionalProperties: false,
+          properties: {
+            postId: { type: 'string' },
+            scheduledFor: { type: 'string', description: 'An ISO 8601 date-time in the future, or `"next_slot"`.' },
+            tiktokSettings: { $ref: 'TikTokSettings' },
+          },
+        },
+      },
+      tiktokSettings: {
+        oneOf: [
+          { type: 'object', additionalProperties: { $ref: 'TikTokSettings' }, description: 'Each TikTok post\'s settings, keyed by post id.' },
+          { $ref: 'TikTokSettings' },
+        ],
+        description:
+          'For the TikTok posts without settings on their own entry: keyed by post id, or one answer when they are on one TikTok account (each still checked against its creator\'s options).',
+      },
     },
   },
   PublishPostsBody: {

@@ -24,6 +24,12 @@ export interface PostResultRow {
   retried?: boolean;
   /** Accepted for approval: the workspace requires it, so the post waits as `pending_approval`. */
   pendingApproval?: boolean;
+  /** `POST /posts/schedule`: the time this post was scheduled for (the slot found, with `next_slot`). */
+  scheduledFor?: string;
+  /** `POST /posts/schedule` with `next_slot`: the posting slot the time came from. */
+  slot?: unknown;
+  /** `batch_conflict`: the posts of the same call this one would sit too close to. */
+  dependsOn?: string[];
   similarRecent?: unknown[];
   /** `tiktok_choices_needed`: what to ask the user for this post. */
   tiktokChoices?: Record<string, unknown>;

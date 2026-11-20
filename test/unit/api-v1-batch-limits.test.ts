@@ -42,6 +42,9 @@ describe('REST batch bounds', () => {
   })
 
   it('are the numbers the OpenAPI schemas and descriptions name', () => {
+    expect(schema('SchedulePostsBody').properties.postIds.maxItems).toBe(MAX_BATCH_SCHEDULE)
+    expect(schema('SchedulePostsBody').properties.schedules.maxItems).toBe(MAX_BATCH_SCHEDULE)
+    expect(specs.schedulePosts.description).toContain(`at most ${MAX_BATCH_SCHEDULE}.`)
     expect(schema('PublishPostsBody').properties.postIds.maxItems).toBe(MAX_BATCH_PUBLISH)
     expect(schema('PostIdsBody').properties.postIds.maxItems).toBe(MAX_BATCH_CHANGE)
     expect(schema('DeletePostsBody').properties.postIds.maxItems).toBe(MAX_BATCH_CHANGE)
@@ -54,6 +57,9 @@ describe('REST batch bounds', () => {
 
   it('are what each route enforces', () => {
     const route = (name: string) => fs.readFileSync(path.join(ROOT, `src/app/api/v1/posts/${name}route.ts`), 'utf8')
+    const schedule = fs.readFileSync(path.join(ROOT, 'src/lib/api-v1/schedule-batch.ts'), 'utf8')
+    expect(schedule).toContain("tooManyPosts(ids.length, MAX_BATCH_SCHEDULE, 'postIds')")
+    expect(schedule).toContain("tooManyPosts(raw.length, MAX_BATCH_SCHEDULE, 'schedules')")
     expect(route('publish/')).toContain("readPostIds(body.postIds, MAX_BATCH_PUBLISH, 'postIds')")
     expect(route('unschedule/')).toContain("readPostIds(body.postIds, MAX_BATCH_CHANGE, 'postIds')")
     expect(route('delete/')).toContain("readPostIds(body.postIds, MAX_BATCH_CHANGE, 'postIds')")
@@ -64,9 +70,9 @@ describe('REST batch bounds', () => {
     const messages = JSON.parse(fs.readFileSync(path.join(ROOT, `src/messages/${locale}.json`), 'utf8'))
     const copy = JSON.stringify(messages.docsApi.pages.batch)
     // The page fills {read}, {publish} and {change} from the constants.
-    for (const placeholder of ['{read}', '{publish}', '{change}']) expect(copy).toContain(placeholder)
+    for (const placeholder of ['{schedule}', '{read}', '{publish}', '{change}']) expect(copy).toContain(placeholder)
     // A digit here is a status code or nothing: no bound is written out.
-    for (const n of new Set([MAX_BATCH_READ, MAX_BATCH_PUBLISH, MAX_BATCH_CHANGE])) {
+    for (const n of new Set([MAX_BATCH_SCHEDULE, MAX_BATCH_READ, MAX_BATCH_PUBLISH, MAX_BATCH_CHANGE])) {
       expect(copy).not.toMatch(new RegExp(`(hasta|up to|at most|máximo) ${n}\\b`))
     }
   })

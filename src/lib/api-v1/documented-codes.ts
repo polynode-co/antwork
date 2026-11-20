@@ -148,6 +148,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'account_limit_reached',
   'duplicate_post',
   'posting_too_close',
+  'batch_conflict',
   'x_link_requires_paid',
   'x_fair_use_reached',
   'x_link_credits_needed',

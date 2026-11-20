@@ -10,6 +10,25 @@ import type { EndpointSpec } from './types'
 const ONE_REQUEST =
   'Each post is answered alone: one that is missing or refused does not hold the others back. The call is one request against the rate limit, whatever the number of posts.'
 
+export const schedulePosts: EndpointSpec = {
+  method: 'POST',
+  path: '/posts/schedule',
+  summary: 'Schedule several stored posts, each at its own time, or move scheduled ones.',
+  description:
+    `POST /posts/{postId}/schedule for each post, at most 25. Two forms: \`postIds\` with one \`scheduledFor\` for all of them, or \`schedules\`, one \`{postId, scheduledFor}\` per post. \`"next_slot"\` puts a post in its account's next free posting slot. ${ONE_REQUEST} ` +
+    'Answers like POST /posts: a `post_result` per post in the order given, with `scheduledFor` (and `slot`) on the accepted ones, 202 when any was accepted, 400 with the first reason when none was. ' +
+    'Posts already scheduled can be moved in one call: the moves are applied in an order that never crosses a post still waiting, and held to the layout they end in, so shifting a run of posts does not collide with itself. A move that would end too close to a post whose own move was refused is rejected with `batch_conflict` and `dependsOn`. ' +
+    'TikTok posts take the user\'s choices in `tiktokSettings`: on their entry, keyed by post id on the body, or one answer for the TikTok posts of one account.',
+  scope: 'publish',
+  docs: '/docs/api/batch',
+  body: { required: true, schema: { $ref: 'SchedulePostsBody' } },
+  responses: {
+    '202': { description: 'At least one post was scheduled.', schema: { $ref: 'PostBatch' } },
+  },
+  codes: ['invalid_body', 'invalid_option', 'too_many_posts', 'idempotency_in_flight', 'idempotency_key_reused'],
+  idempotent: true,
+}
+
 export const publishPosts: EndpointSpec = {
   method: 'POST',
   path: '/posts/publish',

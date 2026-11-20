@@ -195,6 +195,26 @@ export async function checkBatchLayout(
   input: Array<{ postId: string; scheduledFor: string }>,
   staying: readonly string[] = [],
 ): Promise<Array<ReturnType<typeof layoutRefusalPayload>>> {
+  const refused = await judgeBatchLayout(workspaceId, input, staying);
+  return refused.map(({ postId, verdict }) => layoutRefusalPayload(postId, verdict, workspaceId));
+}
+
+/** A move `judgeBatchLayout` refuses, with the verdict a surface words its own way. */
+export interface RefusedMove {
+  postId: string;
+  verdict: Exclude<LayoutVerdict, { ok: true }>;
+}
+
+/**
+ * `checkBatchLayout`'s reads and judgement, answering the verdicts themselves:
+ * the internal route words them for the agent (`layoutRefusalPayload`), and
+ * the REST batches word them as the API does (`POST /api/v1/posts/schedule`).
+ */
+export async function judgeBatchLayout(
+  workspaceId: string,
+  input: Array<{ postId: string; scheduledFor: string }>,
+  staying: readonly string[] = [],
+): Promise<RefusedMove[]> {
   const seen = new Set<string>();
   const wanted: Array<{ postId: string; at: number; stays?: boolean }> = [];
   for (const { postId, scheduledFor } of input.slice(0, MAX_MOVES)) {
@@ -224,7 +244,7 @@ export async function checkBatchLayout(
     byAccount.set(data.accountId, group);
   });
 
-  const refused: Array<ReturnType<typeof layoutRefusalPayload>> = [];
+  const refused: RefusedMove[] = [];
   for (const [accountId, group] of byAccount) {
     const { platform, moves } = group;
     if (!GUARDED_PLATFORMS.has(platform) && !(platform in DAILY_POST_CAPS.free)) continue;
@@ -247,7 +267,7 @@ export async function checkBatchLayout(
       fixed,
     });
     for (const [postId, verdict] of verdicts) {
-      if (!verdict.ok) refused.push(layoutRefusalPayload(postId, verdict, workspaceId));
+      if (!verdict.ok) refused.push({ postId, verdict });
     }
   }
   return refused;

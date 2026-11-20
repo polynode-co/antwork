@@ -11882,8 +11882,8 @@
       },
       "apiBatch": {
         "name": "Batch operations",
-        "lede": "Read, publish, unschedule or delete many posts in one request instead of looping.",
-        "meta": "POST /v1/posts/publish"
+        "lede": "Schedule, publish, read, unschedule or delete many posts in one request instead of looping.",
+        "meta": "POST /v1/posts/schedule"
       },
       "apiDelete": {
         "name": "Deleting a post",
@@ -12519,6 +12519,7 @@
         "schedule_queue_full": "This account already has the most posts Antwork queues for one account (100 on free, 1,000 on paid). Schedule more once some have published.",
         "duplicate_post": "The text repeats a recent post on this X or Threads account, which both treat as spam.",
         "posting_too_close": "Another post goes out on this X or Threads account within 10 minutes. Space them further apart.",
+        "batch_conflict": "In a batch of moves, this post would sit too close to another post of the same call, or past the daily limit beside it, because that post's own move was refused and it stays at its old time. `dependsOn` names it. Nothing changed for this post: fix the other one, or give this one another time.",
         "x_link_requires_paid": "An X post with a link, from an account on the Free plan. Links in X posts are included on paid plans; remove the link or upgrade.",
         "x_fair_use_reached": "The owner has used the X posts their plan includes this billing cycle and has no X post credits left. Buy X post credits on the billing page, or wait for the cycle to reset; other networks are not affected.",
         "x_link_credits_needed": "An X post with a link, past the link posts the plan includes this billing cycle, with no X link credits left. Buy credits on the billing page, or remove the link.",
@@ -12778,11 +12779,14 @@
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` with `{\"scheduledFor\": \"...\"}` schedules them all at one time. A campaign that is not yours answers `404` `campaign_not_found`."
       },
       "batch": {
-        "subtitle": "Read, publish, unschedule or delete many posts in one request, each answered on its own.",
-        "description": "POST /api/v1/posts/publish, /unschedule and /delete, and GET /api/v1/posts?ids=: act on several stored Antwork posts in one request.",
+        "subtitle": "Schedule, publish, read, unschedule or delete many posts in one request, each answered on its own.",
+        "description": "POST /api/v1/posts/schedule, /publish, /unschedule and /delete, and GET /api/v1/posts?ids=: act on several stored Antwork posts in one request.",
         "overviewTitle": "One request, many posts",
         "overviewBody": "The one-post endpoints have a batch form that takes a list of post ids. It runs the same checks as the one-post endpoint for each post and answers each post alone, so a post that is missing or refused never stops the others. The call counts as one request against your rate limit. Use a batch instead of a loop: sending one request per post is how a client runs into `rate_limit_exceeded`.",
-        "limitsBody": "Per call: `GET /api/v1/posts?ids=` reads up to {read} posts, `POST /api/v1/posts/publish` sends up to {publish}, and `POST /api/v1/posts/unschedule` and `/delete` take up to {change}. Past the limit the answer is a `400` `too_many_posts`, and its message gives the split to send instead. A repeated id counts once.",
+        "limitsBody": "Per call: `POST /api/v1/posts/schedule` schedules up to {schedule} posts, `GET /api/v1/posts?ids=` reads up to {read}, `POST /api/v1/posts/publish` sends up to {publish}, and `POST /api/v1/posts/unschedule` and `/delete` take up to {change}. Past the limit the answer is a `400` `too_many_posts`, and its message gives the split to send instead. A repeated id counts once.",
+        "scheduleTitle": "Scheduling several posts",
+        "scheduleBody": "`POST /api/v1/posts/schedule` schedules each post as `POST /api/v1/posts/{id}/schedule` does. Send `schedules`, one `{postId, scheduledFor}` per post, to give each its own time, or `postIds` with one `scheduledFor` for all of them. `\"next_slot\"` puts a post in its account's next free posting slot, one post after another so each takes its own. The answer is a `post_result` per post in the order you sent them, with `scheduledFor` on the accepted ones: `202` when any was accepted, and a `400` with the first reason when none was. Needs the `publish` scope. Send an `Idempotency-Key`.",
+        "scheduleMovesBody": "Posts that are already scheduled can be moved in the same call. The moves are applied in an order that never crosses a post still waiting, and each is checked against where the others end up, not where they are leaving, so shifting a whole run of posts by half an hour works in one request. When one move is refused, a later move that would land too close to it is rejected with `batch_conflict`, and its `dependsOn` names the post that stayed.",
         "publishTitle": "Publishing several posts",
         "publishBody": "`POST /api/v1/posts/publish` with `{\"postIds\": [...]}` sends each post now, as `POST /api/v1/posts/{id}/publish` does, and retries a failed one. The answer is the campaign endpoints' batch: a `post_result` per post in the order you sent them, `202` when any was accepted, and a `400` with the first reason when none was. An id that is not a post on your account is rejected with `post_not_found`. Needs the `publish` scope. Send an `Idempotency-Key`: a retried request must not send the posts twice.",
         "publishTikTokBody": "TikTok posts take the user's choices in `tiktokSettings`, keyed by post id, or as one answer when every TikTok post in the call is on the same TikTok account. One without them is rejected with `tiktok_choices_needed` and the `tiktokChoices` to ask from.",

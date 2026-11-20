@@ -12,7 +12,12 @@
 /** `GET /posts?ids=`: MCP `get_post(post_ids=…)`, `_MAX_BATCH_READ`. */
 export const MAX_BATCH_READ = 25;
 
-/** `POST /posts/schedule`: MCP `schedule_post(schedules=…)`, `_MAX_SCHEDULES`. */
+/**
+ * `POST /posts/schedule`, in both its forms: MCP `schedule_post(schedules=…)`,
+ * `_MAX_SCHEDULES`. (MCP's `post_ids` form takes 10 because it shares the
+ * publish path, which waits on the platform; a schedule waits on nothing, and
+ * `postIds` here is `schedules` with one time, so it takes the same 25.)
+ */
 export const MAX_BATCH_SCHEDULE = 25;
 
 /**

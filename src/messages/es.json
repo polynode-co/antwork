@@ -11882,8 +11882,8 @@
       },
       "apiBatch": {
         "name": "Operaciones por lotes",
-        "lede": "Lee, publica, desprograma o elimina muchas publicaciones en una sola petición en lugar de un bucle.",
-        "meta": "POST /v1/posts/publish"
+        "lede": "Programa, publica, lee, desprograma o elimina muchas publicaciones en una sola petición en lugar de un bucle.",
+        "meta": "POST /v1/posts/schedule"
       },
       "apiDelete": {
         "name": "Eliminar una publicación",
@@ -12519,6 +12519,7 @@
         "schedule_queue_full": "Esta cuenta ya tiene el máximo de publicaciones que Antwork pone en cola por cuenta (100 en el plan Free, 1.000 en el de pago). Programa más cuando se hayan publicado algunas.",
         "duplicate_post": "El texto repite una publicación reciente de esta cuenta de X o Threads, y ambas lo tratan como spam.",
         "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 10 minutos de diferencia. Sepáralas más.",
+        "batch_conflict": "En un lote de cambios de hora, esta publicación quedaría demasiado cerca de otra de la misma llamada, o por encima del límite diario junto a ella, porque el cambio de esa otra se rechazó y sigue en su hora anterior. `dependsOn` la nombra. Esta publicación no ha cambiado: corrige la otra, o dale otra hora a esta.",
         "x_link_requires_paid": "Una publicación de X con un enlace, desde una cuenta del plan Free. Los enlaces en X están incluidos en los planes de pago; quita el enlace o mejora tu plan.",
         "x_fair_use_reached": "El propietario ha usado las publicaciones en X que incluye su plan en este ciclo de facturación y no le quedan créditos de publicaciones de X. Compra créditos en la página de facturación o espera a que se renueve el ciclo; las demás redes no se ven afectadas.",
         "x_link_credits_needed": "Una publicación de X con un enlace, por encima de las publicaciones con enlace que incluye el plan en este ciclo, sin créditos de enlaces de X. Compra créditos en la página de facturación o quita el enlace.",
@@ -12778,11 +12779,14 @@
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` con `{\"scheduledFor\": \"...\"}` las programa todas a la misma hora. Una campaña que no es tuya responde `404` `campaign_not_found`."
       },
       "batch": {
-        "subtitle": "Lee, publica, desprograma o elimina muchas publicaciones en una sola petición, cada una con su propia respuesta.",
-        "description": "POST /api/v1/posts/publish, /unschedule y /delete, y GET /api/v1/posts?ids=: actúa sobre varias publicaciones guardadas de Antwork en una sola petición.",
+        "subtitle": "Programa, publica, lee, desprograma o elimina muchas publicaciones en una sola petición, cada una con su propia respuesta.",
+        "description": "POST /api/v1/posts/schedule, /publish, /unschedule y /delete, y GET /api/v1/posts?ids=: actúa sobre varias publicaciones guardadas de Antwork en una sola petición.",
         "overviewTitle": "Una petición, muchas publicaciones",
         "overviewBody": "Los endpoints de una publicación tienen una forma por lotes que recibe una lista de ids. Aplica a cada publicación las mismas comprobaciones que el endpoint de una sola y responde por cada una, así que una publicación que falta o que se rechaza nunca frena a las demás. La llamada cuenta como una sola petición en tu límite de frecuencia. Usa un lote en lugar de un bucle: enviar una petición por publicación es como un cliente acaba en `rate_limit_exceeded`.",
-        "limitsBody": "Por llamada: `GET /api/v1/posts?ids=` lee hasta {read} publicaciones, `POST /api/v1/posts/publish` envía hasta {publish}, y `POST /api/v1/posts/unschedule` y `/delete` aceptan hasta {change}. Por encima del límite la respuesta es un `400` `too_many_posts`, y su mensaje indica cómo repartirlas. Un id repetido cuenta una vez.",
+        "limitsBody": "Por llamada: `POST /api/v1/posts/schedule` programa hasta {schedule} publicaciones, `GET /api/v1/posts?ids=` lee hasta {read}, `POST /api/v1/posts/publish` envía hasta {publish}, y `POST /api/v1/posts/unschedule` y `/delete` aceptan hasta {change}. Por encima del límite la respuesta es un `400` `too_many_posts`, y su mensaje indica cómo repartirlas. Un id repetido cuenta una vez.",
+        "scheduleTitle": "Programar varias publicaciones",
+        "scheduleBody": "`POST /api/v1/posts/schedule` programa cada publicación como `POST /api/v1/posts/{id}/schedule`. Envía `schedules`, un `{postId, scheduledFor}` por publicación, para dar a cada una su hora, o `postIds` con un solo `scheduledFor` para todas. `\"next_slot\"` pone una publicación en el siguiente hueco libre de su cuenta, una tras otra para que cada una ocupe el suyo. La respuesta es un `post_result` por publicación en el orden en que las enviaste, con `scheduledFor` en las aceptadas: `202` cuando se aceptó alguna y un `400` con el primer motivo cuando no se aceptó ninguna. Necesita el permiso `publish`. Envía un `Idempotency-Key`.",
+        "scheduleMovesBody": "Las publicaciones que ya están programadas se pueden mover en la misma llamada. Los cambios se aplican en un orden que nunca cruza una publicación que sigue esperando, y cada uno se comprueba contra donde acaban las demás, no contra donde estaban, así que desplazar media hora toda una serie de publicaciones funciona en una sola petición. Cuando un cambio se rechaza, otro posterior que quedaría demasiado cerca se rechaza con `batch_conflict`, y su `dependsOn` nombra la publicación que no se movió.",
         "publishTitle": "Publicar varias publicaciones",
         "publishBody": "`POST /api/v1/posts/publish` con `{\"postIds\": [...]}` envía cada publicación ahora, como `POST /api/v1/posts/{id}/publish`, y reintenta una fallida. La respuesta es el lote de los endpoints de campaña: un `post_result` por publicación en el orden en que las enviaste, `202` cuando se aceptó alguna y un `400` con el primer motivo cuando no se aceptó ninguna. Un id que no es una publicación de tu cuenta se rechaza con `post_not_found`. Necesita el permiso `publish`. Envía un `Idempotency-Key`: una petición reintentada no debe enviar las publicaciones dos veces.",
         "publishTikTokBody": "Las publicaciones de TikTok reciben las elecciones del usuario en `tiktokSettings`, por id de publicación, o como una sola respuesta cuando todas las de TikTok de la llamada están en la misma cuenta de TikTok. Una sin ellas se rechaza con `tiktok_choices_needed` y los `tiktokChoices` que hay que preguntar.",
