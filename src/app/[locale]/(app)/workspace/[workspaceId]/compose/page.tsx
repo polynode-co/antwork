@@ -86,6 +86,7 @@ import { billingHref } from '@/lib/billing/billing-link'
 import { replacementToOpen, type ReplacementPost } from '@/lib/posts/replaced-posts'
 import { holdsUnsavedNewPost, latestUpdatedMs, reuseOpenAction, snapshotPostIds, snapshotRestorableAsNewPost, snapshotStandsInForPost } from '@/lib/compose/local-snapshot'
 import { isPastSchedule, toDateInputValue } from '@/lib/compose/schedule-time'
+import { loadedStatusOf, postIdInUrl, type LoadedPostStatus } from '@/lib/compose/loaded-post'
 
 /**
  * How long a post opened by link waits for the workspace list, which holds its
@@ -468,13 +469,11 @@ export default function ComposePage() {
 
   // Load post from URL query parameter if present
   useEffect(() => {
-    // Read directly from window.location.search to avoid Next.js useSearchParams
-    // timing issues during client-side navigation (e.g. Reuse from posts table).
-    const urlParams = typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search)
-      : new URLSearchParams()
-    const postIdFromUrl = urlParams.get('postId') || searchParams.get('postId')
-    const isReuse = (urlParams.get('reuse') || searchParams.get('reuse')) === 'true'
+    // The live URL only (`postIdInUrl`): `searchParams` lags a replaceState,
+    // and still named a post this page had just sent in place, which then
+    // opened again over the cleared composer. It stays a dependency, so a
+    // navigation still runs this.
+    const { postId: postIdFromUrl, isReuse } = postIdInUrl(window.location.search)
 
     if (!postIdFromUrl) {
       // Clear ref if no postId in URL
@@ -642,7 +641,7 @@ export default function ComposePage() {
   // Free/Pro plans: opened when Free's monthly posts are used up.
   // The loaded post's status. A scheduled one is edited in place: its save
   // keeps it scheduled (`saveScheduledEdit`), and only Unschedule unschedules.
-  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | 'failed' | 'pending_approval' | null>(null)
+  const [loadedPostStatus, setLoadedPostStatus] = useState<LoadedPostStatus | null>(null)
   // What the platform said about a failed post, shown above the editor until
   // the post is saved or sent again.
   const [loadedFailure, setLoadedFailure] = useState<string | null>(null)
@@ -1026,11 +1025,8 @@ export default function ComposePage() {
       draftAccountIdRef.current = asClone ? null : (draftPost.accountId ?? null)
       // A post held for approval (Agency) says so: saving an edit to it asks
       // for a new approval, which the reviewer needs to see coming.
-      const loadedStatus = asClone
-        ? 'draft'
-        : draftPost.status === 'scheduled' || draftPost.status === 'failed' || draftPost.status === 'pending_approval'
-          ? draftPost.status
-          : 'draft'
+      // A clone is a New post until it is saved (`loadedStatusOf`).
+      const loadedStatus = loadedStatusOf(draftPost, { asClone })
       setLoadedPostStatus(loadedStatus)
       setLoadedFailure(loadedStatus === 'failed' ? failureAdviceOf(draftPost) : null)
       setShowDraftSelection(false)
