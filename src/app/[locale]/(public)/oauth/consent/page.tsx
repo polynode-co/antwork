@@ -772,34 +772,33 @@ export default function OAuthConsentPage() {
 
             {offersSetupStep && (
               <div className="px-5 sm:px-9 pb-[22px]">
-                <div className={`flex items-center gap-3 bg-band border ${BORDER_STRONG} rounded-[4px] px-3.5 py-3`}>
-                  <div className="flex items-center -space-x-1.5 shrink-0" aria-hidden>
-                    {['/instagram-logo.png', '/facebook-logo.svg', '/linkedin-logo.svg', '/tiktok-logo.svg'].map((src) => (
-                      <span
-                        key={src}
-                        className={`w-6 h-6 rounded-full bg-paper border ${BORDER_STRONG} flex items-center justify-center`}
-                      >
-                        <Image src={src} alt="" width={13} height={13} className="w-[13px] h-[13px] object-contain" />
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex-1 min-w-0">
+                {/* What happens after Allow, as a note under a rule: nothing
+                    here is a control. As a bordered tile with the networks in
+                    round chips it read as a card to press, and the chips as a
+                    network picker, and drew dead clicks (#3194). */}
+                <div className={`border-t ${BORDER_STRONG} pt-3.5 cursor-default`}>
+                  <div className="flex items-center gap-2 pb-1">
                     <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-[#8C857D]">
                       {t('nextLabel')}
                     </p>
-                    <p className="text-[12.5px] leading-[1.45] text-ink">
-                      {/* A Free/Pro/Business user is told their tier's limit; the
-                          per-account wording ("first N free") is for the
-                          users still on that model. */}
-                      {subscription?.plans
-                        ? subscription.plans.accountLimit === null
-                          ? t('nextBodyIncluded', { client: clientLabel })
-                          : t('nextBodyPlans', { client: clientLabel, limit: subscription.plans.accountLimit })
-                        : allowance === null
-                          ? t('nextBodyIncluded', { client: clientLabel })
-                          : t('nextBody', { client: clientLabel, free: allowance })}
-                    </p>
+                    <span className="flex items-center gap-1.5 shrink-0" aria-hidden>
+                      {['/instagram-logo.png', '/facebook-logo.svg', '/linkedin-logo.svg', '/tiktok-logo.svg'].map((src) => (
+                        <Image key={src} src={src} alt="" width={11} height={11} className="w-[11px] h-[11px] object-contain" />
+                      ))}
+                    </span>
                   </div>
+                  <p className="text-[12.5px] leading-[1.45] text-ink">
+                    {/* A Free/Pro/Business user is told their tier's limit; the
+                        per-account wording ("first N free") is for the
+                        users still on that model. */}
+                    {subscription?.plans
+                      ? subscription.plans.accountLimit === null
+                        ? t('nextBodyIncluded', { client: clientLabel })
+                        : t('nextBodyPlans', { client: clientLabel, limit: subscription.plans.accountLimit })
+                      : allowance === null
+                        ? t('nextBodyIncluded', { client: clientLabel })
+                        : t('nextBody', { client: clientLabel, free: allowance })}
+                  </p>
                 </div>
               </div>
             )}
