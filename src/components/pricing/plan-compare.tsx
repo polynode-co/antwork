@@ -215,23 +215,6 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
   );
 }
 
-/**
- * The footer's cell hover, in ink for a light table: a faint tint, a hairline
- * inset outline and a small square in the bottom-right corner. One cell at a
- * time, never the row.
- */
-const CELL_HOVER =
-  'group/cell relative transition-[background-color,box-shadow] duration-150 hover:bg-ink/[0.015] hover:shadow-[inset_0_0_0_1px_rgba(26,26,26,0.18)]';
-
-function CellCorner() {
-  return (
-    <span
-      aria-hidden
-      className="pointer-events-none absolute -right-[2px] -bottom-[2px] z-10 h-1 w-1 bg-ink/40 opacity-0 transition-opacity duration-150 group-hover/cell:opacity-100"
-    />
-  );
-}
-
 function CompareLine({ row, featured, band, grid = GRID }: { row: CompareRow; featured: CardPlan | null; band: boolean; grid?: string }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const label = t(`rows.${row.key}.label`, { count: networkCount() });
@@ -262,14 +245,14 @@ function CompareLine({ row, featured, band, grid = GRID }: { row: CompareRow; fe
         <div
           key={plan}
           className={cn(
-            'flex items-center border-l px-3 py-2 md:px-[18px]',
-            CELL_HOVER,
+            // No hover state: a cell does nothing when clicked, so it must not look
+            // pressable (#3023). Only the header's buttons choose a plan.
+            'relative flex items-center border-l px-3 py-2 md:px-[18px]',
             line,
             plan === featured && 'bg-flame-tint'
           )}
         >
           {accounts ? <AccountsValue cell={row.cells[plan]} /> : <CellValue cell={row.cells[plan]} accent={plan === featured} />}
-          <CellCorner />
         </div>
       ))}
     </div>
