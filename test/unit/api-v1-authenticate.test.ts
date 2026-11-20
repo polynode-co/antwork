@@ -13,7 +13,7 @@
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
 import { verifyApiKey } from '@/lib/api-keys/verify'
 import { verifySubscriptionAccess } from '@/lib/api-auth'
-import { checkApiRateLimit } from '@/lib/api-v1/rate-limit'
+import { burstLimitMessage, checkApiRateLimit } from '@/lib/api-v1/rate-limit'
 
 jest.mock('@/lib/api-keys/verify', () => ({ verifyApiKey: jest.fn() }))
 jest.mock('@/lib/api-auth', () => ({ verifySubscriptionAccess: jest.fn() }))
@@ -172,6 +172,42 @@ describe('rate limiting', () => {
     })
     expect(auth.response.headers.get('Retry-After')).toBe('42')
     expect(auth.response.headers.get('X-RateLimit-Remaining')).toBe('0')
+  })
+
+  it('says how long to wait in the body of the per-minute 429, the same number as Retry-After (#3095)', async () => {
+    // Scripts and AI-written loops read the body, not the headers, and keep
+    // calling at the same rate through refusals that only set the header.
+    limiter.mockResolvedValue({
+      allowed: false, limit: 120, remaining: 0,
+      resetAt: new Date('2026-09-22T10:01:00Z'), retryAfterSeconds: 42, scope: 'burst',
+    })
+
+    const auth = await authenticateApiV1(req(`Bearer ${KEY}`))
+    if (auth.ok) throw new Error('expected a refusal')
+    const { message } = (await auth.response.json()).error
+    const header = auth.response.headers.get('Retry-After')
+    expect(header).toBe('42')
+    expect(message).toBe('Too many requests. This key allows 120 per minute; retry in 42 seconds (also in the `Retry-After` header).')
+    expect(message).toContain(`retry in ${header} seconds`)
+  })
+
+  it('never tells a caller to retry in 0 seconds, and says "1 second" in the singular', async () => {
+    expect(burstLimitMessage({ limit: 120, retryAfterSeconds: 1 })).toContain('retry in 1 second (')
+    expect(burstLimitMessage({ limit: 120, retryAfterSeconds: 0 })).toContain('retry in 1 second (')
+    expect(burstLimitMessage({ limit: 120, retryAfterSeconds: 12.2 })).toContain('retry in 13 seconds (')
+  })
+
+  it('leaves the daily 429 naming its reset time, as before', async () => {
+    limiter.mockResolvedValue({
+      allowed: false, limit: 10000, remaining: 0,
+      resetAt: new Date('2026-09-23T00:00:00Z'), retryAfterSeconds: 3600, scope: 'daily',
+    })
+    const auth = await authenticateApiV1(req(`Bearer ${KEY}`))
+    if (auth.ok) throw new Error('expected a refusal')
+    expect((await auth.response.json()).error.message).toBe(
+      'Daily request limit reached. This key allows 10000 per day, resetting at 2026-09-23T00:00:00.000Z.',
+    )
+    expect(auth.response.headers.get('Retry-After')).toBe('3600')
   })
 
   it('names the daily ceiling separately from the burst one', async () => {

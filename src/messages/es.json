@@ -12428,7 +12428,7 @@
         "too_many_posts": "`400` — la campaña tiene más publicaciones de las que envía una llamada; envíalas una a una.",
         "idempotency_in_flight": "`409` — una petición con esta `Idempotency-Key` sigue en curso.",
         "idempotency_key_reused": "`422` — esta `Idempotency-Key` se usó con otro cuerpo.",
-        "rate_limit_burst": "`429` — por encima del límite por minuto.",
+        "rate_limit_burst": "`429` — por encima del límite por minuto. El mensaje dice cuántos segundos esperar, el mismo número que `Retry-After`.",
         "rate_limit_daily": "`429` — por encima del límite diario.",
         "internal_error": "`500` — algo falló por nuestra parte.",
         "invalid_filter": "`400` — un filtro de la lista está mal formado, o es una combinación de filtros que ningún índice resuelve.",
