@@ -27,8 +27,8 @@ export const LOCAL = {
     es: 'Redes sociales para negocios locales, escritas por la IA que ya usas.',
   },
   lede: {
-    en: 'I built Antwork for owners who are also the marketer. Tell ChatGPT or Claude what is new this week, approve the posts, and they go out on your Google Business Profile, Instagram and Facebook on schedule.',
-    es: 'Hice Antwork para dueños que también son su propio departamento de marketing. Cuéntale a ChatGPT o Claude qué hay de nuevo esta semana, aprueba los posts y salen a su hora en tu Google Business Profile, Instagram y Facebook.',
+    en: 'I built Antwork for one person running several accounts. For a local business those are your Google Business Profile, Instagram and Facebook: tell ChatGPT or Claude what is new this week, approve the posts, and they go out on schedule.',
+    es: 'Hice Antwork para una sola persona que lleva varias cuentas. En un negocio local son tu Google Business Profile, Instagram y Facebook: cuéntale a ChatGPT o Claude qué hay de nuevo esta semana, aprueba los posts y salen a su hora.',
   },
   scene: {
     title: { en: 'This week', es: 'Esta semana' },
