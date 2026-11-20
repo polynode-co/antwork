@@ -4351,7 +4351,11 @@
       "mustBeFuture": "La hora programada debe ser en el futuro",
       "success": "Publicación programada exitosamente",
       "failed": "Error al programar la publicación",
-      "rescheduleTitle": "Reprogramar publicación"
+      "rescheduleTitle": "Reprogramar publicación",
+      "versionsSchedule": "Programa las {count} versiones en borrador de esta publicación a esta hora.",
+      "versionsReschedule": "Mueve las {count} versiones programadas de esta publicación a esta hora.",
+      "successVersions": "{count, plural, one {# versión programada} other {# versiones programadas}}",
+      "someVersionsFailed": "{count, plural, one {# versión no se programó} other {# versiones no se programaron}}: {reason}"
     },
     "errors": {
       "errorDetails": "Detalles del Error",
@@ -4785,7 +4789,8 @@
           "captionCount": "{count} caracteres",
           "firstCommentOk": "Se publica justo después de que salga la publicación",
           "otherBad": "Algo más impide que salga. Ábrela en Editar para ver qué."
-        }
+        },
+        "versionsUnscheduled": "{count, plural, one {# versión movida a borrador} other {# versiones movidas a borrador}}"
       },
       "didBest": {
         "title": "Dónde funcionó mejor",

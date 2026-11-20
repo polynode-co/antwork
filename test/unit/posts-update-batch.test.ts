@@ -1,0 +1,92 @@
+/**
+ * `PUT /api/posts/update` with `postIds`: every version of a post scheduled
+ * at one time in one call (the post details page), each through the one-post
+ * edit (`updatePost`) and answered alone, so a version refused for its own
+ * reason does not stop the others (the fan-out rule).
+ */
+import { PUT } from '@/app/api/posts/update/route'
+import { updatePost } from '@/lib/posts/update-post'
+
+const posts: Record<string, Record<string, unknown>> = {
+  a: { workspaceId: 'w1', status: 'draft', platform: 'slack', accountId: 's1' },
+  b: { workspaceId: 'w1', status: 'draft', platform: 'slack', accountId: 's2' },
+}
+
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: jest.fn(() => ({
+    collection: jest.fn(() => ({
+      doc: jest.fn((id: string) => ({ get: jest.fn(async () => ({ exists: !!posts[id], data: () => posts[id] })) })),
+    })),
+  })),
+}))
+jest.mock('@/lib/api-auth', () => ({ verifyAuthAndSubscription: jest.fn(async () => ({ userId: 'uid-1' })) }))
+jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
+jest.mock('@/lib/api-error', () => ({
+  serverErrorResponse: jest.fn(async () => new Response('{}', { status: 500 })),
+}))
+jest.mock('@/lib/posts/update-post', () => ({ updatePost: jest.fn() }))
+
+const edit = updatePost as jest.Mock
+const AT = new Date(Date.now() + 86_400_000).toISOString()
+
+const send = (body: Record<string, unknown>) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  PUT({ json: async () => body } as any)
+
+describe('PUT /api/posts/update with postIds', () => {
+  beforeEach(() => edit.mockReset())
+
+  it('schedules each post at the one time, later posts named as still moving', async () => {
+    edit.mockResolvedValue({ ok: true, cloudTaskName: 'tasks/1' })
+    const res = await send({ postIds: ['a', 'b'], scheduledFor: AT, status: 'scheduled', userId: 'uid-1' })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      success: true,
+      results: [
+        { postId: 'a', success: true },
+        { postId: 'b', success: true },
+      ],
+    })
+    expect(edit).toHaveBeenCalledTimes(2)
+    expect(edit.mock.calls[0][0]).toMatchObject({ postId: 'a', status: 'scheduled', scheduledFor: new Date(AT), surface: 'web', movingPostIds: ['b'] })
+    expect(edit.mock.calls[1][0]).toMatchObject({ postId: 'b', status: 'scheduled', scheduledFor: new Date(AT) })
+    expect(edit.mock.calls[1][0].movingPostIds).toBeUndefined()
+  })
+
+  it('lets a refused version fail alone', async () => {
+    edit
+      .mockResolvedValueOnce({ ok: false, refusal: { kind: 'dispatch', refusal: { error: 'token_invalid', message: 'Reconnect Slack' } } })
+      .mockResolvedValueOnce({ ok: true, cloudTaskName: 'tasks/2', pendingApproval: true })
+    const res = await send({ postIds: ['a', 'b'], scheduledFor: AT, status: 'scheduled' })
+    expect(res.status).toBe(200)
+    expect((await res.json()).results).toEqual([
+      { postId: 'a', success: false, error: 'Reconnect Slack', code: 'token_invalid' },
+      { postId: 'b', success: true, status: 'pending_approval' },
+    ])
+  })
+
+  it('answers the first refusal when none moved', async () => {
+    edit.mockResolvedValue({ ok: false, refusal: { kind: 'schedule_in_past', at: new Date() } })
+    const res = await send({ postIds: ['a', 'b'], scheduledFor: AT, status: 'scheduled' })
+    expect(res.status).toBe(400)
+    const body = await res.json()
+    expect(body.success).toBe(false)
+    expect(body.error).toBe('Scheduled time must be in the future')
+    expect(body.results).toHaveLength(2)
+  })
+
+  it('keeps going past a post that throws', async () => {
+    edit.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({ ok: true, cloudTaskName: 'tasks/3' })
+    const res = await send({ postIds: ['a', 'b'], scheduledFor: AT, status: 'scheduled' })
+    expect(res.status).toBe(200)
+    expect((await res.json()).results.map((r: { success: boolean }) => r.success)).toEqual([false, true])
+  })
+
+  it('refuses edits that are not a move in time', async () => {
+    const res = await send({ postIds: ['a'], content: { text: 'x' }, scheduledFor: AT })
+    expect(res.status).toBe(400)
+    expect(edit).not.toHaveBeenCalled()
+    expect((await send({ postIds: [] })).status).toBe(400)
+    expect((await send({ postIds: Array.from({ length: 11 }, (_, i) => `p${i}`), scheduledFor: AT })).status).toBe(400)
+  })
+})

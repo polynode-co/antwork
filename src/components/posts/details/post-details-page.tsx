@@ -84,6 +84,7 @@ import {
   toDate,
   type DetailsStatus,
 } from './post-view'
+import { readBatchAnswer, versionLabels, versionsToSend } from './version-set'
 import { VersionsStrip } from './versions-strip'
 import { PerformanceSection } from './performance-section'
 import { WhereItDidBest } from './where-it-did-best'
@@ -248,6 +249,9 @@ function PostDetails({
 
   const status = detailsStatus(post)
   const isPending = status === 'pending_approval'
+  // The versions Schedule, Reschedule and Move to draft move together: every
+  // version in this one's state, this one first (`versionsToSend`).
+  const sendSet = versionsToSend(post, versions)
   const { access } = useWorkspaceAccess(isPending)
   const memberNames = useWorkspaceMemberNames()
   const [approvalPanel, setApprovalPanel] = useState<ApprovalPanelMode | null>(null)
@@ -492,18 +496,22 @@ function PostDetails({
     if (!user?.uid) return
     setBusy('unschedule')
     try {
+      // Every scheduled version goes back to draft together, as Schedule sent them.
+      const ids = sendSet.length ? sendSet.map((v) => v.id) : [post.id]
       const token = await user.getIdToken()
       const response = await fetch('/api/posts/disapprove', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ postIds: [post.id], userId: user.uid }),
+        body: JSON.stringify({ postIds: ids, userId: user.uid }),
       })
       const data = await response.json()
+      const answer = readBatchAnswer(data)
       if (response.ok && data.success) {
-        toast.success(tToasts('postUnscheduled'))
+        toast.success(ids.length > 1 ? tp('versionsUnscheduled', { count: answer.done }) : tToasts('postUnscheduled'))
+        if (answer.failed > 0) toast.error(answer.reason || tToasts('failedUnschedule'))
         await reload()
       } else {
-        toast.error(data.error || tToasts('failedUnschedule'))
+        toast.error(data.error || answer.reason || tToasts('failedUnschedule'))
       }
     } catch (error) {
       reportHandledError(error, 'post_details.unschedule')
@@ -785,11 +793,12 @@ function PostDetails({
   const goesOutAt = toDate(post.scheduledFor)
   const left = goesOutAt ? countdown(goesOutAt, now) : null
   const otherScheduled = versions.filter((v) => v.id !== post.id && (detailsStatus(v) === 'scheduled' || detailsStatus(v) === 'pending_approval'))
+  const labels = versionLabels(versions, accounts)
   const othersLine =
     otherScheduled.length > 0
       ? tp('othersGoOut', {
           count: otherScheduled.length,
-          platforms: formatList(locale, otherScheduled.map((v) => getPlatformDisplayName(v.platform || ''))),
+          platforms: formatList(locale, otherScheduled.map((v) => labels[v.id] ?? getPlatformDisplayName(v.platform || ''))),
           times: formatList(locale, otherScheduled.map((v) => (toDate(v.scheduledFor) ? clock(toDate(v.scheduledFor)!) : '—'))),
         })
       : null
@@ -896,10 +905,10 @@ function PostDetails({
 
           {/* Versions */}
           <div className="hidden lg:block">
-            <VersionsStrip workspaceId={workspaceId} current={post} versions={versions} variant="tabs" />
+            <VersionsStrip workspaceId={workspaceId} current={post} versions={versions} accounts={accounts} variant="tabs" />
           </div>
           <div className="lg:hidden">
-            <VersionsStrip workspaceId={workspaceId} current={post} versions={versions} variant="chips" />
+            <VersionsStrip workspaceId={workspaceId} current={post} versions={versions} accounts={accounts} variant="chips" />
           </div>
 
           {/* Body: two columns from lg (the post and what people said on the
@@ -1168,7 +1177,7 @@ function PostDetails({
           onOpenChange={(o) => !o && setPreviewIndex(null)}
         />
       )}
-      <SchedulePostModal post={post} open={rescheduling} onOpenChange={setRescheduling} onScheduleComplete={reload} />
+      <SchedulePostModal post={post} versions={sendSet} open={rescheduling} onOpenChange={setRescheduling} onScheduleComplete={reload} />
       <DeletePostConfirmationDialog
         open={showDelete}
         onOpenChange={setShowDelete}

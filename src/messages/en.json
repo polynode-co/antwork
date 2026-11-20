@@ -4351,7 +4351,11 @@
       "mustBeFuture": "Scheduled time must be in the future",
       "success": "Post scheduled successfully",
       "failed": "Failed to schedule post",
-      "rescheduleTitle": "Reschedule post"
+      "rescheduleTitle": "Reschedule post",
+      "versionsSchedule": "Schedules all {count} draft versions of this post at this time.",
+      "versionsReschedule": "Moves all {count} scheduled versions of this post to this time.",
+      "successVersions": "{count, plural, one {# version scheduled} other {# versions scheduled}}",
+      "someVersionsFailed": "{count, plural, one {# version was not scheduled} other {# versions were not scheduled}}: {reason}"
     },
     "errors": {
       "errorDetails": "Error Details",
@@ -4785,7 +4789,8 @@
           "captionCount": "{count} characters",
           "firstCommentOk": "Posted right after the post goes live",
           "otherBad": "Something else stops it going out. Open it in Edit to see what."
-        }
+        },
+        "versionsUnscheduled": "{count, plural, one {# version moved to draft} other {# versions moved to draft}}"
       },
       "didBest": {
         "title": "Where it did best",

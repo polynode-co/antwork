@@ -463,7 +463,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'schedule_existing',
     group: 'sending',
     label: 'Schedule or reschedule an existing post (one, several, a campaign)',
-    web: ok('PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
+    web: okNote('Schedule on a post\'s page sends every draft version of it at one time, and Reschedule moves every scheduled one, in one PUT /api/posts/update `postIds` call (at most 10, each version the one-post edit and refused alone, 2026-11-20); Move to draft takes every scheduled version back (`versionsToSend`).', 'PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
     mcp: okNote('`post_id`, `post_ids` or `campaign_id` at one time; `schedules` gives up to 25 posts each its own time, each entry the one-post schedule, held to the final layout of the batch: later moves latest-first, earlier ones earliest-first, and the old times of posts still to move left out of the gap and cap checks (`movingPostIds`; packed X queue, 2026-11-09). REST is one post a request. The route checks the account first (`accountDispatchRefusal`, src/lib/posts/account-guard.ts): a dead token or an unpaid account is refused with its link.', 'schedule_post'),
     api: okNote('One post, or a campaign (at most 10); 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post. The account check runs first, as on MCP (`accountIssues`): a dead token is `token_invalid`, an account waiting on payment `account_pending_payment`, both 409.', 'POST /api/v1/posts/[postId]/schedule', 'POST /api/v1/campaigns/[campaignId]/schedule'),
   },

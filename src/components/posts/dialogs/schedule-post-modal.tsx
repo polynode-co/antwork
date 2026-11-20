@@ -15,20 +15,30 @@ import { useTranslations, useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { FIELD_LABEL } from '@/components/ui/text-styles'
 import { heldForApproval } from '@/components/posts/shared/approval'
+import { readBatchAnswer } from '@/components/posts/details/version-set'
 
 interface SchedulePostModalProps {
   post: ScheduledPost | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onScheduleComplete?: () => void
+  /**
+   * Every version this schedule moves, `post` first (`versionsToSend`). More
+   * than one: they go in one `postIds` call at the same time, and the dialog
+   * says how many.
+   */
+  versions?: ScheduledPost[]
 }
 
 export function SchedulePostModal({
   post,
   open,
   onOpenChange,
-  onScheduleComplete
+  onScheduleComplete,
+  versions,
 }: SchedulePostModalProps) {
+  const ids = versions?.length ? versions.map((v) => v.id) : post ? [post.id] : []
+  const many = ids.length > 1
   const { user } = useAuth()
   const t = useTranslations('posts.schedule')
   const tApproval = useTranslations('posts.approval')
@@ -73,15 +83,13 @@ export function SchedulePostModal({
       // Update status to 'scheduled' for draft posts
       // For already scheduled posts, keep the status as scheduled
       const shouldUpdateStatus = post.status === 'draft' || post.status === 'scheduled'
-      
-      const updatePayload = {
-        postId: post.id,
-        scheduledFor: scheduledDateTime.toISOString(),
-        status: shouldUpdateStatus ? 'scheduled' : undefined,
-        userId: user.uid
-      }
+      const scheduledFor = scheduledDateTime.toISOString()
+      const status = shouldUpdateStatus ? 'scheduled' : undefined
 
-      console.log('Scheduling post with payload:', updatePayload)
+      // Several versions go in one call (`postIds`), each answered alone.
+      const updatePayload = many
+        ? { postIds: ids, scheduledFor, status, userId: user.uid }
+        : { postId: post.id, scheduledFor, status, userId: user.uid }
 
       const token = await user.getIdToken()
       const response = await fetch('/api/posts/update', {
@@ -94,8 +102,26 @@ export function SchedulePostModal({
       })
 
       const data = await response.json()
-      console.log('Schedule response:', data)
-      
+
+      if (many) {
+        const answer = readBatchAnswer(data)
+        if (answer.held > 0) {
+          toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
+        } else if (answer.done > 0) {
+          toast.success(t('successVersions', { count: answer.done }))
+        }
+        if (answer.failed > 0) {
+          toast.error(t('someVersionsFailed', { count: answer.failed, reason: answer.reason || data.error || t('failed') }))
+        } else if (answer.done + answer.held === 0) {
+          toast.error(data.error || t('failed'))
+        }
+        if (answer.done + answer.held > 0) {
+          onOpenChange(false)
+          if (onScheduleComplete) await onScheduleComplete()
+        }
+        return
+      }
+
       if (response.ok && data.success) {
         // A workspace with approvals on holds it for a yes rather than queueing it.
         if (heldForApproval(data)) {
@@ -108,7 +134,6 @@ export function SchedulePostModal({
           await onScheduleComplete()
         }
       } else {
-        console.error('Failed to schedule post:', data)
         toast.error(data.error || t('failed'))
       }
     } catch (error) {
@@ -177,6 +202,14 @@ export function SchedulePostModal({
                 <span className="tabular-nums">{selectedTime}</span>
               </p>
             </div>
+          )}
+
+          {many && (
+            <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">
+              {post?.status === 'scheduled'
+                ? t('versionsReschedule', { count: ids.length })
+                : t('versionsSchedule', { count: ids.length })}
+            </p>
           )}
         </div>
 

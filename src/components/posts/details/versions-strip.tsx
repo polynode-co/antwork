@@ -5,26 +5,30 @@ import { CalendarClock, CircleCheck, Layers, TriangleAlert } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
-import type { ScheduledPost } from '@/types/database'
+import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
 import { detailsStatus, toDate } from './post-view'
+import { versionLabels } from './version-set'
 
 /**
  * The post's versions, one tab per account (Pencil `o8CNN`, `ppNvU`): the
  * same idea sent to Instagram, X and Threads is one post with a version per
  * network. Each tab says how its version is doing (views, its time, failed)
- * and opens that version's own page.
+ * and opens that version's own page. Two accounts on one network are told
+ * apart by the account's name (`versionLabels`).
  */
 export function VersionsStrip({
   workspaceId,
   current,
   versions,
+  accounts = [],
   variant,
 }: {
   workspaceId: string
   current: ScheduledPost
   versions: ScheduledPost[]
+  accounts?: SocialAccount[]
   variant: 'tabs' | 'chips'
 }) {
   const t = useTranslations('posts.details.page')
@@ -46,6 +50,7 @@ export function VersionsStrip({
 
   const href = (post: ScheduledPost) => `/workspace/${workspaceId}/posts/${post.id}`
   const single = versions.length < 2
+  const labels = versionLabels(versions, accounts)
 
   const logo = (platform: string, size: number) => {
     const src = getPlatformLogo(platform)
@@ -82,7 +87,7 @@ export function VersionsStrip({
                 )}
               >
                 {logo(v.platform || '', 13)}
-                {active && getPlatformDisplayName(v.platform || '')}
+                {active && labels[v.id]}
                 {m.text && (
                   <span className={cn('font-mono text-[10.5px] tabular-nums', m.status === 'failed' ? 'text-danger' : 'text-ink-muted')}>{m.text}</span>
                 )}
@@ -116,7 +121,7 @@ export function VersionsStrip({
               )}
             >
               {logo(v.platform || '', 14)}
-              {getPlatformDisplayName(v.platform || '')}
+              {labels[v.id]}
               {m.status === 'published' && <CircleCheck className="w-3.5 h-3.5 text-ok" />}
               {(m.status === 'scheduled' || m.status === 'pending_approval') && <CalendarClock className="w-3.5 h-3.5 text-ink-muted" />}
               {m.status === 'failed' && <TriangleAlert className="w-3.5 h-3.5 text-danger" />}
