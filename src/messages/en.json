@@ -10688,6 +10688,7 @@
       "hide": "Hide the prompt"
     },
     "installInstructions": {
+      "opening": "Opening {app}…",
       "copy": "Copy",
       "copyUrl": "Copy URL",
       "copied": "Copied",

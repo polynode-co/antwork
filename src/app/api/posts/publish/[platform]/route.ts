@@ -49,6 +49,7 @@ import {
   isPinterestLinkBlocked,
   isXAccountRestricted,
   isFacebookMissingPagePermission,
+  metaExpiredSessionPlatform,
 } from '@/lib/platforms';
 import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts/publish-claim';
@@ -905,8 +906,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         // Nor TikTok's per-minute API limit: a minute later (the queue's
         // `min_backoff`) the same post goes through. Its day cap stays final.
         !(platform === 'tiktok' && isTikTokApiRateLimit(publishError.message));
+      // Meta's expired session is a 400 that need not say "invalid" ("Error
+      // validating access token: Session has expired…"): without it a Facebook
+      // video upload read as `platform_rejected`, with no reconnect (#3135).
       const isInvalidToken =
-        errMsgLower.includes('invalid') && (errMsgLower.includes('token') || errMsgLower.includes('refresh'));
+        (errMsgLower.includes('invalid') && (errMsgLower.includes('token') || errMsgLower.includes('refresh'))) ||
+        metaExpiredSessionPlatform(platform, publishError.message) !== null;
       const isValidation =
         errMsgLower.includes('validation error') ||
         errMsgLower.includes('image is too small') ||

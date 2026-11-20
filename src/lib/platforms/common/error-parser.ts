@@ -256,6 +256,29 @@ export function isInstagramCheckpoint(message: string): boolean {
 }
 
 /**
+ * Meta refusing a token whose session is over: 400, OAuth code 190, "Error
+ * validating access token: Session has expired on …" (also "The user has not
+ * authorized application", "The session has been invalidated…"). It is a 400
+ * and need not contain the word "invalid", so on a Facebook video upload it
+ * read as bad content: `platform_rejected`, no reconnect prompt, and the next
+ * post on the Page failed the same way (prd 2026-11-20, #3135).
+ *
+ * Instagram's checkpoint opens with the same words and is not a dead token
+ * (`isInstagramCheckpoint`): the owner clears a notice, a reconnect does nothing.
+ */
+export function isMetaSessionExpired(message: string): boolean {
+  return message.toLowerCase().includes('error validating access token') && !isInstagramCheckpoint(message)
+}
+
+const META_PLATFORM_NAMES: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', threads: 'Threads' }
+
+/** `isMetaSessionExpired` on a Meta platform: the platform's name for the advice, else null. */
+export function metaExpiredSessionPlatform(platform: string, message: string): string | null {
+  const name = META_PLATFORM_NAMES[platform.toLowerCase()]
+  return name && isMetaSessionExpired(message) ? name : null
+}
+
+/**
  * Instagram refusing a person tagged on the media: 400, code 110, subcode
  * 2207018, "Invalid user id", localised `error_user_msg` ("No se puede acceder
  * a los siguientes usuarios"). The tagged account was renamed or deleted, is
@@ -432,9 +455,16 @@ export function parsePlatformError(
   else if (platform === 'instagram' && isInstagramCheckpoint(errorMessage)) {
     actionableAdvice = 'Instagram is asking you to confirm something on this account before apps can post. Open instagram.com or the Instagram app, follow the notice there, then publish again.';
   }
-  // The same Meta checkpoint on a Threads account (#3148).
+  // The same Meta checkpoint on a Threads account (#3148). Before the expired
+  // session below, which opens with the same words and says to reconnect.
   else if (platform === 'threads' && isInstagramCheckpoint(errorMessage)) {
     actionableAdvice = "Threads is asking you to complete a checkpoint on this account before apps can post. Your connection is fine, so reconnecting will not help. Open the Threads app (or threads.net), follow the notice there, then publish again.";
+  }
+  // Before the 400 branch, which would call it bad content. After the
+  // checkpoint, which opens with the same words (`isMetaSessionExpired`).
+  else if (metaExpiredSessionPlatform(platform, errorMessage)) {
+    const name = metaExpiredSessionPlatform(platform, errorMessage);
+    actionableAdvice = `Your ${name} connection has expired or was ended, so ${name} refused this post. Nothing is wrong with the post. Reconnect ${name} in Settings > Social Connections, then publish again.`;
   }
   // Before the 400 branch, which would call it bad content.
   else if (platform === 'facebook' && isFacebookIdentityCheck(errorMessage)) {

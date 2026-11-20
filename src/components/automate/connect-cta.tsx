@@ -1,8 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { MouseEvent } from 'react'
+import { useLocale } from 'next-intl'
 import { ArrowRight, Check } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
+import { HandoffFallback, useHandoff } from '@/components/ui/handoff'
+import { cn } from '@/lib/utils'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS } from '@/lib/mcp-install'
@@ -43,6 +47,12 @@ function dialogFor(client: ConnectCtaClient): string {
  * claude.ai in the browser, which works. In-app browsers (ChatGPT, Instagram,
  * LinkedIn webviews) may ignore universal links, so the hero card keeps the
  * copy step and the manual Settings, Connectors path visible.
+ *
+ * A tap that leads nowhere is answered (#3034, `src/lib/handoff.ts`): the
+ * label says "Opening…" at once, and if the page is still in front a moment
+ * later a line under the button offers the same page in this tab and the link
+ * to copy. ChatGPT's iOS app claims the listing's path as a universal link
+ * too, so on an iPhone what a tap does there is iOS's choice, not this page's.
  */
 export function ConnectCta({
   client,
@@ -61,13 +71,29 @@ export function ConnectCta({
   block?: boolean
 }) {
   const [copied, setCopied] = useState(false)
+  const { phase, onTap } = useHandoff()
+  const es = useLocale() === 'es'
+  const app = client === 'chatgpt' ? 'ChatGPT' : 'Claude'
+  // On a phone ChatGPT's listing opens in this tab (#3034): there is nothing
+  // on this page to come back and paste, and a same-tab link is the one
+  // navigation no new-tab rule can swallow. Still a real anchor tap, so iOS
+  // can hand it to the ChatGPT app. Claude keeps its new tab: its name and URL
+  // to paste are on this page. Decided after mount, so the server HTML is the
+  // same for everyone.
+  const [phone, setPhone] = useState(false)
+  useEffect(() => {
+    setPhone(typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
+  }, [])
+  const sameTab = client === 'chatgpt' && phone
 
-  const onClick = () => {
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    // Taps repeated while nothing happens are one attempt, not thirty.
+    const counts = onTap(e)
     if (client === 'chatgpt') {
-      trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink', surface })
+      if (counts) trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink', surface })
       return
     }
-    trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink-copy', surface })
+    if (counts) trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink-copy', surface })
     // Synchronous, before the navigation: the leaf's setup card reads it when
     // the tab becomes visible again and turns into the step tracker.
     markSetupStarted(client, false)
@@ -86,14 +112,26 @@ export function ConnectCta({
   // The label itself says the URL is on the clipboard, so the reader turning
   // to the new tab knows what to paste. A line under the button would collide
   // with the free-tier note there.
+  const url = dialogFor(client)
+  // The tap is answered at once, so a slow handoff does not read as a dead button.
+  const opening = phase === 'opening' && !copied ? (es ? `Abriendo ${app}…` : `Opening ${app}…`) : null
   return (
-    <a href={dialogFor(client)} target="_blank" rel="noopener noreferrer" onClick={onClick} className={raisedButtonClass('primary', size, block ? 'w-full justify-center' : 'self-start')}>
-      {copied ? copiedLabel : label}
-      {copied ? (
-        <Check aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
-      ) : (
-        <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
-      )}
-    </a>
+    <span className={cn('flex flex-col gap-2', block ? 'w-full' : 'self-start items-start')}>
+      <a
+        href={url}
+        {...(sameTab ? {} : { target: '_blank' })}
+        rel="noopener noreferrer"
+        onClick={onClick}
+        className={raisedButtonClass('primary', size, block ? 'w-full justify-center' : 'self-start')}
+      >
+        {copied ? copiedLabel : opening ?? label}
+        {copied ? (
+          <Check aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
+        ) : (
+          <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
+        )}
+      </a>
+      {phase === 'stalled' && <HandoffFallback url={url} app={app} className={block ? 'text-center' : undefined} />}
+    </span>
   )
 }

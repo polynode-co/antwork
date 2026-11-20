@@ -42,6 +42,33 @@ async def test_account_posting_alone_writes_each_account_and_skips_the_workspace
     assert result["accountPosting"] == [{"accountId": "acc1", "platform": "x", "posting": {"maxPostsPerDay": 4}}]
 
 
+async def test_null_for_an_account_removes_its_rules_and_a_dict_still_saves(monkeypatch):
+    """#3144: the description said null removes rules, and the argument's type refused it."""
+    # Through the tool's own argument model, where the validation error came from.
+    tool = server.mcp._tool_manager.get_tool("update_workspace")
+    args = tool.fn_metadata.arg_model.model_validate({"account_posting": {"acc1": None, "acc2": {"minGapMinutes": 30}}})
+    assert args.account_posting == {"acc1": None, "acc2": {"minGapMinutes": 30}}
+
+    seen = []
+    monkeypatch.setattr(
+        nextjs_client, "account_posting",
+        lambda wid, *, actor_id, account_id, posting: seen.append((account_id, posting))
+        or {"accountId": account_id, "platform": "x", "posting": posting},
+    )
+    result = await server.update_workspace_tool(account_posting=args.account_posting)
+    # None goes to Next.js as it is: `validatePostingPatch` reads it as "remove every rule".
+    assert seen == [("acc1", None), ("acc2", {"minGapMinutes": 30})]
+    assert result["success"] is True
+    assert result["accountPosting"][0] == {"accountId": "acc1", "platform": "x", "posting": None}
+
+
+def test_the_client_sends_null_posting_to_next(monkeypatch):
+    sent = []
+    monkeypatch.setattr(nextjs_client, "_call", lambda url, payload, **_k: sent.append(payload) or {})
+    nextjs_client.account_posting(WID, actor_id=ACTOR, account_id="acc1", posting=None)
+    assert sent == [{"actorId": ACTOR, "accountId": "acc1", "posting": None}]
+
+
 async def test_a_refused_account_setting_is_reported_with_its_code(monkeypatch):
     def refuse(*_a, account_id, **_k):
         raise nextjs_client.InternalRefusal({"error": "invalid_posting_settings", "message": "maxPostsPerDay can be at most 15"})

@@ -81,7 +81,9 @@ export type PostingSettingsPatch = {
 
 /**
  * Validate a change from any surface (web, MCP `update_workspace`, API
- * `PATCH /api/v1/accounts/{id}`). `null` clears a field. `platformCap` is the
+ * `PATCH /api/v1/accounts/{id}`). `null` clears a field, and `null` in place
+ * of the object clears them all: `update_workspace(account_posting={id: null})`
+ * is how an AI asks to remove an account's rules (#3144). `platformCap` is the
  * account's platform maximum on its owner's plan: a user limit above it would
  * never bind, so it is refused rather than silently meaningless.
  */
@@ -89,8 +91,9 @@ export function validatePostingPatch(
   input: unknown,
   platformCap: number | null,
 ): { ok: true; patch: PostingSettingsPatch } | { ok: false; message: string } {
+  if (input === null) return { ok: true, patch: { maxPostsPerDay: null, minGapMinutes: null, slots: null, timezone: null } }
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    return { ok: false, message: 'Posting settings are an object: maxPostsPerDay, minGapMinutes, slots, timezone.' }
+    return { ok: false, message: 'Posting settings are an object: maxPostsPerDay, minGapMinutes, slots, timezone. null removes them all.' }
   }
   const r = input as Record<string, unknown>
   const known = new Set(['maxPostsPerDay', 'minGapMinutes', 'slots', 'timezone'])
