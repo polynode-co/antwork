@@ -206,3 +206,18 @@ export function rateLimitHeaders(verdict: RateLimitVerdict | undefined): Record<
   if (!verdict.allowed) headers['Retry-After'] = String(verdict.retryAfterSeconds);
   return headers;
 }
+
+/**
+ * The per-minute refusal's message: the limit, and how long to wait.
+ *
+ * The header has always carried the wait, but scripts, no-code tools and
+ * AI-written loops read the body, and a loop that ignores the header keeps
+ * calling at the same rate through these refusals (#3095), so the
+ * body says it too, with the same number `Retry-After` carries. At least one
+ * second: "retry in 0 seconds" reads as "retry now", which is the loop this is
+ * meant to stop.
+ */
+export function burstLimitMessage(verdict: Pick<RateLimitVerdict, 'limit' | 'retryAfterSeconds'>): string {
+  const seconds = Math.max(1, Math.ceil(verdict.retryAfterSeconds));
+  return `Too many requests. This key allows ${verdict.limit} per minute; retry in ${seconds} ${seconds === 1 ? 'second' : 'seconds'} (also in the \`Retry-After\` header).`;
+}

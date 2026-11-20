@@ -5,7 +5,7 @@ import { hasScope, type ApiKeyPrincipal, type ApiKeyScope } from '@/lib/api-keys
 import { apiError } from './errors';
 import { noteApiV1Principal } from './request-context';
 import { looksLikeAccessToken, verifyOAuthAccessToken } from './oauth-token';
-import { checkApiRateLimit, rateLimitHeaders, type RateLimitVerdict } from './rate-limit';
+import { burstLimitMessage, checkApiRateLimit, rateLimitHeaders, type RateLimitVerdict } from './rate-limit';
 
 /**
  * The one guard every `/api/v1/*` route goes through.
@@ -131,8 +131,8 @@ async function authorize(
         'rate_limit_error',
         verdict.scope === 'burst' ? 'rate_limit_burst' : 'rate_limit_daily',
         verdict.scope === 'burst'
-          ? `Too many requests. This key allows ${verdict.limit} per minute.`
-          : `Daily request limit reached. This key allows ${verdict.limit} per day, resetting at ${verdict.resetAt.toISOString()}.`,
+          ? burstLimitMessage(verdict)
+          :`Daily request limit reached. This key allows ${verdict.limit} per day, resetting at ${verdict.resetAt.toISOString()}.`,
         undefined,
         rateLimitHeaders(verdict),
       ),

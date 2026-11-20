@@ -12425,7 +12425,7 @@
         "too_many_posts": "`400` — the campaign has more posts than one call sends; send them one by one.",
         "idempotency_in_flight": "`409` — a request with this `Idempotency-Key` is still running.",
         "idempotency_key_reused": "`422` — this `Idempotency-Key` was used for a different body.",
-        "rate_limit_burst": "`429` — over the per-minute limit.",
+        "rate_limit_burst": "`429` — over the per-minute limit. The message says how many seconds to wait, the same number as `Retry-After`.",
         "rate_limit_daily": "`429` — over the daily limit.",
         "internal_error": "`500` — something broke on our side.",
         "invalid_filter": "`400` — a list filter is malformed, or a combination of filters no index answers.",
