@@ -17,6 +17,7 @@ import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-fail
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error'
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 import { X_SUBSCRIPTION_FIELD, subscriptionTypeFrom } from '@/lib/platforms/x/subscription';
+import { isXUserSuspendedError } from '@/lib/platforms/x/suspended';
 
 const adminDb = getAdminDb()
 
@@ -105,7 +106,9 @@ export async function GET(request: NextRequest) {
     if (!meResp.ok) {
       const t = await meResp.text()
       console.error('X users/me failed', t)
-      return respondToConnectFailure({ platform: 'x', workspaceId, userId, code: 'profile_fetch_failed' })
+      // A suspended X account: X refuses it, not us, and retrying cannot help.
+      const code = isXUserSuspendedError(meResp.status, t) ? 'x_account_suspended' : 'profile_fetch_failed'
+      return respondToConnectFailure({ platform: 'x', workspaceId, userId, code })
     }
     const me = await meResp.json() as { data: { id: string; name: string; username: string; profile_image_url?: string; subscription_type?: string } }
 

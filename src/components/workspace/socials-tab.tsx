@@ -766,6 +766,11 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               { duration: 8000 }
             );
             break;
+          // X suspended the account itself; a retry cannot work until X
+          // restores it, so say that instead of "try again" (#3200).
+          case 'x_account_suspended':
+            toast.error(tErrorToasts('xAccountSuspended'), { duration: 12000 });
+            break;
           case 'profile_fetch_failed':
           case 'user_info_fetch_failed':
           case 'no_user_info':

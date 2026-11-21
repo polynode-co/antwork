@@ -6570,6 +6570,7 @@
         "tokenExchangeFailedPlatform": "{platform} didn't accept that sign-in. It usually means the sign-in expired, so connect again and it should go through.",
         "connectDuplicate": "That connection was already being set up in another tab. Your accounts are up to date below.",
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",
+        "xAccountSuspended": "X has suspended this account, so it can't be connected until X restores it. You can connect another X account in the meantime.",
         "socialAccountLimitReached": "You've reached your plan's social account limit. Upgrade, or remove an account in Connections to make room.",
         "socialAccountLimitReachedUsage": "You're using {used} of {limit} accounts on your plan. Upgrade, or remove an account in Connections to make room.",
         "socialAccountCeilingReached": "You've reached {ceiling} connected accounts, the most a self-serve account can hold. Get in touch and we'll set the rest up with you.",
