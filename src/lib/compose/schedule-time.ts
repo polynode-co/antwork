@@ -33,6 +33,24 @@ export function isPastSchedule(date?: string, time?: string, now: number = Date.
   return at !== null && at.getTime() <= now
 }
 
+export type RescheduleCheck =
+  | { ok: true; at: Date }
+  | { ok: false; reason: 'incomplete' | 'past' }
+
+/**
+ * What a changed date or time on a saved post means. The picker reports every
+ * change, so it can hand over a day with no time yet (or the reverse): that is
+ * `incomplete`, an answer the caller shows, never an Invalid Date. Built by
+ * hand, `NaN <= now` is false, the past check let it through and
+ * `toISOString()` threw "Invalid time value" (#3196).
+ */
+export function checkReschedule(date?: string, time?: string, now: number = Date.now()): RescheduleCheck {
+  const at = scheduleInstant(date, time)
+  if (!at) return { ok: false, reason: 'incomplete' }
+  if (at.getTime() <= now) return { ok: false, reason: 'past' }
+  return { ok: true, at }
+}
+
 /**
  * The day to pair with a picked time. A time earlier than now on the chosen
  * day (a suggested 09:30 picked at four in the afternoon, with today selected)

@@ -1,4 +1,4 @@
-import { dateForPickedTime, isPastSchedule, scheduleInstant, toDateInputValue } from '@/lib/compose/schedule-time'
+import { checkReschedule, dateForPickedTime,isPastSchedule, scheduleInstant, toDateInputValue } from '@/lib/compose/schedule-time'
 
 describe('toDateInputValue', () => {
   it("is the viewer's calendar day, where UTC's can differ", () => {
@@ -34,6 +34,28 @@ describe('isPastSchedule', () => {
     expect(isPastSchedule('', '09:30', now)).toBe(false)
     expect(isPastSchedule('2026-11-18', undefined, now)).toBe(false)
     expect(isPastSchedule('not-a-date', '09:30', now)).toBe(false)
+  })
+})
+
+describe('checkReschedule', () => {
+  const now = new Date(2026, 10, 18, 16, 25).getTime()
+
+  it('is incomplete, never an Invalid Date, while the date or time is missing or unreadable (#3196)', () => {
+    for (const [date, time] of [['2026-11-19', ''], ['', '09:30'], ['', ''], ['not-a-date', '09:30'], ['2026-11-19', 'soon']]) {
+      expect(checkReschedule(date, time, now)).toEqual({ ok: false, reason: 'incomplete' })
+    }
+    expect(checkReschedule('2026-11-19', undefined, now)).toEqual({ ok: false, reason: 'incomplete' })
+  })
+
+  it('refuses a time that has gone', () => {
+    expect(checkReschedule('2026-11-18', '16:25', now)).toEqual({ ok: false, reason: 'past' })
+    expect(checkReschedule('2026-11-17', '23:00', now)).toEqual({ ok: false, reason: 'past' })
+  })
+
+  it("gives the instant on the viewer's own calendar day", () => {
+    const check = checkReschedule('2026-11-19', '09:30', now)
+    expect(check.ok && check.at.getTime()).toBe(new Date(2026, 10, 19, 9, 30).getTime())
+    expect(check.ok && check.at.toISOString()).toEqual(expect.any(String))
   })
 })
 

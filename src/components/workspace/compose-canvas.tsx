@@ -33,7 +33,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { composeFocusAction, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
 import { suggestedTimes as suggestTimes, suggestedTimesFromBest } from '@/lib/compose/suggested-times'
 import { useBestTimes } from '@/hooks/use-best-times'
-import { toDateInputValue } from '@/lib/compose/schedule-time'
+import { checkReschedule, toDateInputValue } from '@/lib/compose/schedule-time'
 import {
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -1188,14 +1188,14 @@ export function ComposeCanvas({
     // Unsaved compose drafts have no real document yet — skip the API call
     if (postId === 'draft-preview') return
 
-    const [hours, minutes] = time.split(':')
-    const scheduledFor = new Date(date)
-    scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
-
-    if (scheduledFor.getTime() <= Date.now()) {
-      toast.error(tToasts('cannotReschedulePast'))
+    // A day with no time yet (or the reverse) is said, not sent: it used to
+    // build an Invalid Date that passed the past check and threw (#3196).
+    const check = checkReschedule(date, time)
+    if (!check.ok) {
+      toast.error(tToasts(check.reason === 'past' ? 'cannotReschedulePast' : 'selectScheduledDateTime'))
       return
     }
+    const scheduledFor = check.at
 
     try {
       const { getAuth } = await import('firebase/auth')
