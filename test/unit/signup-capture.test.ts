@@ -86,6 +86,15 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(HELPER).toContain('data?.signupEventCapturedAt')
   })
 
+  it('stamps the sign-up trial right after sign_up, not only at provisioning (#3202)', () => {
+    // A sign-up that never creates a workspace never reached the provisioning
+    // stamp, so it had no `trial_started` and the trial funnel missed it.
+    const signUpAt = HELPER.indexOf('EVENTS.SIGN_UP')
+    const stampAt = HELPER.indexOf('await stampSignupTrial(userId)')
+    expect(signUpAt).toBeGreaterThan(-1)
+    expect(stampAt).toBeGreaterThan(signUpAt)
+  })
+
   it('awaits the capture before returning', () => {
     // Cloud Run pulls CPU once the response is written, so an un-awaited send
     // is routinely lost — the same reason captureServer documents its await.

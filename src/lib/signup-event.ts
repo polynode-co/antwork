@@ -5,6 +5,7 @@ import { normalizeAuthMethod, signupAiClientFromUrl } from '@/lib/auth-method'
 import { EVENTS } from '@/lib/events'
 import { getLocale } from '@/i18n/config'
 import { plansLaunchedAt } from '@/lib/billing/billing-model'
+import { stampSignupTrial } from '@/lib/billing/plans-trial'
 import { signupSource, type SignupContext } from '@/lib/signup-acquisition'
 import { isValidTimeZone } from '@/lib/billing/trial-deadline'
 
@@ -212,6 +213,13 @@ export async function captureSignUpOnce(
         },
       },
     )
+
+    // The sign-up trial, and its `trial_started`, at the sign-up itself and
+    // after it, so the funnel's steps land in order. Provisioning stamps it
+    // too, but a sign-up that never creates a workspace never got there and
+    // was missing from the trial funnel (#3202). Shares the `proTrialEndsAt`
+    // latch with provisioning, so it is written and emitted once. Never throws.
+    await stampSignupTrial(userId)
 
     return true
   } catch (error) {

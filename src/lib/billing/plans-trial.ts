@@ -22,37 +22,61 @@ export async function stampPlansTrial(
   data: FirebaseFirestore.DocumentData | undefined,
   createdAtMs: number | null
 ): Promise<void> {
-  if (!data || data.proTrialEndsAt || createdAtMs === null) return;
-  const end = trialEnd(data, createdAtMs);
-  if (end === null) return;
+  if (!data || data.proTrialEndsAt) return;
+  let stamp: ReturnType<typeof trialStamp>;
   try {
-    await ref.update({
-      proTrialEndsAt: Timestamp.fromMillis(end),
-      proTrialStartedAt: Timestamp.fromMillis(createdAtMs),
-    });
+    stamp = trialStamp(data, createdAtMs);
+    if (!stamp) return;
+    await ref.update(stamp.fields);
   } catch (error) {
     await reportServerError(error, 'billing.stamp_plans_trial', { distinctId: ref.id });
     return;
   }
-  // The sign-up trial's start, once per account (the stamp is the latch). A
-  // trial whose end had already passed when first stamped never ran.
-  if (end > Date.now()) {
-    await captureServer(
-      ref.id,
-      EVENTS.TRIAL_STARTED,
-      {
-        trial_plan: trialPlanOf(data),
-        trial_days: PLANS.trialDays,
-        trial_ends_at: new Date(end).toISOString(),
-        source: 'signup',
-      },
-      { set: { trial_plan: trialPlanOf(data) } }
-    );
-  }
+  await captureTrialStarted(ref.id, data, stamp.end);
+}
+
+/** The trial fields to write on an unstamped account, or null when it has no trial. */
+function trialStamp(
+  data: FirebaseFirestore.DocumentData,
+  createdAtMs: number | null
+): { end: number; fields: { proTrialEndsAt: Timestamp; proTrialStartedAt: Timestamp } } | null {
+  if (createdAtMs === null) return null;
+  const end = trialEnd(data, createdAtMs);
+  if (end === null) return null;
+  return {
+    end,
+    fields: {
+      proTrialEndsAt: Timestamp.fromMillis(end),
+      proTrialStartedAt: Timestamp.fromMillis(createdAtMs),
+    },
+  };
 }
 
 /**
- * Stamp the sign-up trial for an account that is being provisioned.
+ * The sign-up trial's start, once per account (the stamp is the latch). A
+ * trial whose end had already passed when first stamped never ran.
+ */
+async function captureTrialStarted(
+  userId: string,
+  data: FirebaseFirestore.DocumentData,
+  end: number
+): Promise<void> {
+  if (end <= Date.now()) return;
+  await captureServer(
+    userId,
+    EVENTS.TRIAL_STARTED,
+    {
+      trial_plan: trialPlanOf(data),
+      trial_days: PLANS.trialDays,
+      trial_ends_at: new Date(end).toISOString(),
+      source: 'signup',
+    },
+    { set: { trial_plan: trialPlanOf(data) } }
+  );
+}
+
+/**
+ * Stamp the sign-up trial for a new account.
  *
  * `stampPlansTrial` otherwise only runs from a post-quota read outside a
  * transaction, which a user can go days without making. MCP-first sign-ups
@@ -60,22 +84,35 @@ export async function stampPlansTrial(
  * launch, some of them were left at `plan: free` with no
  * `proTrialEndsAt` and no `trial_started`. Their trial still applied (it is
  * derived from `createTime`), but the trial funnel counted them as never
- * having started one. Called from first-workspace provisioning, which every
- * sign-up path goes through: the browser's `/workspace/new`, the token exchange
- * and the REST API.
+ * having started one.
  *
- * One read; writes only the first time (the stamp is the latch). Never throws:
- * provisioning must not fail over a billing stamp.
+ * Called twice per account: where the web records the sign-up
+ * (`captureSignUpOnce`, right after `sign_up`), and at first-workspace
+ * provisioning, which every path goes through (the browser's `/workspace/new`,
+ * the token exchange, the REST API). Provisioning alone missed the sign-ups
+ * that stop before a workspace exists (#3202).
+ *
+ * The browser runs both at once for a new web account, so the read and the
+ * write share a transaction: whichever claims the stamp emits `trial_started`,
+ * the other sees `proTrialEndsAt` and does nothing. Never throws: neither a
+ * sign-up nor provisioning may fail over a billing stamp.
  */
 export async function stampSignupTrial(userId: string): Promise<void> {
   try {
-    const ref = getAdminDb().collection('users').doc(userId);
-    const doc = await ref.get();
-    const data = doc.data();
-    if (!data || data.proTrialEndsAt) return;
-    const createdAtMs = doc.createTime ? doc.createTime.toMillis() : null;
-    if (resolveBillingModel(data.billingModel, createdAtMs) !== 'plans') return;
-    await stampPlansTrial(ref, data, createdAtMs);
+    const db = getAdminDb();
+    const ref = db.collection('users').doc(userId);
+    const claimed = await db.runTransaction(async (tx) => {
+      const doc = await tx.get(ref);
+      const data = doc.data();
+      if (!data || data.proTrialEndsAt) return null;
+      const createdAtMs = doc.createTime ? doc.createTime.toMillis() : null;
+      if (resolveBillingModel(data.billingModel, createdAtMs) !== 'plans') return null;
+      const stamp = trialStamp(data, createdAtMs);
+      if (!stamp) return null;
+      tx.update(ref, stamp.fields);
+      return { data, end: stamp.end };
+    });
+    if (claimed) await captureTrialStarted(userId, claimed.data, claimed.end);
   } catch (error) {
     await reportServerError(error, 'billing.stamp_signup_trial', { distinctId: userId });
   }
