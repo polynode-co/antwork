@@ -1002,18 +1002,33 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // The first-account page guards with `starting`.
   const connectInFlightRef = useRef(false);
   const CONNECT_IN_FLIGHT_MS = 8000;
+  // The same in-flight connect, as state the panel's Connect button can show:
+  // disabled with a spinner from the click until the provider's page. Without
+  // it the ticket fetch looked like nothing happened, and people clicked again
+  // (#3198).
+  const [connectingPlatform, setConnectingPlatform] = useState<SocialPlatform | null>(null);
+  const endConnect = () => {
+    connectInFlightRef.current = false;
+    setConnectingPlatform(null);
+  };
   useEffect(() => {
     // Back from the provider through the bfcache restores this page with the
     // ref still set; without this every connect button would be dead.
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) connectInFlightRef.current = false;
+      if (event.persisted) {
+        connectInFlightRef.current = false;
+        setConnectingPlatform(null);
+      }
     };
     // A provider link that opens the network's own app (Instagram, Facebook
     // on mobile) never unloads this page: back from the app, it is only
     // visible again. Without this the button stayed dead until a reload
     // (2026-11-17: four taps and a rage click on "Connect Instagram").
     const onVisible = () => {
-      if (document.visibilityState === 'visible') connectInFlightRef.current = false;
+      if (document.visibilityState === 'visible') {
+        connectInFlightRef.current = false;
+        setConnectingPlatform(null);
+      }
     };
     window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisible);
@@ -1038,6 +1053,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     }
     if (connectInFlightRef.current) return;
     connectInFlightRef.current = true;
+    setConnectingPlatform(platform);
 
     const url = new URL(`/api/socials/${platform}/connect`, window.location.origin);
     url.searchParams.set('workspaceId', workspaceId);
@@ -1079,7 +1095,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     try {
       url.searchParams.set('ticket', await fetchConnectTicket(user, workspaceId));
     } catch (error) {
-      connectInFlightRef.current = false;
+      endConnect();
       reportClientFailure(error, 'socials_tab.connect_ticket', { platform });
       toast.error(tToasts('connectStartFailed'));
       return;
@@ -1089,7 +1105,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     window.location.href = url.toString();
     // Past the double-tap window, a page still here gets its buttons back
     // whatever happened to the navigation.
-    window.setTimeout(() => { connectInFlightRef.current = false; }, CONNECT_IN_FLIGHT_MS);
+    window.setTimeout(endConnect, CONNECT_IN_FLIGHT_MS);
   };
 
   /**
@@ -1575,6 +1591,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               isComingSoon={(platform) => isConnectComingSoon(platform, access.comingSoonExempt)}
               platforms={offeredPlatforms}
               onConnect={(platform) => connectFromPanel(platform)}
+              connecting={connectingPlatform === selectedPlatform}
               onClose={
                 noAccountsYet
                   ? undefined
@@ -1587,7 +1604,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               belowConnect={
                 selectedPlatform === 'instagram' && !isConnectComingSoon('instagram', access.comingSoonExempt) ? (
                   <InstagramLoginChoice
-                    disabled={isLimitReached}
+                    disabled={isLimitReached || connectingPlatform !== null}
                     onChoose={() => connectFromPanel('instagram', { instagramLogin: true })}
                   />
                 ) : null

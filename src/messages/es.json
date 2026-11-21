@@ -6891,6 +6891,7 @@
       "whatItNeeds": "Qué necesita",
       "beforeYouConnect": "Antes de conectar",
       "connect": "Conectar {name}",
+      "connecting": "Abriendo {name}…",
       "pick": "Red",
       "instagramViaFacebook": "Conectar Instagram inicia sesión con Facebook y un portfolio empresarial de Meta.",
       "instagramOwnLoginLead": "¿No tienes portfolio empresarial o prefieres no usarlo?",

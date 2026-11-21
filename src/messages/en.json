@@ -6891,6 +6891,7 @@
       "whatItNeeds": "What it needs",
       "beforeYouConnect": "Before you connect",
       "connect": "Connect {name}",
+      "connecting": "Opening {name}…",
       "pick": "Network",
       "instagramViaFacebook": "Connect Instagram signs in with Facebook and a Meta Business portfolio.",
       "instagramOwnLoginLead": "No Business portfolio, or prefer not to use it?",

@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Check, ChevronRight, Plus, Search, X } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, Loader2, Plus, Search, X } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import { PLATFORM_BRAND, PLATFORM_ORDER, byConnectOrder, type SocialPlatform } from '@/components/socials/platform-brand'
@@ -38,6 +38,7 @@ export function AddNetworkPanel({
   selected,
   onSelect,
   onConnect,
+  connecting = false,
   limitReached,
   isComingSoon,
   platforms = PLATFORM_ORDER,
@@ -50,6 +51,11 @@ export function AddNetworkPanel({
   selected: SocialPlatform
   onSelect: (platform: SocialPlatform) => void
   onConnect: (platform: SocialPlatform) => void
+  /**
+   * The selected network's connect is on its way to the provider's page: the
+   * button is disabled with a spinner until the redirect (#3198).
+   */
+  connecting?: boolean
   /** The legacy plan's account limit: every connect button is disabled. */
   limitReached: boolean
   isComingSoon: (platform: SocialPlatform) => boolean
@@ -189,12 +195,21 @@ export function AddNetworkPanel({
           <button
             type="button"
             onClick={() => onConnect(selected)}
-            disabled={limitReached || comingSoon}
+            disabled={limitReached || comingSoon || connecting}
+            aria-busy={connecting || undefined}
             title={comingSoon ? tPlatforms('comingSoonDescription') : limitReached ? tPlatforms('accountLimitReached') : undefined}
-            className={flatButtonClass('primary', 'sm', cn('shrink-0', onClose && 'sm:mr-8'))}
+            className={flatButtonClass('primary', 'sm', cn('shrink-0', onClose && 'sm:mr-8', connecting && 'disabled:opacity-80 disabled:cursor-wait'))}
           >
-            <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
-            {comingSoon ? tPlatforms('comingSoon') : t('connect', { name: brand.name })}
+            {connecting ? (
+              <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" strokeWidth={2.25} aria-hidden />
+            ) : (
+              <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
+            )}
+            {comingSoon
+              ? tPlatforms('comingSoon')
+              : connecting
+                ? t('connecting', { name: brand.name })
+                : t('connect', { name: brand.name })}
           </button>
         </div>
 
