@@ -5057,7 +5057,12 @@
       },
       "quotaReached": "{count, plural, one {# draft not scheduled: this month's posts are used} other {# drafts not scheduled: this month's posts are used}}",
       "quotaReachedBody": "They stay as drafts. Your plan's posts reset when the next month starts, or upgrade to schedule them now.",
-      "upgrade": "Upgrade"
+      "upgrade": "Upgrade",
+      "tiktok": {
+        "title": "{count, plural, one {TikTok settings for # draft} other {TikTok settings for # drafts}}",
+        "body": "{accounts, plural, one {TikTok asks you to choose these for every post. Your answer here covers this account's TikTok drafts in the selection that have no settings yet.} other {TikTok asks you to choose these for every post. Answer once per account: each answer covers that account's TikTok drafts in the selection that have no settings yet.}}",
+        "covers": "{count, plural, one {Covers # draft} other {Covers # drafts}}"
+      }
     },
     "list": {
       "subtitlePosts": "{count, plural, one {# post} other {# posts}}",

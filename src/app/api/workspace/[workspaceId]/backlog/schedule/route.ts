@@ -6,9 +6,10 @@ import { scheduleBacklog } from '@/lib/ideas/backlog';
 export const dynamic = 'force-dynamic';
 
 /**
- * POST /api/workspace/[workspaceId]/backlog/schedule `{postIds}`: the Ideas &
- * drafts tab's "Schedule into free slots". Answers per draft
- * (`src/lib/ideas/backlog.ts`).
+ * POST /api/workspace/[workspaceId]/backlog/schedule `{postIds, tiktokSettings?}`:
+ * the Ideas & drafts tab's "Schedule into free slots". `tiktokSettings` is the
+ * person's one answer per TikTok account for the batch, keyed by account id.
+ * Answers per draft (`src/lib/ideas/backlog.ts`).
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   let userId: string | undefined;
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       .json()
       // error-reporting: log-only — a malformed body is refused as invalid_body.
       .catch(() => ({}))) as Record<string, unknown>;
-    const result = await scheduleBacklog(userId, workspaceId, body?.postIds);
+    const result = await scheduleBacklog(userId, workspaceId, body?.postIds, body?.tiktokSettings);
     if (!result.ok) return NextResponse.json({ error: result.message, code: result.code }, { status: result.status });
     return NextResponse.json({ results: result.results });
   } catch (error) {

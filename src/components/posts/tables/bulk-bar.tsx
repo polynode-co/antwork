@@ -11,6 +11,11 @@ import { flatButtonClass } from '@/components/ui/flat-button'
 import { reportHandledError } from '@/lib/error-reporting'
 import { canDeletePost } from '@/lib/utils'
 import { getPostOverallStatus } from '../shared/table-utils'
+import { PlatformOptionSection } from '@/components/workspace/compose/platform-option'
+import { TiktokOptionsFields } from '@/components/workspace/compose/tiktok-options-fields'
+import { useTiktokCreatorInfo } from '@/components/workspace/compose/use-tiktok-creator-info'
+import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+import { tiktokAccountsNeedingSettings, tiktokAnswerComplete, tiktokBatchAnswer } from '@/lib/posts/bulk-tiktok'
 import type { PostRow } from './posts-table'
 
 async function authed(user: { getIdToken: () => Promise<string> }, url: string, init: RequestInit = {}) {
@@ -50,15 +55,39 @@ export function BulkBar({
 
   const drafts = rows.filter((r) => getPostOverallStatus(r.post) === 'draft')
   const deletable = rows.filter((r) => canDeletePost(r.post))
+
+  // TikTok drafts with no settings of their own: asked once per account, in
+  // the composer's panel, before the batch goes (#3053).
+  const [tiktokAsk, setTiktokAsk] = React.useState(false)
+  const [tiktokConfigs, setTiktokConfigs] = React.useState<Record<string, TikTokPostConfig>>({})
+  const tiktokNeeded = React.useMemo(() => tiktokAccountsNeedingSettings(drafts.map((d) => d.post)), [drafts])
+  const tiktokAccountIds = React.useMemo(() => tiktokNeeded.map((n) => n.accountId), [tiktokNeeded])
+  const tiktokDraftCount = tiktokNeeded.reduce((sum, n) => sum + n.drafts, 0)
+  // Creator info is fetched only once the panel is open: TikTok rate-limits it.
+  const tiktokInfo = useTiktokCreatorInfo({ accountIds: tiktokAsk ? tiktokAccountIds : [], user, workspaceId })
+  // Ready when every account that answered has a complete choice. An account
+  // TikTok would not answer for is left out, and its drafts say why.
+  const tiktokPending = tiktokAccountIds.some((id) => tiktokInfo.loading[id] || (!tiktokInfo.creatorInfo[id] && !tiktokInfo.failed[id]))
+  const tiktokReady =
+    !tiktokPending && tiktokAccountIds.every((id) => tiktokInfo.failed[id] || tiktokAnswerComplete(tiktokConfigs[id]))
+
   if (rows.length === 0) return null
 
-  async function schedule() {
+  function startSchedule() {
+    if (tiktokNeeded.length > 0) setTiktokAsk(true)
+    else void schedule()
+  }
+
+  async function schedule(tiktokSettings?: Record<string, unknown>) {
     if (!user || drafts.length === 0) return
     setBusy('schedule')
     try {
       const res = await authed(user, `/api/workspace/${workspaceId}/backlog/schedule`, {
         method: 'POST',
-        body: JSON.stringify({ postIds: drafts.map((d) => d.post.id) }),
+        body: JSON.stringify({
+          postIds: drafts.map((d) => d.post.id),
+          ...(tiktokSettings && Object.keys(tiktokSettings).length > 0 ? { tiktokSettings } : {}),
+        }),
       })
       const body = (await res
         .json()
@@ -88,6 +117,8 @@ export function BulkBar({
       toast.error(t('scheduleFailed'))
     } finally {
       setBusy(null)
+      setTiktokAsk(false)
+      setTiktokConfigs({})
     }
   }
 
@@ -169,7 +200,7 @@ export function BulkBar({
         </button>
         <span className="flex-1" />
         {drafts.length > 0 && (
-          <button type="button" disabled={busy !== null} onClick={() => void schedule()} className={`${action} bg-flame text-white`}>
+          <button type="button" disabled={busy !== null} onClick={startSchedule} className={`${action} bg-flame text-white`}>
             <CalendarPlus className="h-3.5 w-3.5" />
             {busy === 'schedule' ? t('scheduling') : t('scheduleFree', { count: drafts.length })}
           </button>
@@ -221,6 +252,58 @@ export function BulkBar({
                 : busy === 'delete'
                   ? tBulk('deleting')
                   : tBulk('delete')}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* One TikTok panel per account, the composer's own (`TiktokOptionsFields`):
+          nothing is preselected, and pressing Schedule under the consent copy
+          is the person's answer for that account's drafts in this selection. */}
+      <Dialog open={tiktokAsk} onOpenChange={(open) => !open && busy === null && setTiktokAsk(false)}>
+        <DialogContent className="max-w-[520px]">
+          <DialogTitle>{t('tiktok.title', { count: tiktokDraftCount })}</DialogTitle>
+          <DialogDescription>{t('tiktok.body', { accounts: tiktokNeeded.length })}</DialogDescription>
+          <div className="mt-1 flex max-h-[60vh] flex-col gap-[18px] overflow-y-auto pr-1">
+            {tiktokNeeded.map(({ accountId, drafts: count }) => {
+              const account = drafts.find((d) => d.post.accountId === accountId)?.account ?? null
+              const fields = (
+                <>
+                  <span className="font-sans text-[12px] text-ink-muted">{t('tiktok.covers', { count })}</span>
+                  <TiktokOptionsFields
+                    config={tiktokConfigs[accountId] ?? {}}
+                    creatorInfo={tiktokInfo.creatorInfo[accountId]}
+                    loading={tiktokInfo.loading[accountId]}
+                    failed={tiktokInfo.failed[accountId]}
+                    onRetry={() => tiktokInfo.retry(accountId)}
+                    onChange={(change) => setTiktokConfigs((prev) => ({ ...prev, [accountId]: { ...prev[accountId], ...change } }))}
+                    isReadOnly={busy !== null}
+                    reuseVia="bulk_reuse"
+                  />
+                </>
+              )
+              return account ? (
+                <PlatformOptionSection key={accountId} account={account} needed={!tiktokAnswerComplete(tiktokConfigs[accountId])}>
+                  {fields}
+                </PlatformOptionSection>
+              ) : (
+                <section key={accountId} className="flex flex-col gap-3.5 border-b border-rule pb-5">
+                  {fields}
+                </section>
+              )
+            })}
+          </div>
+          <div className="mt-2 flex justify-end gap-2">
+            <button type="button" onClick={() => setTiktokAsk(false)} disabled={busy !== null} className={flatButtonClass()}>
+              {tBulk('cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={busy !== null || !tiktokReady}
+              onClick={() => void schedule(tiktokBatchAnswer(tiktokAccountIds, tiktokConfigs))}
+              className={flatButtonClass('primary')}
+            >
+              {busy === 'schedule' ? t('scheduling') : t('scheduleFree', { count: drafts.length })}
             </button>
           </div>
         </DialogContent>

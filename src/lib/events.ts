@@ -259,7 +259,8 @@ export const EVENTS = {
   POST_EDITED_LIVE: 'post_edited_live',
   // The user's TikTok choices for one post were accepted. `via`: `reuse` (a yes
   // to their last settings, `useLast`), `answered` (each choice given) on a
-  // chat or API send (`caller`: mcp | api), or `composer_reuse` (the
+  // chat or API send (`caller`: mcp | api), `bulk_reuse` (the same tap in the
+  // Drafts tab's batch panel, #3053), or `composer_reuse` (the
   // composer's "use my last settings" tap). Measures how fast the
   // `tiktok_choices_needed` round trip resolves.
   TIKTOK_SETTINGS_CONFIRMED: 'tiktok_settings_confirmed',

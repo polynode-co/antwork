@@ -1252,7 +1252,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'platforms',
     label: 'TikTok post settings (privacy level, interactions, disclosure)',
     web: okNote(
-      'The panel offers "Use my last settings" when the account has answers that still apply (`lastSettings` from creator-info); a press fills them, nothing is preselected. One-tap reuse, decided by Iker 2026-10-30. The Drafts tab\'s "Schedule into free slots" has no batch answer yet: a TikTok draft without its settings is refused there (`tiktok_choices_needed`) and set in the composer (#3047).',
+      'The panel offers "Use my last settings" when the account has answers that still apply (`lastSettings` from creator-info); a press fills them, nothing is preselected. One-tap reuse, decided by Iker 2026-10-30. The Drafts tab\'s "Schedule into free slots" asks once for a batch (#3053): when the selection holds TikTok drafts without settings, the bar opens the same panel (`TiktokOptionsFields`, one per TikTok account, nothing preselected) and sends the answers as `tiktokSettings` keyed by account id to POST /api/workspace/[workspaceId]/backlog/schedule, which gives each such draft its own account\'s answer, still checked against live creator info and refused alone when it does not fit; a draft with settings chosen in the composer keeps them, and one account\'s answer never covers another.',
       'src/components/workspace/compose/use-tiktok-creator-info.ts',
       COMPOSE_SIDEBAR,
     ),

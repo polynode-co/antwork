@@ -5057,7 +5057,12 @@
       },
       "quotaReached": "{count, plural, one {# borrador sin programar: ya usaste las publicaciones de este mes} other {# borradores sin programar: ya usaste las publicaciones de este mes}}",
       "quotaReachedBody": "Siguen como borradores. Las publicaciones de tu plan se renuevan al empezar el próximo mes, o mejora tu plan para programarlas ya.",
-      "upgrade": "Mejorar plan"
+      "upgrade": "Mejorar plan",
+      "tiktok": {
+        "title": "{count, plural, one {Ajustes de TikTok para # borrador} other {Ajustes de TikTok para # borradores}}",
+        "body": "{accounts, plural, one {TikTok te pide elegir esto en cada publicación. Tu respuesta aquí vale para los borradores de TikTok de esta cuenta en la selección que aún no tienen ajustes.} other {TikTok te pide elegir esto en cada publicación. Responde una vez por cuenta: cada respuesta vale para los borradores de TikTok de esa cuenta en la selección que aún no tienen ajustes.}}",
+        "covers": "{count, plural, one {Vale para # borrador} other {Vale para # borradores}}"
+      }
     },
     "list": {
       "subtitlePosts": "{count, plural, one {# publicación} other {# publicaciones}}",

@@ -1,8 +1,6 @@
 'use client'
 
 import React from 'react'
-import { trackEvent } from '@/lib/analytics'
-import { EVENTS } from '@/lib/events'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
@@ -13,7 +11,6 @@ import { cn } from '@/lib/utils'
 import { AccountChoiceCard } from './account-choice-card'
 import {
   PlatformOptionField,
-  PlatformOptionLabel,
   PlatformOptionSection,
   PlatformOptionNote,
   PlatformOptionToggle,
@@ -21,6 +18,7 @@ import {
   optionNeedsAttention,
 } from './platform-option'
 import { useTiktokCreatorInfo } from './use-tiktok-creator-info'
+import { TiktokOptionsFields } from './tiktok-options-fields'
 import { DateTimePicker } from './date-time-picker'
 import { ScheduleDistance, SuggestedTimeChips } from './suggested-time-chips'
 import type { SuggestedTime } from '@/lib/compose/suggested-times'
@@ -1242,199 +1240,20 @@ export function ComposeActions({
             <>
               <div className="flex flex-col gap-[18px]">
                 {selectedTiktokAccounts.map(account => {
-                const tiktokConfig = tiktokConfigs[account.id] || {}
-                const creatorInfo = tiktokCreatorInfo[account.id]
-                const privacyOptions = creatorInfo?.privacyLevelOptions || []
-                // No default. TikTok requires the creator to choose from the
-                // options it returns, and there is no value that is safe to
-                // assume — an unaudited app is only allowed SELF_ONLY.
-                const privacyLevel = tiktokConfig.privacyLevel
-                // Opt-in: TikTok's guidelines forbid any interaction being
-                // checked by default.
-                const interactions = [
-                  { key: 'allowComments', label: t('allowComments'), disabledByCreator: creatorInfo?.commentDisabled, hint: t('tooltips.tiktokAllowComments'), offHint: t('tooltips.tiktokCommentsOffByCreator') },
-                  { key: 'allowDuet', label: t('allowDuet'), disabledByCreator: creatorInfo?.duetDisabled, hint: t('tooltips.tiktokAllowDuet'), offHint: t('tooltips.tiktokDuetOffByCreator') },
-                  { key: 'allowStitch', label: t('allowStitch'), disabledByCreator: creatorInfo?.stitchDisabled, hint: t('tooltips.tiktokAllowStitch'), offHint: t('tooltips.tiktokStitchOffByCreator') },
-                ] as const
-                const brandedNotPrivate =
-                  tiktokConfig.brandedContent === true && privacyLevel === 'SELF_ONLY'
-
-                const privacyHint =
-                  privacyLevel === 'PUBLIC_TO_EVERYONE' ? t('tooltips.tiktokPrivacyPublic')
-                    : privacyLevel === 'MUTUAL_FOLLOW_FRIENDS' ? t('tooltips.tiktokPrivacyFriends')
-                    : privacyLevel === 'FOLLOWER_OF_CREATOR' ? t('tooltips.tiktokPrivacyFollowers')
-                    : privacyLevel === 'SELF_ONLY' ? t('tooltips.tiktokPrivacyPrivate')
-                    : null
-
+                // The fields themselves are `TiktokOptionsFields`, shared with
+                // the Drafts tab's batch schedule so both show the same panel.
                 return (
                   <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
-
-                    {/* TikTok's sharing guidelines: show the creator's current
-                        nickname, from creator info rather than the name saved
-                        at connect time, so they see which account posts. */}
-                    {creatorInfo?.nickname && (
-                      <div className="flex items-center gap-2.5">
-                        {creatorInfo.avatarUrl && (
-                          // A signed, short-lived TikTok CDN URL: not a host
-                          // next/image is configured for, and not worth caching.
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={creatorInfo.avatarUrl}
-                            alt=""
-                            className="h-7 w-7 shrink-0 rounded-full border border-rule object-cover"
-                          />
-                        )}
-                        <span className="font-sans text-[13px] text-ink">
-                          {t('tiktokPostingAs', { nickname: creatorInfo.nickname })}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* One tap, never preselected (2026-10-30): the account's last
-                        answers that still apply fill every choice on a press. */}
-                    {creatorInfo?.lastSettings && !isReadOnly && onTiktokConfigChange && (
-                      <button
-                        type="button"
-                        className="self-start font-sans text-[13px] font-medium text-ink underline underline-offset-2"
-                        onClick={() => {
-                          onTiktokConfigChange(account.id, creatorInfo.lastSettings!)
-                          trackEvent(EVENTS.TIKTOK_SETTINGS_CONFIRMED, { via: 'composer_reuse', caller: 'web' })
-                        }}
-                      >
-                        {t('tiktokUseLastSettings')}
-                      </button>
-                    )}
-
-                    <PlatformOptionField label={t('whoCanSeeThis')} hint={privacyHint}>
-                      <Select
-                        value={privacyLevel || ''}
-                        onValueChange={(value) => {
-                          if (onTiktokConfigChange) {
-                            onTiktokConfigChange(account.id, { privacyLevel: value })
-                          }
-                        }}
-                        disabled={isReadOnly || privacyOptions.length === 0}
-                      >
-                        <SelectTrigger
-                          className={cn(
-                            (isReadOnly || privacyOptions.length === 0) && 'opacity-50 cursor-not-allowed'
-                          )}
-                        >
-                          <SelectValue placeholder={
-                            tiktokInfoLoading[account.id] ? t('loadingTiktokOptions')
-                              : tiktokInfoFailed[account.id] ? t('tiktokOptionsError')
-                              : t('choosePrivacy')
-                          } />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {privacyOptions.map((option: string) => (
-                            <SelectItem key={option} value={option}>
-                              {option === 'PUBLIC_TO_EVERYONE' ? t('privacyPublic')
-                                : option === 'MUTUAL_FOLLOW_FRIENDS' ? t('privacyFriends')
-                                : option === 'FOLLOWER_OF_CREATOR' ? t('privacyFollowers')
-                                : option === 'SELF_ONLY' ? t('privacyPrivate')
-                                : option}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </PlatformOptionField>
-
-                    {tiktokInfoFailed[account.id] && (
-                      <PlatformOptionNote tone="warning">
-                        {t('tiktokOptionsError')}{' '}
-                        <button
-                          type="button"
-                          className="underline underline-offset-2 font-medium disabled:opacity-50"
-                          onClick={() => retryTiktokCreatorInfo(account.id)}
-                          disabled={tiktokInfoLoading[account.id]}
-                        >
-                          {t('tiktokOptionsRetry')}
-                        </button>
-                      </PlatformOptionNote>
-                    )}
-
-                    {/* TikTok's guidelines: a setting the creator turned off in
-                        their account cannot be turned back on from here, so the
-                        switch is disabled rather than silently ignored. */}
-                    {interactions.map(item => (
-                      <PlatformOptionToggle
-                        key={item.key}
-                        label={item.label}
-                        hint={item.disabledByCreator ? item.offHint : item.hint}
-                        checked={tiktokConfig[item.key] === true && !item.disabledByCreator}
-                        disabled={isReadOnly || item.disabledByCreator}
-                        onCheckedChange={(checked) => {
-                          if (onTiktokConfigChange) {
-                            onTiktokConfigChange(account.id, { [item.key]: checked })
-                          }
-                        }}
-                      />
-                    ))}
-
-                    <div className="h-px w-full bg-rule" />
-
-                    {/* Commercial content disclosure. TikTok requires these to
-                        be declared, and the consequence of getting one wrong is
-                        theirs to enforce — so each says what it means on screen
-                        rather than behind a hover. */}
-                    <PlatformOptionLabel description={t('tiktokDisclosureSub')}>
-                      {t('tiktokDisclosure')}
-                    </PlatformOptionLabel>
-
-                    <div className="flex flex-col gap-3.5">
-                      <PlatformOptionToggle
-                        label={t('tiktokBrandedContent')}
-                        hint={t('tooltips.tiktokBrandedContent')}
-                        checked={tiktokConfig.brandedContent === true}
-                        disabled={isReadOnly}
-                        onCheckedChange={(checked) => {
-                          if (onTiktokConfigChange) {
-                            onTiktokConfigChange(account.id, { brandedContent: checked })
-                          }
-                        }}
-                      />
-                      <PlatformOptionToggle
-                        label={t('tiktokBrandOrganic')}
-                        hint={t('tooltips.tiktokBrandOrganic')}
-                        checked={tiktokConfig.brandOrganic === true}
-                        disabled={isReadOnly}
-                        onCheckedChange={(checked) => {
-                          if (onTiktokConfigChange) {
-                            onTiktokConfigChange(account.id, { brandOrganic: checked })
-                          }
-                        }}
-                      />
-                      <PlatformOptionToggle
-                        label={t('tiktokAiGenerated')}
-                        hint={t('tooltips.tiktokAiGenerated')}
-                        checked={tiktokConfig.aiGenerated === true}
-                        disabled={isReadOnly}
-                        onCheckedChange={(checked) => {
-                          if (onTiktokConfigChange) {
-                            onTiktokConfigChange(account.id, { aiGenerated: checked })
-                          }
-                        }}
-                      />
-                    </div>
-
-                    {/* Branded content cannot be private — TikTok's Branded
-                        Content Policy. Stated where the conflict is, not as a
-                        publish-time failure. */}
-                    {brandedNotPrivate && (
-                      <PlatformOptionNote tone="warning">
-                        {t('tiktokBrandedNotPrivate')}
-                      </PlatformOptionNote>
-                    )}
-
-                    {/* Consent copy TikTok's guidelines require to be shown
-                        before posting. Branded content (a paid partnership)
-                        adds the Branded Content Policy; promoting your own
-                        brand keeps the Music Usage wording alone, as TikTok's
-                        guidelines word it (`TIKTOK_DECLARATION`). */}
-                    <PlatformOptionNote>
-                      {tiktokConfig.brandedContent === true ? t('tiktokConsentBranded') : t('tiktokConsent')}
-                    </PlatformOptionNote>
+                    <TiktokOptionsFields
+                      config={tiktokConfigs[account.id] || {}}
+                      creatorInfo={tiktokCreatorInfo[account.id]}
+                      loading={tiktokInfoLoading[account.id]}
+                      failed={tiktokInfoFailed[account.id]}
+                      onRetry={() => retryTiktokCreatorInfo(account.id)}
+                      onChange={onTiktokConfigChange ? (change) => onTiktokConfigChange(account.id, change) : undefined}
+                      isReadOnly={isReadOnly}
+                      reuseVia="composer_reuse"
+                    />
                   </PlatformOptionSection>
                 )
               })}

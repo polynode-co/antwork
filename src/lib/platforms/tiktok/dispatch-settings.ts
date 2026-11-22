@@ -54,7 +54,8 @@ export type TikTokDispatchOutcome =
 
 const isObject = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
 
-function storedPrivacy(post: Json): string | null {
+/** The privacy level the post already holds for its TikTok account: its owner chose its settings. */
+export function storedPrivacy(post: Json): string | null {
   const accountId = typeof post.accountId === 'string' ? post.accountId : '';
   const metadata = isObject(post.platformMetadata) ? post.platformMetadata : {};
   const entry = isObject(metadata[accountId]) ? (metadata[accountId] as Json) : {};
