@@ -12,6 +12,8 @@ import { getAdminDb } from '@/lib/firebase-admin';
  * fails the same way, and nothing can check a link beforehand, so the refusal
  * itself is the evidence: prd 2026-11-16, 06:10-06:17, one account sent five
  * pins with a blocked link and each failed at publish, one after another.
+ * A site that doesn't allow Pins (400, code 1, `isPinterestSiteNotAllowed`)
+ * is held the same way (#3210).
  *
  * Stored on the social account as `{ [linkKey]: ISO time refused }`. The key
  * is a hash of the normalised link: a URL is not a safe Firestore field name
@@ -71,7 +73,7 @@ export function blockedLinkProblem(
   return {
     error: PINTEREST_LINK_BLOCKED,
     message:
-      `Pinterest blocked ${link.slice(0, 120)} as possible spam on this account's last pin, so this one would fail the same way. ` +
+      `Pinterest refused ${link.slice(0, 120)} on this account's last pin (as possible spam, or because the site doesn't allow Pins), so this one would fail the same way. ` +
       'This is about the link, not your account or a limit. Change the link or remove it, then send the pin again.',
     platform: 'pinterest',
     link,

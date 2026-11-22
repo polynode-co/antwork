@@ -312,9 +312,22 @@ export function isInstagramAspectRatio(message: string): boolean {
  * spam"), sent as HTTP 429 (prd, 2026-11-12, two posts retried 5 times each).
  * It is a verdict on the link, not a rate limit, so no retry can succeed and
  * the user fixes it in the post. Read before the 429 branch.
+ *
+ * Also true for the site refusal (`isPinterestSiteNotAllowed`): both are
+ * Pinterest refusing the link, so both are held like one (blocked-links.ts).
  */
 export function isPinterestLinkBlocked(message: string): boolean {
-  return message.toLowerCase().includes('blocked this link');
+  return message.toLowerCase().includes('blocked this link') || isPinterestSiteNotAllowed(message);
+}
+
+/**
+ * Pinterest refusing Pins that link to the destination site: 400, `code 1`,
+ * "Sorry! This site doesn't allow you to save Pins." (prd 2026-11-22, shown
+ * as raw JSON, #3210). The site opted out of Pinterest or Pinterest restricts
+ * it, so the same link fails every time; the user changes or removes it.
+ */
+export function isPinterestSiteNotAllowed(message: string): boolean {
+  return /doesn['’]t allow you to save pins|does not allow you to save pins/.test(message.toLowerCase());
 }
 
 /**
@@ -430,6 +443,10 @@ export function parsePlatformError(
   // would be read as a bad media file on a post that may have none.
   else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
     actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
+  }
+  // Before the 400 branch: the site refusal is about the link, not the media or the request.
+  else if (platform === 'pinterest' && isPinterestSiteNotAllowed(errorMessage)) {
+    actionableAdvice = "Pinterest doesn't allow Pins that link to this site. This is about the link, not your account or a limit, so sending it again fails the same way. Change the link or remove it, then publish again.";
   }
   // Before the 429 branch, for the reason on `isPinterestLinkBlocked`.
   else if (platform === 'pinterest' && isPinterestLinkBlocked(errorMessage)) {

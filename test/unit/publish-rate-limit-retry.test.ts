@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parsePlatformError, wasRecognised } from '@/lib/platforms'
+import { isPinterestLinkBlocked, parsePlatformError, wasRecognised } from '@/lib/platforms'
 import { failureKind } from '@/lib/posts/failure-kind'
 
 /**
@@ -59,6 +59,18 @@ describe("Pinterest blocking a Pin's link (a 429)", () => {
     expect(route.indexOf('const isPinterestLink =')).toBeLessThan(route.indexOf('const isRetryLater ='))
     const isPermanent = route.slice(route.indexOf('const isPermanent ='), route.indexOf('const attempt = taskRetryCount'))
     expect(isPermanent).toContain('isPinterestLink')
+  })
+
+  it("treats a site that doesn't allow Pins (400, code 1) as a refused link, in plain words (#3210)", () => {
+    const body = 'Pinterest API error (400): {"code":1,"message":"Sorry! This site doesn\'t allow you to save Pins."}'
+    const parsed = parsePlatformError(new Error(body), 'pinterest')
+    expect(wasRecognised(parsed)).toBe(true)
+    expect(parsed.actionableAdvice).toContain("doesn't allow Pins that link to this site")
+    expect(parsed.actionableAdvice).not.toContain('{')
+    expect(failureKind('pinterest', parsed)).toBe('fix')
+    // The publisher's `isPinterestLink` holds the link, so the draft and schedule guard refuses it next time.
+    expect(isPinterestLinkBlocked(body)).toBe(true)
+    expect(route.slice(route.indexOf('if (isPinterestLink) {'))).toMatch(/^if \(isPinterestLink\) \{\s+const link = pinLink[^\n]*\n\s+if \(link\) await recordBlockedLink/)
   })
 
   it('leaves an ordinary Pinterest 429 retryable', () => {

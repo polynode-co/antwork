@@ -12547,7 +12547,7 @@
         "account_limit_reached": "Se alcanza un límite que fijó el propietario de la cuenta (`posting.maxPostsPerDay` o `posting.minGapMinutes`) en torno a la hora pedida. `nextFreeAt` es la primera hora en la que cabe; el borrador se conserva.",
         "slack_channel_required": "Una publicación de Slack iba a publicarse sin canal, en una cuenta que aún no tiene canal por defecto. Pasa `channel` (un id o #nombre) en las opciones de Slack.",
         "instagram_tag_unavailable": "Una publicación de Instagram etiqueta a una persona (`usernames`) que Instagram se negó a etiquetar en la última publicación de esta cuenta: la cuenta cambió de nombre o se eliminó, es privada o no permite etiquetas. Quita la etiqueta o corrige el usuario. Se mantiene 7 días.",
-        "pinterest_link_blocked": "El enlace de un pin de Pinterest (`link`) es uno que Pinterest bloqueó como posible spam en el último pin de esta cuenta, así que este fallaría igual. Cambia o quita el enlace. Se mantiene 7 días.",
+        "pinterest_link_blocked": "El enlace de un pin de Pinterest (`link`) es uno que Pinterest rechazó en el último pin de esta cuenta (como posible spam o porque el sitio no permite pines), así que este fallaría igual. Cambia o quita el enlace. Se mantiene 7 días.",
         "unknown_slack_channel": "El `channel` de Slack no es uno del que sea miembro la persona que conectó la cuenta. GET /api/v1/accounts/{id} lista los canales como `slackChannels`."
       }
     },
