@@ -19,6 +19,7 @@ import {
 } from './creator-info';
 import { rememberTikTokSettings } from './last-settings';
 import { tiktokConfigProblems } from './post-settings';
+import { uploadWithFreshUrlOn404, type TikTokChunkUploadResult, type TikTokUploadTarget } from './upload-retry';
 
 const adminDb = getAdminDb();
 
@@ -267,141 +268,150 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   const chunkPlan = planTikTokChunks(videoSize);
 
   // TikTok Content Posting API v2
-  // Step 1: Initialize upload to get upload URL
+  // Step 1: Initialize upload to get upload URL. A function, because a 404 on
+  // the upload URL is retried once with a fresh init (upload-retry.ts).
   // Docs: https://developers.tiktok.com/doc/content-posting-api-v2-init-upload/
-  const initUploadResponse = await fetch(
-    'https://open.tiktokapis.com/v2/post/publish/video/init/',
-    {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${account.accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        source_info: {
-          source: 'FILE_UPLOAD',
-          // Sized from the downloaded bytes, never from stored metadata.
-          video_size: chunkPlan.videoSize,
-          chunk_size: chunkPlan.chunkSize,
-          total_chunk_count: chunkPlan.totalChunkCount,
+  const initUpload = async (): Promise<TikTokUploadTarget> => {
+    const initUploadResponse = await fetch(
+      'https://open.tiktokapis.com/v2/post/publish/video/init/',
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${account.accessToken}`,
+          'Content-Type': 'application/json',
         },
-        post_info: {
-          // Capped at 2200 by assertTextValidForPlatform above. Optional in
-          // TikTok's API, so an empty caption is omitted rather than sent as
-          // "" — "if not specified, the post will not have any captions".
-          ...(postText ? { title: postText } : {}),
-          privacy_level: privacyLevel,
-          disable_duet: disableDuet,
-          disable_comment: disableComment,
-          disable_stitch: disableStitch,
-          video_cover_timestamp_ms: 1000, // First second of video
-          // Commercial-content disclosure. TikTok requires both toggles to be
-          // declared when either applies: brand_content_toggle is a paid
-          // partnership, brand_organic_toggle is the creator's own brand. They
-          // drive the "Paid partnership" / "Promotional content" label on the
-          // published video, so omitting them mislabels sponsored posts.
-          brand_content_toggle: brandedContent,
-          brand_organic_toggle: brandOrganic,
-          // Surfaces TikTok's "Creator labeled as AI-generated" tag.
-          is_aigc: aiGenerated,
-        },
-      }),
-    }
-  );
-
-  if (!initUploadResponse.ok) {
-    const errorText = await initUploadResponse.text();
-    console.error('TikTok upload initialization failed:', {
-      status: initUploadResponse.status,
-      statusText: initUploadResponse.statusText,
-      error: errorText,
-    });
-
-    // Check for expired token error
-    if (initUploadResponse.status === 401 || initUploadResponse.status === 403) {
-      const errorTextLower = errorText.toLowerCase();
-      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
-        // Try to refresh token before marking as needing reconnection
-        if (account.refreshToken) {
-          try {
-            console.log('TikTok token expired, attempting refresh...');
-            await refreshTikTokToken(account);
-            // Retry the request with new token - would need to reconstruct the request
-            // For now, throw error to retry at higher level
-            throw new Error('TikTok token was refreshed, please retry the request');
-          } catch (refreshError) {
-            // error-reporting: log-only — on the branch that does NOT rethrow.
-            // Falling through marks the account inactive just below, which is
-            // the product outcome that tells the user to reconnect.
-            if (refreshError instanceof Error && refreshError.message.includes('refreshed')) {
-              throw refreshError; // Re-throw to allow retry
-            }
-            console.error('TikTok token refresh failed:', refreshError);
-          }
-        }
-        // If refresh failed or no refresh token, mark as needing reconnection
-        const accountRef = adminDb.collection('social_accounts').doc(account.id);
-        await accountRef.update({
-          isActive: false,
-          accessToken: FieldValue.delete(),
-          expiresAt: FieldValue.delete(),
-        });
-        
-        throw new Error('TikTok access token has expired. Please reconnect your TikTok account in Settings > Social Connections.');
+        body: JSON.stringify({
+          source_info: {
+            source: 'FILE_UPLOAD',
+            // Sized from the downloaded bytes, never from stored metadata.
+            video_size: chunkPlan.videoSize,
+            chunk_size: chunkPlan.chunkSize,
+            total_chunk_count: chunkPlan.totalChunkCount,
+          },
+          post_info: {
+            // Capped at 2200 by assertTextValidForPlatform above. Optional in
+            // TikTok's API, so an empty caption is omitted rather than sent as
+            // "" — "if not specified, the post will not have any captions".
+            ...(postText ? { title: postText } : {}),
+            privacy_level: privacyLevel,
+            disable_duet: disableDuet,
+            disable_comment: disableComment,
+            disable_stitch: disableStitch,
+            video_cover_timestamp_ms: 1000, // First second of video
+            // Commercial-content disclosure. TikTok requires both toggles to be
+            // declared when either applies: brand_content_toggle is a paid
+            // partnership, brand_organic_toggle is the creator's own brand. They
+            // drive the "Paid partnership" / "Promotional content" label on the
+            // published video, so omitting them mislabels sponsored posts.
+            brand_content_toggle: brandedContent,
+            brand_organic_toggle: brandOrganic,
+            // Surfaces TikTok's "Creator labeled as AI-generated" tag.
+            is_aigc: aiGenerated,
+          },
+        }),
       }
+    );
+
+    if (!initUploadResponse.ok) {
+      const errorText = await initUploadResponse.text();
+      console.error('TikTok upload initialization failed:', {
+        status: initUploadResponse.status,
+        statusText: initUploadResponse.statusText,
+        error: errorText,
+      });
+
+      // Check for expired token error
+      if (initUploadResponse.status === 401 || initUploadResponse.status === 403) {
+        const errorTextLower = errorText.toLowerCase();
+        if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+          // Try to refresh token before marking as needing reconnection
+          if (account.refreshToken) {
+            try {
+              console.log('TikTok token expired, attempting refresh...');
+              await refreshTikTokToken(account);
+              // Retry the request with new token - would need to reconstruct the request
+              // For now, throw error to retry at higher level
+              throw new Error('TikTok token was refreshed, please retry the request');
+            } catch (refreshError) {
+              // error-reporting: log-only — on the branch that does NOT rethrow.
+              // Falling through marks the account inactive just below, which is
+              // the product outcome that tells the user to reconnect.
+              if (refreshError instanceof Error && refreshError.message.includes('refreshed')) {
+                throw refreshError; // Re-throw to allow retry
+              }
+              console.error('TikTok token refresh failed:', refreshError);
+            }
+          }
+          // If refresh failed or no refresh token, mark as needing reconnection
+          const accountRef = adminDb.collection('social_accounts').doc(account.id);
+          await accountRef.update({
+            isActive: false,
+            accessToken: FieldValue.delete(),
+            expiresAt: FieldValue.delete(),
+          });
+
+          throw new Error('TikTok access token has expired. Please reconnect your TikTok account in Settings > Social Connections.');
+        }
+      }
+
+      throw new Error(`TikTok API error (${initUploadResponse.status}): ${errorText}`);
     }
 
-    throw new Error(`TikTok API error (${initUploadResponse.status}): ${errorText}`);
-  }
+    const initData = await initUploadResponse.json();
+    const uploadUrl = initData.data?.upload_url || initData.upload_url;
+    const publishId = initData.data?.publish_id || initData.publish_id;
 
-  const initData = await initUploadResponse.json();
-  const uploadUrl = initData.data?.upload_url || initData.upload_url;
-  const publishId = initData.data?.publish_id || initData.publish_id;
+    if (!uploadUrl || !publishId) {
+      throw new Error('TikTok did not return upload URL or publish ID');
+    }
 
-  if (!uploadUrl || !publishId) {
-    throw new Error('TikTok did not return upload URL or publish ID');
-  }
-
-  console.log('TikTok upload initialized:', { uploadUrl, publishId });
-  // TikTok took the post with these answers: the next post on this account
-  // offers them in one tap (the composer's own posts included).
-  await rememberTikTokSettings(account.id, accountMetadata);
+    console.log('TikTok upload initialized:', { uploadUrl, publishId });
+    return { uploadUrl, publishId };
+  };
 
   // Step 2: Upload the video, one PUT per chunk, in order. Each carries
   // Content-Range: bytes {FIRST_BYTE}-{LAST_BYTE}/{TOTAL_BYTE_LENGTH}.
   // TikTok answers 206 for a partial chunk and 201 once the last one lands.
   // Docs: https://developers.tiktok.com/doc/content-posting-api-media-transfer-guide
-  let uploadResponse: Response | null = null;
-  for (const chunk of chunkPlan.chunks) {
-    // This chunk's bytes, streamed from storage.
-    uploadResponse = await fetch(
-      uploadUrl,
-      streamedInit({
-        method: 'PUT',
-        headers: {
-          'Content-Type': videoContentType,
-          'Content-Length': chunk.length.toString(),
-          'Content-Range': chunk.contentRange,
-        },
-        body: storageRangeBody(file, chunk.start, chunk.end),
-      })
-    );
+  const uploadChunks = async (uploadUrl: string): Promise<TikTokChunkUploadResult> => {
+    let response: Response | null = null;
+    for (const chunk of chunkPlan.chunks) {
+      // This chunk's bytes, streamed from storage.
+      response = await fetch(
+        uploadUrl,
+        streamedInit({
+          method: 'PUT',
+          headers: {
+            'Content-Type': videoContentType,
+            'Content-Length': chunk.length.toString(),
+            'Content-Range': chunk.contentRange,
+          },
+          body: storageRangeBody(file, chunk.start, chunk.end),
+        })
+      );
 
-    if (!uploadResponse.ok) {
-      const errorText = await uploadResponse.text();
-      console.error('TikTok video upload failed:', {
-        status: uploadResponse.status,
-        statusText: uploadResponse.statusText,
-        contentRange: chunk.contentRange,
-        totalChunkCount: chunkPlan.totalChunkCount,
-        error: errorText,
-      });
-      throw new Error(`TikTok video upload failed (${uploadResponse.status}): ${errorText}`);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('TikTok video upload failed:', {
+          status: response.status,
+          statusText: response.statusText,
+          contentRange: chunk.contentRange,
+          totalChunkCount: chunkPlan.totalChunkCount,
+          error: errorText,
+        });
+        return { ok: false, status: response.status, errorText };
+      }
     }
-  }
-  if (!uploadResponse) {
-    throw new Error('TikTok upload plan had no chunks');
-  }
+    if (!response) {
+      throw new Error('TikTok upload plan had no chunks');
+    }
+    return { ok: true, response };
+  };
+
+  const { publishId, response: uploadResponse } = await uploadWithFreshUrlOn404(initUpload, uploadChunks);
+  // TikTok took the post with these answers: the next post on this account
+  // offers them in one tap (the composer's own posts included).
+  await rememberTikTokSettings(account.id, accountMetadata);
 
   // Check if upload response contains video_id (some TikTok endpoints return it)
   let videoIdFromUpload: string | null = null;

@@ -538,6 +538,13 @@ export function parsePlatformError(
   else if (platform === 'tiktok' && /tiktok upload failed: file_format_check_failed\b/.test(lowerError)) {
     actionableAdvice = 'TikTok could not read this video file. Export it again as an MP4 (H.264), then attach it and publish again.';
   }
+  // TikTok's upload URL answered 404 twice: it expired or was used before the
+  // video arrived, and the publisher already retried with a fresh one
+  // (tiktok/upload-retry.ts, #3209). Before the generic 404 branch, which
+  // would wrongly blame the account connection.
+  else if (platform === 'tiktok' && /tiktok video upload failed \(404\)/.test(lowerError)) {
+    actionableAdvice = 'TikTok closed the upload before the video finished sending. This is on TikTok\'s side, and your connection is fine: publish it again.';
+  }
   // Before the 401 auth branch: the token is valid, but the Google identity it
   // belongs to has no YouTube channel (2026-10-18). "Reconnect" alone sends the
   // user back to the same account chooser to pick the same identity.
