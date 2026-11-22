@@ -18,7 +18,16 @@ from starlette.responses import PlainTextResponse, RedirectResponse
 from starlette.responses import Response as StarletteResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app import analytics
+# The Hypercorn HTTP/2 fixes, imported here because this is the one module the
+# serving process is guaranteed to load. Hypercorn's default `workers = 1`
+# starts the server in a *spawned* child that gets the config pickled and
+# never imports `app.hypercorn_config`, so importing them only there left
+# the serving process unpatched (#3204).
+from app import (
+    analytics,
+    h2_patch,  # noqa: F401  (data for closed HTTP/2 streams must not wedge the connection)
+    h2_watchdog,  # noqa: F401  (a stuck connection reader aborts the connection)
+)
 from app.analytics import errors, mcp_results, mcp_sdk
 from app.analytics.client_identity import request_client_name, request_protocol_version
 from app.analytics.client_surface import client_surface

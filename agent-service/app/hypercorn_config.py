@@ -9,8 +9,10 @@ still serves HTTP/1.1, so the image runs the same before and after that switch.
 
 import logging
 
-import app.h2_patch  # noqa: F401  (data for closed HTTP/2 streams must not wedge the connection)
-import app.h2_watchdog  # noqa: F401  (a failed connection reader aborts the connection instead of leaving it unread)
+# The HTTP/2 patches (`app.h2_patch`, `app.h2_watchdog`) are NOT imported
+# here: this module only runs in Hypercorn's parent process, while connections
+# are served by a spawned worker that receives the config pickled. `app.main`
+# imports them, since the worker loads it (#3204).
 
 bind = ["0.0.0.0:8080"]
 

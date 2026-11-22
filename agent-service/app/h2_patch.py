@@ -11,8 +11,9 @@ until the 900 s request timeout (504).
 Hypercorn's own `StreamEnded` branch already treats this case as "response
 sent before full request received, nothing to do". This does the same for
 `DataReceived`: the data is acknowledged, so the connection's flow-control
-window is returned, and dropped. Imported by `app.hypercorn_config`, so it is
-in place before the server accepts a connection.
+window is returned, and dropped. Imported by `app.main`, which Hypercorn's
+serving worker loads before it accepts a connection (not by
+`app.hypercorn_config`: that only runs in the parent process, #3204).
 
 Reported upstream: https://github.com/pgjones/hypercorn/issues/389. Delete this
 module once a Hypercorn release fixes it (`tests/test_h2_closed_stream_data.py`

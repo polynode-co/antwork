@@ -10,13 +10,17 @@ Real Hypercorn over a real socket, like `test_h2_closed_stream_data.py`.
 """
 
 import asyncio
+import json
+import os
 import socket
+import subprocess
+import sys
+from pathlib import Path
 
 import h2.config
 import h2.connection
 import h2.events
 import h2.exceptions
-import pytest
 from hypercorn.asyncio import serve
 from hypercorn.config import Config
 from hypercorn.protocol.h2 import H2Protocol
@@ -152,7 +156,7 @@ async def _serve(client, *args):
 
 
 def test_a_request_after_an_unread_refused_upload_is_answered():
-    import app.h2_patch  # noqa: F401 — both, as `hypercorn_config` loads them in production
+    import app.h2_patch  # noqa: F401 — both, as `app.main` loads them in production
     import app.h2_watchdog  # noqa: F401
 
     assert asyncio.run(_serve(_status_after_refused_upload)) == 200
@@ -175,12 +179,34 @@ def test_a_stuck_read_aborts_the_connection(monkeypatch):
     assert closed_after is not None and closed_after < 4, closed_after
 
 
-@pytest.mark.parametrize("_", [None])
-def test_patches_are_loaded_by_the_server_config(_):
-    from hypercorn.asyncio.task_group import TaskGroup
-    from hypercorn.asyncio.tcp_server import TCPServer
+_WORKER_CHECK = """
+import json
+from hypercorn.utils import load_application
+load_application("app.main:app", 0)  # what Hypercorn's spawned worker does first
+from hypercorn.asyncio.task_group import TaskGroup
+from hypercorn.asyncio.tcp_server import TCPServer
+from hypercorn.protocol.h2 import H2Protocol
+print(json.dumps([
+    getattr(f, "__antwork_patched__", False)
+    for f in (TaskGroup.spawn_app, TCPServer._read_data, H2Protocol._handle_events)
+]))
+"""
 
-    import app.hypercorn_config  # noqa: F401
 
-    assert getattr(TaskGroup.spawn_app, "__antwork_patched__", False)
-    assert getattr(TCPServer._read_data, "__antwork_patched__", False)
+def test_patches_are_loaded_in_the_serving_worker():
+    # Hypercorn's default `workers = 1` serves from a *spawned* child: it gets
+    # the config pickled and imports only the application, never
+    # `app.hypercorn_config`. Patches imported by the config alone passed an
+    # in-process version of this test while production ran without them
+    # (#3204). So: a fresh interpreter that loads only the app.
+    agent_service = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [sys.executable, "-c", _WORKER_CHECK],
+        cwd=agent_service,
+        env={**os.environ, "PYTHONPATH": str(agent_service)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr[-2000:]
+    assert json.loads(result.stdout.strip().splitlines()[-1]) == [True, True, True]

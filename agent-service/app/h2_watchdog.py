@@ -27,7 +27,8 @@ Two changes:
    new connection, and the streams on the old one fail at once instead of
    after 15 minutes.
 
-Imported by `app.hypercorn_config`, next to `app.h2_patch`. Worth reporting
+Imported by `app.main`, next to `app.h2_patch` (the serving worker loads it;
+`app.hypercorn_config` only runs in the parent process, #3204). Worth reporting
 upstream with `tests/test_h2_watchdog.py`'s reproduction.
 """
 

@@ -19,7 +19,6 @@ import h2.config
 import h2.connection
 import h2.events
 import h2.exceptions
-import pytest
 from hypercorn.asyncio import serve
 from hypercorn.config import Config
 
@@ -118,15 +117,10 @@ async def _run(port: int) -> int | None:
 
 
 def test_a_request_after_an_early_refusal_is_answered():
-    import app.h2_patch  # noqa: F401 — what `hypercorn_config` loads in production
+    import app.h2_patch  # noqa: F401 — what `app.main` loads in production
 
     assert asyncio.run(_run(_free_port())) == 200
 
 
-@pytest.mark.parametrize("_", [None])
-def test_patch_is_loaded_by_the_server_config(_):
-    from hypercorn.protocol.h2 import H2Protocol
-
-    import app.hypercorn_config  # noqa: F401
-
-    assert getattr(H2Protocol._handle_events, "__antwork_patched__", False)
+# That the serving worker loads this patch is checked by
+# `test_h2_watchdog.py::test_patches_are_loaded_in_the_serving_worker`.
