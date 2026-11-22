@@ -4,7 +4,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
-import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards';
+import { listPinterestBoards, pinterestBoardsLookupFailure } from '@/lib/platforms/pinterest/boards';
 import type { SocialAccount } from '@/types/database';
 
 const adminDb = getAdminDb();
@@ -60,15 +60,13 @@ export async function POST(
       // error-reporting: log-only — Pinterest refusing the lookup (expired
       // token, rate limit) is relayed to the model as a code, not a defect.
       console.warn('[internal/pinterest-boards] lookup failed:', error instanceof Error ? error.message : error);
-      const reconnect = error instanceof PinterestBoardsLookupError ? error.isAuthFailure : true;
+      const { message, reconnect } = pinterestBoardsLookupFailure(error);
       return NextResponse.json(
         {
           // A machine code in `error` is what the agent's client reads as a
           // refusal to relay, rather than a failure to flatten.
           error: 'pinterest_boards_unavailable',
-          message: reconnect
-            ? 'Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.'
-            : 'Pinterest boards could not be loaded right now.',
+          message,
           reconnect,
         },
         { status: 502 },

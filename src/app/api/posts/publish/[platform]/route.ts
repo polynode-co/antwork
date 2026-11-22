@@ -47,6 +47,7 @@ import {
   isXSpendCap,
   isXContentRefusal,
   isPinterestLinkBlocked,
+  isPinterestAppAccessRefused,
   isXAccountRestricted,
   isFacebookMissingPagePermission,
   metaExpiredSessionPlatform,
@@ -939,9 +940,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // A Page permission switched off at connect (`isFacebookMissingPagePermission`):
       // a 400, but the fix is a reconnect, and no retry can succeed.
       const isFacebookPermission = platform === 'facebook' && isFacebookMissingPagePermission(publishError.message);
+      // Pinterest refusing our app's access (`isPinterestAppAccessRefused`): a
+      // 401/403 a fresh token gets too, so never a reconnect or a health flag,
+      // and permanent (a retry gets the same answer).
+      const isPinterestAppAccess = platform === 'pinterest' && isPinterestAppAccessRefused(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
-        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null && !isXContent && !isXRestricted;
+        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null && !isXContent && !isXRestricted && !isPinterestAppAccess;
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it
@@ -952,7 +957,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isPermanent =
         isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission ||
         isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isXContent || isXRestricted || isPinterestLink ||
-        isQuotaDaily;
+        isPinterestAppAccess || isQuotaDaily;
 
       // Retrying is only worth anything while attempts remain. On the last one
       // there is nothing left to wait for, so the post is marked failed and the
@@ -1079,7 +1084,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // It fails every post on that Page until a reconnect re-grants it; on
       // 2026-11-17 a Page dropped from a later consent stayed `healthy`, so the
       // next scheduled post failed the same way, with no reconnect prompt.
-      if (isInvalidToken || parsed.statusCode === 401 || isFacebookPermission) {
+      if (isInvalidToken || (parsed.statusCode === 401 && !isPinterestAppAccess) || isFacebookPermission) {
         try {
           await adminDb.collection('social_accounts').doc(account.id).update({
             tokenHealthStatus: 'needs_reconnection',

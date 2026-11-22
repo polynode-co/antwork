@@ -384,6 +384,20 @@ export function isTikTokApiRateLimit(message: string): boolean {
   return lower.includes('rate_limit_exceeded') || /tiktok api error \(429\)/.test(lower)
 }
 
+/**
+ * Pinterest refusing the app, not the user's token: 403 `code 6410`,
+ * "Your application does not have access to read pinner data. Your
+ * application must be approved for pinner data access." (an account
+ * reconnected again and again and every publish still said "reconnect",
+ * #3229), and `code 3`, "Your application does not have access to
+ * this restricted feature". A fresh token gets the same answer, so a reconnect
+ * cannot fix it. Read before any auth branch.
+ */
+export function isPinterestAppAccessRefused(message: string): boolean {
+  const lower = message.toLowerCase();
+  return lower.includes('your application does not have access') || lower.includes('application must be approved');
+}
+
 export function isTikTokUnauditedClient(message: string): boolean {
   return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
 }
@@ -443,6 +457,10 @@ export function parsePlatformError(
   // would be read as a bad media file on a post that may have none.
   else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
     actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
+  }
+  // Before the 401/403 auth branch, for the reason on `isPinterestAppAccessRefused`.
+  else if (platform === 'pinterest' && isPinterestAppAccessRefused(errorMessage)) {
+    actionableAdvice = "Pinterest refused Antwork's app access to this account (it says the app must be approved for it). This is on Antwork's side: your connection is fine, so reconnecting will not help. Post this Pin directly on Pinterest for now, and publish it from Antwork again later.";
   }
   // Before the 400 branch: the site refusal is about the link, not the media or the request.
   else if (platform === 'pinterest' && isPinterestSiteNotAllowed(errorMessage)) {

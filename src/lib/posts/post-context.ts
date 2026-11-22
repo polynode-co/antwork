@@ -5,7 +5,7 @@ import { bestTimesFor } from '@/lib/best-times/server';
 import { buildWorkspacePerformance, type PerformanceRow } from '@/lib/metrics/performance';
 import { isRateMetric, keyMetricFormula, metricScorer, type KeyMetric } from '@/lib/metrics/key-metric';
 import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
-import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards';
+import { listPinterestBoards, pinterestBoardsLookupFailure } from '@/lib/platforms/pinterest/boards';
 import { recentInstagramTags } from '@/lib/platforms/instagram/tag-lookup';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { slackChannelContext } from './slack-channel-input';
@@ -504,10 +504,7 @@ async function boardContext(account: Doc): Promise<Doc> {
   } catch (error) {
     // error-reporting: log-only — Pinterest refusing the lookup (expired
     // token, outage) is relayed to the model, as the boards route does.
-    const reconnect = error instanceof PinterestBoardsLookupError ? error.isAuthFailure : true;
-    boardsError = reconnect
-      ? 'Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.'
-      : 'Pinterest boards could not be loaded right now.';
+    boardsError = pinterestBoardsLookupFailure(error).message;
   }
   return { boards, boardInstruction: boardInstruction(boards), ...(boardsError ? { boardsError } : {}) };
 }

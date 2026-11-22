@@ -1,3 +1,4 @@
+import { isPinterestAppAccessRefused } from '@/lib/platforms/common/error-parser';
 import { getPinterestApiBaseUrl } from './token';
 
 /**
@@ -21,35 +22,81 @@ export interface PinterestBoard {
   description: string;
 }
 
+/** Pinterest's own reason in an error body, when it gave one. */
+function pinterestReason(body: string): { code?: number; message: string | null } {
+  try {
+    const parsed = JSON.parse(body || '{}') as { code?: unknown; message?: unknown };
+    return {
+      ...(typeof parsed.code === 'number' ? { code: parsed.code } : {}),
+      message: typeof parsed.message === 'string' && parsed.message.trim() ? parsed.message.trim() : null,
+    };
+  } catch {
+    // error-reporting: log-only — probes a body that may not be JSON; the
+    // status code alone decides then
+    return { message: null };
+  }
+}
+
 /** The Pinterest API refused or failed the boards call. Not "no boards". */
 export class PinterestBoardsLookupError extends Error {
   readonly status: number;
   /** 401/403, or Pinterest's own auth codes: the user must reconnect. */
   readonly isAuthFailure: boolean;
+  /**
+   * Pinterest refused Antwork's app, not the token (`isPinterestAppAccessRefused`):
+   * a fresh token gets the same 403, so asking for a reconnect loops (#3229).
+   */
+  readonly isAppAccessRefused: boolean;
+  /** Pinterest's own message, when it sent one. */
+  readonly reason: string | null;
 
   constructor(status: number, body: string) {
-    let isAuthFailure = status === 401 || status === 403;
-    try {
-      const parsed = JSON.parse(body || '{}') as { code?: number };
-      if (parsed.code === 2 || parsed.code === 3) isAuthFailure = true;
-    } catch {
-      // error-reporting: log-only — probes a body that may not be JSON; the
-      // status code alone already decided the common case
-    }
+    const { code, message: reason } = pinterestReason(body);
+    const isAppAccessRefused = (status === 401 || status === 403) && !!reason && isPinterestAppAccessRefused(reason);
+    const isAuthFailure = !isAppAccessRefused && (status === 401 || status === 403 || code === 2 || code === 3);
     super(
-      isAuthFailure
-        ? // The status in parentheses is what the error parser and the publish
-          // route read: without it a dead token looked unrecognised, so it was
-          // retried and filed as `publish:pinterest:unclassified` instead of
-          // asking for a reconnect.
-          // 2026-11-16) instead of asking for a reconnect.
-          `Pinterest authentication failed (${status === 403 ? 403 : 401}). Please reconnect your Pinterest account.`
-        : `Failed to fetch Pinterest boards (${status}): ${body.slice(0, 200)}`,
+      isAppAccessRefused
+        ? // Carries Pinterest's words so the parser and the publish route read
+          // it as an app-access refusal (`isPinterestAppAccessRefused`), not a dead token.
+          `Pinterest refused Antwork's app access to this account (${status}): ${reason}`
+        : isAuthFailure
+          ? // The status in parentheses is what the error parser and the publish
+            // route read: without it a dead token looked unrecognised, so it was
+            // retried and filed as `publish:pinterest:unclassified` instead of
+            // asking for a reconnect.
+            `Pinterest authentication failed (${status === 403 ? 403 : 401}). Please reconnect your Pinterest account.`
+          : `Failed to fetch Pinterest boards (${status}): ${body.slice(0, 200)}`,
     );
     this.name = 'PinterestBoardsLookupError';
     this.status = status;
     this.isAuthFailure = isAuthFailure;
+    this.isAppAccessRefused = isAppAccessRefused;
+    this.reason = reason;
   }
+}
+
+const TOKEN_REFUSED_TEXT = 'Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.';
+
+/**
+ * What the model and API clients are told when the boards lookup fails, in the
+ * same words on every surface (`get_post_context`, drafting, the boards routes).
+ * `reconnect` only when a reconnect can fix it.
+ */
+export function pinterestBoardsLookupFailure(error: unknown): { message: string; reconnect: boolean } {
+  if (error instanceof PinterestBoardsLookupError && error.isAppAccessRefused) {
+    return {
+      message:
+        `Pinterest refused Antwork's app access to this account's boards ("${error.reason}"). ` +
+        'This is on Antwork’s side, not the token: reconnecting will not help, so do not ask the user to. ' +
+        'Pinterest publishing from this account fails until it is resolved; the user can post the Pin directly on Pinterest meanwhile.',
+      reconnect: false,
+    };
+  }
+  const reconnect = error instanceof PinterestBoardsLookupError ? error.isAuthFailure : true;
+  return {
+    message: reconnect ? TOKEN_REFUSED_TEXT : 'Pinterest boards could not be loaded right now.',
+    reconnect,
+  };
 }
 
 type RawBoard = { id: string; name?: string; description?: string };
@@ -70,7 +117,11 @@ export async function listPinterestBoards(accessToken: string | undefined): Prom
 
   const first = await fetch(`${base}?privacy=ALL&page_size=100`, { method: 'GET', headers });
   if (!first.ok) {
-    throw new PinterestBoardsLookupError(first.status, await first.text());
+    const body = await first.text();
+    // Pinterest's body is the only place the real cause lives: a 403 can be an
+    // app-access refusal rather than a dead token (#3229).
+    console.warn('[pinterest-boards] Pinterest refused the boards lookup:', first.status, body.slice(0, 300));
+    throw new PinterestBoardsLookupError(first.status, body);
   }
 
   const firstData = (await first.json()) as { items?: RawBoard[]; bookmark?: string };
@@ -114,7 +165,8 @@ export class PinterestBoardCreateError extends Error {
     super(`Failed to create board: ${body}`);
     this.name = 'PinterestBoardCreateError';
     this.status = status;
-    this.isAuthFailure = status === 401 || status === 403;
+    // An app-access refusal is not the token (`isPinterestAppAccessRefused`), so no reconnect.
+    this.isAuthFailure = (status === 401 || status === 403) && !(reason && isPinterestAppAccessRefused(reason));
     this.reason = reason;
   }
 }

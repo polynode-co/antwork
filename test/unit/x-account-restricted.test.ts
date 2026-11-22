@@ -42,7 +42,7 @@ describe('X restricting the account', () => {
   })
 
   it("is kept out of the publish route's auth error and reconnect, so it is not token_invalid", () => {
-    expect(PUBLISH).toMatch(/quotaKind === null && !isXContent && !isXRestricted;/)
+    expect(PUBLISH).toMatch(/quotaKind === null && !isXContent && !isXRestricted( && !isPinterestAppAccess)?;/)
     expect(PUBLISH).toMatch(/reconnectRequired = \(isInvalidToken && !isXContent && !isXRestricted\)/)
     expect(PUBLISH).toMatch(/isPreflight \|\| isXContent \|\| isXRestricted \|\|/)
   })

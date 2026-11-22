@@ -6,7 +6,7 @@ import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
-import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, PreflightRejectionError, isPinterestAppAccessRefused } from '../common/error-parser';
 import { isPinterestLink } from './link';
 import { resolvePinterestBoard, NO_PINTEREST_BOARD_MESSAGE } from './boards';
 import { truncateChars } from '../common/truncate';
@@ -434,9 +434,15 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       accountName: account.accountName,
     });
     
+    // Pinterest refusing our app, not the token (`isPinterestAppAccessRefused`):
+    // before the branch below, which would deactivate a healthy account.
+    if ((response.status === 401 || response.status === 403) && isPinterestAppAccessRefused(errorText)) {
+      throw new Error(`Pinterest refused Antwork's app access to this account (${response.status}): ${errorText.slice(0, 300)}`);
+    }
+
     if (response.status === 401 || response.status === 403) {
       const errorTextLower = errorText.toLowerCase();
-      
+
       // Check for expired token error - try refresh first
       if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('authentication failed'))) {
         // Try to refresh token before marking as needing reconnection

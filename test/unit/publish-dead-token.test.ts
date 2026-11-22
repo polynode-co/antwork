@@ -33,7 +33,7 @@ describe('publish on a dead token', () => {
 
   it('flags the account for reconnection, on a clearly dead token only', () => {
     expect(PUBLISH).toMatch(
-      /if \(isInvalidToken \|\| parsed\.statusCode === 401 \|\| isFacebookPermission\) \{[\s\S]{0,200}collection\('social_accounts'\)\.doc\(account\.id\)\.update\(\{\s*tokenHealthStatus: 'needs_reconnection'/
+      /if \(isInvalidToken \|\| \(parsed\.statusCode === 401 && !isPinterestAppAccess\) \|\| isFacebookPermission\) \{[\s\S]{0,200}collection\('social_accounts'\)\.doc\(account\.id\)\.update\(\{\s*tokenHealthStatus: 'needs_reconnection'/
     )
   })
 

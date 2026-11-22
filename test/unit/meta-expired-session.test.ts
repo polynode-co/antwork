@@ -70,6 +70,6 @@ describe("Meta's expired session", () => {
     // What `isInvalidToken` leads to: the reason, and the flag on the account.
     expect(PUBLISH).toMatch(/const reconnectRequired = \(isInvalidToken && !isXContent && !isXRestricted\)/)
     expect(PUBLISH).toMatch(/reconnectRequired \? 'token_invalid' : 'platform_rejected'/)
-    expect(PUBLISH).toMatch(/if \(isInvalidToken \|\| parsed\.statusCode === 401 \|\| isFacebookPermission\) \{/)
+    expect(PUBLISH).toMatch(/if \(isInvalidToken \|\| \(parsed\.statusCode === 401 && !isPinterestAppAccess\) \|\| isFacebookPermission\) \{/)
   })
 })

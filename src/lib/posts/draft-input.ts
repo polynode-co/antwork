@@ -33,7 +33,7 @@ import {
   createPinterestBoard,
   listPinterestBoards,
   PinterestBoardCreateError,
-  PinterestBoardsLookupError,
+  pinterestBoardsLookupFailure,
 } from '@/lib/platforms/pinterest/boards';
 import type { SocialAccount, UserTag } from '@/types/database';
 import { API_BOARD_KEY, API_SLACK_CHANNEL_KEY } from '@/lib/platforms/common/platform-options';
@@ -641,14 +641,8 @@ async function lookUpBoards(account: DraftAccount): Promise<BoardsInfo> {
     // error-reporting: log-only — Pinterest refusing the lookup (expired
     // token, rate limit) is relayed to the model, not a defect.
     console.warn('[draft-input] Pinterest boards lookup failed:', error instanceof Error ? error.message : error);
-    const reconnect = error instanceof PinterestBoardsLookupError ? error.isAuthFailure : true;
-    return {
-      boards: null,
-      boardsError: reconnect
-        ? 'Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.'
-        : 'Pinterest boards could not be loaded right now.',
-      reconnect,
-    };
+    const { message, reconnect } = pinterestBoardsLookupFailure(error);
+    return { boards: null, boardsError: message, reconnect };
   }
 }
 

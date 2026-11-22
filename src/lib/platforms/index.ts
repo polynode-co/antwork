@@ -7,7 +7,7 @@
 
 // Common utilities
 export { constructPlatformUrl } from './common/url-constructor';
-export { parsePlatformError, wasRecognised, UNRECOGNISED_ADVICE, PreflightRejectionError, isPreflightRejection, googleQuotaKind, isTikTokUnauditedClient, isTikTokApiRateLimit, isThreadsContainerNotReady, isInstagramActionBlocked, isInstagramCheckpoint, isInstagramAspectRatio, isInstagramUntaggableUser, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestSiteNotAllowed, isFacebookMissingPagePermission, isFacebookIdentityCheck, metaExpiredSessionPlatform } from './common/error-parser';
+export { parsePlatformError, wasRecognised, UNRECOGNISED_ADVICE, PreflightRejectionError, isPreflightRejection, googleQuotaKind, isTikTokUnauditedClient, isTikTokApiRateLimit, isThreadsContainerNotReady, isInstagramActionBlocked, isInstagramCheckpoint, isInstagramAspectRatio, isInstagramUntaggableUser, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestSiteNotAllowed, isPinterestAppAccessRefused, isFacebookMissingPagePermission, isFacebookIdentityCheck, metaExpiredSessionPlatform } from './common/error-parser';
 export type { GoogleQuotaKind } from './common/error-parser';
 
 // Text validations
