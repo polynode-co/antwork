@@ -162,7 +162,7 @@ export async function captureServer(
   distinctId: string | undefined | null,
   event: EventName,
   properties?: ServerEventProperties,
-  person?: { set?: Record<string, unknown>; setOnce?: Record<string, unknown> },
+  person?: { set?: Record<string, unknown>; setOnce?: Record<string, unknown>; unset?: string[] },
   /**
    * `surface` for an event the app records on another surface's behalf: a
    * draft the agent service hands to Next.js is still an MCP `post_created`,
@@ -200,6 +200,9 @@ export async function captureServer(
         // does not need the user to open a page for the value to be correct.
         ...(person?.set ? { $set: person.set } : {}),
         ...(person?.setOnce ? { $set_once: person.setOnce } : {}),
+        // `identify` cannot carry this: posthog-node rebuilds its payload from
+        // `$set`/`$set_once` only, so a person property is removed by an event.
+        ...(person?.unset?.length ? { $unset: person.unset } : {}),
       },
     })
     // `flushAt: 1` queues the send immediately, but the HTTP request is still

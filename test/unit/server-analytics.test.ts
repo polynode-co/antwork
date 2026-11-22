@@ -164,3 +164,32 @@ describe('reserved server-stamped properties', () => {
     expect(connect).toContain('connect_surface: args.surface')
   })
 })
+
+/**
+ * A person property is removed by an event's `$unset`: posthog-node's
+ * `identify` rebuilds its payload from `$set`/`$set_once` and drops anything
+ * else. Account deletion relies on it to take `email` off the person (#3215).
+ */
+describe('person unset', () => {
+  beforeEach(() => {
+    captured.length = 0
+    userDoc.mockReset()
+    userDoc.mockResolvedValue({ data: () => ({ email: 'someone@example.com' }) })
+  })
+
+  it('sends $unset alongside $set', async () => {
+    await captureServer('uid-1', EVENTS.USER_ACCOUNT_DELETED, {}, {
+      set: { account_disabled: true },
+      unset: ['email'],
+    })
+
+    const { properties } = captured[0] as Payload
+    expect(properties.$set).toEqual({ account_disabled: true })
+    expect(properties.$unset).toEqual(['email'])
+  })
+
+  it('sends no $unset when there is nothing to remove', async () => {
+    await captureServer('uid-1', EVENTS.POST_PUBLISHED, {}, { set: { a: 1 }, unset: [] })
+    expect((captured[0] as Payload).properties).not.toHaveProperty('$unset')
+  })
+})

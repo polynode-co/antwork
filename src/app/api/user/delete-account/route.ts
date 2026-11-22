@@ -88,6 +88,15 @@ export async function POST(request: NextRequest) {
  * autocapture clicks. Context is read with `.count()` aggregations (one read
  * each) and the Auth record's creation time. Best-effort: nothing here may stop
  * a deletion the user asked for.
+ *
+ * The same event takes the person out of every PostHog email (#3215). Deleting
+ * the PostHog person would also erase this event, the churn record deletion
+ * exists to keep, so the person stays but loses what reaches an inbox:
+ * `account_disabled` is the property the project's test-account filter (and so
+ * every workflow trigger and broadcast audience) already excludes, and the
+ * email itself goes, so a workflow already in flight has no address to send its
+ * next step to. That is why the context reads may fail without taking the
+ * capture with them.
  */
 async function captureAccountDeleted(
   db: FirebaseFirestore.Firestore,
@@ -95,6 +104,26 @@ async function captureAccountDeleted(
   reason: string | null,
   reasonOther: string | null,
 ): Promise<void> {
+  const context = await readDeletionContext(db, userId);
+  await captureServer(
+    userId,
+    EVENTS.USER_ACCOUNT_DELETED,
+    {
+      reason: reason ?? 'not_given',
+      reason_other: reasonOther,
+      ...context,
+    },
+    {
+      set: { account_disabled: true, account_deleted_at: new Date().toISOString() },
+      unset: ['email', 'displayName'],
+    },
+  );
+}
+
+async function readDeletionContext(
+  db: FirebaseFirestore.Firestore,
+  userId: string,
+): Promise<{ account_age_days: number | null; published_posts: number | null; social_accounts: number | null }> {
   try {
     const [authUser, published, socials] = await Promise.all([
       // error-reporting: log-only — without the Auth record the age is null.
@@ -103,16 +132,15 @@ async function captureAccountDeleted(
       db.collection('social_accounts').where('ownerId', '==', userId).count().get(),
     ]);
     const created = authUser?.metadata.creationTime ? Date.parse(authUser.metadata.creationTime) : NaN;
-    await captureServer(userId, EVENTS.USER_ACCOUNT_DELETED, {
-      reason: reason ?? 'not_given',
-      reason_other: reasonOther,
+    return {
       account_age_days: Number.isFinite(created) ? Math.floor((Date.now() - created) / 86_400_000) : null,
       published_posts: published.data().count,
       social_accounts: socials.data().count,
-    });
+    };
   } catch (error) {
-    // error-reporting: log-only — analytics for a deletion that proceeds anyway.
-    console.warn('[User Account Delete] account_deleted capture failed:', error);
+    // error-reporting: log-only — context for an event that is sent anyway.
+    console.warn('[User Account Delete] account_deleted context read failed:', error);
+    return { account_age_days: null, published_posts: null, social_accounts: null };
   }
 }
 
