@@ -1,4 +1,5 @@
-import { emailText } from '../../email-layout'
+import { aiChatUrl } from '../../ai-chat-url'
+import { emailButton, emailCode, emailMonoLabel, emailText, escapeHtml } from '../../email-layout'
 import { INSTAGRAM_FIRST_ROWS, linkSection, linkSectionText, type LinkRow, type Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
@@ -61,7 +62,117 @@ const COPY = {
   },
 }
 
+/**
+ * Set on the person by the first tool call of any AI client
+ * (`_last_tool_person_properties`, agent-service/app/analytics/mcp_sdk.py), so
+ * it is absent for everyone whose AI never called Antwork at all.
+ *
+ * Someone who connected an AI and no social account may never have made a tool call
+ * from that AI (Claude and ChatGPT never show our "try this first" card), or come
+ * back to an Antwork page again. The old copy sent them to
+ * a page they had already left.
+ *
+ * So for them the email's one job is to get the first message into the chat.
+ * Claude and ChatGPT take a prefilled new chat by link (`aiChatUrl`); the AI
+ * then answers with the signed connect links (#3223), with no web sign-in at all.
+ */
+const ASKED_AI = 'person.properties.mcp_last_tool_at'
+const askedBranch = (asked: string, never: string) => `{% if ${ASKED_AI} %}${asked}{% else %}${never}{% endif %}`
+
+/** The clients with a prefilled-chat link, by the exact name they register with. */
+const CHAT_CLIENTS = [
+  { name: 'Claude', id: 'claude-desktop' },
+  { name: 'ChatGPT', id: 'chatgpt' },
+] as const
+const CLIENT_NAME = 'person.properties.mcp_client_name'
+
+const CHAT_COPY = {
+  en: {
+    subject: `${client('Your AI')} is connected. Now send it one message.`,
+    preheader: 'Antwork works inside the chat. One message gets you the link to connect the account you post on.',
+    lead: `${client('Your AI')} is connected to Antwork, but it has not been asked anything yet. Antwork works inside the chat: start a new chat and send the message below. It replies with the link to connect the account you post on, and that works from your phone too.`,
+    /** Names Antwork, so the AI reaches for its tools rather than answering from memory. */
+    prompt: 'Use Antwork to give me the links that connect my social accounts.',
+    open: (name: string) => `Open ${name} with this message`,
+    label: 'The message',
+    other: 'Send this in a new chat',
+    web: 'Or connect it on the web',
+  },
+  es: {
+    // No adjective on the name: "Claude" and "tu IA" would need different genders.
+    subject: `Ya has conectado ${client('tu IA')}. Ahora envíale un mensaje.`,
+    preheader: 'Antwork funciona dentro del chat. Un mensaje y tienes el enlace para conectar la cuenta en la que publicas.',
+    lead: `Has conectado ${client('tu IA')} a Antwork, pero aún no le has pedido nada. Antwork funciona dentro del chat: abre un chat nuevo y envía el mensaje de abajo. Te responde con el enlace para conectar la cuenta en la que publicas, también desde el móvil.`,
+    prompt: 'Usa Antwork para darme los enlaces que conectan mis redes sociales.',
+    open: (name: string) => `Abrir ${name} con este mensaje`,
+    label: 'El mensaje',
+    other: 'Envía esto en un chat nuevo',
+    web: 'O conéctala en la web',
+  },
+}
+
+/** `{% if Claude %}…{% elsif ChatGPT %}…{% else %}…{% endif %}`, on the client they connected. */
+function clientBranch(perClient: (client: (typeof CHAT_CLIENTS)[number]) => string, fallback: string): string {
+  const arms = CHAT_CLIENTS.map(
+    (client, i) => `{% ${i === 0 ? 'if' : 'elsif'} ${CLIENT_NAME} == '${client.name}' %}${perClient(client)}`
+  )
+  return `${arms.join('')}{% else %}${fallback}{% endif %}`
+}
+
+const chatUrl = (id: (typeof CHAT_CLIENTS)[number]['id'], prompt: string) => aiChatUrl(id, prompt) as string
+
+function renderChat(locale: Locale): Omit<LocalizedEmail, 'reason'> {
+  const c = COPY[locale]
+  const k = CHAT_COPY[locale]
+  const code = emailCode(escapeHtml(k.prompt))
+  return {
+    subject: k.subject,
+    preheader: k.preheader,
+    body: [
+      emailText(c.greeting),
+      emailText(k.lead),
+      clientBranch(
+        (client) =>
+          `${emailButton(chatUrl(client.id, k.prompt), k.open(client.name))}\n<div style="margin:0 0 8px;">${emailMonoLabel(k.label)}</div>\n${code}`,
+        `<div style="margin:0 0 8px;">${emailMonoLabel(k.other)}</div>\n${code}`
+      ),
+      linkSection(k.web, rows(locale), locale, CAMPAIGN),
+      emailText(c.facebook),
+      emailText(c.reply, { last: true }),
+    ].join('\n'),
+    text: [
+      c.greeting,
+      '',
+      k.lead,
+      '',
+      clientBranch(
+        (client) => `${k.open(client.name)}: ${chatUrl(client.id, k.prompt)}\n\n${k.label}:\n\n    ${k.prompt}`,
+        `${k.other}:\n\n    ${k.prompt}`
+      ),
+      '',
+      linkSectionText(k.web, rows(locale), locale, CAMPAIGN),
+      '',
+      c.facebook,
+      '',
+      c.reply,
+    ].join('\n'),
+  }
+}
+
+/** The connect-first copy for a reader whose AI has used Antwork, the chat-first one for the rest. */
 function render(locale: Locale): LocalizedEmail {
+  const connect = renderConnect(locale)
+  const chat = renderChat(locale)
+  return {
+    subject: askedBranch(connect.subject, chat.subject),
+    preheader: askedBranch(connect.preheader, chat.preheader),
+    reason: connect.reason,
+    body: askedBranch(connect.body, chat.body),
+    text: askedBranch(connect.text, chat.text),
+  }
+}
+
+function renderConnect(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   return {
     subject: c.subject,
@@ -97,7 +208,8 @@ function render(locale: Locale): LocalizedEmail {
 
 /**
  * Sent when someone connects an AI client to a workspace that has no social
- * account, and still has none an hour later.
+ * account, and still has none an hour later. A reader whose AI never called a
+ * tool gets the chat-first copy instead (`askedBranch`, #3225).
  *
  * An hour, not the three days the workflow waits for a first draft: since
  * 2026-10-10 an early branch sends it (`wait_for_account`, then
