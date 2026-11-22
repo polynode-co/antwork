@@ -12507,6 +12507,7 @@
         "live_post_not_found": "The post is marked published but Antwork has no id for it on the platform, so there is nothing to edit there.",
         "youtube_manage_unavailable": "`409` — the post is a YouTube video and changing it from Antwork (title, description, tags, language, captions, playlist) needs a YouTube permission Google is still verifying for Antwork. Change it in YouTube Studio for now; the message has the link.",
         "reconnect_required": "`409` — the YouTube channel was connected before Antwork asked for the permission this change needs. Reconnect it in Connections, allow it, and send the change again. Nothing was changed.",
+        "app_access_refused": "`409` — the platform (Pinterest) refused Antwork's app access to the account, so the live post is unchanged. This is on Antwork's side and the connection is fine, so a reconnect will not help. Change the post on the platform for now.",
         "account_unavailable": "The account the post went out on is no longer connected to this workspace. Reconnect it to edit the live post.",
         "approval_required": "The workspace requires approval for what goes out, so only its owner can change a live post."
       },

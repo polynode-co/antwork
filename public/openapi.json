@@ -2740,7 +2740,7 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`, `edit_not_supported_on_platform`, `live_post_not_found`, `youtube_manage_unavailable`, `reconnect_required`, `account_unavailable`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `account_limit_reached`, `duplicate_post`, `posting_too_close`, `x_fair_use_reached`, `x_link_credits_needed`, `idempotency_in_flight`.",
+            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`, `edit_not_supported_on_platform`, `live_post_not_found`, `youtube_manage_unavailable`, `reconnect_required`, `account_unavailable`, `app_access_refused`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `account_limit_reached`, `duplicate_post`, `posting_too_close`, `x_fair_use_reached`, `x_link_credits_needed`, `idempotency_in_flight`.",
             "x-error-codes": [
               "post_already_published",
               "post_not_editable",
@@ -2749,6 +2749,7 @@
               "youtube_manage_unavailable",
               "reconnect_required",
               "account_unavailable",
+              "app_access_refused",
               "token_invalid",
               "account_pending_payment",
               "quota_exceeded",

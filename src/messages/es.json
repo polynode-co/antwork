@@ -12507,6 +12507,7 @@
         "live_post_not_found": "La publicación consta como publicada, pero Antwork no tiene su id en la plataforma, así que no hay nada que editar allí.",
         "youtube_manage_unavailable": "`409` — la publicación es un vídeo de YouTube y cambiarlo desde Antwork (título, descripción, etiquetas, idioma, subtítulos, lista de reproducción) necesita un permiso de YouTube que Google aún está verificando para Antwork. Por ahora cámbialo en YouTube Studio; el mensaje trae el enlace.",
         "reconnect_required": "`409` — el canal de YouTube se conectó antes de que Antwork pidiera el permiso que necesita este cambio. Vuelve a conectarlo en Conexiones, acéptalo y envía el cambio de nuevo. No se ha cambiado nada.",
+        "app_access_refused": "`409` — la plataforma (Pinterest) rechazó el acceso de la app de Antwork a la cuenta, así que la publicación en vivo no ha cambiado. Es cosa de Antwork y la conexión está bien, así que volver a conectarla no servirá. Por ahora cambia la publicación en la plataforma.",
         "account_unavailable": "La cuenta en la que salió la publicación ya no está conectada a este workspace. Vuelve a conectarla para editar la publicación.",
         "approval_required": "El workspace exige aprobación para lo que se publica, así que solo su propietario puede cambiar una publicación ya publicada."
       },

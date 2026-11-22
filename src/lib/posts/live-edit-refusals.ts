@@ -81,5 +81,17 @@ export function liveEditRefusalAnswer(refusal: LiveEditRefusal): LiveEditRefusal
         code: 'platform_error',
         message: `${getPlatformDisplayName(refusal.platform)} refused the edit, so the post is unchanged: ${refusal.message}`,
       };
+    case 'app_access_refused': {
+      const name = getPlatformDisplayName(refusal.platform);
+      // The #3230 wording: the user's connection is fine, so never ask for a reconnect.
+      return {
+        status: 409,
+        code: 'app_access_refused',
+        message:
+          `${name} refused Antwork's app access to this account, so the post is unchanged. ` +
+          `This is on Antwork's side: your connection is fine, so reconnecting will not help. ` +
+          `Change the post directly on ${name} for now.`,
+      };
+    }
   }
 }

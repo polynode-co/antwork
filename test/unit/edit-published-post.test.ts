@@ -12,6 +12,7 @@ import { canEditLive, LIVE_EDIT_PLATFORMS } from '@/lib/posts/live-edit-platform
 import { liveEditRefusalAnswer } from '@/lib/posts/live-edit-refusals'
 import { editOnLinkedIn } from '@/lib/platforms/linkedin/editor'
 import { editOnTelegram } from '@/lib/platforms/telegram/editor'
+import { editOnPinterest } from '@/lib/platforms/pinterest/editor'
 import { captureServer } from '@/lib/server-analytics'
 import { editPublishedYouTube } from '@/lib/posts/edit-published-youtube'
 
@@ -89,6 +90,22 @@ describe('editPublishedPost', () => {
 
     expect(outcome).toEqual({ ok: false, refusal: { kind: 'platform_error', platform: 'linkedin', message: 'LinkedIn edit failed (403): ACCESS_DENIED' } })
     expect(postUpdate).not.toHaveBeenCalled()
+  })
+
+  it("answers Pinterest's app-access refusal in plain words, never asking for a reconnect (#3231)", async () => {
+    ;(editOnPinterest as jest.Mock).mockRejectedValueOnce(
+      new Error(`Pinterest refused Antwork's app access to this account (401): {"code":3,"message":"Your application does not have access to this restricted feature."}`),
+    )
+
+    const outcome = await edit(published('pinterest'))
+
+    expect(outcome).toEqual({ ok: false, refusal: { kind: 'app_access_refused', platform: 'pinterest' } })
+    expect(postUpdate).not.toHaveBeenCalled()
+    const answer = liveEditRefusalAnswer({ kind: 'app_access_refused', platform: 'pinterest' })
+    expect(answer).toEqual(expect.objectContaining({ status: 409, code: 'app_access_refused' }))
+    expect(answer.message).toContain("Pinterest refused Antwork's app access")
+    expect(answer.message).toContain('reconnecting will not help')
+    expect(answer.message).not.toMatch(/\{|code 3|please reconnect|reconnect (it|your|pinterest)/i)
   })
 
   it('refuses text over the platform limit', async () => {

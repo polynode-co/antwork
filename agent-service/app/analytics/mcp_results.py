@@ -284,6 +284,9 @@ _EXPECTED_CODES = frozenset(
         "account_unavailable",
         "invalid_text",
         "post_not_published",
+        # Pinterest refusing Antwork's app access on a live edit (401 code 3,
+        # #3231): on our side, not the user's token.
+        "app_access_refused",
         # The app timing out on an internal call (a deploy's revision switch,
         # a cold start): the model retries. The latency alerts own the cause.
         "temporarily_unavailable",

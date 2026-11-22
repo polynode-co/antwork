@@ -7,6 +7,7 @@ import type { SocialAccount } from '@/types/database'
 import { editOnLinkedIn } from '@/lib/platforms/linkedin/editor'
 import { editOnFacebook } from '@/lib/platforms/facebook/editor'
 import { editOnPinterest } from '@/lib/platforms/pinterest/editor'
+import { isPinterestAppAccessRefused } from '@/lib/platforms/common/error-parser'
 import { editOnDiscord } from '@/lib/platforms/discord/editor'
 import { editOnMastodon } from '@/lib/platforms/mastodon/editor'
 import { editOnGoogleBusiness } from '@/lib/platforms/google-business/editor'
@@ -66,6 +67,16 @@ describe('live edit requests', () => {
     expect(url).toMatch(/\/v5\/pins\/pin1$/)
     expect(init.method).toBe('PATCH')
     expect(JSON.parse(init.body)).toEqual({ description: 'new description' })
+  })
+
+  it("Pinterest: an app-access 401 (code 3) throws Pinterest's words, read as an app-access refusal (#3231)", async () => {
+    const body = JSON.stringify({ code: 3, message: 'Your application does not have access to this restricted feature.' })
+    fetchMock.mockResolvedValueOnce(new Response(body, { status: 401 }))
+
+    const error = await editOnPinterest(account(), 'pin1', 'new description').catch((e: Error) => e)
+
+    expect((error as Error).message).toMatch(/^Pinterest refused Antwork's app access to this account \(401\)/)
+    expect(isPinterestAppAccessRefused((error as Error).message)).toBe(true)
   })
 
   it("Discord: a PATCH of the webhook's own message, mentions inert", async () => {

@@ -1,5 +1,6 @@
 import type { SocialAccount } from '@/types/database';
 import { ensureValidToken } from '../common/token-utils';
+import { isPinterestAppAccessRefused } from '../common/error-parser';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
 
 /**
@@ -23,5 +24,11 @@ export async function editOnPinterest(account: SocialAccount, platformPostId: st
   if (response.ok) return;
   // error-reporting: log-only — read only for the message below
   const detail = await response.text().catch(() => '');
+  // Pinterest refusing our app, not the token (`isPinterestAppAccessRefused`,
+  // a 401 `code 3` on a pin edit, #3231): `editPublishedPost`
+  // reads this as `app_access_refused`, which never asks for a reconnect.
+  if ((response.status === 401 || response.status === 403) && isPinterestAppAccessRefused(detail)) {
+    throw new Error(`Pinterest refused Antwork's app access to this account (${response.status}): ${detail.slice(0, 300)}`);
+  }
   throw new Error(`Pinterest edit failed (${response.status}): ${detail || response.statusText}`);
 }

@@ -20,7 +20,8 @@
  * - text over the platform's limit, or empty;
  * - a workspace that requires approval, unless the owner is editing: a live
  *   edit would otherwise go out with no one approving the new copy;
- * - the platform's own refusal (`platform_error`, with its message).
+ * - the platform's own refusal (`platform_error`, with its message), or
+ *   Pinterest refusing Antwork's app access (`app_access_refused`).
  */
 
 import { Timestamp } from 'firebase-admin/firestore';
@@ -38,6 +39,7 @@ import { editOnDiscord } from '@/lib/platforms/discord/editor';
 import { editOnGoogleBusiness } from '@/lib/platforms/google-business/editor';
 import { editOnPinterest } from '@/lib/platforms/pinterest/editor';
 import { editOnSlack } from '@/lib/platforms/slack/editor';
+import { isPinterestAppAccessRefused } from '@/lib/platforms/common/error-parser';
 import { canEditLive, type LiveEditPlatform } from './live-edit-platforms';
 import { editPublishedYouTube, type YouTubeLiveChange, type YouTubeLiveResult } from './edit-published-youtube';
 
@@ -68,6 +70,7 @@ export type LiveEditRefusal =
   | { kind: 'approval_required' }
   | { kind: 'account_unavailable'; platform: string }
   | { kind: 'platform_error'; platform: string; message: string }
+  | { kind: 'app_access_refused'; platform: string }
   | { kind: 'invalid_change'; message: string }
   | { kind: 'youtube_manage_unavailable'; studioUrl?: string }
   | { kind: 'reconnect_required'; platform: string; scopes: string[] };
@@ -233,6 +236,11 @@ export async function editPublishedPost(input: EditPublishedPostInput): Promise<
     // outcome, returned to the user with the platform's words.
     const message = error instanceof Error ? error.message : String(error);
     console.warn(`[live-edit] ${platform} refused the edit of post ${postId}:`, message);
+    // Pinterest refusing Antwork's app, not the token: its raw JSON told the
+    // user nothing and read as a defect (#3231). A reconnect cannot fix it.
+    if (platform === 'pinterest' && isPinterestAppAccessRefused(message)) {
+      return { ok: false, refusal: { kind: 'app_access_refused', platform } };
+    }
     return { ok: false, refusal: { kind: 'platform_error', platform, message: message.slice(0, 500) } };
   }
 

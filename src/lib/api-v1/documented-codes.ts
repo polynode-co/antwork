@@ -57,6 +57,7 @@ export const DOCUMENTED_ERROR_CODES = [
   'live_post_not_found',
   'youtube_manage_unavailable',
   'reconnect_required',
+  'app_access_refused',
   'account_unavailable',
   'not_published',
   'comments_requires_upgrade',

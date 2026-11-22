@@ -213,6 +213,8 @@ export async function planPatch(input: {
           return answer(refuse(409, 'invalid_request_error', 'account_unavailable', message));
         case 'platform_error':
           return answer(refuse(502, 'api_error', 'platform_error', message));
+        case 'app_access_refused':
+          return answer(refuse(409, 'invalid_request_error', 'app_access_refused', message));
         case 'invalid_change':
           return answer(refuse(400, 'invalid_request_error', 'invalid_option', message, 'options'));
         case 'youtube_manage_unavailable':
