@@ -6829,7 +6829,8 @@
       "anotherProfessional": "La cuenta nueva también tiene que ser profesional.",
       "anotherContinue": "Continuar a Instagram",
       "anotherRetry": "Volver a intentarlo",
-      "fallbackNext": "El siguiente intento usa el inicio de sesión de Instagram en vez de Facebook."
+      "fallbackNext": "El siguiente intento usa el inicio de sesión de Instagram en vez de Facebook.",
+      "checkpoint": "O Instagram preguntó \"¿Eres tú?\" y no avanzó. Escribe instagram.com en la barra de direcciones de este navegador e inicia sesión ahí (apruébalo en la app de Instagram si te lo pide), y vuelve a conectar: con la sesión ya iniciada en este navegador, Instagram se salta la comprobación."
     },
     "nextAccount": {
       "eyebrow": "Cuenta {count}",
@@ -14200,7 +14201,8 @@
       "step3": "Elige Creador o Empresa. Las dos funcionan con Antwork, y el cambio es gratis.",
       "noPage": "No hace falta una página de Facebook.",
       "switched": "Ya la he cambiado, continuar a Instagram",
-      "guide": "Abrir la guía completa"
+      "guide": "Abrir la guía completa",
+      "checkpoint": "Si Instagram pregunta \"¿Eres tú?\" y no avanza, cierra esa página. Escribe instagram.com en la barra de direcciones de este navegador e inicia sesión ahí (apruébalo en la app de Instagram si te lo pide), y vuelve a abrir este enlace. Con la sesión ya iniciada en este navegador, Instagram se salta la comprobación y muestra la pantalla de Permitir."
     },
     "bluesky": {
       "title": "Conectar Bluesky",

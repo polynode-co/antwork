@@ -190,6 +190,13 @@ export function InstagramAccountCheck({
           {returned && (
             <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('fallbackNext')}</p>
           )}
+          {/* Instagram's "Is this you?" login check can stall in the browser
+              and never hand back to our callback: one user tried for four
+              days (#3205) and no attempt reached us. Logging in on
+              instagram.com first clears the check for the next connect. */}
+          {returned && (
+            <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('checkpoint')}</p>
+          )}
           {!returned && !another && (
             <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('howToCheck')}</p>
           )}

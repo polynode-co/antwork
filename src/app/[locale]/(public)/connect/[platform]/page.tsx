@@ -236,6 +236,11 @@ export default function ConnectHandoffPage() {
           {t('title', { platform: name })}
         </h1>
         <p className="font-sans text-[15px] leading-[1.5] text-ink-soft">{t('body', { platform: name })}</p>
+        {/* Instagram's "Is this you?" check can stall and never return to
+            our callback (#3205); say how to clear it before the user taps. */}
+        {platform === 'instagram' && (
+          <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">{t('instagram.checkpoint')}</p>
+        )}
         {metaInApp && (
           <div className="flex flex-col gap-3 rounded-[4px] border border-rule bg-flame-tint p-4">
             <p className="font-sans text-[15px] font-semibold leading-[1.5] text-ink">{t('inAppMeta', { platform: name })}</p>

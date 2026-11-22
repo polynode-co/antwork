@@ -6829,7 +6829,8 @@
       "anotherProfessional": "The new account has to be a Professional account too.",
       "anotherContinue": "Continue to Instagram",
       "anotherRetry": "Try again",
-      "fallbackNext": "Your next try uses Instagram's own login instead of Facebook."
+      "fallbackNext": "Your next try uses Instagram's own login instead of Facebook.",
+      "checkpoint": "Or Instagram asked \"Is this you?\" and never moved on. Type instagram.com in this browser's address bar and log in there (approve it in the Instagram app if asked), then connect again: once this browser is logged in, Instagram skips the check."
     },
     "nextAccount": {
       "eyebrow": "Account {count}",
@@ -14200,7 +14201,8 @@
       "step3": "Pick Creator or Business. Either works with Antwork, and switching is free.",
       "noPage": "No Facebook Page is needed.",
       "switched": "I've switched, continue to Instagram",
-      "guide": "Open the full guide"
+      "guide": "Open the full guide",
+      "checkpoint": "If Instagram asks \"Is this you?\" and never moves on, close that page. Type instagram.com in this browser's address bar and log in there (approve it in the Instagram app if asked), then open this link again. Once this browser is logged in, Instagram skips the check and shows the Allow screen."
     },
     "bluesky": {
       "title": "Connect Bluesky",
