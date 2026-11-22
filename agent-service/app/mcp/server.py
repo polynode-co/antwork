@@ -546,6 +546,53 @@ NO_ACCOUNTS_NEXT_STEP = (
     "draft for it with get_post_context and create_post."
 )
 
+# The same step with the links already on the result (#3220). With
+# NO_ACCOUNTS_NEXT_STEP alone the walkthrough opens on a question ("which
+# network?") that costs a round trip before get_connection_urls. With the links
+# on the first answer, the AI's first reply can carry them.
+NO_ACCOUNTS_LINKS_NEXT_STEP = (
+    "This workspace has no connected social account yet, so there is nothing to "
+    "draft for or publish to. `connectionUrls` has a connect link per network, "
+    "signed for this user and valid until `expiresAt`: the link for the network "
+    "the user posts on (or the list, when that is not known yet) is the one step "
+    "between them and a first post. On that page they sign in to the platform "
+    "and allow Antwork (and pick the Page or channel when it lists several). Once "
+    "they say it is done, list_social_accounts shows the account, and a first "
+    "draft for it follows with get_post_context and create_post. Links past "
+    "`expiresAt` come fresh from get_connection_urls."
+)
+
+
+async def _with_no_accounts_step(payload: dict[str, Any], wid: str) -> dict[str, Any]:
+    """Set the no-accounts `nextStep`, with the connect links on the payload when they can be built.
+
+    One call to the app's connect-link builder, paid only by a workspace with
+    nothing connected. Best-effort: without the links the step names
+    get_connection_urls instead. A full plan (`accountLimit`) keeps that
+    tool's own answer, which puts the upgrade before any link.
+    """
+    payload["nextStep"] = NO_ACCOUNTS_NEXT_STEP
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.connect_urls, wid, actor_id=get_user_id(), client_name=get_client_name()
+        )
+    except Exception as e:
+        # error-reporting: log-only — an advisory addition; get_connection_urls
+        # builds the same links and reports its own failures.
+        logger.warning("[MCP no-accounts links] build failed: %s", e)
+        return payload
+    urls = answer.get("urls") if isinstance(answer, dict) else None
+    if not urls or isinstance(answer.get("accountLimit"), dict):
+        return payload
+    payload["connectionUrls"] = urls
+    for key in ("copyUrls", "requirements", "expiresAt"):
+        if answer.get(key):
+            payload[key] = answer[key]
+    payload["nextStep"] = NO_ACCOUNTS_LINKS_NEXT_STEP
+    if answer.get("copyUrls"):
+        payload["nextStep"] = f"{NO_ACCOUNTS_LINKS_NEXT_STEP} {CONNECT_COPY_NEXT_STEP}"
+    return payload
+
 
 #: Decided 2026-11-10 (#2640): Autopilot is first offered right after the
 #: user's first published post.
@@ -622,8 +669,7 @@ async def _with_first_draft_hint(
         if cached is not None:
             has_active_account = any(a.get("isActive", True) for a in cached)
     if has_active_account is False:
-        payload["nextStep"] = NO_ACCOUNTS_NEXT_STEP
-        return payload
+        return await _with_no_accounts_step(payload, wid)
 
     try:
         if await asyncio.to_thread(workspace_has_posts, wid):
@@ -631,8 +677,7 @@ async def _with_first_draft_hint(
         if has_active_account is None and not await asyncio.to_thread(
             workspace_has_active_social_account, wid
         ):
-            payload["nextStep"] = NO_ACCOUNTS_NEXT_STEP
-            return payload
+            return await _with_no_accounts_step(payload, wid)
     except Exception as e:
         # error-reporting: log-only — an advisory hint. The tool's own answer
         # is complete without it.
@@ -1279,7 +1324,12 @@ async def _list_posts_via_next(wid: str, **filters: Any) -> dict[str, Any]:
             {**answer, "calendarUrl": _workspace_page_url(wid, "calendar")}, wid
         )
     answer["posts"] = await asyncio.to_thread(_signed_posts, answer.get("posts") or [])
-    return await _stamp_connections(answer, wid)
+    payload = await _stamp_connections(answer, wid)
+    # An empty workspace's first list_posts gets the connect links too; the
+    # stamp already paid for knowing it is empty, so others pay nothing.
+    if "workspaceSetup" in payload and not payload.get("posts") and "nextStep" not in payload:
+        return await _with_no_accounts_step(payload, wid)
+    return payload
 
 
 #: Rows per bucket in list_posts(attention=true); `attentionCounts` has the totals.
@@ -1823,6 +1873,10 @@ async def _post_context_via_next(wid: str, *, single_platform: str | None, **sel
         return {"error": "Failed to load the drafting context."}
     result = answer.get("result") or {}
     if "error" in result:
+        # No platform named and nothing connected: the refusal comes with every
+        # network's link, as a named platform's comes with its `connectUrl`.
+        if result.get("code") == "no_connected_account" and not result.get("connectUrl"):
+            return await _with_no_accounts_step(result, wid)
         return result
     # Free on the plans caps posts a month; Next.js sends `postQuota` only then.
     if isinstance(result.get("postQuota"), dict):

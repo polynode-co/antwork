@@ -108,6 +108,8 @@ def env(monkeypatch):
 
     monkeypatch.setattr(server, "_stamp_connections", stamp)
     monkeypatch.setattr(server, "_with_first_draft_hint", hint)
+    # The no-accounts links on a refusal are the agent's too (test_first_draft_hint.py).
+    monkeypatch.setattr(server, "_with_no_accounts_step", hint)
     yield
 
 

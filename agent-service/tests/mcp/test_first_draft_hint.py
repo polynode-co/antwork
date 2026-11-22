@@ -39,10 +39,38 @@ def reads(monkeypatch):
         state["account_reads"] += 1
         return state["has_accounts"]
 
+    def _no_links(*_a, **_k):
+        raise RuntimeError("connect links unavailable in this test")
+
     monkeypatch.setattr(server, "workspace_has_posts", _posts)
     monkeypatch.setattr(server, "workspace_has_active_social_account", _accounts)
     monkeypatch.setattr(server, "peek_social_accounts", lambda _w: None)
+    # The no-accounts step asks the app for links; without them it names
+    # get_connection_urls (the `links` fixture below gives it some).
+    monkeypatch.setattr(server.nextjs_client, "connect_urls", _no_links)
     return state
+
+
+LINKS = {
+    "urls": {"instagram": "https://antwork.io/c/ig", "linkedin": "https://antwork.io/c/li"},
+    "requirements": {"instagram": "A Professional account"},
+    "expiresAt": "2026-11-22T18:00:00Z",
+    "accounts": [],
+}
+
+
+@pytest.fixture
+def links(monkeypatch, reads):
+    calls = []
+
+    def _route(wid, *, actor_id, client_name=None):
+        calls.append(wid)
+        return dict(LINKS)
+
+    monkeypatch.setattr(server.nextjs_client, "connect_urls", _route)
+    monkeypatch.setattr(server, "get_user_id", lambda: "u1")
+    monkeypatch.setattr(server, "get_client_name", lambda: "Claude")
+    return calls
 
 
 @pytest.fixture
@@ -176,7 +204,99 @@ async def test_a_failed_read_ships_the_result_without_the_hint(monkeypatch, read
     assert "nextStep" not in out
 
 
-@pytest.mark.parametrize("text", [server.FIRST_DRAFT_NEXT_STEP, server.NO_ACCOUNTS_NEXT_STEP])
+# --- the connect links ride on the no-accounts step (#3220) ------------------
+
+
+async def test_no_accounts_carries_the_connect_links(links):
+    out = await server._with_first_draft_hint({"workspaceAccounts": []}, WID)
+
+    assert out["nextStep"] == server.NO_ACCOUNTS_LINKS_NEXT_STEP
+    assert out["connectionUrls"] == LINKS["urls"]
+    assert out["requirements"] == LINKS["requirements"]
+    assert out["expiresAt"] == LINKS["expiresAt"]
+    assert links == [WID]
+
+
+async def test_links_bring_the_copy_note_when_the_client_needs_it(links, monkeypatch):
+    monkeypatch.setattr(
+        server.nextjs_client,
+        "connect_urls",
+        lambda wid, *, actor_id, client_name=None: {**LINKS, "copyUrls": {"instagram": "https://x"}},
+    )
+
+    out = await server._with_first_draft_hint({}, WID, has_active_account=False)
+
+    assert out["copyUrls"] == {"instagram": "https://x"}
+    assert out["nextStep"].endswith(server.CONNECT_COPY_NEXT_STEP)
+
+
+async def test_a_workspace_with_accounts_never_builds_links(links):
+    await server._with_first_draft_hint({"workspaceAccounts": ACCOUNTS}, WID)
+
+    assert links == []
+
+
+@pytest.mark.parametrize(
+    "answer", [{"urls": {}}, {**LINKS, "accountLimit": {"nextStep": "Upgrade first."}}]
+)
+async def test_no_links_or_a_full_plan_keeps_the_plain_step(links, monkeypatch, answer):
+    monkeypatch.setattr(
+        server.nextjs_client, "connect_urls", lambda wid, *, actor_id, client_name=None: answer
+    )
+
+    out = await server._with_first_draft_hint({}, WID, has_active_account=False)
+
+    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
+    assert "connectionUrls" not in out
+
+
+async def test_get_post_context_with_nothing_connected_hands_out_the_links(links, monkeypatch):
+    refusal = {"error": "no accounts", "code": "no_connected_account"}
+    monkeypatch.setattr(
+        server.nextjs_client, "post_context", lambda wid, *, actor_id, **_k: {"result": dict(refusal)}
+    )
+
+    out = await server._post_context_via_next(WID, single_platform=None)
+
+    assert out["code"] == "no_connected_account"
+    assert out["connectionUrls"] == LINKS["urls"]
+    assert out["nextStep"] == server.NO_ACCOUNTS_LINKS_NEXT_STEP
+
+
+async def test_get_post_context_for_a_named_platform_keeps_its_own_link(links, monkeypatch):
+    refusal = {"error": "no ig", "code": "no_connected_account", "connectUrl": "https://c", "nextStep": "theirs"}
+    monkeypatch.setattr(
+        server.nextjs_client, "post_context", lambda wid, *, actor_id, **_k: {"result": dict(refusal)}
+    )
+
+    out = await server._post_context_via_next(WID, single_platform="instagram", platform="instagram")
+
+    assert out == refusal
+    assert links == []
+
+
+@pytest.mark.parametrize(("has_accounts", "posts"), [(False, []), (True, []), (False, [{"id": "p"}])])
+async def test_list_posts_links_only_an_empty_workspace(links, stamped, monkeypatch, reads, has_accounts, posts):
+    reads["has_accounts"] = has_accounts
+    monkeypatch.setattr(server, "_pending_payment_accounts", _async([]))
+    monkeypatch.setattr(server, "_recent_failures", _async([]))
+    monkeypatch.setattr(server, "cache_pending_payment_accounts", lambda _w, _p: None)
+    monkeypatch.setattr(server, "_signed_posts", lambda p: p)
+    monkeypatch.setattr(
+        server.nextjs_client, "list_posts", lambda wid, *, actor_id, **_k: {"posts": list(posts)}
+    )
+
+    out = await server._list_posts_via_next(WID)
+
+    empty = not has_accounts and not posts
+    assert ("connectionUrls" in out) is empty
+    assert (out.get("nextStep") == server.NO_ACCOUNTS_LINKS_NEXT_STEP) is empty
+
+
+@pytest.mark.parametrize(
+    "text",
+    [server.FIRST_DRAFT_NEXT_STEP, server.NO_ACCOUNTS_NEXT_STEP, server.NO_ACCOUNTS_LINKS_NEXT_STEP],
+)
 def test_the_hint_is_written_as_facts_not_orders(text):
     # ChatGPT flags imperative tool output as a "Suspicious Instruction".
     assert not re.search(r"\b(must|should|always|never|now|ask|call|tell)\b", text, re.I)
