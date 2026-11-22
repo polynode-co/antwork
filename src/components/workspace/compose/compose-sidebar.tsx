@@ -101,8 +101,8 @@ interface ComposeSidebarProps {
   instagramReelConfigs?: Record<string, InstagramReelConfig>
   onInstagramReelConfigChange?: (accountId: string, config: InstagramReelConfig) => void
   // Instagram/Facebook Post configuration props
-  instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
-  onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
+  instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' | 'reel' }>
+  onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' | 'reel' }) => void
   userTags?: UserTag[]
   onUserTagsChange?: (tags: UserTag[]) => void
   // YouTube configuration props

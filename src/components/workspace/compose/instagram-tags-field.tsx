@@ -17,7 +17,7 @@ interface InstagramTagsFieldProps {
   userTags: UserTag[]
   onUserTagsChange: (tags: UserTag[]) => void
   mediaUrls: string[]
-  publishType: 'timeline' | 'story'
+  publishType: 'timeline' | 'story' | 'reel'
   disabled?: boolean
 }
 

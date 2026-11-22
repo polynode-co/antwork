@@ -34,7 +34,8 @@ import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl, unquote } fr
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { maxDurationSecondsFor, minDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { checkMediaForPublish, mediaFileBlocker } from './post-readiness';
+import { checkMediaForPublish, facebookReelProblem, mediaFileBlocker } from './post-readiness';
+import { publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { dispatchRefusal } from './dispatch-guards';
 import { isDocumentId } from '@/lib/firestore-ids';
 
@@ -375,24 +376,24 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
     // Recorded video lengths, where the platform has a cap or a floor: an
     // Instagram video under 3 seconds is said here, not at its time.
     const platform = (data.platform as string) || '';
+    const target = {
+      platform,
+      accountId: (data.accountId as string | undefined) ?? null,
+      platformMetadata: data.platformMetadata,
+    };
+    const reel = platform === 'facebook' && publishTypeFor(data.platformMetadata, target.accountId) === 'reel';
     const videos = resulting.filter((u) => classifyMedia(u, knownTypes) === 'video');
     const durations =
-      videos.length && (maxDurationSecondsFor(platform) || minDurationSecondsFor(platform))
+      videos.length && (reel || maxDurationSecondsFor(platform) || minDurationSecondsFor(platform))
         ? await getMediaDurationsByUrl(workspaceId, videos)
         : null;
-    // The kind of media first, then the files themselves (a size, an
+    // The kind of media first (a Facebook Reel's one video, 3 to 90 seconds,
+    // before the platform's own rule), then the files themselves (a size, an
     // Instagram feed image's aspect ratio), read only where a rule applies.
     const blocker =
+      facebookReelProblem(target, resulting, knownTypes, durations) ??
       checkMediaForPublish(platform, resulting, knownTypes, durations) ??
-      (await mediaFileBlocker(
-        {
-          platform: (data.platform as string) || '',
-          accountId: (data.accountId as string | undefined) ?? null,
-          platformMetadata: data.platformMetadata,
-        },
-        resulting,
-        knownTypes
-      ));
+      (await mediaFileBlocker(target, resulting, knownTypes));
     if (blocker) result.publishBlockers[postId] = blocker;
 
     // Non-blocking: reuse is sometimes deliberate, so the model hears it and

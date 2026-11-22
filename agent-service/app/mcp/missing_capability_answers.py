@@ -164,9 +164,11 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     ),
     (
         (r"\bfacebook\b", r"\breels?\b"),
-        "A video posted to a Facebook Page through Antwork is published as a Page video, "
-        "which Facebook turns into a Reel; there is no separate Reels option. Several go out "
-        "in one call: create_post(posts=[...]) then schedule_post(schedules=[...]).",
+        "Facebook Reels are a publish type: create_post on the Facebook Page with "
+        "platform_options={\"publishType\": \"reel\"}, one vertical 9:16 video of 3 to 90 "
+        "seconds, the text as its caption and an optional coverUrl (an https image). "
+        "Schedule or publish it like any post; several go out in one call: "
+        "create_post(posts=[...]) then schedule_post(schedules=[...]).",
     ),
     (
         (r"\b(auto-?repl\w*|automatic\w* repl\w*|unattended|without (individual )?approval|no individual approval)\b",),

@@ -132,13 +132,13 @@ interface ComposeActionsProps {
   instagramReelConfigs?: Record<string, InstagramReelConfig> // accountId -> config
   onInstagramReelConfigChange?: (accountId: string, config: InstagramReelConfig) => void
   // Instagram/Facebook Post configuration props
-  instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }> // accountId -> config
+  instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' | 'reel' }> // accountId -> config
   /** The post's tags; Instagram people tags are edited in its options. */
   userTags?: UserTag[]
   onUserTagsChange?: (tags: UserTag[]) => void
   /** The post's media, for placing Instagram tags on it. */
   mediaUrls?: string[]
-  onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
+  onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' | 'reel' }) => void
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig> // accountId -> config
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
@@ -961,7 +961,7 @@ export function ComposeActions({
                       >
                         <Select
                           value={publishType}
-                          onValueChange={(value: 'timeline' | 'story') => {
+                          onValueChange={(value: 'timeline' | 'story' | 'reel') => {
                             if (onInstagramFacebookPostConfigChange) {
                               onInstagramFacebookPostConfigChange(account.id, { publishType: value })
                             }
@@ -974,6 +974,8 @@ export function ComposeActions({
                           <SelectContent>
                             <SelectItem value="timeline">{t('timeline')}</SelectItem>
                             <SelectItem value="story">{t('story')}</SelectItem>
+                            {/* An Instagram reel is a feed post with a video; Facebook's is its own type (#3217). */}
+                            {platform === 'facebook' && <SelectItem value="reel">{t('reel')}</SelectItem>}
                           </SelectContent>
                         </Select>
                       </PlatformOptionField>
@@ -987,6 +989,22 @@ export function ComposeActions({
                         <p className="font-sans text-[12px] leading-snug text-ink-soft">
                           {t('facebookStoryNote')}
                         </p>
+                      )}
+
+                      {platform === 'facebook' && publishType === 'reel' && (
+                        <>
+                          <p className="font-sans text-[12px] leading-snug text-ink-soft">
+                            {t('facebookReelNote')}
+                          </p>
+                          <CoverImageField
+                            workspaceId={workspaceId}
+                            label={t('facebookReelCover')}
+                            hint={t('tooltips.facebookReelCover')}
+                            value={instagramReelConfigs[account.id]?.coverUrl}
+                            disabled={isReadOnly}
+                            onChange={(url) => onInstagramReelConfigChange?.(account.id, { coverUrl: url })}
+                          />
+                        </>
                       )}
 
                       {platform === 'instagram' && publishType === 'timeline' && (

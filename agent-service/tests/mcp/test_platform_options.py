@@ -98,10 +98,11 @@ def _create(**kwargs):
 class TestCreatePost:
 
 
-    def test_facebook_card_offers_feed_or_story(self):
+    def test_facebook_card_offers_feed_story_or_reel(self):
+        # A Facebook Reel is its own publish type, with a cover (#3217).
         fields = platform_options.fields_for("facebook")
-        assert [f["key"] for f in fields] == ["publishType", "firstComment"]
-        assert [o["value"] for o in fields[0]["options"]] == ["timeline", "story"]
+        assert [f["key"] for f in fields] == ["publishType", "coverUrl", "firstComment"]
+        assert [o["value"] for o in fields[0]["options"]] == ["timeline", "story", "reel"]
 
 
 class TestPinterestNewBoard:

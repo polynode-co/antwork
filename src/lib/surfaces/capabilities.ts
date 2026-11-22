@@ -1291,8 +1291,8 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'meta_publish_type',
     group: 'platforms',
-    label: 'Instagram / Facebook story vs feed, Instagram post-to-grid and Reel cover',
-    web: ok(COMPOSE_SIDEBAR),
+    label: 'Instagram / Facebook story vs feed, Facebook Reels, Instagram post-to-grid and Reel cover',
+    web: okNote('Facebook gets a third type, Reel (`publishType: "reel"`, #3217): one 3-90s video through the Reels API (`facebook/reel.ts`), the text as its caption, `coverUrl` its cover (best-effort: `/{video-id}/thumbnails` may be refused, the reel still publishes). An Instagram reel stays `timeline` with a video.', COMPOSE_SIDEBAR),
     mcp: okNote('A story with several `media_urls` drafts one story post per file, in order, sharing a `campaignId`, proposed times a minute apart, `storySets[].schedules` for one schedule_post(schedules=…) (`_draft_story_frames`, 2026-11-09). The web composer and the API make one story per post; no change there: a set is N posts on every surface.', 'create_post', 'update_post'),
     api: okNote(`${API_OPTIONS_NOTE} A story set is N posts here too, scheduled in one request with \`POST /api/v1/posts/schedule\` \`schedules\` (#3096).`, 'POST /api/v1/posts', 'POST /api/v1/posts/schedule'),
   },

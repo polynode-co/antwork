@@ -9,7 +9,7 @@ import { supportsThreadChain } from '@/lib/platforms/common/thread-chain'
  */
 export function accountsWithReplies(
   accounts: SocialAccount[],
-  publishTypes: Record<string, { publishType?: 'timeline' | 'story' }> = {},
+  publishTypes: Record<string, { publishType?: 'timeline' | 'story' | 'reel' }> = {},
 ): SocialAccount[] {
   return accounts.filter(account => {
     const platform = account.platform.toLowerCase()

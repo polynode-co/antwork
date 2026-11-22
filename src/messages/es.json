@@ -5559,6 +5559,8 @@
       "timeline": "Post",
       "story": "Historia",
       "facebookStoryNote": "Una historia de Facebook es una foto o un vídeo de hasta 60 segundos. El texto no se muestra.",
+      "reel": "Reel",
+      "facebookReelNote": "Un Reel de Facebook es un vídeo vertical (9:16) de 3 a 90 segundos. Tu texto es su descripción.",
       "boardNamePlaceholder": "Ingresa el nombre del tablero",
       "boardDescription": "Descripción",
       "boardDescriptionPlaceholder": "Ingresa la descripción del tablero (opcional)",
@@ -5583,7 +5585,7 @@
         "tiktokDuetOffByCreator": "Tienes el Dúo desactivado en los ajustes de tu cuenta de TikTok, así que no se puede activar para esta publicación.",
         "tiktokStitchOffByCreator": "Tienes Stitch desactivado en los ajustes de tu cuenta de TikTok, así que no se puede activar para esta publicación.",
         "instagramPostToGrid": "Cuando está ACTIVADO, tu reel aparece en la cuadrícula de tu perfil. Cuando está DESACTIVADO, solo es visible en la pestaña Reels.",
-        "instagramFacebookPublishType": "Muro: El post aparece en tu feed principal. Historia: El post aparece como una historia que desaparece después de 24 horas.",
+        "instagramFacebookPublishType": "Muro: El post aparece en tu feed principal. Historia: El post aparece como una historia que desaparece después de 24 horas. Reel (Facebook): un vídeo vertical, que se ve en Reels.",
         "youtubePrivacyPublic": "Cualquiera puede buscar y ver tu video. Mejor para máxima visibilidad.",
         "youtubePrivacyPrivate": "Solo tú puedes ver tu video. Útil para borradores o contenido personal.",
         "youtubePrivacyUnlisted": "Cualquiera con el enlace puede ver tu video, pero no aparecerá en los resultados de búsqueda ni en tu canal.",
@@ -5599,6 +5601,7 @@
         "firstComment": "Se publica como comentario en la publicación justo después de que salga. Útil para un enlace o hashtags que no quieres en el texto. Si la red lo rechaza, la publicación cuenta igualmente como publicada.",
         "firstCommentYoutube": "Se publica como comentario en el vídeo justo después de que salga. Los enlaces en comentarios de YouTube Shorts no se pueden pulsar; en los vídeos normales, sí. Si YouTube lo rechaza, el vídeo cuenta igualmente como publicado.",
         "instagramCover": "La imagen que muestra el Reel en tu perfil y en el feed, en lugar de un fotograma del vídeo.",
+        "facebookReelCover": "Un JPEG o PNG, mejor en 9:16, que se muestra en lugar de un fotograma del vídeo. Si Facebook lo rechaza, el Reel sale igualmente con su propio fotograma.",
         "gbpButton": "Un botón bajo la novedad en la Búsqueda y Maps de Google. Todos menos Llamar ahora abren el enlace que indiques."
       },
       "disabledReasons": {
@@ -5698,6 +5701,7 @@
       "coverUploadFailed": "La imagen no se ha subido. Inténtalo de nuevo.",
       "youtubeThumbnail": "Miniatura personalizada",
       "instagramCover": "Portada del Reel",
+      "facebookReelCover": "Portada del Reel",
       "gbpButton": "Botón",
       "gbpButtonNone": "Sin botón",
       "gbpButtonLink": "Enlace del botón",

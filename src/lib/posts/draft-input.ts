@@ -170,19 +170,26 @@ function parseSchemeAndHost(text: string): { scheme: string; hostname: string } 
 /**
  * Words agents use for an enum value that has another name here. An Instagram
  * "reel" is a `timeline` post with a video (`instagram/publisher.ts` sends it
- * as REELS), so "reel" meant `timeline` every time it was refused.
+ * as REELS), so "reel" meant `timeline` every time it was refused. An alias
+ * applies only where the platform has no option of that name: Facebook's
+ * `reel` is its own publish type (#3217).
  */
 const ENUM_ALIASES: Record<string, Record<string, string>> = {
-  publishType: { reel: 'timeline', reels: 'timeline', feed: 'timeline', post: 'timeline', stories: 'story' },
+  publishType: { reel: 'timeline', reels: 'reel', feed: 'timeline', post: 'timeline', stories: 'story' },
 };
+
+/** Where the alias names no option on this platform: Instagram has no `reel`, so "reels" is its `timeline`. */
+const ALIAS_FALLBACK: Record<string, string> = { reel: 'timeline' };
 
 /** An enum value in any case ("Story"), or one of its aliases, as the option it names. */
 function resolveAlias(field: SettingField, value: unknown): unknown {
   if (field.type !== 'enum' || typeof value !== 'string') return value;
   const key = value.trim().toLowerCase();
+  const options = field.options ?? [];
+  if (options.some((o) => o.value === key)) return key;
   const alias = ENUM_ALIASES[field.key]?.[key];
-  if (alias) return alias;
-  return (field.options ?? []).some((o) => o.value === key) ? key : value;
+  if (!alias) return value;
+  return options.some((o) => o.value === alias) ? alias : (ALIAS_FALLBACK[alias] ?? alias);
 }
 
 /** A thread's further parts as given: a list of strings, trimmed, blanks dropped. Null when not a list of strings. */

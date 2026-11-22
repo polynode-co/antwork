@@ -66,7 +66,7 @@ const EMPTY_OBJECT = {} as Record<string, never>
 const EMPTY_RECORD_STRING = {} as Record<string, string>
 const EMPTY_TIKTOK_CONFIGS = {} as Record<string, TikTokPostConfig>
 const EMPTY_REEL_CONFIGS = {} as Record<string, InstagramReelConfig>
-const EMPTY_POST_CONFIGS = {} as Record<string, { publishType?: 'timeline' | 'story' }>
+const EMPTY_POST_CONFIGS = {} as Record<string, { publishType?: 'timeline' | 'story' | 'reel' }>
 const EMPTY_YOUTUBE_CONFIGS = {} as Record<string, { privacyStatus?: string }>
 
 /**
@@ -145,8 +145,8 @@ interface ComposeCanvasProps {
   instagramReelConfigs?: Record<string, InstagramReelConfig>
   onInstagramReelConfigChange?: (accountId: string, config: InstagramReelConfig) => void
   // Instagram/Facebook Post configuration props
-  instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
-  onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
+  instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' | 'reel' }>
+  onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' | 'reel' }) => void
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig>
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void

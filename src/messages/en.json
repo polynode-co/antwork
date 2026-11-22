@@ -5541,6 +5541,8 @@
       "timeline": "Timeline",
       "story": "Story",
       "facebookStoryNote": "A Facebook Story is one photo or one video of up to 60 seconds. Its text is not shown.",
+      "reel": "Reel",
+      "facebookReelNote": "A Facebook Reel is one vertical video (9:16) of 3 to 90 seconds. Your text is its caption.",
       "boardNamePlaceholder": "Enter board name",
       "boardDescription": "Description",
       "boardDescriptionPlaceholder": "Enter board description (optional)",
@@ -5565,7 +5567,7 @@
         "tiktokDuetOffByCreator": "You have Duet turned off in your TikTok account settings, so it cannot be enabled for this post.",
         "tiktokStitchOffByCreator": "You have Stitch turned off in your TikTok account settings, so it cannot be enabled for this post.",
         "instagramPostToGrid": "When ON, your reel appears on your profile grid. When OFF, it's only visible in the Reels tab.",
-        "instagramFacebookPublishType": "Timeline: Post appears on your main feed. Story: Post appears as a story that disappears after 24 hours.",
+        "instagramFacebookPublishType": "Timeline: Post appears on your main feed. Story: Post appears as a story that disappears after 24 hours. Reel (Facebook): one vertical video, shown in Reels.",
         "youtubePrivacyPublic": "Anyone can search for and view your video. Best for maximum visibility.",
         "youtubePrivacyPrivate": "Only you can view your video. Useful for drafts or personal content.",
         "youtubePrivacyUnlisted": "Anyone with the link can view your video, but it won't appear in search results or your channel.",
@@ -5581,6 +5583,7 @@
         "firstComment": "Posted as a comment on the post right after it goes live. Useful for a link or hashtags you want out of the caption. If the network refuses it, the post still counts as published.",
         "firstCommentYoutube": "Posted as a comment on the video right after it goes live. Links in comments on YouTube Shorts are not clickable; on regular videos they are. If YouTube refuses it, the video still counts as published.",
         "instagramCover": "The image the Reel shows on your profile and in feeds, instead of a frame from the video.",
+        "facebookReelCover": "A JPEG or PNG, ideally 9:16, shown instead of a frame from the video. If Facebook refuses it, the Reel still goes out with its own frame.",
         "gbpButton": "A button under the update on Google Search and Maps. Every button but Call now opens the link you give."
       },
       "disabledReasons": {
@@ -5661,6 +5664,7 @@
       "coverUploadFailed": "The image didn't upload. Try again.",
       "youtubeThumbnail": "Custom thumbnail",
       "instagramCover": "Reel cover",
+      "facebookReelCover": "Reel cover",
       "gbpButton": "Button",
       "gbpButtonNone": "No button",
       "gbpButtonLink": "Button link",

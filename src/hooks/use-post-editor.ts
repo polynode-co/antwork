@@ -13,7 +13,9 @@ export type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/cr
 import type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/creator-info'
 /** `coverUrl`: the Reel's cover image (Instagram's `cover_url`). */
 export type InstagramReelConfig = { postToGrid?: boolean; coverUrl?: string }
-export type InstagramFacebookPostConfig = { publishType?: 'timeline' | 'story' }
+/** `reel` is Facebook only (#3217); an Instagram reel is `timeline` with a video. */
+export type MetaPublishType = 'timeline' | 'story' | 'reel'
+export type InstagramFacebookPostConfig = { publishType?: MetaPublishType }
 /** A Business Profile post's button (`google-business/call-to-action.ts`). */
 export type GoogleBusinessCtaConfig = { callToAction?: string; callToActionUrl?: string }
 // Same reason as TikTok's above: the publisher reads this exact shape.
@@ -247,6 +249,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       } else if (platform === 'facebook') {
         const postConfig = instagramFacebookPostConfigs[accountId]
         if (postConfig?.publishType) metadata.publishType = postConfig.publishType
+        // A Reel's cover, kept only on a reel: the feed and story publishers have no cover.
+        const cover = instagramReelConfigs[accountId]?.coverUrl?.trim()
+        if (postConfig?.publishType === 'reel' && cover) metadata.coverUrl = cover
       } else if (platform === 'google_business') {
         // The button, and its link only once it is a real address: a
         // half-typed one is the composer's warning, not a stored setting.
@@ -349,7 +354,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
             ...(typeof m.coverUrl === 'string' ? { coverUrl: m.coverUrl } : {}),
           }
         }
-        if (m.publishType !== undefined) newInstagramFacebookPostConfigs[accountId] = { publishType: m.publishType as 'timeline' | 'story' }
+        if (m.publishType !== undefined) newInstagramFacebookPostConfigs[accountId] = { publishType: m.publishType as MetaPublishType }
         {
           const youtube: Record<string, unknown> = {}
           if (m.privacyStatus !== undefined) youtube.privacyStatus = m.privacyStatus

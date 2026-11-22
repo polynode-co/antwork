@@ -14,6 +14,8 @@ import { adaptImageForPlatform } from '../common/image-processor';
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { uploadFacebookVideo } from './video-upload';
 import { facebookPublishType, publishFacebookStory, storyMediaCountError, type StoryMedia } from './story';
+import { publishFacebookReel } from './reel';
+import { reelMediaProblem } from './reel-rules';
 
 const adminDb = getAdminDb();
 
@@ -45,6 +47,21 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     if (countError) throw new PreflightRejectionError(countError);
     const media = await downloadStoryMedia(mediaUrls[0]);
     return publishFacebookStory(account, media);
+  }
+
+  if (publishType === 'reel') {
+    // One video, through the Reels API, with the text as its caption.
+    const mediaUrls = post.content?.mediaUrls ?? [];
+    // The count here; the kind once the file is read.
+    const countError = reelMediaProblem(mediaUrls.map(() => null));
+    if (countError) throw new PreflightRejectionError(countError);
+    const media = await downloadStoryMedia(mediaUrls[0], 'Reel');
+    if (media.kind !== 'video') throw new PreflightRejectionError(reelMediaProblem(['image']) as string);
+    const entry = (post.platformMetadata as Record<string, { coverUrl?: unknown } | undefined> | undefined)?.[account.id];
+    return publishFacebookReel(account, media, {
+      description: post.content?.text || '',
+      coverUrl: typeof entry?.coverUrl === 'string' ? entry.coverUrl : null,
+    });
   }
 
   // A photo or video post goes out without a message (`captionOptionalWithMedia`);
@@ -295,23 +312,25 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
  * Unreadable media is a preflight refusal: the file is gone or is not a photo
  * or video, and no retry changes that.
  */
-async function downloadStoryMedia(mediaUrl: string): Promise<StoryMedia> {
+async function downloadStoryMedia(mediaUrl: string, kind: 'Story' | 'Reel' = 'Story'): Promise<StoryMedia> {
   const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
   const pathMatch = firebaseStorageUrl?.match(/\/o\/(.+?)\?/);
   if (!pathMatch?.[1]) {
-    throw new PreflightRejectionError('This Facebook Story\'s media could not be read. Attach the photo or video again.');
+    throw new PreflightRejectionError(`This Facebook ${kind}'s media could not be read. Attach the ${kind === 'Reel' ? 'video' : 'photo or video'} again.`);
   }
   const path = decodeURIComponent(pathMatch[1]);
   const isVideo = isPathMediaType(path, 'video');
   const isImage = isPathMediaType(path, 'image');
   if (!isImage && !isVideo) {
-    throw new PreflightRejectionError('A Facebook Story can only be a photo or a video.');
+    throw new PreflightRejectionError(kind === 'Reel' ? 'A Facebook Reel can only be a video.' : 'A Facebook Story can only be a photo or a video.');
   }
+  // A reel never needs the photo downloaded: it is refused as a photo.
+  if (kind === 'Reel' && !isVideo) throw new PreflightRejectionError(reelMediaProblem(['image']) as string);
 
   const file = getAdminStorage().bucket().file(path);
   const [exists] = await file.exists();
   if (!exists) {
-    throw new PreflightRejectionError('This Facebook Story\'s media is no longer in your library. Attach it again.');
+    throw new PreflightRejectionError(`This Facebook ${kind}'s media is no longer in your library. Attach it again.`);
   }
   const [metadata] = await file.getMetadata();
   const originalFileName = path.split('/').pop() || (isVideo ? 'video-upload' : 'image-upload');
@@ -321,7 +340,7 @@ async function downloadStoryMedia(mediaUrl: string): Promise<StoryMedia> {
   // A video is streamed from storage at upload time, never downloaded whole (#2929).
   if (isVideo) {
     const size = Number(metadata.size) || 0;
-    if (size <= 0) throw new PreflightRejectionError('This Facebook Story\'s video is empty. Attach it again.');
+    if (size <= 0) throw new PreflightRejectionError(`This Facebook ${kind}'s video is empty. Attach it again.`);
     return { kind: 'video', file, size, contentType, fileName };
   }
   const [buffer] = await file.download();

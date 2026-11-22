@@ -51,6 +51,12 @@ import {
   type MediaFileItem,
 } from '@/lib/platforms/common/media-file-rules';
 import { weightedLength } from '@/lib/platforms/common/weighted-count';
+import {
+  FACEBOOK_REEL_MAX_VIDEO_SECONDS,
+  FACEBOOK_REEL_MIN_VIDEO_SECONDS,
+  reelDurationProblem,
+  reelMediaProblem,
+} from '@/lib/platforms/facebook/reel-rules';
 import { getDerivedTitleWarning, textLimitFor, type Platform } from '@/lib/platforms/common/text-validations';
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { instagramMediaTags } from '@/lib/platforms/instagram/user-tags';
@@ -751,6 +757,52 @@ export function checkMediaFilesForPublish(
   };
 }
 
+/** Whether this post goes to Facebook as a Reel (`publishType: 'reel'`, #3217). */
+function isFacebookReel(post: Pick<ReadinessPost, 'platform' | 'platformMetadata' | 'accountId'>): boolean {
+  return (post.platform || '').toLowerCase() === 'facebook' && publishTypeFor(post.platformMetadata, post.accountId) === 'reel';
+}
+
+/**
+ * A Facebook Reel is one video of 3 to 90 seconds (`reel-rules.ts`). Null
+ * means OK, or not a reel. `durations` is the library's recorded lengths;
+ * an unknown length is left to the publisher, which reads the file.
+ */
+export function facebookReelProblem(
+  post: Pick<ReadinessPost, 'platform' | 'platformMetadata' | 'accountId'>,
+  urls: string[],
+  knownTypes?: ReadonlyMap<string, string> | null,
+  durations?: ReadonlyMap<string, number> | null
+): Json | null {
+  if (!isFacebookReel(post)) return null;
+  const types = urls.map((u) => classifyMedia(u, knownTypes));
+  const mediaProblem = reelMediaProblem(types);
+  if (mediaProblem) {
+    return {
+      error: urls.length === 0 ? 'media_required' : 'unsupported_media',
+      message: mediaProblem,
+      platform: post.platform,
+      requiredMedia: 'video',
+      attachedMedia: urls.length,
+      howToFix: urls.length === 0 ? MEDIA_FIX_HINT : MEDIA_MIX_FIX_HINT,
+    };
+  }
+  const seconds = durations?.get(urls[0]);
+  const durationProblem = reelDurationProblem(seconds);
+  if (durationProblem) {
+    const tooLong = (seconds ?? 0) > FACEBOOK_REEL_MAX_VIDEO_SECONDS;
+    return {
+      error: tooLong ? 'video_too_long' : 'video_too_short',
+      message: durationProblem,
+      platform: post.platform,
+      mediaUrl: urls[0],
+      durationSeconds: seconds,
+      ...(tooLong ? { maxDurationSeconds: FACEBOOK_REEL_MAX_VIDEO_SECONDS } : { minDurationSeconds: FACEBOOK_REEL_MIN_VIDEO_SECONDS }),
+      howToFix: tooLong ? VIDEO_TOO_LONG_FIX_HINT : VIDEO_TOO_SHORT_NEXT_STEP,
+    };
+  }
+  return null;
+}
+
 /** Whether this post goes to Instagram as a story, which takes any aspect ratio. */
 function isInstagramStory(post: ReadinessPost): boolean {
   return publishTypeFor(post.platformMetadata, post.accountId) === 'story';
@@ -976,12 +1028,13 @@ export async function publishBlockers(
 
   let durations = new Map<string, number>();
   const durationRule = mediaRule(platform);
-  if (urls.length && (durationRule?.maxVideoSeconds || durationRule?.minVideoSeconds)) {
+  if (urls.length && (durationRule?.maxVideoSeconds || durationRule?.minVideoSeconds || isFacebookReel(post))) {
     const videoUrls = urls.filter((u) => classifyMedia(u, knownTypes) === 'video');
     if (videoUrls.length) durations = await lookups.mediaDurations(workspaceId, videoUrls);
   }
 
-  let mediaProblem = checkMediaForPublish(platform, urls, knownTypes, durations);
+  // A Facebook Reel's own rule first: one video, 3 to 90 seconds.
+  let mediaProblem = facebookReelProblem(post, urls, knownTypes, durations) ?? checkMediaForPublish(platform, urls, knownTypes, durations);
   // The file checks read the files themselves, so they run only once
   // everything cheaper has passed, and only where the platform has a rule.
   if (!mediaProblem) mediaProblem = await mediaFileBlocker(post, urls, knownTypes, lookups);
@@ -1088,10 +1141,20 @@ export async function assessPost(
   const knownTypes = unclassifiable.length
     ? await (options.lookups ?? FIRESTORE_LOOKUPS).mediaTypes(workspaceId || '', unclassifiable)
     : null;
-  const mediaRequired = draftMediaNotice(platform, mediaUrls, knownTypes);
+  const reelProblem = facebookReelProblem(post, mediaUrls, knownTypes);
+  const mediaRequired = reelProblem
+    ? {
+        mediaRequirement: reelProblem.requiredMedia || reelProblem.error,
+        message: reelProblem.message,
+        howToFix: reelProblem.howToFix ?? MEDIA_FIX_HINT,
+        blocksPublish: true,
+      }
+    : draftMediaNotice(platform, mediaUrls, knownTypes);
   if (mediaRequired) {
     mediaRequired.mediaUrl = links.mediaUrl ?? null;
-    mediaRequired.nextStep = mediaNextStep(platform, links.mediaUrl);
+    mediaRequired.nextStep = reelProblem
+      ? mediaNextStepMessage('a Facebook Reel', 'video', links.mediaUrl)
+      : mediaNextStep(platform, links.mediaUrl);
   }
   const settingsRequired = await tiktokSettingsRequired(post, {
     workspaceId,

@@ -1112,9 +1112,20 @@
             {
               "value": "story",
               "label": "Story"
+            },
+            {
+              "value": "reel",
+              "label": "Reel"
             }
           ],
           "default": "timeline"
+        },
+        {
+          "key": "coverUrl",
+          "label": "Reel cover image",
+          "type": "url",
+          "maxLength": 2048,
+          "placeholder": "https://…"
         },
         {
           "key": "firstComment",

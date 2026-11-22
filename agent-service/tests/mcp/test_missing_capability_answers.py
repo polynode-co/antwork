@@ -55,6 +55,7 @@ REAL_ASKS = [
     ("Store brand guidelines in the workspace", "custom instructions"),
     ("Generate a TikTok video with an animated avatar and voiceover", "does not make images or videos"),
     ("Make quote graphics and schedule them", "does not make images or videos"),
+    ("Publish Facebook Reels", '"publishType": "reel"'),
     ("Auto-reply to Facebook comments without approval", "no unattended auto-reply"),
     ("Mark imported drafts as already published", "cannot mark posts as already published"),
     ("Upload an image to Dropbox", "another app's job"),

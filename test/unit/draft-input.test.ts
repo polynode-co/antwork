@@ -138,8 +138,17 @@ describe('normalizeMcpPlatformOptions', () => {
   it('takes the words agents use for an Instagram or Facebook feed post, stored as timeline', () => {
     for (const word of ['reel', 'Reels', 'feed', 'post']) {
       expect(normalizeMcpPlatformOptions('instagram', { publishType: word })).toEqual({ patch: { publishType: 'timeline' } })
+    }
+    for (const word of ['feed', 'post']) {
       expect(normalizeMcpPlatformOptions('facebook', { publishType: word })).toEqual({ patch: { publishType: 'timeline' } })
     }
+    // A Facebook Reel is its own type (#3217); an Instagram one is a feed video.
+    for (const word of ['reel', 'Reel', 'Reels']) {
+      expect(normalizeMcpPlatformOptions('facebook', { publishType: word })).toEqual({ patch: { publishType: 'reel' } })
+    }
+    expect(normalizeMcpPlatformOptions('facebook', { coverUrl: 'https://example.com/c.jpg' })).toEqual({
+      patch: { coverUrl: 'https://example.com/c.jpg' },
+    })
     expect(normalizeMcpPlatformOptions('instagram', { publishType: 'story' })).toEqual({ patch: { publishType: 'story' } })
     for (const word of ['Story', 'stories', 'STORIES']) {
       expect(normalizeMcpPlatformOptions('facebook', { publishType: word })).toEqual({ patch: { publishType: 'story' } })

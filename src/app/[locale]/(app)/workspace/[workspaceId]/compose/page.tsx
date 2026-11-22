@@ -241,7 +241,7 @@ export default function ComposePage() {
     pinterestLinks?: Record<string, string>
     tiktokConfigs?: Record<string, TikTokPostConfig>
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
-    instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
+    instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' | 'reel' }>
     youtubeConfigs?: Record<string, { privacyStatus?: string }>
     slackChannels?: Record<string, { id: string; name: string }>
     firstComments?: Record<string, string>

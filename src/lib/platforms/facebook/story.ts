@@ -30,7 +30,8 @@ export const FACEBOOK_STORY_MAX_VIDEO_SECONDS = 60;
 /** Formats the photo-stories endpoint lists; anything else is converted to JPEG. */
 const STORY_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/tiff']);
 
-export type FacebookPublishType = 'timeline' | 'story';
+/** `reel` is a Facebook Reel (`reel.ts`, #3217). */
+export type FacebookPublishType = 'timeline' | 'story' | 'reel';
 
 /** The publish type this post asked for on this account. Absent means feed. */
 export function facebookPublishType(
@@ -39,7 +40,7 @@ export function facebookPublishType(
 ): FacebookPublishType {
   if (!platformMetadata || typeof platformMetadata !== 'object' || !accountId) return 'timeline';
   const entry = (platformMetadata as Record<string, { publishType?: unknown } | undefined>)[accountId];
-  return entry?.publishType === 'story' ? 'story' : 'timeline';
+  return entry?.publishType === 'story' || entry?.publishType === 'reel' ? entry.publishType : 'timeline';
 }
 
 /** Is this post a Facebook Page Story? Read by the publisher and the metrics refresh. */
