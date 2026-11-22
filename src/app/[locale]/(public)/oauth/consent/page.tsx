@@ -18,7 +18,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { matchMcpClient } from '@/lib/mcp-install'
 import { activation, authAnalytics, trackEvent } from '@/lib/analytics'
-import { classifyAuthFailure } from '@/lib/auth-error'
+import { classifyAuthFailure, googleFailureNotice } from '@/lib/auth-error'
 import { EVENTS } from '@/lib/events'
 import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
 import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy, Unlink, Gift } from 'lucide-react'
@@ -212,6 +212,8 @@ export default function OAuthConsentPage() {
   const [signingIn, setSigningIn] = useState(false)
   const [linkSent, setLinkSent] = useState(false)
   const [signInError, setSignInError] = useState<string | null>(null)
+  // A Google failure the email link gets around (see `googleFailureNotice`).
+  const [googleNotice, setGoogleNotice] = useState<'blocked' | 'email_fallback' | null>(null)
 
   const code = searchParams.get('code') || ''
   const clientId = searchParams.get('client_id') || ''
@@ -500,19 +502,27 @@ export default function OAuthConsentPage() {
 
   const handleGoogleSignIn = async () => {
     setSignInError(null)
+    setGoogleNotice(null)
     setSigningIn(true)
     try {
       authAnalytics.attempted('google')
       await signInWithGoogle()
       authAnalytics.completed('google')
     } catch (err) {
-      // error-reporting: log-only — an aborted request is the user navigating
-      // away
-      authAnalytics.failed('google', classifyAuthFailure(err).reason)
-      const message = err instanceof Error ? err.message : t('errorSignIn')
-      // popup-closed-by-user is a normal abort — don't surface as an error.
-      if (!message.includes('popup-closed-by-user') && !message.includes('cancelled-popup-request')) {
-        setSignInError(message)
+      // error-reporting: log-only — sign-in failures are counted by the
+      // `sign_in_failed` product event; a blocked popup or a cancelled one is
+      // the browser or the user, not our code.
+      const { reason } = classifyAuthFailure(err)
+      authAnalytics.failed('google', reason)
+      // Mobile Safari blocks the popup; its raw Firebase text gave no next
+      // step (#3208). Same notice as /login: retry, or the email link.
+      const notice = googleFailureNotice(reason)
+      if (notice === 'blocked' || notice === 'email_fallback') {
+        setGoogleNotice(notice)
+      } else if (notice === 'error') {
+        setSignInError(reason === 'auth/too-many-requests'
+          ? t('errorTooMany')
+          : err instanceof Error ? err.message : t('errorSignIn'))
       }
     } finally {
       setSigningIn(false)
@@ -532,6 +542,7 @@ export default function OAuthConsentPage() {
       setSignInEmail('')
       setLinkSent(false)
       setSignInError(null)
+      setGoogleNotice(null)
     } catch (err) {
       reportHandledError(err, 'oauth_consent_page.switch_account')
       setError(err instanceof Error ? err.message : t('errorSwitch'))
@@ -883,6 +894,24 @@ export default function OAuthConsentPage() {
                 </button>
               </div>
             ) : (
+              <>
+              {googleNotice && (
+                <div role="alert" className="px-3 py-2.5 border border-[#F7D6C1] bg-[#FFF7F2] rounded-[3px] space-y-1">
+                  <p className="text-[12.5px] leading-[19px] text-ink-soft">
+                    {googleNotice === 'blocked' ? t('googleBlockedBody') : t('googleFallbackBody')}
+                  </p>
+                  {googleNotice === 'blocked' && (
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      disabled={signingIn}
+                      className="text-[12.5px] font-semibold text-ink underline underline-offset-2 decoration-flame hover:text-flame disabled:opacity-50"
+                    >
+                      {t('googleBlockedRetry')}
+                    </button>
+                  )}
+                </div>
+              )}
               <form onSubmit={handleSendLink} className="flex flex-col sm:flex-row gap-2.5">
                 <input
                   type="email"
@@ -912,6 +941,7 @@ export default function OAuthConsentPage() {
                   )}
                 </button>
               </form>
+              </>
             )}
 
             {signInError && (

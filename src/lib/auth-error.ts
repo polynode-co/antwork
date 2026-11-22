@@ -109,6 +109,31 @@ export function suggestsEmailFallback(reason: string): boolean {
   return !NO_EMAIL_FALLBACK_REASONS.has(reason);
 }
 
+/** Reasons where the user closed or superseded the Google popup themselves. */
+const SELF_ABORTED_REASONS = new Set([
+  'auth/popup-closed-by-user',
+  'auth/cancelled-popup-request',
+  'auth/user-cancelled',
+]);
+
+/**
+ * What a sign-in form shows after Google sign-in failed:
+ * - `none`: the user aborted it, so nothing.
+ * - `blocked`: the browser blocked the popup (Mobile Safari, mostly). Say so
+ *   and offer a retry, which is a fresh direct tap and usually opens it, plus
+ *   the email link.
+ * - `email_fallback`: the browser or Google failed; point at the email link.
+ * - `error`: email would fail the same way (rate limit, disabled account,
+ *   allowlist), so show the error itself.
+ */
+export type GoogleFailureNotice = 'none' | 'blocked' | 'email_fallback' | 'error';
+
+export function googleFailureNotice(reason: string): GoogleFailureNotice {
+  if (SELF_ABORTED_REASONS.has(reason)) return 'none';
+  if (reason === 'auth/popup-blocked') return 'blocked';
+  return suggestsEmailFallback(reason) ? 'email_fallback' : 'error';
+}
+
 /**
  * Reasons that mean the magic link itself is spent: already used, expired, or
  * not a sign-in link at all (the code our own `completeSignInWithEmailLink`
