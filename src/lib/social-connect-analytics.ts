@@ -293,6 +293,10 @@ export async function captureSocialConnectFailed(args: {
    * ever `true`, so the property is present on the pre-check's events alone.
    */
   refusedBeforeOauth?: true
+  /** The provider's OAuth `error` code (`invalid_grant`), for a token-exchange refusal. */
+  providerError?: string
+  /** The provider's `error_description`, for a token-exchange refusal. */
+  providerErrorDescription?: string
 }): Promise<void> {
   if (args.userId) {
     await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed', reason: args.reason })
@@ -305,6 +309,8 @@ export async function captureSocialConnectFailed(args: {
       ...(args.recoveryShown ? { recovery_shown: args.recoveryShown } : {}),
       ...(args.inputShape ? { input_shape: args.inputShape } : {}),
       ...(args.refusedBeforeOauth ? { refused_before_oauth: true } : {}),
+      ...(args.providerError ? { provider_error: args.providerError } : {}),
+      ...(args.providerErrorDescription ? { provider_error_description: args.providerErrorDescription } : {}),
       ...instagramLoginProps(args.platform, args.loginType),
     })
   } catch (error) {
@@ -441,6 +447,10 @@ export async function redirectWithConnectFailure(args: {
   recoveryShown?: string
   /** Instagram and Facebook only: which Meta flow failed (`login_type`). */
   loginType?: MetaLoginType
+  /** The provider's OAuth `error` code, for a token-exchange refusal. */
+  providerError?: string
+  /** The provider's `error_description`, for a token-exchange refusal. */
+  providerErrorDescription?: string
 }): Promise<NextResponse> {
   if (args.userId) {
     await captureSocialConnectFailed({
@@ -450,6 +460,8 @@ export async function redirectWithConnectFailure(args: {
       reason: args.reason,
       recoveryShown: args.recoveryShown,
       loginType: args.loginType,
+      providerError: args.providerError,
+      providerErrorDescription: args.providerErrorDescription,
     })
   }
   return NextResponse.redirect(args.redirectUrl)

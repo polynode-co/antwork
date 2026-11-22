@@ -314,6 +314,8 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // built inside the OAuth-callback effect, and its button is clicked long
   // after that effect ran, so it goes through the ref rather than a stale copy.
   const useDifferentAccountRef = useRef<(platform: string) => void>(() => {});
+  // The same, for the "Connect again" button on a refused sign-in.
+  const connectAgainRef = useRef<(platform: string) => void>(() => {});
 
   // Handle success and error messages from OAuth callbacks
   useEffect(() => {
@@ -757,15 +759,29 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             break;
           // Typically a code that expired or was already spent by an earlier
           // delivery of the same callback, so the honest advice is to go again.
+          // The way out is one click on the toast, not a hunt for the network
+          // in the list again (#3226).
           case 'token_exchange_failed':
-          case 'no_access_token':
+          case 'no_access_token': {
+            const retryPlatform = searchParams.get('platform');
             toast.error(
               platformName
                 ? tErrorToasts('tokenExchangeFailedPlatform', { platform: platformName })
                 : tErrorToasts('tokenExchangeFailed'),
-              { duration: 8000 }
+              {
+                duration: 15000,
+                ...(retryPlatform
+                  ? {
+                      action: {
+                        label: tErrorToasts('connectAgain'),
+                        onClick: () => connectAgainRef.current(retryPlatform),
+                      },
+                    }
+                  : {}),
+              }
             );
             break;
+          }
           // X suspended the account itself; a retry cannot work until X
           // restores it, so say that instead of "try again" (#3200).
           case 'x_account_suspended':
@@ -1325,6 +1341,14 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     ) ?? offeredPlatforms[0];
   const selectedPlatform: SocialPlatform =
     (pickedPlatform && offeredPlatforms.includes(pickedPlatform) ? pickedPlatform : null) ?? firstMissing;
+
+  // Only a network this user is offered: the toast's `platform` is a URL param.
+  useEffect(() => {
+    connectAgainRef.current = (platform: string) => {
+      const offered = offeredPlatforms.find((p) => p === platform);
+      if (offered) connectFromPanel(offered);
+    };
+  });
 
   // "Add a network" is a chip row until a chip, "All networks" or the page's
   // Connect an account opens the panel in its place (antwork.pen lidk8 [A]).

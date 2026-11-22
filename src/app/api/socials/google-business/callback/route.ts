@@ -109,6 +109,7 @@ export async function GET(request: NextRequest) {
         body: await tokenResponse.text(),
         platform: 'google_business',
         userId,
+        actorId,
         workspaceId,
       });
     }

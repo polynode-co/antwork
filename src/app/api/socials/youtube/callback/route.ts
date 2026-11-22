@@ -90,6 +90,7 @@ export async function GET(request: NextRequest) {
         body: await tokenResponse.text(),
         platform: 'youtube',
         userId,
+        actorId,
         workspaceId,
       });
     }

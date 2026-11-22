@@ -267,6 +267,7 @@ export async function GET(request: NextRequest) {
         body: await tokenResponse.text(),
         platform: 'facebook',
         userId,
+        actorId,
         workspaceId,
         loginType,
       });

@@ -4,6 +4,7 @@ import {
   reportSocialCallbackError,
 } from '@/lib/social-connect-analytics'
 import type { MetaLoginType } from '@/lib/socials/instagram-login-type'
+import { findSiblingConnect } from '@/lib/socials/sibling-connect'
 
 /**
  * What a provider's refusal at the token endpoint actually means.
@@ -108,6 +109,34 @@ export function isTokenExchangeError(error: unknown): error is TokenExchangeErro
   )
 }
 
+/**
+ * The provider's own reason, from an OAuth error body.
+ *
+ * RFC 6749's `error` / `error_description` (Google, LinkedIn, TikTok, X), or
+ * Meta's `error_type` / `error_message`, flat or under `error`. Codes and
+ * provider prose only, never a token: a refusal body carries none.
+ */
+export function readProviderError(body: string): { error?: string; description?: string } {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(body)
+  } catch {
+    // error-reporting: log-only — a non-JSON body; the caller logs it raw.
+    return {}
+  }
+  if (!parsed || typeof parsed !== 'object') return {}
+  const top = parsed as Record<string, unknown>
+  const inner = top.error && typeof top.error === 'object' ? (top.error as Record<string, unknown>) : top
+  const pick = (...values: unknown[]) => {
+    const found = values.find((v) => typeof v === 'string' && v.length > 0)
+    return typeof found === 'string' ? found.slice(0, 200) : undefined
+  }
+  return {
+    error: pick(top.error, inner.type, inner.error_type, top.error_type),
+    description: pick(top.error_description, inner.message, inner.error_message, top.error_message),
+  }
+}
+
 export function classifyTokenExchangeFailure(
   status: number,
   body: string
@@ -158,13 +187,56 @@ export async function respondToTokenExchangeFailure(args: {
   platform: string
   userId?: string | null
   workspaceId: string
+  /** The person who connected, when not the billing owner (`connectActorId`). */
+  actorId?: string | null
   /** Instagram only: which Meta flow's callback this is. */
   loginType?: MetaLoginType
 }): Promise<NextResponse> {
   const verdict = classifyTokenExchangeFailure(args.status, args.body)
   const connections = `${process.env.APP_URL}/workspace/${args.workspaceId}/connections`
+  const providerError = readProviderError(args.body)
 
-  console.error(`${args.platform} token exchange failed (${verdict}):`, args.body)
+  // One structured WARNING line naming the provider's reason. The plain
+  // `console.error` this replaced landed in Cloud Run without a severity, so
+  // the 2026-11-22 YouTube failures had no WARNING/ERROR line to find (#3226).
+  console.warn(
+    JSON.stringify({
+      severity: 'WARNING',
+      message: `${args.platform} token exchange failed (${verdict})`,
+      platform: args.platform,
+      verdict,
+      status: args.status,
+      provider_error: providerError.error ?? null,
+      provider_error_description: providerError.description ?? null,
+      body: providerError.error ? undefined : args.body.slice(0, 300),
+    })
+  )
+
+  if (verdict !== 'unexpected') {
+    // Google and LinkedIn call a spent code `invalid_grant`, like an expired
+    // one, so a duplicate delivery reads as `code_rejected` there. Whichever
+    // verdict, if the same person's earlier delivery already reached the
+    // picker or connected the account, the user goes there instead of to a
+    // red toast, and nothing is counted as failed (which would also close the
+    // sibling's live connect attempt).
+    const sibling = await findSiblingConnect({
+      platform: args.platform,
+      workspaceId: args.workspaceId,
+      userId: args.userId,
+      actorId: args.actorId,
+    })
+    if (sibling) {
+      console.log(
+        JSON.stringify({
+          severity: 'INFO',
+          message: `${args.platform} token exchange refused a duplicate callback; sent to the sibling's outcome`,
+          platform: args.platform,
+          verdict,
+        })
+      )
+      return NextResponse.redirect(sibling)
+    }
+  }
 
   if (verdict === 'code_replayed') {
     return NextResponse.redirect(`${connections}?notice=connect_duplicate`)
@@ -186,6 +258,8 @@ export async function respondToTokenExchangeFailure(args: {
     platform: args.platform,
     reason: 'token_exchange_failed',
     loginType: args.loginType,
+    providerError: providerError.error,
+    providerErrorDescription: providerError.description,
     // `platform` so the toast can name it. The code alone reads as "something
     // broke"; the likeliest cause on Google and LinkedIn is a code that expired
     // or was spent by an earlier delivery, and a retry fixes both.
