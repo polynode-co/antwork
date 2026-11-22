@@ -783,10 +783,14 @@ def _build_resume_checkout_url(wid: str) -> str:
     which an MCP link cannot carry, so the link opens the page rather than the
     checkout itself. No token: the page sits behind the user's normal sign-in.
     """
+    return _build_connections_url(wid)
+
+
+def _build_connections_url(wid: str) -> str:
+    """The workspace's Connections page, behind the user's normal sign-in."""
     from app.config import NEXTJS_PUBLIC_URL
 
-    base = NEXTJS_PUBLIC_URL.rstrip("/")
-    return f"{base}/workspace/{wid}/connections"
+    return f"{NEXTJS_PUBLIC_URL.rstrip('/')}/workspace/{wid}/connections"
 
 
 def _build_choose_active_url(wid: str) -> str:
@@ -1409,7 +1413,9 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     payment are listed apart in `pendingPaymentAccounts`; accounts paused
     above the plan's account limit in `pausedAccounts`, with the
     `chooseActiveUrl` where the owner picks which stay active. Connecting a
-    new account is get_connection_urls. No network lets an app change an
+    new account is get_connection_urls. No tool disconnects or replaces one:
+    the owner does it at `connectionsUrl`, and its scheduled posts go back to
+    drafts (text, media and time kept). No network lets an app change an
     account's profile (bio, name, photo, headline): the user edits it in the
     platform's own app.
 
@@ -1466,7 +1472,13 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
         if acct.get("id") in followers:
             acct["followers"] = followers[acct["id"]]
 
-    result: dict[str, Any] = {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid}
+    result: dict[str, Any] = {
+        "accounts": accounts,
+        "totalCount": len(accounts),
+        "workspaceId": wid,
+        # Where the owner disconnects or replaces an account; no tool does (#3218).
+        "connectionsUrl": _build_connections_url(wid),
+    }
     if answer.get("connectAttempts"):
         result["connectAttempts"] = answer["connectAttempts"]
     if answer.get("pausedAccounts"):
@@ -8179,8 +8191,9 @@ REMOVED_TOOLS: dict[str, str] = {
     "create_campaign": "Use `create_post(posts=[{account_id, text}, ...])`.",
     "get_engagement_history": "Use `get_performance`, which returns the `daily` and `followers` tables too.",
     "disconnect_social_account": (
-        "Disconnecting an account happens in the Antwork web app, on the Connections page, "
-        "because it can change the bill."
+        "Disconnecting an account happens in the Antwork web app, at the connectionsUrl "
+        "`list_social_accounts` returns, because it can change the bill. Its scheduled posts "
+        "go back to drafts, keeping text, media and time."
     ),
 }
 

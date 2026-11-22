@@ -565,7 +565,8 @@
           }
         ],
         "totalCount": 3,
-        "workspaceId": "ws-a"
+        "workspaceId": "ws-a",
+        "connectionsUrl": "https://antwork.io/workspace/ws-a/connections"
       }
     },
     {
@@ -617,7 +618,8 @@
           }
         ],
         "totalCount": 1,
-        "workspaceId": "ws-b"
+        "workspaceId": "ws-b",
+        "connectionsUrl": "https://antwork.io/workspace/ws-b/connections"
       }
     },
     {
@@ -635,7 +637,8 @@
       "expected": {
         "accounts": [],
         "totalCount": 0,
-        "workspaceId": "ws-d"
+        "workspaceId": "ws-d",
+        "connectionsUrl": "https://antwork.io/workspace/ws-d/connections"
       }
     }
   ]

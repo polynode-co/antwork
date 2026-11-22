@@ -137,11 +137,14 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     ),
     (
         (r"\b(disconnect\w*|desconect\w*|unlink\w*|wrong (facebook )?page|replace (it|the page|.{0,30}page)|reemplaz\w*|remove .{0,30}(social )?account|move .{0,40}workspaces?|cross-workspace)\b",),
-        "Disconnecting or swapping a connected account happens in the web app: Connections, "
-        "the account, Disconnect, then connect the right one (on Facebook, choose only the "
-        "right Page in Facebook's picker). A post moves to another account of the same "
-        "workspace with update_post(post_id, account_id=...); posts do not move between "
-        "workspaces.",
+        "No tool disconnects an account, by design: it can change the bill. The workspace "
+        "owner does it in the web app at the connectionsUrl list_social_accounts returns "
+        "(Connections, the account, Disconnect), then connects the right one there (on "
+        "Facebook, choose only the right Page in Facebook's picker). Its scheduled posts go "
+        "back to drafts, keeping text, media and time: they schedule again once the same "
+        "account is reconnected, or move to another account of the same workspace with "
+        "update_post(post_id, account_id=...). Published posts stay; posts do not move "
+        "between workspaces.",
     ),
     (
         (r"\b(paused|stay active|active accounts?|reactivate)\b",),
