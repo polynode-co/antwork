@@ -67,10 +67,28 @@ const DEMO_VIDEO_BUCKET =
     : 'antwork-app-dev-01.firebasestorage.app'
 const DEMO_VIDEO_URL = `https://firebasestorage.googleapis.com/v0/b/${DEMO_VIDEO_BUCKET}/o/${DEMO_VIDEO_OBJECT}?alt=media`
 
+// Blog slugs that exist in English and have no Spanish post under the same
+// slug (#3260). A visitor with an es cookie or browser was locale-redirected
+// from `/blog/<slug>` to `/es/blog/<slug>` and got a 404; the proxy serves these
+// in English instead (`src/lib/blog-locale.ts`). Read here, at build time,
+// because the proxy cannot glob the content folder.
+const blogSlugs = (locale) =>
+  fs
+    .readdirSync(path.join(process.cwd(), 'content', 'blog', locale))
+    .filter((file) => file.endsWith('.mdx'))
+    .map((file) => file.replace(/\.mdx$/, ''));
+const blogEsSlugs = new Set(blogSlugs('es'));
+const BLOG_EN_ONLY_SLUGS = blogSlugs('en').filter((slug) => !blogEsSlugs.has(slug)).join(',');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable standalone output for Docker builds
   output: 'standalone',
+
+  // Inlined at build time where it is read (only `src/lib/blog-locale.ts`).
+  env: {
+    BLOG_EN_ONLY_SLUGS,
+  },
 
   // Version-skew protection. With a deployment id, a client navigation whose
   // RSC response comes from another build becomes a full reload, and every

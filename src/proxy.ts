@@ -4,6 +4,7 @@ import { routing } from './i18n/routing'
 import { reportServerError } from '@/lib/server-error-reporting'
 import { CLIENT_CONNECT_COOKIE, clientConnectReturnPath } from '@/lib/client-links/connect-return'
 import { isSelfHosted, selfHostedRedirect } from '@/lib/self-hosted'
+import { englishOnlyBlogRewrite } from '@/lib/blog-locale'
 
 // Create the next-intl middleware
 const intlMiddleware = createMiddleware(routing)
@@ -121,6 +122,20 @@ async function handleRequest(request: NextRequest) {
       url.search = ''
       return NextResponse.redirect(url)
     }
+  }
+
+  // An English-only blog post has no `/es/blog/<slug>`, so a Spanish cookie or
+  // browser must not redirect there (#3260). Served in English the way
+  // next-intl serves an unprefixed path, without touching the locale cookie.
+  const enOnlyPost = englishOnlyBlogRewrite(pathname)
+  if (enOnlyPost) {
+    const url = request.nextUrl.clone()
+    url.pathname = enOnlyPost
+    const headers = new Headers(request.headers)
+    headers.set('X-NEXT-INTL-LOCALE', routing.defaultLocale)
+    const response = NextResponse.rewrite(url, { request: { headers } })
+    response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+    return response
   }
 
   // Handle locale routing with next-intl
