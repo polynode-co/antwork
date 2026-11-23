@@ -276,6 +276,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('`write` scope, `Idempotency-Key` honoured.', 'POST /api/v1/posts/[postId]/comments'),
   },
   {
+    id: 'comments_hide',
+    group: 'sending',
+    label: 'Hide or unhide a comment on a published post',
+    web: okNote('Hide / Unhide on each comment in the post details, with a Hidden badge (#3279). Threads replies to the post (`manage_reply`) and Facebook Page comments (`is_hidden`); only `inScopeReview` owners unless `threads_manage_replies` and `pages_manage_engagement` are in `META_COMMENTS_APPROVED` (the reply switch; src/lib/comments/moderation.ts).', 'PATCH /api/posts/[postId]/comments', COMMENTS_PANEL),
+    mcp: okNote('`reply_to_comment(comment_id, hide=true|false)`, no new tool: get_post(include_comments) carries `commentModeration` and each comment\'s `canHide`.', 'reply_to_comment'),
+    api: okNote('`{ commentId, hidden }`, `write` scope; GET answers `moderation.allowed` and `canHide` per comment.', 'PATCH /api/v1/posts/[postId]/comments'),
+  },
+  {
     id: 'first_comment',
     group: 'drafting',
     label: 'First comment (posted automatically right after publishing; paid plans)',
@@ -284,6 +292,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote(`${API_OPTIONS_NOTE} \`options.<platform>.firstComment\`; on Free the \`post_result\` carries \`firstCommentNote\` and the publish skips it.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },
 
+  {
+    id: 'threads_reply_control',
+    group: 'drafting',
+    label: 'Threads: who can reply (set at publish; Threads cannot change it later)',
+    web: okNote('"Who can reply" under the Threads post in the composer (post-replies.tsx); the post details show it above the comments (#3279).', POST_REPLIES, COMMENTS_PANEL),
+    mcp: okNote('`platform_options.replyControl`, a `postSettings` enum on create_post and update_post.', 'create_post', 'update_post'),
+    api: okNote(`${API_OPTIONS_NOTE} \`options.threads.replyControl\`.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+  },
   {
     id: 'x_thread',
     group: 'drafting',

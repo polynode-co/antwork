@@ -176,9 +176,10 @@ class TestAdvertisedSchemas:
             assert required == (own[tool["name"]].get("required") or []), tool["name"]
         # A tool that does require something keeps it (create_post's
         # `text`/`account_id` became optional with `posts` on 2026-11-02, and
-        # get_post's `post_id` with `post_ids` on 2026-11-09).
+        # get_post's `post_id` with `post_ids` on 2026-11-09, reply_to_comment's
+        # `text` with `hide` on 2026-11-23).
         reply = next(t for t in tools if t["name"] == "reply_to_comment")
-        assert reply["inputSchema"]["required"] == ["post_id", "text"]
+        assert reply["inputSchema"]["required"] == ["post_id"]
 
     async def test_agents_can_report_a_missing_capability(self, sent):
         """PostHog's missing-capability tool is advertised with its own `context`

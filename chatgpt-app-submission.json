@@ -185,7 +185,7 @@
       "justifications": {
         "read_only_justification": "Posts a reply, as the connected account, to a comment on one of the user's published posts (or to the post itself).",
         "open_world_justification": "The reply is published on a third-party social platform, where it is publicly visible.",
-        "destructive_justification": "Adds a new reply and changes nothing that already exists; it does not delete, overwrite or revoke anything."
+        "destructive_justification": "Adds a new reply, or hides or unhides a comment, which the same call reverses; it does not delete, overwrite or revoke anything."
       }
     },
     "schedule_post": {

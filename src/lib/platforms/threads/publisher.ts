@@ -7,6 +7,7 @@ import { isThreadsTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
+import { replyControlFor } from './reply-control';
 
 const adminDb = getAdminDb();
 
@@ -47,6 +48,8 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
   }
 
   const postText = post.content?.text?.trim() || '';
+  // Who can reply (`reply-control.ts`): set on the post's container, never on a carousel item.
+  const replyControl = replyControlFor(post.platformMetadata, account.id);
   
   // Validate text length before publishing (Threads has a 500 character limit)
   if (postText) {
@@ -228,7 +231,8 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     const containerPayload = {
       access_token: account.accessToken,
       media_type: 'TEXT',
-      text: postText
+      text: postText,
+      ...(replyControl ? { reply_control: replyControl } : {}),
     };
 
     const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
@@ -291,6 +295,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     if (postText) {
       containerPayload.text = postText;
     }
+    if (replyControl) containerPayload.reply_control = replyControl;
 
     const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
       method: 'POST',
@@ -426,6 +431,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     if (postText) {
       carouselPayload.text = postText;
     }
+    if (replyControl) carouselPayload.reply_control = replyControl;
 
     console.log('Creating carousel container with children:', carouselItemIds);
 

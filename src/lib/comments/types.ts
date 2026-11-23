@@ -37,6 +37,13 @@ export interface Comment {
   mention?: string;
   /** Written by the connected account itself. */
   isOwn?: boolean;
+  /**
+   * Hidden by the account (Threads' `hide_status`, Facebook's `is_hidden`):
+   * still on the network, seen only by its author and the account.
+   */
+  hidden?: boolean;
+  /** The account can hide or unhide this one (`moderation.ts`). */
+  canHide?: boolean;
 }
 
 export interface CommentPage {
@@ -54,7 +61,11 @@ export interface CommentsAdapter {
   listComments(
     account: SocialAccount,
     platformPostId: string,
-    opts: { cursor?: string | null; limit: number },
+    /**
+     * `moderation`: also read the hidden state (`hidden`, `canHide`), only
+     * for an account that may moderate (`moderation.ts`).
+     */
+    opts: { cursor?: string | null; limit: number; moderation?: boolean },
   ): Promise<CommentPage>;
   /** `commentId` null replies to the post itself. */
   replyToComment?(
@@ -63,6 +74,8 @@ export interface CommentsAdapter {
     commentId: string | null,
     text: string,
   ): Promise<Comment>;
+  /** Hide (`hidden: true`) or unhide a comment on the account's post. */
+  setCommentHidden?(account: SocialAccount, commentId: string, hidden: boolean): Promise<void>;
 }
 
 /**

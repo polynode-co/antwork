@@ -10,6 +10,7 @@ import { limitReply } from '@/lib/billing/limit-reply';
 import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import type { OfferFacts } from '@/lib/billing/offer-facts';
 import { commentSupportFor } from './registry';
+import { canModerateComments, MODERATION_UNAVAILABLE_MESSAGE } from './moderation';
 import { invalidateCachedComments, readCachedComments, writeCachedComments } from './cache';
 import {
   isCommentsPlatformError,
@@ -96,6 +97,11 @@ export interface PostComments {
   comments: Comment[];
   nextCursor: string | null;
   reply: ReplyAbility;
+  /**
+   * Whether comments here can be hidden and unhidden (`moderation.ts`); each
+   * comment's `canHide` says which ones.
+   */
+  moderation: { allowed: boolean };
   /**
    * The network only searches recent replies (X: 7 days) and the post is
    * older: earlier replies are missing from `comments`. `note` says so.
@@ -223,7 +229,7 @@ async function loadTarget(
 }
 
 /** A network's refusal as a refusal code, counted; anything else rethrows. */
-function platformRefusal(error: unknown, target: Target, action: 'list' | 'reply', actor: CommentsActor): CommentsRefusal {
+function platformRefusal(error: unknown, target: Target, action: 'list' | 'reply' | 'hide', actor: CommentsActor): CommentsRefusal {
   const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
   if (!isCommentsPlatformError(error) && !timedOut) throw error;
   const kind = isCommentsPlatformError(error) ? error.kind : 'unavailable';
@@ -264,7 +270,9 @@ function platformRefusal(error: unknown, target: Target, action: 'list' | 'reply
       'platform_error',
       action === 'reply'
         ? 'The network refused this reply. It may limit who can reply to this post, or refuse a repeated text.'
-        : 'The network refused the comments request.',
+        : action === 'hide'
+          ? 'The network refused to hide or unhide this comment. Threads hides only replies to the post itself, not replies under them.'
+          : 'The network refused the comments request.',
     );
   }
   return refuse('platform_error', 'The network did not answer the comments request. Try again shortly.');
@@ -299,7 +307,7 @@ function countAll(comments: Comment[]): number {
  */
 function countRefusal(
   result: CommentsRefusal,
-  action: 'read' | 'reply',
+  action: 'read' | 'reply' | 'hide',
   ctx: RefusalContext,
   actor: CommentsActor,
 ): void {
@@ -347,12 +355,13 @@ async function readPostComments(
   const ttl = !cursor ? target.support.cacheTtlMs : undefined;
   const cacheKey = { platform: target.platform, accountId: target.account.id, platformPostId: target.platformPostId, limit };
   const cached = ttl ? await readCachedComments(postId, cacheKey) : null;
+  const moderation = canModerateComments(target.platform, target.account) && Boolean(target.support.adapter?.setCommentHidden);
   let page: CommentPage;
   if (cached) {
     page = cached.page;
   } else {
     try {
-      page = await target.support.adapter!.listComments(target.account, target.platformPostId, { cursor, limit });
+      page = await target.support.adapter!.listComments(target.account, target.platformPostId, { cursor, limit, ...(moderation ? { moderation } : {}) });
     } catch (error) {
       // error-reporting: log-only — a network's refusal is a product event (platformRefusal); our own throws rethrow
       return platformRefusal(error, target, 'list', actor);
@@ -388,6 +397,7 @@ async function readPostComments(
     comments,
     nextCursor: page.nextCursor,
     reply,
+    moderation: { allowed: moderation },
     ...(page.olderThanSearchWindow
       ? {
           olderThanSearchWindow: true as const,
@@ -449,4 +459,68 @@ async function sendCommentReply(
   );
 
   return { ok: true, postId, platform: target.platform, comment: { ...comment, canReply: true } };
+}
+
+export interface CommentHiddenSet {
+  ok: true;
+  postId: string;
+  platform: string;
+  commentId: string;
+  hidden: boolean;
+}
+
+/**
+ * Hide (`hidden: true`) or unhide a comment on a published post: Threads
+ * replies and Facebook Page comments (`moderation.ts`). Hiding goes out as
+ * the account, so it takes `send_post` like a reply. Every other network, and
+ * every account the permission is not asked of, answers
+ * `comments_unsupported`.
+ */
+export async function setPostCommentHidden(
+  postId: string,
+  commentId: string,
+  hidden: boolean,
+  actor: CommentsActor,
+): Promise<CommentHiddenSet | CommentsRefusal> {
+  const ctx: RefusalContext = {};
+  const result = await sendCommentHidden(postId, commentId, hidden, actor, ctx);
+  if (!result.ok) countRefusal(result, 'hide', ctx, actor);
+  return result;
+}
+
+async function sendCommentHidden(
+  postId: string,
+  commentId: string,
+  hidden: boolean,
+  actor: CommentsActor,
+  ctx: RefusalContext,
+): Promise<CommentHiddenSet | CommentsRefusal> {
+  const id = typeof commentId === 'string' ? commentId.trim() : '';
+  if (!id) return refuse('invalid_text', 'Pass the id of the comment to hide or unhide.');
+
+  const target = await loadTarget(postId, actor, 'reply', ctx);
+  if (!target.ok) return target;
+  if (!target.support.read.ok) return unsupportedRefusal(target.support.read);
+  const adapter = target.support.adapter;
+  if (!adapter?.setCommentHidden || !canModerateComments(target.platform, target.account)) {
+    return refuse('comments_unsupported', MODERATION_UNAVAILABLE_MESSAGE);
+  }
+
+  try {
+    await adapter.setCommentHidden(target.account, id, hidden);
+  } catch (error) {
+    // error-reporting: log-only — a network's refusal is a product event (platformRefusal); our own throws rethrow
+    return platformRefusal(error, target, 'hide', actor);
+  }
+  if (target.support.cacheTtlMs) await invalidateCachedComments(postId);
+
+  void captureServer(
+    actor.actorId,
+    EVENTS.COMMENT_HIDDEN_SET,
+    { workspace_id: target.workspaceId, platform: target.platform, hidden },
+    undefined,
+    actor.surface ? { surface: actor.surface } : undefined,
+  );
+
+  return { ok: true, postId, platform: target.platform, commentId: id, hidden };
 }

@@ -1,5 +1,11 @@
 import type { SocialAccount } from '@/types/database';
-import { CommentsPlatformError, type Comment, type CommentPage, type CommentsAdapter } from '@/lib/comments/types';
+import {
+  CommentsPlatformError,
+  isCommentsPlatformError,
+  type Comment,
+  type CommentPage,
+  type CommentsAdapter,
+} from '@/lib/comments/types';
 import { isoOf, metaGraphCall } from '@/lib/platforms/common/meta-comments';
 import { FACEBOOK_COMMENTS_READ_SCOPES, FACEBOOK_COMMENTS_REPLY_SCOPES } from '@/lib/socials/meta-comments-scopes';
 
@@ -31,6 +37,9 @@ interface FbComment {
   like_count?: number;
   permalink_url?: string;
   comments?: { data?: FbComment[] };
+  /** Asked only when moderating (`moderation.ts`). */
+  is_hidden?: boolean;
+  can_hide?: boolean;
 }
 
 interface FbPage {
@@ -38,11 +47,19 @@ interface FbPage {
   paging?: { cursors?: { after?: string }; next?: string };
 }
 
-const FIELDS =
-  'id,message,from,created_time,like_count,permalink_url,comments{id,message,from,created_time,like_count,permalink_url}';
+const BASE = 'id,message,from,created_time,like_count,permalink_url';
+const FIELDS = `${BASE},comments{${BASE}}`;
+/** With the hidden state, for an account that moderates. */
+const MODERATION = `${BASE},is_hidden,can_hide`;
+const MODERATION_FIELDS = `${MODERATION},comments{${MODERATION}}`;
 
 function toComment(c: FbComment, parentId: string | null, pageId: string): Comment {
+  const moderation =
+    c.is_hidden !== undefined || c.can_hide !== undefined
+      ? { hidden: c.is_hidden === true, canHide: c.can_hide !== false && !(c.from?.id && c.from.id === pageId) }
+      : {};
   return {
+    ...moderation,
     id: c.id,
     parentId,
     // `from` is withheld on comments by people who did not allow apps to see
@@ -65,21 +82,32 @@ function tokenOf(account: SocialAccount): string {
 async function listComments(
   account: SocialAccount,
   platformPostId: string,
-  opts: { cursor?: string | null; limit: number },
+  opts: { cursor?: string | null; limit: number; moderation?: boolean },
 ): Promise<CommentPage> {
-  const params = new URLSearchParams({
-    fields: FIELDS,
-    filter: 'toplevel',
-    order: 'reverse_chronological',
-    limit: String(Math.min(50, Math.max(1, Math.floor(opts.limit)))),
-    access_token: tokenOf(account),
-  });
-  if (opts.cursor) params.set('after', opts.cursor);
-  const page = await metaGraphCall<FbPage>(
-    'facebook',
-    `${API}/${encodeURIComponent(platformPostId)}/comments?${params}`,
-    FACEBOOK_COMMENTS_READ_SCOPES,
-  );
+  const read = (fields: string) => {
+    const params = new URLSearchParams({
+      fields,
+      filter: 'toplevel',
+      order: 'reverse_chronological',
+      limit: String(Math.min(50, Math.max(1, Math.floor(opts.limit)))),
+      access_token: tokenOf(account),
+    });
+    if (opts.cursor) params.set('after', opts.cursor);
+    return metaGraphCall<FbPage>(
+      'facebook',
+      `${API}/${encodeURIComponent(platformPostId)}/comments?${params}`,
+      FACEBOOK_COMMENTS_READ_SCOPES,
+    );
+  };
+  let page: FbPage;
+  try {
+    page = await read(opts.moderation ? MODERATION_FIELDS : FIELDS);
+  } catch (error) {
+    // error-reporting: log-only — a Page token that will not show the hidden state still reads the comments
+    if (!opts.moderation || !isCommentsPlatformError(error) || error.kind !== 'rejected') throw error;
+    console.warn('[comments] facebook refused the moderation fields; reading without them');
+    page = await read(FIELDS);
+  }
   const oldestFirst = (a: Comment, b: Comment) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
   const comments = (page.data ?? [])
     .map((c) => ({
@@ -114,4 +142,15 @@ async function replyToComment(
   };
 }
 
-export const facebookComments: CommentsAdapter = { listComments, replyToComment };
+/** Hide or unhide a visitor's comment on the Page's post (`pages_manage_engagement`). */
+async function setCommentHidden(account: SocialAccount, commentId: string, hidden: boolean): Promise<void> {
+  const res = await metaGraphCall<{ success?: boolean }>(
+    'facebook',
+    `${API}/${encodeURIComponent(commentId)}`,
+    FACEBOOK_COMMENTS_REPLY_SCOPES,
+    { method: 'POST', body: new URLSearchParams({ is_hidden: String(hidden), access_token: tokenOf(account) }) },
+  );
+  if (res.success === false) throw new CommentsPlatformError('facebook', 'rejected', 400, 'is_hidden answered success: false');
+}
+
+export const facebookComments: CommentsAdapter = { listComments, replyToComment, setCommentHidden };

@@ -4724,6 +4724,34 @@
           "platform": "threads",
           "fields": [
             {
+              "key": "replyControl",
+              "label": "Who can reply",
+              "type": "enum",
+              "options": [
+                {
+                  "value": "everyone",
+                  "label": "Everyone"
+                },
+                {
+                  "value": "accounts_you_follow",
+                  "label": "Profiles you follow"
+                },
+                {
+                  "value": "followers_only",
+                  "label": "Your followers"
+                },
+                {
+                  "value": "mentioned_only",
+                  "label": "Mentioned profiles only"
+                },
+                {
+                  "value": "parent_post_author_only",
+                  "label": "Only you"
+                }
+              ],
+              "default": "everyone"
+            },
+            {
               "key": "firstComment",
               "label": "First comment",
               "type": "text",

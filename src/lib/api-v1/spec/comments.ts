@@ -71,3 +71,20 @@ export const replyToPostComment: EndpointSpec = {
   statuses: REFUSAL_STATUSES,
   idempotent: true,
 }
+
+export const setPostCommentHidden: EndpointSpec = {
+  method: 'PATCH',
+  path: '/posts/{postId}/comments',
+  summary: 'Hide or unhide a comment on a published post.',
+  description:
+    "Hides (`hidden: true`) or unhides a comment on the network, as the account the post went out from. A hidden comment stays on the network, seen only by its author and the account. Threads hides replies to the post itself (a reply under one follows it); Facebook hides any visitor's comment on the Page's post. They need `threads_manage_replies` and `pages_manage_engagement` respectively: without them, and on every other network, 409 `comments_unsupported`. `moderation.allowed` on GET /posts/{postId}/comments says whether it is available, and each comment's `canHide` which ones.",
+  scope: 'write',
+  docs: '/docs/api/get-post',
+  params: [postIdParam],
+  body: { required: true, schema: { $ref: 'CommentHiddenBody' } },
+  responses: {
+    '200': { description: 'The comment\'s new state.', schema: { $ref: 'CommentHiddenSet' } },
+  },
+  codes: ['invalid_body', ...REFUSALS],
+  statuses: REFUSAL_STATUSES,
+}

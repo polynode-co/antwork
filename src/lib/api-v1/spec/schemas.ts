@@ -715,6 +715,8 @@ export const schemas: { [name: string]: JsonSchema } = {
       url: { type: ['string', 'null'] },
       mention: { type: 'string', description: 'Mastodon: start a reply with this for the author to be notified.' },
       isOwn: { type: 'boolean', description: 'Written by the connected account itself.' },
+      hidden: { type: 'boolean', description: 'Hidden by the account: still on the network, seen only by its author and the account. Present where moderation is available.' },
+      canHide: { type: 'boolean', description: 'PATCH /posts/{postId}/comments can hide or unhide this one. Present where moderation is available.' },
     },
   },
   PostCommentsBatch: {
@@ -746,6 +748,12 @@ export const schemas: { [name: string]: JsonSchema } = {
           message: { type: 'string' },
         },
       },
+      moderation: {
+        type: 'object',
+        required: ['allowed'],
+        description: 'Whether comments here can be hidden and unhidden (PATCH /posts/{postId}/comments); each comment\'s `canHide` says which.',
+        properties: { allowed: { type: 'boolean' } },
+      },
       olderThanSearchWindow: {
         type: 'boolean',
         description: 'X: the post is older than the 7 days recent search reaches, so earlier replies are missing from `comments`. Present only when true.',
@@ -769,6 +777,24 @@ export const schemas: { [name: string]: JsonSchema } = {
       postId: { type: 'string' },
       platform: { type: 'string' },
       comment: { $ref: 'Comment' },
+    },
+  },
+  CommentHiddenBody: {
+    type: 'object',
+    required: ['commentId', 'hidden'],
+    properties: {
+      commentId: { type: 'string', description: 'The comment to hide or unhide.' },
+      hidden: { type: 'boolean', description: 'true hides it, false shows it again.' },
+    },
+  },
+  CommentHiddenSet: {
+    type: 'object',
+    required: ['postId', 'platform', 'commentId', 'hidden'],
+    properties: {
+      postId: { type: 'string' },
+      platform: { type: 'string' },
+      commentId: { type: 'string' },
+      hidden: { type: 'boolean' },
     },
   },
   Account: {

@@ -670,6 +670,23 @@ def reply_comment(
     return _call(url, payload, timeout=40)
 
 
+def hide_comment(
+    workspace_id: str, *, actor_id: str, post_id: str, comment_id: str, hidden: bool
+) -> dict[str, Any]:
+    """MCP `reply_to_comment(hide=...)`: hide or unhide a comment on the network.
+
+    `setPostCommentHidden` in `src/lib/comments/service.ts`: `{postId,
+    platform, commentId, hidden}`. A refusal raises `InternalRefusal` with its
+    code (`comments_unsupported`, `reconnect_for_comments`, `platform_error`, ...).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/hide-comment"
+    return _call(
+        url,
+        {"actorId": actor_id, "postId": post_id, "commentId": comment_id, "hidden": hidden},
+        timeout=30,
+    )
+
+
 def report_issue(
     user_id: str,
     *,

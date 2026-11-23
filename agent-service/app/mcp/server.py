@@ -2252,6 +2252,9 @@ async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, An
         logger.exception("[MCP get_post comments] failed for post %s", post_id)
         return {"commentsUnavailable": {"error": "comments_failed", "message": "Failed to read the comments."}}
     out: dict[str, Any] = {"comments": read.get("comments") or [], "commentReply": read.get("reply") or {}}
+    if (read.get("moderation") or {}).get("allowed"):
+        # Hide / unhide through reply_to_comment(hide=...); each comment's `canHide` says which.
+        out["commentModeration"] = {"allowed": True}
     if read.get("nextCursor"):
         out["moreComments"] = True
     if read.get("olderThanSearchWindow"):
@@ -5112,11 +5115,12 @@ async def manage_routine(
 @requires("publish")
 async def reply_to_comment(
     post_id: str,
-    text: str,
+    text: str | None = None,
     comment_id: str | None = None,
+    hide: bool | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Reply, in public and at once, to a comment on a published post, as the account that posted it.
+    """Reply, in public and at once, to a comment on a published post, as the account that posted it; or hide or unhide a comment.
 
     Only after the user approved this exact text. Comment ids come from
     get_post(post_id, include_comments=True); without `comment_id` it is a
@@ -5125,15 +5129,24 @@ async def reply_to_comment(
     limit. X, Mastodon, Bluesky and LinkedIn company pages take replies;
     other networks answer `comments_unsupported` with the reason.
 
+    With `hide` (and `comment_id`, no `text`), hides the comment (true) or
+    shows it again (false), only when the user asked. Where get_post's
+    `commentModeration.allowed` is true; each comment's `canHide` says which.
+
     Args:
         post_id: The published post the comment is on.
-        text: The reply, exactly as the user approved it.
-        comment_id: The comment to answer. Omit to reply to the post.
+        text: The reply, exactly as the user approved it. Omit with `hide`.
+        comment_id: The comment to answer or hide. Omit to reply to the post.
+        hide: True hides the comment, false unhides it, instead of replying.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
         return {"error": "Post not found."}
+    if hide is not None:
+        return await _set_comment_hidden(wid, post_id, comment_id, hide)
+    if not isinstance(text, str):
+        return {"error": "invalid_text", "message": "Pass `text`, the reply as the user approved it, or `hide` to hide or unhide a comment."}
     try:
         answer = await asyncio.to_thread(
             nextjs_client.reply_comment,
@@ -5160,6 +5173,39 @@ async def reply_to_comment(
         "postId": answer.get("postId") or post_id,
         "platform": answer.get("platform"),
         "comment": answer.get("comment"),
+    }
+
+
+async def _set_comment_hidden(wid: str, post_id: str, comment_id: str | None, hide: bool) -> dict[str, Any]:
+    """`reply_to_comment(hide=...)`: `setPostCommentHidden` through the internal hide-comment route."""
+    if not comment_id:
+        return {"error": "invalid_arguments", "message": "Pass `comment_id`, the comment to hide or unhide."}
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.hide_comment,
+            wid,
+            actor_id=get_user_id(),
+            post_id=post_id,
+            comment_id=comment_id,
+            hidden=bool(hide),
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a product refusal (`comments_unsupported`,
+        # `reconnect_for_comments`, `platform_error`); the payload carries the code.
+        return refusal.payload
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the hide-comment route already filed the $exception for its own throw.
+        logger.error("[MCP reply_to_comment hide] route failed: %s", e)
+        return {"error": "Failed to change the comment."}
+    except Exception:
+        logger.exception("[MCP reply_to_comment hide] failed for post %s", post_id)
+        return {"error": "Failed to change the comment."}
+    return {
+        "success": True,
+        "postId": answer.get("postId") or post_id,
+        "platform": answer.get("platform"),
+        "commentId": answer.get("commentId") or comment_id,
+        "hidden": answer.get("hidden"),
     }
 
 

@@ -22,6 +22,8 @@ const EDITOR_KEYS = new Set([
   'callToAction', 'callToActionUrl',
   // Slack
   'channelId', 'channelName',
+  // Threads
+  'replyControl',
   // Every platform that takes them
   'firstComment', 'threadParts',
 ])

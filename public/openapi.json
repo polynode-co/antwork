@@ -3005,6 +3005,173 @@
           }
         }
       },
+      "patch": {
+        "operationId": "setPostCommentHidden",
+        "summary": "Hide or unhide a comment on a published post.",
+        "description": "Hides (`hidden: true`) or unhides a comment on the network, as the account the post went out from. A hidden comment stays on the network, seen only by its author and the account. Threads hides replies to the post itself (a reply under one follows it); Facebook hides any visitor's comment on the Page's post. They need `threads_manage_replies` and `pages_manage_engagement` respectively: without them, and on every other network, 409 `comments_unsupported`. `moderation.allowed` on GET /posts/{postId}/comments says whether it is available, and each comment's `canHide` which ones.\n\nScope: `write`.\n\nDocs: https://antwork.io/docs/api/get-post",
+        "x-antwork-scope": "write",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/get-post"
+        },
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "description": "A published post id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentHiddenBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The comment's new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentHiddenSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`.",
+            "x-error-codes": [
+              "invalid_body"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Refused. Codes: `comments_requires_upgrade`.",
+            "x-error-codes": [
+              "comments_requires_upgrade"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`.",
+            "x-error-codes": [
+              "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `not_published`, `comments_unsupported`, `reconnect_for_comments`, `account_inactive`.",
+            "x-error-codes": [
+              "not_published",
+              "comments_unsupported",
+              "reconnect_for_comments",
+              "account_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Refused. Codes: `platform_error`.",
+            "x-error-codes": [
+              "platform_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "operationId": "replyToPostComment",
         "summary": "Reply to a comment, or to the post.",
@@ -7613,6 +7780,54 @@
           "isOwn": {
             "type": "boolean",
             "description": "Written by the connected account itself."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Hidden by the account: still on the network, seen only by its author and the account. Present where moderation is available."
+          },
+          "canHide": {
+            "type": "boolean",
+            "description": "PATCH /posts/{postId}/comments can hide or unhide this one. Present where moderation is available."
+          }
+        }
+      },
+      "CommentHiddenBody": {
+        "type": "object",
+        "required": [
+          "commentId",
+          "hidden"
+        ],
+        "properties": {
+          "commentId": {
+            "type": "string",
+            "description": "The comment to hide or unhide."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "true hides it, false shows it again."
+          }
+        }
+      },
+      "CommentHiddenSet": {
+        "type": "object",
+        "required": [
+          "postId",
+          "platform",
+          "commentId",
+          "hidden"
+        ],
+        "properties": {
+          "postId": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "commentId": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
           }
         }
       },
@@ -7670,6 +7885,18 @@
               },
               "message": {
                 "type": "string"
+              }
+            }
+          },
+          "moderation": {
+            "type": "object",
+            "required": [
+              "allowed"
+            ],
+            "description": "Whether comments here can be hidden and unhidden (PATCH /posts/{postId}/comments); each comment's `canHide` says which.",
+            "properties": {
+              "allowed": {
+                "type": "boolean"
               }
             }
           },

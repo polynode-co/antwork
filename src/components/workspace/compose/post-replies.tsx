@@ -11,6 +11,7 @@ import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { billingHref } from '@/lib/billing/billing-link'
 import { firstCommentMax } from '@/lib/platforms/common/first-comment'
 import { supportsThreadChain, THREAD_MAX_EXTRA_PARTS } from '@/lib/platforms/common/thread-chain'
+import { THREADS_REPLY_CONTROLS } from '@/lib/platforms/threads/reply-control'
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSubscription } from '@/hooks/use-subscription'
@@ -214,6 +215,38 @@ function FirstComment({
   )
 }
 
+/** Threads: who can reply, set on the post as it goes out (`threads/reply-control.ts`). */
+function ReplyControl({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string | undefined
+  onChange: (value: string) => void
+  disabled: boolean
+}) {
+  const t = useTranslations('compose.actions.replyControl')
+  const current = value && THREADS_REPLY_CONTROLS.includes(value) ? value : 'everyone'
+  return (
+    <label className="flex flex-wrap items-center gap-2" title={t('hint')}>
+      <span className="font-sans text-[11.5px] font-semibold text-ink-soft">{t('label')}</span>
+      <select
+        value={current}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        data-testid="threads-reply-control"
+        className="h-7 rounded-[4px] border border-rule bg-white px-2 font-sans text-[12.5px] text-ink focus:outline-none focus:border-ink disabled:opacity-50"
+      >
+        {THREADS_REPLY_CONTROLS.map((option) => (
+          <option key={option} value={option}>
+            {t(option)}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 export function PostReplies({
   accounts,
   showAccountNames,
@@ -221,6 +254,8 @@ export function PostReplies({
   onFirstCommentChange,
   threadParts = {},
   onThreadPartsChange,
+  replyControls = {},
+  onReplyControlChange,
   disabled = false,
   workspaceId,
 }: {
@@ -232,6 +267,8 @@ export function PostReplies({
   onFirstCommentChange?: (accountId: string, text: string) => void
   threadParts?: Record<string, string[]>
   onThreadPartsChange?: (accountId: string, parts: string[]) => void
+  replyControls?: Record<string, string>
+  onReplyControlChange?: (accountId: string, value: string) => void
   disabled?: boolean
   workspaceId: string
 }) {
@@ -271,6 +308,13 @@ export function PostReplies({
                 locked={firstCommentLocked}
                 available={access.firstCommentPlatforms.includes(platform)}
                 workspaceId={workspaceId}
+              />
+            )}
+            {platform === 'threads' && (
+              <ReplyControl
+                value={replyControls[account.id]}
+                onChange={(value) => onReplyControlChange?.(account.id, value)}
+                disabled={disabled}
               />
             )}
           </div>

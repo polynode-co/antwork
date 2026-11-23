@@ -48,7 +48,7 @@ async function handleGet(request: NextRequest) {
             const refused = commentsRefusalBody(result);
             return postErrorFromAnswer(postId, refused.status, refused.body as unknown as Record<string, unknown>);
           }
-          const { postId: id, platform, accountId, comments, nextCursor, reply, olderThanSearchWindow, note, cachedAt } = result;
+          const { postId: id, platform, accountId, comments, nextCursor, reply, moderation, olderThanSearchWindow, note, cachedAt } = result;
           return {
             postId: id,
             platform,
@@ -56,6 +56,7 @@ async function handleGet(request: NextRequest) {
             comments,
             nextCursor,
             reply,
+            moderation,
             ...(olderThanSearchWindow ? { olderThanSearchWindow, note } : {}),
             ...(cachedAt ? { cachedAt } : {}),
           };

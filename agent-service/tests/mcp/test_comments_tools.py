@@ -152,6 +152,48 @@ async def test_reply_needs_the_publish_scope(monkeypatch):
         await server.reply_to_comment("p1", "x")
 
 
+async def test_hide_goes_to_the_hide_route_not_the_reply_one(monkeypatch):
+    calls = []
+    monkeypatch.setattr(nextjs_client, "reply_comment", lambda *a, **k: pytest.fail("a hide is not a reply"))
+    monkeypatch.setattr(
+        nextjs_client,
+        "hide_comment",
+        lambda wid, **k: calls.append({"wid": wid, **k}) or {"postId": "p1", "platform": "threads", "commentId": "c1", "hidden": True},
+    )
+    out = await server.reply_to_comment("p1", comment_id="c1", hide=True)
+    assert calls == [{"wid": WID, "actor_id": USER, "post_id": "p1", "comment_id": "c1", "hidden": True}]
+    assert out == {"success": True, "postId": "p1", "platform": "threads", "commentId": "c1", "hidden": True}
+
+
+async def test_unhide_and_its_refusals(monkeypatch):
+    calls = []
+    monkeypatch.setattr(nextjs_client, "hide_comment", lambda wid, **k: calls.append(k) or {"hidden": False})
+    await server.reply_to_comment("p1", comment_id="c1", hide=False)
+    assert calls[0]["hidden"] is False
+
+    assert (await server.reply_to_comment("p1", hide=True))["error"] == "invalid_arguments"
+
+    def refuse(*_a, **_k):
+        raise nextjs_client.InternalRefusal({"error": "comments_unsupported", "message": "not yet"})
+
+    monkeypatch.setattr(nextjs_client, "hide_comment", refuse)
+    assert await server.reply_to_comment("p1", comment_id="c1", hide=True) == {"error": "comments_unsupported", "message": "not yet"}
+
+
+async def test_a_reply_without_text_or_hide_is_refused(monkeypatch):
+    monkeypatch.setattr(nextjs_client, "reply_comment", lambda *a, **k: pytest.fail("must not be called"))
+    assert (await server.reply_to_comment("p1", comment_id="c1"))["error"] == "invalid_text"
+
+
+async def test_get_post_says_when_comments_can_be_hidden(monkeypatch):
+    _stub_post(monkeypatch)
+    monkeypatch.setattr(nextjs_client, "post_comments", lambda *a, **k: {**COMMENTS, "moderation": {"allowed": True}})
+    out = await server.get_post("p1", include_comments=True)
+    assert out["commentModeration"] == {"allowed": True}
+    monkeypatch.setattr(nextjs_client, "post_comments", lambda *a, **k: {**COMMENTS, "moderation": {"allowed": False}})
+    assert "commentModeration" not in await server.get_post("p1", include_comments=True)
+
+
 def test_the_instructions_require_approval_before_a_reply():
     text = server.mcp.instructions or ""
     assert "reply_to_comment" in text

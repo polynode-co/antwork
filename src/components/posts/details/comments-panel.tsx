@@ -2,7 +2,7 @@
 
 import { useBillingHref } from '@/hooks/use-billing-href'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { ArrowUpRight, Globe, Heart, MessageSquareReply, RefreshCw } from 'lucide-react'
+import { ArrowUpRight, Eye, EyeOff, Globe, Heart, MessageSquareReply, RefreshCw } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { User } from 'firebase/auth'
@@ -11,6 +11,7 @@ import { reportClientFailure } from '@/lib/client-failure'
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
 import { weightedLength } from '@/lib/platforms/common/weighted-count'
 import type { Comment } from '@/lib/comments/types'
+import { THREADS_REPLY_CONTROLS } from '@/lib/platforms/threads/reply-control'
 import { Link } from '@/i18n/routing'
 import { flatButtonClass } from '@/components/ui/flat-button'
 
@@ -40,7 +41,15 @@ type State =
   | { kind: 'reconnect' }
   | { kind: 'upgrade' }
   | { kind: 'hidden' }
-  | { kind: 'ready'; comments: Comment[]; nextCursor: string | null; reply: ReplyAbility; olderThanSearchWindow: boolean }
+  | {
+      kind: 'ready'
+      comments: Comment[]
+      nextCursor: string | null
+      reply: ReplyAbility
+      olderThanSearchWindow: boolean
+      /** Hide / unhide offered here (`src/lib/comments/moderation.ts`). */
+      moderation: boolean
+    }
 
 const asReason = (r: unknown): Reason => (REASONS.includes(r as Reason) ? (r as Reason) : 'no_comments_api')
 
@@ -60,6 +69,7 @@ export function CommentsPanel({
   onReconnect,
   total,
   openUrl,
+  replyControl = null,
 }: {
   postId: string
   platform: string
@@ -71,6 +81,8 @@ export function CommentsPanel({
   total: number | null
   /** The post on the platform, for "Open on Instagram". */
   openUrl: string | null
+  /** Threads: who can reply, as the post went out (`threads/reply-control.ts`). Null elsewhere. */
+  replyControl?: string | null
 }) {
   const upgradeHref = useBillingHref()
   const t = useTranslations('posts.details.comments')
@@ -79,6 +91,8 @@ export function CommentsPanel({
   const [loadingMore, setLoadingMore] = useState(false)
   // Which reply box is open: a comment id, 'post' for the top-level one, or none.
   const [replyTo, setReplyTo] = useState<string | null>(null)
+  // The comment whose hide / unhide is in flight.
+  const [hiding, setHiding] = useState<string | null>(null)
 
   const read = useCallback(
     async (cursor: string | null) => {
@@ -112,6 +126,7 @@ export function CommentsPanel({
                 nextCursor: (data.nextCursor as string | null) ?? null,
                 reply: (data.reply as ReplyAbility) ?? { allowed: false, topLevel: false },
                 olderThanSearchWindow: data.olderThanSearchWindow === true,
+                moderation: (data.moderation as { allowed?: boolean } | undefined)?.allowed === true,
               }
             : data.error === 'comments_requires_upgrade'
               ? { kind: 'upgrade' }
@@ -196,6 +211,39 @@ export function CommentsPanel({
     }
   }
 
+  /** Hide or unhide a comment on the network; on success its badge flips in place. */
+  const setHidden = async (commentId: string, hidden: boolean) => {
+    if (!user) return
+    setHiding(commentId)
+    try {
+      const token = await user.getIdToken()
+      const res = await fetch(`/api/posts/${postId}/comments`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ commentId, hidden }),
+      })
+      // error-reporting: log-only — a body that will not parse only loses the message.
+      const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string }
+      if (!res.ok) {
+        if (data.error === 'reconnect_for_comments') setState({ kind: 'reconnect' })
+        toast.error(data.message || t('hideFailed'))
+        return
+      }
+      const mark = (c: Comment): Comment => (c.id === commentId ? { ...c, hidden } : c)
+      setState((prev) =>
+        prev.kind === 'ready'
+          ? { ...prev, comments: prev.comments.map((c) => ({ ...mark(c), ...(c.replies ? { replies: c.replies.map(mark) } : {}) })) }
+          : prev,
+      )
+      toast.success(t(hidden ? 'hidden' : 'unhidden', { platform: platformName }))
+    } catch (error) {
+      reportClientFailure(error, 'post_details.comment_hide')
+      toast.error(t('hideFailed'))
+    } finally {
+      setHiding(null)
+    }
+  }
+
   if (state.kind === 'hidden') return null
 
   const limit = PLATFORM_TEXT_LIMITS[platform as Platform]
@@ -221,7 +269,7 @@ export function CommentsPanel({
   const shown = state.kind === 'ready' ? state.comments.length : 0
   const count = total ?? (state.kind === 'ready' && !state.nextCursor ? shown : null)
 
-  const renderComment = (c: Comment, nested: boolean, canReply: boolean) => (
+  const renderComment = (c: Comment, nested: boolean, canReply: boolean, canModerate: boolean) => (
     <div className="flex gap-3">
       {c.author.avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -244,12 +292,27 @@ export function CommentsPanel({
               {t('youViaAntwork')}
             </span>
           )}
+          {c.hidden && (
+            <span
+              title={t('hideHint', { platform: platformName })}
+              className="shrink-0 px-1.5 py-px bg-band border border-rule rounded-[3px] font-mono text-[9.5px] uppercase tracking-[0.06em] text-ink-soft"
+            >
+              {t('hiddenBadge')}
+            </span>
+          )}
           {age(c.createdAt) && (
             <span className="shrink-0 font-mono text-[10.5px] uppercase text-ink-muted tabular-nums">{age(c.createdAt)}</span>
           )}
         </div>
-        <p className="font-sans text-[13.5px] leading-[1.5] text-ink whitespace-pre-wrap break-words">{c.text}</p>
-        {(canReply && c.canReply && !nested) || (typeof c.likeCount === 'number' && c.likeCount > 0) || c.url ? (
+        <p
+          className={cn(
+            'font-sans text-[13.5px] leading-[1.5] whitespace-pre-wrap break-words',
+            c.hidden ? 'text-ink-muted' : 'text-ink',
+          )}
+        >
+          {c.text}
+        </p>
+        {(canReply && c.canReply && !nested) || (canModerate && c.canHide) || (typeof c.likeCount === 'number' && c.likeCount > 0) || c.url ? (
           <div className="flex items-center gap-3.5 pt-0.5">
             {canReply && c.canReply && replyTo !== c.id && (
               <button
@@ -258,6 +321,19 @@ export function CommentsPanel({
                 className="font-sans text-[12.5px] font-medium text-ink-soft hover:text-ink"
               >
                 {t('reply')}
+              </button>
+            )}
+            {canModerate && c.canHide && (
+              <button
+                type="button"
+                onClick={() => void setHidden(c.id, !c.hidden)}
+                disabled={hiding === c.id}
+                title={c.hidden ? undefined : t('hideHint', { platform: platformName })}
+                data-testid={c.hidden ? 'comment-unhide' : 'comment-hide'}
+                className="inline-flex items-center gap-1 font-sans text-[12.5px] font-medium text-ink-soft hover:text-ink disabled:opacity-50"
+              >
+                {c.hidden ? <Eye className="w-3 h-3" aria-hidden /> : <EyeOff className="w-3 h-3" aria-hidden />}
+                {c.hidden ? t('unhide') : t('hide')}
               </button>
             )}
             {typeof c.likeCount === 'number' && c.likeCount > 0 && (
@@ -382,6 +458,15 @@ export function CommentsPanel({
               {t(`reasons.${asReason(state.reply.reason)}`, { platform: platformName })}
             </p>
           )}
+          {replyControl && THREADS_REPLY_CONTROLS.includes(replyControl) && (
+            <p
+              className="px-4 py-2.5 border-b border-rule font-sans text-[12px] leading-[1.45] text-ink-soft"
+              title={t('whoCanReplyHint')}
+              data-testid="threads-reply-control-line"
+            >
+              {t('whoCanReply', { value: t(`replyControl.${replyControl}`) })}
+            </p>
+          )}
           {state.olderThanSearchWindow && (
             <p className="px-4 py-2.5 border-b border-rule font-sans text-[12px] leading-[1.45] text-ink-muted">
               {t('olderThanSearchWindow', { platform: platformName })}
@@ -393,11 +478,11 @@ export function CommentsPanel({
             <ul className="flex flex-col">
               {state.comments.map((c) => (
                 <li key={c.id} className="flex flex-col gap-3 px-4 py-3.5 border-b border-rule last:border-b-0">
-                  {renderComment(c, false, state.reply.allowed)}
+                  {renderComment(c, false, state.reply.allowed, state.moderation)}
                   {(c.replies ?? []).length > 0 && (
                     <ul className="flex flex-col gap-3 pl-10">
                       {(c.replies ?? []).map((r) => (
-                        <li key={r.id}>{renderComment(r, true, state.reply.allowed)}</li>
+                        <li key={r.id}>{renderComment(r, true, state.reply.allowed, state.moderation)}</li>
                       ))}
                     </ul>
                   )}

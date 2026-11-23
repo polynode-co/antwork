@@ -5,7 +5,7 @@ import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { commentsRefusal, commentsRefusalBody } from '@/lib/api-v1/comments';
-import { listPostComments, replyToPostComment, MAX_COMMENTS_LIMIT, DEFAULT_COMMENTS_LIMIT } from '@/lib/comments/service';
+import { listPostComments, replyToPostComment, setPostCommentHidden, MAX_COMMENTS_LIMIT, DEFAULT_COMMENTS_LIMIT } from '@/lib/comments/service';
 
 /**
  * `GET /api/v1/posts/{id}/comments` — the comments on a published post, read
@@ -39,7 +39,7 @@ async function handleGet(
     const { postId } = await params;
     const result = await listPostComments(postId, { actorId: ownerId }, { limit, cursor: request.nextUrl.searchParams.get('cursor') });
     if (!result.ok) return commentsRefusal(result, headers);
-    const { postId: id, platform, accountId, comments, nextCursor, reply, olderThanSearchWindow, note, cachedAt } = result;
+    const { postId: id, platform, accountId, comments, nextCursor, reply, moderation, olderThanSearchWindow, note, cachedAt } = result;
     return NextResponse.json(
       {
         postId: id,
@@ -48,6 +48,7 @@ async function handleGet(
         comments,
         nextCursor,
         reply,
+        moderation,
         ...(olderThanSearchWindow ? { olderThanSearchWindow, note } : {}),
         ...(cachedAt ? { cachedAt } : {}),
       },
@@ -103,5 +104,39 @@ async function handlePost(
   }
 }
 
+/** Hide or unhide a comment: `{ commentId, hidden }` (`setPostCommentHidden`). Setting a state twice is harmless, so no idempotency key. */
+async function handlePatch(
+  request: NextRequest,
+  { params }: { params: Promise<{ postId: string }> },
+) {
+  let ownerId: string | undefined;
+
+  try {
+    const auth = await authenticateApiV1(request, { scope: 'write' });
+    if (!auth.ok) return auth.response;
+    ownerId = auth.principal.ownerId;
+    const headers = rateLimitHeaders(auth.rateLimit);
+
+    const body = (await request
+      .json()
+      // error-reporting: log-only — an unreadable body is refused as invalid_body below.
+      .catch(() => null)) as { commentId?: unknown; hidden?: unknown } | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.commentId !== 'string' || !body.commentId.trim() || typeof body.hidden !== 'boolean') {
+      return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object: `{"commentId": "...", "hidden": true}`.', undefined, headers);
+    }
+
+    const { postId } = await params;
+    const result = await setPostCommentHidden(postId, body.commentId, body.hidden, { actorId: ownerId });
+    if (!result.ok) return commentsRefusal(result, headers);
+    return NextResponse.json(
+      { postId: result.postId, platform: result.platform, commentId: result.commentId, hidden: result.hidden },
+      { headers },
+    );
+  } catch (error) {
+    return apiServerError(error, 'api.v1.posts.comments.hide', ownerId);
+  }
+}
+
 export const GET = withApiRequestAnalytics('GET /v1/posts/{postId}/comments', handleGet);
 export const POST = withApiRequestAnalytics('POST /v1/posts/{postId}/comments', handlePost);
+export const PATCH = withApiRequestAnalytics('PATCH /v1/posts/{postId}/comments', handlePatch);

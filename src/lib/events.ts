@@ -647,6 +647,8 @@ export const EVENTS = {
   // to count, never an `$exception`.
   POST_COMMENTS_VIEWED: 'post_comments_viewed',
   COMMENT_REPLIED: 'comment_replied',
+  /** A comment hidden or unhidden on the network (`hidden` says which). */
+  COMMENT_HIDDEN_SET: 'comment_hidden_set',
   COMMENTS_PLATFORM_REFUSED: 'comments_platform_refused',
   /** Any comment read or reply Antwork turned away (coming soon, Free, unsupported, reconnect). */
   COMMENTS_REFUSED: 'comments_refused',

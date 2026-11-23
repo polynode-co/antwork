@@ -35,6 +35,8 @@ interface ThreadsReply {
   permalink?: string;
   replied_to?: { id?: string };
   is_reply?: boolean;
+  /** Asked only when moderating: `HIDDEN` once the account hid it. */
+  hide_status?: string;
 }
 
 interface ThreadsPage {
@@ -72,13 +74,21 @@ function toComment(r: ThreadsReply, rootId: string, own: string): Comment {
   };
 }
 
+/**
+ * Hidden state, when moderating: Threads hides a top-level reply with
+ * everything under it, and a nested one cannot be hidden on its own.
+ */
+function withModeration(c: Comment, r: ThreadsReply, rootId: string): Comment {
+  return { ...c, hidden: r.hide_status === 'HIDDEN', canHide: c.parentId === rootId && !c.isOwn };
+}
+
 async function listComments(
   account: SocialAccount,
   platformPostId: string,
-  opts: { cursor?: string | null; limit: number },
+  opts: { cursor?: string | null; limit: number; moderation?: boolean },
 ): Promise<CommentPage> {
   const params = new URLSearchParams({
-    fields: 'id,text,username,timestamp,permalink,replied_to,is_reply',
+    fields: `id,text,username,timestamp,permalink,replied_to,is_reply${opts.moderation ? ',hide_status' : ''}`,
     limit: String(Math.min(50, Math.max(1, Math.floor(opts.limit)))),
     access_token: await tokenFor(account),
   });
@@ -89,7 +99,12 @@ async function listComments(
     THREADS_COMMENTS_READ_SCOPES,
   );
   const own = ownUsername(account);
-  const flat = (page.data ?? []).filter((r) => r.id !== platformPostId).map((r) => toComment(r, platformPostId, own));
+  const flat = (page.data ?? [])
+    .filter((r) => r.id !== platformPostId)
+    .map((r) => {
+      const c = toComment(r, platformPostId, own);
+      return opts.moderation ? withModeration(c, r, platformPostId) : c;
+    });
   return {
     comments: nestOneLevel(flat, platformPostId),
     nextCursor: page.paging?.next ? page.paging.cursors?.after ?? null : null,
@@ -135,4 +150,16 @@ async function replyToComment(
   };
 }
 
-export const threadsComments: CommentsAdapter = { listComments, replyToComment };
+/** Hide or unhide a top-level reply on the account's post (`threads_manage_replies`). */
+async function setCommentHidden(account: SocialAccount, commentId: string, hidden: boolean): Promise<void> {
+  const token = await tokenFor(account);
+  const res = await metaGraphCall<{ success?: boolean }>(
+    'threads',
+    `${API}/${encodeURIComponent(commentId)}/manage_reply`,
+    THREADS_COMMENTS_REPLY_SCOPES,
+    { method: 'POST', body: new URLSearchParams({ hide: String(hidden), access_token: token }) },
+  );
+  if (res.success === false) throw new CommentsPlatformError('threads', 'rejected', 400, 'manage_reply answered success: false');
+}
+
+export const threadsComments: CommentsAdapter = { listComments, replyToComment, setCommentHidden };

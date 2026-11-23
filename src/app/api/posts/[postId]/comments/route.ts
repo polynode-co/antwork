@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
-import { listPostComments, replyToPostComment, type CommentsRefusal } from '@/lib/comments/service';
+import { listPostComments, replyToPostComment, setPostCommentHidden, type CommentsRefusal } from '@/lib/comments/service';
 
 /**
  * GET  /api/posts/[postId]/comments — the comments on a published post, live
@@ -72,6 +72,34 @@ export async function POST(request: NextRequest, props: { params: Promise<{ post
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.comments.reply', {
       body: { error: 'Failed to send the reply' },
+      distinctId: userId,
+    });
+  }
+}
+
+/** PATCH: hide or unhide a comment, `{ commentId, hidden }` (`setPostCommentHidden`). */
+export async function PATCH(request: NextRequest, props: { params: Promise<{ postId: string }> }) {
+  let userId: string | undefined;
+  const { postId } = await props.params;
+  try {
+    const auth = await verifyAuthAndSubscription(request);
+    if (auth instanceof NextResponse) return auth;
+    userId = auth.userId;
+
+    const body = (await request
+      .json()
+      // error-reporting: log-only — an unreadable body is refused as invalid_body below.
+      .catch(() => null)) as { commentId?: unknown; hidden?: unknown } | null;
+    if (!body || typeof body.commentId !== 'string' || !body.commentId.trim() || typeof body.hidden !== 'boolean') {
+      return NextResponse.json({ error: 'invalid_body', message: '`commentId` and a boolean `hidden` are required.' }, { status: 400 });
+    }
+
+    const result = await setPostCommentHidden(postId, body.commentId, body.hidden, { actorId: userId });
+    if (!result.ok) return refusal(result);
+    return NextResponse.json(result);
+  } catch (error) {
+    return serverErrorResponse(error, 'api.posts.comments.hide', {
+      body: { error: 'Failed to change the comment' },
       distinctId: userId,
     });
   }

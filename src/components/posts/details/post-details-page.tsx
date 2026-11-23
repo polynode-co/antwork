@@ -50,6 +50,7 @@ import { getPublishedLink } from '@/components/posts/shared/table-utils'
 import { accountLabel, accountSubtitle } from '@/lib/platforms/display-handle'
 import { translatePlatformError } from '@/lib/error-translations'
 import { firstCommentFor } from '@/lib/platforms/common/first-comment'
+import { replyControlFor } from '@/lib/platforms/threads/reply-control'
 import { draftProposal } from '@/lib/posts/draft-proposal'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
@@ -997,6 +998,7 @@ function PostDetails({
                     onReconnect={goConnections}
                     total={cells.comments.value}
                     openUrl={publishedLink?.kind === 'post' ? publishedLink.url : null}
+                    replyControl={platform === 'threads' ? replyControlFor(post.platformMetadata, post.accountId) ?? 'everyone' : null}
                   />
                 </div>
               )}

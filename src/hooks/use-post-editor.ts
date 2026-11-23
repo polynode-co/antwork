@@ -24,6 +24,7 @@ import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube
 import { isPinterestLink } from '@/lib/platforms/pinterest/link'
 import { isCtaUrl } from '@/lib/platforms/google-business/call-to-action'
 import { supportsFirstComment } from '@/lib/platforms/common/first-comment'
+import { isThreadsReplyControl } from '@/lib/platforms/threads/reply-control'
 import { carriedMetadata } from '@/lib/posts/editor-carried-metadata'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 
@@ -44,6 +45,8 @@ export interface PlatformConfigsSnapshot {
   threadParts?: Record<string, string[]>
   /** Google Business Profile: the post's button and the page it opens. */
   googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
+  /** Threads: who can reply (`threads/reply-control.ts`); unset is everyone. */
+  replyControls?: Record<string, string>
 }
 
 export interface UsePostEditorOptions {
@@ -81,6 +84,8 @@ export interface UsePostEditorReturn {
   handleThreadPartsChange: (accountId: string, parts: string[]) => void
   googleBusinessCtas: Record<string, GoogleBusinessCtaConfig>
   handleGoogleBusinessCtaChange: (accountId: string, config: GoogleBusinessCtaConfig) => void
+  replyControls: Record<string, string>
+  handleReplyControlChange: (accountId: string, value: string) => void
 
   // Utilities
   buildPlatformMetadata: (selectedPlatforms: string[]) => Record<string, Record<string, unknown>>
@@ -135,6 +140,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [threadParts, setThreadParts] = useState<Record<string, string[]>>(
     initialPlatformConfigs?.threadParts || {}
   )
+  const [replyControls, setReplyControls] = useState<Record<string, string>>(
+    initialPlatformConfigs?.replyControls || {}
+  )
 
   // Which accounts' remembered settings have been applied to this draft (see
   // "Per-account defaults" below).
@@ -159,6 +167,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   const handleThreadPartsChange = useCallback((accountId: string, parts: string[]) => {
     setThreadParts(prev => ({ ...prev, [accountId]: parts }))
+  }, [])
+
+  const handleReplyControlChange = useCallback((accountId: string, value: string) => {
+    setReplyControls(prev => ({ ...prev, [accountId]: value }))
   }, [])
 
   const handleGoogleBusinessCtaChange = useCallback((accountId: string, config: GoogleBusinessCtaConfig) => {
@@ -280,12 +292,19 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (parts.length) metadata.threadParts = parts
       }
 
+      // Threads: who can reply. `everyone` is the default and writes nothing.
+      if (platform === 'threads') {
+        const control = replyControls[accountId]
+        if (isThreadsReplyControl(control) && control !== 'everyone') metadata.replyControl = control
+        else delete metadata.replyControl
+      }
+
       if (Object.keys(metadata).length > 0) {
         platformMetadata[accountId] = metadata
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels, firstComments, threadParts, googleBusinessCtas])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels, firstComments, threadParts, googleBusinessCtas, replyControls])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
@@ -302,6 +321,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const newFirstComments: Record<string, string> = {}
       const newThreadParts: Record<string, string[]> = {}
       const newGoogleBusinessCtas: Record<string, GoogleBusinessCtaConfig> = {}
+      const newReplyControls: Record<string, string> = {}
 
       Object.entries(post.platformMetadata).forEach(([accountId, meta]) => {
         const m = meta as Record<string, unknown>
@@ -311,6 +331,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         }
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
         if (typeof m.firstComment === 'string' && m.firstComment) newFirstComments[accountId] = m.firstComment
+        if (isThreadsReplyControl(m.replyControl)) newReplyControls[accountId] = m.replyControl
         if (Array.isArray(m.threadParts)) {
           const parts = m.threadParts.filter((p): p is string => typeof p === 'string' && p.trim() !== '')
           if (parts.length) newThreadParts[accountId] = parts
@@ -384,6 +405,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setFirstComments(newFirstComments)
       setThreadParts(newThreadParts)
       setGoogleBusinessCtas(newGoogleBusinessCtas)
+      setReplyControls(newReplyControls)
     } else {
       setPinterestBoardIds({})
       setPinterestPinTitles({})
@@ -396,6 +418,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setFirstComments({})
       setThreadParts({})
       setGoogleBusinessCtas({})
+      setReplyControls({})
     }
     reseed()
   }, [reseed, socialAccounts])
@@ -413,6 +436,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setFirstComments(configs.firstComments || {})
     setThreadParts(configs.threadParts || {})
     setGoogleBusinessCtas(configs.googleBusinessCtas || {})
+    setReplyControls(configs.replyControls || {})
     reseed()
   }, [reseed])
 
@@ -431,6 +455,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setFirstComments({})
     setThreadParts({})
     setGoogleBusinessCtas({})
+    setReplyControls({})
     reseed()
   }, [reseed])
 
@@ -506,6 +531,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handleThreadPartsChange,
     googleBusinessCtas,
     handleGoogleBusinessCtaChange,
+    replyControls,
+    handleReplyControlChange,
 
     // Utilities
     buildPlatformMetadata,
