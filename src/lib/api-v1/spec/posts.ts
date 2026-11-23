@@ -106,7 +106,7 @@ export const listPosts: EndpointSpec = {
       name: 'attention',
       in: 'query',
       description:
-        '`true` answers `PostAttention` instead: what needs a person in one call (failed in the last three days with `advice`, pending approval, drafts with `stale` and `mediaRequired`, upcoming), `limit` per bucket (1 to 10, default 5) with `attentionCounts`. Takes `workspaceId` (required with more than one workspace) and `limit` only.',
+        '`true` answers `PostAttention` instead: what needs a person in one call (failed in the last three days with `advice`, will fail because the account needs reconnecting, pending approval, drafts with `stale` and `mediaRequired`, upcoming), `limit` per bucket (1 to 10, default 5) with `attentionCounts`. Takes `workspaceId` (required with more than one workspace) and `limit` only.',
       schema: { type: 'boolean' },
     },
     {

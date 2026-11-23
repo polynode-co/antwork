@@ -43,6 +43,7 @@ import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { RowQuickActions, RowQuickMenu } from './quick-actions'
 import { rowMenu } from '../shared/quick-actions'
 import { SchedulePostModal } from '../dialogs/schedule-post-modal'
+import { ReconnectBadge } from '../shared/reconnect-badge'
 import { heldForApproval } from '../shared/approval'
 import { ApprovalPanel, useApproveAction, type ApprovalPanelMode } from '../shared/approval-panel'
 import {
@@ -58,6 +59,7 @@ import {
   goesOutAt,
   groupPlaces,
   missingMedia,
+  needsReconnect,
   proposalOf,
   type GroupPlace,
   type ListEntry,
@@ -443,6 +445,7 @@ function DesktopRow({ entry, place, ...handlers }: RowHandlers & { entry: ListEn
   const platform = row.platformAccounts[0]?.platform ?? row.platform
   const account = row.platformAccounts[0]?.account ?? row.account
   const state = useRowState(row, now)
+  const reconnect = needsReconnect(post, account)
   const metrics = metricsOf(post)
   const number = new Intl.NumberFormat(locale)
 
@@ -484,8 +487,9 @@ function DesktopRow({ entry, place, ...handlers }: RowHandlers & { entry: ListEn
           {(account && accountLabel(account)) || getPlatformDisplayName(platform)}
         </span>
 
-        <span role="cell" className="min-w-0">
+        <span role="cell" className="min-w-0 flex items-center gap-1.5">
           <StatusLabel state={state} />
+          {reconnect && <ReconnectBadge />}
         </span>
 
         <span role="cell" className="min-w-0">
@@ -541,6 +545,7 @@ function MobileRow({ entry, place, ...handlers }: RowHandlers & { entry: ListEnt
   const { post } = row
   const platform = row.platformAccounts[0]?.platform ?? row.platform
   const state = useRowState(row, now)
+  const reconnect = needsReconnect(post, row.platformAccounts[0]?.account ?? row.account)
   const metrics = state.kind === 'published' ? metricsOf(post) : null
 
   return (
@@ -569,6 +574,7 @@ function MobileRow({ entry, place, ...handlers }: RowHandlers & { entry: ListEnt
         </span>
         <span className="flex items-center gap-1 min-w-0 font-sans text-[12px]">
           <StatusLabel state={state} small />
+          {reconnect && <ReconnectBadge />}
           {metrics?.views != null && (
             <span className="shrink-0 text-ink-muted">· {t('inlineViews', { count: new Intl.NumberFormat(locale).format(metrics.views) })}</span>
           )}

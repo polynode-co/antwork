@@ -14,35 +14,47 @@ const DAY = 86_400_000
 const ts = (ms: number) => Timestamp.fromMillis(ms)
 
 let store: Record<string, Doc>
-let reads: Array<{ kind: 'get' | 'count'; limit?: number }>
+let reads: Array<{ kind: 'get' | 'count' | 'accounts'; limit?: number }>
 
 const millis = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : undefined)
 
-function query(filters: Array<[string, string, unknown]> = [], order?: [string, string], limit?: number): unknown {
+const storeSource = () => store
+const accountsSource = () => accounts
+
+function query(
+  filters: Array<[string, string, unknown]> = [],
+  order?: [string, string],
+  limit?: number,
+  source: () => Record<string, Doc> = storeSource,
+): unknown {
   const run = () => {
-    let ids = Object.keys(store).filter((id) =>
+    const docs = source()
+    let ids = Object.keys(docs).filter((id) =>
       filters.every(([f, op, v]) => {
-        const value = store[id][f]
+        const value = docs[id][f]
         if (op === '==') return value === v
-        if (op === '>=') return millis(value) !== undefined && (millis(value) as number) >= (millis(v) as number)
+        if (op === 'in') return (v as unknown[]).includes(value)
+        if (op === '>=') return millis(value) !== undefined && (millis(value) as number) >= (millis(v as unknown) as number)
         throw new Error(`op ${op}`)
       }),
     )
     if (order) {
       const [f, dir] = order
-      ids = ids.filter((id) => millis(store[id][f]) !== undefined)
-      ids.sort((a, b) => ((millis(store[a][f]) as number) - (millis(store[b][f]) as number)) * (dir === 'desc' ? -1 : 1))
+      ids = ids.filter((id) => millis(docs[id][f]) !== undefined)
+      ids.sort((a, b) => ((millis(docs[a][f]) as number) - (millis(docs[b][f]) as number)) * (dir === 'desc' ? -1 : 1))
     }
     return ids
   }
+  const onAccounts = source !== storeSource
   return {
-    where: (f: string, op: string, v: unknown) => query([...filters, [f, op, v]], order, limit),
-    orderBy: (f: string, dir: string) => query(filters, [f, dir], limit),
-    limit: (n: number) => query(filters, order, n),
+    where: (f: string, op: string, v: unknown) => query([...filters, [f, op, v]], order, limit, source),
+    orderBy: (f: string, dir: string) => query(filters, [f, dir], limit, source),
+    limit: (n: number) => query(filters, order, n, source),
+    doc: (id: string) => ({ id }),
     get: async () => {
-      reads.push({ kind: 'get', limit })
+      reads.push({ kind: onAccounts ? 'accounts' : 'get', limit })
       const ids = run().slice(0, limit)
-      return { docs: ids.map((id) => ({ id, data: () => store[id] })) }
+      return { docs: ids.map((id) => ({ id, data: () => source()[id] })) }
     },
     count: () => ({
       get: async () => {
@@ -63,7 +75,7 @@ jest.mock('@/lib/api-error', () => ({
 let accounts: Record<string, Doc> = {}
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
-    collection: (name: string) => (name === 'social_accounts' ? { doc: (id: string) => ({ id }) } : query()),
+    collection: (name: string) => (name === 'social_accounts' ? query([], undefined, undefined, accountsSource) : query()),
     getAll: async (...refs: Array<{ id: string }>) => {
       reads.push({ kind: 'get' })
       return refs.map((r) => ({ id: r.id, exists: !!accounts[r.id], data: () => accounts[r.id] }))
@@ -118,7 +130,8 @@ describe('list-posts route, attention', () => {
   it('answers the four buckets, compact, with counts', async () => {
     const { status, body } = await call({ actorId: 'u1', limit: 5, attention: true, status: 'published' })
     expect(status).toBe(200)
-    expect(body.attentionCounts).toEqual({ failed: 1, pendingApproval: 1, drafts: 3, upcoming: 2 })
+    expect(body.attentionCounts).toEqual({ failed: 1, willFail: 0, pendingApproval: 1, drafts: 3, upcoming: 2 })
+    expect(body.willFail).toEqual([])
 
     expect(body.failed).toEqual([
       {
@@ -148,6 +161,8 @@ describe('list-posts route, attention', () => {
     await call({ actorId: 'u1', limit: 1, attention: true })
     expect(reads.filter((r) => r.kind === 'get')).toEqual(Array(4).fill({ kind: 'get', limit: 1 }))
     expect(reads.filter((r) => r.kind === 'count')).toHaveLength(4)
+    // No account needs reconnecting: one account query and no post read for `willFail`.
+    expect(reads.filter((r) => r.kind === 'accounts')).toHaveLength(1)
   })
 
   it('still counts a bucket past the rows it lists', async () => {
@@ -160,6 +175,33 @@ describe('list-posts route, attention', () => {
     const { status } = await call({ actorId: 'stranger', limit: 5, attention: true })
     expect(status).toBe(403)
     expect(reads).toHaveLength(0)
+  })
+})
+
+describe('willFail: scheduled on an account that needs reconnecting (#3274)', () => {
+  it('lists them soonest first with the account name, and counts them', async () => {
+    accounts = {
+      acc1: { workspaceId: 'ws1', isActive: true, platform: 'linkedin', accountName: 'Pizza LinkedIn', tokenHealthStatus: 'needs_reconnection' },
+      accX: { workspaceId: 'ws1', isActive: true, platform: 'x', accountName: 'Healthy X', tokenHealthStatus: 'healthy' },
+      accGone: { workspaceId: 'ws1', isActive: false, platform: 'x', tokenHealthStatus: 'expired' },
+    }
+    store.sX = post({ accountId: 'accX', status: 'scheduled', scheduledFor: ts(NOW + DAY) })
+    store.sGone = post({ accountId: 'accGone', status: 'scheduled', scheduledFor: ts(NOW + DAY) })
+    store.sDeleted = post({ status: 'scheduled', scheduledFor: ts(NOW + 4 * 3600_000), deletedAt: ts(NOW) })
+
+    const { body } = await call({ actorId: 'u1', limit: 5, attention: true })
+    const willFail = body.willFail as Doc[]
+    expect(willFail.map((p) => p.id)).toEqual(['sPast', 's2', 's1'])
+    expect(willFail[0]).toMatchObject({ accountId: 'acc1', accountName: 'Pizza LinkedIn', platform: 'linkedin', status: 'scheduled' })
+    // The count is Firestore's aggregation, deleted posts included, as the other buckets.
+    expect((body.attentionCounts as Doc).willFail).toBe(4)
+  })
+
+  it('lists at most limit of them', async () => {
+    accounts = { acc1: { workspaceId: 'ws1', isActive: true, platform: 'linkedin', tokenHealthStatus: 'expired' } }
+    const { body } = await call({ actorId: 'u1', limit: 1, attention: true })
+    expect((body.willFail as Doc[]).map((p) => p.id)).toEqual(['sPast'])
+    expect((body.attentionCounts as Doc).willFail).toBe(3)
   })
 })
 

@@ -28,6 +28,39 @@ describe('buildNeeds', () => {
     expect(needs.find(n => n.kind === 'staleDrafts')?.days).toBe(10)
   })
 
+  describe('scheduled posts on an account that needs reconnecting (#3274)', () => {
+    const broken = account('li', { accountName: 'Pizza LinkedIn', tokenHealthStatus: 'needs_reconnection' } as Partial<SocialAccount>)
+    const expired = account('ig', { accountName: 'Pizza IG', tokenHealthStatus: 'expired' } as Partial<SocialAccount>)
+    const healthy = account('x', { tokenHealthStatus: 'healthy' } as Partial<SocialAccount>)
+    const at = (id: string, accountId: string, extra: Partial<ScheduledPost> = {}) =>
+      post(id, { status: 'scheduled', accountId, scheduledFor: new Date(NOW + DAY), ...extra })
+
+    it('counts them in "Will fail", right under failed posts, and names their account once', () => {
+      const needs = buildNeeds(
+        [broken, expired, healthy],
+        [
+          post('f', { status: 'failed' }),
+          at('s1', 'li'),
+          at('s2', 'li'),
+          at('s3', 'x'),
+          at('gone', 'li', { deletedAt: new Date(NOW) }),
+          post('d', { status: 'draft', accountId: 'li' }),
+        ],
+        NOW,
+        { emptyWeek: false }
+      )
+      expect(needs.map(n => n.kind)).toEqual(['failed', 'willFail', 'reconnect'])
+      expect(needs[1]).toMatchObject({ count: 2, names: ['Pizza LinkedIn'] })
+      // The LinkedIn account is in "Will fail"; "can't publish" keeps the other.
+      expect(needs[2]).toMatchObject({ count: 1, names: ['Pizza IG'] })
+    })
+
+    it('leaves "Will fail" out when nothing is scheduled on a broken account', () => {
+      const needs = buildNeeds([broken, healthy], [at('s3', 'x')], NOW, { emptyWeek: false })
+      expect(needs.map(n => n.kind)).toEqual(['reconnect'])
+    })
+  })
+
   it('puts a ChatGPT routine that will not run right under failed posts, opening its setup when it is the only one', () => {
     const healthy = [account('a', { tokenHealthStatus: 'healthy' } as Partial<SocialAccount>)]
     const posts = [post('f', { status: 'failed' }), post('s', { status: 'scheduled', scheduledFor: new Date(NOW + DAY) })]

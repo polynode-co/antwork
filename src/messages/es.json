@@ -5137,6 +5137,8 @@
       "failedCount": "{count, plural, one {# publicación fallida} other {# publicaciones fallidas}}",
       "needsYouFailed": "Fallidas · {count}",
       "needsYouApproval": "Pendientes de ti · {count}",
+      "needsYouWillFail": "Fallará: la cuenta necesita reconectarse · {count}",
+      "reconnect": "Reconectar",
       "showing": "Mostrando {shown} de {total}",
       "loadMore": "Cargar más",
       "bulk": {
@@ -5169,6 +5171,10 @@
       },
       "proposedHint": "Hora propuesta. No sale nada hasta que se programe.",
       "proposalPassedHint": "La hora propuesta ya pasó y no se envió nada. Sigue siendo un borrador."
+    },
+    "reconnectBadge": {
+      "label": "Reconectar",
+      "hint": "Esta cuenta necesita reconectarse. El post fallará a su hora hasta que lo hagas."
     },
     "ideas": {
       "subtitle": "{count, plural, one {# idea esperando} other {# ideas esperando}}",
@@ -12681,7 +12687,7 @@
           "from": "Programadas en este momento ISO 8601 o después. Requiere `workspaceId` o `accountId`.",
           "to": "Programadas en este momento ISO 8601 o antes. Requiere `workspaceId` o `accountId`.",
           "updatedSince": "Modificadas en este momento ISO 8601 o después: el feed que lee un disparador por sondeo, como `status=published&updatedSince=<último sondeo>`. Requiere `status`, solo se combina con `workspaceId` y se ordena por `updatedAt`. Una publicación editada vuelve a aparecer, así que deduplica por su id.",
-          "attention": "`true` responde en una sola llamada lo que necesita tu atención en lugar de una página: `failed` (los últimos tres días, cada una con el `advice` de la plataforma), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) y `upcoming`, `limit` por grupo (5 por defecto, como mucho 10), con `attentionCounts` para los totales. La misma vista que `list_posts(attention=true)` en MCP. Solo admite `workspaceId` y `limit`.",
+          "attention": "`true` responde en una sola llamada lo que necesita tu atención en lugar de una página: `failed` (los últimos tres días, cada una con el `advice` de la plataforma), `willFail` (programadas en una cuenta que necesita reconectarse, con su `accountName`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) y `upcoming`, `limit` por grupo (5 por defecto, como mucho 10), con `attentionCounts` para los totales. La misma vista que `list_posts(attention=true)` en MCP. Solo admite `workspaceId` y `limit`.",
           "orderBody": "Las listas sin filtro y las de campaña se ordenan por `createdAt`; las de espacio y de cuenta, por `scheduledFor`, que con `from` y `to` da un calendario. Un espacio o una cuenta que no son tuyos responden `404`."
         }
       },
@@ -13807,6 +13813,11 @@
         "title": "{count, plural, one {# post falló} other {# posts fallaron}}",
         "detail": "{count, plural, one {No se publicó.} other {No se publicaron.}} Mira por qué y reinténtalo o edítalo.",
         "cta": "Revisar"
+      },
+      "willFail": {
+        "title": "Fallará: la cuenta necesita reconectarse · {count}",
+        "detail": "{count, plural, one {# post programado} other {# posts programados}} en {names} {count, plural, one {fallará} other {fallarán}} a su hora si no reconectas antes.",
+        "cta": "Reconectar"
       },
       "reconnect": {
         "title": "{count, plural, one {# cuenta no puede publicar} other {# cuentas no pueden publicar}}",

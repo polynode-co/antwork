@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import type { Pulse, PulseMetric } from '@/lib/home/insights'
 import type { WeekDay } from '@/lib/home/week'
 import type { ScheduledPost } from '@/types/database'
+import { ReconnectBadge } from '@/components/posts/shared/reconnect-badge'
 
 /**
  * Home v3 ("WS · Home v3" / "Mobile — Home v3" in antwork.pen, 2026-11-11):
@@ -145,11 +146,14 @@ export function UpNext({
   base,
   locale,
   limit,
+  reconnect,
 }: {
   week: WeekDay[]
   base: string
   locale: string
   limit: number
+  /** Ids of the posts whose account needs reconnecting: they get the red badge. */
+  reconnect?: ReadonlySet<string>
 }) {
   const t = useTranslations('home.v3.upNext')
   const posts: Array<{ post: ScheduledPost; today: boolean }> = []
@@ -176,7 +180,10 @@ export function UpNext({
                 <span className="flex-1 md:flex-none font-sans text-[14px] md:text-[13.5px] font-medium leading-[1.3] text-ink truncate md:line-clamp-2 md:whitespace-normal group-hover:underline underline-offset-2">
                   {firstLine}
                 </span>
-                <span className="shrink-0 font-sans text-[12.5px] text-ink-soft tabular-nums">{label}</span>
+                <span className="shrink-0 flex items-center gap-1.5 font-sans text-[12.5px] text-ink-soft tabular-nums">
+                  {label}
+                  {reconnect?.has(post.id) && <ReconnectBadge />}
+                </span>
               </span>
             </Link>
           </li>

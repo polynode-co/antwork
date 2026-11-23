@@ -25,6 +25,7 @@ import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { cn } from '@/lib/utils'
 import { STATUS_TONE, type FilterableStatus } from '@/components/calendar/calendar-status'
+import { ReconnectBadge } from '@/components/posts/shared/reconnect-badge'
 
 /**
  * Calendar v3 ("WS · Calendar v3" in antwork.pen, frames mDkvy, A3AQxr, W4NCR,
@@ -169,6 +170,8 @@ export interface EntryProps {
   expanded?: boolean
   draggable?: boolean
   dimmed?: boolean
+  /** Scheduled on an account that needs reconnecting (any version, for a group): the red badge. */
+  reconnect?: boolean
   onOpen: () => void
   onDragStart?: (e: React.DragEvent<HTMLElement>) => void
   onDragEnd?: () => void
@@ -187,6 +190,7 @@ export function EntryCard({
   expanded,
   draggable,
   dimmed,
+  reconnect,
   onOpen,
   onDragStart,
   onDragEnd,
@@ -218,6 +222,7 @@ export function EntryCard({
         </span>
         <Logos platforms={platforms} count={count} />
         <span className="flex-1" />
+        {reconnect && <ReconnectBadge />}
         <EntryMark status={status} />
         {count != null && (
           <ChevronDown
@@ -240,7 +245,7 @@ export function EntryCard({
 }
 
 /** One version of an opened post: a single line under its lead entry. */
-export function VersionLine({ post, status, platform, draggable, dimmed, onOpen, onDragStart, onDragEnd }: Omit<EntryProps, 'platforms' | 'count' | 'expanded'> & { platform: string }) {
+export function VersionLine({ post, status, platform, draggable, dimmed, reconnect, onOpen, onDragStart, onDragEnd }: Omit<EntryProps, 'platforms' | 'count' | 'expanded'> & { platform: string }) {
   const t = useTranslations('calendarPage')
   const tone = STATUS_TONE[status]
   const caption = post.content?.text?.trim() || ''
@@ -263,6 +268,7 @@ export function VersionLine({ post, status, platform, draggable, dimmed, onOpen,
       <span className="flex-1 min-w-0 truncate font-sans text-[11.5px] text-ink-soft">
         {caption || t('noCaption')}
       </span>
+      {reconnect && <ReconnectBadge />}
       <EntryMark status={status} />
     </button>
   )
@@ -280,8 +286,9 @@ export function ListRow({
   count,
   expanded,
   nested,
+  reconnect,
   onOpen,
-}: Pick<EntryProps, 'post' | 'status' | 'platforms' | 'count' | 'expanded' | 'onOpen'> & { nested?: boolean }) {
+}: Pick<EntryProps, 'post' | 'status' | 'platforms' | 'count' | 'expanded' | 'reconnect' | 'onOpen'> & { nested?: boolean }) {
   const t = useTranslations('calendarPage')
   const tone = STATUS_TONE[status]
   const title = firstLine(post.content?.text)
@@ -309,6 +316,7 @@ export function ListRow({
         <span className={cn('flex items-center gap-1.5 font-sans text-[12px]', status === 'failed' || status === 'scheduled' ? tone.text : 'text-ink-soft')}>
           <StatusIcon status={status} className="w-3 h-3" />
           {t(`status.${status}`)}
+          {reconnect && <ReconnectBadge className="ml-1" />}
           {count != null && rest.length > 0 && (
             <span className="ml-1">
               <Logos platforms={rest} count={count - 1} size={12} />

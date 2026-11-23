@@ -1908,7 +1908,7 @@
             "name": "attention",
             "in": "query",
             "required": false,
-            "description": "`true` answers `PostAttention` instead: what needs a person in one call (failed in the last three days with `advice`, pending approval, drafts with `stale` and `mediaRequired`, upcoming), `limit` per bucket (1 to 10, default 5) with `attentionCounts`. Takes `workspaceId` (required with more than one workspace) and `limit` only.",
+            "description": "`true` answers `PostAttention` instead: what needs a person in one call (failed in the last three days with `advice`, will fail because the account needs reconnecting, pending approval, drafts with `stale` and `mediaRequired`, upcoming), `limit` per bucket (1 to 10, default 5) with `attentionCounts`. Takes `workspaceId` (required with more than one workspace) and `limit` only.",
             "schema": {
               "type": "boolean"
             }
@@ -7470,6 +7470,13 @@
           "mediaRequired": {
             "type": "boolean",
             "description": "`drafts`: the platform refuses it without media, and it has none."
+          },
+          "accountName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`willFail`: the account that needs reconnecting."
           }
         }
       },
@@ -9543,6 +9550,7 @@
           "workspaceId",
           "attentionCounts",
           "failed",
+          "willFail",
           "pendingApproval",
           "drafts",
           "upcoming"
@@ -9560,6 +9568,9 @@
               "failed": {
                 "type": "integer"
               },
+              "willFail": {
+                "type": "integer"
+              },
               "pendingApproval": {
                 "type": "integer"
               },
@@ -9574,6 +9585,13 @@
           "failed": {
             "type": "array",
             "description": "Failed in the last three days, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/AttentionItem"
+            }
+          },
+          "willFail": {
+            "type": "array",
+            "description": "Scheduled on an account that needs reconnecting, soonest first: each fails at its time unless the account is reconnected first.",
             "items": {
               "$ref": "#/components/schemas/AttentionItem"
             }

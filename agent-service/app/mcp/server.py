@@ -1412,7 +1412,7 @@ async def list_posts(
         group_by_day: Group the posts by date instead of listing them.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         recurring: Instead, the repeating and evergreen posts (set with update_post's repeat / evergreen): rule, next time, posts made, last skip.
-        attention: Instead, what needs the user, in one call: `failed` (last three days, with `advice`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, five each, with `attentionCounts`.
+        attention: Instead, what needs the user, in one call: `failed` (last three days, with `advice`), `willFail` (scheduled on an account that needs reconnecting; get_connection_urls has the link), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, five each, with `attentionCounts`.
         cursor: `nextCursor` from the previous page, with the same filters.
     """
     # `search_posts` (2026-10-03) and `get_calendar` (2026-10-16) folded in

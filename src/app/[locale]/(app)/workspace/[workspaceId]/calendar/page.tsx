@@ -38,6 +38,7 @@ import {
   type FilterableStatus,
 } from '@/components/calendar/calendar-status'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { reconnectBlockedPosts } from '@/lib/support/broken-accounts'
 import { cn } from '@/lib/utils'
 import {
   DropHint,
@@ -109,7 +110,9 @@ export default function WorkspaceCalendar() {
   const tApproval = useTranslations('posts.approval')
   const locale = useLocale()
   const { user } = useAuth()
-  const { socialAccounts } = useSocialAccounts()
+  // Every account, the ones that need reconnecting included: their scheduled
+  // posts carry the red "Reconnect" badge (#3274).
+  const { allAccounts: socialAccounts } = useSocialAccounts()
   const isMobile = useIsMobile()
 
   const [currentDate, setCurrentDate] = useState(new Date())
@@ -151,6 +154,13 @@ export default function WorkspaceCalendar() {
     }
     return ''
   }, [socialAccounts])
+
+  /** Scheduled posts that fail at their time unless their account is reconnected. */
+  const reconnectIds = useMemo(
+    () => new Set(reconnectBlockedPosts(workspacePosts, socialAccounts).map((p) => p.id)),
+    [workspacePosts, socialAccounts]
+  )
+  const needsReconnect = (posts: ScheduledPost[]) => posts.some((p) => reconnectIds.has(p.id))
 
   /** Overall status per post, mapped to the ones the calendar draws. */
   const statusById = useMemo(() => {
@@ -621,6 +631,7 @@ export default function WorkspaceCalendar() {
             platforms={entry.posts.map((p) => getPostPlatform(p))}
             count={entry.posts.length}
             expanded={expandedCampaigns.has(entry.key)}
+            reconnect={needsReconnect(entry.posts)}
             onOpen={() => toggleCampaign(entry.key)}
           />
           {expandedCampaigns.has(entry.key) && (
@@ -633,6 +644,7 @@ export default function WorkspaceCalendar() {
                     platform={getPostPlatform(post)}
                     draggable={!isMobile}
                     dimmed={isDragging && draggingPost?.id === post.id}
+                    reconnect={reconnectIds.has(post.id)}
                     onOpen={() => handlePostPreview(post)}
                     onDragStart={(e) => handleDragStart(e, post)}
                     onDragEnd={handleDragEnd}
@@ -651,6 +663,7 @@ export default function WorkspaceCalendar() {
             platforms={[getPostPlatform(entry.lead)]}
             draggable={!isMobile}
             dimmed={isDragging && draggingPost?.id === entry.lead.id}
+            reconnect={reconnectIds.has(entry.lead.id)}
             onOpen={() => handlePostPreview(entry.lead)}
             onDragStart={(e) => handleDragStart(e, entry.lead)}
             onDragEnd={handleDragEnd}
@@ -900,6 +913,7 @@ export default function WorkspaceCalendar() {
                                 platforms={entry.posts.map((p) => getPostPlatform(p))}
                                 count={entry.posts.length}
                                 expanded={expandedCampaigns.has(entry.key)}
+                                reconnect={needsReconnect(entry.posts)}
                                 onOpen={() => toggleCampaign(entry.key)}
                               />
                               {expandedCampaigns.has(entry.key) &&
@@ -910,6 +924,7 @@ export default function WorkspaceCalendar() {
                                     post={post}
                                     status={getPostStatus(post)}
                                     platforms={[getPostPlatform(post)]}
+                                    reconnect={reconnectIds.has(post.id)}
                                     onOpen={() => handlePostPreview(post)}
                                   />
                                 ))}
@@ -920,6 +935,7 @@ export default function WorkspaceCalendar() {
                               post={entry.lead}
                               status={getPostStatus(entry.lead)}
                               platforms={[getPostPlatform(entry.lead)]}
+                              reconnect={reconnectIds.has(entry.lead.id)}
                               onOpen={() => handlePostPreview(entry.lead)}
                             />
                           ),

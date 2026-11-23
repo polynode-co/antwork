@@ -18,7 +18,7 @@ WID = "ws1"
 ACTOR = "u1"
 
 ANSWER = {
-    "attentionCounts": {"failed": 1, "pendingApproval": 0, "drafts": 7, "upcoming": 12},
+    "attentionCounts": {"failed": 1, "willFail": 1, "pendingApproval": 0, "drafts": 7, "upcoming": 12},
     "failed": [
         {
             "id": "p1",
@@ -30,6 +30,9 @@ ANSWER = {
             "advice": "Reconnect X.",
             "autoRetrying": True,
         }
+    ],
+    "willFail": [
+        {"id": "s9", "accountId": "a3", "platform": "linkedin", "status": "scheduled", "time": "2026-11-11T09:00:00+00:00", "text": "hiring", "accountName": "Pizza LinkedIn"}
     ],
     "pendingApproval": [],
     "drafts": [
@@ -76,6 +79,8 @@ async def test_one_call_answers_the_buckets_with_the_stamp(monkeypatch):
     assert seen == [{"wid": WID, "actor": ACTOR, "limit": server.ATTENTION_PER_BUCKET, "attention": True}]
     assert result["attentionCounts"] == ANSWER["attentionCounts"]
     assert result["failed"][0]["advice"] == "Reconnect X."
+    # Posts that fail at their time unless their account is reconnected (#3274), relayed as the route answers.
+    assert result["willFail"] == ANSWER["willFail"]
     assert "recentFailures" not in result
     assert result["activeWorkspace"]["id"] == WID
 

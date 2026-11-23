@@ -704,9 +704,17 @@ const ATTENTION_FAILURE_WINDOW_MS = 3 * 86_400_000;
 /** The most posts listed per bucket; the counts cover the rest. */
 export const ATTENTION_MAX_PER_BUCKET = 10;
 
+/**
+ * How many scheduled posts on a broken account `willFail` reads to pick the
+ * soonest: the query is equality-only (no composite index), so it is sorted
+ * here. Past this many the count still covers the rest.
+ */
+const WILL_FAIL_SCAN = 50;
+
 export interface AttentionView {
-  attentionCounts: { failed: number; pendingApproval: number; drafts: number; upcoming: number };
+  attentionCounts: { failed: number; willFail: number; pendingApproval: number; drafts: number; upcoming: number };
   failed: Doc[];
+  willFail: Doc[];
   pendingApproval: Doc[];
   drafts: Doc[];
   upcoming: Doc[];
@@ -750,6 +758,10 @@ const millisOf = (value: unknown): number | null => {
  *
  * - `failed`: failed in the last three days, newest first, each with the
  *   platform's `advice` and `autoRetrying` as `recentFailures` carries them;
+ * - `willFail`: scheduled on an account that needs reconnecting (expired or
+ *   `needs_reconnection`), soonest first, each with its `accountName`: they
+ *   fail at their time unless the account is reconnected (#3274, Home's
+ *   `willFail` need, `reconnectBlockedPosts`);
  * - `pendingApproval`: waiting for a person to approve, last sent first;
  * - `drafts`: every draft, last edited first. `stale` marks one created at
  *   least `STALE_DRAFT_DAYS` ago, or whose proposed time has passed;
@@ -759,7 +771,9 @@ const millisOf = (value: unknown): number | null => {
  * Bounded reads: each bucket is one indexed query of at most `perBucket`
  * documents on an existing index (`(workspaceId, status, updatedAt desc)`, or
  * `scheduledFor asc` for `upcoming`) and one count aggregation, which bills a
- * read per 1,000 matches. At most 4 x perBucket + 4 reads.
+ * read per 1,000 matches. At most 4 x perBucket + 4 reads, plus for
+ * `willFail` one read per broken account and, only when there is one, at
+ * most `WILL_FAIL_SCAN` posts and a count.
  */
 export async function agentAttention(input: { workspaceId: string; perBucket: number; now?: number }): Promise<AttentionView> {
   const now = input.now ?? Date.now();
@@ -786,11 +800,12 @@ export async function agentAttention(input: { workspaceId: string; perBucket: nu
       .filter((d) => !truthy(d.data.deletedAt));
     return { docs, count: count.data().count };
   };
-  const [failed, pending, drafts, upcoming] = await Promise.all([
+  const [failed, pending, drafts, upcoming, willFail] = await Promise.all([
     bucket(failedQ),
     bucket(pendingQ, byStatus('pending_approval')),
     bucket(draftsQ, byStatus('draft')),
     bucket(upcomingQ),
+    willFailBucket(input.workspaceId, perBucket),
   ]);
 
   const failedRows = failed.docs.map(({ id, data }) => {
@@ -805,6 +820,13 @@ export async function agentAttention(input: { workspaceId: string; perBucket: nu
   const pendingRows = pending.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor));
   const upcomingRows = upcoming.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor));
   const draftItems = drafts.docs.map(({ id, data }) => ({ data, item: attentionItem(id, data, data.scheduledFor) }));
+  const willFailRows = willFail.docs.map(({ id, data }) => {
+    const item = attentionItem(id, data, data.scheduledFor);
+    const account = willFail.accounts.get(String(data.accountId));
+    if (!item.platform && account?.platform) item.platform = account.platform;
+    item.accountName = account?.name ?? null;
+    return item;
+  });
   await fillPlatformsFromAccounts([...failedRows, ...pendingRows, ...upcomingRows, ...draftItems.map((d) => d.item)]);
 
   const draftRows = draftItems.map(({ data, item }) => {
@@ -822,15 +844,63 @@ export async function agentAttention(input: { workspaceId: string; perBucket: nu
   return {
     attentionCounts: {
       failed: failed.count,
+      willFail: willFail.count,
       pendingApproval: pending.count,
       drafts: drafts.count,
       upcoming: upcoming.count,
     },
     failed: failedRows,
+    willFail: willFailRows,
     pendingApproval: pendingRows,
     drafts: draftRows,
     upcoming: upcomingRows,
   };
+}
+
+/** The token states that cannot publish: `brokenAccounts` / `tokenCanPublish` on the web. */
+const BROKEN_TOKEN_STATES = ['expired', 'needs_reconnection'];
+/** Firestore's cap on an `in` filter's values. */
+const IN_LIMIT = 30;
+
+/**
+ * `willFail`: the workspace's scheduled posts on an active account that needs
+ * reconnecting, soonest first. Both queries are equality-only, served from
+ * single-field indexes, so the posts are sorted here from at most
+ * `WILL_FAIL_SCAN`; the count covers every one. No broken account, no post read.
+ */
+async function willFailBucket(
+  workspaceId: string,
+  perBucket: number,
+): Promise<{ docs: Array<{ id: string; data: Doc }>; count: number; accounts: Map<string, { platform: string; name: string }> }> {
+  const db = getAdminDb();
+  const accountsSnap = await db
+    .collection('social_accounts')
+    .where('workspaceId', '==', workspaceId)
+    .where('isActive', '==', true)
+    .where('tokenHealthStatus', 'in', BROKEN_TOKEN_STATES)
+    .get();
+  const accounts = new Map<string, { platform: string; name: string }>();
+  for (const d of accountsSnap.docs) {
+    const a = (d.data() ?? {}) as Doc;
+    const platform = typeof a.platform === 'string' ? a.platform : '';
+    const name = String(a.accountName || a.accountHandle || platform);
+    accounts.set(d.id, { platform, name });
+  }
+  if (accounts.size === 0) return { docs: [], count: 0, accounts };
+
+  const query = db
+    .collection('posts')
+    .where('workspaceId', '==', workspaceId)
+    .where('status', '==', 'scheduled')
+    .where('accountId', 'in', [...accounts.keys()].slice(0, IN_LIMIT)) as FirebaseFirestore.Query;
+  const [snap, count] = await Promise.all([query.limit(WILL_FAIL_SCAN).get(), query.count().get()]);
+  const at = (d: Doc) => millisOf(d.scheduledFor) ?? Number.POSITIVE_INFINITY;
+  const docs = snap.docs
+    .map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }))
+    .filter((d) => !truthy(d.data.deletedAt))
+    .sort((a, b) => at(a.data) - at(b.data))
+    .slice(0, perBucket);
+  return { docs, count: count.data().count, accounts };
 }
 
 /**

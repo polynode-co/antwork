@@ -7,6 +7,7 @@ import {
   groupPlaces,
   limitSections,
   missingMedia,
+  needsReconnect,
   needsYou,
   proposalOf,
   sectionFor,
@@ -252,6 +253,22 @@ describe('needs you', () => {
     expect(needsYou(post({ id: 'tt', platform: 'tiktok' }))).toBe(true)
     expect(needsYou(post({ id: 'li' }))).toBe(false)
     expect(needsYou(post({ id: 'd', status: 'draft' }))).toBe(false)
+  })
+
+  it('takes a scheduled post whose account needs reconnecting, and only that (#3274)', () => {
+    const broken = { tokenHealthStatus: 'needs_reconnection' as const }
+    const expired = { tokenHealthStatus: 'expired' as const }
+    const fine = { tokenHealthStatus: 'healthy' as const }
+    const scheduled = post({ id: 's' })
+    expect(needsReconnect(scheduled, broken)).toBe(true)
+    expect(needsReconnect(scheduled, expired)).toBe(true)
+    expect(needsYou(scheduled, broken)).toBe(true)
+    expect(needsReconnect(scheduled, fine)).toBe(false)
+    expect(needsReconnect(scheduled, { tokenHealthStatus: 'expiring_soon' as const })).toBe(false)
+    expect(needsReconnect(scheduled, null)).toBe(false)
+    expect(needsYou(scheduled, fine)).toBe(false)
+    expect(needsReconnect(post({ id: 'd', status: 'draft' }), broken)).toBe(false)
+    expect(needsReconnect(post({ id: 'x', deletedAt: NOW } as Partial<ScheduledPost> & { id: string }), broken)).toBe(false)
   })
 
   it('says whether a video or any media is missing', () => {

@@ -28,6 +28,7 @@ import { PageShell } from '@/components/ui/app-page'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedClass } from '@/components/ui/raised-button'
 import { buildNeeds, type Need } from '@/lib/home/overview'
+import { reconnectBlockedPosts } from '@/lib/support/broken-accounts'
 import { useRoutineWarnings } from '@/components/routines/use-routine-warnings'
 import { buildPulse, postPerformance } from '@/lib/home/insights'
 import { buildWeek } from '@/lib/home/week'
@@ -62,7 +63,9 @@ export default function WorkspaceHomePage() {
   const { workspaceId } = useParams<{ workspaceId: string }>()
   const { user } = useAuth()
   const { currentWorkspace, scheduledPosts, loading, postsLoading } = useWorkspace()
-  const { socialAccounts, loading: accountsLoading } = useSocialAccounts()
+  // `allAccounts` keeps the ones that need reconnecting, which `socialAccounts`
+  // (publish targets only) leaves out: Home has to warn about exactly those.
+  const { socialAccounts, allAccounts, loading: accountsLoading } = useSocialAccounts()
 
   // "Today" and "7 days from now" have to follow the clock while the page
   // stays open, so the reference time ticks once a minute.
@@ -113,7 +116,11 @@ export default function WorkspaceHomePage() {
   const perf = React.useMemo(() => postPerformance(scheduledPosts), [scheduledPosts])
   const pulse = buildPulse(perf, 30, now)
   const week = buildWeek(scheduledPosts, [], now)
-  const needs = buildNeeds(socialAccounts, scheduledPosts, now, {
+  const reconnectIds = React.useMemo(
+    () => new Set(reconnectBlockedPosts(scheduledPosts, allAccounts).map((p) => p.id)),
+    [scheduledPosts, allAccounts]
+  )
+  const needs = buildNeeds(allAccounts, scheduledPosts, now, {
     aiSettled,
     emptyWeek: false,
     firstPost: firstPost?.account,
@@ -156,18 +163,18 @@ export default function WorkspaceHomePage() {
             </Link>
           </header>
 
-          {socialAccounts.length > 0 && (
+          {allAccounts.length > 0 && (
             <HomeSection title={t('v3.glance.title')} action={{ label: t('v3.glance.analytics'), href: `${base}/analytics` }}>
               <Glance pulse={pulse} locale={locale} />
             </HomeSection>
           )}
 
-          {socialAccounts.length > 0 && (
+          {allAccounts.length > 0 && (
             <HomeSection
               title={t('v3.upNext.title', { count: scheduledThisWeek })}
               action={{ label: t('v3.upNext.calendar'), href: `${base}/calendar` }}
             >
-              <UpNext week={week} base={base} locale={locale} limit={4} />
+              <UpNext week={week} base={base} locale={locale} limit={4} reconnect={reconnectIds} />
             </HomeSection>
           )}
 
@@ -200,6 +207,7 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   connectAi: { icon: Bot, tone: 'bg-flame-tint text-flame', href: '/connections' },
   failed: { icon: RotateCcw, tone: 'bg-[#FBEDEA] text-danger', href: '/posts' },
   routineNotListening: { icon: BellOff, tone: 'bg-flame-tint text-flame', href: '/routines' },
+  willFail: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
   reconnect: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
   expiring: { icon: PlugZap, tone: 'bg-flame-tint text-flame', href: '/connections' },
   emptyWeek: { icon: CalendarX2, tone: 'bg-flame-tint text-flame', href: '/compose' },

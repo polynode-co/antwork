@@ -136,7 +136,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     type: 'object',
     description:
       'With `attention=true`: what needs a person, as MCP list_posts(attention=true) and the web Home\'s "Needs you". Each bucket lists up to `limit` posts (default 5); `attentionCounts` has the totals. Rows are compact: GET /posts/{id} has the rest.',
-    required: ['object', 'workspaceId', 'attentionCounts', 'failed', 'pendingApproval', 'drafts', 'upcoming'],
+    required: ['object', 'workspaceId', 'attentionCounts', 'failed', 'willFail', 'pendingApproval', 'drafts', 'upcoming'],
     properties: {
       object: { const: 'post_attention' },
       workspaceId: { type: 'string' },
@@ -144,6 +144,7 @@ export const schemas: { [name: string]: JsonSchema } = {
         type: 'object',
         properties: {
           failed: { type: 'integer' },
+          willFail: { type: 'integer' },
           pendingApproval: { type: 'integer' },
           drafts: { type: 'integer' },
           upcoming: { type: 'integer' },
@@ -152,6 +153,12 @@ export const schemas: { [name: string]: JsonSchema } = {
       failed: {
         type: 'array',
         description: 'Failed in the last three days, newest first.',
+        items: { $ref: 'AttentionItem' },
+      },
+      willFail: {
+        type: 'array',
+        description:
+          'Scheduled on an account that needs reconnecting, soonest first: each fails at its time unless the account is reconnected first.',
         items: { $ref: 'AttentionItem' },
       },
       pendingApproval: { type: 'array', description: 'Waiting for a person to approve, last sent first.', items: { $ref: 'AttentionItem' } },
@@ -173,6 +180,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       autoRetrying: { type: 'boolean', description: '`failed`: the failure was ours and Antwork is already retrying it.' },
       stale: { type: 'boolean', description: '`drafts`: created at least 7 days ago, or its proposed time has passed.' },
       mediaRequired: { type: 'boolean', description: '`drafts`: the platform refuses it without media, and it has none.' },
+      accountName: { type: ['string', 'null'], description: '`willFail`: the account that needs reconnecting.' },
     },
   },
   PostEntry: {

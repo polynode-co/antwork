@@ -675,17 +675,17 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'attention_view',
     group: 'reading',
-    label: 'What needs the user: recent failures, pending approval, drafts, next scheduled',
+    label: 'What needs the user: recent failures, posts that will fail on an account needing reconnection, pending approval, drafts, next scheduled',
     web: okNote(
-      'Home\'s "Needs you" and "This week" (`buildNeeds` / `upcomingPosts`, src/lib/home/overview.ts), from posts the app already holds.',
+      'Home\'s "For you today" and "Up next" (`buildNeeds` / `upcomingPosts`, src/lib/home/overview.ts), from posts the app already holds; `willFail` (scheduled on an account that needs reconnecting, `reconnectBlockedPosts`) is also Posts\' Needs you and the red "Reconnect" badge on Home, Posts and Calendar rows (#3274).',
       'src/app/[locale]/(app)/workspace/[workspaceId]/home/page.tsx',
     ),
     mcp: okNote(
-      '`attention=true`: `failed` (three days, with `advice` / `autoRetrying`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`, Home\'s definitions) and `upcoming`, five each with `attentionCounts`. `agentAttention` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route; four indexed queries and four counts.',
+      '`attention=true`: `failed` (three days, with `advice` / `autoRetrying`), `willFail` (scheduled on an account that needs reconnecting, with `accountName`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`, Home\'s definitions) and `upcoming`, five each with `attentionCounts`. `agentAttention` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route; four indexed queries and four counts, plus the broken-account read and, only when there is one, its scheduled posts.',
       'list_posts',
     ),
     api: okNote(
-      '`attention=true` answers `post_attention`: the same `agentAttention` buckets (`failed` with `advice` / `autoRetrying`, `pendingApproval`, `drafts` with `stale` / `mediaRequired`, `upcoming`) and `attentionCounts`; `limit` is per bucket (default 5, as MCP; at most 10). Takes `workspaceId` and `limit` only; any other list filter is `invalid_filter`.',
+      '`attention=true` answers `post_attention`: the same `agentAttention` buckets (`failed` with `advice` / `autoRetrying`, `willFail` with `accountName`, `pendingApproval`, `drafts` with `stale` / `mediaRequired`, `upcoming`) and `attentionCounts`; `limit` is per bucket (default 5, as MCP; at most 10). Takes `workspaceId` and `limit` only; any other list filter is `invalid_filter`.',
       'GET /api/v1/posts',
     ),
   },

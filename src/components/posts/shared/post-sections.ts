@@ -1,5 +1,6 @@
-import type { ScheduledPost } from '@/types/database'
+import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
+import { tokenCanPublish } from '@/lib/socials/account-attention'
 import { draftProposal, type DraftProposal } from '@/lib/posts/draft-proposal'
 import { daysUntil } from './post-groups'
 import { getPostOverallStatus } from './table-utils'
@@ -200,12 +201,24 @@ export function missingMedia(post: ScheduledPost): 'video' | 'media' | null {
 }
 
 /**
- * The "Needs you" tab: a failure, a send held for approval, a status the app
- * cannot place, or a post its network will refuse for missing media.
+ * A scheduled post that will fail at its time because its account needs
+ * reconnecting (#3274), the same rule as `reconnectBlockedPosts`. `account` is
+ * the post's own, from every account (`allAccounts`), never the publish targets.
  */
-export function needsYou(post: ScheduledPost): boolean {
+export function needsReconnect(post: ScheduledPost, account: Pick<SocialAccount, 'tokenHealthStatus'> | null | undefined): boolean {
+  if (!account || tokenCanPublish(account.tokenHealthStatus)) return false
+  return !post.deletedAt && getPostOverallStatus(post) === 'scheduled'
+}
+
+/**
+ * The "Needs you" tab: a failure, a send held for approval, a status the app
+ * cannot place, a post its network will refuse for missing media, or one that
+ * will fail because its account needs reconnecting.
+ */
+export function needsYou(post: ScheduledPost, account?: Pick<SocialAccount, 'tokenHealthStatus'> | null): boolean {
   const status = getPostOverallStatus(post)
   if (status === 'failed' || status === 'pending_approval' || status === 'unknown') return true
+  if (needsReconnect(post, account)) return true
   return missingMedia(post) !== null
 }
 

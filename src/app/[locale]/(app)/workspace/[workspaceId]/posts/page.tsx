@@ -37,7 +37,7 @@ import { BulkBar } from '@/components/posts/tables/bulk-bar'
 import { AttentionPanel } from '@/components/posts/tables/attention-panel'
 import { ApprovalBar } from '@/components/posts/tables/approval-bar'
 import { isAwaitingApproval } from '@/components/posts/shared/post-groups'
-import { buildSections, limitSections, needsYou, sectionFor } from '@/components/posts/shared/post-sections'
+import { buildSections, limitSections, needsReconnect, needsYou, sectionFor } from '@/components/posts/shared/post-sections'
 import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
 import {
   getPostOverallStatus,
@@ -82,12 +82,12 @@ function tabFromStatus(status: string | null): Tab | null {
   }
 }
 
-function inTab(post: ScheduledPost, tab: Tab): boolean {
+function inTab(post: ScheduledPost, tab: Tab, account?: SocialAccount | null): boolean {
   switch (tab) {
     case 'all':
       return true
     case 'needs_you':
-      return needsYou(post)
+      return needsYou(post, account)
     case 'draft':
       return getPostOverallStatus(post) === 'draft'
     case 'scheduled':
@@ -109,7 +109,9 @@ export default function PostsPage() {
 
   const { scheduledPosts, refreshPosts, currentWorkspace, loading, postsLoading } = useWorkspace()
   const { user } = useAuth()
-  const { socialAccounts } = useSocialAccounts()
+  // Every account, the ones that need reconnecting included: their scheduled
+  // posts are the ones Needs you and the red "Reconnect" badge warn about.
+  const { allAccounts: socialAccounts } = useSocialAccounts()
   // Before any early return: it is a hook.
   const firstRunStep = useFirstRunStep()
   const { access } = useWorkspaceAccess()
@@ -200,7 +202,7 @@ export default function PostsPage() {
 
   const counts = React.useMemo(() => {
     const out = { ideas: openIdeas.length } as Record<Tab, number>
-    for (const tb of TABS) if (tb !== 'ideas') out[tb] = rows.filter((r) => inTab(r.post, tb)).length
+    for (const tb of TABS) if (tb !== 'ideas') out[tb] = rows.filter((r) => inTab(r.post, tb, r.account)).length
     return out
   }, [rows, openIdeas.length])
   // Failed posts sit in Needs you with the ones waiting for approval; the tab
@@ -227,7 +229,7 @@ export default function PostsPage() {
   const filtered = React.useMemo(() => {
     const needle = query.trim().toLowerCase()
     return rows.filter((row) => {
-      if (!inTab(row.post, tab)) return false
+      if (!inTab(row.post, tab, row.account)) return false
       if (accountId !== ALL_ACCOUNTS && row.post.accountId !== accountId) return false
       if (needle) {
         const account = row.platformAccounts[0]?.account
@@ -252,10 +254,21 @@ export default function PostsPage() {
         : [],
     [filtered, tab]
   )
-  const tableRows = React.useMemo(
-    () => (tab === 'needs_you' ? filtered.filter((r) => r.platformStatus !== 'failed') : filtered),
+  // Scheduled posts whose account needs reconnecting: they fail at their time
+  // unless it is fixed, so Needs you lists them under their own heading with
+  // the Reconnect action (#3274).
+  const willFailRows = React.useMemo(
+    () => (tab === 'needs_you' ? filtered.filter((r) => needsReconnect(r.post, r.account)) : []),
     [filtered, tab]
   )
+  const tableRows = React.useMemo(
+    () =>
+      tab === 'needs_you'
+        ? filtered.filter((r) => r.platformStatus !== 'failed' && !needsReconnect(r.post, r.account))
+        : filtered,
+    [filtered, tab]
+  )
+  const willFailSections = React.useMemo(() => buildSections(willFailRows, now), [willFailRows, now])
   const sections = React.useMemo(() => sortPostSections(buildSections(tableRows, now), sort), [tableRows, now, sort])
   const page = React.useMemo(() => limitSections(sections, limit), [sections, limit])
 
@@ -528,6 +541,33 @@ export default function PostsPage() {
                 />
               )}
 
+              {!isLoading && tab === 'needs_you' && willFailRows.length > 0 && (
+                <section className="mt-5 flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-danger">
+                      {tList('needsYouWillFail', { count: willFailRows.length })}
+                    </h2>
+                    <Link
+                      href={`/workspace/${workspaceId}/connections` as never}
+                      className={flatButtonClass('primary', 'xs')}
+                    >
+                      {tList('reconnect')}
+                    </Link>
+                  </div>
+                  <PostsTable
+                    sections={willFailSections}
+                    now={now}
+                    loading={false}
+                    onRowClick={openPost}
+                    onPreviewClick={(row) => setPreviewRow(row)}
+                    onEditPost={editPost}
+                    onDeletePost={setPostToDelete}
+                    onRefresh={refreshPosts}
+                    canDecide={!!access?.canDecide}
+                  />
+                </section>
+              )}
+
               {!onIdeas && (
                 <BulkBar
                   workspaceId={workspaceId}
@@ -588,7 +628,7 @@ export default function PostsPage() {
                     sort={sort}
                     onSortChange={setSort}
                     empty={
-                      failedRows.length > 0 ? null : (
+                      failedRows.length > 0 || willFailRows.length > 0 ? null : (
                         <div className="py-14 text-center font-sans text-[13px] text-ink-muted border border-rule rounded-[6px] bg-white">
                           {t('noMatches')}
                         </div>

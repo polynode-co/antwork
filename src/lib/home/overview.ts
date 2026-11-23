@@ -1,6 +1,7 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { connectionExpiry, daysUntil } from '@/lib/socials/account-attention'
 import { getPlatformSpecs, isMediaRequired } from '@/lib/platforms/common/media-specs'
+import { brokenAccounts, reconnectBlockedPosts } from '@/lib/support/broken-accounts'
 
 /**
  * What the workspace Home shows, computed from data the app already holds:
@@ -21,6 +22,7 @@ export type NeedKind =
   | 'connectAi'
   | 'connectAccount'
   | 'failed'
+  | 'willFail'
   | 'routineNotListening'
   | 'reconnect'
   | 'expiring'
@@ -57,7 +59,8 @@ const accountName = (a: SocialAccount) => a.accountName || a.accountHandle || a.
 /**
  * Ordered by what it costs to ignore. Setup comes first while it is missing
  * (nothing else can happen without an account or an AI), then posts that
- * already failed (something the user expected did not happen), accounts that
+ * already failed (something the user expected did not happen), scheduled posts
+ * that will fail because their account needs reconnecting, other accounts that
  * cannot publish, accounts that will
  * stop, the empty week, drafts that cannot publish without media, then other
  * drafts.
@@ -92,6 +95,20 @@ export function buildNeeds(
   const failed = posts.filter(p => p.status === 'failed' && !p.deletedAt)
   if (failed.length > 0) needs.push({ kind: 'failed', count: failed.length, names: [], days: null })
 
+  // Scheduled posts on an account that needs reconnecting (#3274): failures
+  // already decided, only not yet happened, so they sit right under the ones
+  // that did. The account goes in this item, not again in `reconnect`.
+  const doomed = reconnectBlockedPosts(posts, accounts)
+  const doomedAccounts = new Set(doomed.map(p => p.accountId))
+  if (doomed.length > 0) {
+    needs.push({
+      kind: 'willFail',
+      count: doomed.length,
+      names: accounts.filter(a => doomedAccounts.has(a.id)).map(accountName),
+      days: null,
+    })
+  }
+
   // A ChatGPT routine whose next run will not start (#3005): a post about to
   // be missed, so it sits right under the ones that already were.
   const deaf = options.routineWarnings ?? []
@@ -105,9 +122,7 @@ export function buildNeeds(
     })
   }
 
-  const broken = accounts.filter(
-    a => a.tokenHealthStatus === 'expired' || a.tokenHealthStatus === 'needs_reconnection'
-  )
+  const broken = brokenAccounts(accounts).filter(a => !doomedAccounts.has(a.id))
   if (broken.length > 0) {
     needs.push({ kind: 'reconnect', count: broken.length, names: broken.map(accountName), days: null })
   }
