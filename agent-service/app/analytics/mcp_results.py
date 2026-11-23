@@ -342,6 +342,36 @@ _EXPECTED_MESSAGE = re.compile(
 )
 
 
+# A plan limit doing its job: the user's plan does not allow the call, and the
+# answer is the plan page. Not a failure at all, so `$mcp_tool_call` records it
+# as `mcp_outcome = "plan_limit"` and leaves `$mcp_is_error` false (#3237), so
+# a plan limit never reads as a failed task.
+#
+# Every plan-limit refusal's `message` carries `limitReply`'s instruction
+# (src/lib/billing/limit-reply.ts), so the wording is the one source; the codes
+# are the backstop for a refusal that reached the model without it.
+_PLAN_LIMIT_MESSAGE = re.compile(r"\ba plan limit, not an error\b", re.IGNORECASE)
+_PLAN_LIMIT_CODES = frozenset(
+    {
+        "post_quota_exceeded",
+        "workspace_limit",
+        "workspace_limit_reached",
+        "analytics_requires_upgrade",
+        "comments_requires_upgrade",
+        "discovery_requires_upgrade",
+        "recurring_requires_upgrade",
+        "trigger_requires_upgrade",
+        "storage_limit_reached",
+        "daily_cap_reached",
+        "x_link_requires_paid",
+        "x_fair_use_reached",
+        "x_link_credits_needed",
+    }
+)
+
+PLAN_LIMIT = "plan_limit"
+
+
 @dataclass(frozen=True)
 class ToolOutcome:
     """What happened to one `tools/call`."""
@@ -360,9 +390,18 @@ class ToolOutcome:
         chart of the error rate is dominated by the product working correctly
         and nobody looks at it twice.
         """
-        if self.code in _EXPECTED_CODES:
+        if self.code in _EXPECTED_CODES or self.plan_limit:
             return True
         return bool(self.message and _EXPECTED_MESSAGE.search(self.message))
+
+    @property
+    def plan_limit(self) -> bool:
+        """A refusal by the user's plan, which is not an error (#3237)."""
+        if self.ok or self.kind != "tool_reported":
+            return False
+        if self.code in _PLAN_LIMIT_CODES:
+            return True
+        return bool(self.message and _PLAN_LIMIT_MESSAGE.search(self.message))
 
 
 OK = ToolOutcome(ok=True)

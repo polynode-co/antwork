@@ -168,8 +168,21 @@ def outcome_properties(outcome: mcp_results.ToolOutcome) -> dict:
     Status, code and message are `$mcp_is_error` / `$mcp_error_type` /
     `$mcp_error_message`; the `mcp_tool_calls` view maps them to the old
     `status` / `error_code` / `error_message` columns.
+
+    A plan limit is not an error (#3237): `$mcp_is_error` stays false and
+    `mcp_outcome` says `plan_limit`, with the refusal's code in `limit_code`,
+    so it is counted on its own and never in a failure rate.
     """
+    if outcome.plan_limit:
+        return {
+            "mcp_outcome": mcp_results.PLAN_LIMIT,
+            "limit_code": outcome.code,
+            "error_kind": None,
+            "failure_class": None,
+        }
     return {
+        # ok | plan_limit | error: one breakdown for every call.
+        "mcp_outcome": "ok" if outcome.ok else "error",
         # transport | protocol | tool | tool_reported: where it failed.
         "error_kind": outcome.kind,
         # "The model asked for a post that does not exist" vs "create_post is
@@ -319,7 +332,11 @@ def _before_send(event: dict) -> dict | None:
             else mcp_results.OK
         )
         props.update(outcome_properties(outcome))
-        if not outcome.ok:
+        if outcome.plan_limit:
+            props["$mcp_is_error"] = False
+            for key in ("$mcp_error_type", "$mcp_error_message"):
+                props.pop(key, None)
+        elif not outcome.ok:
             props["$mcp_is_error"] = True
             props["$mcp_error_type"] = outcome.code
             props["$mcp_error_message"] = outcome.message

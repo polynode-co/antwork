@@ -620,3 +620,29 @@ class TestSummarizeNestedFields:
         summary = mcp_results.summarize_result({"posts": noisy})
         assert len(json.dumps(summary)) <= 2000
         assert summary["posts[]"] == {"similarRecent": 200}
+
+
+class TestPlanLimit:
+    """#3237: a plan limit is its own outcome, never a failure."""
+
+    def _reported(self, structured: dict) -> mcp_results.ToolOutcome:
+        return mcp_results.read_tool_outcome(200, "application/json", _result(structured))
+
+    def test_limit_reply_wording_marks_a_plan_limit(self):
+        # Discovery puts a lead sentence before `limitReply`'s instruction.
+        outcome = self._reported({
+            "error": "some_new_limit",
+            "message": "Viral search is paid. A plan limit, not an error: tell the user `userMessage`.",
+        })
+        assert outcome.plan_limit
+        assert outcome.expected
+
+    def test_plan_limit_codes_without_the_wording(self):
+        for code in ("post_quota_exceeded", "daily_cap_reached", "x_link_requires_paid", "storage_limit_reached"):
+            assert self._reported({"error": code}).plan_limit, code
+
+    def test_other_refusals_and_failures_are_not_plan_limits(self):
+        assert not self._reported({"error": "over_character_limit"}).plan_limit
+        assert not self._reported({"error": "Post not found."}).plan_limit
+        assert not mcp_results.OK.plan_limit
+        assert not mcp_results.ToolOutcome(ok=False, kind="tool", code="post_quota_exceeded").plan_limit

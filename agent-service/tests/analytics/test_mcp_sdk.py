@@ -126,8 +126,17 @@ def probe_tools():
     async def zz_probe_raises(post_id: str) -> dict:
         raise RuntimeError("boom")
 
+    async def zz_probe_plan_limit(post_id: str) -> dict:
+        # The shape commit-post.ts's `quotaRefusalPayload` sends.
+        return {
+            "error": "post_quota_exceeded",
+            "message": "A plan limit, not an error: tell the user `userMessage` as written.",
+            "userMessage": "Your Free plan includes 10 posts a month.",
+            "upgradeUrl": "https://antwork.io/billing",
+        }
+
     names = []
-    for fn in (zz_probe_ok, zz_probe_refuses, zz_probe_raises):
+    for fn in (zz_probe_ok, zz_probe_refuses, zz_probe_raises, zz_probe_plan_limit):
         mcp_server.tool()(fn)
         tool = mcp_server._tool_manager._tools[fn.__name__]
         tool.fn = mcp_server_module._reporting_wrapper(fn.__name__, tool.fn)
@@ -295,6 +304,21 @@ class TestToolCallEvent:
         assert props["error_kind"] == "tool_reported"
         assert props["$mcp_error_type"] == "over_character_limit"
         assert props["failure_class"] == "expected"
+        assert props["mcp_outcome"] == "error"
+
+    async def test_a_plan_limit_is_its_own_outcome_not_an_error(self, sent, probe_tools):
+        """#3237: the Free post limit counted as a failed task."""
+        async with _running():
+            await _rpc("tools/call", {"name": "zz_probe_plan_limit", "arguments": {"post_id": "p"}})
+        [(_, props)] = _tool_calls(sent)
+        assert props["$mcp_is_error"] is False
+        assert props["mcp_outcome"] == "plan_limit"
+        assert props["limit_code"] == "post_quota_exceeded"
+        assert props["failure_class"] is None
+        assert props["error_kind"] is None
+        assert "$mcp_error_type" not in props
+        assert "$mcp_error_message" not in props
+        assert not [e for e, _, _ in sent["events"] if e == "$exception"]
 
     async def test_a_raise_is_one_event_and_no_sdk_exception(self, sent, probe_tools):
         async with _running():
