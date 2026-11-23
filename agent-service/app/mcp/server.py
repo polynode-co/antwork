@@ -1380,7 +1380,10 @@ async def list_posts(
     """List the workspace's posts, optionally filtered, or laid out by day.
 
     Not needed to find duplicates before drafting: create_post answers
-    `similarRecent` for that. Pages run newest scheduled time first; each is
+    `similarRecent` for that. Recent published history on one network (e.g.
+    before posting on X): `status="published", platform="x"`. The count against
+    the daily cap and X's plan allowance are already in get_post_context
+    (`account.dailyPostCap`, `xUsage`). Pages run newest scheduled time first; each is
     sorted scheduled (soonest first), then draft, published, failed. `hasMore`
     means more posts: pass `nextCursor` back as `cursor`.
     `get_post(post_id)` returns one in full. A draft whose
@@ -1900,6 +1903,13 @@ async def get_post_context(
     routine_id: str | None = None,
 ) -> dict[str, Any]:
     """The drafting bundle for one account, or several: workspace, account, and the account's recent posts.
+
+    Also where the posting limits are, so do not count posts yourself: the daily cap
+    and today's count are `account.dailyPostCap` (`limit`, `publishedLast24h`,
+    `scheduledNext24h`, `remaining`; a rolling 24 hours, not the calendar day;
+    on each `accounts` entry with several),
+    and X's plan allowance this billing cycle is `xUsage`. The account's recent
+    published history is list_posts(platform=..., status="published").
 
     - `workspace`: name, website, logoUrl (the brand logo, for visuals), brandVersion, timezone,
       preferredTimes, tagOutboundLinks.
