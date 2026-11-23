@@ -58,7 +58,7 @@ const ON_TRIAL = `${P}.on_trial`
 const ON_GRACE = `${P}.on_grace`
 
 /**
- * `FOUNDING_OFFER_NOTICE_DAYS` (7) before `foundingOfferEndsAt`, to everyone
+ * `FOUNDING_OFFER_NOTICE_DAYS` (8) before `foundingOfferEndsAt`, to everyone
  * who can still take the offer. The deadline and the halved first year per
  * plan come first, then one button to `/billing`, where the discount is
  * applied by itself. A user on the trial then reads what happens on Free if
@@ -135,7 +135,7 @@ function render(locale: Locale): LocalizedEmail {
   }
 }
 
-/** Sent on `founding_offer_ending`, which the daily sweep fires `FOUNDING_OFFER_NOTICE_DAYS` before the offer ends. */
+/** Sent on `founding_offer_ending`, which the hourly sweep fires `FOUNDING_OFFER_NOTICE_DAYS` before the offer ends. */
 export const foundingOfferEnding: LifecycleEmail = {
   key: 'founding-offer-ending',
   name: 'Billing — founding offer ending',

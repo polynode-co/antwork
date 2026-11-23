@@ -39,9 +39,11 @@ export const ENDING_NOTICE_DAYS = 2;
 /**
  * The founding offer's reminder, in days before `foundingOfferEndsAt`. For
  * the migrated users the offer ends with their 30-day trial, so this comes
- * five days before the trial's own notice.
+ * six days before the trial's own notice. 8, not 7, so the 2026-11-23 release
+ * sends it that day instead of on the 24th (the copy reads `days_left`, and
+ * the `foundingOfferEndingNotifiedAt` latch keeps it to one per user).
  */
-export const FOUNDING_OFFER_NOTICE_DAYS = 7;
+export const FOUNDING_OFFER_NOTICE_DAYS = 8;
 
 /**
  * The grace's two notices (`sweepFreeGrace`), in time before `freeGraceEndsAt`.

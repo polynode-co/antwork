@@ -320,6 +320,16 @@ describe('the founding offer reminder', () => {
     expect(events).toHaveLength(1)
   })
 
+  it('reaches an offer ending a week out on the first run that sees it, as 8 days left', async () => {
+    const releaseRun = Date.parse('2026-11-23T12:00:00Z')
+    const offerEndsAt = Date.parse('2026-11-30T23:59:59Z')
+    // The query window is what picks the user up; the mock ignores `where`, so pin it here.
+    expect(offerEndsAt - releaseRun).toBeLessThanOrEqual(FOUNDING_OFFER_NOTICE_DAYS * DAY)
+    users = [{ id: 'trial', data: { proTrialEndsAt: ts(offerEndsAt), foundingOfferEndsAt: ts(offerEndsAt) } }]
+    expect(await sweepFoundingOffers(releaseRun)).toEqual({ offersEnding: 1 })
+    expect(events[0].props).toMatchObject({ days_left: 8, offer_ends_at: '2026-11-30T23:59:59.000Z' })
+  })
+
   it('reminds a monthly payer (a kept price) without trial talk or pause counts', async () => {
     users = [
       {

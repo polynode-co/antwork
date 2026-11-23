@@ -361,7 +361,7 @@ export const EVENTS = {
   // (`trialHeldAt`) went back on schedule: `restored`, `past`, `still_paused`,
   // `refused` (`billing/restore-held-posts.ts`).
   TRIAL_HELD_POSTS_RESTORED: 'trial_held_posts_restored',
-  // From the same daily sweep, 7 days before `foundingOfferEndsAt`, to anyone
+  // From the same hourly sweep, `FOUNDING_OFFER_NOTICE_DAYS` (8) before `foundingOfferEndsAt`, to anyone
   // who can still take the founding offer (on the trial, or paying monthly).
   // Drives the "your 50% off ends soon" email.
   FOUNDING_OFFER_ENDING: 'founding_offer_ending',
