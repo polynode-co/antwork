@@ -85,7 +85,8 @@ def pending_publish_hint(post: dict[str, Any], *, elapsed_seconds: float) -> dic
             "nextStep": (
                 "This publish is taking longer than usual. Antwork keeps trying on its own and marks the post "
                 "failed, with the reason, if the platform refuses it. Do not call publish_post again. Tell the "
-                f"user it is still going out, and check once with get_post in {_SLOW_CHECK_SECONDS // 60} minutes."
+                f"user it is still going out, and check once with get_post in {_SLOW_CHECK_SECONDS // 60} minutes. "
+                "Report an issue only if it has not published or failed by then."
             ),
         }
     wait = max(int(typical_publish_seconds(post) - elapsed_seconds), _MIN_CHECK_SECONDS)
@@ -94,9 +95,38 @@ def pending_publish_hint(post: dict[str, Any], *, elapsed_seconds: float) -> dic
         "nextStep": (
             "Still publishing: it finishes on its own (the platform is processing it). Do not call "
             "publish_post again, and do not poll. Tell the user it is going out, then check once with "
-            f"get_post(post_id) after about {wait} seconds (checkAfterSeconds) for the live URL."
+            f"get_post(post_id) after about {wait} seconds (checkAfterSeconds) for the live URL. "
+            f"{NOT_STUCK}"
         ),
     }
+
+
+#: 2026-11-23: an AI read `status: scheduled` on an 8-image Threads carousel
+#: 33 s and 83 s into its publish, past the hint beside it, and filed a
+#: report_issue that it was stuck; it went live 55 s before the report (#3258).
+NOT_STUCK = (
+    "It is not stuck: do not report an issue or retry before that time; a carousel or video can take a few minutes."
+)
+
+
+def mark_publishing(post: dict[str, Any], now: datetime | None = None, *, with_next_step: bool = True) -> bool:
+    """Show a post still going out as `status: "publishing"`, with when it started and when to check.
+
+    The stored status stays `scheduled` until the platform answers; a reader
+    saw that word and took the post for one that never started (#3258). True
+    when the post was marked.
+    """
+    elapsed = publishing_since(post, now)
+    if elapsed is None:
+        return False
+    hint = pending_publish_hint(post, elapsed_seconds=elapsed)
+    post["status"] = "publishing"
+    post["publishing"] = True
+    post["publishingStartedAt"] = post.get("scheduledFor")
+    post["checkAfterSeconds"] = hint["checkAfterSeconds"]
+    if with_next_step:
+        post["nextStep"] = hint["nextStep"]
+    return True
 
 
 def publishing_since(post: dict[str, Any], now: datetime | None = None) -> float | None:

@@ -114,7 +114,43 @@ async def test_get_post_on_a_post_still_publishing_carries_the_hint(monkeypatch)
     assert out["publishing"] is True
     assert 200 <= out["checkAfterSeconds"] <= 240
     assert "get_post" in out["nextStep"]
+    # #3258: the status itself says it is going out, not plain `scheduled`.
+    assert out["status"] == "publishing"
+    assert out["publishingStartedAt"] == started
+    assert "not stuck" in out["nextStep"] and "do not report" in out["nextStep"]
 
     monkeypatch.setattr(nextjs_client, "read_post", lambda *_a, **_k: {"post": {**post, "status": "draft"}})
     out = await server._read_post_in("p-1", WID)
     assert "publishing" not in out and "checkAfterSeconds" not in out
+    assert out["status"] == "draft"
+
+
+async def test_a_pending_publish_says_not_to_report_it_stuck(publish_env):
+    out = await server.publish_post(post_id="p-1")
+    assert "not stuck" in out["nextStep"] and "do not report" in out["nextStep"]
+    batch = await server.publish_post(post_ids=["p-1", "p-2"])
+    assert "not stuck" in batch["nextStep"]
+
+
+async def test_list_posts_shows_a_row_still_going_out_as_publishing(monkeypatch):
+    """The Threads carousel of #3258: 8 images, 33 s into its publish."""
+    started = (datetime.now(timezone.utc) - timedelta(seconds=33)).isoformat()
+    rows = [
+        {"id": "p-1", "status": "scheduled", "platform": "threads", "scheduledFor": started, "mediaUrls": [IMAGE] * 8},
+        {"id": "p-2", "status": "scheduled", "platform": "x", "scheduledFor": "2099-01-01T09:00:00+00:00", "mediaUrls": []},
+    ]
+
+    async def stamp(payload, _wid, **_k):
+        return payload
+
+    monkeypatch.setattr(nextjs_client, "list_posts", lambda *_a, **_k: {"posts": copy.deepcopy(rows)})
+    monkeypatch.setattr(server, "_signed_posts", lambda posts: posts)
+    monkeypatch.setattr(server, "_stamp_connections", stamp)
+    context.set_user_context("u1", ["read"])
+    out = await server._list_posts_via_next(WID)
+    going, later = out["posts"]
+    assert going["status"] == "publishing" and going["publishingStartedAt"] == started
+    assert going["checkAfterSeconds"] >= 100
+    assert "nextStep" not in going
+    assert later["status"] == "scheduled" and "publishing" not in later
+    assert "not stuck" in out["nextStep"] and str(going["checkAfterSeconds"]) in out["nextStep"]

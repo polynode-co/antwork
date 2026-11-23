@@ -1324,6 +1324,15 @@ async def _list_posts_via_next(wid: str, **filters: Any) -> dict[str, Any]:
             {**answer, "calendarUrl": _workspace_page_url(wid, "calendar")}, wid
         )
     answer["posts"] = await asyncio.to_thread(_signed_posts, answer.get("posts") or [])
+    # A row still going out reads `publishing` with its check time, as get_post does (#3258).
+    marked = [p for p in answer["posts"] if isinstance(p, dict) and publish_timing.mark_publishing(p, with_next_step=False)]
+    if marked and "nextStep" not in answer:
+        wait = max(p["checkAfterSeconds"] for p in marked)
+        answer["nextStep"] = (
+            "Posts with status `publishing` are going out and finish on their own. Do not call publish_post "
+            f"again, and do not poll: check once with get_post after about {wait} seconds (checkAfterSeconds). "
+            f"{publish_timing.NOT_STUCK}"
+        )
     payload = await _stamp_connections(answer, wid)
     # An empty workspace's first list_posts gets the connect links too; the
     # stamp already paid for knowing it is empty, so others pay nothing.
@@ -2146,6 +2155,7 @@ async def get_post(
     sent back: make the change its `note` asks, then schedule_post it again.
     `post_ids` reads up to 25 posts in one call: `posts` has one entry per id,
     each this shape or that id's error; with include_comments, up to 5.
+    Status `publishing`: on its way out, not stuck; check once after `checkAfterSeconds`.
 
     Args:
         post_id: The post ID.
@@ -2498,11 +2508,9 @@ async def _read_post_in(post_id: str, user_wid: str) -> dict[str, Any]:
     else:
         post.pop("metrics", None)
         post.pop("metricsUpdatedAt", None)
-        # Still going out: say when one check is worth it, so the model stops polling.
-        elapsed = publish_timing.publishing_since(post)
-        if elapsed is not None:
-            post["publishing"] = True
-            post.update(publish_timing.pending_publish_hint(post, elapsed_seconds=elapsed))
+        # Still going out: `status: "publishing"` and when one check is worth
+        # it, so the model neither polls nor reports it stuck (#3258).
+        publish_timing.mark_publishing(post)
     return post
 
 
@@ -4910,7 +4918,7 @@ async def publish_post(
         payload["nextStep"] = (
             "Do not call publish_post again, and do not poll. Tell the user they are going out, then "
             f"check once after about {check_after} seconds (checkAfterSeconds) with get_post(post_ids=[...]) "
-            "for the posts still `pending`."
+            f"for the posts still `pending`. {publish_timing.NOT_STUCK}"
         )
     payload = _with_tiktok_ask(payload, tiktok_accounts)
     payload = await _with_autopilot_offer(payload, wid, [r["postId"] for r in published])
