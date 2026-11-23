@@ -6,7 +6,7 @@ import { Check, Info, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PlanMark } from './plan-mark';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
+import { PLAN_COPY_VARS, money } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel } from './plan-card';
 import { PlanHeaderAction, useFeaturedPlan } from './plan-cards';
 import { CARD_PLANS, usePlanCopy, planIndex } from './plan-copy';
@@ -147,13 +147,13 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                     </span>
                     <span className="flex flex-wrap items-end gap-x-1 pt-4 pb-1">
                       <span className={cn('font-ibm-plex font-light leading-[1.08] tabular-nums', embedded ? 'text-[30px]' : 'text-[32px] lg:text-[40px] xl:text-[44px]')}>
-                        ${price.price}
+                        {money(price.price, copy.locale)}
                       </span>
                       <span className={cn('pb-[5px] font-sans text-[13px]', muted)}>
                         {plan === 'free' ? t('forever') : copy.t('perMonth')}
                       </span>
                       {price.was && (
-                        <span className={cn('pb-[5px] font-sans text-[13px] line-through', muted)}>${price.was}</span>
+                        <span className={cn('pb-[5px] font-sans text-[13px] line-through', muted)}>{money(price.was, copy.locale)}</span>
                       )}
                     </span>
                     <span
@@ -365,7 +365,15 @@ function CellValue({ cell, accent }: { cell: CompareCell; accent: boolean }) {
     case 'xLinks':
       return (
         <span className={text}>
-          {t('xLinks', { included: new Intl.NumberFormat(locale).format(cell.included), pack: cell.pack, price: cell.price })}
+          {t('xLinks', {
+            included: new Intl.NumberFormat(locale).format(cell.included),
+            pack: cell.pack,
+            // In the reader's locale: "5,07" in es, not "5.07" (#3263).
+            price: new Intl.NumberFormat(locale, {
+              minimumFractionDigits: Number.isInteger(cell.price) ? 0 : 2,
+              maximumFractionDigits: 2,
+            }).format(cell.price),
+          })}
         </span>
       );
     case 'word':

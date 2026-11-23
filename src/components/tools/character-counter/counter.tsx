@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { ResultCta } from '@/components/tools/result-cta';
 import { Check, Copy } from 'lucide-react';
@@ -44,6 +44,9 @@ const countHashtags = (text: string) => (text.match(/(^|[^\p{L}\p{N}_&])#[\p{L}\
 export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
   const t = useTranslations('tools.characterCounter.component');
   const tp = useTranslations('tools.bestTimeToPost.component');
+  // The page's locale, not the browser's: a bare `toLocaleString()` showed
+  // "1,500" on /es (#3263) and could differ between server and client.
+  const locale = useLocale();
   const [text, setText] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -75,10 +78,10 @@ export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
     focus === 'instagram' && hashtagMax !== undefined
       ? {
           k: t('stats.hashtags'),
-          v: `${stats.hashtags.toLocaleString()} / ${hashtagMax}`,
+          v: `${stats.hashtags.toLocaleString(locale)} / ${hashtagMax}`,
           over: stats.hashtags > hashtagMax,
         }
-      : { k: t('stats.weighted'), v: stats.weighted.toLocaleString(), over: false };
+      : { k: t('stats.weighted'), v: stats.weighted.toLocaleString(locale), over: false };
 
   /** YouTube silently uses the first N characters of the body as the video title. */
   const derivedTitle = useMemo(() => {
@@ -131,10 +134,10 @@ export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
             />
             <dl className="grid grid-cols-4 border-t border-[#E5E2DC]">
               {[
-                { k: t('stats.characters'), v: stats.chars.toLocaleString(), over: false },
+                { k: t('stats.characters'), v: stats.chars.toLocaleString(locale), over: false },
                 secondStat,
-                { k: t('stats.words'), v: stats.words.toLocaleString(), over: false },
-                { k: t('stats.lines'), v: stats.lines.toLocaleString(), over: false },
+                { k: t('stats.words'), v: stats.words.toLocaleString(locale), over: false },
+                { k: t('stats.lines'), v: stats.lines.toLocaleString(locale), over: false },
               ].map((stat, i) => (
                 <div key={stat.k} className={`px-4 py-3.5 ${i > 0 ? 'border-l border-[#E5E2DC]' : ''}`}>
                   <dt className="font-mono text-[9px] font-semibold tracking-[1px] text-[#8C857D] uppercase">
@@ -172,8 +175,8 @@ export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
                         row.over ? 'text-[#C2410C] font-semibold' : 'text-[#555555]'
                       }`}
                     >
-                      {row.count.toLocaleString()} / {row.limit.toLocaleString()}
-                      {row.over && ` · ${t('over', { n: (row.count - row.limit).toLocaleString() })}`}
+                      {row.count.toLocaleString(locale)} / {row.limit.toLocaleString(locale)}
+                      {row.over && ` · ${t('over', { n: (row.count - row.limit).toLocaleString(locale) })}`}
                     </span>
                   </div>
                   <span className="block h-1.5 bg-[#F7D6C1] rounded-sm overflow-hidden">

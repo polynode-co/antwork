@@ -110,9 +110,9 @@
   "navigation": {
     "home": "Inicio",
     "dashboard": "Dashboard",
-    "login": "Iniciar Sesión",
-    "signIn": "Iniciar Sesión",
-    "signOut": "Cerrar Sesión",
+    "login": "Iniciar sesión",
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
     "pricing": "Precios",
     "analytics": "Analítica",
     "routines": "Piloto automático",
@@ -804,7 +804,7 @@
         "title": "13. Información de Contacto",
         "intro": "Si tienes alguna pregunta sobre estos Términos de Servicio, por favor contáctanos:",
         "getInTouch": "Ponerse en Contacto",
-        "email": "Correo Electrónico:",
+        "email": "Correo electrónico:",
         "website": "Sitio Web:"
       },
       "cta": {
@@ -1623,25 +1623,25 @@
     }
   },
   "login": {
-    "backToHome": "Volver al Inicio",
+    "backToHome": "Volver al inicio",
     "createAccount": "Crea tu cuenta para comenzar",
     "signIn": "Inicia sesión para acceder a tu cuenta",
     "boostWebsitePrefix": "Inicia sesión para potenciar el contenido social de",
     "boostWebsiteSuffix": "",
-    "createAccountTitle": "Crear Cuenta",
-    "signInTitle": "Iniciar Sesión",
-    "fullName": "Nombre Completo",
+    "createAccountTitle": "Crear cuenta",
+    "signInTitle": "Iniciar sesión",
+    "fullName": "Nombre completo",
     "fullNamePlaceholder": "Tu nombre y apellido",
-    "email": "Correo Electrónico",
+    "email": "Correo electrónico",
     "emailPlaceholder": "nombre@ejemplo.com",
     "password": "Contraseña",
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "passwordPlaceholder": "Mínimo 6 caracteres",
-    "confirmPassword": "Confirmar Contraseña",
+    "confirmPassword": "Confirmar contraseña",
     "confirmPasswordPlaceholder": "Repite tu contraseña",
     "passwordsDoNotMatch": "Las contraseñas no coinciden",
-    "createAccountButton": "Crear Cuenta",
-    "signInButton": "Iniciar Sesión",
+    "createAccountButton": "Crear cuenta",
+    "signInButton": "Iniciar sesión",
     "orContinueWith": "O continúa con",
     "continueWithGoogle": "Continuar con Google",
     "inAppBrowserTitle": "Abrir en tu navegador",
@@ -1700,7 +1700,7 @@
       "content1": "Hemos enviado un correo electrónico de verificación a",
       "content2": "Por favor revisa tu bandeja de entrada y haz clic en el enlace de verificación para continuar.",
       "didntReceive": "¿No recibiste el correo electrónico? Revisa tu carpeta de spam o haz clic abajo para reenviar.",
-      "signOut": "Cerrar Sesión",
+      "signOut": "Cerrar sesión",
       "resendEmail": "Reenviar Correo Electrónico",
       "redirecting": "Redirigiendo..."
     },
@@ -2040,13 +2040,13 @@
             "incomeLevel": {
               "label": "Nivel de Ingresos",
               "placeholder": "Seleccionar nivel de ingresos",
-              "under25k": "Menos de $25,000",
-              "25k50k": "$25,000 - $50,000",
-              "50k75k": "$50,000 - $75,000",
-              "75k100k": "$75,000 - $100,000",
-              "100k150k": "$100,000 - $150,000",
-              "150k200k": "$150,000 - $200,000",
-              "200kPlus": "$200,000+",
+              "under25k": "Menos de 25.000 $",
+              "25k50k": "25.000 $ - 50.000 $",
+              "50k75k": "50.000 $ - 75.000 $",
+              "75k100k": "75.000 $ - 100.000 $",
+              "100k150k": "100.000 $ - 150.000 $",
+              "150k200k": "150.000 $ - 200.000 $",
+              "200kPlus": "Más de 200.000 $",
               "varies": "Varía"
             },
             "businessType": {
@@ -6057,7 +6057,7 @@
       },
       "returnToAntwork": "Volver a AntWork",
       "privacyPolicy": "Política de Privacidad",
-      "verificationEmailSent": "Correo Electrónico de Verificación Enviado",
+      "verificationEmailSent": "Correo electrónico de verificación enviado",
       "verificationEmailDescription": "Por favor revisa tu correo electrónico para verificar tu solicitud de eliminación",
       "nextSteps": "Próximos Pasos",
       "verificationEmailContent": "Hemos enviado un correo electrónico de verificación a {email}. Por favor revisa tu bandeja de entrada y haz clic en el enlace de verificación para confirmar tu solicitud de eliminación.",
@@ -6675,15 +6675,15 @@
     },
     "paywall": {
       "title": "Tu plan Free incluye {allowance} cuentas",
-      "body": "Ya tienes {allowance} conectadas, así que {account} costaría ${price} al mes. O cámbiala por una de las que ya tienes, gratis.",
+      "body": "Ya tienes {allowance} conectadas, así que {account} costaría {price} $ al mes. O cámbiala por una de las que ya tienes, gratis.",
       "accountOn": "{name} en {platform}",
-      "add": "Añadirla por ${price}/mes",
+      "add": "Añadirla por {price} $/mes",
       "opening": "Abriendo el pago…",
       "swap": "Cambiarla por una de las mías",
       "later": "Ahora no",
       "laterHint": "{account} te espera en esta página durante 48 horas.",
-      "bodyMany": "Tus {allowance} cuentas gratis ya están conectadas. Las otras {count} costarían ${price} al mes cada una.",
-      "addMany": "Añadir las {count} por ${price}/mes cada una",
+      "bodyMany": "Tus {allowance} cuentas gratis ya están conectadas. Las otras {count} costarían {price} $ al mes cada una.",
+      "addMany": "Añadir las {count} por {price} $/mes cada una",
       "laterHintMany": "Esperan en esta página durante 48 horas.",
       "swapTitle": "¿Qué cuenta debe sustituir {account}?",
       "swapHint": "La que elijas se desconecta. Sus publicaciones e historial siguen en Antwork y puedes volver a conectarla cuando quieras.",
@@ -6730,8 +6730,8 @@
       "continueToPayment": "Continuar al pago",
       "cancel": "Cancelar",
       "close": "Cerrar",
-      "priceBilled": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, a ${each} al mes cada una.",
-      "priceTotal": "${total}/mes",
+      "priceBilled": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, a {each} $ al mes cada una.",
+      "priceTotal": "{total} $/mes",
       "priceIncluded": "Incluidas en tu plan. Nada que pagar.",
       "typePersonal": "Perfil personal",
       "typeOrganization": "Página de empresa",
@@ -6749,7 +6749,7 @@
         "saveFailed": "No hemos podido conectar esas cuentas. Inténtalo de nuevo.",
         "authRequired": "Vuelve a iniciar sesión para terminar de conectar."
       },
-      "priceOnSubscription": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, añadidas a tu suscripción a ${each} al mes cada una. Prorrateado desde hoy, sin pasar por el pago.",
+      "priceOnSubscription": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, añadidas a tu suscripción a {each} $ al mes cada una. Prorrateado desde hoy, sin pasar por el pago.",
       "allowanceRemaining": "Tus primeras {free} cuentas son gratis y te {remaining, plural, one {queda #} other {quedan #}}. Hemos marcado las que caben. Cada cuenta extra cuesta {price} $ al mes.",
       "allowanceSpent": "Tus {free} cuentas gratuitas están en uso, así que cada cuenta que marques aquí cuesta {price} $ al mes.",
       "typeLocation": "Ubicación"
@@ -7952,10 +7952,10 @@
       }
     },
     "characterCounter": {
-      "title": "Contador de Caracteres",
+      "title": "Contador de caracteres",
       "description": "Comprueba un texto contra el límite de cada red a la vez, con X contado como lo cuenta X.",
       "meta": {
-        "title": "Contador de Caracteres para X, Instagram, LinkedIn y Todas las Redes | Antwork",
+        "title": "Contador de caracteres para X, Instagram, LinkedIn y todas las redes | Antwork",
         "description": "Pega un texto y mira dónde cabe: X ({x}), Instagram ({instagram}), LinkedIn ({linkedin}) y el resto de redes, contado como cuenta cada una. Divide hilos. Gratis, sin registro."
       },
       "hero": {
@@ -7980,7 +7980,7 @@
       },
       "about": {
         "threadTips": {
-          "title": "Cómo Escribir Hilos Efectivos en Twitter/X",
+          "title": "Cómo escribir hilos efectivos en Twitter/X",
           "items": [
             "Comienza con un gancho que capte la atención en el primer tweet",
             "Mantén cada tweet enfocado en un punto principal",
@@ -7992,7 +7992,7 @@
           ]
         },
         "characterCountTips": {
-          "title": "Consejos sobre Conteo de Caracteres",
+          "title": "Consejos sobre el conteo de caracteres",
           "items": [
             "Los enlaces cuentan como {url} caracteres en X, midan lo que midan.",
             "Las menciones (@usuario) cuentan para el límite como cualquier otro texto.",
@@ -8003,7 +8003,7 @@
           ]
         },
         "whyItMatters": {
-          "title": "Por Qué Importa el Conteo de Caracteres",
+          "title": "Por qué importa el conteo de caracteres",
           "paragraph1": "Cada plataforma de redes sociales tiene límites específicos de caracteres diseñados para fomentar contenido conciso y atractivo. Mantenerse dentro de estos límites asegura que tu mensaje se muestre correctamente y llegue a tu audiencia como se pretende.",
           "paragraph2": "Entender los límites de caracteres te ayuda a crear posts más efectivos, evitar truncamiento y optimizar tu estrategia de contenido para cada plataforma."
         }
@@ -8211,7 +8211,7 @@
       },
       "about": {
         "whyDimensionsMatter": {
-          "title": "Por Qué Importan las Dimensiones de Imagen",
+          "title": "Por qué importan las dimensiones de imagen",
           "paragraph1": "Usar las dimensiones de imagen correctas para cada plataforma de redes sociales asegura que tu contenido se vea profesional y se muestre correctamente en todos los dispositivos. Las imágenes con tamaño incorrecto pueden aparecer recortadas, pixeladas o estiradas, lo que puede impactar negativamente el engagement y la percepción de la marca.",
           "paragraph2": "Cada plataforma tiene requisitos específicos para diferentes tipos de contenido - desde fotos de perfil hasta fotos de portada, posts, historias y anuncios. Usar nuestra guía asegura que siempre subas imágenes con las dimensiones óptimas."
         },
@@ -10263,7 +10263,7 @@
         "name": "X (Twitter)",
         "linkLabel": "Contador de caracteres de Twitter (X)",
         "meta": {
-          "title": "Contador de Caracteres de Twitter: Cuenta Como X ({limit}) | Antwork",
+          "title": "Contador de caracteres de Twitter: cuenta como X ({limit}) | Antwork",
           "description": "Contador de caracteres gratis para Twitter y X. Cuenta como X: un enlace cuesta {url}, un emoji pesa {heavy}, el límite es {limit}. Divide textos largos en un hilo. Sin registro."
         },
         "hero": {
@@ -10329,7 +10329,7 @@
         "name": "Instagram",
         "linkLabel": "Contador de caracteres de Instagram",
         "meta": {
-          "title": "Contador de Caracteres de Instagram: Límite de {limit} | Antwork",
+          "title": "Contador de caracteres de Instagram: límite de {limit} | Antwork",
           "description": "Contador de caracteres gratis para Instagram. Comprueba un texto contra el límite de {limit} caracteres y el tope de {hashtagMax} hashtags, y mira si cabe también en X, TikTok y LinkedIn. Sin registro."
         },
         "hero": {
@@ -10919,7 +10919,7 @@
         },
         "q6": {
           "q": "¿Hay límite de publicaciones o espacios de trabajo?",
-          "a": "Free incluye {posts} publicaciones al mes, contando cada publicación programada o publicada; los borradores no cuentan. Los planes de pago no tienen límite mensual. Los borradores y las campañas son ilimitados en todos los planes. La biblioteca de medios guarda {freeStorage} GB en Free, {builderStorage} GB en Pro, {businessStorage} GB en Business, {scaleStorage} GB en Scale y {agencyStorage} GB en Agency, sumando todos tus espacios de trabajo. Free tiene un espacio de trabajo; todos los planes de pago tienen espacios ilimitados y miembros del equipo sin coste extra: los invitas desde los ajustes del espacio de trabajo, y quien es propietario del espacio paga sus cuentas conectadas. Cada cuenta conectada puede publicar además hasta un máximo diario por plataforma, fijado por lo que toleran las propias plataformas: en Free son 5 publicaciones al día en X y 50 en Threads e Instagram, y los planes de pago tienen límites más altos. Cada cuenta puede tener hasta 100 publicaciones programadas a la vez en Free, o 1.000 en un plan de pago. La tabla completa está en la página de Límites."
+          "a": "Free incluye {posts} publicaciones al mes, contando cada publicación programada o publicada; los borradores no cuentan. Los planes de pago no tienen límite mensual. Los borradores son ilimitados en todos los planes. La biblioteca de medios guarda {freeStorage} GB en Free, {builderStorage} GB en Pro, {businessStorage} GB en Business, {scaleStorage} GB en Scale y {agencyStorage} GB en Agency, sumando todos tus espacios de trabajo. Free tiene un espacio de trabajo; todos los planes de pago tienen espacios ilimitados y miembros del equipo sin coste extra: los invitas desde los ajustes del espacio de trabajo, y quien es propietario del espacio paga sus cuentas conectadas. Cada cuenta conectada puede publicar además hasta un máximo diario por plataforma, fijado por lo que toleran las propias plataformas: en Free son 5 publicaciones al día en X y 50 en Threads e Instagram, y los planes de pago tienen límites más altos. Cada cuenta puede tener hasta 100 publicaciones programadas a la vez en Free, o 1.000 en un plan de pago. La tabla completa está en la página de Límites."
         },
         "q7": {
           "q": "¿Cómo se paga?",
@@ -11059,7 +11059,7 @@
         "forever": "para siempre",
         "values": {
           "unlimited": "Ilimitado",
-          "free": "Free",
+          "noExtraCost": "Sin coste extra",
           "standard": "Estándar",
           "higher": "Más altos",
           "gb": "{value} GB",
@@ -11070,7 +11070,7 @@
           "anytime": "Sin límite",
           "withinPosts": "Dentro de tus publicaciones",
           "fairUse": "{value}/mes, luego créditos de publicaciones de X",
-          "xLinks": "{included}/mes, luego {pack} por {price} $"
+          "xLinks": "{included}/mes, luego {pack} más por {price} $"
         },
         "rows": {
           "accounts": {
@@ -11098,8 +11098,8 @@
             "hint": "X cobra unas 13 veces más por una publicación con enlace. Los planes de pago incluyen algunas cada ciclo de facturación; después, los créditos de enlaces de X se venden al precio que nos cobra X en la página de Facturación. Las publicaciones sin enlace no se ven afectadas."
           },
           "drafts": {
-            "label": "Borradores y campañas",
-            "hint": "Los borradores y las campañas no tienen límite, en ningún plan."
+            "label": "Borradores",
+            "hint": "Los borradores no tienen límite, en ningún plan."
           },
           "storage": {
             "label": "Almacenamiento",
@@ -12156,7 +12156,7 @@
     "daily": {
       "title": "Límites diarios de publicación",
       "meta": "por cuenta",
-      "intro": "Los borradores y las campañas son ilimitados, y también los espacios de trabajo en los planes de pago (Free tiene uno). Además de las publicaciones mensuales de Free, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Los planes de pago, también durante la prueba, tienen la cifra más alta.",
+      "intro": "Los borradores son ilimitados, y también los espacios de trabajo en los planes de pago (Free tiene uno). Además de las publicaciones mensuales de Free, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Los planes de pago, también durante la prueba, tienen la cifra más alta.",
       "colPlatform": "Plataforma",
       "colLimit": "Publicaciones por cuenta en 24 horas",
       "row": "{free} Free · {paid} planes de pago",
@@ -15079,9 +15079,9 @@
       "atRenewal": "Hoy no se cobra nada. Sigues en {plan} hasta el {date}, cuando se hace el cambio.",
       "nothingToday": "Hoy no se cobra nada. El nuevo precio empieza con tu próxima factura.",
       "chargeUnknown": "Pagas la diferencia de lo que queda de este periodo, en la tarjeta que ya usas.",
-      "then": "Después, ${price} al {period, select, year {año} other {mes}} desde el {date}.",
-      "thenNoDate": "Después, ${price} al {period, select, year {año} other {mes}}.",
-      "thenFrom": "Desde entonces, ${price} al {period, select, year {año} other {mes}}.",
+      "then": "Después, {price} $ al {period, select, year {año} other {mes}} desde el {date}.",
+      "thenNoDate": "Después, {price} $ al {period, select, year {año} other {mes}}.",
+      "thenFrom": "Desde entonces, {price} $ al {period, select, year {año} other {mes}}.",
       "confirmPay": "Confirmar y pagar {amount}",
       "confirm": "Confirmar el cambio",
       "confirmAtRenewal": "Cambiar al renovar",
@@ -15133,8 +15133,8 @@
         "perYear": "al año",
         "daysLeft": "{count, plural, one {día restante} other {días restantes}}",
         "changePlan": "Cambiar de plan",
-        "upgradeTo": "Pasar a {plan} · ${price}/mes",
-        "keepTo": "Mantener {plan} · ${price}/mes",
+        "upgradeTo": "Pasar a {plan} · {price} $/mes",
+        "keepTo": "Mantener {plan} · {price} $/mes",
         "includes": "Lo que incluye {plan}",
         "unlocks": "Lo que desbloquea {plan}",
         "keepOn": "Lo que mantienes en {plan}",
@@ -15146,7 +15146,7 @@
         "label": "Oferta fundadora",
         "launchLabel": "Oferta de lanzamiento",
         "text": "{percent}% de descuento el primer año de cualquier plan anual, hasta el {date}.",
-        "plan": "{plan}: ${first} el primer año, luego ${full} al año.",
+        "plan": "{plan}: {first} $ el primer año, luego {full} $ al año.",
         "switchToYearly": "Pasar a anual",
         "seeYearly": "Ver precios anuales",
         "blackFridayLabel": "Black Friday",
@@ -15203,7 +15203,7 @@
         },
         "unlimited": "Ilimitado",
         "gb": "{gb} GB",
-        "extraAccounts": "{count} + ${price} cada una",
+        "extraAccounts": "{count} + {price} $ cada una",
         "xNoLinks": "Sin enlaces",
         "xCycle": "{posts} · {links} enlaces",
         "solo": "{count}, solo tú",
@@ -15214,7 +15214,7 @@
         "footnote": "Bajar de plan o cancelar se aplica cuando termina tu periodo pagado, sin reembolso ni crédito. Precios en dólares estadounidenses, sin impuestos. Las cuentas por encima del límite de un plan menor se pausan, nunca se borran.",
         "compareAll": "Comparar todos los planes",
         "yourPlan": "Tu plan",
-        "firstYearThen": "${first} el primer año, luego ${full}"
+        "firstYearThen": "{first} $ el primer año, luego {full} $"
       },
       "referral": {
         "title": "Recomienda Antwork",

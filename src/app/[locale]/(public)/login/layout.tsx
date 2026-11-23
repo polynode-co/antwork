@@ -12,7 +12,7 @@ export async function generateMetadata({
   
   const titles = {
     en: 'Login - Antwork',
-    es: 'Iniciar Sesión - Antwork',
+    es: 'Iniciar sesión - Antwork',
   };
   
   const descriptions = {
@@ -43,7 +43,7 @@ export default async function LoginLayout({
   
   const headings = {
     en: 'Login to Antwork',
-    es: 'Iniciar Sesión en Antwork',
+    es: 'Iniciar sesión en Antwork',
   };
   
   return (

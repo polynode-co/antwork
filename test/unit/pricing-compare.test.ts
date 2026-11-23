@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 
 import { PLANS, parsePaidPlan, publicPlanId } from '@/lib/billing/entitlements'
-import { usd } from '@/lib/billing/plan-copy-vars'
+import { money, usd } from '@/lib/billing/plan-copy-vars'
 import { QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 import { PUBLIC_PLATFORM_ORDER } from '@/components/socials/platform-brand'
 import { compareRows, networkCount } from '@/components/pricing/compare-rows'
@@ -77,7 +77,7 @@ describe('the compare table', () => {
     expect(rows.approvals.scale).toEqual({ kind: 'no' })
     // Teammates are free wherever there are any; roles are their own row.
     for (const plan of ['builder', 'business', 'scale', 'agency'] as const) {
-      expect(rows.teammates[plan]).toEqual({ kind: 'word', word: 'free' })
+      expect(rows.teammates[plan]).toEqual({ kind: 'word', word: 'noExtraCost' })
       expect(rows.roles[plan].kind).toBe(PLANS[plan].features.roles ? 'yes' : 'no')
     }
     expect(rows.roles.agency).toEqual({ kind: 'yes' })
@@ -259,5 +259,34 @@ describe('no plan dialog is left', () => {
     const source = readFileSync(join(process.cwd(), 'src/components/billing/plan-billing-section.tsx'), 'utf8')
     expect(source).not.toMatch(/PlanUpgradeDialog|PlanSwitchConfirm/)
     expect(source.match(/<Dialog\b/g) ?? []).toHaveLength(1)
+  })
+})
+
+/** #3263: copy and number formatting on the pricing pages. */
+describe('pricing copy', () => {
+  const messages = (locale: 'en' | 'es') =>
+    JSON.parse(readFileSync(join(process.cwd(), `src/messages/${locale}.json`), 'utf8'))
+
+  it('carries the X link price as a number, formatted in the reader locale', () => {
+    for (const plan of ['builder', 'business', 'scale', 'agency'] as const) {
+      const cell = rows.xLinks[plan]
+      if (cell.kind === 'xLinks') expect(typeof cell.price).toBe('number')
+    }
+  })
+
+  it('writes es prices one way, "19 $", as the plan cards now render them', () => {
+    const es = readFileSync(join(process.cwd(), 'src/messages/es.json'), 'utf8')
+    expect(es.match(/\$(\{[a-zA-Z]+\}|\d)/g) ?? []).toEqual([])
+    expect(money('19', 'es')).toBe('19 $')
+    expect(money('7.50', 'es')).toBe('7,50 $')
+    expect(money('19', 'en')).toBe('$19')
+  })
+
+  it('never says "campaign" on the pricing page or the limits page', () => {
+    for (const locale of ['en', 'es'] as const) {
+      const m = messages(locale)
+      const text = JSON.stringify([m.aiNative.pricingPage, m.docsLimits])
+      expect(text).not.toMatch(/campaign|campaña/i)
+    }
   })
 })

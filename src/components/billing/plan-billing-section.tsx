@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { useSubscription } from '@/hooks/use-subscription';
 import { PLANS, PAID_PLANS, billsExtraAccounts, isPaidPlan, isPlanDowngrade, type PaidPlan } from '@/lib/billing/entitlements';
-import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
+import { PLAN_COPY_VARS, money, usd } from '@/lib/billing/plan-copy-vars';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
 import { readBillingFocus, unlockPlanFor } from '@/lib/billing/billing-link';
 import { accountLimitNotice, isAccountLimitCleared } from '@/lib/billing/account-limit-notice';
@@ -784,6 +784,7 @@ function PaidFigures({
 }) {
   const t = useTranslations('plans.billing.plan');
   const tPage = useTranslations('plans.page');
+  const locale = useLocale();
   const figures = PLANS[plan];
   const yearly = plans.proInterval === 'year';
   // The amount Stripe bills them (a grandfathered discount included),
@@ -792,7 +793,7 @@ function PaidFigures({
     plans.amountCents !== null ? usd(plans.amountCents / 100) : usd(yearly ? figures.yearlyUsd : figures.monthlyUsd);
   return (
     <>
-      <BigFigure figure={`$${price}`} unit={t(yearly ? 'perYear' : 'perMonth')} />
+      <BigFigure figure={money(price, locale)} unit={t(yearly ? 'perYear' : 'perMonth')} />
       {plans.cancelAtPeriodEnd ? (
         <MonoLine accent>{tPage('panel.movesToFree', { date: shortDate(plans.currentPeriodEnd, true) })}</MonoLine>
       ) : plans.scheduledPlan ? (

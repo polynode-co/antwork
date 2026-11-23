@@ -16,8 +16,8 @@ export type CompareCell =
   | { kind: 'gb'; value: number }
   | { kind: 'days'; value: number }
   | { kind: 'fairUse'; value: number }
-  | { kind: 'xLinks'; included: number; pack: number; price: string }
-  | { kind: 'word'; word: 'unlimited' | 'free' | 'standard' | 'higher' | 'anytime' | 'withinPosts' };
+  | { kind: 'xLinks'; included: number; pack: number; price: number }
+  | { kind: 'word'; word: 'unlimited' | 'noExtraCost' | 'standard' | 'higher' | 'anytime' | 'withinPosts' };
 
 export type CompareRowKey =
   | 'accounts'
@@ -108,7 +108,7 @@ export function compareRows(): CompareRow[] {
         const included = PLANS[plan].x.linkPostsPerMonth;
         return included === 0
           ? NO
-          : { kind: 'xLinks', included, pack: PLANS.xCredits.link.pack, price: usd(PLANS.xCredits.link.usd) };
+          : { kind: 'xLinks', included, pack: PLANS.xCredits.link.pack, price: PLANS.xCredits.link.usd };
       }),
     },
     { key: 'drafts', cells: each(() => ({ kind: 'word', word: 'unlimited' })) },
@@ -136,7 +136,9 @@ export function compareRows(): CompareRow[] {
     { key: 'webhooks', cells: each((plan) => flag(PLANS[plan].webhooks)) },
     // Routines your AI runs on a schedule (`src/lib/routines/`): unlimited on every plan since 2026-11-10.
     { key: 'routines', cells: each((plan) => countOrUnlimited(PLANS[plan].routines)) },
-    { key: 'teammates', cells: each((plan) => (PLANS[plan].teammates ? { kind: 'word', word: 'free' } : NO)) },
+    // "No extra cost", not "Free": Free is a plan name, so "Free" here read as
+    // "Teammates: the Free plan" on the paid columns (#3263).
+    { key: 'teammates', cells: each((plan) => (PLANS[plan].teammates ? { kind: 'word', word: 'noExtraCost' } : NO)) },
     // Agency
     { key: 'roles', cells: each((plan) => flag(PLANS[plan].features.roles)) },
     { key: 'approvals', cells: each((plan) => flag(PLANS[plan].features.approvals)) },

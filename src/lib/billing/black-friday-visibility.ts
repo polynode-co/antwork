@@ -1,5 +1,5 @@
 import { activeBlackFridayOfferEnd, PLANS, type PaidPlan } from './entitlements';
-import { usd } from './plan-copy-vars';
+import { money, usd } from './plan-copy-vars';
 
 /** Which offer the Black Friday surfaces show, and when it ends. */
 export interface PromoOffer {
@@ -50,7 +50,11 @@ export function blackFridayBannerEnd(nowMs: number, plans: PlansWithOffer, signe
  * stacking on yearly's own discount: what a plan's first year costs with it,
  * and what the plan costs every year after. From plans.json; Pro by default.
  */
-export function offerFigures(percentOff: number, plan: PaidPlan = 'builder'): { first: string; yearly: string } {
+export function offerFigures(
+  percentOff: number,
+  locale: string,
+  plan: PaidPlan = 'builder'
+): { first: string; yearly: string } {
   const yearly = PLANS[plan].yearlyUsd;
-  return { first: '$' + usd((yearly * (100 - percentOff)) / 100), yearly: '$' + usd(yearly) };
+  return { first: money(usd((yearly * (100 - percentOff)) / 100), locale), yearly: money(usd(yearly), locale) };
 }

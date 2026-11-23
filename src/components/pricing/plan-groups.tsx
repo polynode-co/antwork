@@ -2,6 +2,7 @@
 
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
+import { money } from '@/lib/billing/plan-copy-vars';
 import { PlanBadge, planButtonClass } from './plan-card';
 import {
   PlanActionButton,
@@ -85,8 +86,8 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
   );
   return {
     dark,
-    price: `$${price.price}`,
-    was: price.was ? `$${price.was}` : null,
+    price: money(price.price, copy.locale),
+    was: price.was ? money(price.was, copy.locale) : null,
     note,
     noteAccent: discounted,
     badge,

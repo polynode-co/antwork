@@ -45,9 +45,9 @@ export function usePromoOffer(): PromoOffer | null {
 }
 
 /** The words every surface fills in: the offer in money, and whose it is. */
-function offerVars(kind: PromoOffer['kind']) {
+function offerVars(kind: PromoOffer['kind'], locale: string) {
   const percent = PLANS.blackFridayOffer.percentOff;
-  return { kind, percent, ...offerFigures(percent) };
+  return { kind, percent, ...offerFigures(percent, locale) };
 }
 
 /** Hide a component once its countdown runs out, without a reload. */
@@ -81,10 +81,11 @@ export function CountdownChips({ left, compact = false }: { left: TimeLeft; comp
 /** The bar above the site header on every public page. */
 export function BlackFridayBar() {
   const t = useTranslations('blackFriday');
+  const locale = useLocale();
   const offer = usePromoOffer();
   const left = useLive(offer?.endsAt ?? null);
   if (!offer || !left) return null;
-  const vars = offerVars(offer.kind);
+  const vars = offerVars(offer.kind, locale);
   const { percent } = vars;
   return (
     <div className="bg-flame text-ink">
@@ -116,7 +117,7 @@ export function BlackFridayStamp({ offer }: { offer: PromoOffer }) {
   const { endsAt } = offer;
   const left = useTimeLeft(endsAt);
   if (!left) return null;
-  const vars = offerVars(offer.kind);
+  const vars = offerVars(offer.kind, locale);
   const date = new Date(endsAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return (
     <div className="mt-2 flex -rotate-2 items-center gap-5 border-2 border-flame bg-flame-tint px-5 py-[18px] text-left shadow-[4px_4px_0_#1A1A1A] sm:px-7">
@@ -149,13 +150,14 @@ const noDismissed = () => null;
 /** A slim strip at the top of the app for readers who can still take the offer. */
 export function BlackFridayAppStrip() {
   const t = useTranslations('blackFriday');
+  const locale = useLocale();
   const offer = usePromoOffer();
   const endsAt = offer?.endsAt ?? null;
   const left = useLive(endsAt);
   const stored = useSyncExternalStore(noSubscribe, readDismissed, noDismissed);
   const [hidden, setHidden] = useState(false);
   if (!offer || !endsAt || !left || hidden || stored === endsAt) return null;
-  const vars = offerVars(offer.kind);
+  const vars = offerVars(offer.kind, locale);
   const dismiss = () => {
     setHidden(true);
     try {

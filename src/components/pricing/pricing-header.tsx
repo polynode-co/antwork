@@ -69,7 +69,7 @@ export function PricingHeader({
           {t(yearlyOffer?.kind === 'launch' ? 'plans.launchOfferLine' : 'plans.offerLine', {
             ...PLAN_COPY_VARS,
             ...offer,
-            ...offerFigures(offer.percent),
+            ...offerFigures(offer.percent, locale),
           })}
         </p>
       ) : null}

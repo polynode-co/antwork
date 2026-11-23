@@ -109,7 +109,7 @@ describe('offerFigures', () => {
   it('says the offer in money from plans.json, Pro by default', () => {
     const percent = PLANS.blackFridayOffer.percentOff;
     const yearly = PLANS.builder.yearlyUsd;
-    expect(offerFigures(percent)).toEqual({
+    expect(offerFigures(percent, 'en')).toEqual({
       first: '$' + String((yearly * (100 - percent)) / 100),
       yearly: '$' + String(yearly),
     });
@@ -117,6 +117,11 @@ describe('offerFigures', () => {
 
   it('works for any paid plan', () => {
     const yearly = PLANS.business.yearlyUsd;
-    expect(offerFigures(50, 'business')).toEqual({ first: '$' + String(yearly / 2), yearly: '$' + String(yearly) });
+    expect(offerFigures(50, 'en', 'business')).toEqual({ first: '$' + String(yearly / 2), yearly: '$' + String(yearly) });
+  });
+
+  it('writes the sign after the amount in Spanish, as the es messages do (#3263)', () => {
+    const yearly = PLANS.builder.yearlyUsd;
+    expect(offerFigures(50, 'es').yearly).toBe(`${yearly} $`);
   });
 });

@@ -11,6 +11,15 @@ export function usd(amount: number): string {
 }
 
 /**
+ * A `usd()` amount with its sign, for prices code prints outside the messages:
+ * `$19` and `$7.50` in English, `19 $` and `7,50 $` in Spanish, the way every
+ * es message writes `{price} $` (#3263).
+ */
+export function money(amount: string, locale: string): string {
+  return locale === 'es' ? `${amount.replace('.', ',')} $` : `$${amount}`;
+}
+
+/**
  * The plan numbers as copy placeholders, for every marketing surface that
  * quotes the plans:
  *   - Free: `{free}` accounts and `{posts}` posts a month;
