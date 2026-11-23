@@ -198,8 +198,11 @@ export function DocsPageLayout({
               <h2 className="flex-1 min-w-0 font-ibm-plex text-[22px] md:text-[24px] font-bold leading-tight text-ink">
                 {section.title}
               </h2>
+              {/* No `whitespace-nowrap`: the limits page's per-plan caption is
+                  wider than a phone and panned the page (#3261). flex-wrap
+                  still moves a short caption to its own line before it wraps. */}
               {section.headMeta && (
-                <span data-md-skip className="font-mono text-[10px] tracking-[0.11em] uppercase text-[#8C857D] whitespace-nowrap">
+                <span data-md-skip className="font-mono text-[10px] tracking-[0.11em] uppercase text-[#8C857D]">
                   {section.headMeta}
                 </span>
               )}

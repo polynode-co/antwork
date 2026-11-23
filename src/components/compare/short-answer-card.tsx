@@ -35,11 +35,14 @@ export function ShortAnswerCard({
               <span className={cn('font-ibm-plex text-[15px] font-semibold', p.ours ? 'text-flame' : 'text-ink')}>
                 {p.pick}
               </span>
-              <ArrowDownRight className={cn('w-3.5 h-3.5', p.ours ? 'text-flame' : 'text-ink-warm')} aria-hidden />
+              <ArrowDownRight className={cn('w-3.5 h-3.5 shrink-0', p.ours ? 'text-flame' : 'text-ink-warm')} aria-hidden />
             </>
           );
+          // `min-w-0`, not `shrink-0`: a long pick (the developers page's list
+          // of 14 networks) wraps inside the card instead of widening the
+          // whole page (#3261). Short picks still sit on one line.
           const winnerClass = cn(
-            'inline-flex items-center gap-1.5 shrink-0 text-right rounded-[3px]',
+            'inline-flex items-center gap-1.5 min-w-0 text-right rounded-[3px]',
             p.ours && 'bg-flame-tint px-2 py-[3px]'
           );
           return (
