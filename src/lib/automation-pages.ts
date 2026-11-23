@@ -3564,7 +3564,10 @@ const LEAF_NOV10_UPDATED = '2026-11-10'
  * instagram` 210/mo each.
  */
 const LEAF_NOV20_UPDATED = '2026-11-20'
-/** ChatGPT x Facebook retitled to the connect query (#3243). */
+/**
+ * ChatGPT x Facebook retitled to the connect query (#3243), and the es Claude x
+ * Facebook and Claude x Instagram leaves (#3246).
+ */
 const LEAF_NOV23_UPDATED = '2026-11-23'
 /** "Pro", as the plan is sold. */
 const PRO = PAID_PLAN_NAMES.builder
@@ -3929,14 +3932,17 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_NOV4_UPDATED,
     },
     es: {
-      title: 'Conector de Instagram para Claude: publica en Instagram desde Claude | Antwork',
+      // 2026-11-23 (#3246): the old 78-character title was cut in the SERP. Same shape
+      // as the Facebook leaf: the searched words first, then the answer and
+      // the free allowance.
+      title: 'Conectar Claude con Instagram: publica gratis | Antwork',
       description:
-        `Sí, Claude puede publicar en Instagram. Antwork conecta Claude con tu cuenta de Empresa o Creador, así que Claude escribe pies de foto, programa y publica desde el chat. Gratis para ${PLANS.free.accounts} cuentas, sin clave de API.`,
+        `Sí, Claude puede publicar en Instagram. Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: conectas tu cuenta de Empresa o Creador y Claude escribe, programa y publica cuando lo apruebas.`,
       h1: ['Publica en Instagram desde', 'Claude', ''],
       subhead:
         'Claude escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas, sin salir del chat.',
       answer:
-        'Sí. Claude puede publicar en Instagram a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram, y a partir de ahí Claude escribe pies de foto, programa y publica posts, carruseles, Reels e historias desde la conversación. Cada publicación se guarda antes como borrador y solo sale cuando la apruebas. Antwork usa la API oficial de publicación de Instagram con los permisos que concediste, así que no hay contraseña que compartir, ni clave de API que pegar, ni Página de Facebook que vincular, ni una extensión de navegador manejando tu sesión de Instagram.',
+        'Sí. Para conectar Claude con Instagram usas Antwork, un conector sobre Model Context Protocol (MCP) con el que Claude publica directamente en tu cuenta. Son tres pasos: añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram y le pides a Claude una publicación. A partir de ahí Claude escribe pies de foto, programa y publica posts, carruseles, Reels e historias desde la conversación. Cada publicación se guarda antes como borrador y solo sale cuando la apruebas. Antwork usa la API oficial de publicación de Instagram con los permisos que concediste, así que no hay contraseña que compartir, ni clave de API que pegar, ni Página de Facebook que vincular, ni una extensión de navegador manejando tu sesión de Instagram.',
       boundary:
         `Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}). No navega ni extrae datos de otras cuentas, no lee ni envía mensajes directos, no sigue ni da me gusta en tu nombre, no borra una publicación ya publicada y no lee ni responde comentarios.`,
       native:
@@ -3948,7 +3954,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Por sí solo, no. Claude no trae acceso a Instagram; llega a través de un conector que añades tú. Con Antwork conectado, Claude puede publicar en tu cuenta profesional de Instagram y leer cómo rindieron tus propias publicaciones. No puede navegar por Instagram, ver otras cuentas ni abrir tus mensajes directos.',
         },
         {
-          question: '¿Cómo configuro Claude para Instagram?',
+          question: '¿Cómo conecto Claude con Instagram?',
           answer:
             'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Instagram. Se abre la propia pantalla de inicio de sesión de Instagram; apruébala con tu cuenta de Empresa o Creador y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
         },
@@ -3978,7 +3984,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Una vez publicada, no: Instagram no deja que las apps conectadas con su inicio de sesión borren publicaciones, así que una publicación ya publicada se borra desde la app de Instagram. Un borrador o una publicación programada que aún no ha salido sí se puede borrar desde el chat.',
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_NOV23_UPDATED,
     },
   },
   'claude-desktop/facebook': {
@@ -4020,14 +4026,17 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_NOV4_UPDATED,
     },
     es: {
-      title: 'Conector de Facebook para Claude: publica en tu Página de Facebook desde Claude | Antwork',
+      // 2026-11-23 (#3246): the old 89-character title was cut in the SERP. It gets the
+      // 2026-11-20 shape: the searched words first, the description opening
+      // with the answer and the free allowance.
+      title: 'Conectar Claude con Facebook: publica gratis | Antwork',
       description:
-        'Sí, Claude puede publicar en una Página de Facebook. Antwork conecta Claude con las Páginas que gestionas mediante el propio inicio de sesión de Facebook, así que Claude escribe, programa y publica desde el chat. Sin clave de API ni extensión.',
+        `Sí, Claude puede publicar en tu Página de Facebook. Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: conectas tus Páginas y Claude redacta, programa y publica cuando lo apruebas.`,
       h1: ['Publica en tu Página de Facebook desde', 'Claude', ''],
       subhead:
         'Claude redacta posts para tu Página con la voz de los recientes, adjunta tus imágenes o tu vídeo y los programa o publica en las Páginas que gestionas cuando los apruebas.',
       answer:
-        'Sí. Claude puede publicar en una Página de Facebook a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas Facebook una vez en la propia pantalla de inicio de sesión de Facebook y eliges las Páginas que gestionas, y a partir de ahí Claude escribe, programa y publica posts de Página con imágenes o un vídeo desde la conversación. Antwork usa la API oficial de Páginas de Meta con el permiso que concediste para publicar como esas Páginas, así que no hay contraseña que compartir, ni clave de API que pegar, ni una extensión de navegador manejando tu sesión de Facebook.',
+        'Sí. Para conectar Claude con Facebook usas Antwork, un conector sobre Model Context Protocol (MCP) con el que Claude publica directamente en tu Página de Facebook. Son tres pasos: añades la URL del servidor de Antwork como conector personalizado en Claude, conectas Facebook una vez en su propia pantalla de inicio de sesión y eliges las Páginas que gestionas. A partir de ahí Claude escribe, programa y publica posts de Página con imágenes o un vídeo desde la conversación. Antwork usa la API oficial de Páginas de Meta con el permiso que concediste para publicar como esas Páginas, así que no hay contraseña que compartir, ni clave de API que pegar, ni una extensión de navegador manejando tu sesión de Facebook.',
       boundary:
         `Antwork publica y programa en las Páginas de Facebook que gestionas y lee el engagement de sus publicaciones (${METRICS_PLAN.es}). No publica en perfiles personales ni en Grupos, no usa Messenger ni Marketplace, y no navega ni extrae datos de otras Páginas o personas.`,
       native:
@@ -4044,7 +4053,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. Meta solo permite que apps de terceros publiquen en Páginas de Facebook, no en perfiles personales, y eso vale para cualquier herramienta construida sobre su API. Si publicas como negocio, creador o marca, lo que conectas es una Página.',
         },
         {
-          question: '¿Cómo conecto Claude a Facebook?',
+          question: '¿Cómo conecto Claude con Facebook?',
           answer:
             'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Facebook. Se abre el propio inicio de sesión de Facebook; apruébalo y elige las Páginas en las que Claude puede publicar. El plan gratuito de Claude permite un conector personalizado.',
         },
@@ -4054,7 +4063,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Sí. Conecta las dos cuentas y Claude puede redactar un post por cuenta a partir de la misma idea, cada uno escrito para su plataforma, y programarlos juntos. Instagram se conecta aparte, con una cuenta de Empresa o Creador.',
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_NOV23_UPDATED,
     },
   },
   'claude-desktop/tiktok': {
