@@ -345,6 +345,8 @@ export async function createProCheckoutSession(input: {
   returnPath?: string;
   /** A promotion code from the link (`/pricing?…&promo=`), applied for them. */
   promoCode?: string;
+  /** The visit's `utm_campaign` (an email's), for `pro_checkout_started`. */
+  campaign?: string;
 }): Promise<{ url: string; sessionId: string | null }> {
   const db = getAdminDb();
   const user = (await db.collection('users').doc(input.userId).get()).data();
@@ -443,6 +445,8 @@ export async function createProCheckoutSession(input: {
     founding_offer: offer?.kind === 'founding',
     black_friday_offer: offer?.kind === 'black_friday',
     launch_offer: offer?.kind === 'launch',
+    // Which email or ad sent them, when the visit carried one (#3289).
+    ...(input.campaign ? { campaign: input.campaign } : {}),
   });
   return { url: session.url, sessionId: session.id };
 }

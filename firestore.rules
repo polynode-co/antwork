@@ -38,7 +38,9 @@ service cloud.firestore {
           // client could set is free product.
           'compPlan', 'freeGraceEndsAt', 'foundingOfferEndsAt', 'personalOffer', 'xLinkCredits', 'xPostCredits',
           'proScheduledPlan', 'proScheduledInterval', 'currentPeriodStart',
-          'referredBy', 'referredAt']) &&
+          'referredBy', 'referredAt',
+          // The account's channel, written once by the server at signup.
+          'acquisition']) &&
         (!('billingModel' in request.resource.data) ||
          request.resource.data.billingModel == 'usage');
       
@@ -68,7 +70,7 @@ service cloud.firestore {
                    'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents',
                    'compPlan', 'freeGraceEndsAt', 'foundingOfferEndsAt', 'personalOffer', 'xLinkCredits', 'xPostCredits',
                    'proScheduledPlan', 'proScheduledInterval', 'currentPeriodStart',
-                   'referredBy', 'referredAt']) &&
+                   'referredBy', 'referredAt', 'acquisition']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
       

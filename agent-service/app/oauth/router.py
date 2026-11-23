@@ -20,6 +20,8 @@ from app.analytics import events
 from app.config import AGENT_PUBLIC_URL
 from app.firestore.client import get_firebase_user, verify_firebase_id_token
 from app.firestore.users import (
+    acquisition_person_properties,
+    ai_client_acquisition,
     auth_method_for,
     claim_signup_event,
     ensure_user_profile,
@@ -532,7 +534,11 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     # and gated on the claim so the web half cannot also count this account. The
     # extra Auth read costs one round-trip once per account, ever.
     if profile_status == "backfilled":
-        claim = claim_signup_event(user_id)
+        signup_locale = auth_req.get("locale") if auth_req.get("locale") in SUPPORTED_LOCALES else "en"
+        # The account's channel is the AI client that created it (#3289).
+        acquisition = ai_client_acquisition(client_name, signup_locale)
+        acquisition_props = acquisition_person_properties(acquisition)
+        claim = claim_signup_event(user_id, acquisition)
         if claim:
             try:
                 method, provider_id = auth_method_for(get_firebase_user(user_id))
@@ -553,6 +559,8 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
                     # the same property the web half stamps from the consent
                     # URL, so one query on `sign_up` splits signups by AI (#2728).
                     "ai_client": client_name,
+                    # The recorded channel, as on `users/{uid}.acquisition`.
+                    **acquisition_props["event"],
                 },
                 set_properties={
                     # The language `/authorize` read from the user's browser
@@ -560,18 +568,20 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
                     # was always "en", so a Spanish MCP-first signup got English
                     # lifecycle email. A later web visit or language switch
                     # overwrites it.
-                    "locale": auth_req.get("locale") if auth_req.get("locale") in SUPPORTED_LOCALES else "en",
+                    "locale": signup_locale,
                     # An MCP-first person record has no email until this fires,
                     # which is what makes such a signup unfindable in PostHog.
                     "email": claim["email"],
                     "name": claim["displayName"],
+                    **acquisition_props["set"],
                 },
-                # No acquisition properties. PostHog owns first touch now, via
-                # `person_profiles: 'always'` in the web app. An MCP-first user
-                # has no browser session at all, so there is nothing truthful to
-                # send from here — better an absent channel than a fabricated one.
+                # No browser session exists, so PostHog has no `$initial_*` for
+                # this person. The channel is the AI client itself, which is
+                # known, not guessed: `source` from its OAuth registration and
+                # `medium=ai_client` (#3289).
                 set_once_properties={
                     "signup_surface": "mcp",
+                    **acquisition_props["set_once"],
                 },
             )
             # The admin "New User Signup" email. The web route sends it only when

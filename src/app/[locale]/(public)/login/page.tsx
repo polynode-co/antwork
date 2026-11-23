@@ -19,6 +19,7 @@ import { reportHandledError } from '@/lib/error-reporting';
 import { requiresEmailVerification } from '@/lib/email-verification';
 import { ALLOWLIST_REJECTED_CODE, classifyAuthFailure, extractAuthErrorCode, suggestsEmailFallback } from '@/lib/auth-error';
 import { safeReturnPath, splitLocalePrefix } from '@/lib/safe-return-url';
+import { carryUtm, UTM_PARAMS } from '@/lib/acquisition-carry';
 import { locales } from '@/i18n/config';
 
 // Convert Firebase OAuth error codes to user-friendly messages.
@@ -232,7 +233,10 @@ function AuthForm() {
   // The destination the magic link should land on once redeemed.
   const continueParams = (): Record<string, string | undefined> => {
     const returnUrl = searchParams?.get('returnUrl') || undefined;
-    return { returnUrl, website: websiteParam };
+    // An email's UTM tags ride on to /auth/finish, which puts them back on
+    // the page after sign-in (`carryUtm`, #3289).
+    const utm = Object.fromEntries(UTM_PARAMS.map((k) => [k, searchParams?.get(k) || undefined]));
+    return { returnUrl, website: websiteParam, ...utm };
   };
 
   // Surface a caught sign-in failure: translate it for the toast, count it as a
@@ -552,7 +556,8 @@ function AuthPageContent() {
 
     if (returnUrl) {
       // Same-origin only: see safe-return-url.ts for the open redirect this closes.
-      const path = safeReturnPath(returnUrl, window.location.origin);
+      // The email's UTM tags, kept for the page after sign-in and its checkout.
+      const path = carryUtm(safeReturnPath(returnUrl, window.location.origin), searchParams);
       const separator = path.includes('?') ? '&' : '?';
       // A locale-prefixed path (the app guard sends one) goes back in its own
       // locale rather than being prefixed a second time by the router.
@@ -562,9 +567,9 @@ function AuthPageContent() {
       );
       router.push(href, locale ? { locale } : undefined);
     } else if (websiteParam) {
-      router.push(`/home?website=${encodeURIComponent(websiteParam)}`);
+      router.push(carryUtm(`/home?website=${encodeURIComponent(websiteParam)}`, searchParams));
     } else {
-      router.push('/home');
+      router.push(carryUtm('/home', searchParams));
     }
   }, [user, userProfile, loading, router, searchParams]);
 

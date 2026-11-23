@@ -48,6 +48,23 @@ export interface UserProfile {
   signupEventCapturedAt?: Date;
 
   /**
+   * Where the account came from, written once by the server with the signup
+   * claim (`buildAcquisition` in `lib/acquisition.ts`, `ai_client_acquisition`
+   * in agent-service). Server-only: firestore.rules refuses it from a client.
+   */
+  acquisition?: {
+    source: string;
+    medium: string;
+    campaign?: string;
+    content?: string;
+    referrer_domain?: string;
+    landing_path?: string;
+    locale: string;
+    captured_at: Date;
+    last_touch?: Omit<NonNullable<UserProfile['acquisition']>, 'locale' | 'captured_at' | 'last_touch'>;
+  };
+
+  /**
    * Historical. Nothing writes this any more.
    *
    * It used to do two jobs for `/api/user/send-welcome-email`: make the route

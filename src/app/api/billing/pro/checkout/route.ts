@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     const body = (await request.json().catch(
       // error-reporting: log-only — a missing body means the monthly default.
       () => null
-    )) as { plan?: unknown; interval?: unknown; returnPath?: unknown; promo?: unknown } | null;
+    )) as { plan?: unknown; interval?: unknown; returnPath?: unknown; promo?: unknown; campaign?: unknown } | null;
     // Pro is the default: it is the plan the trial gives.
     const plan = parsePaidPlan(body?.plan) ?? 'builder';
     const interval = body?.interval === 'year' ? 'year' : 'month';
@@ -46,6 +46,13 @@ export async function POST(request: NextRequest) {
     // A promotion code from a personal link; Stripe decides if it applies.
     const promoCode =
       typeof body?.promo === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(body.promo) ? body.promo : undefined;
+
+    // The `utm_campaign` behind this visit (an email's, an ad's), for the
+    // `pro_checkout_started` event only.
+    const campaign =
+      typeof body?.campaign === 'string' && /^[A-Za-z0-9_.-]{1,100}$/.test(body.campaign.trim())
+        ? body.campaign.trim().toLowerCase()
+        : undefined;
 
     if ((await getBillingModel(userId)) !== 'plans') {
       return NextResponse.json(
@@ -90,6 +97,7 @@ export async function POST(request: NextRequest) {
       interval,
       returnPath,
       promoCode,
+      campaign,
     });
     return NextResponse.json({ url });
   } catch (error) {

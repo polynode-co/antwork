@@ -17,14 +17,16 @@ export function PostHog() {
   const config = getConfig()
 
   useEffect(() => {
+    // The visit's source, in memory, for a signup by someone who said no to
+    // the cookie (PostHog keeps no `$initial_*` for them). See signup-context.ts.
+    // Before the key check: the account's channel is recorded whether or not
+    // analytics runs here (#3289).
+    captureFirstTouch()
+
     // Only initialize PostHog if API key is configured
     if (!config.analytics.posthog.apiKey || typeof window === 'undefined') {
       return
     }
-
-    // The visit's source, in memory, for a signup by someone who said no to
-    // the cookie (PostHog keeps no `$initial_*` for them). See signup-context.ts.
-    captureFirstTouch()
 
     // Check if PostHog is already initialized
     if (posthog.__loaded) {

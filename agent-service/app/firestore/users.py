@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -43,7 +44,45 @@ def auth_method_for(user: firebase_auth.UserRecord) -> tuple[str, str]:
     return normalize_auth_method(provider_id), provider_id or "unknown"
 
 
-def claim_signup_event(user_id: str) -> dict[str, Any] | None:
+AI_CLIENT_MEDIUM = "ai_client"
+
+
+def ai_client_source(client_name: str | None) -> str | None:
+    """The AI client as a stable source label: "Claude Code" → ``claude_code``.
+
+    The same rule as ``aiClientSource`` in ``src/lib/acquisition.ts``, so one
+    breakdown covers accounts created by either half.
+    """
+    if not isinstance(client_name, str):
+        return None
+    slug = re.sub(r"[^a-z0-9]+", "_", client_name.lower()).strip("_")[:40].rstrip("_")
+    return slug or None
+
+
+def ai_client_acquisition(client_name: str | None, locale: str) -> dict[str, str]:
+    """``users/{uid}.acquisition`` for an account an AI client created (#3289).
+
+    No browser was involved, so the channel is the AI client itself, from its
+    OAuth registration. The web half is ``buildAcquisition`` in
+    ``src/lib/acquisition.ts``.
+    """
+    return {
+        "source": ai_client_source(client_name) or "unknown_ai_client",
+        "medium": AI_CLIENT_MEDIUM,
+        "locale": locale,
+    }
+
+
+def acquisition_person_properties(acquisition: dict[str, str]) -> dict[str, dict[str, str]]:
+    """``acquisition_*`` (first touch, set once) and ``acquisition_last_*`` (set)."""
+    touch = {k: v for k, v in acquisition.items() if k not in ("locale", "last_touch", "captured_at")}
+    first = {f"acquisition_{k}": v for k, v in touch.items()}
+    first["acquisition_locale"] = acquisition.get("locale", "en")
+    last = {f"acquisition_last_{k}": v for k, v in touch.items()}
+    return {"event": {**first, **last}, "set_once": first, "set": last}
+
+
+def claim_signup_event(user_id: str, acquisition: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """Claim the right to emit ``sign_up`` for this account, exactly once ever.
 
     Returns the profile fields the event needs on a successful claim, or ``None``
@@ -68,7 +107,11 @@ def claim_signup_event(user_id: str) -> dict[str, Any] | None:
             data = snap.to_dict() or {}
             if data.get("signupEventCapturedAt"):
                 return None
-            tx.update(ref, {"signupEventCapturedAt": firestore.SERVER_TIMESTAMP})
+            updates: dict[str, Any] = {"signupEventCapturedAt": firestore.SERVER_TIMESTAMP}
+            # Written once, with the claim, so first touch is never overwritten.
+            if acquisition and not data.get("acquisition"):
+                updates["acquisition"] = {**acquisition, "captured_at": firestore.SERVER_TIMESTAMP}
+            tx.update(ref, updates)
             return {
                 "email": data.get("email"),
                 "displayName": data.get("displayName"),

@@ -88,7 +88,7 @@ class TestMcpFirstSignup:
         mp.setattr(
             router,
             "claim_signup_event",
-            lambda uid: {
+            lambda uid, acquisition=None: {
                 "email": "new@user.com",
                 "displayName": "New User",
             },
@@ -107,7 +107,7 @@ class TestMcpFirstSignup:
         mp.setattr(
             router,
             "claim_signup_event",
-            lambda uid: {"email": "a@b.com", "displayName": "A"},
+            lambda uid, acquisition=None: {"email": "a@b.com", "displayName": "A"},
         )
 
         router._handle_authorization_code(body)
@@ -123,7 +123,7 @@ class TestMcpFirstSignup:
         mp.setattr(
             router,
             "claim_signup_event",
-            lambda uid: {"email": "a@b.com", "displayName": "A"},
+            lambda uid, acquisition=None: {"email": "a@b.com", "displayName": "A"},
         )
 
         router._handle_authorization_code(body)
@@ -135,24 +135,59 @@ class TestMcpFirstSignup:
         assert props["method"] == "google"
         assert person["email"] == "a@b.com"
 
-    def test_sends_no_acquisition_properties(self, harness):
-        # An MCP-first user has no browser session, so there is nothing truthful
-        # to attribute from here. Absent beats fabricated: a "channel" invented
-        # server-side would be indistinguishable from one PostHog measured.
+    def test_records_the_ai_client_as_the_channel(self, harness):
+        # No browser session, so PostHog has no first touch for this person. The
+        # channel is the AI client that created the account, which is known from
+        # its OAuth registration (#3289): stored with the claim, on the event,
+        # and on the person.
         body, captured, mp = harness
         mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
-        mp.setattr(
-            router,
-            "claim_signup_event",
-            lambda uid: {"email": "a@b.com", "displayName": "A"},
-        )
+        claimed_with: list = []
+
+        def claim(uid, acquisition=None):
+            claimed_with.append(acquisition)
+            return {"email": "a@b.com", "displayName": "A"}
+
+        mp.setattr(router, "claim_signup_event", claim)
 
         router._handle_authorization_code(body)
 
+        assert claimed_with == [{"source": "claude", "medium": "ai_client", "locale": "en"}]
         _, props, person = next(c for c in captured if c[0] == events.SIGN_UP)
-        assert "channel" not in props
+        assert props["acquisition_source"] == "claude"
+        assert props["acquisition_medium"] == "ai_client"
+        assert person["acquisition_last_source"] == "claude"
+        # PostHog's own first-touch names are left to PostHog.
         assert "source" not in props
-        assert "signup_channel" not in (person or {})
+        assert not any(k.startswith("$initial") for k in person)
+
+
+class TestAcquisitionHelpers:
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("Claude", "claude"),
+            ("ChatGPT", "chatgpt"),
+            ("Claude Code (antwork)", "claude_code_antwork"),
+            ("  Cursor  ", "cursor"),
+            ("", None),
+            (None, None),
+        ],
+    )
+    def test_ai_client_source_matches_the_web_rule(self, name, expected):
+        # Same cases as `aiClientSource` in test/unit/acquisition.test.ts.
+        from app.firestore.users import ai_client_source
+
+        assert ai_client_source(name) == expected
+
+    def test_unknown_client_still_says_ai_client(self):
+        from app.firestore.users import ai_client_acquisition
+
+        assert ai_client_acquisition(None, "es") == {
+            "source": "unknown_ai_client",
+            "medium": "ai_client",
+            "locale": "es",
+        }
 
 
 class TestNoDoubleCount:
@@ -174,7 +209,7 @@ class TestNoDoubleCount:
         # race must not produce an event.
         body, captured, mp = harness
         mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
-        mp.setattr(router, "claim_signup_event", lambda uid: None)
+        mp.setattr(router, "claim_signup_event", lambda uid, acquisition=None: None)
 
         router._handle_authorization_code(body)
 
@@ -184,7 +219,7 @@ class TestNoDoubleCount:
         # The activation event must never depend on the signup event.
         body, captured, mp = harness
         mp.setattr(router, "ensure_user_profile", lambda uid: "has_email")
-        mp.setattr(router, "claim_signup_event", lambda uid: None)
+        mp.setattr(router, "claim_signup_event", lambda uid, acquisition=None: None)
 
         result = router._handle_authorization_code(body)
 
@@ -199,7 +234,7 @@ class TestWorkspaceProvisioning:
         # and then every workspace-scoped tool refuses.
         body, captured, mp = harness
         mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
-        mp.setattr(router, "claim_signup_event", lambda uid: None)
+        mp.setattr(router, "claim_signup_event", lambda uid, acquisition=None: None)
         calls: list[str] = []
         mp.setattr(
             router,
@@ -218,7 +253,7 @@ class TestWorkspaceProvisioning:
         # would cost the user their connection rather than their workspace.
         body, captured, mp = harness
         mp.setattr(router, "ensure_user_profile", lambda uid: "has_email")
-        mp.setattr(router, "claim_signup_event", lambda uid: None)
+        mp.setattr(router, "claim_signup_event", lambda uid, acquisition=None: None)
         mp.setattr(router, "ensure_default_workspace", lambda uid: "error")
 
         result = router._handle_authorization_code(body)
@@ -239,7 +274,7 @@ class TestMcpFirstSignupNotification:
     def test_requests_the_email_once_for_a_new_mcp_first_account(self, harness):
         body, _, mp = harness
         mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
-        mp.setattr(router, "claim_signup_event", lambda uid: {"email": "new@user.com", "displayName": "New"})
+        mp.setattr(router, "claim_signup_event", lambda uid, acquisition=None: {"email": "new@user.com", "displayName": "New"})
 
         router._handle_authorization_code(body)
 
@@ -253,7 +288,7 @@ class TestMcpFirstSignupNotification:
     def test_no_email_when_the_signup_was_already_claimed(self, harness):
         body, _, mp = harness
         mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
-        mp.setattr(router, "claim_signup_event", lambda uid: None)
+        mp.setattr(router, "claim_signup_event", lambda uid, acquisition=None: None)
 
         router._handle_authorization_code(body)
 
@@ -262,7 +297,7 @@ class TestMcpFirstSignupNotification:
     def test_a_failed_email_does_not_fail_the_token_exchange(self, harness):
         body, _, mp = harness
         mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
-        mp.setattr(router, "claim_signup_event", lambda uid: {"email": "a@b.com", "displayName": "A"})
+        mp.setattr(router, "claim_signup_event", lambda uid, acquisition=None: {"email": "a@b.com", "displayName": "A"})
 
         def _boom(uid, payload):
             raise RuntimeError("resend down")
@@ -286,7 +321,7 @@ class TestMcpFirstSignupLocale:
             req["locale"] = stored
         mp.setattr(router, "consume_auth_request", lambda code: req)
         mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
-        mp.setattr(router, "claim_signup_event", lambda uid: {"email": "a@b.com", "displayName": "A"})
+        mp.setattr(router, "claim_signup_event", lambda uid, acquisition=None: {"email": "a@b.com", "displayName": "A"})
         router._handle_authorization_code(body)
         _, _, person = next(c for c in captured if c[0] == events.SIGN_UP)
         return person["locale"]

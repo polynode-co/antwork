@@ -2,6 +2,7 @@
 
 import posthog from 'posthog-js'
 import type { SignupContext } from './signup-acquisition'
+import { carryFromUrl, encodeCarry, utmFromUrl } from './acquisition-carry'
 
 /** Whether the visitor accepted the analytics cookie (cookie-banner.tsx). */
 function consentGranted(): boolean {
@@ -17,6 +18,13 @@ function consentGranted(): boolean {
  */
 let firstTouch: SignupContext | null = null
 
+/**
+ * What a sign-in link brought from the browser that asked for it (`ft`, see
+ * `acquisition-carry.ts`): the magic link often opens in another browser, or
+ * a mail app's, which has never seen where the person came from.
+ */
+let carried: { first?: SignupContext; last?: SignupContext } | null = null
+
 export function captureFirstTouch(): void {
   if (firstTouch || typeof window === 'undefined') return
   try {
@@ -29,15 +37,54 @@ export function captureFirstTouch(): void {
       // error-reporting: log-only — an unparseable referrer is just no referrer.
       referringDomain = '$direct'
     }
+    // UTM tags from the page, or from the page it is sending them on to:
+    // an email link to `/login?returnUrl=/pricing?utm_campaign=…`.
+    const utm = utmFromUrl(here.href)
     firstTouch = {
       referringDomain,
       landingUrl: here.href,
-      utmSource: here.searchParams.get('utm_source') ?? undefined,
-      utmMedium: here.searchParams.get('utm_medium') ?? undefined,
-      utmCampaign: here.searchParams.get('utm_campaign') ?? undefined,
+      utmSource: utm.utm_source,
+      utmMedium: utm.utm_medium,
+      utmCampaign: utm.utm_campaign,
+      utmContent: utm.utm_content,
     }
+    carried = carryFromUrl(here.href)
   } catch {
     // error-reporting: log-only — a missing first touch costs one line of an internal email.
+  }
+}
+
+/**
+ * The visit the sign-up happens in: what the sign-in link carried from the
+ * browser that asked for it, else this page load's own. The server records it
+ * as the account's last touch (`buildAcquisition`).
+ */
+export function readLastTouch(): SignupContext {
+  return { ...(carried?.last ?? firstTouch ?? {}) }
+}
+
+/**
+ * The `ft` to put on a sign-in link (`sendSignInLink`): this browser's first
+ * touch and this visit's, so the browser that opens the link can send them
+ * with the sign-up. Empty when there is nothing to carry.
+ */
+export function signInLinkCarry(): string {
+  // The time zone does not travel: the browser that opens the link has its own.
+  return encodeCarry(readSignupContext(), readLastTouch())
+}
+
+/**
+ * The email or ad campaign behind this visit, for `pro_checkout_started`: the
+ * page's own `utm_campaign` (kept through sign-in by `carryUtm`), else the
+ * visit's. Undefined when none is known.
+ */
+export function readCampaign(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+  try {
+    return utmFromUrl(window.location.href).utm_campaign ?? readLastTouch().utmCampaign
+  } catch {
+    // error-reporting: log-only — no campaign is the common case.
+    return undefined
   }
 }
 
@@ -67,6 +114,11 @@ export function readAnonymousDistinctId(): string | undefined {
  * PostHog. Without it, this page load's own first touch (`captureFirstTouch`).
  */
 export function readSignupContext(): SignupContext {
+  // A sign-in link's carried first touch is older than anything this browser
+  // knows: here, the first page was the link itself.
+  if (carried?.first) {
+    return { ...carried.first, timeZone: readTimeZone() }
+  }
   if (!consentGranted()) {
     return { ...(firstTouch ?? {}), timeZone: readTimeZone() }
   }
@@ -79,6 +131,7 @@ export function readSignupContext(): SignupContext {
     ctx.utmSource = str('$initial_utm_source')
     ctx.utmMedium = str('$initial_utm_medium')
     ctx.utmCampaign = str('$initial_utm_campaign')
+    ctx.utmContent = str('$initial_utm_content')
   } catch {
     // error-reporting: log-only — a missing channel costs one line of an internal email.
   }

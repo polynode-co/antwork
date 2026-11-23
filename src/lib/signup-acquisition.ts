@@ -21,6 +21,7 @@ export interface SignupContext {
   utmSource?: string
   utmMedium?: string
   utmCampaign?: string
+  utmContent?: string
   timeZone?: string
 }
 
@@ -44,6 +45,7 @@ export function sanitizeSignupContext(raw: unknown): SignupContext {
     utmSource: clean(o.utmSource),
     utmMedium: clean(o.utmMedium),
     utmCampaign: clean(o.utmCampaign),
+    utmContent: clean(o.utmContent),
     timeZone: clean(o.timeZone),
   }
 }
@@ -64,6 +66,15 @@ function matches(domain: string, needles: string[]): boolean {
     if (!n.includes('.')) return domain.split('.').includes(n)
     return domain === n || domain.endsWith(`.${n}`)
   })
+}
+
+/** What kind of site a referring domain is (already lowercased, no `www.`). */
+export function referrerKind(domain: string): 'email' | 'ai' | 'search' | 'social' | 'referral' {
+  if (matches(domain, EMAIL)) return 'email'
+  if (matches(domain, AI)) return 'ai'
+  if (matches(domain, SEARCH)) return 'search'
+  if (matches(domain, SOCIAL)) return 'social'
+  return 'referral'
 }
 
 /**
@@ -124,11 +135,8 @@ export function describeChannel(ctx: SignupContext): string {
   if (domain === 'antwork.io' || domain.endsWith('.antwork.io')) {
     return 'Unknown (their first recorded page view already came from antwork.io)'
   }
-  if (matches(domain, EMAIL)) return `Email (${domain})`
-  if (matches(domain, AI)) return `AI assistant (${domain})`
-  if (matches(domain, SEARCH)) return `Search (${domain})`
-  if (matches(domain, SOCIAL)) return `Social (${domain})`
-  return `Referral (${domain})`
+  const label = { email: 'Email', ai: 'AI assistant', search: 'Search', social: 'Social', referral: 'Referral' }
+  return `${label[referrerKind(domain)]} (${domain})`
 }
 
 /** The first page PostHog saw them on, without the query string noise. */
@@ -173,6 +181,7 @@ export function signupSource(source: SignupContext | undefined): Record<string, 
   if (source.utmSource) out.utm_source = source.utmSource
   if (source.utmMedium) out.utm_medium = source.utmMedium
   if (source.utmCampaign) out.utm_campaign = source.utmCampaign
+  if (source.utmContent) out.utm_content = source.utmContent
   if (source.referringDomain) out.referring_domain = source.referringDomain
   if (source.landingUrl) {
     try {

@@ -197,18 +197,19 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(CLIENT_AUTH).toContain('anonDistinctId: readAnonymousDistinctId()')
   })
 
-  it('puts its source on the event, never on the person', () => {
-    // PostHog owns the person's first touch: `person_profiles: 'always'` gives
-    // the anonymous visitor a person, the SDK stamps $initial_referring_domain
-    // on it, and `identify` merges it onto the user at signup. A server-side
-    // setOnce here would race that merge and could pin a worse value first.
-    // The event carries its own copy (`signupSource`) and the consent screen's
-    // AI client, as event properties, so one query on `sign_up` answers
-    // "signups by source" (#2728).
+  it('leaves PostHog its own first touch, and sets only acquisition_* on the person', () => {
+    // PostHog owns `$initial_*`: the SDK stamps them on the anonymous visitor
+    // and `identify` merges them onto the user at signup, so a server-side
+    // setOnce of the same names would race that merge. The event carries its
+    // own copy (`signupSource`) and the consent screen's AI client (#2728).
+    // The account's recorded channel goes on the person under our own names,
+    // `acquisition_*` (#3289), which nothing else writes.
     expect(HELPER).toContain('...signupSource(options.source)')
     expect(HELPER).toContain('ai_client: aiClient')
+    expect(HELPER).toContain('...acquisitionProps.event')
     const setOnce = HELPER.slice(HELPER.indexOf('setOnce: {'), HELPER.indexOf('setOnce: {') + 200)
-    expect(setOnce).not.toMatch(/utm|referring|landing|ai_client/)
+    expect(setOnce).toContain('...acquisitionProps.setOnce')
+    expect(setOnce).not.toMatch(/\$initial|utm_|referring_domain|ai_client/)
     expect(HELPER).not.toContain('data?.attribution')
     expect(ROUTE).toContain('aiClient,')
     expect(CLIENT_AUTH).toContain('aiClient: signupAiClientFromUrl(window.location.href)')

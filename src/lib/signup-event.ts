@@ -7,6 +7,7 @@ import { getLocale } from '@/i18n/config'
 import { plansLaunchedAt } from '@/lib/billing/billing-model'
 import { stampSignupTrial } from '@/lib/billing/plans-trial'
 import { signupSource, type SignupContext } from '@/lib/signup-acquisition'
+import { acquisitionProperties, buildAcquisition } from '@/lib/acquisition'
 import { isValidTimeZone } from '@/lib/billing/trial-deadline'
 
 /**
@@ -64,11 +65,10 @@ export type SignupSurface = 'web' | 'mcp'
  * first wins and the other becomes a no-op. The Python half is
  * `claim_signup_event` in `agent-service/app/firestore/users.py`.
  *
- * Acquisition attribution is NOT carried here. It used to be read off
- * `users/{uid}.attribution`, a browser-captured copy this project maintained
- * because `person_profiles: 'identified_only'` left PostHog with no anonymous
- * person to stamp. That flag is now `'always'`, so PostHog records first touch
- * itself and `identify` merges it onto the user at signup.
+ * The account's channel is recorded here too, on `users/{uid}.acquisition`
+ * and as `acquisition_*` (#3289, `acquisition.ts`). PostHog's own first touch
+ * (`$initial_*`, merged by `identify`) only exists for a visitor who took the
+ * analytics cookie; this record exists for every account.
  *
  * This event only snapshots that first touch (persons-on-events) when the merge
  * reaches PostHog before it, so this function sends the merge itself, from the
@@ -90,6 +90,8 @@ export async function captureSignUpOnce(
     anonDistinctId?: unknown
     /** The browser's first touch (`readSignupContext`), already sanitized. */
     source?: SignupContext
+    /** The visit the signup happened in (`readLastTouch`), already sanitized. */
+    lastTouch?: SignupContext
     /** The AI client a consent-screen signup is for (`signupAiClientFromUrl`). Client-supplied. */
     aiClient?: unknown
   },
@@ -97,30 +99,6 @@ export async function captureSignUpOnce(
   try {
     const db = getAdminDb()
     const userRef = db.collection('users').doc(userId)
-
-    const claim = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(userRef)
-      const data = snap.data()
-      if (!snap.exists) return null
-
-      // Stamped even when the latch is already taken: an MCP-first signup is
-      // claimed by the agent service, which has no browser zone to give.
-      const timeZone = signupTimeZoneStamp(data, options.source)
-      if (data?.signupEventCapturedAt) {
-        if (timeZone) tx.update(userRef, { timeZone })
-        return null
-      }
-
-      tx.update(userRef, { signupEventCapturedAt: FieldValue.serverTimestamp(), ...(timeZone ? { timeZone } : {}) })
-      return {
-        email: data?.email as string | undefined,
-        displayName: data?.displayName as string | undefined,
-      }
-    })
-
-    if (!claim) {
-      return false
-    }
 
     const providerId =
       typeof options.providerId === 'string' ? options.providerId : 'unknown'
@@ -138,6 +116,49 @@ export async function captureSignUpOnce(
       typeof rawAiClient === 'string'
         ? rawAiClient.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60) || undefined
         : undefined
+
+    const locale = getLocale(typeof options.locale === 'string' ? options.locale : undefined)
+
+    // The account's channel, recorded here whatever the visitor's cookie
+    // choice (#3289): `acquisition.ts` says what is in it and why it needs no
+    // consent. An AI client's consent screen makes it that AI's.
+    const acquisition = buildAcquisition({
+      first: options.source,
+      last: options.lastTouch,
+      aiClient,
+      locale,
+    })
+
+    const claim = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(userRef)
+      const data = snap.data()
+      if (!snap.exists) return null
+
+      // Stamped even when the latch is already taken: an MCP-first signup is
+      // claimed by the agent service, which has no browser zone to give.
+      const timeZone = signupTimeZoneStamp(data, options.source)
+      if (data?.signupEventCapturedAt) {
+        if (timeZone) tx.update(userRef, { timeZone })
+        return null
+      }
+
+      tx.update(userRef, {
+        signupEventCapturedAt: FieldValue.serverTimestamp(),
+        ...(timeZone ? { timeZone } : {}),
+        // Written once, with the claim: first touch is never overwritten.
+        ...(data?.acquisition ? {} : { acquisition: { ...acquisition, captured_at: FieldValue.serverTimestamp() } }),
+      })
+      return {
+        email: data?.email as string | undefined,
+        displayName: data?.displayName as string | undefined,
+      }
+    })
+
+    if (!claim) {
+      return false
+    }
+
+    const acquisitionProps = acquisitionProperties(acquisition)
 
     // Client-supplied, so bounded. PostHog refuses to merge a person that is
     // already identified, so a forged id can only claim an anonymous visitor.
@@ -170,6 +191,9 @@ export async function captureSignUpOnce(
         // The AI the consent screen was for ("Claude", "ChatGPT"). An
         // MCP-first signup otherwise named its AI only at a later tool call.
         ...(aiClient ? { ai_client: aiClient } : {}),
+        // The account's recorded channel (#3289), the same values as on
+        // `users/{uid}.acquisition`.
+        ...acquisitionProps.event,
       },
       {
         // Without these the person record has no email, which is exactly what
@@ -199,17 +223,17 @@ export async function captureSignUpOnce(
           //
           // `$set`, not `$set_once`: the language switcher writes this too, and
           // someone who changes their language should be written to in it.
-          locale: getLocale(
-            typeof options.locale === 'string' ? options.locale : undefined,
-          ),
+          locale,
+          // The visit the signup happened in (#3289).
+          ...acquisitionProps.set,
         },
-        // Acquisition is deliberately NOT set here. PostHog owns first touch
-        // now: `person_profiles: 'always'` gives the anonymous visitor a person,
-        // the SDK stamps `$initial_referring_domain` / `$initial_utm_*` on it,
-        // and `identify` at signup carries those onto this user. A server-side
-        // `setOnce` would race that merge and could pin a worse value first.
+        // PostHog's own `$initial_*` are left to PostHog: the SDK stamps them
+        // on the anonymous visitor and `identify` carries them over. Ours are
+        // `acquisition_*`, separate names, so nothing races that merge, and
+        // they exist for the visitors PostHog has no first touch for (#3289).
         setOnce: {
           signup_surface: options.surface,
+          ...acquisitionProps.setOnce,
         },
       },
     )

@@ -18,7 +18,8 @@ import { doc, setDoc, getDoc, disableNetwork, enableNetwork } from 'firebase/fir
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { signupAiClientFromUrl, signupSurfaceFromUrl } from '@/lib/auth-method';
-import { readAnonymousDistinctId, readSignupContext } from '@/lib/signup-context';
+import { readAnonymousDistinctId, readLastTouch, readSignupContext, signInLinkCarry } from '@/lib/signup-context';
+import { CARRY_PARAM } from '@/lib/acquisition-carry';
 import { posthogAnalytics, trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
 import { isTransientFirestoreError, readWithRetry } from '@/lib/profile-read';
@@ -174,6 +175,8 @@ async function requestSignupRecord(user: User): Promise<void> {
       // Channel and country for the admin signup email, and the `sign_up`
       // event's own source properties (#2728).
       context: readSignupContext(),
+      // The visit the signup happened in: the account's last touch (#3289).
+      lastTouch: readLastTouch(),
       // So the server links this visitor to the uid before `sign_up`, which is
       // what puts first touch on the event's snapshot (`linkAnonymousVisitor`).
       anonDistinctId: readAnonymousDistinctId(),
@@ -427,6 +430,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // pair even when they happen in different browsers (#3022).
     const linkId = newSignInLinkId();
     finishUrl.searchParams.set(SIGN_IN_LINK_ID_PARAM, linkId);
+    // Where this browser's visitor came from, on the link itself: the browser
+    // that opens it has usually never seen us, and no cookie may carry it (#3289).
+    const carry = signInLinkCarry();
+    if (carry) finishUrl.searchParams.set(CARRY_PARAM, carry);
 
     // Firebase writes the email in `auth.languageCode`, English when unset, so
     // a reader of the Spanish pages gets the sign-in email in Spanish.

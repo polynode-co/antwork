@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       return authResult;
     }
 
-    const { email, displayName, locale, providerId, surface, context, anonDistinctId, aiClient } = await request.json();
+    const { email, displayName, locale, providerId, surface, context, lastTouch, anonDistinctId, aiClient } = await request.json();
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
@@ -58,8 +58,10 @@ export async function POST(request: NextRequest) {
       surface: surface === 'mcp' ? 'mcp' : 'web',
       locale,
       anonDistinctId,
-      // Stamped on the event as its source (#2728).
+      // Stamped on the event as its source (#2728), and recorded on the
+      // account with the visit's own touch (#3289).
       source,
+      lastTouch: sanitizeSignupContext(lastTouch),
       aiClient,
     });
 
@@ -89,6 +91,7 @@ export async function POST(request: NextRequest) {
         // Was hardcoded to 'email', which made every signup notification read
         // `Method: email` regardless of provider.
         ['Method', normalizeAuthMethod(providerId)],
+        ['AI client', typeof aiClient === 'string' ? aiClient.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60) || undefined : undefined],
         ['Channel', acquisition.channel],
         ['First page', acquisition.landingPage],
         ['Country', acquisition.country],

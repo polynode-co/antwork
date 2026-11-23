@@ -15,6 +15,7 @@ import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { classifyAuthFailure, extractAuthErrorCode, spentLinkOutcome, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
 import { safeReturnPath, splitLocalePrefix } from '@/lib/safe-return-url';
+import { carryUtm, UTM_PARAMS } from '@/lib/acquisition-carry';
 import { locales } from '@/i18n/config';
 
 type Phase = 'completing' | 'needEmail' | 'error' | 'resent' | 'notAllowed';
@@ -73,15 +74,16 @@ function FinishContent() {
       // Same-origin only: see safe-return-url.ts for the open redirect this closes.
       // The continue URL has no locale prefix, so this page's locale need not
       // be the reader's: a locale-prefixed return path carries its own.
+      // The UTM tags the link carried from /login go on to that page (#3289).
       const { href, locale } = splitLocalePrefix(
-        appendWebsite(safeReturnPath(returnUrl, window.location.origin)),
+        appendWebsite(carryUtm(safeReturnPath(returnUrl, window.location.origin), searchParams)),
         locales
       );
       router.push(href, locale ? { locale } : undefined);
       return;
     }
 
-    router.push(website ? `/home?website=${encodeURIComponent(website)}` : '/home');
+    router.push(carryUtm(website ? `/home?website=${encodeURIComponent(website)}` : '/home', searchParams));
   }, [router, searchParams]);
 
   const finish = React.useCallback(async (emailOverride?: string) => {
@@ -158,6 +160,7 @@ function FinishContent() {
       const newLinkId = await sendSignInLink(email, {
         returnUrl: searchParams.get('returnUrl') || undefined,
         website: searchParams.get('website') || undefined,
+        ...Object.fromEntries(UTM_PARAMS.map((k) => [k, searchParams.get(k) || undefined])),
       });
       authAnalytics.magicLinkSent(newLinkId, true);
       setPhase('resent');

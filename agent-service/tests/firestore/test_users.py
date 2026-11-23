@@ -207,6 +207,29 @@ class TestClaimSignupEvent:
         assert claim is not None
         assert "attribution" not in claim
 
+    def test_writes_the_acquisition_with_the_claim(self, monkeypatch):
+        # The account's channel (#3289) lands in the same write as the latch.
+        mock_db, _ = self._db_with(True, {"email": "a@b.com"})
+        monkeypatch.setattr(users, "get_db", lambda: mock_db)
+
+        acquisition = {"source": "chatgpt", "medium": "ai_client", "locale": "en"}
+        assert users.claim_signup_event("u1", acquisition) is not None
+
+        tx = mock_db.transaction.return_value
+        (_, updates), _ = tx.update.call_args
+        assert updates["acquisition"]["source"] == "chatgpt"
+        assert updates["acquisition"]["medium"] == "ai_client"
+        assert "captured_at" in updates["acquisition"]
+
+    def test_never_overwrites_an_existing_acquisition(self, monkeypatch):
+        mock_db, _ = self._db_with(True, {"email": "a@b.com", "acquisition": {"source": "google.com"}})
+        monkeypatch.setattr(users, "get_db", lambda: mock_db)
+
+        users.claim_signup_event("u1", {"source": "claude", "medium": "ai_client", "locale": "en"})
+
+        (_, updates), _ = mock_db.transaction.return_value.update.call_args
+        assert "acquisition" not in updates
+
 
 class TestGetUserIdentity:
     """The person properties an MCP-only user would otherwise never get.
