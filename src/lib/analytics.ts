@@ -240,6 +240,7 @@ export type StartCtaPlacement =
   | 'setup_page_prompt'
   | 'compare_inline'
   | 'compare_end'
+  | 'tool_result'
 
 export const activation = {
   socialAccountConnected: (platform: string, properties?: Record<string, unknown>) => {

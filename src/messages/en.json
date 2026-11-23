@@ -9544,7 +9544,10 @@
       "linkLabel": "Antwork for {platform}"
     },
     "resultCta": {
-      "eyebrow": "Next step · from your AI",
+      "eyebrow": "Your AI can do this for you",
+      "explainer": "Connect Antwork to Claude or ChatGPT once. Then ask in your own words and your AI drafts, schedules and publishes your posts at the times that work. Free to start.",
+      "idleTitle": "Skip the tool next time. Ask your AI to post for you.",
+      "idleButton": "Start free",
       "copy": "Copy prompt",
       "copied": "Copied",
       "worksIn": "Works in Claude, ChatGPT and other AI assistants",

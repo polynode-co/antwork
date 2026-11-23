@@ -670,16 +670,15 @@ export default function InstagramGridPlanner() {
 
         </div>
 
-        {count > 0 && (
-          <ResultCta
-            tool="instagram-grid-planner"
-            className="mt-4"
-            title={t('resultCta.title')}
-            prompt={promptHead}
-            copyText={copyText}
-            buttonLabel={t('resultCta.button')}
-          />
-        )}
+        <ResultCta
+          tool="instagram-grid-planner"
+          className="mt-4"
+          idle={count === 0}
+          title={t('resultCta.title')}
+          prompt={promptHead}
+          copyText={copyText}
+          buttonLabel={t('resultCta.button')}
+        />
       </div>
     </section>
   );

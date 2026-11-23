@@ -105,16 +105,15 @@ export default function FontGenerator() {
           <p className="text-[13.5px] leading-[21px] text-[#555555]">{t('caveat.body')}</p>
         </div>
 
-        {text.trim() && (
-          <ResultCta
-            tool="font-generator"
-            className="mt-6"
-            title={t('resultCta.title')}
-            prompt={t('resultCta.prompt')}
-            copyText={`${t('resultCta.prompt')}\n\n${text}`}
-            buttonLabel={t('resultCta.button')}
-          />
-        )}
+        <ResultCta
+          tool="font-generator"
+          className="mt-6"
+          idle={!text.trim()}
+          title={t('resultCta.title')}
+          prompt={t('resultCta.prompt')}
+          copyText={`${t('resultCta.prompt')}\n\n${text}`}
+          buttonLabel={t('resultCta.button')}
+        />
       </div>
     </section>
   );

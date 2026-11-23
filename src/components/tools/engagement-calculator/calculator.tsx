@@ -288,15 +288,14 @@ export default function EngagementCalculator({
           </div>
         </div>
 
-        {rate !== null && (
-          <ResultCta
-            tool="engagement-calculator"
-            className="mt-4"
-            title={t('resultCta.title')}
-            prompt={t('resultCta.prompt', { platform: tp(`platforms.${platform}`) })}
-            buttonLabel={t('resultCta.button')}
-          />
-        )}
+        <ResultCta
+          tool="engagement-calculator"
+          className="mt-4"
+          idle={rate === null}
+          title={t('resultCta.title')}
+          prompt={t('resultCta.prompt', { platform: tp(`platforms.${platform}`) })}
+          buttonLabel={t('resultCta.button')}
+        />
 
         {/* ----------------------------------- the same rate, every platform */}
         {rate !== null && (

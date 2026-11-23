@@ -293,14 +293,13 @@ export default function HashtagGenerator() {
           </div>
         </div>
 
-        {line && (
-          <ResultCta
-            tool="hashtag-generator"
-            title={t('resultCta.title', { platform: name })}
-            prompt={t('resultCta.prompt', { platform: name, tags: line })}
-            buttonLabel={t('resultCta.button')}
-          />
-        )}
+        <ResultCta
+          tool="hashtag-generator"
+          idle={!line}
+          title={t('resultCta.title', { platform: name })}
+          prompt={t('resultCta.prompt', { platform: name, tags: line })}
+          buttonLabel={t('resultCta.button')}
+        />
       </div>
     </section>
   );

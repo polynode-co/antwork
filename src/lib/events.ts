@@ -614,7 +614,8 @@ export const EVENTS = {
   // A marketing "start" button was clicked. `placement` says which one on the
   // page (`hero`, `final`, `nav`, `nav_mobile`; `hero_setup_prompt` and
   // `setup_page_prompt` are a copy of the setup prompt; `compare_inline` and
-  // `compare_end` the compare pages' inline CTAs), `signed_in` whether it read
+  // `compare_end` the compare pages' inline CTAs; `tool_result` the free
+  // tools' block under the result, #3241), `signed_in` whether it read
   // "Go to app" instead. Added 2026-11-04 because the v5 hero's button had no
   // event and autocapture could not tell it from the final CTA's.
   START_CTA_CLICKED: 'start_cta_clicked',

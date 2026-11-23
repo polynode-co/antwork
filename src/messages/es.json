@@ -9544,7 +9544,10 @@
       "linkLabel": "Antwork para {platform}"
     },
     "resultCta": {
-      "eyebrow": "Siguiente paso · desde tu IA",
+      "eyebrow": "Tu IA puede hacerlo por ti",
+      "explainer": "Conecta Antwork a Claude o ChatGPT una vez. Luego pídelo con tus palabras y tu IA redacta, programa y publica tus posts a las horas que funcionan. Gratis para empezar.",
+      "idleTitle": "La próxima vez, sáltate la herramienta. Pídele a tu IA que publique por ti.",
+      "idleButton": "Empieza gratis",
       "copy": "Copiar prompt",
       "copied": "Copiado",
       "worksIn": "Funciona en Claude, ChatGPT y otros asistentes de IA",

@@ -196,16 +196,15 @@ export default function ThreadMaker() {
           </div>
         </div>
 
-        {parts.length > 0 && (
-          <ResultCta
-            tool="thread-maker"
-            className="mt-6"
-            title={t('resultCta.title')}
-            prompt={t('resultCta.prompt')}
-            copyText={`${t('resultCta.prompt')}\n\n${all}`}
-            buttonLabel={t('resultCta.button')}
-          />
-        )}
+        <ResultCta
+          tool="thread-maker"
+          className="mt-6"
+          idle={parts.length === 0}
+          title={t('resultCta.title')}
+          prompt={t('resultCta.prompt')}
+          copyText={`${t('resultCta.prompt')}\n\n${all}`}
+          buttonLabel={t('resultCta.button')}
+        />
       </div>
     </section>
   );

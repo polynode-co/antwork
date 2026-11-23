@@ -253,16 +253,15 @@ export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
           </div>
         )}
 
-        {text.trim() && (
-          <ResultCta
-            tool="character-counter"
-            className="mt-8"
-            title={t('resultCta.title')}
-            prompt={t('resultCta.prompt')}
-            copyText={`${t('resultCta.prompt')}\n\n${text}`}
-            buttonLabel={t('resultCta.button')}
-          />
-        )}
+        <ResultCta
+          tool="character-counter"
+          className="mt-8"
+          idle={!text.trim()}
+          title={t('resultCta.title')}
+          prompt={t('resultCta.prompt')}
+          copyText={`${t('resultCta.prompt')}\n\n${text}`}
+          buttonLabel={t('resultCta.button')}
+        />
       </div>
     </section>
   );

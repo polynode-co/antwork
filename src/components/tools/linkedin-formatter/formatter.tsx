@@ -286,16 +286,15 @@ export default function LinkedInFormatter() {
           </div>
         </div>
 
-        {text.trim() && (
-          <ResultCta
-            tool="linkedin-text-formatter"
-            className="mt-4"
-            title={t('resultCta.title')}
-            prompt={t('resultCta.prompt')}
-            copyText={`${t('resultCta.prompt')}\n\n${text}`}
-            buttonLabel={t('resultCta.button')}
-          />
-        )}
+        <ResultCta
+          tool="linkedin-text-formatter"
+          className="mt-4"
+          idle={!text.trim()}
+          title={t('resultCta.title')}
+          prompt={t('resultCta.prompt')}
+          copyText={`${t('resultCta.prompt')}\n\n${text}`}
+          buttonLabel={t('resultCta.button')}
+        />
       </div>
     </section>
   );

@@ -23,6 +23,12 @@ const SHOWN_CLIENTS = 4;
  *
  * Copying the prompt is tracked separately from the button: it is a strong
  * signal of intent from someone who may sign up later, from another device.
+ *
+ * #3241: some tools showed it only after a result.
+ * Those tools now render it from the first paint with `idle` (the shared
+ * title and no prompt, which would carry nothing yet), and the button fires
+ * `start_cta_clicked` with placement `tool_result` like the site's other
+ * start buttons.
  */
 export function ResultCta({
   tool,
@@ -30,12 +36,15 @@ export function ResultCta({
   prompt,
   buttonLabel,
   copyText,
+  idle = false,
   className,
 }: {
   tool: ToolName;
   title: string;
   /** Plain text, without quotes; the component adds them for display only. */
   prompt: string;
+  /** No result yet: show the shared title and hide the prompt. */
+  idle?: boolean;
   buttonLabel: string;
   /** What the copy button puts on the clipboard, when it should carry more
    *  than the prompt shown (the reader's own text, appended). */
@@ -71,8 +80,10 @@ export function ResultCta({
           {t('eyebrow')}
         </p>
         <p className="font-ibm-plex text-[19px] md:text-[22px] font-semibold tracking-[-0.4px] leading-[1.2] text-[#1A1A1A]">
-          {title}
+          {idle ? t('idleTitle') : title}
         </p>
+        <p className="text-[13.5px] leading-[21px] text-[#555555]">{t('explainer')}</p>
+        {!idle && (
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 bg-[#FAF7F1] border border-[#D8D3C9] rounded px-3 py-2.5">
           <p className="flex-1 min-w-0 font-mono text-[12px] leading-[18px] text-[#555555] break-words">
             “{prompt}”
@@ -86,6 +97,7 @@ export function ResultCta({
             {copied ? t('copied') : t('copy')}
           </button>
         </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-3 md:items-end shrink-0">
@@ -106,7 +118,8 @@ export function ResultCta({
           )}
         </div>
         <StartLink
-          label={buttonLabel}
+          label={idle ? t('idleButton') : buttonLabel}
+          placement="tool_result"
           onClick={() => trackCTAClick(tool, 'inline')}
           className={raisedButtonClass('primary', 'lg', 'justify-center w-full md:w-auto')}
         />
