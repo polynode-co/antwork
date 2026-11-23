@@ -3564,6 +3564,8 @@ const LEAF_NOV10_UPDATED = '2026-11-10'
  * instagram` 210/mo each.
  */
 const LEAF_NOV20_UPDATED = '2026-11-20'
+/** ChatGPT x Facebook retitled to the connect query (#3243). */
+const LEAF_NOV23_UPDATED = '2026-11-23'
 /** "Pro", as the plan is sold. */
 const PRO = PAID_PLAN_NAMES.builder
 /** Every network a public page may name, in the rules file's order. */
@@ -4725,14 +4727,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // the SERP.
       // 2026-11-23 (#3243): the question is how to connect ("connect facebook
       // pages to chatgpt"), so it gets the Instagram leaf's
-      title: 'Connect ChatGPT to Facebook Pages, Post Free | Antwork',
+      // 2026-11-20 shape: the connect query first, the description opening
+      // with the answer and the free allowance.
+      title: 'Connect ChatGPT to Facebook Pages: Post Free | Antwork',
       description:
-        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts, schedules and posts to the Facebook Pages you manage. No Zapier, no API key.`,
+        `Yes, ChatGPT can post to your Facebook Page. Antwork is free for ${PLANS.free.accounts} accounts with no card: connect your Facebook Pages to ChatGPT and it drafts, schedules and posts once you approve.`,
       h1: ['Post to your Facebook Page from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts Page posts in the voice of your recent ones, attaches your images or video, and schedules or publishes them to the Pages you manage once you approve. No workflow to build.',
       answer:
-        'Yes. ChatGPT can post to a Facebook Page directly through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage. From then on ChatGPT reads your recent Page posts, writes new ones in that voice, and schedules or publishes them with images or a video from inside the conversation, through Meta\'s official Pages API. There is no Zapier or Make scenario to build, no copying drafts into Meta Business Suite, no API key and no browser extension.',
+        'Yes. To connect Facebook Pages to ChatGPT, you use Antwork, a Model Context Protocol (MCP) app that lets ChatGPT post to a Facebook Page directly. Setup takes three steps: connect Antwork from ChatGPT\'s app directory and sign in, connect Facebook once on Facebook\'s own login screen, and pick the Pages you manage. From then on ChatGPT reads your recent Page posts, writes new ones in that voice, and schedules or publishes them with images or a video from inside the conversation, through Meta\'s official Pages API. There is no Zapier or Make scenario to build, no copying drafts into Meta Business Suite, no API key and no browser extension.',
       boundary:
         `Antwork publishes and schedules to Facebook Pages you manage and reads the engagement on those Pages' posts (${METRICS_PLAN.en}). It does not post to personal profiles or Groups, does not use Messenger or Marketplace, and does not browse or scrape other Pages or people.`,
       native:
@@ -4754,7 +4758,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Not to post from ChatGPT. Meta Business Suite schedules Page posts, but you write or paste them there yourself. Zapier and Make can post to a Page from a workflow you design, which suits posts triggered by something outside the chat. With Antwork, ChatGPT itself drafts, schedules and publishes, and you approve each post in the conversation.',
         },
         {
-          question: 'How do I connect ChatGPT to Facebook?',
+          question: 'How do I connect Facebook Pages to ChatGPT?',
           answer:
             'Open Antwork in ChatGPT\'s app directory, click Connect, then sign in to Antwork and approve the permissions. Ask ChatGPT to connect Facebook; Facebook\'s own login opens, and you choose the Pages ChatGPT may post to. There is no API key at any point.',
         },
@@ -4785,7 +4789,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `No. Reading and replying to Facebook comments needs a Meta permission Antwork does not have, so you answer them in Facebook or Meta Business Suite. Antwork already ${COMMENTS_LIVE.en}. It does not use Messenger.`,
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_NOV23_UPDATED,
     },
     es: {
       title: 'Conecta ChatGPT con tus Páginas de Facebook, gratis | Antwork',
