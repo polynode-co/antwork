@@ -195,6 +195,28 @@ describe('counts read right at 1', () => {
   })
 })
 
+describe('pro-trial-ended Free explainer (#3234)', () => {
+  it('says which accounts stay active, how to choose them and what still publishes, in both languages', () => {
+    for (const body of bodies(proTrialEnded)) {
+      // Only with an account to talk about.
+      expect(body).toContain('{% if event.properties.accounts != blank and event.properties.accounts > 0 %}')
+      expect(body).toContain('What still works on Free')
+      expect(body).toContain('Lo que sigue funcionando en Free')
+      expect(body).toContain('every post scheduled on an active account goes out at its time')
+      expect(body).toContain('cada post programado en una cuenta activa sale a su hora')
+      // Nothing paused: all of them stay active.
+      expect(body).toContain('{% if event.properties.accounts_paused == blank or event.properties.accounts_paused == 0 %}')
+      // Something paused: how to change which ones publish, by the button's own name.
+      expect(body).toContain('{% if event.properties.accounts_paused > 0 %}')
+      expect(body).toContain('press Choose active accounts')
+      expect(body).toContain('pulsa Elegir cuentas activas')
+      // Under the cap: the allowance and this month's count; at the cap the row above says when posting resumes.
+      expect(body).toContain(`{% unless event.properties.posts_this_month >= event.properties.free_posts_per_month %}`)
+      expect(body).toContain(`${PLANS.free.postsPerMonth} posts a month`)
+    }
+  })
+})
+
 describe('pro-trial-ended reactivate button', () => {
   it('offers "Reactivate everything" on the plan they tried when something was paused or moved', () => {
     const moved = '{% if event.properties.posts_moved_to_drafts > 0 or event.properties.accounts_paused > 0 %}'

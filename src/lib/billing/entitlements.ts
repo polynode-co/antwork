@@ -187,7 +187,8 @@ export interface PlanEntitlements {
   trialPlan: PaidPlan | null;
 }
 
-function millis(value: unknown): number | null {
+/** A stored date (Firestore Timestamp, Date, ms or ISO string) as ms, or null. */
+export function millis(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.getTime();
   if (typeof value === 'object' && value !== null && 'toMillis' in value) {

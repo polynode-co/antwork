@@ -15086,6 +15086,18 @@
       "dismiss": "Dismiss",
       "connectPause": "Heads up: on {when}, when your {plan} trial ends, {count, plural, one {# account pauses} other {# accounts pause}} on Free. Keep {plan} and nothing pauses."
     },
+    "trialEndedBanner": {
+      "title": "Your {plan} trial ended, so you're on Free.",
+      "active": "{count, plural, one {Your active account keeps publishing, and posts scheduled on it go out on time.} other {Your # active accounts keep publishing, and posts scheduled on them go out on time.}}",
+      "paused": "{count, plural, one {# more is paused: still connected, not publishing. Choose which {free} stay active on Connections.} other {# more are paused: still connected, not publishing. Choose which {free} stay active on Connections.}}",
+      "postsLeft": "{left} of {limit} posts left this month.",
+      "postsFull": "This month's {limit} posts are used, so new ones wait until {date}.",
+      "none": "Free covers {free} accounts and {limit} posts a month. Connect one to keep posting.",
+      "choose": "Choose accounts",
+      "connect": "Connect an account",
+      "plans": "See plans",
+      "dismiss": "Dismiss"
+    },
     "billing": {
       "plan": {
         "title": "Plan",

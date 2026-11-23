@@ -15086,6 +15086,18 @@
       "dismiss": "Cerrar",
       "connectPause": "Aviso: el {when}, cuando termine tu prueba de {plan}, {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Mantén {plan} y no se pausa nada."
     },
+    "trialEndedBanner": {
+      "title": "Tu prueba de {plan} ha terminado y ya estás en el plan Free.",
+      "active": "{count, plural, one {Tu cuenta activa sigue publicando y lo que tienes programado en ella sale a su hora.} other {Tus # cuentas activas siguen publicando y lo que tienes programado en ellas sale a su hora.}}",
+      "paused": "{count, plural, one {# más está en pausa: sigue conectada, pero no publica. Elige qué {free} siguen activas en Conexiones.} other {# más están en pausa: siguen conectadas, pero no publican. Elige qué {free} siguen activas en Conexiones.}}",
+      "postsLeft": "Te quedan {left} de {limit} posts este mes.",
+      "postsFull": "Ya has usado los {limit} posts de este mes, así que los nuevos esperan hasta el {date}.",
+      "none": "El plan Free incluye {free} cuentas y {limit} posts al mes. Conecta una para seguir publicando.",
+      "choose": "Elegir cuentas",
+      "connect": "Conectar una cuenta",
+      "plans": "Ver planes",
+      "dismiss": "Cerrar"
+    },
     "billing": {
       "plan": {
         "title": "Plan",

@@ -1,6 +1,6 @@
 import { emailButton, emailEyebrow, emailHeading, emailHero, emailPanel, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
-import { emailArrowLink, emailButtonWith, emailItem, emailSectionLabel } from '../parts'
+import { emailArrowLink, emailButtonWith, emailCheck, emailItem, emailSectionLabel } from '../parts'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, homeLink, upgradeLink, type LocalizedEmail } from './shell'
 import { draftReasons, keptReason, pitchedPlan, plainText, planFitLine } from './trial-copy'
@@ -20,6 +20,7 @@ const PAUSED = `${P}.accounts_paused`
 /** This month already used Free's posts, so new ones wait. */
 const AT_CAP = `${P}.posts_this_month >= ${P}.free_posts_per_month`
 const MOVED = `${P}.posts_moved_to_drafts`
+const ACCOUNTS = `${P}.accounts`
 
 /** Undo the drop: the paused accounts, the moved posts, or both, named as they apply. */
 const comesBack = (locale: Locale) =>
@@ -36,10 +37,15 @@ const COPY = {
     moved: 'What moved',
     lead: `Your {{ ` + P + `.trial_plan_name }} trial has ended and your account is on <strong>Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month</strong>, at no cost. Analytics are on every paid plan.`,
     none: `You have not connected a social account yet. Free covers ${F.accounts}, so you can connect one and start posting without paying.`,
-    paused: `{% if ${P}.paused_accounts_en != blank %}<strong>Paused: {{ ${P}.paused_accounts_en }}.</strong> Still active: {{ ${P}.kept_accounts_en }}${keptReason('en', P, 'past')}. Paused accounts stay connected; choose which ${F.accounts} stay active on the Connections page.{% else %}<strong>${plural(PAUSED, 'Your newest account is paused.', `{{ ${PAUSED} }} of your newest accounts are paused.`)}</strong> ${plural(PAUSED, 'It stays', 'They stay')} connected; choose which ${F.accounts} stay active on the Connections page.{% endif %}`,
+    paused: `{% if ${P}.paused_accounts_en != blank %}<strong>Paused: {{ ${P}.paused_accounts_en }}.</strong> Still active: {{ ${P}.kept_accounts_en }}${keptReason('en', P, 'past')}. Paused accounts stay connected but do not publish.{% else %}<strong>${plural(PAUSED, 'Your newest account is paused.', `{{ ${PAUSED} }} of your newest accounts are paused.`)}</strong> ${plural(PAUSED, 'It stays', 'They stay')} connected but ${plural(PAUSED, 'does', 'do')} not publish.{% endif %}`,
     drafts: `<strong>{% if ${MOVED} == 1 %}1 scheduled post went{% else %}{{ ${MOVED} }} scheduled posts went{% endif %} back to drafts</strong>${draftReasons('en', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'It keeps its', 'They keep their')} text, media and time.`,
     posts: `You have already scheduled or published {{ ${P}.posts_this_month }} posts this month, Free's ${F.postsPerMonth}, so <strong>new posts wait until {{ ${P}.posts_reset_on_en }}</strong>. Upgrade to keep posting now.`,
     offer: 'Your founding offer ended with the trial. The plans are there at their usual price whenever you need more.',
+    onFree: 'What still works on Free',
+    allActive: `<strong>${plural(ACCOUNTS, 'Your account stays active', `Your {{ ${ACCOUNTS} }} accounts stay active`)}</strong>, because Free covers ${F.accounts}.`,
+    publishes: `<strong>What still publishes:</strong> every post scheduled on an active account goes out at its time, and your AI keeps drafting, scheduling and publishing through Antwork as before.`,
+    allowance: `<strong>${F.postsPerMonth} posts a month</strong> across your active accounts. You have used {{ ${P}.posts_this_month }} this month{% if ${P}.posts_reset_on_en != blank %}, and the count starts again on {{ ${P}.posts_reset_on_en }}{% endif %}.`,
+    choose: `<strong>To change which ${F.accounts} publish:</strong> open the Connections page and press Choose active accounts. The others stay connected and keep their posts; they publish again once you choose them or upgrade.`,
     cta: `Continue with ${pitchedPlan(P, 'name')}`,
     connect: 'Connect your first account',
     orPlan: 'Or pick a plan',
@@ -57,10 +63,15 @@ const COPY = {
     moved: 'Lo que ha cambiado',
     lead: `Tu prueba de {{ ` + P + `.trial_plan_name }} ha terminado y tu cuenta está en el <strong>plan Free: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes</strong>, sin coste. Las analíticas están en todos los planes de pago.`,
     none: `Todavía no has conectado ninguna red social. El plan Free incluye ${F.accounts}, así que puedes conectar una y empezar a publicar sin pagar.`,
-    paused: `{% if ${P}.paused_accounts_es != blank %}<strong>En pausa: {{ ${P}.paused_accounts_es }}.</strong> ${plural(`${P}.kept_accounts`, 'Sigue activa', 'Siguen activas')}: {{ ${P}.kept_accounts_es }}${keptReason('es', P, 'past')}. Las cuentas en pausa siguen conectadas; elige qué ${F.accounts} siguen activas en la página de Conexiones.{% else %}<strong>${plural(PAUSED, 'Tu cuenta más reciente está en pausa.', `{{ ${PAUSED} }} de tus cuentas más recientes están en pausa.`)}</strong> ${plural(PAUSED, 'Sigue conectada', 'Siguen conectadas')}; elige qué ${F.accounts} siguen activas en la página de Conexiones.{% endif %}`,
+    paused: `{% if ${P}.paused_accounts_es != blank %}<strong>En pausa: {{ ${P}.paused_accounts_es }}.</strong> ${plural(`${P}.kept_accounts`, 'Sigue activa', 'Siguen activas')}: {{ ${P}.kept_accounts_es }}${keptReason('es', P, 'past')}. Las cuentas en pausa siguen conectadas, pero no publican.{% else %}<strong>${plural(PAUSED, 'Tu cuenta más reciente está en pausa.', `{{ ${PAUSED} }} de tus cuentas más recientes están en pausa.`)}</strong> ${plural(PAUSED, 'Sigue conectada, pero no publica.', 'Siguen conectadas, pero no publican.')}{% endif %}`,
     drafts: `<strong>{% if ${MOVED} == 1 %}1 post programado volvió{% else %}{{ ${MOVED} }} posts programados volvieron{% endif %} a borradores</strong>${draftReasons('es', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'Conserva', 'Conservan')} el texto, los archivos y la hora.`,
     posts: `Este mes ya has programado o publicado {{ ${P}.posts_this_month }} posts, los ${F.postsPerMonth} del plan Free, así que <strong>los nuevos esperan hasta el {{ ${P}.posts_reset_on_es }}</strong>. Mejora el plan para seguir publicando ya.`,
     offer: 'Tu oferta fundadora terminó con la prueba. Los planes siguen ahí a su precio normal cuando necesites más.',
+    onFree: 'Lo que sigue funcionando en Free',
+    allActive: `<strong>${plural(ACCOUNTS, 'Tu cuenta sigue activa', `Tus {{ ${ACCOUNTS} }} cuentas siguen activas`)}</strong>, porque el plan Free incluye ${F.accounts}.`,
+    publishes: `<strong>Lo que sigue publicándose:</strong> cada post programado en una cuenta activa sale a su hora, y tu IA sigue redactando, programando y publicando con Antwork como antes.`,
+    allowance: `<strong>${F.postsPerMonth} posts al mes</strong> entre tus cuentas activas. Este mes llevas {{ ${P}.posts_this_month }}{% if ${P}.posts_reset_on_es != blank %}, y el contador vuelve a empezar el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
+    choose: `<strong>Para cambiar qué ${F.accounts} publican:</strong> abre la página de Conexiones y pulsa Elegir cuentas activas. Las demás siguen conectadas y conservan sus posts; vuelven a publicar cuando las eliges o mejoras el plan.`,
     cta: `Seguir con ${pitchedPlan(P, 'name')}`,
     connect: 'Conectar tu primera cuenta',
     orPlan: 'O elegir un plan',
@@ -89,6 +100,12 @@ function render(locale: Locale): LocalizedEmail {
   const manage = homeLink(locale, 'connections', { campaign: CAMPAIGN, content: 'choose-accounts' })
   // `accounts` is new on the event (2026-11-06): an older event without it is not "empty".
   const isEmpty = `{% if ${P}.accounts != blank and ${empty} %}`
+  // At least one account: the Free panel has something to say.
+  const hasAccounts = `{% if ${ACCOUNTS} != blank and ${ACCOUNTS} > 0 %}`
+  const noPaused = `${PAUSED} == blank or ${PAUSED} == 0`
+  const onFreeText =
+    `${hasAccounts}${c.onFree}\n{% if ${noPaused} %}- ${c.allActive}\n{% endif %}- ${c.publishes}\n` +
+    `{% unless ${AT_CAP} %}- ${c.allowance}\n{% endunless %}{% if ${PAUSED} > 0 %}- ${c.choose}\n{% endif %}\n{% endif %}`
   return {
     subject: c.subject,
     preheader: c.preheader,
@@ -107,6 +124,16 @@ function render(locale: Locale): LocalizedEmail {
             `{% if ${AT_CAP} %}${emailItem(c.posts)}{% endif %}`
         ) +
         `{% endif %}`,
+      // active, how to change them, and what still goes out.
+      `${hasAccounts}` +
+        emailPanel(
+          emailSectionLabel(c.onFree) +
+            `{% if ${noPaused} %}${emailCheck(c.allActive)}{% endif %}` +
+            emailCheck(c.publishes) +
+            `{% unless ${AT_CAP} %}${emailCheck(c.allowance)}{% endunless %}` +
+            `{% if ${PAUSED} > 0 %}${emailCheck(c.choose)}{% endif %}`
+        ) +
+        `{% endif %}`,
       `{% if ${OFFER_ENDED} %}${emailText(c.offer)}{% endif %}`,
       `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}` +
         `{% if ${PAUSED} > 0 %}${emailButtonWith(emailButton(reactivateUrl, c.reactivate), emailArrowLink(manage, c.manage))}{% else %}${emailButton(reactivateUrl, c.reactivate)}{% endif %}` +
@@ -117,7 +144,7 @@ function render(locale: Locale): LocalizedEmail {
       [
         c.title, '', c.lead, '',
         `${isEmpty}${c.none}\n\n{% endif %}{% if ${PAUSED} > 0 %}${c.paused}\n\n{% endif %}` +
-          `{% if ${MOVED} > 0 %}${c.drafts}\n\n{% endif %}{% if ${AT_CAP} %}${c.posts}\n\n{% endif %}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}` +
+          `{% if ${MOVED} > 0 %}${c.drafts}\n\n{% endif %}{% if ${AT_CAP} %}${c.posts}\n\n{% endif %}${onFreeText}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}` +
           `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n${c.reactivate}: ${reactivateUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
           `{% elsif ${P}.accounts != blank and ${empty} %}${c.connect}: ${connect}\n${c.orPlan}: ${compare}` +
           `{% else %}${c.cta}: ${upgrade}{% endif %}`,

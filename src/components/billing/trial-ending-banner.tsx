@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Clock, X } from 'lucide-react'
+import { Clock, Info, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
@@ -22,6 +22,23 @@ export interface TrialBannerData {
   postsOnPausedAccounts?: number
   postsKept?: number
   accountsToPause?: number
+}
+
+/** After the trial (#3234): what Free keeps, from `/api/billing/trial-status`'s `ended`. */
+export interface TrialEndedData {
+  endedAt: string
+  planName: string
+  freeAccounts: number
+  accountsActive: number
+  accountsPaused: number
+  postsUsed: number
+  postsLimit: number | null
+  postsResetAt: string | null
+}
+
+interface TrialStatusData {
+  trial: TrialBannerData | null
+  ended: TrialEndedData | null
 }
 
 /** One read per ten minutes per tab: the counts move only when the user schedules. */
@@ -76,10 +93,15 @@ export function formatTrialEnd(endsAt: string, locale: string): string {
  * shows the same facts, does not, so the toast is never said twice.
  */
 export function useTrialEnding({ announce }: { announce: boolean }): TrialBannerData | null {
+  return useTrialStatus({ announce }).trial
+}
+
+/** The trial's countdown and, after it, what Free keeps: one read for both. */
+function useTrialStatus({ announce }: { announce: boolean }): TrialStatusData {
   const t = useTranslations('plans.trialBanner')
   const locale = useLocale()
   const { user } = useAuth()
-  const [data, setData] = useState<TrialBannerData | null>(null)
+  const [data, setData] = useState<TrialStatusData>({ trial: null, ended: null })
 
   useEffect(() => {
     if (!user) return
@@ -90,12 +112,16 @@ export function useTrialEnding({ announce }: { announce: boolean }): TrialBanner
       try {
         const cached = window.sessionStorage.getItem(cacheKey(user.uid))
         if (cached) {
-          const { at, trial } = JSON.parse(cached) as { at: number; trial: TrialBannerData | null }
+          const { at, trial, ended } = JSON.parse(cached) as {
+            at: number
+            trial: TrialBannerData | null
+            ended?: TrialEndedData | null
+          }
           previous = trial
           // A connect after the cache was written makes it stale.
           fresh = Date.now() - at < CACHE_MS && connectedAt() <= at
           if (fresh) {
-            if (!cancelled) setData(trial)
+            if (!cancelled) setData({ trial, ended: ended ?? null })
             return
           }
         }
@@ -108,9 +134,12 @@ export function useTrialEnding({ announce }: { announce: boolean }): TrialBanner
           headers: { Authorization: `Bearer ${await user.getIdToken()}` },
         })
         if (!res.ok) return
-        const { trial } = (await res.json()) as { trial: TrialBannerData | null }
+        const { trial, ended = null } = (await res.json()) as {
+          trial: TrialBannerData | null
+          ended?: TrialEndedData | null
+        }
         if (cancelled) return
-        setData(trial)
+        setData({ trial, ended })
         // Connected an account the trial's end will pause: say it now, at the
         // moment it happened, and bring back a banner they had dismissed.
         const before = previous?.accountsToPause ?? 0
@@ -122,7 +151,7 @@ export function useTrialEnding({ announce }: { announce: boolean }): TrialBanner
           )
         }
         try {
-          window.sessionStorage.setItem(cacheKey(user.uid), JSON.stringify({ at: Date.now(), trial }))
+          window.sessionStorage.setItem(cacheKey(user.uid), JSON.stringify({ at: Date.now(), trial, ended }))
           if (announce) window.sessionStorage.removeItem(CONNECTED_KEY)
         } catch {
           // error-reporting: log-only — storage blocked; the banner refetches next page.
@@ -176,7 +205,7 @@ export function TrialEndingBanner() {
   const pathname = useSafePathname()
   const params = useSearchParams()
   const { currentWorkspace } = useWorkspace()
-  const data = useTrialEnding({ announce: true })
+  const { trial: data, ended } = useTrialStatus({ announce: true })
   const consequenceOf = useTrialConsequence()
   const [dismissed, setDismissed] = useState(false)
 
@@ -195,11 +224,13 @@ export function TrialEndingBanner() {
     }
   }, [user, data])
 
-  if (!user || !data?.showBanner || dismissed) return null
+  if (!user) return null
   if (pathname?.includes('/compose')) return null
   // Plan & billing folds the same facts into its plan box (antwork.pen w3qBo),
   // so the page never shows the warning twice.
   if (pathname?.includes('/settings') && params.get('section') === 'billing') return null
+  if (!data && ended) return <TrialEndedBanner ended={ended} uid={user.uid} workspaceId={currentWorkspace?.id} />
+  if (!data?.showBanner || dismissed) return null
 
   const when = formatTrialEnd(data.endsAt, locale)
 
@@ -226,6 +257,93 @@ export function TrialEndingBanner() {
         className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
       >
         {t('cta', { plan: data.planName })}
+      </Link>
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label={t('dismiss')}
+        className="shrink-0 rounded-[4px] p-1 text-ink-soft hover:bg-white/60 hover:text-ink"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden />
+      </button>
+    </div>
+  )
+}
+
+const endedDismissKey = (uid: string, endedAt: string) => `antwork:trial-ended-dismissed:${uid}:${endedAt}`
+
+/**
+ * The first two weeks after the trial (#3234): you're on Free, which accounts
+ * still publish, how many are paused, and this month's posts, the same facts
+ * as the "you're on Free now" email.
+ */
+function TrialEndedBanner({
+  ended,
+  uid,
+  workspaceId,
+}: {
+  ended: TrialEndedData
+  uid: string
+  workspaceId?: string
+}) {
+  const t = useTranslations('plans.trialEndedBanner')
+  const locale = useLocale()
+  // Read on first render: this mounts only after the client fetched `ended`,
+  // so there is no server render to disagree with.
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem(endedDismissKey(uid, ended.endedAt)) === '1'
+    } catch {
+      // error-reporting: log-only — storage blocked; the banner shows.
+      return false
+    }
+  })
+
+  if (dismissed) return null
+
+  const dismiss = () => {
+    setDismissed(true)
+    try {
+      window.localStorage.setItem(endedDismissKey(uid, ended.endedAt), '1')
+    } catch {
+      // error-reporting: log-only — storage blocked; dismissed until the next page.
+    }
+  }
+
+  const limit = ended.postsLimit
+  const atCap = limit !== null && ended.postsUsed >= limit
+  const resetOn = ended.postsResetAt
+    ? new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', { month: 'long', day: 'numeric' }).format(
+        new Date(ended.postsResetAt)
+      )
+    : null
+  const parts =
+    ended.accountsActive === 0
+      ? [t('none', { free: ended.freeAccounts, limit: limit ?? 0 })]
+      : [
+          t('active', { count: ended.accountsActive }),
+          ...(ended.accountsPaused > 0 ? [t('paused', { count: ended.accountsPaused, free: ended.freeAccounts })] : []),
+          ...(limit === null
+            ? []
+            : atCap && resetOn
+              ? [t('postsFull', { limit, date: resetOn })]
+              : [t('postsLeft', { left: Math.max(0, limit - ended.postsUsed), limit })]),
+        ]
+  const connections = workspaceId ? `/workspace/${workspaceId}/connections` : null
+  const link =
+    connections && (ended.accountsPaused > 0 || ended.accountsActive === 0)
+      ? { href: connections, label: ended.accountsActive === 0 ? t('connect') : t('choose') }
+      : { href: billingHref({ reason: 'trial', workspaceId }), label: t('plans') }
+
+  return (
+    <div role="status" className="flex items-center gap-3 border-b border-rule bg-band px-4 py-2.5 sm:px-6">
+      <Info className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
+      <p className="min-w-0 flex-1 font-sans text-[13px] text-ink">
+        <span className="font-semibold">{t('title', { plan: ended.planName })}</span>{' '}
+        <span className="text-ink-soft">{parts.join(' ')}</span>
+      </p>
+      <Link href={link.href as never} className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline">
+        {link.label}
       </Link>
       <button
         type="button"
