@@ -139,6 +139,30 @@ describe('uploadAndRegisterComposeMedia', () => {
     await expect(attempt).rejects.toMatchObject({ name: 'TimeoutError' })
   })
 
+  it('still times out on a browser without AbortSignal.timeout (#3290)', async () => {
+    const original = AbortSignal.timeout
+    Object.defineProperty(AbortSignal, 'timeout', { value: undefined, configurable: true, writable: true })
+    try {
+      const stalled = (_: string, __: File, signal: AbortSignal) =>
+        new Promise<string>((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason))
+        })
+      const attempt = uploadAndRegisterComposeMedia({
+        workspaceId: 'w1',
+        file: file('clip.mp4', 'video/mp4'),
+        userId: 'u1',
+        authToken: 'tok',
+        upload: stalled,
+        timeoutMs: 20,
+        fetchImpl: okFetch,
+      })
+      await expect(attempt).rejects.toMatchObject({ name: 'TimeoutError' })
+      expect(classifyClientFailure(await attempt.catch((e: unknown) => e)).report).toBe(false)
+    } finally {
+      Object.defineProperty(AbortSignal, 'timeout', { value: original, configurable: true, writable: true })
+    }
+  })
+
   it('omits durationSeconds when there is nothing to record', async () => {
     const fetchImpl = jest.fn(okFetch)
     await uploadAndRegisterComposeMedia({

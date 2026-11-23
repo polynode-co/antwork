@@ -32,7 +32,21 @@ export function uploadTimeoutMs(sizeBytes: number): number {
   return Math.max(MIN_UPLOAD_TIMEOUT_MS, byThroughput)
 }
 
-export type ComposeMediaType = 'image' | 'video' | 'document' | 'other'
+/**
+ * A signal that aborts after `ms` with a `TimeoutError`. Safari before 16 and
+ * other older browsers have no `AbortSignal.timeout`: calling it threw
+ * "AbortSignal.timeout is not a function" before the upload even started
+ * (#3290). The fallback aborts with the same `TimeoutError` reason, so the
+ * failure is still classified as a timeout.
+ */
+function deadlineSignal(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms)
+  const controller = new AbortController()
+  setTimeout(() => controller.abort(new DOMException('signal timed out', 'TimeoutError')), ms)
+  return controller.signal
+}
+
+export type ComposeMediaType ='image' | 'video' | 'document' | 'other'
 
 /** The media library's type for a file, matching the workspace media schema. */
 export function composeMediaTypeFor(file: { type: string; name: string }): ComposeMediaType {
@@ -92,7 +106,7 @@ export async function uploadAndRegisterComposeMedia(args: {
   const fetchImpl = args.fetchImpl ?? fetch
   // One deadline for the whole attach — upload AND register — because the user
   // waits on both, and a register that hangs is the same stuck toast.
-  const signal = AbortSignal.timeout(args.timeoutMs ?? uploadTimeoutMs(file.size))
+  const signal = deadlineSignal(args.timeoutMs ?? uploadTimeoutMs(file.size))
 
   args.onStage?.('upload')
   const url = await upload(workspaceId, file, signal)
