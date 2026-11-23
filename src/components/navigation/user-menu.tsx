@@ -38,8 +38,9 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
 
   if (!user) return null
 
-  const displayName = userProfile?.displayName || user.displayName || 'User'
-  const userEmail = user.email || ''
+  // A magic-link sign-up has no name: the email stands in for it, shown once.
+  const displayName = userProfile?.displayName || user.displayName || user.email || 'User'
+  const userEmail = user.email && user.email !== displayName ? user.email : ''
   const avatarUrl = userProfile?.photoURL || user.photoURL || ''
   const isRow = variant === 'row'
 

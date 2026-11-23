@@ -106,11 +106,13 @@ export function SettingsPage({
   if (!user || !currentWorkspace) return null
 
   const name = userProfile?.displayName || user.displayName || user.email || ''
+  // With no name the email already stands in for it; don't say it twice.
+  const email = user.email && user.email !== name ? user.email : null
   const owns = currentWorkspace.ownerId === user.uid
   const created = formatCreated(currentWorkspace.createdAt, locale)
   const subtitle =
     group !== 'workspace'
-      ? [name, user.email, google ? t('signedInGoogle') : t('signedInEmail')].filter(Boolean).join(' · ')
+      ? [name, email, google ? t('signedInGoogle') : t('signedInEmail')].filter(Boolean).join(' · ')
       : [
           currentWorkspace.name,
           owns ? t('youOwnIt') : t('sharedWithYou'),
@@ -379,7 +381,9 @@ function MobileIndex({
         )}
         <span className="min-w-0 flex flex-col">
           <span className="font-ibm-plex text-[20px] font-light text-ink truncate">{name}</span>
-          <span className="font-mono text-[11px] text-ink-warm truncate">{user.email}</span>
+          {user.email && user.email !== name && (
+            <span className="font-mono text-[11px] text-ink-warm truncate">{user.email}</span>
+          )}
         </span>
       </div>
 

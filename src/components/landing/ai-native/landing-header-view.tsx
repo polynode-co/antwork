@@ -111,8 +111,9 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
   // On an /automate/<client>/<platform> page, signing up carries the platform
   // through to its connect. See `automate-intent.ts`.
   const loginHref = loginHrefFor(pathname)
-  const displayName = userProfile?.displayName || user?.displayName || 'User'
-  const userEmail = user?.email || ''
+  // A magic-link sign-up has no name: the email stands in for it, shown once.
+  const displayName = userProfile?.displayName || user?.displayName || user?.email || 'User'
+  const userEmail = user?.email && user.email !== displayName ? user.email : ''
   const avatarUrl = userProfile?.photoURL || user?.photoURL || ''
 
   const handleLogout = async () => {
