@@ -1467,8 +1467,11 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     above the plan's account limit in `pausedAccounts`, with the
     `chooseActiveUrl` where the owner picks which stay active. Connecting a
     new account is get_connection_urls. No tool disconnects or replaces one:
-    the owner does it at `connectionsUrl`, and its scheduled posts go back to
-    drafts (text, media and time kept). No network lets an app change an
+    hand the user `connectionsUrl` (this workspace's accounts in the web app),
+    where they disconnect it; its scheduled posts go back to drafts (text,
+    media and time kept). To replace one (e.g. the wrong Facebook Page), the
+    user connects the new one through get_connection_urls, then disconnects
+    the old one at `connectionsUrl`. No network lets an app change an
     account's profile (bio, name, photo, headline): the user edits it in the
     platform's own app.
 
@@ -1584,6 +1587,9 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     the tool for MANAGING connections — connecting a new account,
     reconnecting a stale one, or seeing the connect options. For reading
     what's already connected, `list_social_accounts` is the lighter call.
+    Disconnecting is not a tool: the user does it at `connectionsUrl`, so to
+    replace an account they connect the new one here, then disconnect the old
+    one there.
 
     `requirements` is what each platform's account has to be before its link
     works (Facebook: a Page the user administers; Instagram: a Professional
@@ -1624,6 +1630,9 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
         "requirements": answer.get("requirements") or {},
         "expiresAt": answer.get("expiresAt"),
         "workspaceId": wid,
+        # Where the user disconnects the old account after connecting its
+        # replacement; no tool disconnects (#3245).
+        "connectionsUrl": _build_connections_url(wid),
         "nextStep": CONNECT_WAIT_NEXT_STEP,
     }
     if answer.get("copyUrls"):

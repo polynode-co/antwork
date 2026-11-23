@@ -63,6 +63,9 @@ async def _run(monkeypatch, case, answer):
 async def test_the_tool_answers_the_recorded_result(monkeypatch, case):
     assert "route" in case, "run CONNECT_URLS_CONTRACT_WRITE=1 jest test/unit/internal-connect-urls.test.ts"
     out, calls, cached = await _run(monkeypatch, case, case["route"]["body"])
+    # Added after the recording (#3245): where the user disconnects the old
+    # account once its replacement is connected.
+    assert out.pop("connectionsUrl") == server._build_connections_url(case["workspaceId"])
     assert out == case["expected"], "the tool no longer answers what the fixture recorded"
     assert list(out["connectionUrls"]) == list(case["expected"]["connectionUrls"]), "the links keep their order"
     assert cached == {case["workspaceId"]: case["expectedCache"]}
