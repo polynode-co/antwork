@@ -266,3 +266,38 @@ describe('Facebook callback: the Unified arm', () => {
     expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ loginType: 'facebook' }))
   })
 })
+
+// #3255: every failure says which dialog it came back from, so the split
+// needs no join from failure back to start.
+describe('Facebook callback: login_type on every failure', () => {
+  const signed = (claims: Record<string, unknown>) =>
+    signConnectState({ workspaceId: 'ws1', userId: 'u1', onboarding: false, reauthAccountId: null, businessAccess: false, ...claims })
+
+  it('carries the arm on a decline in either dialog', async () => {
+    for (const loginType of ['unified', 'facebook'] as const) {
+      captureFailed.mockReset()
+      const res = await callback(
+        new NextRequest(
+          `https://antwork.io/api/socials/facebook/callback?error=access_denied&error_reason=user_denied&state=${signed({ loginType })}`
+        )
+      )
+      expect(res.headers.get('location')).toContain('/workspace/ws1/connections?error=connect_cancelled')
+      expect(captureFailed).toHaveBeenCalledWith(expect.objectContaining({ reason: 'user_denied', loginType }))
+    }
+  })
+
+  it('reads a state from before the split, and an invalid scope, as Facebook Login', async () => {
+    await callback(
+      new NextRequest(`https://antwork.io/api/socials/facebook/callback?error_code=100&error_message=x&state=${signed({})}`)
+    )
+    expect(captureFailed).toHaveBeenCalledWith(expect.objectContaining({ reason: 'facebook_invalid_scope', loginType: 'facebook' }))
+  })
+
+  it('carries the arm on the catch-all', async () => {
+    fetchMock.mockImplementationOnce(async () => {
+      throw new Error('network down')
+    })
+    await back({ loginType: 'unified' })
+    expect(captureFailed).toHaveBeenCalledWith(expect.objectContaining({ reason: 'connection_failed', loginType: 'unified' }))
+  })
+})

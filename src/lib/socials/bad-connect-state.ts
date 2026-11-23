@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { captureSocialConnectFailed } from '@/lib/social-connect-analytics';
 import { readExpiredConnectState } from '@/lib/socials/oauth-state';
+import type { MetaLoginType } from '@/lib/socials/instagram-login-type';
 
 /**
  * What every OAuth callback does with a `state` it will not honour.
@@ -19,7 +20,9 @@ import { readExpiredConnectState } from '@/lib/socials/oauth-state';
  */
 export async function respondToBadConnectState(
   platform: string,
-  state: string | null | undefined
+  state: string | null | undefined,
+  /** Instagram and Facebook only: which Meta flow the expired connect was on. */
+  loginType?: MetaLoginType
 ): Promise<NextResponse> {
   const expired = readExpiredConnectState(state);
   if (expired?.workspaceId && expired.userId) {
@@ -28,6 +31,7 @@ export async function respondToBadConnectState(
       workspaceId: expired.workspaceId,
       platform,
       reason: 'state_expired',
+      loginType,
     });
     return NextResponse.redirect(
       `${process.env.APP_URL}/workspace/${expired.workspaceId}/connections?error=connect_expired&platform=${platform}`

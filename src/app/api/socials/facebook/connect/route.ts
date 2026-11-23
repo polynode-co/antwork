@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socials/connect-auth';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
-import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { connectOriginFor, markConnectLoginType, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
 import { FACEBOOK_AUTO_BUSINESS, FACEBOOK_DECLINE_GUIDE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { recentlyFoundNoFacebookPages } from '@/lib/socials/facebook-no-pages';
@@ -141,6 +141,10 @@ export async function GET(request: NextRequest) {
     loginVariantSource: login.source,
   });
 
-  return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));
+  return markConnectLoginType(
+    markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams)),
+    'facebook',
+    login.variant
+  );
 }
 

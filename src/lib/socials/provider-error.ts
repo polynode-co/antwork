@@ -105,7 +105,7 @@ export async function respondToProviderError(args: {
   error: string | null
   errorReason?: string | null
   failureCode: string
-  /** Instagram only: which Meta flow's callback this is. */
+  /** Instagram and Facebook only: which Meta flow's callback this is (`login_type`). */
   loginType?: MetaLoginType
 }): Promise<NextResponse> {
   const { workspaceId, userId } = readConnectState(args.state)

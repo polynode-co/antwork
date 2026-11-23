@@ -135,7 +135,8 @@ describe('first-account setup', () => {
     const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
     for (const p of ['facebook', 'instagram', 'linkedin', 'pinterest', 'threads', 'tiktok', 'x', 'youtube']) {
       expect(read(`src/app/api/socials/${p}/connect/route.ts`)).toMatch(
-        /return markConnectOrigin\(NextResponse\.redirect\(authUrl(\.toString\(\))?\), connectOriginFor\(surface, searchParams\)\)/
+        // `return` directly, or wrapped (Facebook adds its login-type cookie).
+        /return (markConnectLoginType\(\s*)?markConnectOrigin\(NextResponse\.redirect\(authUrl(\.toString\(\))?\), connectOriginFor\(surface, searchParams\)\)/
       )
     }
     const connections = read('src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx')

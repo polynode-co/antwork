@@ -50,7 +50,8 @@ describe('connect state expiry', () => {
   it('every callback answers a bad state the same way, and none files an exception for it', () => {
     for (const p of ['facebook', 'instagram', 'linkedin', 'pinterest', 'threads', 'tiktok', 'x', 'youtube']) {
       const source = readFileSync(join(process.cwd(), `src/app/api/socials/${p}/callback/route.ts`), 'utf8')
-      expect(source).toContain(`return respondToBadConnectState('${p}', state)`)
+      // Facebook also passes the split's arm (#3255).
+      expect(source).toMatch(new RegExp(`return respondToBadConnectState\\('${p}', state(, loginTypeOfState\\(state\\))?\\)`))
       expect(source).not.toContain("throw new Error('Invalid state data')")
     }
   })

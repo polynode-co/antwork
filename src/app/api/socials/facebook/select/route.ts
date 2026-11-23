@@ -8,6 +8,7 @@ import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
 import { isClientActor } from '@/lib/client-links/actor';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
+import { FACEBOOK_UNIFIED_LOGIN_TYPE } from '@/lib/socials/facebook-login-variant';
 import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import {
   isBillableAccount,
@@ -355,6 +356,8 @@ export async function POST(request: NextRequest) {
       isReconnect: false,
       via: 'account_select',
       accountCount: selectedAccounts.length,
+      // The split's arm, as the callback's own connects carry it.
+      loginType: sessionData.loginType === FACEBOOK_UNIFIED_LOGIN_TYPE ? 'unified' : 'facebook',
     });
     await nameWorkspaceAfterAccount(sessionData.workspaceId);
 

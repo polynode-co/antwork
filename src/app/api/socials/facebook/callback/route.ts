@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { connectActorId } from '@/lib/client-links/actor';
-import { verifyConnectState } from '@/lib/socials/oauth-state';
+import { readConnectStateOwner, verifyConnectState } from '@/lib/socials/oauth-state';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
@@ -49,6 +49,19 @@ type FacebookCallbackState = Partial<Omit<FacebookConnectClaims, 'workspaceId' |
 };
 
 const SURFACES = ['web', 'mcp', 'client_link'] as const;
+
+/**
+ * Which arm of the split a callback belongs to, read from the signed state
+ * even when it is expired or the provider sent an error (attribution only,
+ * grants nothing). Every `social_connect_failed` then carries `login_type`:
+ * before #3255 a decline, an invalid scope, an expired state and the catch-all
+ * went out without it, so the unified-vs-native split could only be read by
+ * joining each failure back to its start. A state minted before the split, or
+ * one we cannot read, was Facebook Login.
+ */
+function loginTypeOfState(state: string | null | undefined): FacebookLoginType {
+  return readConnectStateOwner(state)?.loginType === 'unified' ? 'unified' : 'facebook';
+}
 
 /**
  * The plain grant found no Pages: send the user straight back to Meta's
@@ -192,6 +205,7 @@ export async function GET(request: NextRequest) {
         platform: 'facebook',
         reason: 'facebook_invalid_scope',
         redirectUrl,
+        loginType: loginTypeOfState(state),
       });
     }
     
@@ -212,6 +226,7 @@ export async function GET(request: NextRequest) {
       failureCode: fbErrorMessage?.toLowerCase().includes('invalid scope')
         ? 'facebook_invalid_scope'
         : 'facebook_auth_failed',
+      loginType: loginTypeOfState(state),
     });
   }
 
@@ -225,7 +240,7 @@ export async function GET(request: NextRequest) {
     // Signed state we minted in /connect; forged or expired is refused here.
     const stateData = verifyConnectState<FacebookCallbackState>(state);
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
-      return respondToBadConnectState('facebook', state);
+      return respondToBadConnectState('facebook', state, loginTypeOfState(state));
     }
     const { workspaceId } = stateData;
     // Which arm of the split (`facebook-login-variant.ts`). A state minted
@@ -759,6 +774,7 @@ export async function GET(request: NextRequest) {
       platform: 'facebook',
       reason: 'connection_failed',
       redirectUrl,
+      loginType: loginTypeOfState(state),
     });
   }
 }

@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { fetchConnectTicket, reauthConnectUrl } from '@/lib/socials/connect-ticket-client';
-import { CHAT_ORIGIN_PARAM, readMcpConnectOrigin } from '@/lib/socials/connect-origin';
+import { CHAT_ORIGIN_PARAM, readMcpConnectOrigin, takeConnectLoginType } from '@/lib/socials/connect-origin';
 import { reportHandledError } from '@/lib/error-reporting';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
@@ -41,7 +41,7 @@ import {
   takeInstagramLoginNext,
 } from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
-import { INSTAGRAM_LOGIN_VIA_PARAM } from '@/lib/socials/instagram-login-type';
+import { INSTAGRAM_LOGIN_VIA_PARAM, instagramLoginProps } from '@/lib/socials/instagram-login-type';
 import {
   FacebookPageRecovery,
   type FacebookRecoveryReason,
@@ -384,6 +384,8 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         trackEvent(EVENTS.SOCIAL_CONNECT_ABANDONED, {
           platform: abandoned.platform,
           seconds_away: abandoned.secondsAway,
+          // Facebook's split arm, which only the connect route knew (#3255).
+          ...instagramLoginProps(abandoned.platform, takeConnectLoginType(abandoned.platform)),
         });
         if (abandoned.platform === 'instagram') {
           // A personal Instagram account is a dead end here, and a toast with the

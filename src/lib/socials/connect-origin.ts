@@ -60,3 +60,35 @@ export function clearMcpConnectOrigin(): void {
   if (typeof document === 'undefined') return
   document.cookie = `${CONNECT_ORIGIN_COOKIE}=; path=/; max-age=0`
 }
+
+/**
+ * Which Meta flow the Facebook connect now in flight was sent through, as
+ * `facebook:unified` or `facebook:facebook`. The connect route picks the flow
+ * server-side, so the browser's own `social_connect_abandoned` (Connections,
+ * no outcome came back) could not say which dialog the user walked away from
+ * (#3255). Keyed by platform so an abandon on another platform never borrows
+ * it. Not HttpOnly for the same reason as the origin cookie, and it carries
+ * nothing but those two words.
+ */
+export const CONNECT_LOGIN_TYPE_COOKIE = 'antwork_connect_login_type'
+
+export function markConnectLoginType<T extends NextResponse>(response: T, platform: 'facebook', loginType: 'unified' | 'facebook'): T {
+  response.cookies.set(CONNECT_LOGIN_TYPE_COOKIE, `${platform}:${loginType}`, {
+    path: '/',
+    maxAge: MAX_AGE_SECONDS,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+  })
+  return response
+}
+
+/** Browser side: the flow of the connect on `platform`, then forget it. Undefined when none was left. */
+export function takeConnectLoginType(platform: string): string | undefined {
+  if (typeof document === 'undefined') return undefined
+  const prefix = `${CONNECT_LOGIN_TYPE_COOKIE}=`
+  const raw = document.cookie.split('; ').find((c) => c.startsWith(prefix))?.slice(prefix.length)
+  if (!raw) return undefined
+  document.cookie = `${CONNECT_LOGIN_TYPE_COOKIE}=; path=/; max-age=0`
+  const [p, loginType] = decodeURIComponent(raw).split(':')
+  return p === platform && loginType ? loginType : undefined
+}
