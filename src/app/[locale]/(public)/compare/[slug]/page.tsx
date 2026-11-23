@@ -17,6 +17,8 @@ import { CompareFaq } from '@/components/compare/compare-faq';
 import { ShortAnswerCard } from '@/components/compare/short-answer-card';
 import { KeyTakeaways } from '@/components/compare/key-takeaways';
 import { CompareTableShell } from '@/components/compare/compare-table-shell';
+import { CompareInlineCta } from '@/components/compare/compare-inline-cta';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { MethodologyCard } from '@/components/compare/methodology-card';
 import { WalkthroughVideoPlayer, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
@@ -198,6 +200,7 @@ export default async function ComparePostPage({
   ];
   const minRead = t('minRead', { count: readingMinutes(post.readingTime) });
   const remaining = tableRows - 2;
+  const ctaBody = t('ctaBody', PLAN_COPY_VARS);
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -258,6 +261,14 @@ export default async function ComparePostPage({
         </header>
 
         {post.tldr && post.tldr.length > 0 && <KeyTakeaways items={post.tldr} label={t('keyTakeaways')} />}
+
+        <CompareInlineCta
+          title={t('ctaTitle')}
+          body={ctaBody}
+          button={t('ctaButton')}
+          placement="compare_inline"
+          className="pt-2 md:pt-10"
+        />
 
         <div className={cn(ARTICLE_CONTAINER, 'xl:hidden pt-4 pb-2')}>
           <BlogTableOfContents variant="dropdown" />
@@ -330,6 +341,14 @@ export default async function ComparePostPage({
         </div>
 
         <CompareFaq faqs={post.faqs || []} title={post.faqTitle ?? t('faqTitle')} tocLabel={t('faqToc')} />
+
+        <CompareInlineCta
+          title={t('ctaEndTitle')}
+          body={ctaBody}
+          button={t('ctaButton')}
+          placement="compare_end"
+          className="py-10 md:py-16"
+        />
 
         <RelatedComparisons
           posts={otherComparisons}

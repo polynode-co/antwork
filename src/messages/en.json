@@ -10442,7 +10442,11 @@
     "keepComparing": "Keep comparing",
     "allComparisons": "All comparisons",
     "kindHeadToHead": "Head to head",
-    "kindAlternatives": "Alternatives"
+    "kindAlternatives": "Alternatives",
+    "ctaTitle": "Let Claude or ChatGPT run your social accounts, free to start.",
+    "ctaBody": "Connect your AI once. It drafts from your recent posts, and nothing goes out until you approve it. Free for {free} social accounts, no card.",
+    "ctaEndTitle": "Ready to try it on your own accounts?",
+    "ctaButton": "Start free"
   },
   "verifyEmailPage": {
     "verifying": "Verifying your email...",

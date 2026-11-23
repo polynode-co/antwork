@@ -231,7 +231,15 @@ export const marketingAnalytics = {
   },
 }
 
-export type StartCtaPlacement = 'hero' | 'final' | 'nav' | 'nav_mobile' | 'hero_setup_prompt' | 'setup_page_prompt'
+export type StartCtaPlacement =
+  | 'hero'
+  | 'final'
+  | 'nav'
+  | 'nav_mobile'
+  | 'hero_setup_prompt'
+  | 'setup_page_prompt'
+  | 'compare_inline'
+  | 'compare_end'
 
 export const activation = {
   socialAccountConnected: (platform: string, properties?: Record<string, unknown>) => {
