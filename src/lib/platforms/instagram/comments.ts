@@ -12,9 +12,9 @@ import { instagramGraphHost } from './graph-host';
  *   reply      POST /{comment-id}/replies   (message)
  *   top-level  POST /{media-id}/comments    (message)
  *
- * All three need `instagram_business_manage_comments`, asked
- * only of the listed accounts until `META_COMMENTS_LIVE`
- * (`meta-comments-scopes.ts`). A token without it answers #10 / #200, which
+ * All three need `instagram_business_manage_comments`, asked of everyone
+ * (`meta-comments-scopes.ts`); an account connected before the connect asked
+ * for it lacks it until it reconnects. A token without it answers #10 / #200, which
  * becomes `reconnect_for_comments` with the scope.
  *
  * Instagram threads one level: a reply cannot be replied to, so replies carry

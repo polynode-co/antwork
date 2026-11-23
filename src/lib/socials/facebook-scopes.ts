@@ -1,4 +1,4 @@
-import { FACEBOOK_COMMENTS_SCOPES, metaCommentsRequestedFor } from './meta-comments-scopes'
+import { FACEBOOK_COMMENTS_SCOPES, metaCommentScopesToRequest } from './meta-comments-scopes'
 
 /**
  * The permissions the Facebook connect dialog asks for.
@@ -10,9 +10,12 @@ import { FACEBOOK_COMMENTS_SCOPES, metaCommentsRequestedFor } from './meta-comme
  * read as unavailable, which `fetchPagePostMetrics` reports as
  * `unreadablePost` rather than as zeros.
  *
- * The comment permissions (`pages_manage_engagement`, `pages_read_user_content`)
- * are asked only of `userId`s in `scope-review.ts` until
- * `META_COMMENTS_LIVE` flips (`meta-comments-scopes.ts`).
+ * The comment permissions: `pages_read_user_content` (read what visitors wrote)
+ * is asked of everyone; `pages_manage_engagement` (reply as the Page) is asked
+ * only of `userId`s in `scope-review.ts` unless it is in `META_COMMENTS_APPROVED`
+ * (`meta-comments-scopes.ts`). A Page connected before the read scope was asked
+ * for lacks it until it reconnects: Meta's #10 / #200 then reads as
+ * `reconnect_for_comments`.
  */
 export function facebookConnectScopes(options: { businessAccess: boolean; userId?: string | null }): string[] {
   return [
@@ -20,7 +23,7 @@ export function facebookConnectScopes(options: { businessAccess: boolean; userId
     'pages_manage_posts',
     'pages_read_engagement',
     'read_insights',
-    ...(metaCommentsRequestedFor(options.userId) ? FACEBOOK_COMMENTS_SCOPES : []),
+    ...metaCommentScopesToRequest(FACEBOOK_COMMENTS_SCOPES, options.userId),
     ...(options.businessAccess ? ['business_management'] : []),
   ]
 }

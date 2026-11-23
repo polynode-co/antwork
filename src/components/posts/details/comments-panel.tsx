@@ -24,8 +24,8 @@ import { flatButtonClass } from '@/components/ui/flat-button'
  * this only words its refusal codes.
  */
 
-type Reason = 'coming_soon' | 'no_comments_api' | 'linkedin_personal' | 'discord_webhook' | 'telegram_bot' | 'youtube_comments_scope'
-const REASONS: readonly Reason[] = ['coming_soon', 'no_comments_api', 'linkedin_personal', 'discord_webhook', 'telegram_bot', 'youtube_comments_scope']
+type Reason = 'coming_soon' | 'no_comments_api' | 'linkedin_personal' | 'discord_webhook' | 'telegram_bot' | 'youtube_comments_scope' | 'meta_reply_permission'
+const REASONS: readonly Reason[] = ['coming_soon', 'no_comments_api', 'linkedin_personal', 'discord_webhook', 'telegram_bot', 'youtube_comments_scope', 'meta_reply_permission']
 
 interface ReplyAbility {
   allowed: boolean

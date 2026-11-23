@@ -4463,7 +4463,8 @@
           "linkedin_personal": "LinkedIn doesn't share comments on personal profiles with apps. Comments work on company pages.",
           "discord_webhook": "Antwork posts to Discord through a webhook, which can't read replies.",
           "telegram_bot": "Antwork's bot isn't in the channel's discussion group, so it can't read comments.",
-          "youtube_comments_scope": "YouTube comments aren't available in Antwork yet: Google is still verifying the permission they need. You can read and answer them in YouTube Studio."
+          "youtube_comments_scope": "YouTube comments aren't available in Antwork yet. You can read and answer them in YouTube Studio.",
+          "meta_reply_permission": "Replying to {platform} comments from Antwork isn't available yet: Meta hasn't approved the permission it needs. You can reply in the {platform} app."
         },
         "age": "{n}{unit, select, m {m} h {h} other {d}}",
         "youViaAntwork": "You · via Antwork",

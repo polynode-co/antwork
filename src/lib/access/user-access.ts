@@ -4,7 +4,7 @@ import { isInternalEmail } from '@/lib/internal-accounts'
 import { GATED_PLATFORMS } from '@/lib/platforms/gated'
 import { canUsePlatformForUser } from '@/lib/platforms/gated-server'
 import { isComingSoonExempt } from '@/lib/connections/connect-intent-server'
-import { metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes'
+import { metaCommentReplyPlatformsFor } from '@/lib/socials/meta-comments-scopes'
 import { youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes'
 import { FIRST_COMMENT_OPEN_PLATFORMS, type AccessFlags } from './flags'
 
@@ -36,7 +36,7 @@ export function accessFlagsFor(user: { uid: string; email?: string | null }): Ac
     comingSoonExempt: isComingSoonExempt(user.uid),
     firstCommentPlatforms: [
       ...FIRST_COMMENT_OPEN_PLATFORMS,
-      ...(metaCommentsRequestedFor(user.uid) ? ['instagram', 'facebook', 'threads'] : []),
+      ...metaCommentReplyPlatformsFor(user.uid),
       ...(youtubeRepliesRequestedFor(user.uid) ? ['youtube'] : []),
     ],
   }

@@ -3,7 +3,7 @@ import { CommentsPlatformError, type Comment, type CommentPage, type CommentsAda
 import { nestOneLevel } from '@/lib/comments/tree';
 import { isoOf, metaGraphCall } from '@/lib/platforms/common/meta-comments';
 import { isThreadsContainerNotReady } from '@/lib/platforms/common/error-parser';
-import { THREADS_COMMENTS_SCOPES } from '@/lib/socials/meta-comments-scopes';
+import { THREADS_COMMENTS_READ_SCOPES, THREADS_COMMENTS_REPLY_SCOPES } from '@/lib/socials/meta-comments-scopes';
 import { waitForThreadsContainer } from './publisher';
 import { isThreadsTokenExpired, refreshThreadsToken } from './token';
 
@@ -16,10 +16,10 @@ import { isThreadsTokenExpired, refreshThreadsToken } from './token';
  *          POST /me/threads_publish (creation_id): the publisher's two steps,
  *          with its container wait and its one retry for code 24 / 4279009
  *
- * `threads_read_replies` reads, `threads_manage_replies` answers; both
- * asked only of the listed accounts until `META_COMMENTS_LIVE`
- * (`meta-comments-scopes.ts`). Without them Threads answers #10, which
- * becomes `reconnect_for_comments` with the scopes.
+ * `threads_read_replies` reads (asked of everyone), `threads_manage_replies`
+ * answers (asked only of the accounts `scope-review.ts` lists; the registry refuses a reply for everyone else;
+ * `meta-comments-scopes.ts`). Without the scope Threads answers #10, which
+ * becomes `reconnect_for_comments` naming it.
  */
 
 const API = 'https://graph.threads.net/v1.0';
@@ -86,7 +86,7 @@ async function listComments(
   const page = await metaGraphCall<ThreadsPage>(
     'threads',
     `${API}/${encodeURIComponent(platformPostId)}/conversation?${params}`,
-    THREADS_COMMENTS_SCOPES,
+    THREADS_COMMENTS_READ_SCOPES,
   );
   const own = ownUsername(account);
   const flat = (page.data ?? []).filter((r) => r.id !== platformPostId).map((r) => toComment(r, platformPostId, own));
@@ -104,7 +104,7 @@ async function replyToComment(
 ): Promise<Comment> {
   const token = await tokenFor(account);
   const replyTo = commentId ?? platformPostId;
-  const container = await metaGraphCall<{ id?: string }>('threads', `${API}/me/threads`, THREADS_COMMENTS_SCOPES, {
+  const container = await metaGraphCall<{ id?: string }>('threads', `${API}/me/threads`, THREADS_COMMENTS_REPLY_SCOPES, {
     method: 'POST',
     body: new URLSearchParams({ media_type: 'TEXT', text, reply_to_id: replyTo, access_token: token }),
   });
@@ -112,7 +112,7 @@ async function replyToComment(
 
   await waitForThreadsContainer(container.id, token, TEXT_CONTAINER_WAIT_MS);
   const publish = () =>
-    metaGraphCall<{ id?: string }>('threads', `${API}/me/threads_publish`, THREADS_COMMENTS_SCOPES, {
+    metaGraphCall<{ id?: string }>('threads', `${API}/me/threads_publish`, THREADS_COMMENTS_REPLY_SCOPES, {
       method: 'POST',
       body: new URLSearchParams({ creation_id: container.id!, access_token: token }),
     });

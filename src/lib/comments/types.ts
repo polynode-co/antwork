@@ -75,7 +75,9 @@ export type CommentsUnsupportedReason =
   | 'linkedin_personal'
   | 'discord_webhook'
   | 'telegram_bot'
-  | 'youtube_comments_scope';
+  | 'youtube_comments_scope'
+  /** Facebook / Threads replies: the reply permission is not granted; reading works. */
+  | 'meta_reply_permission';
 
 /** What a network allows, for reading and for replying, separately. */
 export type CommentAbility =

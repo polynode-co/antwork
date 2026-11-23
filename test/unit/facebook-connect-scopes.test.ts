@@ -8,12 +8,11 @@ import { facebookConnectScopes } from '@/lib/socials/facebook-scopes'
  * asked only of the allow-listed accounts while it is outside
  * `META_COMMENTS_APPROVED`, because Facebook's dialog stops anyone asked for a
  * permission the app cannot grant them (`comments-meta.test.ts`).
- * everyone else at Facebook's dialog.
  */
 describe('Facebook connect scopes', () => {
-  const SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'read_insights']
+  const SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'read_insights', 'pages_read_user_content']
 
-  it('asks every user for the page scopes and read_insights', () => {
+  it('asks every user for the page scopes, read_insights and the comment read scope', () => {
     expect(facebookConnectScopes({ businessAccess: false })).toEqual(SCOPES)
   })
 

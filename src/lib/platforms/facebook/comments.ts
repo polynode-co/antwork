@@ -1,7 +1,7 @@
 import type { SocialAccount } from '@/types/database';
 import { CommentsPlatformError, type Comment, type CommentPage, type CommentsAdapter } from '@/lib/comments/types';
 import { isoOf, metaGraphCall } from '@/lib/platforms/common/meta-comments';
-import { FACEBOOK_COMMENTS_SCOPES } from '@/lib/socials/meta-comments-scopes';
+import { FACEBOOK_COMMENTS_READ_SCOPES, FACEBOOK_COMMENTS_REPLY_SCOPES } from '@/lib/socials/meta-comments-scopes';
 
 /**
  * Comments on a Facebook Page post, with the Page token the account holds:
@@ -10,11 +10,10 @@ import { FACEBOOK_COMMENTS_SCOPES } from '@/lib/socials/meta-comments-scopes';
  *   reply      POST /{comment-id}/comments   (message)
  *   top-level  POST /{post-id}/comments      (message)
  *
- * Reading what visitors wrote needs `pages_read_user_content`, answering as
- * the Page `pages_manage_engagement`; both asked only of the
- * listed accounts until `META_COMMENTS_LIVE` (`meta-comments-scopes.ts`). A
- * Page token without them answers #10 / #200, which becomes
- * `reconnect_for_comments` with the scopes.
+ * Reading what visitors wrote needs `pages_read_user_content` (asked of
+ * everyone), answering as the Page `pages_manage_engagement` (not asked of every
+ * account; the registry refuses a reply where it is missing). A Page token without the scope answers #10 /
+ * #200, which becomes `reconnect_for_comments` naming it.
  *
  * Works on both id shapes the publisher stores: `pageId_postId` for feed
  * posts and a bare id for photos and videos. Facebook threads one level, so a
@@ -79,7 +78,7 @@ async function listComments(
   const page = await metaGraphCall<FbPage>(
     'facebook',
     `${API}/${encodeURIComponent(platformPostId)}/comments?${params}`,
-    FACEBOOK_COMMENTS_SCOPES,
+    FACEBOOK_COMMENTS_READ_SCOPES,
   );
   const oldestFirst = (a: Comment, b: Comment) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
   const comments = (page.data ?? [])
@@ -101,7 +100,7 @@ async function replyToComment(
   const res = await metaGraphCall<{ id?: string }>(
     'facebook',
     `${API}/${encodeURIComponent(target)}/comments`,
-    FACEBOOK_COMMENTS_SCOPES,
+    FACEBOOK_COMMENTS_REPLY_SCOPES,
     { method: 'POST', body: new URLSearchParams({ message: text, access_token: tokenOf(account) }) },
   );
   if (!res.id) throw new CommentsPlatformError('facebook', 'unavailable', 502, 'reply created without an id');

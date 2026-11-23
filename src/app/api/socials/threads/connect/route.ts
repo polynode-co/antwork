@@ -5,7 +5,7 @@ import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
-import { THREADS_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
+import { THREADS_COMMENTS_SCOPES, metaCommentScopesToRequest } from '@/lib/socials/meta-comments-scopes';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,13 +39,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Threads OAuth scopes. The reply scopes are asked only of the
-    // listed accounts (meta-comments-scopes.ts).
+    // Threads OAuth scopes. threads_read_replies is asked of everyone;
+    // threads_manage_replies only of the accounts
+    // meta-comments-scopes.ts allows.
     const scopes = [
       'threads_basic',
       'threads_content_publish',
       'threads_manage_insights',
-      ...(metaCommentsRequestedFor(userId) ? THREADS_COMMENTS_SCOPES : []),
+      ...metaCommentScopesToRequest(THREADS_COMMENTS_SCOPES, userId),
     ].join(',');
 
     const state = signConnectState({

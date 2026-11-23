@@ -8,10 +8,12 @@ import { instagramComments } from '@/lib/platforms/instagram/comments';
 import { facebookComments } from '@/lib/platforms/facebook/comments';
 import { threadsComments } from '@/lib/platforms/threads/comments';
 import {
-  FACEBOOK_COMMENTS_SCOPES,
-  THREADS_COMMENTS_SCOPES,
+  FACEBOOK_COMMENTS_READ_SCOPES,
+  FACEBOOK_COMMENTS_REPLY_SCOPES,
+  THREADS_COMMENTS_READ_SCOPES,
+  THREADS_COMMENTS_REPLY_SCOPES,
   instagramCommentsScopesFor,
-  metaCommentsRequestedFor,
+  metaCommentScopesRequestedFor,
 } from '@/lib/socials/meta-comments-scopes';
 import { YOUTUBE_REPLY_SCOPES, youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes';
 import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from './types';
@@ -33,10 +35,9 @@ import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from '
  *
  * A scope outside the switch lists is asked only of the accounts
  * `scope-review.ts` lists, so everyone else is told it is not available yet, not
- * (`scope-review.ts`), so everyone else is told "coming soon", not
  * "reconnect": reconnecting would not grant a scope they are never asked for.
- * The one switch for Meta is `META_COMMENTS_LIVE` (`meta-comments-scopes.ts`),
- * for YouTube comments `YOUTUBE_REPLIES_LIVE` (`youtube-scopes.ts`).
+ * (`meta-comments-scopes.ts`), for YouTube comments `YOUTUBE_REPLIES_LIVE`
+ * (`youtube-scopes.ts`).
  */
 
 const OK: CommentAbility = { ok: true };
@@ -50,6 +51,8 @@ const MESSAGES: Record<CommentsUnsupportedReason, string> = {
   youtube_comments_scope:
     "Reading and replying to YouTube comments needs Google's youtube.force-ssl permission, which Antwork does not ask for yet, " +
     'so it is not available yet and reconnecting the channel will not help. Until then the user can read and answer comments in YouTube Studio.',
+  meta_reply_permission:
+    "Replying to comments on this network through Antwork is not available yet: Antwork does not ask for the permission it needs yet, so reconnecting will not help. Antwork can read the comments.",
 };
 
 function no(reason: CommentsUnsupportedReason, scopes?: string[]): CommentAbility {
@@ -67,46 +70,60 @@ type RegistryAccount = Pick<SocialAccount, 'accountType'> &
   Partial<Pick<SocialAccount, 'ownerId' | 'loginType'>> & { grantedPermissions?: unknown };
 
 /**
- * Instagram, Facebook and Threads: supported for accounts whose owner is asked
- * for the comment scopes; "coming soon" for everyone else until
- * `META_COMMENTS_LIVE`. Instagram records what was granted at connect
- * (`grantedPermissions`), so an account known to lack the scope answers
- * `reconnect_for_comments` before any call; Facebook and Threads store no
- * grant, and Meta's permission error (#10 / #200) says the same thing.
+ * Instagram, Facebook and Threads, by permission: an action is open when the
+ * account's owner is asked for the scope it needs (in `META_COMMENTS_APPROVED`,
+ * or an account `scope-review.ts` lists); otherwise it is refused as not
+ * available yet.
+ *
+ * Instagram reads and replies with one scope; Facebook and Threads read only.
+ *
+ * Instagram records what was granted at connect (`grantedPermissions`), so an
+ * account known to lack the scope answers `reconnect_for_comments` before any
+ * call; Facebook and Threads store no grant, and Meta's permission error
+ * (#10 / #200) says the same thing once the adapter calls.
  */
 const META_NAMES = { instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads' } as const;
 
 /**
+ * Replying is not available yet, saying why: the permission is not asked of
+ * this account, so it does not hold it and reconnecting would not grant
+ * it. An AI asked to comment a link under the user's own Threads post
  * got only "coming soon"; this names the permission and the way
  * that works today.
  */
-function metaComingSoon(platform: keyof typeof META_NAMES, account: RegistryAccount | null | undefined): CommentSupport {
-  const scopes = [
-    ...(platform === 'instagram' ? instagramCommentsScopesFor(account) : platform === 'facebook' ? FACEBOOK_COMMENTS_SCOPES : THREADS_COMMENTS_SCOPES),
-  ];
+function metaReplyNotAvailable(platform: keyof typeof META_NAMES, scopes: readonly string[]): CommentAbility {
   const name = META_NAMES[platform];
-  const ability: CommentAbility = {
+  return {
     ok: false,
-    reason: 'coming_soon',
+    reason: 'meta_reply_permission',
     message:
-      `Commenting and replying on ${name} through Antwork is coming soon: it needs ${scopes.join(', ')}, ` +
-      `which Antwork does not ask for yet, so reconnecting the account will not help. Until then the user can comment in the ${name} app.`,
-    scopes,
+      `Replying to ${name} comments through Antwork is not available yet: Antwork does not ask for ${scopes.join(', ')} yet, ` +
+      `so reconnecting the account will not help. Antwork can read the comments; the user can reply in the ${name} app.`,
+    scopes: [...scopes],
   };
-  return { read: ability, reply: ability, topLevelReply: false, adapter: null };
 }
 
 function metaSupport(platform: 'instagram' | 'facebook' | 'threads', account: RegistryAccount | null | undefined): CommentSupport {
-  if (!metaCommentsRequestedFor(account?.ownerId)) return metaComingSoon(platform, account);
+  const owner = account?.ownerId;
   const adapter = platform === 'instagram' ? instagramComments : platform === 'facebook' ? facebookComments : threadsComments;
+  const readScopes =
+    platform === 'instagram' ? instagramCommentsScopesFor(account) : platform === 'facebook' ? FACEBOOK_COMMENTS_READ_SCOPES : THREADS_COMMENTS_READ_SCOPES;
+  const replyScopes =
+    platform === 'instagram' ? instagramCommentsScopesFor(account) : platform === 'facebook' ? FACEBOOK_COMMENTS_REPLY_SCOPES : THREADS_COMMENTS_REPLY_SCOPES;
+  // Kept so a
+  // refused read scope cannot send a call Meta would answer #10.
+  if (!metaCommentScopesRequestedFor(readScopes, owner)) return unsupported('coming_soon');
+
+  const replyOpen = metaCommentScopesRequestedFor(replyScopes, owner);
   if (platform === 'instagram' && Array.isArray(account?.grantedPermissions)) {
     const granted = new Set((account.grantedPermissions as unknown[]).map(String));
-    const lacking = instagramCommentsScopesFor(account).filter((s) => !granted.has(s));
+    const lacking = readScopes.filter((s) => !granted.has(s));
     if (lacking.length) {
       const ability: CommentAbility = { ok: false, reconnect: true, message: RECONNECT_MESSAGE, scopes: lacking };
       return { read: ability, reply: ability, topLevelReply: true, adapter };
     }
   }
+  if (!replyOpen) return { read: OK, reply: metaReplyNotAvailable(platform, replyScopes), topLevelReply: false, adapter };
   return { read: OK, reply: OK, topLevelReply: true, adapter };
 }
 

@@ -57,7 +57,7 @@ describe('a first comment the publish would skip is not offered as if it would p
 
   it('the server says where it posts, with the same gates the publisher uses', () => {
     const userAccess = read('src/lib/access/user-access.ts')
-    expect(userAccess).toContain("metaCommentsRequestedFor(user.uid) ? ['instagram', 'facebook', 'threads']")
+    expect(userAccess).toContain('...metaCommentReplyPlatformsFor(user.uid)')
     expect(userAccess).toContain("youtubeRepliesRequestedFor(user.uid) ? ['youtube']")
   })
 

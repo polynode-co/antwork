@@ -124,16 +124,16 @@ describe('listPostComments', () => {
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'no_comments_api', status: 409 })
     seed({ platform: 'linkedin', platformStatus: { linkedin: { status: 'success', postId: 'urn:li:share:1' } } }, { platform: 'linkedin', accountType: 'personal' })
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'linkedin_personal' })
-    seed({ platform: 'instagram', platformStatus: { instagram: { status: 'success', postId: '1' } } }, { platform: 'instagram' })
-    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'coming_soon' })
+    seed({ platform: 'discord', platformStatus: { discord: { status: 'success', postId: '1' } } }, { platform: 'discord' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'discord_webhook' })
   })
 
   it('counts every turn-away as comments_refused, but not a wrong id or an empty reply', async () => {
-    seed({ platform: 'instagram', platformStatus: { instagram: { status: 'success', postId: '1' } } }, { platform: 'instagram' })
+    seed({ platform: 'discord', platformStatus: { discord: { status: 'success', postId: '1' } } }, { platform: 'discord' })
     await listPostComments(POST_ID, actor)
     expect(captured).toEqual([{
       event: 'comments_refused',
-      props: { action: 'read', code: 'comments_unsupported', reason: 'coming_soon', platform: 'instagram', workspace_id: 'ws1' },
+      props: { action: 'read', code: 'comments_unsupported', reason: 'discord_webhook', platform: 'discord', workspace_id: 'ws1' },
     }])
     captured.length = 0
     await listPostComments('nope', actor)
