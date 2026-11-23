@@ -26,6 +26,9 @@ import { instagramGraphHost } from './graph-host';
  * the reply its username.
  * Accounts on the old Facebook Login, and on Unified Login (its permission is
  * `instagram_manage_comments`), read the same edges from graph.facebook.com.
+ * `instagram_manage_comments` is not asked of everyone (#3283), so the
+ * registry calls this adapter for a Unified Login account only when its owner
+ * is on the `scope-review.ts` list.
  */
 
 const IG_API_VERSION = 'v23.0';

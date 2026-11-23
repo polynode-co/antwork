@@ -4480,7 +4480,8 @@
           "discord_webhook": "Antwork posts to Discord through a webhook, which can't read replies.",
           "telegram_bot": "Antwork's bot isn't in the channel's discussion group, so it can't read comments.",
           "youtube_comments_scope": "YouTube comments aren't available in Antwork yet. You can read and answer them in YouTube Studio.",
-          "meta_reply_permission": "Replying to {platform} comments from Antwork isn't available yet: Meta hasn't approved the permission it needs. You can reply in the {platform} app."
+          "meta_reply_permission": "Replying to {platform} comments from Antwork isn't available yet: Meta hasn't approved the permission it needs. You can reply in the {platform} app.",
+          "meta_comments_permission": "{platform} comments aren't available in Antwork yet for this account: Meta hasn't approved the permission they need, so reconnecting won't help. You can read and reply in the {platform} app."
         },
         "age": "{n}{unit, select, m {m} h {h} other {d}}",
         "youViaAntwork": "You · via Antwork",

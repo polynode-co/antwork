@@ -90,7 +90,12 @@ export type CommentsUnsupportedReason =
   | 'telegram_bot'
   | 'youtube_comments_scope'
   /** Facebook / Threads replies: the reply permission is not granted; reading works. */
-  | 'meta_reply_permission';
+  | 'meta_reply_permission'
+  /**
+   * Instagram on Unified Login, reading and replying: the account does not hold
+   * `instagram_manage_comments` (#3283); Instagram Login works.
+   */
+  | 'meta_comments_permission';
 
 /** What a network allows, for reading and for replying, separately. */
 export type CommentAbility =

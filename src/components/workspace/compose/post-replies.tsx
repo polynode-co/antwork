@@ -13,6 +13,7 @@ import { firstCommentMax } from '@/lib/platforms/common/first-comment'
 import { supportsThreadChain, THREAD_MAX_EXTRA_PARTS } from '@/lib/platforms/common/thread-chain'
 import { THREADS_REPLY_CONTROLS } from '@/lib/platforms/threads/reply-control'
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
+import { firstCommentAccessKey } from '@/lib/access/flags'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSubscription } from '@/hooks/use-subscription'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -306,7 +307,7 @@ export function PostReplies({
                 onChange={(text) => onFirstCommentChange?.(account.id, text)}
                 disabled={disabled}
                 locked={firstCommentLocked}
-                available={access.firstCommentPlatforms.includes(platform)}
+                available={access.firstCommentPlatforms.includes(firstCommentAccessKey(account))}
                 workspaceId={workspaceId}
               />
             )}

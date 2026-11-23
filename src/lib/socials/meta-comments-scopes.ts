@@ -15,7 +15,6 @@ import { inScopeReview } from './scope-review';
  * Any other is asked only of the accounts in `scope-review.ts`: a permission
  * that has not passed review is grantable only to people with a role on the
  * Meta app, and asking anyone else stops them at Meta's dialog.
- * So Instagram reads and replies, Facebook and Threads read only.
  *
  * THE SWITCH: to ask everyone for a permission, add it to
  * the list below:
@@ -27,9 +26,9 @@ import { inScopeReview } from './scope-review';
  */
 export const META_COMMENTS_APPROVED: ReadonlySet<string> = new Set([
   'instagram_business_manage_comments',
-  // Unified Login asks for it through its Meta dashboard configuration
-  // (`instagram-unified-login.ts`), not through this list.
-  'instagram_manage_comments',
+  // Not 'instagram_manage_comments' (Unified Login) (#3283). Its connect asks
+  // for it through the Meta dashboard configuration (`instagram-unified-login.ts`) whatever this list says; this list only
+  // opens the comments registry and first comments for it.
   'pages_read_user_content',
   'threads_read_replies',
 ]);
@@ -65,11 +64,14 @@ export function metaCommentScopesRequestedFor(scopes: readonly string[], userId:
 /**
  * The Meta networks where this user's accounts can comment (a reply, or the
  * first comment at publish): those whose reply scope they are asked for.
- * Instagram Login and Unified Login are asked alike, so one name stands for both.
+ * `instagram` is Instagram Login; Unified Login Instagram accounts have their
+ * own key (`INSTAGRAM_UNIFIED_FIRST_COMMENT_KEY`, `firstCommentAccessKey`),
+ * since the two logins' comment permissions are listed separately.
  */
-export function metaCommentReplyPlatformsFor(userId: string | null | undefined): Array<'instagram' | 'facebook' | 'threads'> {
+export function metaCommentReplyPlatformsFor(userId: string | null | undefined): Array<'instagram' | 'instagram:unified_login' | 'facebook' | 'threads'> {
   return [
     ...(metaCommentScopesRequestedFor(INSTAGRAM_COMMENTS_SCOPES, userId) ? (['instagram'] as const) : []),
+    ...(metaCommentScopesRequestedFor(INSTAGRAM_UNIFIED_COMMENTS_SCOPES, userId) ? (['instagram:unified_login'] as const) : []),
     ...(metaCommentScopesRequestedFor(FACEBOOK_COMMENTS_REPLY_SCOPES, userId) ? (['facebook'] as const) : []),
     ...(metaCommentScopesRequestedFor(THREADS_COMMENTS_REPLY_SCOPES, userId) ? (['threads'] as const) : []),
   ];

@@ -36,6 +36,9 @@ import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from '
  * A scope outside the switch lists is asked only of the accounts
  * `scope-review.ts` lists, so everyone else is told it is not available yet, not
  * "reconnect": reconnecting would not grant a scope they are never asked for.
+ * Instagram Login comments and Facebook and Threads comment reads are asked of
+ * everyone; Facebook and Threads replies answer `meta_reply_permission`, and
+ * everything on Unified Login Instagram `meta_comments_permission` (#3283). The switch for Meta is `META_COMMENTS_APPROVED`
  * (`meta-comments-scopes.ts`), for YouTube comments `YOUTUBE_REPLIES_LIVE`
  * (`youtube-scopes.ts`).
  */
@@ -53,6 +56,8 @@ const MESSAGES: Record<CommentsUnsupportedReason, string> = {
     'so it is not available yet and reconnecting the channel will not help. Until then the user can read and answer comments in YouTube Studio.',
   meta_reply_permission:
     "Replying to comments on this network through Antwork is not available yet: Antwork does not ask for the permission it needs yet, so reconnecting will not help. Antwork can read the comments.",
+  meta_comments_permission:
+    "Reading and replying to comments on this network through Antwork is not available yet: Antwork does not ask for the permission it needs yet, so reconnecting will not help.",
 };
 
 function no(reason: CommentsUnsupportedReason, scopes?: string[]): CommentAbility {
@@ -75,7 +80,12 @@ type RegistryAccount = Pick<SocialAccount, 'accountType'> &
  * or an account `scope-review.ts` lists); otherwise it is refused as not
  * available yet.
  *
- * Instagram reads and replies with one scope; Facebook and Threads read only.
+ * Instagram reads and replies with one scope, which depends on how the account
+ * was connected: Instagram Login's is asked of everyone, Unified Login's is not, so a
+ * Unified Login account refuses both (`meta_comments_permission`) outside the
+ * listed accounts. Facebook and Threads read with one and reply with another,
+ * and only the read scope is asked of everyone, so outside the listed accounts
+ * they read but refuse a reply (`meta_reply_permission`).
  *
  * Instagram records what was granted at connect (`grantedPermissions`), so an
  * account known to lack the scope answers `reconnect_for_comments` before any
@@ -103,6 +113,24 @@ function metaReplyNotAvailable(platform: keyof typeof META_NAMES, scopes: readon
   };
 }
 
+/**
+ * Instagram on Unified Login: its comment permission, `instagram_manage_comments`,
+ * is not asked of these accounts (#3283). Reading and replying are both refused as not available yet,
+ * never "reconnect": the reconnect goes back through Unified Login, which
+ * cannot grant it either.
+ */
+function metaCommentsNotAvailable(scopes: readonly string[]): CommentAbility {
+  return {
+    ok: false,
+    reason: 'meta_comments_permission',
+    message:
+      `Reading and replying to Instagram comments through Antwork is not available yet for this account: it is connected through ` +
+      `Meta's Unified Login, and Antwork does not ask for its permission (${scopes.join(', ')}) there yet, so reconnecting the account will not help. ` +
+      'The user can read and reply in the Instagram app.',
+    scopes: [...scopes],
+  };
+}
+
 function metaSupport(platform: 'instagram' | 'facebook' | 'threads', account: RegistryAccount | null | undefined): CommentSupport {
   const owner = account?.ownerId;
   const adapter = platform === 'instagram' ? instagramComments : platform === 'facebook' ? facebookComments : threadsComments;
@@ -110,9 +138,13 @@ function metaSupport(platform: 'instagram' | 'facebook' | 'threads', account: Re
     platform === 'instagram' ? instagramCommentsScopesFor(account) : platform === 'facebook' ? FACEBOOK_COMMENTS_READ_SCOPES : THREADS_COMMENTS_READ_SCOPES;
   const replyScopes =
     platform === 'instagram' ? instagramCommentsScopesFor(account) : platform === 'facebook' ? FACEBOOK_COMMENTS_REPLY_SCOPES : THREADS_COMMENTS_REPLY_SCOPES;
-  // Kept so a
-  // refused read scope cannot send a call Meta would answer #10.
-  if (!metaCommentScopesRequestedFor(readScopes, owner)) return unsupported('coming_soon');
+  // A read scope not asked of this owner (Unified Login Instagram's, #3283): no
+  // call Meta would answer #10, and no reconnect prompt that cannot help.
+  if (!metaCommentScopesRequestedFor(readScopes, owner)) {
+    if (platform !== 'instagram') return unsupported('coming_soon');
+    const ability = metaCommentsNotAvailable(readScopes);
+    return { read: ability, reply: ability, topLevelReply: false, adapter: null };
+  }
 
   const replyOpen = metaCommentScopesRequestedFor(replyScopes, owner);
   if (platform === 'instagram' && Array.isArray(account?.grantedPermissions)) {

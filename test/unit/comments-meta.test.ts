@@ -50,6 +50,7 @@ import {
   FACEBOOK_COMMENTS_REPLY_SCOPES,
   FACEBOOK_COMMENTS_SCOPES,
   INSTAGRAM_COMMENTS_SCOPES,
+  INSTAGRAM_UNIFIED_COMMENTS_SCOPES,
   META_COMMENTS_APPROVED,
   THREADS_COMMENTS_REPLY_SCOPES,
   THREADS_COMMENTS_SCOPES,
@@ -57,6 +58,8 @@ import {
   metaCommentScopesToRequest,
 } from '@/lib/socials/meta-comments-scopes'
 import { facebookConnectScopes } from '@/lib/socials/facebook-scopes'
+import { firstCommentCommenter } from '@/lib/comments/first-comment'
+import { firstCommentAccessKey } from '@/lib/access/flags'
 
 const REVIEWER = 'TestUid010000000000000000000'
 const OUTSIDER = 'someExternalUser'
@@ -280,12 +283,14 @@ describe('Threads', () => {
   })
 })
 
-describe('the comment permissions, one by one (META_COMMENTS_APPROVED)', () => {
-  it('Instagram comments and the Facebook and Threads read scopes, not the reply scopes', () => {
-    for (const s of ['instagram_business_manage_comments', 'instagram_manage_comments', 'pages_read_user_content', 'threads_read_replies']) {
+describe('META_COMMENTS_APPROVED, per permission', () => {
+  it('asked of everyone: Instagram Login comments and the Facebook and Threads read scopes; not: both reply scopes and Unified Login comments', () => {
+    for (const s of ['instagram_business_manage_comments', 'pages_read_user_content', 'threads_read_replies']) {
       expect(META_COMMENTS_APPROVED.has(s)).toBe(true)
     }
-    for (const s of [...FACEBOOK_COMMENTS_REPLY_SCOPES, ...THREADS_COMMENTS_REPLY_SCOPES]) expect(META_COMMENTS_APPROVED.has(s)).toBe(false)
+    for (const s of [...FACEBOOK_COMMENTS_REPLY_SCOPES, ...THREADS_COMMENTS_REPLY_SCOPES, ...INSTAGRAM_UNIFIED_COMMENTS_SCOPES]) {
+      expect(META_COMMENTS_APPROVED.has(s)).toBe(false)
+    }
   })
 
   it('a connect asks everyone for the switched-on scopes, and only the allow-listed accounts for the rest', () => {
@@ -298,8 +303,8 @@ describe('the comment permissions, one by one (META_COMMENTS_APPROVED)', () => {
     expect(facebookConnectScopes({ businessAccess: false, userId: REVIEWER })).toEqual(expect.arrayContaining([...FACEBOOK_COMMENTS_SCOPES]))
   })
 
-  it('Instagram reads and replies for everyone, on both logins', () => {
-    for (const extra of [{}, { loginType: 'unified_login' }]) {
+  it('Instagram Login reads and replies for everyone', () => {
+    for (const extra of [{}, { loginType: 'instagram_business_login' }]) {
       expect(commentSupportFor('instagram', { ownerId: OUTSIDER, ...extra } as SocialAccount)).toMatchObject({
         read: { ok: true },
         reply: { ok: true },
@@ -307,6 +312,40 @@ describe('the comment permissions, one by one (META_COMMENTS_APPROVED)', () => {
         adapter: instagramComments,
       })
     }
+  })
+
+  it('Unified Login Instagram refuses reading and replying as not available yet, never "reconnect", whatever its grant (#3283)', () => {
+    for (const grantedPermissions of [undefined, ['instagram_basic'], ['instagram_basic', 'instagram_manage_comments']]) {
+      const support = commentSupportFor('instagram', { ownerId: OUTSIDER, loginType: 'unified_login', grantedPermissions } as unknown as SocialAccount)
+      for (const ability of [support.read, support.reply]) {
+        expect(ability).toMatchObject({ ok: false, reason: 'meta_comments_permission', scopes: ['instagram_manage_comments'] })
+        expect(ability).not.toHaveProperty('reconnect')
+        expect((ability as { message: string }).message).toMatch(/not available yet.*reconnecting the account will not help/)
+      }
+      expect(support).toMatchObject({ topLevelReply: false, adapter: null })
+    }
+  })
+
+  it('the allow-listed accounts keep reading and replying on Unified Login Instagram', () => {
+    expect(commentSupportFor('instagram', { ownerId: REVIEWER, loginType: 'unified_login' } as SocialAccount)).toMatchObject({
+      read: { ok: true },
+      reply: { ok: true },
+      topLevelReply: true,
+      adapter: instagramComments,
+    })
+  })
+
+  it('first comments: Instagram Login posts one, Unified Login skips it with the reason', () => {
+    expect(firstCommentCommenter('instagram', { ownerId: OUTSIDER, loginType: 'instagram_business_login' } as SocialAccount)).toEqual({ adapter: instagramComments })
+    const skipped = firstCommentCommenter('instagram', { ownerId: OUTSIDER, loginType: 'unified_login' } as SocialAccount)
+    expect(skipped).toEqual({ skip: expect.stringMatching(/Instagram comments through Antwork is not available yet/) })
+    expect(firstCommentCommenter('instagram', { ownerId: REVIEWER, loginType: 'unified_login' } as SocialAccount)).toEqual({ adapter: instagramComments })
+  })
+
+  it('the composer looks a Unified Login Instagram account up by its own key', () => {
+    expect(firstCommentAccessKey({ platform: 'instagram', loginType: 'unified_login' })).toBe('instagram:unified_login')
+    expect(firstCommentAccessKey({ platform: 'Instagram', loginType: 'instagram_business_login' })).toBe('instagram')
+    expect(firstCommentAccessKey({ platform: 'facebook', loginType: 'unified_login' })).toBe('facebook')
   })
 
   it('Facebook and Threads read for everyone; the reply is refused as not available yet, never "reconnect" or "coming soon"', () => {
@@ -331,9 +370,9 @@ describe('the comment permissions, one by one (META_COMMENTS_APPROVED)', () => {
     }
   })
 
-  it('first comments open on Instagram for everyone, Facebook and Threads only for the listed accounts', () => {
+  it('first comments open on Instagram Login for everyone; Unified Login Instagram, Facebook and Threads only for the allow-listed accounts', () => {
     expect(metaCommentReplyPlatformsFor(OUTSIDER)).toEqual(['instagram'])
-    expect(metaCommentReplyPlatformsFor(REVIEWER)).toEqual(['instagram', 'facebook', 'threads'])
+    expect(metaCommentReplyPlatformsFor(REVIEWER)).toEqual(['instagram', 'instagram:unified_login', 'facebook', 'threads'])
   })
 
   it('an Instagram account whose recorded grant lacks the scope asks for a reconnect, whoever owns it', () => {
@@ -402,6 +441,15 @@ describe('through the service', () => {
       ['post_comments_viewed', undefined],
       ['comments_refused', 'meta_reply_permission'],
     ])
+  })
+
+  it('Unified Login Instagram: reading and replying are refused with no call to Meta, told not to re-check', async () => {
+    seed('instagram', { ownerId: OUTSIDER, loginType: 'unified_login', accountId: '1789', grantedPermissions: ['instagram_basic'] })
+    const read = await listPostComments(POST, { actorId: 'u1' })
+    expect(read).toMatchObject({ ok: false, code: 'comments_unsupported', status: 409, reason: 'meta_comments_permission', scopes: ['instagram_manage_comments'] })
+    expect(read).toMatchObject({ nextStep: expect.stringContaining("Don't check again until Antwork announces it") })
+    expect(await replyToPostComment(POST, 'c1', 'thanks', { actorId: 'u1' })).toMatchObject({ code: 'comments_unsupported', reason: 'meta_comments_permission' })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('anyone reads and replies on Instagram, and the reply is counted', async () => {

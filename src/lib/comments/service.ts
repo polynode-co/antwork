@@ -69,7 +69,7 @@ export interface CommentsRefusal {
   upgradeUrl?: string;
   /** `comments_requires_upgrade` only: the yearly offer the owner can take now (`refusal-offer.ts`). */
   offer?: OfferFacts;
-  /** `coming_soon` / `meta_reply_permission` only: for the AI, not the user (agents re-polled it every few hours). */
+  /** `coming_soon` / `meta_reply_permission` / `meta_comments_permission` only: for the AI, not the user (agents re-polled it every few hours). */
   nextStep?: string;
 }
 
@@ -149,7 +149,9 @@ function unsupportedRefusal(ability: Extract<CommentAbility, { ok: false }>): Co
   return refuse('comments_unsupported', ability.message, {
     reason: ability.reason,
     ...(ability.scopes ? { scopes: ability.scopes } : {}),
-    ...(ability.reason === 'coming_soon' || ability.reason === 'meta_reply_permission' ? { nextStep: COMING_SOON_NEXT_STEP } : {}),
+    ...(ability.reason === 'coming_soon' || ability.reason === 'meta_reply_permission' || ability.reason === 'meta_comments_permission'
+      ? { nextStep: COMING_SOON_NEXT_STEP }
+      : {}),
   });
 }
 

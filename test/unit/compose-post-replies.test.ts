@@ -63,7 +63,8 @@ describe('a first comment the publish would skip is not offered as if it would p
 
   it('the composer shows the note instead of the box there', () => {
     const replies = read('src/components/workspace/compose/post-replies.tsx')
-    expect(replies).toContain('available={access.firstCommentPlatforms.includes(platform)}')
+    // By account, not platform: a Unified Login Instagram account has its own key (#3283).
+    expect(replies).toContain('available={access.firstCommentPlatforms.includes(firstCommentAccessKey(account))}')
     expect(replies).toContain('if (!open && !available) return notYet')
   })
 })

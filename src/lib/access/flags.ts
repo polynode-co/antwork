@@ -27,6 +27,17 @@ export interface AccessFlags {
 /** Platforms whose first comment needs no gated permission. */
 export const FIRST_COMMENT_OPEN_PLATFORMS = ['linkedin', 'bluesky', 'mastodon']
 
+/**
+ * The `firstCommentPlatforms` entry an account is looked up by: its platform,
+ * except an Instagram account connected through Unified Login, whose comment
+ * permission (`instagram_manage_comments`) is gated differently from
+ * Instagram Login's (#3283).
+ */
+export function firstCommentAccessKey(account: { platform: string; loginType?: string | null }): string {
+  const platform = account.platform.toLowerCase()
+  return platform === 'instagram' && account.loginType === 'unified_login' ? 'instagram:unified_login' : platform
+}
+
 /** Before the flags arrive, or when they cannot: nothing special. */
 export const DEFAULT_ACCESS_FLAGS: AccessFlags = {
   allowed: true,
