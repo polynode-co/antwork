@@ -24,7 +24,7 @@ import { ScheduleDistance, SuggestedTimeChips } from './suggested-time-chips'
 import type { SuggestedTime } from '@/lib/compose/suggested-times'
 import { dateForPickedTime } from '@/lib/compose/schedule-time'
 import { SocialAccount, UserTag } from '@/types/database'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { InstagramTagsField } from './instagram-tags-field'
 import { SlackChannelField } from './slack-channel-field'
 import { YouTubeTagsField } from './youtube-tags-field'
@@ -232,6 +232,9 @@ export function ComposeActions({
   // "Next posting slot": the one selected account's next free weekly slot
   // (GET /api/socials/[accountId]/next-slot, the time MCP and the API resolve
   // `next_slot` to). It fills the picker; Schedule then commits as for any time.
+  // An account with no slots gets the MCP/API fallback time, named in our own
+  // copy; the server's `message` is written for AI clients and never shown (#3272).
+  const format = useFormatter()
   const [nextSlotLoading, setNextSlotLoading] = React.useState(false)
   const fillNextSlot = async (accountId: string) => {
     if (!user) return
@@ -244,12 +247,30 @@ export function ComposeActions({
       const body = (await res
         .json()
         // error-reporting: log-only — a non-JSON answer falls back to the generic next-slot error below.
-        .catch(() => ({}))) as { at?: string; message?: string }
+        .catch(() => ({}))) as {
+        at?: string
+        error?: string
+        fallback?: { source?: 'workspace_preferred_times' | 'soonest_free_time' }
+      }
       if (!res.ok || !body.at) {
-        toast.error(body.message || t('nextSlot.error'))
+        toast.error(
+          body.error === 'no_free_slot'
+            ? t('nextSlot.noFreeSlot')
+            : body.error === 'no_posting_slots'
+              ? t('nextSlot.noPostingSlots')
+              : t('nextSlot.error'),
+        )
         return
       }
       const at = new Date(body.at)
+      if (body.fallback?.source) {
+        const when = format.dateTime(at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+        toast.info(
+          body.fallback.source === 'workspace_preferred_times'
+            ? t('nextSlot.fallbackPreferredTimes', { when })
+            : t('nextSlot.fallbackSoonest', { when }),
+        )
+      }
       const pad = (n: number) => String(n).padStart(2, '0')
       const date = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`
       const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`

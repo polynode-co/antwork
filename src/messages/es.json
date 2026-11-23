@@ -5701,7 +5701,11 @@
       },
       "nextSlot": {
         "button": "Siguiente franja",
-        "error": "No se encontró la siguiente franja de publicación"
+        "error": "No se encontró la siguiente franja de publicación",
+        "fallbackPreferredTimes": "Esta cuenta no tiene franjas de publicación, así que elegimos la siguiente hora preferida de tu espacio de trabajo: {when}. Configura sus franjas en Conexiones.",
+        "fallbackSoonest": "Esta cuenta no tiene franjas de publicación, así que elegimos la primera hora libre: {when}. Configura sus franjas en Conexiones.",
+        "noPostingSlots": "Esta cuenta aún no tiene franjas de publicación. Configúralas en Conexiones o elige una hora.",
+        "noFreeSlot": "Todas las franjas de esta cuenta están ocupadas hasta donde se puede programar. Añade franjas en Conexiones o elige una hora."
       },
       "coverChoose": "Elegir imagen",
       "coverReplace": "Cambiar",

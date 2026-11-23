@@ -5664,7 +5664,11 @@
       },
       "nextSlot": {
         "button": "Next posting slot",
-        "error": "Could not find the next posting slot"
+        "error": "Could not find the next posting slot",
+        "fallbackPreferredTimes": "This account has no posting slots, so we picked your workspace's next preferred time: {when}. Set slots for it under Connections.",
+        "fallbackSoonest": "This account has no posting slots, so we picked the soonest free time: {when}. Set slots for it under Connections.",
+        "noPostingSlots": "This account has no posting slots yet. Set them under Connections, or pick a time.",
+        "noFreeSlot": "Every posting slot on this account is taken for as far ahead as posts can be scheduled. Add slots under Connections, or pick a time."
       },
       "coverChoose": "Choose image",
       "coverReplace": "Replace",

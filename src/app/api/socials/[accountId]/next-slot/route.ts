@@ -14,7 +14,12 @@ import { resolveNextSlot } from '@/lib/posts/next-slot';
  * then schedules at it as it schedules any time, so the commit checks run
  * there as usual.
  *
- * 200: { at, slot } | 409: { error: 'no_posting_slots' | 'no_free_slot', message }
+ * An account with no slots of its own gets the same fallback as MCP and the
+ * API (the workspace's preferred times, else the soonest time its limits
+ * allow), named in `fallback.source`; the composer says which in its own copy
+ * (#3272: the refusal was agent-facing, English and in UTC).
+ *
+ * 200: { at, slot, fallback? } | 409: { error: 'no_posting_slots' | 'no_free_slot', message }
  */
 export async function GET(request: NextRequest, props: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await props.params;
@@ -33,10 +38,15 @@ export async function GET(request: NextRequest, props: { params: Promise<{ accou
       accountId,
       platform: typeof account.platform === 'string' ? account.platform : undefined,
       ...(url.searchParams.get('postId') ? { postId: url.searchParams.get('postId')! } : {}),
+      fallback: true,
     });
     // error-reporting: log-only — no slot set or none free, answered with a code the composer shows.
     if (!next.ok) return NextResponse.json({ error: next.code, message: next.message }, { status: 409 });
-    return NextResponse.json({ at: next.at.toISOString(), slot: next.slot });
+    return NextResponse.json({
+      at: next.at.toISOString(),
+      slot: next.slot,
+      ...(next.fallback ? { fallback: { source: next.fallback.source } } : {}),
+    });
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.next_slot', { body: { error: 'Failed to find the next slot' } });
   }

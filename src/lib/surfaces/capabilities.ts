@@ -1376,7 +1376,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'limits',
     label: "Schedule a post into the account's next free posting slot",
     web: okNote(
-      'The composer\'s "Next posting slot" (one account selected) fills the picker from `resolveNextSlot`; Schedule then commits as for any time. An account with no slots answers `no_posting_slots` here (no fallback): the user is in front of the settings that fix it.',
+      'The composer\'s "Next posting slot" (one account selected) fills the picker from `resolveNextSlot`; Schedule then commits as for any time. An account with no slots falls back as on MCP and the API (workspace preferred times, else the soonest allowed time), and a localized toast names the time it picked and where slots are set (#3272; the server `message` is for AI clients and is not shown).',
       'GET /api/socials/[accountId]/next-slot',
       'src/components/workspace/compose/compose-actions.tsx',
       'src/lib/posts/next-slot.ts',

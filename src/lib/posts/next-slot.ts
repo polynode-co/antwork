@@ -47,7 +47,7 @@ export async function resolveNextSlot(input: {
    * An account with no slots of its own still gets a time (`NextSlotFallback`)
    * instead of `no_posting_slots`: MCP `schedule_post` and the API, whose
    * callers ask for "the next slot" meaning "when it can go", and the composer's "Next posting slot", which names the
-   * people were refused). The composer and the evergreen queue keep the refusal.
+   * fallback in its own copy (#3272). The evergreen queue keeps the refusal.
    */
   fallback?: boolean
 }): Promise<NextSlotResolution> {
