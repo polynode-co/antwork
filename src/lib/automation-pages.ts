@@ -5358,6 +5358,21 @@ export function automationClients(): McpClientId[] {
   )
 }
 
+/**
+ * The `/automate` hub a blog post is about, from its tags (#3242): the first
+ * tag that is exactly a hub client's name ("ChatGPT", "Claude Code"), case
+ * ignored. Exact, so "ChatGPT plugins" or "AI Agents" never match by accident.
+ * Null when no tag names one, and the post's CTA is the general start link.
+ */
+export function automationTopicForTags(tags: readonly string[]): { name: string; href: string } | null {
+  const hubs = automationClients()
+  for (const tag of tags) {
+    const meta = MCP_CLIENTS.find((c) => hubs.includes(c.id) && c.name.toLowerCase() === tag.trim().toLowerCase())
+    if (meta) return { name: meta.name, href: `/automate/${automationSlug(meta.id)}` }
+  }
+  return null
+}
+
 export function hasAutomationClient(client: string): boolean {
   return AUTOMATION_MATRIX.some((pair) => pair.client === client)
 }

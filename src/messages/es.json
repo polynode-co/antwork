@@ -10445,11 +10445,15 @@
     "keepComparing": "Sigue comparando",
     "allComparisons": "Todas las comparativas",
     "kindHeadToHead": "Cara a cara",
-    "kindAlternatives": "Alternativas",
-    "ctaTitle": "Deja que Claude o ChatGPT lleven tus redes sociales, gratis para empezar.",
-    "ctaBody": "Conecta tu IA una vez. Redacta a partir de tus publicaciones recientes y nada sale hasta que lo apruebas. Gratis para {free} cuentas sociales, sin tarjeta.",
-    "ctaEndTitle": "¿Lo pruebas con tus propias cuentas?",
-    "ctaButton": "Empieza gratis"
+    "kindAlternatives": "Alternativas"
+  },
+  "articleCta": {
+    "title": "Deja que Claude o ChatGPT lleven tus redes sociales, gratis para empezar.",
+    "topicTitle": "Deja que {name} lleve tus redes sociales, gratis para empezar.",
+    "body": "Conecta tu IA una vez. Redacta a partir de tus publicaciones recientes y nada sale hasta que lo apruebas. Gratis para {free} cuentas sociales, sin tarjeta.",
+    "endTitle": "¿Lo pruebas con tus propias cuentas?",
+    "button": "Empieza gratis",
+    "topicButton": "Mira cómo con {name}"
   },
   "verifyEmailPage": {
     "verifying": "Verificando tu correo electrónico...",

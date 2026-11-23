@@ -17,25 +17,28 @@ import { marketingAnalytics, type StartCtaPlacement } from '@/lib/analytics'
  * the reader and there is no hydration mismatch.
  *
  * `placement` names the button in `start_cta_clicked`; without it nothing is
- * tracked.
+ * tracked. `href` replaces /login as the signed-out destination, for a CTA
+ * that points at a topic's `/automate` page first.
  */
 export function StartLink({
   label,
   className,
   onClick,
   placement,
+  href = '/login',
 }: {
   label: string
   className: string
   onClick?: () => void
   placement?: StartCtaPlacement
+  href?: string
 }) {
   const t = useTranslations('aiNative.header')
   const { user, loading } = useAuth()
   const isAuthed = !loading && !!user
   return (
     <Link
-      href={isAuthed ? '/home' : '/login'}
+      href={isAuthed ? '/home' : href}
       onClick={() => {
         if (placement) marketingAnalytics.startCtaClicked(placement, isAuthed)
         onClick?.()

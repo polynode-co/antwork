@@ -60,6 +60,28 @@ export function splitSection(
   };
 }
 
+/**
+ * Cut an MDX body where its second `## ` section starts, so a blog post can
+ * put a CTA after its first section (#3242). Fenced code is skipped. Returns
+ * null when the body has fewer than two sections, and the page renders it
+ * whole.
+ */
+export function splitAfterFirstSection(content: string): { before: string; after: string } | null {
+  const lines = content.split('\n');
+  let inFence = false;
+  let seen = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith('```')) inFence = !inFence;
+    if (inFence || !line.startsWith('## ')) continue;
+    seen += 1;
+    if (seen === 2) {
+      return { before: lines.slice(0, i).join('\n'), after: lines.slice(i).join('\n') };
+    }
+  }
+  return null;
+}
+
 /** The cell text the compare tables use when a vendor's page is silent. Both
  *  locales, matched exactly, so "Not stated. Plans from $19" stays prose. */
 export const NOT_STATED_CELLS = ['Not stated', 'No indicado'];

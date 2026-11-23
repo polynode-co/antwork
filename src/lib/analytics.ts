@@ -241,6 +241,8 @@ export type StartCtaPlacement =
   | 'compare_inline'
   | 'compare_end'
   | 'tool_result'
+  | 'blog_inline'
+  | 'blog_end'
 
 export const activation = {
   socialAccountConnected: (platform: string, properties?: Record<string, unknown>) => {

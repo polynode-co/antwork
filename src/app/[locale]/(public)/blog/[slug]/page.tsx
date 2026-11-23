@@ -20,7 +20,10 @@ import { ArticleByline, ArticleContextBar, AuthorCard, ARTICLE_CONTAINER, BYLINE
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { rehypeCompareTables } from '@/lib/rehype-compare-tables';
-import { shortTitleOf } from '@/lib/article-content';
+import { shortTitleOf, splitAfterFirstSection } from '@/lib/article-content';
+import { automationTopicForTags } from '@/lib/automation-pages';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
+import { InlineStartCta } from '@/components/marketing/inline-start-cta';
 import { cn } from '@/lib/utils';
 
 // Allow dynamic params so that non-existent locale+slug combos get a proper 404
@@ -173,6 +176,21 @@ export default async function BlogPostPage({
     vendorDocs: tc('vendorDocs'),
     limits: tc('limits'),
   });
+  const mdxOptions = {
+    mdxOptions: {
+      remarkPlugins: [remarkGfm, remarkResponsiveIframes],
+      rehypePlugins: [rehypeSlug, rehypeCompareTables({ ours: tc('ours'), source: tc('source'), docs: tc('docs') })],
+    },
+  };
+
+  // Inline CTAs (#3242): one after the first section, one at the end of the
+  // body. A post tagged with an `/automate` hub's client points there first.
+  const split = splitAfterFirstSection(post.content);
+  const topic = automationTopicForTags(post.tags);
+  const tcta = await getTranslations('articleCta');
+  const ctaTitle = topic ? tcta('topicTitle', { name: topic.name }) : tcta('title');
+  const ctaButton = topic ? tcta('topicButton', { name: topic.name }) : tcta('button');
+  const ctaBody = tcta('body', PLAN_COPY_VARS);
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -262,20 +280,31 @@ export default async function BlogPostPage({
             </div>
 
             <div className="[&>*:first-child]:mt-0">
-              <MDXRemote
-                source={post.content}
-                components={components}
-                options={{
-                  mdxOptions: {
-                    remarkPlugins: [remarkGfm, remarkResponsiveIframes],
-                    rehypePlugins: [
-                      rehypeSlug,
-                      rehypeCompareTables({ ours: tc('ours'), source: tc('source'), docs: tc('docs') }),
-                    ],
-                  },
-                }}
-              />
+              <MDXRemote source={split ? split.before : post.content} components={components} options={mdxOptions} />
             </div>
+
+            {split && (
+              <>
+                <InlineStartCta
+                  title={ctaTitle}
+                  body={ctaBody}
+                  button={ctaButton}
+                  href={topic?.href}
+                  placement="blog_inline"
+                  className="my-10"
+                />
+                <MDXRemote source={split.after} components={components} options={mdxOptions} />
+              </>
+            )}
+
+            <InlineStartCta
+              title={tcta('endTitle')}
+              body={ctaBody}
+              button={ctaButton}
+              href={topic?.href}
+              placement="blog_end"
+              className="mt-10"
+            />
 
             <AuthorCard title={t('writtenBy', { name: BYLINE_AUTHOR })} bio={t('authorBio')} />
 
