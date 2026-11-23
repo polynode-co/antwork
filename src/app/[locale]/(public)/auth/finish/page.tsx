@@ -17,7 +17,7 @@ import { classifyAuthFailure, extractAuthErrorCode, spentLinkOutcome, EMAIL_REQU
 import { safeReturnPath, splitLocalePrefix } from '@/lib/safe-return-url';
 import { locales } from '@/i18n/config';
 
-type Phase = 'completing' | 'needEmail' | 'error' | 'resent';
+type Phase = 'completing' | 'needEmail' | 'error' | 'resent' | 'notAllowed';
 
 /** A link that did not sign the user in, held until auth state is known. */
 interface LinkFailure {
@@ -109,11 +109,16 @@ function FinishContent() {
     if (!linkFailure || loading) return;
     const { reason, report, error } = linkFailure;
     setLinkFailure(null);
-    if (spentLinkOutcome(reason, Boolean(user)) === 'continue') {
+    const outcome = spentLinkOutcome(reason, Boolean(user));
+    if (outcome === 'continue') {
       redirectAfterSignIn();
       return;
     }
-    showError();
+    if (outcome === 'not_allowed') {
+      setPhase('notAllowed');
+    } else {
+      showError();
+    }
     authAnalytics.failed('email', reason, linkId);
     if (report) {
       reportHandledError(error, 'auth.sign_in.finish', { reason });
@@ -157,8 +162,13 @@ function FinishContent() {
       authAnalytics.magicLinkSent(newLinkId, true);
       setPhase('resent');
     } catch (err) {
-      setResendError(true);
       const { reason, report } = classifyAuthFailure(err);
+      // A typed address the allowlist refuses gets the same answer as the link.
+      if (reason === 'allowlist_rejected') {
+        setPhase('notAllowed');
+      } else {
+        setResendError(true);
+      }
       authAnalytics.failed('email', reason);
       if (report) {
         reportHandledError(err, 'auth.sign_in.resend', { reason });
@@ -212,6 +222,22 @@ function FinishContent() {
                 {t('confirmEmail')}
               </Button>
             </form>
+          ) : phase === 'notAllowed' ? (
+            <div className="space-y-4">
+              <p role="alert" className="font-sans text-[14px] font-semibold text-[#1A1A1A] leading-[1.6]">
+                {t('notAllowedTitle')}
+              </p>
+              <p className="font-sans text-[13px] text-[#555555] leading-[1.55]">
+                {t('notAllowedDescription')}
+              </p>
+              <Button
+                type="button"
+                onClick={() => router.push('/login')}
+                className="w-full h-11 bg-[#FF6D1F] text-[#1A1A1A] hover:bg-[#FF6D1F]/90 font-semibold !rounded-none font-sans text-sm"
+              >
+                {t('backToLogin')}
+              </Button>
+            </div>
           ) : phase === 'resent' ? (
             <div className="space-y-3 text-center">
               <Mail className="h-5 w-5 text-[#FF6D1F] mx-auto" />

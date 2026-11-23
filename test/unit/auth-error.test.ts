@@ -111,6 +111,10 @@ describe('spentLinkOutcome', () => {
 
   it('still shows other failures to a signed-in user', () => {
     expect(spentLinkOutcome('auth/network-request-failed', true)).toBe('offer_new_link')
-    expect(spentLinkOutcome('allowlist_rejected', true)).toBe('offer_new_link')
+  })
+
+  // A fresh link would be refused the same way, so no resend loop (#3269).
+  it.each([true, false])('says an allowlist rejection is not allowed here (signed in: %s)', (signedIn) => {
+    expect(spentLinkOutcome('allowlist_rejected', signedIn)).toBe('not_allowed')
   })
 })

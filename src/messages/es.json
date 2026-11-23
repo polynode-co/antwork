@@ -1670,6 +1670,8 @@
       "redirecting": "Redirigiendo...",
       "completing": "Iniciando sesión...",
       "invalidLink": "Este enlace de acceso ha caducado o ya se usó. Podemos enviarte uno nuevo.",
+      "notAllowedTitle": "Esta dirección no puede iniciar sesión en este entorno.",
+      "notAllowedDescription": "El acceso aquí está limitado a cuentas aprobadas, así que un enlace nuevo no servirá. Inicia sesión con una dirección aprobada.",
       "enterEmailPrompt": "Confirma la dirección de correo a la que se envió este enlace.",
       "confirmEmail": "Confirmar e iniciar sesión",
       "backToLogin": "Volver a iniciar sesión",

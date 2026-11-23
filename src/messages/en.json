@@ -1670,6 +1670,8 @@
       "redirecting": "Redirecting...",
       "completing": "Signing you in...",
       "invalidLink": "This sign-in link has expired or was already used. We can send you a fresh one.",
+      "notAllowedTitle": "This address can't sign in to this environment.",
+      "notAllowedDescription": "Access here is limited to approved accounts, so a new link won't help. Sign in with an approved address instead.",
       "enterEmailPrompt": "Confirm the email address this link was sent to.",
       "confirmEmail": "Confirm & sign in",
       "backToLogin": "Back to sign in",

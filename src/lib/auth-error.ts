@@ -153,10 +153,15 @@ const SPENT_LINK_REASONS = new Set([
  * app opened the link a second time. They are already signed in, so the dead
  * link sends them on (`continue`) instead of an error. Only someone with no
  * session gets the error with its "send a new link" form (`offer_new_link`).
+ *
+ * An allowlist rejection (dev only) is `not_allowed`: a fresh link would be
+ * refused the same way, so the page says the address can't sign in here and
+ * offers no resend (#3269).
  */
 export function spentLinkOutcome(
   reason: string,
   signedIn: boolean,
-): 'continue' | 'offer_new_link' {
+): 'continue' | 'offer_new_link' | 'not_allowed' {
+  if (reason === 'allowlist_rejected') return 'not_allowed';
   return signedIn && SPENT_LINK_REASONS.has(reason) ? 'continue' : 'offer_new_link';
 }
