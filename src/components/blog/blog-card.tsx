@@ -1,6 +1,8 @@
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 import { BlogPost } from '@/lib/blog-shared';
+import { readingMinutes } from '@/lib/article-content';
 import { raisedCardClass } from '@/components/ui/raised-button';
 
 /**
@@ -14,7 +16,9 @@ import { raisedCardClass } from '@/components/ui/raised-button';
  */
 export function BlogCard({ post }: { post: BlogPost }) {
   const dateLabel = post.dateLabel;
+  const t = useTranslations('blogListing');
   const primaryTag = post.tags[0];
+  const minRead = t('minRead', { count: readingMinutes(post.readingTime) });
   const postHref = `/blog/${post.slug}`;
 
   // Label only. Tag archive pages were removed (2026-08-12) — the chip stays as
@@ -26,7 +30,7 @@ export function BlogCard({ post }: { post: BlogPost }) {
   const eyebrow = (
     <span className="font-sans text-[11px] font-bold tracking-[0.22em] text-flame uppercase">
       {tagChip}
-      {primaryTag ? `  ·  ${post.readingTime}` : post.readingTime}
+      {primaryTag ? `  ·  ${minRead}` : minRead}
     </span>
   );
 

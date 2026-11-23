@@ -62,8 +62,8 @@ export interface SourceRef {
   publisher: string;
   title: string;
   url: string;
-  /** Sample size and population, in the publisher's own terms. */
-  dataset: string;
+  /** Key under `tools.bestTimeToPost.platformPage.datasets`: sample size and population, translated. */
+  datasetKey: 'sprout' | 'socialpilot' | 'bufferThreads';
   /** Publication or last-updated date, ISO. */
   published: string;
 }
@@ -118,7 +118,7 @@ const SPROUT: SourceRef = {
   publisher: 'Sprout Social',
   title: 'Best Times to Post on Social Media in 2026',
   url: 'https://sproutsocial.com/insights/best-times-to-post-on-social-media/',
-  dataset: 'Nearly 2 billion engagements across ~307,000 social profiles, 27 Nov 2025 to 27 Feb 2026',
+  datasetKey: 'sprout',
   published: '2026-03-31',
 };
 
@@ -126,7 +126,7 @@ const SOCIALPILOT: SourceRef = {
   publisher: 'SocialPilot',
   title: 'Best Time to Post on YouTube in 2026',
   url: 'https://www.socialpilot.co/insights/best-time-to-post-on-youtube',
-  dataset: '301,000+ videos across 27,000+ YouTube channels',
+  datasetKey: 'socialpilot',
   published: '2026-05-01',
 };
 
@@ -134,7 +134,7 @@ const BUFFER: SourceRef = {
   publisher: 'Buffer',
   title: 'The Best Time to Post on Threads in 2026',
   url: 'https://buffer.com/resources/the-best-time-to-post-on-threads/',
-  dataset: '2.5 million Threads posts',
+  datasetKey: 'bufferThreads',
   published: '2026-02-04',
 };
 

@@ -7,6 +7,7 @@ import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { BlogCard } from '@/components/blog/blog-card';
 import { BlogPost } from '@/lib/blog-shared';
+import { readingMinutes } from '@/lib/article-content';
 import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
 
 interface BlogListingProps {
@@ -203,10 +204,12 @@ export function BlogListing({ featured, startHere = [], posts, totalPosts, page,
 }
 
 function Eyebrow({ post }: { post: BlogPost }) {
+  const t = useTranslations('blogListing');
   const tag = post.tags[0];
+  const minRead = t('minRead', { count: readingMinutes(post.readingTime) });
   return (
     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-flame">
-      {tag ? `${tag} · ${post.readingTime}` : post.readingTime}
+      {tag ? `${tag} · ${minRead}` : minRead}
     </span>
   );
 }

@@ -9,6 +9,8 @@
  * data changes, the copy's claims fail here instead of quietly going false on
  * the live page.
  */
+import en from '@/messages/en.json'
+import es from '@/messages/es.json'
 import {
   PLATFORM_DATA,
   PLATFORM_ORDER,
@@ -34,7 +36,8 @@ describe('published best-time data', () => {
     for (const p of PLATFORM_ORDER) {
       const entry = PLATFORM_DATA[p]
       expect(entry.source.url).toMatch(/^https:\/\//)
-      expect(entry.source.dataset.length).toBeGreaterThan(10)
+      expect(en.tools.bestTimeToPost.platformPage.datasets[entry.source.datasetKey].length).toBeGreaterThan(10)
+      expect(es.tools.bestTimeToPost.platformPage.datasets[entry.source.datasetKey].length).toBeGreaterThan(10)
       expect(entry.windows).toHaveLength(7)
     }
   })

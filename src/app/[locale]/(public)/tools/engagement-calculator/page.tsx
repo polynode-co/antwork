@@ -208,7 +208,7 @@ export default async function EngagementCalculatorPage({
                   {source.publisher}, &ldquo;{source.title}&rdquo;
                 </a>
                 <span className="text-[#777777]">
-                  {' '}&mdash; {source.dataset}. {tSources('publishedOn', { date: source.published })}
+                  {' '}&mdash; {tSources(`datasets.${source.datasetKey}`)}. {tSources('publishedOn', { date: source.published })}
                 </span>
               </li>
             ))}

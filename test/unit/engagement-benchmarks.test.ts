@@ -9,6 +9,8 @@
  * wrong are pinned here: a benchmark losing its source, and a rate being scored
  * against a denominator it was never measured with.
  */
+import en from '@/messages/en.json'
+import es from '@/messages/es.json'
 import {
   BENCHMARKS,
   PLATFORM_ORDER,
@@ -29,7 +31,8 @@ describe('published benchmarks', () => {
         const b = benchmarkFor(platform, denominator)
         if (!b) continue
         expect(b.source.url).toMatch(/^https:\/\//)
-        expect(b.source.dataset.length).toBeGreaterThan(10)
+        expect(en.tools.engagementCalculator.sources.datasets[b.source.datasetKey].length).toBeGreaterThan(10)
+        expect(es.tools.engagementCalculator.sources.datasets[b.source.datasetKey].length).toBeGreaterThan(10)
         expect(b.definition).toMatch(/divided by/)
         expect(b.rate).toBeGreaterThan(0)
         expect(b.rate).toBeLessThan(100)

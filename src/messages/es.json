@@ -692,8 +692,9 @@
           "Asegurar que tu uso de cuentas de redes sociales conectadas cumpla con sus términos de servicio",
           "Revisar y aprobar contenido generado por IA antes de que se publique",
           "Asegurar que todo el contenido que creas, programas o publicas cumpla con las leyes aplicables y políticas de plataforma",
-          "Mantener la precisión de la información de tu perfil de marca y base de conocimiento"
-        ]
+          "Mantener la precisión de los datos de tu espacio de trabajo, como su nombre, sitio web y logo"
+        ],
+        "apiKeysCallout": "Las claves de API (ak_*) se muestran una sola vez, al crearlas. Guárdalas de forma segura y revoca de inmediato desde Ajustes cualquier clave comprometida."
       },
       "serviceUsage": {
         "title": "4. Uso del Servicio y Limitaciones",
@@ -731,7 +732,7 @@
         "yourContent": {
           "title": "Tu Contenido",
           "content1": "Conservas todos los derechos sobre el contenido que creas y publicas a través del Servicio. Al usar el Servicio, nos otorgas una licencia limitada para usar, almacenar y procesar tu contenido únicamente con el propósito de proporcionarte el Servicio.",
-          "content2": "Esto incluye contenido que creas manualmente, contenido generado por IA creado usando nuestras funciones de IA, información de perfil de marca, datos de base de conocimiento, información de campañas y cualquier medio que cargues. Eres el único responsable de asegurar que tienes los derechos para usar y publicar todo el contenido a través del Servicio."
+          "content2": "Esto incluye contenido que creas manualmente, contenido generado por IA creado usando nuestras funciones de IA, datos del espacio de trabajo como su nombre, sitio web y logo, información de campañas y cualquier medio que cargues. Eres el único responsable de asegurar que tienes los derechos para usar y publicar todo el contenido a través del Servicio."
         },
         "aiGenerated": {
           "title": "Contenido Generado por IA",
@@ -7725,7 +7726,12 @@
       "sources": {
         "eyebrow": "De dónde salen estas referencias",
         "intro": "Cada mediana de esta página está transcrita de un estudio publicado y ninguna es nuestra. Lee las definiciones: los estudios cuentan interacciones distintas y dividen entre cosas distintas, y por eso una plataforma puede aparecer dos veces con números muy diferentes.",
-        "publishedOn": "Publicado el {date}."
+        "publishedOn": "Publicado el {date}.",
+        "datasets": {
+          "buffer": "Más de 52 millones de publicaciones hechas con Buffer, datos de 2025",
+          "socialinsider": "70 millones de publicaciones en TikTok, Instagram, Facebook y X, de ene 2024 a dic 2025",
+          "socialinsiderLinkedin": "1,3 millones de publicaciones de LinkedIn de 16.645 páginas de empresa, de ene 2024 a dic 2025"
+        }
       },
       "about": {
         "faq": {
@@ -8905,6 +8911,11 @@
         "publishedOn": "Publicado el {date}."
       },
       "platformPage": {
+        "datasets": {
+          "sprout": "Casi 2.000 millones de interacciones en unos 307.000 perfiles sociales, del 27 nov 2025 al 27 feb 2026",
+          "socialpilot": "Más de 301.000 vídeos de más de 27.000 canales de YouTube",
+          "bufferThreads": "2,5 millones de publicaciones de Threads"
+        },
         "freeTool": "Herramienta gratis",
         "timezoneLabel": "Horas mostradas en la hora local de tu audiencia",
         "timezoneDetected": "Detectada en este navegador — cámbiala si tu audiencia está en otro sitio",
@@ -10377,6 +10388,7 @@
   },
   "blogListing": {
     "label": "Blog",
+    "minRead": "{count} min de lectura",
     "title": "Gestionar redes sociales desde tu IA, por escrito.",
     "subtitle": "Guías sobre MCP y agentes de IA, estrategia social que funciona y notas de construir Antwork en público.",
     "noPosts": "Aún no hay publicaciones. ¡Vuelve pronto!",

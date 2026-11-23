@@ -474,7 +474,7 @@ export default function PlatformView({
                 {entry.source.publisher}
               </p>
               <p className="text-[14px] text-[#555555]">&ldquo;{entry.source.title}&rdquo;</p>
-              <p className="text-[13px] leading-[20px] text-[#555555]">{entry.source.dataset}.</p>
+              <p className="text-[13px] leading-[20px] text-[#555555]">{t(`datasets.${entry.source.datasetKey}`)}.</p>
               <p className="font-mono text-[9px] font-semibold tracking-[1px] text-[#8C857D] uppercase">
                 {t('ranked.published', { date: entry.source.published })}
               </p>

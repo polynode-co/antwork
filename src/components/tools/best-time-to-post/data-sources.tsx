@@ -13,6 +13,7 @@ import { SOURCES } from './platform-data';
  */
 export default function DataSources({ locale }: { locale: string }) {
   const t = createTranslator(getMessages(locale), 'tools.bestTimeToPost.sources');
+  const tDatasets = createTranslator(getMessages(locale), 'tools.bestTimeToPost.platformPage.datasets');
 
   return (
     <section className="py-12 px-4 bg-[#FDFCF9] border-t border-[#E5E2DC]">
@@ -35,7 +36,7 @@ export default function DataSources({ locale }: { locale: string }) {
                 {source.publisher}, &ldquo;{source.title}&rdquo;
               </a>
               <span className="text-[#777777]">
-                {' '}&mdash; {source.dataset}. {t('publishedOn', { date: source.published })}
+                {' '}&mdash; {tDatasets(source.datasetKey)}. {t('publishedOn', { date: source.published })}
               </span>
             </li>
           ))}

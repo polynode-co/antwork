@@ -169,7 +169,7 @@ export default function EngagementLeafPage({ locale, leaf }: { locale: string; l
                     {m.source.publisher}, &ldquo;{m.source.title}&rdquo;
                   </a>
                   <span className="text-[12.5px] leading-[19px] text-[#777777]">
-                    {m.source.dataset}. {tSources('publishedOn', { date: m.source.published })}
+                    {tSources(`datasets.${m.source.datasetKey}`)}. {tSources('publishedOn', { date: m.source.published })}
                   </span>
                 </div>
               </div>

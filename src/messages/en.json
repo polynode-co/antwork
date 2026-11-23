@@ -692,8 +692,9 @@
           "Ensuring your use of connected social media accounts complies with their terms of service",
           "Reviewing and approving AI-generated content before it is published",
           "Ensuring all content you create, schedule, or publish complies with applicable laws and platform policies",
-          "Maintaining the accuracy of your brand profile and knowledge base information"
-        ]
+          "Maintaining the accuracy of your workspace details, such as its name, website and logo"
+        ],
+        "apiKeysCallout": "API keys (ak_*) are shown only once, when they are created. Store them securely, and revoke a compromised key immediately from Settings."
       },
       "serviceUsage": {
         "title": "4. Service Usage and Limitations",
@@ -731,7 +732,7 @@
         "yourContent": {
           "title": "Your Content",
           "content1": "You retain all rights to the content you create and publish through the Service. By using the Service, you grant us a limited license to use, store, and process your content solely for the purpose of providing the Service to you.",
-          "content2": "This includes content you create manually, AI-generated content created using our AI features, brand profile information, knowledge base data, campaign information, and any media you upload. You are solely responsible for ensuring you have the rights to use and publish all content through the Service."
+          "content2": "This includes content you create manually, AI-generated content created using our AI features, workspace details such as its name, website and logo, campaign information, and any media you upload. You are solely responsible for ensuring you have the rights to use and publish all content through the Service."
         },
         "aiGenerated": {
           "title": "AI-Generated Content",
@@ -7725,7 +7726,12 @@
       "sources": {
         "eyebrow": "Where these benchmarks come from",
         "intro": "Every median on this page is transcribed from a published study, and none of it is ours. Read the definitions: the studies count different interactions and divide by different things, which is why a platform can appear twice with very different numbers.",
-        "publishedOn": "Published {date}."
+        "publishedOn": "Published {date}.",
+        "datasets": {
+          "buffer": "52M+ posts published through Buffer, 2025 data",
+          "socialinsider": "70 million posts across TikTok, Instagram, Facebook and X, Jan 2024 to Dec 2025",
+          "socialinsiderLinkedin": "1.3M LinkedIn posts from 16,645 business pages, Jan 2024 to Dec 2025"
+        }
       },
       "about": {
         "faq": {
@@ -8905,6 +8911,11 @@
         "publishedOn": "Published {date}."
       },
       "platformPage": {
+        "datasets": {
+          "sprout": "Nearly 2 billion engagements across ~307,000 social profiles, 27 Nov 2025 to 27 Feb 2026",
+          "socialpilot": "301,000+ videos across 27,000+ YouTube channels",
+          "bufferThreads": "2.5 million Threads posts"
+        },
         "freeTool": "Free tool",
         "timezoneLabel": "Times shown in your audience's local time",
         "timezoneDetected": "Detected from this browser — change it if your audience is elsewhere",
@@ -10157,7 +10168,7 @@
         "source": "Source: {publisher}",
         "resultCta": {
           "title": "Now write the {platform} caption around them.",
-          "prompt": "Write a {platform} caption for my next post in my voice and end it with these hashtags: {tags}",
+          "prompt": "Write the {platform} caption for my next post in my voice and end it with these hashtags: {tags}",
           "button": "Start free and write it"
         }
       },
@@ -10377,6 +10388,7 @@
   },
   "blogListing": {
     "label": "Blog",
+    "minRead": "{count} min read",
     "title": "Running social media from your AI, written down.",
     "subtitle": "Guides on MCP and AI agents, social strategy that holds up, and notes from building Antwork in public.",
     "noPosts": "No posts yet. Check back soon!",

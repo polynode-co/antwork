@@ -36,7 +36,8 @@ export interface SourceRef {
   publisher: string;
   title: string;
   url: string;
-  dataset: string;
+  /** Key under `tools.engagementCalculator.sources.datasets`: sample size and population, translated. */
+  datasetKey: 'buffer' | 'socialinsider' | 'socialinsiderLinkedin';
   published: string;
 }
 
@@ -52,7 +53,7 @@ const BUFFER: SourceRef = {
   publisher: 'Buffer',
   title: 'The State of Social Media Engagement in 2026',
   url: 'https://buffer.com/resources/state-of-social-media-engagement-2026/',
-  dataset: '52M+ posts published through Buffer, 2025 data',
+  datasetKey: 'buffer',
   published: '2026-03-05',
 };
 
@@ -60,7 +61,7 @@ const SOCIALINSIDER: SourceRef = {
   publisher: 'Socialinsider',
   title: 'Social Media Benchmarks for 2026',
   url: 'https://www.socialinsider.io/social-media-benchmarks',
-  dataset: '70 million posts across TikTok, Instagram, Facebook and X, Jan 2024 to Dec 2025',
+  datasetKey: 'socialinsider',
   published: '2026-01-16',
 };
 
@@ -68,7 +69,7 @@ const SOCIALINSIDER_LINKEDIN: SourceRef = {
   publisher: 'Socialinsider',
   title: 'LinkedIn Organic Benchmarks 2026',
   url: 'https://www.socialinsider.io/social-media-benchmarks/linkedin',
-  dataset: '1.3M LinkedIn posts from 16,645 business pages, Jan 2024 to Dec 2025',
+  datasetKey: 'socialinsiderLinkedin',
   published: '2026-03-16',
 };
 

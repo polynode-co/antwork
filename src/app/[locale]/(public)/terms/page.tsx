@@ -68,9 +68,7 @@ export default async function TermsPage({
           <P>{tSections('accountResponsibilities.content')}</P>
           <Sub>{tSections('accountResponsibilities.responsibleFor')}</Sub>
           <List items={(tSections.raw('accountResponsibilities.items') as string[])} />
-          <Callout>
-            api keys (ak_*) are shown only once at creation. store them securely. compromised keys should be revoked immediately from settings.
-          </Callout>
+          <Callout>{tSections('accountResponsibilities.apiKeysCallout')}</Callout>
         </>
       ),
     },
