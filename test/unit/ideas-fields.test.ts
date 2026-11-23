@@ -41,6 +41,18 @@ describe('validateIdeaFields', () => {
     expect(r.ok && r.fields.links).toEqual(['https://a.example', 'https://b.example'])
   })
 
+  it('refuses over-long notes with the length, the limit and how to split them', () => {
+    const r = validateIdeaFields({ notes: 'a'.repeat(12001) }, false)
+    expect(r).toMatchObject({ ok: false, code: 'invalid_idea', param: 'notes' })
+    const message = r.ok ? '' : r.message
+    expect(message).toContain('these are 12001')
+    expect(message).toContain('up to 5000 characters')
+    expect(message).toContain('Split them into 3 ideas')
+    // The same refusal on an edit.
+    expect(validateIdeaFields({ notes: 'a'.repeat(5001) }, true)).toMatchObject({ ok: false, param: 'notes' })
+    expect(validateIdeaFields({ notes: 'a'.repeat(5000) }, true)).toMatchObject({ ok: true })
+  })
+
   it('on an edit, touches only the fields given', () => {
     expect(validateIdeaFields({ notes: 'new' }, true)).toEqual({ ok: true, fields: { notes: 'new' } })
   })

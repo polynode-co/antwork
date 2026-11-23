@@ -2938,7 +2938,7 @@ async def create_post(
         posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body. Sending them is 10 per schedule_post or publish_post call.
         allow_duplicate: Save a second copy of a post the account already has unsent, only when the user asks for one.
         routine_id: The Autopilot routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
-        idea: Save `text` (and `media_urls`) as an idea instead: notes for a post with no account yet, for "save this for later" or moving a backlog in. `list_posts(status="idea")` lists them.
+        idea: Save `text` (and `media_urls`) as an idea instead: notes for a post with no account yet, for "save this for later" or moving a backlog in. Notes are up to 5000 characters: split longer text into several ideas. `list_posts(status="idea")` lists them.
         idea_id: The idea these drafts are written from (from list_posts(status="idea")); it is marked done once they are saved.
     """
     if idea:

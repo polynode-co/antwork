@@ -145,6 +145,19 @@ export function deriveTitle(title: string, notes: string): string {
   return first.length > 80 ? `${first.slice(0, 79).trimEnd()}…` : first;
 }
 
+/**
+ * Over-long notes: the length, the limit and the next step. Told only "Notes
+ * are up to 5000 characters.", an AI can resend the same text and give up
+ * with nothing saved (#3236).
+ */
+export function notesTooLong(length: number): string {
+  const parts = Math.ceil(length / MAX_NOTES);
+  return (
+    `Notes are up to ${MAX_NOTES} characters; these are ${length}. Nothing was saved. ` +
+    `Split them into ${parts} ideas of up to ${MAX_NOTES} characters each (one per topic or section), or shorten them, and send again.`
+  );
+}
+
 type Fields = Pick<IdeaDoc, 'title' | 'notes' | 'links' | 'mediaUrls' | 'source'>;
 
 /** Validate a create (`partial` false) or an edit (only the fields given). */
@@ -161,7 +174,7 @@ export function validateIdeaFields(
   }
   if (!partial || has('notes')) {
     const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
-    if (notes.length > MAX_NOTES) return refuse('invalid_idea', `Notes are up to ${MAX_NOTES} characters.`, 'notes');
+    if (notes.length > MAX_NOTES) return refuse('invalid_idea', notesTooLong(notes.length), 'notes');
     out.notes = notes;
   }
   if (!partial || has('links')) {
