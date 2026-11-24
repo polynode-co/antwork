@@ -45,6 +45,7 @@ import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/component
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { PLANS } from '@/lib/billing/entitlements'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
+import { LISTINGS } from '@/lib/distribution/listings'
 
 export const revalidate = 3600
 
@@ -140,6 +141,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
   const rawSteps = clientAngle.guideSteps ?? clientAngle.steps
   const steps = rawSteps.length > 4 ? mergeAfterUrlStep(rawSteps, t.mergedUrlTitle) : rawSteps
+  const catalogUrl = catalogAppUrl(client)
   // Every client but a workflow tool connects from a card in the hero, so the
   // setup band below would only repeat it: it keeps the walkthrough video, if
   // there is one, and otherwise goes.
@@ -437,6 +439,22 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             <ArrowUpRight aria-hidden="true" className="w-[14px] h-[14px]" strokeWidth={2.5} />
           </a>
         ) : null}
+        {/* Antwork's own app in the tool's catalog: an ordinary dofollow
+            outbound link, beside the MCP Client steps above. */}
+        {catalogUrl ? (
+          <div className="flex flex-col md:flex-row md:items-center gap-4 px-[18px] py-4 bg-paper border border-[#D8D3C9] rounded-[6px]">
+            <p className="flex-1 font-sans text-[14px] leading-[22px] text-ink">{t.catalogNote(c.name)}</p>
+            <a
+              href={catalogUrl}
+              target="_blank"
+              rel="noopener"
+              className={raisedButtonClass('neutral', 'md', 'self-start md:self-center shrink-0 gap-1.5')}
+            >
+              {t.catalogButton(c.name)}
+              <ArrowUpRight aria-hidden="true" className="w-[14px] h-[14px]" strokeWidth={2.5} />
+            </a>
+          </div>
+        ) : null}
         {clientAngle.video ? (
           <div className="flex flex-col md:flex-row md:items-center gap-6 pt-2">
             <video
@@ -661,6 +679,14 @@ const WORKFLOW_TEMPLATES: Partial<Record<string, string>> = {
   n8n: '/templates/n8n/rss-to-antwork-drafts.json',
 }
 
+/** Antwork's own app page in a workflow tool's catalog, read from the
+ *  distribution listing so the URL has one source. Null until it is live. */
+function catalogAppUrl(client: string): string | null {
+  if (client !== 'make') return null
+  const entry = LISTINGS.find((l) => l.id === 'make')
+  return entry?.status === 'live' ? entry.profileUrl : null
+}
+
 /** Chat apps that take Antwork as a custom connector URL, named as a
  *  connector rather than an MCP server. ChatGPT is a chat app too, but goes
  *  through its official app. */
@@ -811,6 +837,9 @@ const LABELS = {
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     fineWithKey: `Free for ${PLANS.free.accounts} social accounts. No card.`,
     templateLink: (c: string) => `Download the blog-to-social workflow for ${c}, with Slack approval`,
+    catalogNote: (c: string) =>
+      `Antwork also has its own app in ${c}, listed as verified from the official vendor, with ready-made modules like Create a draft post, Schedule and Publish. In a scenario, add a module and search for Antwork in ${c}, or open it directly.`,
+    catalogButton: (c: string) => `Open Antwork in ${c}`,
     workflowRun: (c: string) => `${c} · execution`,
     workflowTrigger: 'RSS Feed Trigger · 1 new item: "Our autumn menu is in"',
     workflowDrafted: 'Draft saved in Antwork (not published):',
@@ -1028,6 +1057,9 @@ const LABELS = {
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     fineWithKey: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta.`,
     templateLink: (c: string) => `Descarga el flujo de blog a redes para ${c}, con aprobación en Slack`,
+    catalogNote: (c: string) =>
+      `Antwork también tiene su propia app en ${c}, verificada como app del proveedor oficial, con módulos listos como Create a draft post, Schedule y Publish. En un escenario, añade un módulo y busca Antwork en ${c}, o ábrela directamente.`,
+    catalogButton: (c: string) => `Abrir Antwork en ${c}`,
     workflowRun: (c: string) => `${c} · ejecución`,
     workflowTrigger: 'RSS Feed Trigger · 1 elemento nuevo: "Ya está aquí nuestra carta de otoño"',
     workflowDrafted: 'Borrador guardado en Antwork (sin publicar):',

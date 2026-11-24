@@ -169,7 +169,7 @@ export const LISTINGS: readonly Listing[] = [
     id: 'make',
     name: 'Make',
     landingPath: '/',
-    profileUrl: 'https://www.make.com/en/integrations/antwork',
+    profileUrl: 'https://www.make.com/integrations/antwork',
     status: 'live',
   },
 ]
