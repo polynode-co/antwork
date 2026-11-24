@@ -22,10 +22,31 @@ import { readAnonymousDistinctId, readLastTouch, readSignupContext, signInLinkCa
 import { CARRY_PARAM } from '@/lib/acquisition-carry';
 import { posthogAnalytics, trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
-import { isTransientFirestoreError, readWithRetry } from '@/lib/profile-read';
-import { reportHandledError } from '@/lib/error-reporting';
+import {
+  isTransientFirestoreError,
+  readWithRecovery,
+  readWithRetry,
+  transientFailureCode,
+} from '@/lib/profile-read';
+import { reportHandledError, unattendedReason } from '@/lib/error-reporting';
 import { isPermissionDenied } from '@/lib/firestore-errors';
-import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
+import { isBrandNewAuthUser, isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
+
+/**
+ * Give Firestore a fresh channel. A Firestore instance that has declared itself
+ * offline waits out its own reconnect backoff; cycling the network makes it
+ * try again now.
+ */
+async function cycleFirestoreNetwork(): Promise<void> {
+  try {
+    await disableNetwork(db);
+    await enableNetwork(db);
+  } catch (error) {
+    // error-reporting: log-only — best effort; the read that follows still runs
+    // and decides the outcome.
+    console.warn('[auth] could not cycle the Firestore network', error);
+  }
+}
 import { getConfig } from '@/lib/config';
 import { DEFAULT_ACCESS_FLAGS, type AccessFlags } from '@/lib/access/flags';
 import { getLocale, localeFromPathname } from '@/i18n/config';
@@ -363,7 +384,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // and the handler signed the user out. This throws instead, after retrying
   // the transient failures, so the caller can tell the two apart.
   const loadProfileFor = React.useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
-    const snap = await readWithRetry(() => getDoc(doc(db, 'users', firebaseUser.uid)));
+    const snap = await readWithRecovery(
+      () => getDoc(doc(db, 'users', firebaseUser.uid)),
+      cycleFirestoreNetwork,
+    );
     let profile = snap.exists() ? (snap.data() as UserProfile) : null;
     // Create OR backfill: a skeleton doc (e.g. minted by an agent-service
     // MCP write) returns a truthy-but-emailless profile — still needs the
@@ -396,14 +420,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // (see ENVIRONMENT_FIREBASE_CODES in client-failure.ts). Filed as an
   // $exception under `auth.state_handler`, PostHog's default grouping merged
   // it with an unrelated permission error.
-  const markProfileUnavailable = React.useCallback((firebaseUser: User) => {
+  //
+  // The reason is the browser's excuse when it has one (`network_hidden`,
+  // `offline`, `navigating`), as for every other network failure, so only a
+  // visible, online tab that stayed counts as `unavailable`. `code` says which
+  // failure it was; before #3302 the event recorded none.
+  const markProfileUnavailable = React.useCallback((
+    firebaseUser: User,
+    error: unknown,
+    startedAt: number,
+  ) => {
     setUserProfile(null);
     setProfileUnavailable(true);
     trackEvent(EVENTS.CLIENT_FLOW_FAILED, {
       flow: 'auth.load_profile',
-      reason: 'unavailable',
-      is_brand_new_profile: isNewlyCreatedAuthUser(firebaseUser.metadata),
+      reason: unattendedReason() ?? 'unavailable',
+      code: transientFailureCode(error),
+      elapsed_ms: Math.round(Date.now() - startedAt),
+      // A window, not `isNewlyCreatedAuthUser`: that compares creationTime to
+      // lastSignInTime, so it stays true for months for anyone who signed in
+      // once and kept the session (one person read as brand new on four days).
+      is_brand_new_profile: isBrandNewAuthUser(firebaseUser.metadata),
       online: typeof navigator === 'undefined' ? null : navigator.onLine,
+      visibility: typeof document === 'undefined' ? null : document.visibilityState,
     });
   }, []);
 
@@ -612,6 +651,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // email-verification gate — any signed-in user gets a profile.
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      const startedAt = Date.now();
       try {
         // The server's decisions for this user (#2891). On dev it is also
         // the allowlist, enforced here too: onAuthStateChanged can fire
@@ -682,7 +722,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           // account was healthy — Firestore simply had not connected yet.
           hasIdentifiedUser.current = true;
           posthogAnalytics.identify(firebaseUser.uid, { email: firebaseUser.email });
-          markProfileUnavailable(firebaseUser);
+          markProfileUnavailable(firebaseUser, error, startedAt);
         } else {
           reportHandledError(error, 'auth.state_handler');
           // Ensure we don't leave the app in a loading state
@@ -702,22 +742,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!current) return;
     setProfileUnavailable(false);
     setLoading(true);
-    try {
-      // A Firestore instance that has declared itself offline waits out its
-      // own reconnect backoff. Cycling the network makes it try again now.
-      await disableNetwork(db);
-      await enableNetwork(db);
-    } catch (error) {
-      // error-reporting: log-only — best effort; the read below still runs and
-      // decides the outcome.
-      console.warn('[auth] could not cycle the Firestore network', error);
-    }
+    const startedAt = Date.now();
+    await cycleFirestoreNetwork();
     try {
       const profile = await loadProfileFor(current);
       setUserProfile(profile);
     } catch (error) {
       if (isTransientFirestoreError(error)) {
-        markProfileUnavailable(current);
+        markProfileUnavailable(current, error, startedAt);
       } else {
         reportHandledError(error, 'auth.retry_profile_load');
         setProfileUnavailable(true);

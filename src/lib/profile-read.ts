@@ -44,6 +44,53 @@ export const PROFILE_READ_RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000]
  * retries run out, the last transient error is rethrown so the caller can show
  * a retry screen instead of signing the user out.
  */
+/**
+ * Which transient failure it was, for the `client_flow_failed` event: the bare
+ * Firestore code, or `client_offline` for the SDK's "client is offline"
+ * rejection, which carries `unavailable` too but means the channel never
+ * connected rather than that a request errored. Null when there is no code.
+ */
+export function transientFailureCode(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null) return null
+  const message = (error as { message?: unknown }).message
+  if (typeof message === 'string' && message.includes('client is offline')) return 'client_offline'
+  const code = (error as { code?: unknown }).code
+  if (typeof code !== 'string' || code === '') return null
+  return code.includes('/') ? code.slice(code.indexOf('/') + 1) : code
+}
+
+/**
+ * `readWithRetry`, then one last read after `reconnect` when every retry failed
+ * transiently.
+ *
+ * Retrying alone cannot rescue a tab whose Firestore channel never connected:
+ * the SDK waits out its own reconnect backoff, so all five reads reject the
+ * same way. That is the `auth.load_profile / unavailable` shape (#3302): a
+ * full page load, online, the event exactly 25 seconds later (the SDK's 10s
+ * plus our 15s of retries), several tabs of one browser at once. The retry
+ * screen's button already fixed it by cycling the network; this does the same
+ * once, before the screen is shown.
+ */
+export async function readWithRecovery<T>(
+  read: () => Promise<T>,
+  reconnect: () => Promise<void>,
+  options?: Parameters<typeof readWithRetry>[1],
+): Promise<T> {
+  try {
+    return await readWithRetry(read, options)
+  } catch (error) {
+    // error-reporting: log-only — a non-transient failure is rethrown for the
+    // caller to report; a transient one gets one read on a fresh channel.
+    if (!isTransientFirestoreError(error)) throw error
+    try {
+      await reconnect()
+    } catch {
+      // error-reporting: log-only — best effort; the read below decides.
+    }
+    return read()
+  }
+}
+
 export async function readWithRetry<T>(
   read: () => Promise<T>,
   {

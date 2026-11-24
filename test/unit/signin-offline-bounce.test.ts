@@ -1,4 +1,9 @@
-import { isTransientFirestoreError, readWithRetry } from '@/lib/profile-read'
+import {
+  isTransientFirestoreError,
+  readWithRecovery,
+  readWithRetry,
+  transientFailureCode,
+} from '@/lib/profile-read'
 import { resolveRedirect } from '@/lib/auth-redirect'
 import { firebaseFingerprint } from '@/lib/error-reporting'
 
@@ -62,6 +67,52 @@ describe('readWithRetry', () => {
     const read = jest.fn().mockRejectedValue(denied)
     await expect(readWithRetry(read, noSleep)).rejects.toBe(denied)
     expect(read).toHaveBeenCalledTimes(1)
+  })
+})
+
+// #3302: a tab whose channel never connected fails every retry the same way;
+// a fresh channel is what the retry screen's button already did by hand.
+describe('readWithRecovery', () => {
+  const opts = { ...noSleep, delaysMs: [1, 1] }
+
+  it('reconnects once and reads again after the retries run out', async () => {
+    const read = jest.fn().mockRejectedValueOnce(OFFLINE).mockRejectedValueOnce(OFFLINE)
+      .mockRejectedValueOnce(OFFLINE).mockResolvedValue('profile')
+    const reconnect = jest.fn().mockResolvedValue(undefined)
+    await expect(readWithRecovery(read, reconnect, opts)).resolves.toBe('profile')
+    expect(reconnect).toHaveBeenCalledTimes(1)
+    expect(read).toHaveBeenCalledTimes(4)
+  })
+
+  it('does not reconnect when a retry already succeeded', async () => {
+    const read = jest.fn().mockRejectedValueOnce(OFFLINE).mockResolvedValue('profile')
+    const reconnect = jest.fn()
+    await expect(readWithRecovery(read, reconnect, opts)).resolves.toBe('profile')
+    expect(reconnect).not.toHaveBeenCalled()
+  })
+
+  it('rethrows a refusal without reconnecting', async () => {
+    const denied = firebaseError('permission-denied')
+    const reconnect = jest.fn()
+    await expect(readWithRecovery(jest.fn().mockRejectedValue(denied), reconnect, opts)).rejects.toBe(denied)
+    expect(reconnect).not.toHaveBeenCalled()
+  })
+
+  it('still reads when the reconnect itself fails, and rethrows a last transient failure', async () => {
+    const read = jest.fn().mockRejectedValue(OFFLINE)
+    const reconnect = jest.fn().mockRejectedValue(new Error('terminated'))
+    await expect(readWithRecovery(read, reconnect, opts)).rejects.toBe(OFFLINE)
+    expect(read).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('transientFailureCode', () => {
+  it('tells a channel that never connected from an errored request', () => {
+    expect(transientFailureCode(OFFLINE)).toBe('client_offline')
+    expect(transientFailureCode(firebaseError('firestore/deadline-exceeded'))).toBe('deadline-exceeded')
+    expect(transientFailureCode(firebaseError('unavailable'))).toBe('unavailable')
+    expect(transientFailureCode(new Error('no code'))).toBeNull()
+    expect(transientFailureCode(null)).toBeNull()
   })
 })
 
