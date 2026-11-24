@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
-import { parsePlatformError } from '@/lib/platforms/common/error-parser'
+import { parsePlatformError, wasRecognised, isFacebookPageUnreachable } from '@/lib/platforms/common/error-parser'
 
 const kind = (platform: string, message: string) => failureKind(platform, parsePlatformError(new Error(message), platform))
 
@@ -39,6 +39,21 @@ describe('failureKind', () => {
     const msg = 'Facebook publish aborted — all 1 attached media file(s) failed to upload: Facebook photo upload failed (400): {"error":{"message":"Any of the pages_read_engagement, pages_manage_metadata,\n        pages_read_user_content, pages_manage_ads, pages_show_list or pages_messaging permission(s) must be granted before impersonating a user\'s page.","type":"OAuthException","code":190}}'
     expect(kind('facebook', msg)).toBe('reconnect')
     expect(parsePlatformError(new Error(msg), 'facebook').actionableAdvice).toMatch(/Reconnect Facebook/)
+  })
+
+  // #3305: the Page's photo upload answered code 100 and the
+  // user was told to check their media, so they retried three times.
+  it("a Page the token can no longer reach is a reconnect, not bad media", () => {
+    const msg = 'Facebook publish aborted — all 1 attached media file(s) failed to upload: Facebook photo upload failed (400): {"error":{"message":"Unsupported request - method type: post","type":"GraphMethodException","code":100,"fbtrace_id":"x"}}'
+    const parsed = parsePlatformError(new Error(msg), 'facebook')
+    expect(wasRecognised(parsed)).toBe(true)
+    expect(parsed.actionableAdvice).toMatch(/Reconnect Facebook .* select this Page/)
+    expect(parsed.actionableAdvice).not.toMatch(/media files/)
+    expect(kind('facebook', msg)).toBe('reconnect')
+    expect(isFacebookPageUnreachable('(#100) Unsupported post request. Object with ID \'123\' does not exist, cannot be loaded due to missing permissions, or does not support this operation.')).toBe(true)
+    expect(isFacebookPageUnreachable('Facebook photo upload failed (400): Invalid parameter')).toBe(false)
+    // Only Facebook: another platform's wording is left to its own branches.
+    expect(parsePlatformError(new Error(msg), 'instagram').actionableAdvice).not.toMatch(/select this Page/)
   })
 
   it('the publish route treats it as a reconnect that is not retried', () => {

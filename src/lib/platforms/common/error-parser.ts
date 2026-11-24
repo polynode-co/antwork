@@ -239,6 +239,21 @@ export function isFacebookPageTokenMismatch(message: string): boolean {
 }
 
 /**
+ * Facebook refusing a write to the Page itself: 400, `GraphMethodException`,
+ * code 100, "Unsupported request - method type: post" (prd 2026-11-24, #3305:
+ * one photo post, three manual retries in four minutes), or the longer
+ * "Unsupported post request. Object with ID … does not exist, cannot be loaded
+ * due to missing permissions, or does not support this operation". The Page id
+ * the upload is posted to is no longer reachable with the stored Page token (a
+ * removed or switched Page), so no retry can succeed and the fix is a reconnect
+ * that selects the Page. It read as bad media ("check your media files").
+ */
+export function isFacebookPageUnreachable(message: string): boolean {
+  const lower = message.toLowerCase()
+  return lower.includes('unsupported request - method type') || lower.includes('unsupported post request')
+}
+
+/**
  * Meta holding an Instagram or Threads account at a checkpoint. Two wordings:
  * - 400, "Error validating access token: You cannot access the app till you
  *   log in to www.instagram.com and follow the instructions given" (prd
@@ -508,6 +523,10 @@ export function parsePlatformError(
   // Before the 400 branch, which would call it bad content.
   else if (platform === 'facebook' && isFacebookMissingPagePermission(errorMessage)) {
     actionableAdvice = 'Facebook says Antwork is missing a permission it needs to post as this Page. Reconnect Facebook in Settings > Social Connections and leave every Page permission switched on, then publish again.';
+  }
+  // Before the 400 branch, which would call it bad media.
+  else if (platform === 'facebook' && isFacebookPageUnreachable(errorMessage)) {
+    actionableAdvice = "Facebook says this Page can no longer be posted to through your connection: the Page may have been removed from it, or you no longer manage it. Nothing is wrong with the post, so publishing again fails the same way. Reconnect Facebook in Settings > Social Connections and select this Page, then publish again.";
   }
   // A video Facebook refused as too large. The chunked upload (`facebook/video-upload.ts`)
   // replaced the single request that answered 413 for 44-57 MB Reels; this

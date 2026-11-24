@@ -41,7 +41,13 @@ describe('publish on a dead token', () => {
   // ... must be granted before impersonating a user's page" and stayed
   // `healthy`, so the next post on it failed the same way, with no prompt.
   it("flags it too when Facebook no longer grants the Page's permissions", () => {
-    expect(PUBLISH).toMatch(/const isFacebookPermission = platform === 'facebook' && isFacebookMissingPagePermission\(/)
+    expect(PUBLISH).toMatch(/const isFacebookPermission = platform === 'facebook' &&\s*\(isFacebookMissingPagePermission\(/)
+  })
+
+  // 2026-11-24 (#3305): "Unsupported request - method type: post" on the
+  // Page's photo upload, retried by hand three times with no guidance.
+  it('flags it too when the stored token can no longer reach the Page', () => {
+    expect(PUBLISH).toMatch(/const isFacebookPermission = [^;]*isFacebookPageUnreachable\(publishError\.message\)/)
   })
 
   it('never lets a failed flag write fail the publish response', () => {

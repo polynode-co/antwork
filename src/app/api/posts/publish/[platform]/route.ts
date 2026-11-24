@@ -50,6 +50,7 @@ import {
   isPinterestAppAccessRefused,
   isXAccountRestricted,
   isFacebookMissingPagePermission,
+  isFacebookPageUnreachable,
   metaExpiredSessionPlatform,
 } from '@/lib/platforms';
 import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs';
@@ -938,8 +939,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // permanent for this attempt: retrying before it is cleared fails the same way.
       const isXRestricted = platform === 'x' && isXAccountRestricted(publishError.message);
       // A Page permission switched off at connect (`isFacebookMissingPagePermission`):
-      // a 400, but the fix is a reconnect, and no retry can succeed.
-      const isFacebookPermission = platform === 'facebook' && isFacebookMissingPagePermission(publishError.message);
+      // a 400, but the fix is a reconnect, and no retry can succeed. The same
+      // for a Page the stored token can no longer reach (`isFacebookPageUnreachable`, #3305).
+      const isFacebookPermission = platform === 'facebook' &&
+        (isFacebookMissingPagePermission(publishError.message) || isFacebookPageUnreachable(publishError.message));
       // Pinterest refusing our app's access (`isPinterestAppAccessRefused`): a
       // 401/403 a fresh token gets too, so never a reconnect or a health flag,
       // and permanent (a retry gets the same answer).
