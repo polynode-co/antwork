@@ -110,7 +110,7 @@ export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
   };
 
   return (
-    <section className="px-4 pb-14">
+    <section data-md-skip className="px-4 pb-14">
       <div className="container mx-auto">
         <div className="border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] overflow-hidden flex flex-col lg:flex-row">
           {/* ------------------------------------------------------ the box */}

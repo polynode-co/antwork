@@ -1,8 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+
+type Converter = typeof import('@/lib/page-markdown/html-to-markdown')
 
 /**
  * "Copy page as Markdown": the article, as Markdown, on the clipboard.
@@ -15,16 +17,39 @@ import { useTranslations } from 'next-intl'
  *
  * A tabbed code block contributes the language currently showing, which is the
  * one the reader chose.
+ *
+ * The conversion is `lib/page-markdown/html-to-markdown.ts`, the one that
+ * serves every public page's `.md` twin (#3295). It is loaded after the page,
+ * so the parser stays out of the first bundle, and ahead of the click, so the
+ * clipboard write still happens inside the click (Safari refuses one that
+ * waits on a network fetch).
  */
 export function CopyPageMarkdown({ title }: { title: string }) {
   const t = useTranslations('docsChrome')
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const converter = useRef<Converter | null>(null)
+
+  useEffect(() => {
+    let live = true
+    import('@/lib/page-markdown/html-to-markdown')
+      .then((mod) => {
+        if (live) converter.current = mod
+      })
+      .catch(() => {
+        // error-reporting: log-only — a chunk that failed to load (offline, a
+        // deploy in between) leaves the button inert; a reload fixes it.
+      })
+    return () => {
+      live = false
+    }
+  }, [])
 
   const copy = async () => {
     const article = document.querySelector<HTMLElement>('[data-docs-article]')
-    if (!article) return
-    const md = `# ${title}\n\n${toMarkdown(article).replace(/\n{3,}/g, '\n\n').trim()}\n`
+    const convert = converter.current
+    if (!article || !convert) return
+    const md = `# ${title}\n\n${convert.htmlFragmentToMarkdown(article.outerHTML, { origin: window.location.origin })}\n`
     try {
       await navigator.clipboard.writeText(md)
     } catch {
@@ -48,99 +73,4 @@ export function CopyPageMarkdown({ title }: { title: string }) {
       {copied ? t('copiedPage') : t('copyPage')}
     </button>
   )
-}
-
-function inline(node: Node): string {
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
-  if (!(node instanceof HTMLElement)) return ''
-  if (node.getAttribute('aria-hidden') === 'true') return ''
-  const inner = Array.from(node.childNodes).map(inline).join('')
-  switch (node.tagName) {
-    case 'CODE':
-      return `\`${node.textContent ?? ''}\``
-    case 'A': {
-      const href = node.getAttribute('href')
-      if (!href || href.startsWith('#')) return inner
-      const abs = href.startsWith('/') ? `${window.location.origin}${href}` : href
-      return `[${inner}](${abs})`
-    }
-    case 'STRONG':
-    case 'B':
-      return `**${inner}**`
-    case 'BR':
-      return '\n'
-    default:
-      return inner
-  }
-}
-
-function toMarkdown(root: HTMLElement): string {
-  const out: string[] = []
-  const walk = (el: HTMLElement) => {
-    for (const child of Array.from(el.children) as HTMLElement[]) {
-      if (child.getAttribute('aria-hidden') === 'true' || child.dataset.mdSkip !== undefined) continue
-      const text = child.dataset.mdText
-      if (text !== undefined) {
-        out.push(text)
-        continue
-      }
-      const code = child.dataset.mdCode
-      if (code !== undefined) {
-        out.push('```\n' + code + '\n```')
-        continue
-      }
-      switch (child.tagName) {
-        case 'H2':
-          out.push(`## ${child.textContent?.trim() ?? ''}`)
-          continue
-        case 'H3':
-          out.push(`### ${child.textContent?.trim() ?? ''}`)
-          continue
-        case 'P':
-          out.push(inline(child).trim())
-          continue
-        case 'PRE':
-          out.push('```\n' + (child.textContent ?? '').replace(/\n$/, '') + '\n```')
-          continue
-        case 'UL':
-        case 'OL':
-          out.push(
-            Array.from(child.children)
-              .map((li, i) => `${child.tagName === 'OL' ? `${i + 1}.` : '-'} ${inline(li).trim()}`)
-              .join('\n')
-          )
-          continue
-        case 'TABLE': {
-          const rows = Array.from(child.querySelectorAll('tr')).map((tr) =>
-            Array.from(tr.children).map((c) => inline(c).trim().replace(/\|/g, '\\|'))
-          )
-          if (rows.length) {
-            const [head, ...body] = rows
-            out.push(
-              [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...body.map((r) => `| ${r.join(' | ')} |`)].join('\n')
-            )
-          }
-          continue
-        }
-      }
-      if (child.dataset.md === 'callout') {
-        out.push(`> ${inline(child).trim()}`)
-        continue
-      }
-      if (child.dataset.md === 'fields') {
-        out.push(
-          Array.from(child.querySelectorAll<HTMLElement>('[data-md-field]'))
-            .map((row) => {
-              const [name, desc] = Array.from(row.children) as HTMLElement[]
-              return `- ${inline(name).trim().replace(/\s+/g, ' ')}: ${inline(desc).trim()}`
-            })
-            .join('\n')
-        )
-        continue
-      }
-      walk(child)
-    }
-  }
-  walk(root)
-  return out.filter(Boolean).join('\n\n')
 }

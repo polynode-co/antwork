@@ -23,7 +23,7 @@ export default function ImageSizeGuide() {
   }, []);
 
   return (
-    <section className="px-4 pb-14">
+    <section data-md-skip className="px-4 pb-14">
       <div className="container mx-auto">
         <div
           className="flex flex-wrap gap-2 mb-6"

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { AUTOMATION_LEAF_PAGES, automationSlug } from '@/lib/automation-pages';
+import { sitemapLocs } from '../utils/sitemap-locs';
 
 /**
  * What next-sitemap would emit in production.
@@ -13,23 +14,6 @@ import { AUTOMATION_LEAF_PAGES, automationSlug } from '@/lib/automation-pages';
  */
 
 type RetiredLocale = { noindex: string[]; merged: Record<string, string> };
-
-async function sitemapLocs(): Promise<string[]> {
-  const previous = process.env.NEXT_PUBLIC_ENV;
-  process.env.NEXT_PUBLIC_ENV = 'prd';
-  try {
-    let config: { additionalPaths?: (c: { siteUrl: string }) => Promise<{ loc: string }[]> } = {};
-    jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      config = require('../../next-sitemap.config.js');
-    });
-    expect(typeof config.additionalPaths).toBe('function');
-    const paths = await config.additionalPaths!({ siteUrl: 'https://antwork.io' });
-    return paths.map((p) => p.loc);
-  } finally {
-    process.env.NEXT_PUBLIC_ENV = previous;
-  }
-}
 
 describe('sitemap output (prd)', () => {
   let locs: Set<string>;

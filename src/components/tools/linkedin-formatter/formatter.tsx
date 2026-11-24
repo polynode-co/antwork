@@ -124,7 +124,7 @@ export default function LinkedInFormatter() {
     'inline-flex items-center justify-center gap-1.5 h-8 min-w-8 px-2 rounded-[3px] border border-[#D8D3C9] bg-[#FDFCF9] text-[#1A1A1A] hover:border-[#FF6D1F] hover:text-[#FF6D1F] transition-colors';
 
   return (
-    <section className="px-4 pb-14">
+    <section data-md-skip className="px-4 pb-14">
       <div className="container mx-auto">
         <div className="bg-[#FDFCF9] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] overflow-hidden flex flex-col lg:flex-row">
           {/* ------------------------------------------------------- editor */}

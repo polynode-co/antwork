@@ -149,8 +149,9 @@ function Session({ copy }: { copy: ShotCopy }) {
               : null
   const badgeOk = t >= T.moreDone || (t >= T.scheduled && t < T.media)
 
+  // A demo of the app, not content: left out of the page's Markdown twin (#3295).
   return (
-    <div className="flex w-full overflow-hidden rounded-[6px] border border-rule bg-white text-left shadow-[0_20px_60px_rgba(26,26,26,0.08)] lg:h-[560px]">
+    <div data-md-skip className="flex w-full overflow-hidden rounded-[6px] border border-rule bg-white text-left shadow-[0_20px_60px_rgba(26,26,26,0.08)] lg:h-[560px]">
       <div className="hidden w-[52px] shrink-0 flex-col items-center gap-[18px] border-r border-rule py-3.5 md:flex" aria-hidden>
         <Image src="/logo.svg" alt="" width={22} height={22} className="h-[22px] w-[22px]" />
       </div>

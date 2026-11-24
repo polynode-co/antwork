@@ -118,7 +118,7 @@ export default function HashtagGenerator() {
   const labelClass = 'font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase';
 
   return (
-    <section className="px-4 pb-16">
+    <section data-md-skip className="px-4 pb-16">
       <div className="container mx-auto flex flex-col gap-5">
         <div className="border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] overflow-hidden flex flex-col lg:flex-row">
           {/* ------------------------------------------------------ inputs */}

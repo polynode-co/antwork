@@ -75,7 +75,7 @@ export default function PostIdeas() {
   const ctaIdea = shown[0] ?? POST_IDEAS[0];
 
   return (
-    <section className="pb-16 md:pb-[72px] px-4">
+    <section data-md-skip className="pb-16 md:pb-[72px] px-4">
       <div className="container mx-auto flex flex-col gap-5">
         <div className="flex flex-col gap-3.5 bg-[#FAF7F1] border border-[#D8D3C9] rounded px-4 py-4 md:px-[22px] md:py-5 min-w-0">
           <FilterRow label={t('platformLabel')}>

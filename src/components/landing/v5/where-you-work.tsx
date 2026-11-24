@@ -155,8 +155,9 @@ export function WhereYouWork({ copy }: { copy: WhereCopy }) {
           </div>
           <p className="min-h-[60px] lg:hidden text-[13px] leading-[1.5] text-ink-soft">{copy.tabs[index]?.body}</p>
         </div>
-        {/* One frame for every tab: same width, same height. */}
-        <div className="h-[560px] min-w-0 overflow-hidden lg:flex-1" role="tabpanel">
+        {/* One frame for every tab: same width, same height. A demo, so the
+            page's Markdown twin leaves it out (#3295). */}
+        <div data-md-skip className="h-[560px] min-w-0 overflow-hidden lg:flex-1" role="tabpanel">
           <RevealScope key={tab} className="h-full" step={300}>
             {tab === 'terminal' && <TerminalPanel copy={copy} />}
             {tab === 'chat' && <ChatPanel copy={copy} />}

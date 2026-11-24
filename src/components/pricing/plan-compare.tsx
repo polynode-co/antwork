@@ -70,7 +70,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
             <h2 className="text-center font-ibm-plex text-[30px] font-light text-ink md:text-[40px]">{t('title')}</h2>
           </>
         )}
-        <p className="font-sans text-[12.5px] text-ink-soft md:hidden">{t('swipeHint')}</p>
+        <p data-md-skip className="font-sans text-[12.5px] text-ink-soft md:hidden">{t('swipeHint')}</p>
         {/* From lg the table fits the page, so it drops its sideways scroll box and
             the plan header can pin under the site header (64px) while the rows
             scroll; a sticky row cannot stick to the page from inside a scroller.
@@ -79,7 +79,12 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
             positioned ancestor inside the scroller they escape it and widen the page.
             The right and bottom padding leave room for the table's offset shadow. */}
         <div className="relative mt-6 w-full overflow-x-auto pr-[6px] pb-[8px] lg:overflow-visible">
+          {/* A grid of divs, so the table, row and cell roles say what it is: to a
+              screen reader, and to the page's Markdown twin (#3295), which reads
+              them as a table. */}
           <div
+            role="table"
+            aria-label={embedded ? undefined : t('title')}
             className={cn(
               'min-w-max bg-white',
               embedded ? 'md:min-w-0' : 'md:min-w-[860px]',
@@ -89,6 +94,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
             )}
           >
             <div
+              role="row"
               className={cn(
                 embedded ? BILLING_GRID : GRID,
                 'items-stretch bg-white',
@@ -96,7 +102,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                 !embedded && 'lg:sticky lg:top-16 lg:z-20'
               )}
             >
-              <div className={cn('flex flex-col justify-end gap-1.5 bg-white p-4 md:p-6', STICKY_LABEL)}>
+              <div role="columnheader" className={cn('flex flex-col justify-end gap-1.5 bg-white p-4 md:p-6', STICKY_LABEL)}>
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.13em] text-ink">
                   [{t('plans', { count: CARD_PLANS.length })}]
                 </span>
@@ -113,6 +119,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                 return (
                   <div
                     key={plan}
+                    role="columnheader"
                     className={cn(
                       'flex flex-col border-l border-rule px-3 pt-5 pb-4 md:px-[18px] md:pt-6 md:pb-[22px]',
                       dark ? 'bg-ink text-paper' : mine ? 'bg-flame-tint text-ink' : 'bg-white text-ink'
@@ -171,7 +178,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                           : copy.t('orYearly', { total: price.yearTotal })}
                     </span>
                     {!embedded && (
-                      <div className="mt-auto pt-5">
+                      <div data-md-skip className="mt-auto pt-5">
                         <PlanHeaderAction plan={plan} interval={interval} />
                       </div>
                     )}
@@ -222,8 +229,9 @@ function CompareLine({ row, featured, band, grid = GRID }: { row: CompareRow; fe
   const accounts = row.key === 'accounts';
   const line = band ? 'border-[#EDE8DF]' : 'border-rule';
   return (
-    <div className={cn(grid, band ? 'border-t' : 'border-b', line)}>
+    <div role="row" className={cn(grid, band ? 'border-t' : 'border-b', line)}>
       <div
+        role="rowheader"
         className={cn(
           'flex items-center px-4 md:px-6',
           accounts ? 'min-h-16' : 'min-h-[46px]',
@@ -244,6 +252,7 @@ function CompareLine({ row, featured, band, grid = GRID }: { row: CompareRow; fe
       {CARD_PLANS.map((plan) => (
         <div
           key={plan}
+          role="cell"
           className={cn(
             // No hover state: a cell does nothing when clicked, so it must not look
             // pressable (#3023). Only the header's buttons choose a plan.

@@ -388,7 +388,7 @@ export default function InstagramGridPlanner() {
   };
 
   return (
-    <section className="px-4 pb-14">
+    <section data-md-skip className="px-4 pb-14">
       <div className="container mx-auto">
         <p className="sr-only" aria-live="polite">{announce}</p>
         {/* One grid, so the phone layout can put the preview between the drop

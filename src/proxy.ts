@@ -5,6 +5,14 @@ import { reportServerError } from '@/lib/server-error-reporting'
 import { CLIENT_CONNECT_COOKIE, clientConnectReturnPath } from '@/lib/client-links/connect-return'
 import { isSelfHosted, selfHostedRedirect } from '@/lib/self-hosted'
 import { englishOnlyBlogRewrite } from '@/lib/blog-locale'
+import {
+  PAGE_MARKDOWN_FETCH_HEADER,
+  PAGE_MARKDOWN_PATH_HEADER,
+  PAGE_MARKDOWN_ROUTE,
+  isMarkdownPage,
+  pageForMarkdownPath,
+  prefersMarkdown,
+} from '@/lib/page-markdown/paths'
 
 // Create the next-intl middleware
 const intlMiddleware = createMiddleware(routing)
@@ -53,6 +61,28 @@ async function handleRequest(request: NextRequest) {
   // `app/setup.md/route.ts`, the setup instructions agents fetch as text: the
   // locale rewrite would send it to `/en/setup.md` and a 404.
   if (pathname === '/setup.md') return NextResponse.next()
+
+  // A public page's Markdown twin (#3295): `<page>.md`, or the page itself
+  // asked for with `Accept: text/markdown`. Both go to the route that renders
+  // it; any other `.md` path lands there too and gets its 404. The loopback
+  // fetch that builds a twin carries PAGE_MARKDOWN_FETCH_HEADER and asks for
+  // HTML, so it is never sent back here.
+  if (!request.headers.has(PAGE_MARKDOWN_FETCH_HEADER)) {
+    const twin =
+      pageForMarkdownPath(pathname) ??
+      (isMarkdownPage(pathname) && prefersMarkdown(request.headers.get('accept')) ? pathname : null)
+    if (twin) {
+      // The page travels as a request header: a rewrite's own query string
+      // does not reach the route handler's `request.url`, which keeps the
+      // original `/pricing.md`.
+      const url = request.nextUrl.clone()
+      url.pathname = PAGE_MARKDOWN_ROUTE
+      url.search = ''
+      const headers = new Headers(request.headers)
+      headers.set(PAGE_MARKDOWN_PATH_HEADER, twin)
+      return NextResponse.rewrite(url, { request: { headers } })
+    }
+  }
 
   // Downloadable workflow templates (`public/templates/`), JSON like the
   // above and for the same two reasons: `.json` is not a static extension

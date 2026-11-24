@@ -4,6 +4,8 @@
 
 Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile and Slack. Drafts sound like the account because the model reads that account's own recent posts before writing — there is no brand questionnaire and no stored voice profile to maintain. It is usable from a browser, but the primary surface is an MCP client: Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI or OpenClaw. Available in English and Spanish at [antwork.io](https://antwork.io).
 
+Every page in the [sitemap](https://antwork.io/sitemap.xml) is also served as Markdown: add `.md` to its URL (https://antwork.io/pricing.md, https://antwork.io/es/docs/limits.md, https://antwork.io/index.md for the homepage) or request it with `Accept: text/markdown`.
+
 ## Product
 
 - [How it works](https://antwork.io/#how-it-works): Your AI writes the post; Antwork saves it as a draft, then schedules or publishes it on the account you chose
