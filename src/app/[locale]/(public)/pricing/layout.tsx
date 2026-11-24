@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { generatePageMetadata } from '@/lib/seo'
+import { generatePageMetadata, softwareApplicationStructuredData } from '@/lib/seo'
+import { StructuredData } from '@/components/seo/structured-data'
 import { IntlScope } from '@/i18n/intl-scope'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
@@ -91,6 +92,8 @@ export default async function PricingLayout({
   const t = await getTranslations({ locale, namespace: 'aiNative.pricingPage' })
   return (
     <IntlScope scope="pricing" locale={locale}>
+      {/* Every plan and billing period as schema.org Offers, priced from `PLANS`. */}
+      <StructuredData data={softwareApplicationStructuredData(locale)} />
       <LandingHeader />
       {children}
       <LandingFooter cta={{ title: t('closing.headline'), description: t('closing.sub', PLAN_COPY_VARS) }} />

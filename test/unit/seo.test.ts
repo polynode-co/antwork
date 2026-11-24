@@ -1,4 +1,4 @@
-import { PLANS } from '@/lib/billing/entitlements';
+import { PAID_PLANS, PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements';
 import {
   faqStructuredData,
   organizationStructuredData,
@@ -63,21 +63,39 @@ describe('seo structured-data builders', () => {
   });
 
   describe('softwareApplicationStructuredData', () => {
-    it('is a SoftwareApplication offering Free at $0, then Pro and Business at the plans prices', () => {
+    it('is a SoftwareApplication offering Free at $0, then every paid plan monthly and yearly at the PLANS prices', () => {
       const app = softwareApplicationStructuredData('en');
       expect(app['@type']).toBe('SoftwareApplication');
-      expect(app.offers).toHaveLength(3);
-      const [free, builder, business] = app.offers;
-      expect(free.name).toBe('Free');
-      expect(free.price).toBe('0');
-      expect(free.priceCurrency).toBe('USD');
-      expect(builder.name).toBe('Pro');
-      expect(builder.price).toBe(String(PLANS.builder.monthlyUsd));
-      expect(builder.priceCurrency).toBe('USD');
-      expect(business.name).toBe('Business');
-      expect(business.price).toBe(String(PLANS.business.monthlyUsd));
-      expect(business.priceCurrency).toBe('USD');
       expect(app['inLanguage']).toBe('en');
+      expect(app.offers).toHaveLength(1 + PAID_PLANS.length * 2);
+      const [free, ...paid] = app.offers;
+      expect(free).toEqual({
+        '@type': 'Offer',
+        name: 'Free',
+        price: '0',
+        priceCurrency: 'USD',
+        url: `${siteConfig.url}/pricing`,
+      });
+      const expected = PAID_PLANS.flatMap((plan) => [
+        { name: `${PAID_PLAN_NAMES[plan]} (monthly)`, price: String(PLANS[plan].monthlyUsd), duration: 'P1M' },
+        { name: `${PAID_PLAN_NAMES[plan]} (yearly)`, price: String(PLANS[plan].yearlyUsd), duration: 'P1Y' },
+      ]);
+      expect(
+        paid.map((o) => ({ name: o.name, price: o.price, duration: o.priceSpecification?.billingDuration }))
+      ).toEqual(expected);
+      for (const o of paid) {
+        expect(o.priceCurrency).toBe('USD');
+        expect(o.url).toBe(`${siteConfig.url}/pricing`);
+        expect(o.priceSpecification?.price).toBe(o.price);
+      }
+    });
+
+    it('links the Spanish offers to /es/pricing with Spanish period labels', () => {
+      const app = softwareApplicationStructuredData('es');
+      expect(app['inLanguage']).toBe('es');
+      for (const o of app.offers) expect(o.url).toBe(`${siteConfig.url}/es/pricing`);
+      expect(app.offers[1].name).toBe('Pro (mensual)');
+      expect(app.offers[2].name).toBe('Pro (anual)');
     });
   });
 

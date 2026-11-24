@@ -1,7 +1,7 @@
 // SEO configuration and metadata for the application
 
 import { listingProfiles } from "@/lib/distribution/listings"
-import { PLANS } from "@/lib/billing/entitlements"
+import { PAID_PLANS, PAID_PLAN_NAMES, PLANS } from "@/lib/billing/entitlements"
 import platformRules from "@/lib/platforms/common/platform-rules.json"
 
 /** The networks the home description names after "Instagram, TikTok, YouTube and", from the rules file, so a new platform moves it. */
@@ -382,6 +382,59 @@ export const webSiteStructuredData = (locale: string = 'en') => ({
   "inLanguage": locale === 'es' ? 'es' : 'en',
 })
 
+const BILLING_PERIODS = {
+  month: { duration: 'P1M', unitText: 'MONTH', label: { en: 'monthly', es: 'mensual' } },
+  year: { duration: 'P1Y', unitText: 'YEAR', label: { en: 'yearly', es: 'anual' } },
+} as const
+
+/**
+ * One schema.org `Offer` per plan and billing period: Free at $0, then each
+ * paid plan monthly and yearly. Every figure is read from `PLANS` (the same
+ * `plans.json` the pricing page, the server and Stripe's price setup read), so
+ * the markup cannot quote a price the page does not.
+ */
+interface PlanOffer {
+  "@type": "Offer"
+  name: string
+  price: string
+  priceCurrency: "USD"
+  url: string
+  priceSpecification?: {
+    "@type": "UnitPriceSpecification"
+    price: string
+    priceCurrency: "USD"
+    billingDuration: string
+    unitText: string
+  }
+}
+
+export const planOffers = (locale: string = 'en'): PlanOffer[] => {
+  const lang = locale === 'es' ? 'es' : 'en'
+  const url = `${siteConfig.url}${localizedPath(locale, '/pricing')}`
+  const free: PlanOffer = { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD", "url": url }
+  const paid = PAID_PLANS.flatMap((plan) =>
+    (['month', 'year'] as const).map((interval): PlanOffer => {
+      const period = BILLING_PERIODS[interval]
+      const price = String(interval === 'month' ? PLANS[plan].monthlyUsd : PLANS[plan].yearlyUsd)
+      return {
+        "@type": "Offer",
+        "name": `${PAID_PLAN_NAMES[plan]} (${period.label[lang]})`,
+        "price": price,
+        "priceCurrency": "USD",
+        "url": url,
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "price": price,
+          "priceCurrency": "USD",
+          "billingDuration": period.duration,
+          "unitText": period.unitText,
+        },
+      }
+    })
+  )
+  return [free, ...paid]
+}
+
 export const softwareApplicationStructuredData = (locale: string = 'en') => {
   const localeConfig = siteConfig[locale as 'en' | 'es'] || siteConfig.en
   return {
@@ -396,45 +449,7 @@ export const softwareApplicationStructuredData = (locale: string = 'en') => {
     "applicationCategory": "BusinessApplication",
     "applicationSubCategory": "Social Media Management & Automation",
     "operatingSystem": "Web",
-    // Both plans, priced from `PLANS` so the markup cannot quote a figure the
-    // pricing page (and Stripe) does not.
-    "offers": [
-      {
-        "@type": "Offer",
-        "name": "Free",
-        "price": "0",
-        "priceCurrency": "USD",
-        "url": `${siteConfig.url}${localizedPath(locale, '/pricing')}`,
-      },
-      {
-        "@type": "Offer",
-        "name": "Pro",
-        "price": String(PLANS.builder.monthlyUsd),
-        "priceCurrency": "USD",
-        "url": `${siteConfig.url}${localizedPath(locale, '/pricing')}`,
-        "priceSpecification": {
-          "@type": "UnitPriceSpecification",
-          "price": String(PLANS.builder.monthlyUsd),
-          "priceCurrency": "USD",
-          "billingDuration": "P1M",
-          "unitText": "MONTH",
-        },
-      },
-      {
-        "@type": "Offer",
-        "name": "Business",
-        "price": String(PLANS.business.monthlyUsd),
-        "priceCurrency": "USD",
-        "url": `${siteConfig.url}${localizedPath(locale, '/pricing')}`,
-        "priceSpecification": {
-          "@type": "UnitPriceSpecification",
-          "price": String(PLANS.business.monthlyUsd),
-          "priceCurrency": "USD",
-          "billingDuration": "P1M",
-          "unitText": "MONTH",
-        },
-      },
-    ],
+    "offers": planOffers(locale),
     "description": localeConfig.description,
     "inLanguage": locale === 'es' ? 'es' : 'en',
   }
