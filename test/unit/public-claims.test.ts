@@ -3,6 +3,7 @@ import path from 'path';
 import retired from '../../content/blog/retired.json';
 import { AUTOMATION_LEAF_PAGES, LEAF_ANGLE, automationSlug } from '@/lib/automation-pages';
 import { PLANS } from '@/lib/billing/entitlements';
+import { QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits';
 import { CHATGPT_APP_URL } from '@/lib/mcp-install';
 import { getComparePostBySlug } from '@/lib/compare';
 // Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
@@ -121,12 +122,13 @@ describe('llms files', () => {
   it('quote every paid plan at the price billing charges', () => {
     const { builder, business, scale, agency } = PLANS;
     for (const [name, text] of [['llms.txt', llms], ['llms-full.txt', full]] as const) {
+      // Prices live only in the "## Pricing" section (#3297), so read them there.
+      const pricing = `${name}: ${text.split(/^(?=## )/m).find((s) => /^## Pricing\b/.test(s)) ?? ''}`;
       for (const p of [builder, business, scale, agency]) {
-        expect(`${name}: ${text}`).toContain(`$${p.monthlyUsd} a month or $${p.yearlyUsd} a year`);
+        expect(pricing).toMatch(new RegExp(`\\$${p.monthlyUsd} a month,? or \\$${p.yearlyUsd} a year`));
+        expect(pricing).toMatch(new RegExp(`\\b${p.accounts} (social )?accounts`));
       }
-      expect(`${name}: ${text}`).toContain(`${scale.accounts} accounts`);
-      expect(`${name}: ${text}`).toContain(`${agency.accounts} accounts`);
-      expect(`${name}: ${text}`).toContain(`$${agency.extraAccountMonthlyUsd} a month`);
+      expect(pricing).toContain(`$${agency.extraAccountMonthlyUsd} a month`);
       expect(text).not.toMatch(/Three plans|Four plans/);
     }
   });
@@ -142,6 +144,25 @@ describe('llms files', () => {
       }
       expect(`${name}: ${text}`).not.toMatch(/media (?:is|are) unlimited|unlimited media|media[^.]{0,40}never metered/i);
     }
+  });
+
+  // #3297: pricing was described twice in each file (a short copy near the
+  // top, the full one under "## Pricing"), and two copies drift. Plan prices
+  // live only in the Pricing section; anywhere else points to it.
+  it('quote plan prices only in the Pricing section', () => {
+    for (const [name, text] of [['llms.txt', llms], ['llms-full.txt', full]] as const) {
+      const sections = text.split(/^(?=## )/m);
+      const pricing = sections.filter((s) => /^## Pricing\b/.test(s));
+      expect(`${name}: ${pricing.length}`).toBe(`${name}: 1`);
+      const elsewhere = sections.filter((s) => !/^## Pricing\b/.test(s)).join('\n');
+      expect(`${name}: ${elsewhere}`).not.toMatch(/\$\d+(?:\/mo| a month| a year)/);
+    }
+  });
+
+  it('quote the scheduled-post queue cap the code enforces', () => {
+    expect(full).toContain(
+      `up to ${QUEUED_POST_CAPS.free} scheduled posts (${QUEUED_POST_CAPS.paid.toLocaleString('en-US')} on paid plans)`
+    );
   });
 
   it('do not deny that API keys exist', () => {
