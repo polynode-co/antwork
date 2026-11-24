@@ -9,6 +9,7 @@ import {
   classifyAuthFailure,
   EMAIL_REQUIRED_CODE,
   extractAuthErrorCode,
+  GOOGLE_SCRIPT_BLOCKED_REASON,
   spentLinkOutcome,
   suggestsEmailFallback,
 } from '@/lib/auth-error'
@@ -65,6 +66,21 @@ describe('classifyAuthFailure', () => {
       reason: 'auth/network-request-failed',
       report: false,
     })
+  })
+
+  it('counts a blocked Google sign-in script without reporting it', () => {
+    // Firebase's `loadJS` rejects a failed <script> with `internal-error` and
+    // the script's error Event as `customData` (#3307).
+    const event = new Event('error')
+    const failure = classifyAuthFailure({ code: 'auth/internal-error', customData: event })
+    expect(failure).toEqual({ reason: GOOGLE_SCRIPT_BLOCKED_REASON, report: false })
+    expect(suggestsEmailFallback(failure.reason)).toBe(true)
+    // Duck-typed shape, as without a DOM Event.
+    expect(
+      classifyAuthFailure({ code: 'auth/internal-error', customData: { type: 'error', target: {} } }).report
+    ).toBe(false)
+    // Any other internal-error still files.
+    expect(classifyAuthFailure({ code: 'auth/internal-error', customData: { appName: '[DEFAULT]' } }).report).toBe(true)
   })
 
   it('escalates an unclassifiable error', () => {

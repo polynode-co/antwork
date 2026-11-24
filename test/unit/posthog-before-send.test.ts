@@ -88,6 +88,17 @@ describe('createBeforeSend', () => {
     expect(beforeSend(exception([{ type: 'Error', value }]))).toBeNull()
   })
 
+  it("drops Firebase Auth's uncaught network-request-failed, keeps a caught one", () => {
+    const value = 'Firebase: Error (auth/network-request-failed).'
+    expect(beforeSend(exception([{ type: 'FirebaseError', value, mechanism: { handled: false } }]))).toBeNull()
+    expect(beforeSend(exception([{ type: 'FirebaseError', value, mechanism: { handled: true } }]))).not.toBeNull()
+    expect(
+      beforeSend(
+        exception([{ type: 'FirebaseError', value: 'Firebase: Error (auth/internal-error).', mechanism: { handled: false } }])
+      )
+    ).not.toBeNull()
+  })
+
   it('keeps any other Firebase internal assertion', () => {
     const value = 'INTERNAL ASSERTION FAILED: Expected a class definition'
     expect(beforeSend(exception([{ type: 'Error', value }]))).not.toBeNull()

@@ -155,6 +155,25 @@ export function createBeforeSend() {
       )
       if (isFirebasePopupRace) return null
 
+      // Drop Firebase Auth's uncaught `auth/network-request-failed`. On mobile
+      // browsers and Safari the SDK loads Google's sign-in helper iframe as soon
+      // as auth starts, on every page, and when the iframe does not answer its
+      // ping in time it rejects a promise inside gapi that nobody awaits
+      // (`platform_browser/iframe/iframe.ts`). Firebase already ignores the
+      // failure itself ("don't halt auth loading") and retries on the next
+      // sign-in. Seen from one iOS Chrome visitor on the landing page.
+      //
+      // Uncaught only: a caught one goes through `classifyAuthFailure` or
+      // `classifyClientFailure`, which count it as a network failure without
+      // filing anyway. The message is constant, so the match keeps no id.
+      const isFirebaseNetworkRejection = list.some(
+        (e) =>
+          e?.type === 'FirebaseError' &&
+          e?.mechanism?.handled !== true &&
+          (e?.value ?? '').trim() === 'Firebase: Error (auth/network-request-failed).'
+      )
+      if (isFirebaseNetworkRejection) return null
+
       // Drop the injected browser-extension rejection. A content script the
       // visitor's extension injects rejects a promise with a plain object, so
       // posthog-js wraps it as a non-Error rejection reading "Object Not Found

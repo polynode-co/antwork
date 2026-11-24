@@ -45,7 +45,8 @@ export class AllowlistRejectedError extends Error {
  * `authAnalytics.failed` as a product event, so the volume stays countable.
  *
  * The two that remain are genuinely ours: `internal-error` is a malformed
- * request we sent, and `operation-not-allowed` means a provider is switched off
+ * request we sent (except a blocked Google script, see
+ * `GOOGLE_SCRIPT_BLOCKED_REASON`), and `operation-not-allowed` means a provider is switched off
  * in the Firebase console while the button is still on the page — which is
  * exactly the defect behind a dead sign-in button.
  */
@@ -67,6 +68,28 @@ export function extractAuthErrorCode(error: unknown): string | null {
   return null;
 }
 
+/**
+ * Reason for an `auth/internal-error` that is really Google's sign-in helper
+ * script (apis.google.com/js/api.js) failing to load: an ad or tracker blocker,
+ * a privacy browser, or a dropped connection.
+ *
+ * Firebase's browser `loadJS` rejects a failed `<script>` with
+ * `internal-error` and puts the script's error `Event` in `customData`
+ * (`platform_browser/index.ts`). Nothing in that is a request of ours, so it is
+ * counted, not reported. One visitor hit it twice, 90
+ * minutes apart, on /login (#3307).
+ */
+export const GOOGLE_SCRIPT_BLOCKED_REASON = 'google_script_blocked';
+
+/** True for the `internal-error` Firebase raises when a `<script>` failed to load. */
+function isScriptLoadFailure(error: unknown): boolean {
+  const data = (error as { customData?: unknown })?.customData;
+  if (typeof Event !== 'undefined' && data instanceof Event) return data.type === 'error';
+  // Duck-typed for environments without a DOM `Event` (tests, SSR).
+  const event = data as { type?: unknown; target?: unknown } | null | undefined;
+  return event?.type === 'error' && typeof event?.target === 'object' && event.target !== null;
+}
+
 export interface AuthFailure {
   /** Stable event reason: a Firebase code, `allowlist_rejected`, or `unknown`. */
   reason: string;
@@ -85,6 +108,9 @@ export function classifyAuthFailure(error: unknown): AuthFailure {
   }
   if (!code) {
     return { reason: 'unknown', report: true };
+  }
+  if (code === 'auth/internal-error' && isScriptLoadFailure(error)) {
+    return { reason: GOOGLE_SCRIPT_BLOCKED_REASON, report: false };
   }
   return { reason: code, report: REPORTED_CODES.has(code) };
 }
