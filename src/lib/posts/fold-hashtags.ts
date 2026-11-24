@@ -11,8 +11,14 @@
  * `test/fixtures/fold-hashtags.json`; the Python parity test reads them.
  */
 
-/** Platforms that read `content.hashtags` as a field of their own, not copy. */
-export const HASHTAG_FIELD_PLATFORMS: ReadonlySet<string> = new Set(['youtube'])
+import { normalizeTopicTag, topicTagProblem } from '@/lib/platforms/threads/topic-tag'
+
+/**
+ * Platforms that read `content.hashtags` as a field of their own, not copy:
+ * YouTube as video tags, Threads a single one as the post's topic
+ * (`threads/topic-tag.ts`), so neither gets them appended to the text.
+ */
+export const HASHTAG_FIELD_PLATFORMS: ReadonlySet<string> = new Set(['youtube', 'threads'])
 
 /**
  * `text` with every stored hashtag it does not already carry appended as
@@ -51,6 +57,11 @@ function textHasHashtag(text: string, tag: string): boolean {
  * video tags). A folded list comes back empty, so the stored array is cleared.
  * `null` hashtags means "not given" and leaves both alone.
  *
+ * Threads takes no hashtags in the text: one hashtag becomes the post's topic
+ * (`topicTag`, which the caller sets unless the post names its own), and
+ * several are not kept, with a `note` saying Threads takes one topic. The text
+ * is never changed there and the stored list is cleared.
+ *
  * Port of `fold_for_platform` (agent-service `hashtags.py`), for the MCP draft
  * and update writes moving to Next.js.
  */
@@ -58,7 +69,34 @@ export function foldHashtagsForPlatform(
   platform: string,
   text: string,
   hashtags: string[] | null | undefined
-): { text: string; hashtags: string[] | null | undefined } {
-  if (hashtags == null || HASHTAG_FIELD_PLATFORMS.has(platform)) return { text, hashtags }
+): { text: string; hashtags: string[] | null | undefined; topicTag?: string; note?: string } {
+  if (hashtags == null) return { text, hashtags }
+  if (platform === 'threads') return { text, hashtags: [], ...threadsTopicFromHashtags(hashtags) }
+  if (HASHTAG_FIELD_PLATFORMS.has(platform)) return { text, hashtags }
   return { text: foldHashtags(text || '', hashtags), hashtags: [] }
+}
+
+/** Threads: the one hashtag given, as the post's topic; otherwise a note. */
+export function threadsTopicFromHashtags(hashtags: unknown): { topicTag?: string; note?: string } {
+  if (!Array.isArray(hashtags)) return {}
+  const seen = new Map<string, string>()
+  for (const raw of hashtags) {
+    if (typeof raw !== 'string') continue
+    const tag = normalizeTopicTag(raw)
+    if (tag && !seen.has(tag.toLowerCase())) seen.set(tag.toLowerCase(), tag)
+  }
+  const tags = [...seen.values()]
+  if (tags.length === 0) return {}
+  if (tags.length === 1 && !topicTagProblem(tags[0])) {
+    return {
+      topicTag: tags[0],
+      note: `Threads takes one topic per post, not hashtags in the text: "${tags[0]}" is the post's topic (platform_options.topicTag).`,
+    }
+  }
+  const why = tags.length === 1 ? `"${tags[0]}" ${topicTagProblem(tags[0])}` : `${tags.length} were given`
+  return {
+    note:
+      'hashtags were not added: Threads takes one topic per post, set with platform_options.topicTag ' +
+      `(up to 50 characters, spaces allowed, no . or &), and no hashtags in the text; ${why}.`,
+  }
 }

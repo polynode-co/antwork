@@ -12,6 +12,7 @@ import { billingHref } from '@/lib/billing/billing-link'
 import { firstCommentMax } from '@/lib/platforms/common/first-comment'
 import { supportsThreadChain, THREAD_MAX_EXTRA_PARTS } from '@/lib/platforms/common/thread-chain'
 import { THREADS_REPLY_CONTROLS } from '@/lib/platforms/threads/reply-control'
+import { topicTagProblem } from '@/lib/platforms/threads/topic-tag'
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
 import { firstCommentAccessKey } from '@/lib/access/flags'
 import { useAuth } from '@/components/auth/auth-context'
@@ -248,6 +249,36 @@ function ReplyControl({
   )
 }
 
+/** Threads: the post's one topic, sent as `topic_tag` (`threads/topic-tag.ts`). */
+function TopicTag({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string | undefined
+  onChange: (value: string) => void
+  disabled: boolean
+}) {
+  const t = useTranslations('compose.actions.topicTag')
+  const problem = value ? topicTagProblem(value) : null
+  return (
+    <label className="flex flex-wrap items-center gap-2" title={t('hint')}>
+      <span className="font-sans text-[11.5px] font-semibold text-ink-soft">{t('label')}</span>
+      <input
+        type="text"
+        value={value ?? ''}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        placeholder={t('placeholder')}
+        aria-invalid={problem ? true : undefined}
+        data-testid="threads-topic-tag"
+        className="h-7 w-56 rounded-[4px] border border-rule bg-white px-2 font-sans text-[12.5px] text-ink focus:outline-none focus:border-ink disabled:opacity-50 aria-[invalid=true]:border-red-500"
+      />
+      {problem && <span className="font-sans text-[11.5px] text-red-600">{t('invalid')}</span>}
+    </label>
+  )
+}
+
 export function PostReplies({
   accounts,
   showAccountNames,
@@ -257,6 +288,8 @@ export function PostReplies({
   onThreadPartsChange,
   replyControls = {},
   onReplyControlChange,
+  topicTags = {},
+  onTopicTagChange,
   disabled = false,
   workspaceId,
 }: {
@@ -270,6 +303,8 @@ export function PostReplies({
   onThreadPartsChange?: (accountId: string, parts: string[]) => void
   replyControls?: Record<string, string>
   onReplyControlChange?: (accountId: string, value: string) => void
+  topicTags?: Record<string, string>
+  onTopicTagChange?: (accountId: string, value: string) => void
   disabled?: boolean
   workspaceId: string
 }) {
@@ -315,6 +350,13 @@ export function PostReplies({
               <ReplyControl
                 value={replyControls[account.id]}
                 onChange={(value) => onReplyControlChange?.(account.id, value)}
+                disabled={disabled}
+              />
+            )}
+            {platform === 'threads' && (
+              <TopicTag
+                value={topicTags[account.id]}
+                onChange={(value) => onTopicTagChange?.(account.id, value)}
                 disabled={disabled}
               />
             )}

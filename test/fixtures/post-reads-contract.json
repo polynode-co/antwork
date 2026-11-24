@@ -4752,6 +4752,14 @@
               "default": "everyone"
             },
             {
+              "key": "topicTag",
+              "label": "Topic",
+              "type": "text",
+              "maxLength": 50,
+              "format": "topicTag",
+              "placeholder": "One topic, shown on the post (spaces allowed)"
+            },
+            {
               "key": "firstComment",
               "label": "First comment",
               "type": "text",

@@ -42,6 +42,7 @@ import { boardInstruction } from './mcp-hints';
 import { pyStrip } from './post-readiness';
 import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
 import { isLanguageCode, normalizeCaptions } from '@/lib/platforms/youtube/captions';
+import { normalizeTopicTag, topicTagProblem } from '@/lib/platforms/threads/topic-tag';
 
 type Json = Record<string, unknown>;
 
@@ -108,8 +109,8 @@ interface SettingField {
   options?: Array<{ value: string; label: string }>;
   default?: unknown;
   maxLength?: number;
-  /** For `text`: a shape the value must have (`language`: a BCP-47 code). */
-  format?: 'language';
+  /** For `text`: a shape the value must have (`language`: a BCP-47 code; `topicTag`: a Threads topic). */
+  format?: 'language' | 'topicTag';
   /** For `thread`: the most further parts. */
   maxItems?: number;
   placeholder?: string;
@@ -243,6 +244,10 @@ function checkSetting(field: SettingField, value: unknown, platform = ''): strin
     }
     case 'text': {
       if (typeof value !== 'string') return `${key} must be text.`;
+      if (field.format === 'topicTag') {
+        const problem = topicTagProblem(value);
+        return problem ? `${key} ${problem} Threads takes one topic per post.` : null;
+      }
       const length = codePoints(pyStrip(value));
       if (field.maxLength && length > field.maxLength) {
         return `${key} is ${length} characters; the limit is ${field.maxLength}.`;
@@ -455,6 +460,11 @@ export function normalizePlatformOptions(
       // An empty list clears the setting: the hashtags are the tags again.
       const tags = value === null || value === undefined ? null : normalizeTagList(value);
       patch[key] = tags && tags.length ? tags : null;
+      continue;
+    }
+    if (field.format === 'topicTag') {
+      // "#Coffee  Threads" is stored as "Coffee Threads"; empty clears it.
+      patch[key] = typeof value === 'string' ? normalizeTopicTag(value) || null : null;
       continue;
     }
     // An emptied text field clears the setting rather than storing "".

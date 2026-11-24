@@ -301,6 +301,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote(`${API_OPTIONS_NOTE} \`options.threads.replyControl\`.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },
   {
+    id: 'threads_topic_tag',
+    group: 'drafting',
+    label: 'Threads: the post\'s topic (Threads\' `topic_tag`, one per post, instead of hashtags in the text)',
+    web: okNote('"Topic" under the Threads post in the composer (post-replies.tsx, #3301).', POST_REPLIES),
+    mcp: okNote('`platform_options.topicTag`, a `postSettings` text field on create_post and update_post; a single `hashtags` entry on a Threads post becomes it, and no hashtag is added to the text.', 'create_post', 'update_post'),
+    api: okNote(`${API_OPTIONS_NOTE} \`options.threads.topicTag\`; a single \`hashtags\` entry on a Threads post becomes it.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+  },
+  {
     id: 'x_thread',
     group: 'drafting',
     label: 'X thread (one post published as a chain of replies; every plan)',

@@ -329,6 +329,33 @@ const EXPECTED_DIFFERENCES: ExpectedDifference[] = [
   },
 ];
 
+/**
+ * Threads takes no hashtags in the text (#3301): a single one becomes the
+ * post's `topicTag`, several are not kept, and the text is left alone. So a
+ * Threads post's text is never folded, and a hashtag cannot push it over 500.
+ */
+const THREADS_FOLD = ['two', 'duplicate_and_present', 'with_space', 'junk'];
+EXPECTED_DIFFERENCES.push(
+  {
+    bug: '#3301: Threads hashtags are never appended to the text (a single one is the topic)',
+    ids: THREADS_FOLD.flatMap((k) => ['plain', 'has_tag', 'empty'].map((t) => `fold_for_platform/threads/${k}/${t}`)),
+    expected: (_python, args) => [args.text, []],
+  },
+  {
+    bug: '#3301: a stored Threads hashtag is not folded into the text at dispatch',
+    ids: THREADS_FOLD.map((k) => `dispatch_text/threads/${k}`),
+    expected: (_python, args) => args.post.text,
+  },
+  {
+    bug: '#3301: a Threads hashtag no longer pushes the text over the limit, so the media checks run',
+    ids: ['dispatch_guards/threads/hashtags_push_over/video'],
+    expected: (_python, args) => ({
+      lookups: [{ kind: 'durations', urls: args.post.mediaUrls, workspaceId: args.post.workspaceId }],
+      result: null,
+    }),
+  },
+);
+
 const differenceFor = (id: string) => EXPECTED_DIFFERENCES.find((d) => d.ids.includes(id));
 
 /** Through JSON, as a tool result travels: `undefined` drops, Maps never leak. */

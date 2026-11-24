@@ -10036,7 +10036,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Added to the text where the platform publishes them."
+            "description": "Added to the text where the platform publishes them. Threads takes none in the text: a single one becomes the post's topic (`options.threads.topicTag`), several are not kept."
           },
           "userTags": {
             "type": "array",
@@ -10745,7 +10745,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Added to the text where the platform publishes them (YouTube keeps them as tags)."
+            "description": "Added to the text where the platform publishes them (YouTube keeps them as tags; on Threads a single one becomes `options.threads.topicTag`, several are not kept)."
           },
           "goal": {
             "type": "string",

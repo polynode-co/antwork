@@ -162,6 +162,9 @@ interface ComposeCanvasProps {
   /** Threads: who can reply, per account (unset is everyone). */
   replyControls?: Record<string, string>
   onReplyControlChange?: (accountId: string, value: string) => void
+  /** Threads: the post's topic, per account (unset is none). */
+  topicTags?: Record<string, string>
+  onTopicTagChange?: (accountId: string, value: string) => void
   /** Google Business Profile: the post's button, per account. */
   googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
   onGoogleBusinessCtaChange?: (accountId: string, config: GoogleBusinessCtaConfig) => void
@@ -351,6 +354,8 @@ export function ComposeCanvas({
   onThreadPartsChange,
   replyControls,
   onReplyControlChange,
+  topicTags,
+  onTopicTagChange,
   googleBusinessCtas,
   onGoogleBusinessCtaChange,
   forkedTexts = EMPTY_FORKED_TEXTS,
@@ -1764,6 +1769,8 @@ export function ComposeCanvas({
                   onThreadPartsChange={onThreadPartsChange}
                   replyControls={replyControls}
                   onReplyControlChange={onReplyControlChange}
+                  topicTags={topicTags}
+                  onTopicTagChange={onTopicTagChange}
                   disabled={isReadOnly}
                   workspaceId={workspaceId}
                 />

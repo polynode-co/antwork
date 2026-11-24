@@ -190,7 +190,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       accountId: { type: 'string', description: 'An account id from GET /accounts. Named twice, two variants.' },
       text: { type: 'string' },
       goal: { type: 'string', description: 'A goal to tag the post with, e.g. Educate, Engage, Promote, Entertain.' },
-      hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them.' },
+      hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them. Threads takes none in the text: a single one becomes the post\'s topic (`options.threads.topicTag`), several are not kept.' },
       userTags: {
         type: 'array',
         items: { type: 'object' },
@@ -347,7 +347,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     additionalProperties: false,
     properties: {
       text: { type: 'string', description: 'The new text. Hashtags already in it stay.' },
-      hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them (YouTube keeps them as tags).' },
+      hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them (YouTube keeps them as tags; on Threads a single one becomes `options.threads.topicTag`, several are not kept).' },
       goal: { type: 'string', description: 'A goal to tag the post with, e.g. Educate, Engage, Promote, Entertain.' },
       accountId: { type: 'string', description: 'Move the post to this account; its platform follows.' },
       options: {

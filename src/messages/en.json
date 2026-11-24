@@ -5553,6 +5553,12 @@
         "mentioned_only": "Mentioned profiles only",
         "parent_post_author_only": "Only you"
       },
+      "topicTag": {
+        "label": "Topic",
+        "placeholder": "e.g. Coffee Threads",
+        "hint": "One topic per post, shown on it. Threads uses this instead of hashtags.",
+        "invalid": "Up to 50 characters, without . or &."
+      },
       "tiktokConfiguration": "TikTok Configuration",
       "privacy": "Privacy",
       "privacyPublic": "Public",

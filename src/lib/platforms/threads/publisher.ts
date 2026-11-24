@@ -8,6 +8,8 @@ import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-spec
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { replyControlFor } from './reply-control';
+import { topicTagFor } from './topic-tag';
+import { threadsTopicFromHashtags } from '@/lib/posts/fold-hashtags';
 
 const adminDb = getAdminDb();
 
@@ -50,6 +52,11 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
   const postText = post.content?.text?.trim() || '';
   // Who can reply (`reply-control.ts`): set on the post's container, never on a carousel item.
   const replyControl = replyControlFor(post.platformMetadata, account.id);
+  // The post's topic (`topic-tag.ts`), also on the post's container only. A
+  // draft stored before Threads took hashtags as a topic may still carry one
+  // in `content.hashtags`: that one is the topic.
+  const topicTag = topicTagFor(post.platformMetadata, account.id)
+    ?? threadsTopicFromHashtags(post.content?.hashtags).topicTag;
   
   // Validate text length before publishing (Threads has a 500 character limit)
   if (postText) {
@@ -233,6 +240,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
       media_type: 'TEXT',
       text: postText,
       ...(replyControl ? { reply_control: replyControl } : {}),
+      ...(topicTag ? { topic_tag: topicTag } : {}),
     };
 
     const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
@@ -296,6 +304,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
       containerPayload.text = postText;
     }
     if (replyControl) containerPayload.reply_control = replyControl;
+    if (topicTag) containerPayload.topic_tag = topicTag;
 
     const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
       method: 'POST',
@@ -432,6 +441,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
       carouselPayload.text = postText;
     }
     if (replyControl) carouselPayload.reply_control = replyControl;
+    if (topicTag) carouselPayload.topic_tag = topicTag;
 
     console.log('Creating carousel container with children:', carouselItemIds);
 

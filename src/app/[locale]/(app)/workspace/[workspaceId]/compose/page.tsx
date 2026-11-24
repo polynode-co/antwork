@@ -248,6 +248,7 @@ export default function ComposePage() {
     threadParts?: Record<string, string[]>
     googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
     replyControls?: Record<string, string>
+    topicTags?: Record<string, string>
     forkedTexts?: Record<string, string>
     // LinkedIn mention chips. Without these a reload kept the "@Acme" text and
     // lost the URN behind it, so the post went out as plain text.
@@ -399,6 +400,7 @@ export default function ComposePage() {
       threadParts: persistedState?.threadParts || {},
       googleBusinessCtas: persistedState?.googleBusinessCtas || {},
       replyControls: persistedState?.replyControls || {},
+      topicTags: persistedState?.topicTags || {},
     },
   })
 
@@ -432,6 +434,7 @@ export default function ComposePage() {
     threadParts, handleThreadPartsChange,
     googleBusinessCtas, handleGoogleBusinessCtaChange,
     replyControls, handleReplyControlChange,
+    topicTags, handleTopicTagChange,
     loadPlatformConfigsFromPost, restorePlatformConfigs, buildPlatformMetadata,
   } = editor
 
@@ -1193,13 +1196,14 @@ export default function ComposePage() {
         threadParts,
         googleBusinessCtas,
         replyControls,
+        topicTags,
         forkedTexts,
         userTags,
       }, { draftId, postIds: snapshotPostIds(draftId, campaignEdit ? Object.values(campaignEdit.postIdByAccount) : []) })
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, slackChannels, firstComments, threadParts, googleBusinessCtas, replyControls, forkedTexts, userTags, draftId, campaignEdit, savePersistedState])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, slackChannels, firstComments, threadParts, googleBusinessCtas, replyControls, topicTags, forkedTexts, userTags, draftId, campaignEdit, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -3252,6 +3256,8 @@ export default function ComposePage() {
               onThreadPartsChange={handleThreadPartsChange}
               replyControls={replyControls}
               onReplyControlChange={handleReplyControlChange}
+              topicTags={topicTags}
+              onTopicTagChange={handleTopicTagChange}
               googleBusinessCtas={googleBusinessCtas}
               onGoogleBusinessCtaChange={handleGoogleBusinessCtaChange}
               isScheduledPost={loadedPostStatus === 'scheduled'}

@@ -5571,6 +5571,12 @@
         "mentioned_only": "Solo perfiles mencionados",
         "parent_post_author_only": "Solo tú"
       },
+      "topicTag": {
+        "label": "Tema",
+        "placeholder": "p. ej. Café de especialidad",
+        "hint": "Un tema por publicación, que se muestra en ella. Threads lo usa en lugar de los hashtags.",
+        "invalid": "Hasta 50 caracteres, sin . ni &."
+      },
       "tiktokConfiguration": "Configuración de TikTok",
       "privacy": "Privacidad",
       "privacyPublic": "Público",

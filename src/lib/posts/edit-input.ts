@@ -20,6 +20,7 @@
 
 import { SUPPORTED_PLATFORMS } from './create-posts';
 import { foldHashtagsForPlatform } from './fold-hashtags';
+import { TOPIC_TAG_KEY } from '@/lib/platforms/threads/topic-tag';
 import {
   createBoardForAccount,
   normalizePlatformOptions,
@@ -75,6 +76,8 @@ export interface PreparedEdit {
   slackChannel?: SlackChannelRef;
   /** A board to create first (`createEditBoard`). */
   newBoardName?: string;
+  /** Threads: what became of the hashtags (`threadsTopicFromHashtags`). */
+  note?: string;
   /** The account the post is bound to after this edit, and the account's id. */
   targetAccountId: string;
   targetPlatform: string;
@@ -123,11 +126,16 @@ export async function prepareEdit(
   // the text already carries is not added again. YouTube keeps them as tags.
   let text = spec.text;
   let tags = spec.hashtags;
+  // Threads: a single hashtag becomes the topic (unless the edit sets one), never text.
+  let hashtagTopic: string | undefined;
+  let hashtagNote: string | undefined;
   if (tags !== undefined) {
     const base = text ?? (typeof content.text === 'string' ? content.text : '');
     const folded = foldHashtagsForPlatform(targetPlatform, base, tags);
     if (text !== undefined || folded.text !== base) text = folded.text;
     tags = folded.hashtags ?? undefined;
+    hashtagTopic = folded.topicTag;
+    hashtagNote = folded.note;
   }
 
   // The board belongs to the account the post is bound to after this call.
@@ -176,6 +184,10 @@ export async function prepareEdit(
     patch ??= { [targetAccountId]: {} };
     Object.assign(patch[targetAccountId], settings.patch);
   }
+  if (hashtagTopic && !(TOPIC_TAG_KEY in settings.patch)) {
+    patch ??= { [targetAccountId]: {} };
+    patch[targetAccountId][TOPIC_TAG_KEY] = hashtagTopic;
+  }
 
   // The Slack channel, a destination like the board: MCP's own argument, the
   // API's `options.channel`, checked against the person's channels.
@@ -211,6 +223,7 @@ export async function prepareEdit(
     ...(boardId ? { boardId } : {}),
     ...(slackChannel ? { slackChannel } : {}),
     ...(settings.newBoardName ? { newBoardName: settings.newBoardName } : {}),
+    ...(hashtagNote ? { note: hashtagNote } : {}),
     targetAccountId,
     targetPlatform,
   };

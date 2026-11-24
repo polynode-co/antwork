@@ -21,6 +21,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { isDocumentId } from '@/lib/firestore-ids';
 import { SUPPORTED_PLATFORMS, type CreatePostEntry, type ResolvedTarget } from './create-posts';
 import { foldHashtagsForPlatform } from './fold-hashtags';
+import { TOPIC_TAG_KEY } from '@/lib/platforms/threads/topic-tag';
 import {
   applyPostDefaults,
   asSocialAccount,
@@ -199,7 +200,10 @@ export async function prepareDraft(
 
   if ('error' in settings) return settings;
   const chosen = Object.fromEntries(Object.entries(settings.patch).filter(([, v]) => v !== null && v !== undefined));
+  // Threads: a single hashtag is the topic, unless the post names its own.
+  if (folded.topicTag && chosen[TOPIC_TAG_KEY] === undefined) chosen[TOPIC_TAG_KEY] = folded.topicTag;
   if (Object.keys(chosen).length) metadata = { ...(metadata ?? {}), ...chosen };
+  const note = [settings.note, folded.note].filter(Boolean).join(' ');
 
   // Filled from the account's last published post where the caller chose
   // nothing (board, YouTube visibility / category / kids), and reported back.
@@ -226,6 +230,6 @@ export async function prepareDraft(
     effectiveBoard: boardId || (typeof prefilled.boardId === 'string' ? prefilled.boardId : null),
     slackChannel,
     ...(tagChecks.length ? { tagChecks } : {}),
-    ...(settings.note ? { note: settings.note } : {}),
+    ...(note ? { note } : {}),
   };
 }

@@ -25,6 +25,7 @@ import { isPinterestLink } from '@/lib/platforms/pinterest/link'
 import { isCtaUrl } from '@/lib/platforms/google-business/call-to-action'
 import { supportsFirstComment } from '@/lib/platforms/common/first-comment'
 import { isThreadsReplyControl } from '@/lib/platforms/threads/reply-control'
+import { validTopicTag } from '@/lib/platforms/threads/topic-tag'
 import { carriedMetadata } from '@/lib/posts/editor-carried-metadata'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 
@@ -47,6 +48,8 @@ export interface PlatformConfigsSnapshot {
   googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
   /** Threads: who can reply (`threads/reply-control.ts`); unset is everyone. */
   replyControls?: Record<string, string>
+  /** Threads: the post's topic (`threads/topic-tag.ts`); unset is none. */
+  topicTags?: Record<string, string>
 }
 
 export interface UsePostEditorOptions {
@@ -86,6 +89,8 @@ export interface UsePostEditorReturn {
   handleGoogleBusinessCtaChange: (accountId: string, config: GoogleBusinessCtaConfig) => void
   replyControls: Record<string, string>
   handleReplyControlChange: (accountId: string, value: string) => void
+  topicTags: Record<string, string>
+  handleTopicTagChange: (accountId: string, value: string) => void
 
   // Utilities
   buildPlatformMetadata: (selectedPlatforms: string[]) => Record<string, Record<string, unknown>>
@@ -143,6 +148,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [replyControls, setReplyControls] = useState<Record<string, string>>(
     initialPlatformConfigs?.replyControls || {}
   )
+  const [topicTags, setTopicTags] = useState<Record<string, string>>(
+    initialPlatformConfigs?.topicTags || {}
+  )
 
   // Which accounts' remembered settings have been applied to this draft (see
   // "Per-account defaults" below).
@@ -171,6 +179,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   const handleReplyControlChange = useCallback((accountId: string, value: string) => {
     setReplyControls(prev => ({ ...prev, [accountId]: value }))
+  }, [])
+
+  const handleTopicTagChange = useCallback((accountId: string, value: string) => {
+    setTopicTags(prev => ({ ...prev, [accountId]: value }))
   }, [])
 
   const handleGoogleBusinessCtaChange = useCallback((accountId: string, config: GoogleBusinessCtaConfig) => {
@@ -297,6 +309,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         const control = replyControls[accountId]
         if (isThreadsReplyControl(control) && control !== 'everyone') metadata.replyControl = control
         else delete metadata.replyControl
+        // The topic, as Threads takes it; one it would refuse is not saved.
+        const topic = validTopicTag(topicTags[accountId])
+        if (topic) metadata.topicTag = topic
+        else delete metadata.topicTag
       }
 
       if (Object.keys(metadata).length > 0) {
@@ -304,7 +320,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels, firstComments, threadParts, googleBusinessCtas, replyControls])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels, firstComments, threadParts, googleBusinessCtas, replyControls, topicTags])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
@@ -322,6 +338,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const newThreadParts: Record<string, string[]> = {}
       const newGoogleBusinessCtas: Record<string, GoogleBusinessCtaConfig> = {}
       const newReplyControls: Record<string, string> = {}
+      const newTopicTags: Record<string, string> = {}
 
       Object.entries(post.platformMetadata).forEach(([accountId, meta]) => {
         const m = meta as Record<string, unknown>
@@ -332,6 +349,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
         if (typeof m.firstComment === 'string' && m.firstComment) newFirstComments[accountId] = m.firstComment
         if (isThreadsReplyControl(m.replyControl)) newReplyControls[accountId] = m.replyControl
+        if (typeof m.topicTag === 'string' && m.topicTag) newTopicTags[accountId] = m.topicTag
         if (Array.isArray(m.threadParts)) {
           const parts = m.threadParts.filter((p): p is string => typeof p === 'string' && p.trim() !== '')
           if (parts.length) newThreadParts[accountId] = parts
@@ -406,6 +424,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setThreadParts(newThreadParts)
       setGoogleBusinessCtas(newGoogleBusinessCtas)
       setReplyControls(newReplyControls)
+      setTopicTags(newTopicTags)
     } else {
       setPinterestBoardIds({})
       setPinterestPinTitles({})
@@ -419,6 +438,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setThreadParts({})
       setGoogleBusinessCtas({})
       setReplyControls({})
+      setTopicTags({})
     }
     reseed()
   }, [reseed, socialAccounts])
@@ -437,6 +457,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setThreadParts(configs.threadParts || {})
     setGoogleBusinessCtas(configs.googleBusinessCtas || {})
     setReplyControls(configs.replyControls || {})
+    setTopicTags(configs.topicTags || {})
     reseed()
   }, [reseed])
 
@@ -456,6 +477,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setThreadParts({})
     setGoogleBusinessCtas({})
     setReplyControls({})
+    setTopicTags({})
     reseed()
   }, [reseed])
 
@@ -533,6 +555,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handleGoogleBusinessCtaChange,
     replyControls,
     handleReplyControlChange,
+    topicTags,
+    handleTopicTagChange,
 
     // Utilities
     buildPlatformMetadata,

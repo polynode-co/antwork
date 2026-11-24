@@ -357,6 +357,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const blocker = await publishBlockers(readiness);
     if (blocker) response.publishBlocker = blocker;
     if (createdBoard) response.pinterestBoardCreated = createdBoard;
+    // Threads: the hashtags became the topic, or were not kept.
+    if (edit.note) response.note = edit.note;
     const options = describePlatformOptions(readiness);
     if (options) response.platformOptions = options;
     // Setting a first comment on Free: kept, not posted (`paid_plan` at publish).
