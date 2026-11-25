@@ -61,6 +61,7 @@ import { getDerivedTitleWarning, textLimitFor, type Platform } from '@/lib/platf
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { instagramMediaTags } from '@/lib/platforms/instagram/user-tags';
 import { readHeldUsernames, untaggableTagProblem } from '@/lib/platforms/instagram/untaggable-users';
+import { instagramReelCoverProblem } from '@/lib/platforms/instagram/reel-cover';
 import { blockedLinkProblem, pinLink, readBlockedLinkKeys } from '@/lib/platforms/pinterest/blocked-links';
 import type { UserTag } from '@/types/database';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
@@ -322,6 +323,13 @@ async function pinterestLinkBlocker(post: ReadinessPost, lookups: MediaLookups, 
   if (!link) return null;
   const held = await (lookups.pinterestBlockedLinks ?? readBlockedLinkKeys)(post.accountId);
   const problem = blockedLinkProblem(link, held, post.id) as Json | null;
+  if (problem && settingsUrl) problem.settingsUrl = settingsUrl;
+  return problem;
+}
+
+/** An Instagram Reel whose cover is a video or a document (`reel-cover.ts`), with the settings link that fixes it. */
+function reelCoverBlocker(post: ReadinessPost, settingsUrl?: string | null): Json | null {
+  const problem = instagramReelCoverProblem(post);
   if (problem && settingsUrl) problem.settingsUrl = settingsUrl;
   return problem;
 }
@@ -1052,6 +1060,8 @@ export async function publishBlockers(
   if (tagProblem) return tagProblem;
 
   const settingsUrl = composeUrl(post.workspaceId, post.id, 'settings', baseUrl);
+  const coverProblem = reelCoverBlocker(post, settingsUrl);
+  if (coverProblem) return coverProblem;
   const linkProblem = await pinterestLinkBlocker(post, lookups, settingsUrl);
   if (linkProblem) return linkProblem;
   return checkPlatformSettingsForPublish(platform, post, settingsUrl) ?? (await slackChannelProblem(post, lookups, settingsUrl));
@@ -1184,6 +1194,7 @@ export async function assessPost(
   // And a pin link Pinterest already blocked on this account.
   const publishBlocker =
     fileBlocker ??
+    reelCoverBlocker({ ...post, workspaceId }, composeUrl(workspaceId, post.id ?? null, 'settings', options.baseUrl)) ??
     (await instagramTagBlocker({ ...post, workspaceId }, options.lookups ?? FIRESTORE_LOOKUPS, links.editUrl ?? null)) ??
     (await pinterestLinkBlocker(
       { ...post, workspaceId },
