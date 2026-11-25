@@ -2762,7 +2762,7 @@ _DRAFT_ROW_KEYS = (
     "characterLimitWarning", "userTags", "platformMetadata", "prefilledSettings",
     "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
     "pinterestBoard", "slackChannel", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
-    "proposedTimeConflict", "note", "channelUrl", "firstCommentNote", "upgradeUrl", "publishBlocker",
+    "proposedTimeConflict", "note", "channelUrl", "firstCommentNote", "upgradeUrl", "reconnectUrl", "publishBlocker",
 )
 
 
@@ -3470,7 +3470,7 @@ _CHAR_KEYS = ("characterCount", "characterLimit", "charactersRemaining", "overLi
 _UPDATE_NOTICE_KEYS = (
     "publishBlocker", "pinterestBoardCreated", "platformOptions", "derivedTitle", "mentions", "pinterestBoard",
     "similarRecent", "proposedTimeConflict", "editedLive", "editedAt", "publishedUrl",
-    "firstCommentNote", "upgradeUrl", "youtubeChanges", "note",
+    "firstCommentNote", "upgradeUrl", "reconnectUrl", "youtubeChanges", "note",
 )
 
 
@@ -5396,6 +5396,11 @@ async def schedule_post(
         if isinstance(answer, dict) and answer.get("slotFallback"):
             # No posting slots: the time came from preferred times or the limits.
             entry["slotFallback"] = answer["slotFallback"]
+        if isinstance(answer, dict) and answer.get("firstCommentNote"):
+            # A first comment that will not post (Free, or no comment permission, #3371).
+            for key in ("firstCommentNote", "upgradeUrl", "reconnectUrl"):
+                if answer.get(key):
+                    entry[key] = answer[key]
         if isinstance(answer, dict) and isinstance(answer.get("xUsage"), dict):
             x_usage.append(answer["xUsage"])
         return entry
@@ -5767,7 +5772,7 @@ _POSTS_ROW_KEYS = (
     "mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard",
     "prefilledSettings", "accountHealthWarnings", "similarRecent", "proposedTimeConflict",
     "duplicateOf", "created",
-    "characterCount", "characterLimit", "overLimit", "note", "firstCommentNote", "upgradeUrl",
+    "characterCount", "characterLimit", "overLimit", "note", "firstCommentNote", "upgradeUrl", "reconnectUrl",
     "editUrl", "mediaUrl", "settingsUrl", "publishUrl", "scheduleUrl",
 )
 

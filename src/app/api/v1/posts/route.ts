@@ -47,7 +47,7 @@ import {
   type PreparedDraft,
 } from '@/lib/posts/draft-entries';
 import { createCachedLookups } from '@/lib/posts/post-readiness';
-import { firstCommentPlanCheck } from '@/lib/comments/first-comment-plan';
+import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { readPostIds } from '@/lib/api-v1/post-ids-batch';
 import { readPostDetails } from '@/lib/api-v1/read-posts';
@@ -93,7 +93,7 @@ async function resultRow(
   workspaceId: string,
   source: ReadinessSource | null,
   lookups: ReturnType<typeof createCachedLookups>,
-  firstCommentPlan: ReturnType<typeof firstCommentPlanCheck>,
+  firstCommentPlan: ReturnType<typeof firstCommentCheck>,
 ): Promise<PostResultRow> {
   const id = p.postId ?? null;
   const readiness =
@@ -321,7 +321,7 @@ async function handlePost(request: NextRequest) {
     const requestedCampaign = typeof body.campaignId === 'string' && body.campaignId ? body.campaignId : undefined;
     // One set of library reads for every readiness check in this request.
     const lookups = createCachedLookups();
-    const firstCommentPlan = firstCommentPlanCheck(workspaceId);
+    const firstCommentPlan = firstCommentCheck(workspaceId);
 
     // Media named by library id becomes its URL, in place; an id that is not
     // in this workspace's library refuses the request.

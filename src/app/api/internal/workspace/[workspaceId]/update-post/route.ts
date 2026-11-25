@@ -35,7 +35,7 @@ import { publishedPostRefusal } from '@/lib/posts/published-edit-guidance';
 import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedule-refusal-window';
 import { PENDING_APPROVAL_MESSAGE } from '@/lib/posts/send-refusal-payload';
 import { isDocumentId } from '@/lib/firestore-ids';
-import { firstCommentPlanCheck } from '@/lib/comments/first-comment-plan';
+import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
 
 type Json = Record<string, unknown>;
 
@@ -361,9 +361,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (edit.note) response.note = edit.note;
     const options = describePlatformOptions(readiness);
     if (options) response.platformOptions = options;
-    // Setting a first comment on Free: kept, not posted (`paid_plan` at publish).
-    if (body.platformOptions !== undefined) {
-      const planNotice = await firstCommentPlanCheck(workspaceId)(readiness.platformMetadata, readiness.accountId);
+    // Setting a first comment that will not post: Free keeps it (`paid_plan` at
+    // publish), an account without the comment permission would fail it (#3371).
+    if (body.platformOptions !== undefined || edit.account) {
+      const planNotice = await firstCommentCheck(workspaceId, { actorId })(readiness.platformMetadata, readiness.accountId);
       if (planNotice) Object.assign(response, planNotice);
     }
     const title = derivedTitleNotice(platform, freshText, hasExplicitYoutubeTitle(readiness));

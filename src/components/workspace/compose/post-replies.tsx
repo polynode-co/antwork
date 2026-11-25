@@ -135,6 +135,8 @@ function FirstComment({
   disabled,
   locked,
   available,
+  needsReconnect,
+  accountName,
   workspaceId,
 }: {
   platform: string
@@ -144,6 +146,9 @@ function FirstComment({
   locked: boolean
   /** False where the publish would skip it: a permission Antwork's access on this network does not have. */
   available: boolean
+  /** The network would refuse it until this account is reconnected (#3371). */
+  needsReconnect: boolean
+  accountName: string
   workspaceId: string
 }) {
   const t = useTranslations('compose.actions')
@@ -209,6 +214,21 @@ function FirstComment({
             {t('firstCommentLocked')}{' '}
             <Link href={billingHref({ plan: 'builder', reason: 'comments', workspaceId })} className="underline underline-offset-2 text-ink">
               {t('firstCommentLockedCta')}
+            </Link>
+          </p>
+        )}
+        {/* Free is said first: a reconnect there would post nothing either. In a
+            new tab, so the post being written stays open. */}
+        {available && !locked && needsReconnect && (
+          <p className="font-sans text-[11.5px] leading-4 text-ink-muted" data-testid="first-comment-reconnect">
+            {t('firstCommentReconnect', { network: getPlatformDisplayName(platform), accountName })}{' '}
+            <Link
+              href={`/workspace/${workspaceId}/connections`}
+              target="_blank"
+              rel="noopener"
+              className="underline underline-offset-2 text-ink"
+            >
+              {t('firstCommentReconnectCta')}
             </Link>
           </p>
         )}
@@ -343,6 +363,8 @@ export function PostReplies({
                 disabled={disabled}
                 locked={firstCommentLocked}
                 available={access.firstCommentPlatforms.includes(firstCommentAccessKey(account))}
+                needsReconnect={account.firstCommentNeedsReconnect === true}
+                accountName={account.accountName || account.accountHandle || getPlatformDisplayName(platform)}
                 workspaceId={workspaceId}
               />
             )}

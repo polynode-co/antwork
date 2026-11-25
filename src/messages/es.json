@@ -5604,6 +5604,8 @@
       "firstCommentNotYet": "Los primeros comentarios en {network} aún no están disponibles. La publicación sale con normalidad; un comentario escrito aquí se guarda, pero no se publica.",
       "firstCommentLocked": "Los primeros comentarios forman parte de todos los planes de pago. Lo que escribas aquí se guarda y se publica cuando mejores tu plan.",
       "firstCommentLockedCta": "Ver planes",
+      "firstCommentReconnect": "{network} rechazará este comentario: {accountName} se conectó antes de que Antwork pidiera permiso para comentar. La publicación sale con normalidad; vuelve a conectar la cuenta para que el comentario también salga.",
+      "firstCommentReconnectCta": "Reconectar en Conexiones",
       "replyControl": {
         "label": "Quién puede responder",
         "hint": "Threads lo fija al publicar y no deja cambiarlo después.",

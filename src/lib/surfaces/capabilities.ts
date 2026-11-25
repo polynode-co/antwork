@@ -298,9 +298,9 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'first_comment',
     group: 'drafting',
     label: 'First comment (posted automatically right after publishing; paid plans)',
-    web: okNote(`"Add first comment" under the post text in the composer, per account (src/components/workspace/compose/post-replies.tsx, #2992; no longer in the options): ${FIRST_COMMENT_NETWORKS}. Where the publish would skip it, the composer says so instead of the box (\`firstCommentPlatforms\` from GET /api/user/access); locked with a plan link for a Free owner; the post details show it and how it went.`, POST_REPLIES),
-    mcp: okNote('`platform_options.firstComment`, a `postSettings` field like the rest, on create_post and update_post; on Free it is kept, not posted, and the result carries `firstCommentNote` + `upgradeUrl`.', 'create_post', 'update_post'),
-    api: okNote(`${API_OPTIONS_NOTE} \`options.<platform>.firstComment\`; on Free the \`post_result\` carries \`firstCommentNote\` and the publish skips it.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+    web: okNote(`"Add first comment" under the post text in the composer, per account (src/components/workspace/compose/post-replies.tsx, #2992; no longer in the options): ${FIRST_COMMENT_NETWORKS}. Where the publish would skip it, the composer says so instead of the box (\`firstCommentPlatforms\` from GET /api/user/access); locked with a plan link for a Free owner; on an account the network would refuse it for until reconnected (\`firstCommentNeedsReconnect\` on GET /api/workspace/[id]/social-accounts, #3371), a note with a Connections link; the post details show it and how it went.`, POST_REPLIES),
+    mcp: okNote('`platform_options.firstComment`, a `postSettings` field like the rest, on create_post and update_post; on Free it is kept, not posted, and the result carries `firstCommentNote` + `upgradeUrl`; on an account connected before the comment permission was asked (#3371), create_post, update_post and schedule_post carry `firstCommentNote` + `reconnectUrl`.', 'create_post', 'update_post'),
+    api: okNote(`${API_OPTIONS_NOTE} \`options.<platform>.firstComment\`; on Free the \`post_result\` carries \`firstCommentNote\` and the publish skips it; on an account without the comment permission it carries \`firstCommentNote\` + \`reconnectUrl\` (#3371). PATCH and schedule do not repeat either note.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },
 
   {

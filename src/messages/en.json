@@ -5586,6 +5586,8 @@
       "firstCommentNotYet": "First comments on {network} aren't available yet. The post publishes as usual; a comment written here is kept but not posted.",
       "firstCommentLocked": "First comments are part of every paid plan. A comment written here is kept and posts once you upgrade.",
       "firstCommentLockedCta": "See plans",
+      "firstCommentReconnect": "{network} will refuse this comment: {accountName} was connected before Antwork asked for permission to comment. The post publishes as usual; reconnect the account to let the comment go out.",
+      "firstCommentReconnectCta": "Reconnect in Connections",
       "replyControl": {
         "label": "Who can reply",
         "hint": "Threads sets this when the post goes out and can't change it later.",

@@ -69,6 +69,31 @@ export function firstCommentCommenter(platform: string, account: Pick<SocialAcco
 }
 
 /**
+ * Whether the publish would fail this account's first comment with
+ * `missing_permission`, known before it goes out: the grant recorded at
+ * connect (Instagram's `grantedPermissions`) lacks the comment permission, and
+ * a reconnect would grant it (#3371). An account no reconnect can help (Unified
+ * Login Instagram, #3283) is never this: the registry answers it as not
+ * available, and the publish skips the comment.
+ */
+export function firstCommentNeedsReconnect(
+  platform: string,
+  account: Pick<SocialAccount, 'accountType'> & Partial<SocialAccount>,
+): boolean {
+  return 'fail' in firstCommentCommenter(platform, account);
+}
+
+/** Said to an AI or an API caller who sets a first comment on such an account. The setting is kept. */
+export function firstCommentReconnectNote(platform: string): string {
+  const name = nameOf(platform);
+  return (
+    `firstComment was saved, but ${name} will refuse it on this account: the account was connected before Antwork asked ${name} ` +
+    'for permission to comment. The post itself publishes as usual. Tell the user once, with the reconnectUrl: reconnecting ' +
+    'the account lets the first comment post.'
+  );
+}
+
+/**
  * Post the first comment. Never throws: the publish already succeeded, and
  * nothing here may undo that.
  */

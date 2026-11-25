@@ -519,6 +519,11 @@ export interface SocialAccount {
   refreshToken?: string; // Encrypted
   /** Set by `publicSocialAccount` in place of the token, which the browser never receives. */
   hasRefreshToken?: boolean;
+  /**
+   * Set by GET /api/workspace/[id]/social-accounts, never stored: the network
+   * would refuse this account's first comment until it is reconnected (#3371).
+   */
+  firstCommentNeedsReconnect?: boolean;
   expiresAt?: Date;
   /**
    * When the REFRESH token dies, for platforms where it has a life of its own.

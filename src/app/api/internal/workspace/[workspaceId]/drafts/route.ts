@@ -30,7 +30,7 @@ import {
 } from '@/lib/posts/draft-entries';
 import { slackChannelContext } from '@/lib/posts/slack-channel-input';
 import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
-import { firstCommentPlanCheck } from '@/lib/comments/first-comment-plan';
+import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
 import { routineAgentRefusal } from '@/lib/routines/http';
 
 type Json = Record<string, unknown>;
@@ -67,7 +67,7 @@ async function describeDraft(
   draft: PreparedDraft,
   postId: string,
   mediaUrls: string[],
-  firstCommentPlan: ReturnType<typeof firstCommentPlanCheck>
+  firstCommentPlan: ReturnType<typeof firstCommentCheck>
 ): Promise<Json> {
   const { account, platform, entry, platformMetadata, prefilled } = draft;
   const assessment = await assessPost(
@@ -125,8 +125,9 @@ async function describeDraft(
   if (assessment.platformMediaRules) row.platformMediaRules = assessment.platformMediaRules;
   if (assessment.derivedTitle) row.derivedTitle = assessment.derivedTitle;
   if (draft.note) row.note = draft.note;
-  // Free keeps a first comment but does not post it (`paid_plan` at publish).
-  const planNotice = await firstCommentPlan(platformMetadata, entry.ref);
+  // A first comment that will not post: Free keeps it (`paid_plan` at publish),
+  // an account without the comment permission would fail it (#3371).
+  const planNotice = await firstCommentPlan(platformMetadata, entry.ref, account);
   if (planNotice) Object.assign(row, planNotice);
   if (assessment.mentions) row.mentions = assessment.mentions;
   // A file the platform refuses (an Instagram feed image's ratio): the same
@@ -253,7 +254,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const accounts = await loadDraftAccounts(drafts.map((d) => d.accountId));
 
     const ctx = createDraftContext(workspaceId);
-    const firstCommentPlan = firstCommentPlanCheck(workspaceId);
+    const firstCommentPlan = firstCommentCheck(workspaceId, { actorId: ownerId });
     const rows: Json[] = [];
     const prepared: PreparedDraft[] = [];
     for (const [index, spec] of drafts.entries()) {
