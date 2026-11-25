@@ -26,14 +26,28 @@ import localFont from 'next/font/local'
  *
  * To update a font, re-download the `latin` woff2 from the Google Fonts CSS API
  * with a modern browser User-Agent (an old UA gets you ttf) and replace the file.
+ *
+ * Which ones are preloaded is a speed decision, not a styling one. A preload is
+ * a high-priority download that competes with the stylesheet for a slow
+ * connection, and with `display: 'optional'` a slow connection shows the
+ * fallback anyway. Preloading all four on every page (160 KB) held the first
+ * paint of the /automate pages back by about 0.8 s on slow 4G (#3332). So this
+ * module, which the document shell imports for every route, preloads only the
+ * two faces every public page sets above the fold: IBM Plex (headlines) and
+ * JetBrains Mono (eyebrows). Inter and Plus Jakarta carry the landing page and
+ * are preloaded there alone, from `./fonts-landing`. Before adding a preload
+ * here, check the face is above the fold on most routes.
  */
 
+// The body face. Almost all marketing and app copy sets `font-sans` (the
+// system stack) over it, so outside the landing page it is a few words above
+// the fold: not preloaded here. The landing page preloads its own copy.
 export const inter = localFont({
   src: '../fonts/inter-latin-variable.woff2',
   weight: '100 900',
   style: 'normal',
   display: 'optional',
-  preload: true,
+  preload: false,
   variable: '--font-inter',
 })
 
@@ -54,14 +68,4 @@ export const ibmPlexSans = localFont({
   display: 'optional',
   preload: true,
   variable: '--font-ibm-plex-sans',
-})
-
-// The landing's display face: the hero headline, set heavy and tight.
-export const plusJakartaSans = localFont({
-  src: '../fonts/plus-jakarta-sans-latin-variable.woff2',
-  weight: '200 800',
-  style: 'normal',
-  display: 'optional',
-  preload: true,
-  variable: '--font-plus-jakarta-sans',
 })

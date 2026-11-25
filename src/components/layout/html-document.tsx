@@ -1,4 +1,4 @@
-import { inter, jetbrainsMono, ibmPlexSans, plusJakartaSans } from '@/lib/fonts'
+import { inter, jetbrainsMono, ibmPlexSans } from '@/lib/fonts'
 import { DOM_MUTATION_GUARD_SOURCE } from '@/lib/dom-mutation-guard'
 
 /**
@@ -50,7 +50,7 @@ export function HtmlDocument({
         <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
       </head>
       <body
-        className={`${inter.className} ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${plusJakartaSans.variable} bg-[#FDFCF9] text-[#1A1A1A]`}
+        className={`${inter.className} ${jetbrainsMono.variable} ${ibmPlexSans.variable} bg-[#FDFCF9] text-[#1A1A1A]`}
       >
         {children}
       </body>

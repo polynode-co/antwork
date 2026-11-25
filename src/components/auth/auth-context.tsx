@@ -14,8 +14,7 @@ import {
   isSignInWithEmailLink,
   signInWithEmailLink,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, disableNetwork, enableNetwork } from 'firebase/firestore';
-import { auth, googleProvider, db } from '@/lib/firebase';
+import { auth, googleProvider } from '@/lib/firebase-auth';
 import { UserProfile } from '@/types/user';
 import { signupAiClientFromUrl, signupSurfaceFromUrl } from '@/lib/auth-method';
 import { readAnonymousDistinctId, readLastTouch, readSignupContext, signInLinkCarry } from '@/lib/signup-context';
@@ -33,12 +32,26 @@ import { isPermissionDenied } from '@/lib/firestore-errors';
 import { isBrandNewAuthUser, isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
 
 /**
+ * Firestore, loaded on first use. Every route renders inside this provider and
+ * an anonymous visitor never reads a profile, so the SDK (~170 KB gzipped, a
+ * quarter of a marketing page's JavaScript) stays out of every page's first
+ * load (#3332). Someone signing in pays one chunk fetch, on the first profile
+ * read. Keep `firebase/firestore` and `@/lib/firebase` out of this file's
+ * static imports; `first-load-weight.test.ts` fails if they return.
+ */
+async function firestore() {
+  const [sdk, { db }] = await Promise.all([import('firebase/firestore'), import('@/lib/firebase')]);
+  return { ...sdk, db };
+}
+
+/**
  * Give Firestore a fresh channel. A Firestore instance that has declared itself
  * offline waits out its own reconnect backoff; cycling the network makes it
  * try again now.
  */
 async function cycleFirestoreNetwork(): Promise<void> {
   try {
+    const { db, disableNetwork, enableNetwork } = await firestore();
     await disableNetwork(db);
     await enableNetwork(db);
   } catch (error) {
@@ -238,6 +251,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Fetch user profile from Firestore
   const fetchUserProfile = React.useCallback(async (uid: string): Promise<UserProfile | null> => {
     try {
+      const { db, doc, getDoc } = await firestore();
       const userDoc = await getDoc(doc(db, 'users', uid));
       if (userDoc.exists()) {
         return userDoc.data() as UserProfile;
@@ -261,6 +275,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Create or update user profile in Firestore
   const createUserProfile = React.useCallback(async (user: User, additionalData?: Partial<UserProfile>) => {
+    const { db, doc, getDoc, setDoc } = await firestore();
     const userRef = doc(db, 'users', user.uid);
     const userSnap = await readWithRetry(() => getDoc(userRef));
 
@@ -384,6 +399,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // and the handler signed the user out. This throws instead, after retrying
   // the transient failures, so the caller can tell the two apart.
   const loadProfileFor = React.useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
+    const { db, doc, getDoc } = await firestore();
     const snap = await readWithRecovery(
       () => getDoc(doc(db, 'users', firebaseUser.uid)),
       cycleFirestoreNetwork,
@@ -595,6 +611,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!user) throw new Error('No user logged in');
 
     try {
+      const { db, doc, setDoc } = await firestore();
       const userRef = doc(db, 'users', user.uid);
       await setDoc(userRef, {
         ...profileData,

@@ -10,6 +10,7 @@ import { HashScroll } from '@/components/landing/ai-native/hash-scroll';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { LandingV5, landingFooterCta } from '@/components/landing/v5/landing-v5';
 import { IntlScope } from '@/i18n/intl-scope';
+import { landingInter, plusJakartaSans } from '@/lib/fonts-landing';
 
 // Prerendered like the other public pages. It was rendered per request while
 // it carried the Firestore-backed wall of testimonials, which this page no
@@ -47,7 +48,10 @@ export default async function LandingPage({
 
   return (
     <IntlScope scope="home" locale={locale}>
-      <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      {/* The landing's two faces, preloaded on this route only: Inter for the
+          copy (`className`) and Plus Jakarta for the headlines (`variable`).
+          See src/lib/fonts-landing.ts. */}
+      <div className={`${landingInter.className} ${plusJakartaSans.variable} bg-[#FDFCF9] text-[#1A1A1A] min-h-screen`}>
         <HashScroll />
         <LandingHeader />
         <main>

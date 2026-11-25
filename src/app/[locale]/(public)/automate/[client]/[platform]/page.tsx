@@ -65,6 +65,7 @@ import {
   walkthroughVideoSrc,
   walkthroughVideoStructuredData,
 } from '@/components/video/walkthrough-video'
+import { LazyPosterVideo } from '@/components/video/lazy-poster-video'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
@@ -418,7 +419,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         ) : null}
         {guide ? (
           <div className="flex flex-col md:flex-row md:items-center gap-6 pt-2">
-            <video
+            {/* Several screens below the fold: the poster waits for the scroll
+                instead of competing with the first paint (#3332). */}
+            <LazyPosterVideo
               controls
               playsInline
               preload="none"
@@ -433,7 +436,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                     <track key={lang} kind="captions" srcLang={lang} src={url} label={lang.toUpperCase()} default={lang === l} />
                   ))
                 : null}
-            </video>
+            </LazyPosterVideo>
             <div className="flex flex-col gap-1.5">
               <span className="font-ibm-plex text-[18px] font-bold text-ink">
                 {videoOnly ? t.videoLength(Math.round(guide.duration)) : t.videoTitle(Math.round(guide.duration))}

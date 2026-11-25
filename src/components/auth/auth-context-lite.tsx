@@ -5,7 +5,7 @@ import {
   User,
   onAuthStateChanged,
 } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth } from '@/lib/firebase-auth';
 
 // Lite version of AuthContext for public pages
 // Only provides basic auth state without Firestore operations
