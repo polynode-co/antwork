@@ -4842,7 +4842,13 @@
           "firstCommentOk": "Se publica justo después de que salga la publicación",
           "otherBad": "Algo más impide que salga. Ábrela en Editar para ver qué."
         },
-        "versionsUnscheduled": "{count, plural, one {# versión movida a borrador} other {# versiones movidas a borrador}}"
+        "versionsUnscheduled": "{count, plural, one {# versión movida a borrador} other {# versiones movidas a borrador}}",
+        "publishVersionsTitle": "¿Publicar ahora las {count} versiones?",
+        "publishVersionsBody": "Se envían ahora todas las versiones de esta publicación que aún no han salido: {networks}.",
+        "publishVersionsCancel": "Cancelar",
+        "versionsPublishing": "{count, plural, one {# versión sale ahora: {networks}} other {# versiones salen ahora: {networks}}}",
+        "versionsNotPublished": "{count, plural, one {# versión no se envió} other {# versiones no se enviaron}}",
+        "versionRefused": "{network}: {reason}"
       },
       "didBest": {
         "title": "Dónde funcionó mejor",

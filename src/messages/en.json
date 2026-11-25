@@ -4842,7 +4842,13 @@
           "firstCommentOk": "Posted right after the post goes live",
           "otherBad": "Something else stops it going out. Open it in Edit to see what."
         },
-        "versionsUnscheduled": "{count, plural, one {# version moved to draft} other {# versions moved to draft}}"
+        "versionsUnscheduled": "{count, plural, one {# version moved to draft} other {# versions moved to draft}}",
+        "publishVersionsTitle": "Publish all {count} versions now?",
+        "publishVersionsBody": "Every version of this post still to go out is sent now: {networks}.",
+        "publishVersionsCancel": "Cancel",
+        "versionsPublishing": "{count, plural, one {# version is going out now: {networks}} other {# versions are going out now: {networks}}}",
+        "versionsNotPublished": "{count, plural, one {# version was not sent} other {# versions were not sent}}",
+        "versionRefused": "{network}: {reason}"
       },
       "didBest": {
         "title": "Where it did best",

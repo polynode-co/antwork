@@ -69,6 +69,7 @@ import { ApprovalButtons, ApprovalPanel, useApproveAction, type ApprovalPanelMod
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { SchedulePostModal } from '@/components/posts/dialogs/schedule-post-modal'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { RecurrencePanel } from '@/components/posts/recurrence/recurrence-panel'
 import { usePostDetails } from './use-post-details'
 import {
@@ -85,7 +86,7 @@ import {
   toDate,
   type DetailsStatus,
 } from './post-view'
-import { readBatchAnswer, versionLabels, versionsToSend } from './version-set'
+import { readBatchAnswer, readBatchByVersion, versionLabels, versionsToPublish, versionsToSend } from './version-set'
 import { VersionsStrip } from './versions-strip'
 import { PerformanceSection } from './performance-section'
 import { WhereItDidBest } from './where-it-did-best'
@@ -268,6 +269,7 @@ function PostDetails({
   const [retrying, setRetrying] = useState(false)
   const [rescheduling, setRescheduling] = useState(false)
   const [busy, setBusy] = useState<'publishNow' | 'unschedule' | null>(null)
+  const [confirmPublish, setConfirmPublish] = useState(false)
   const [performance, setPerformance] = useState<PerformanceData | null>(null)
   // One clock for the countdown and "today", ticking each half minute.
   const [now, setNow] = useState(() => new Date())
@@ -275,6 +277,11 @@ function PostDetails({
     const id = window.setInterval(() => setNow(new Date()), 30_000)
     return () => window.clearInterval(id)
   }, [])
+  // Publish now sends every version still to go out, this one first
+  // (`versionsToPublish`), named by the tab labels so two Slack accounts read apart.
+  const publishSet = versionsToPublish(post, versions, now)
+  const labels = versionLabels(versions, accounts)
+  const labelOf = (v: ScheduledPost) => labels[v.id] ?? getPlatformDisplayName(v.platform || '')
 
   const { platform, isBoundPlatform, account } = resolvePlatform(post, accounts, platformOverride)
   const platformName = platform ? getPlatformDisplayName(platform) : ''
@@ -457,7 +464,12 @@ function PostDetails({
 
   const handlePublishNow = async () => {
     if (!user?.uid) return
+    setConfirmPublish(false)
     setBusy('publishNow')
+    // Every version still to go out, in one `postIds` call as Schedule sends
+    // them: each version is the one-post edit and refused alone (#3353).
+    const ids = publishSet.length ? publishSet.map((v) => v.id) : [post.id]
+    const many = ids.length > 1
     try {
       // A minute out rather than now: the publish path is a Cloud Task, and a
       // time already in the past races the scheduler that is meant to pick it up.
@@ -467,15 +479,42 @@ function PostDetails({
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          postId: post.id,
-          scheduledFor: at.toISOString(),
-          status: post.status === 'draft' ? 'scheduled' : undefined,
-          userId: user.uid,
-        }),
+        body: JSON.stringify(
+          many
+            ? { postIds: ids, scheduledFor: at.toISOString(), status: 'scheduled', userId: user.uid }
+            : {
+                postId: post.id,
+                scheduledFor: at.toISOString(),
+                status: post.status === 'draft' ? 'scheduled' : undefined,
+                userId: user.uid,
+              },
+        ),
       })
       const data = await response.json()
-      if (response.ok && data.success) {
+      if (many) {
+        const answer = readBatchByVersion(data, ids, labels)
+        if (answer.held.length > 0) {
+          toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
+        }
+        if (answer.sent.length > 0) {
+          toast.success(tp('versionsPublishing', { count: answer.sent.length, networks: formatList(locale, answer.sent) }))
+        }
+        if (answer.refused.length > 0) {
+          // Each refused version with its own reason; the others still went.
+          toast.error(tp('versionsNotPublished', { count: answer.refused.length }), {
+            description: (
+              <>
+                {answer.refused.map((r) => (
+                  <span key={r.label} className="block">
+                    {tp('versionRefused', { network: r.label, reason: r.reason || data.error || tToasts('failedPostNow') })}
+                  </span>
+                ))}
+              </>
+            ),
+          })
+        }
+        await reload()
+      } else if (response.ok && data.success) {
         if (heldForApproval(data)) {
           toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
         } else {
@@ -568,7 +607,8 @@ function PostDetails({
     key: 'publishNow',
     label: busy === 'publishNow' ? tp('publishingNow') : tp('publishNow'),
     icon: Send,
-    onClick: () => void handlePublishNow(),
+    // Several versions confirm first, naming each network that goes out.
+    onClick: () => (publishSet.length > 1 ? setConfirmPublish(true) : void handlePublishNow()),
     primary: true,
     disabled: busy !== null,
   }
@@ -794,7 +834,6 @@ function PostDetails({
   const goesOutAt = toDate(post.scheduledFor)
   const left = goesOutAt ? countdown(goesOutAt, now) : null
   const otherScheduled = versions.filter((v) => v.id !== post.id && (detailsStatus(v) === 'scheduled' || detailsStatus(v) === 'pending_approval'))
-  const labels = versionLabels(versions, accounts)
   const othersLine =
     otherScheduled.length > 0
       ? tp('othersGoOut', {
@@ -1180,6 +1219,27 @@ function PostDetails({
         />
       )}
       <SchedulePostModal post={post} versions={sendSet} open={rescheduling} onOpenChange={setRescheduling} onScheduleComplete={reload} />
+      <AlertDialog open={confirmPublish} onOpenChange={setConfirmPublish}>
+        <AlertDialogContent className="p-0 gap-0 bg-white border border-rule rounded-[8px] shadow-[0_12px_32px_-12px_rgba(20,18,15,0.25)] sm:max-w-[452px] overflow-hidden">
+          <div className="flex flex-col gap-4 px-6 pt-6 pb-5">
+            <AlertDialogTitle className="font-ibm-plex font-light text-[22px] leading-tight text-ink">
+              {tp('publishVersionsTitle', { count: publishSet.length })}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="font-sans text-[14px] leading-[1.55] text-ink-soft">
+              {tp('publishVersionsBody', { count: publishSet.length, networks: formatList(locale, publishSet.map(labelOf)) })}
+            </AlertDialogDescription>
+          </div>
+          <div className="flex items-center justify-end gap-2 px-6 py-3.5 bg-band border-t border-rule">
+            <button type="button" onClick={() => setConfirmPublish(false)} className={flatButtonClass()}>
+              {tp('publishVersionsCancel')}
+            </button>
+            <button type="button" onClick={() => void handlePublishNow()} disabled={busy !== null} className={flatButtonClass('primary', 'sm')}>
+              <Send className="w-3.5 h-3.5" />
+              {tp('publishNow')}
+            </button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
       <DeletePostConfirmationDialog
         open={showDelete}
         onOpenChange={setShowDelete}

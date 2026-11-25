@@ -66,6 +66,17 @@ export function proposedTime(post: ScheduledPost, now: Date): Date | null {
   return at.getTime() > now.getTime() ? at : null
 }
 
+/**
+ * A scheduled post whose time has come: its task is publishing it, or about to.
+ * Publish now on the whole post leaves such a version alone rather than queue
+ * it a second time.
+ */
+export function isGoingOut(post: ScheduledPost, now: Date): boolean {
+  if (getPostOverallStatus(post) !== 'scheduled') return false
+  const at = post.scheduledFor instanceof Date ? post.scheduledFor : post.scheduledFor ? new Date(post.scheduledFor) : null
+  return !!at && Number.isFinite(at.getTime()) && at.getTime() <= now.getTime()
+}
+
 export interface QuickAction {
   key: QuickActionKey
   /** The posts it runs on. Edit, duplicate and view open one post (the lead): the composer brings its versions. */
@@ -99,6 +110,11 @@ export function rowQuickActions(
     if (key === 'view' || key === 'edit' || key === 'duplicate') {
       // The composer opens a post with all its versions, so the lead stands in.
       actions.push({ key, postIds: [fits.includes(lead) ? lead.id : fits[0].id] })
+    } else if (key === 'publishNow') {
+      // Every version still to go out, as Publish now on the post's page sends
+      // them; one already publishing is not queued again (the lead keeps its own).
+      const sendable = fits.filter((p) => p === lead || !isGoingOut(p, now))
+      if (sendable.length) actions.push({ key, postIds: sendable.map((p) => p.id) })
     } else if (key === 'schedule') {
       const direct = fits.every((p) => proposedTime(p, now) !== null)
       actions.push({ key, postIds: fits.map((p) => p.id), scheduleMode: direct ? 'direct' : 'composer' })

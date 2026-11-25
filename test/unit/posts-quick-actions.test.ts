@@ -99,6 +99,15 @@ describe('rowQuickActions', () => {
     expect(actions.find((a) => a.key === 'duplicate')?.postIds).toEqual(['a'])
   })
 
+  it('Publish now on a lead leaves a version already going out alone, as the post page does', () => {
+    const lead = post({ id: 'a', status: 'scheduled' })
+    const draft = post({ id: 'b' })
+    const goingOut = post({ id: 'c', status: 'scheduled', scheduledFor: new Date('2026-11-19T09:59:00Z') })
+    expect(rowQuickActions([lead, draft, goingOut], NOW).find((a) => a.key === 'publishNow')?.postIds).toEqual(['a', 'b'])
+    // A row alone keeps its Publish now, whatever its time.
+    expect(rowQuickActions([goingOut], NOW).find((a) => a.key === 'publishNow')?.postIds).toEqual(['c'])
+  })
+
   it('in a mixed group each action covers only the versions it fits', () => {
     const lead = post({ id: 'a', status: 'scheduled' })
     const failed = post({ id: 'b', status: 'failed' })

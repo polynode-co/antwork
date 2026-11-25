@@ -1,5 +1,6 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
+import { isGoingOut } from '@/components/posts/shared/quick-actions'
 import { detailsStatus } from './post-view'
 
 /**
@@ -23,7 +24,29 @@ export function versionsToSend(current: ScheduledPost, versions: readonly Schedu
 }
 
 /**
- * The name of each version's tab: the network, and when a network repeats
+ * Which versions Publish now on the post details page sends: the one on screen,
+ * then every other version still to go out, draft or scheduled, as Schedule
+ * sends them (#3353). A version already published, failed, waiting for
+ * approval, or publishing (scheduled and its time has come) is left alone.
+ * Before this, Publish now sent only the version on screen and a post written
+ * for several networks went out half published.
+ */
+export function versionsToPublish(
+  current: ScheduledPost,
+  versions: readonly ScheduledPost[],
+  now: Date = new Date(),
+): ScheduledPost[] {
+  const sendable = (v: ScheduledPost) => {
+    const status = detailsStatus(v)
+    return status === 'draft' || (status === 'scheduled' && !isGoingOut(v, now))
+  }
+  const status = detailsStatus(current)
+  if (status !== 'draft' && status !== 'scheduled') return []
+  return [current, ...versions.filter((v) => v.id !== current.id && sendable(v))]
+}
+
+/**
+ * The name of each version's tab:the network, and when a network repeats
  * (two Slack workspaces, two LinkedIn pages) the account's name too, as
  * "Slack · Polynode", so two tabs never read the same. An account the page
  * cannot name (disconnected, not loaded) keeps the network alone.
@@ -65,4 +88,32 @@ export function readBatchAnswer(body: unknown): { done: number; held: number; fa
     failed: refused.length,
     reason,
   }
+}
+
+/**
+ * The same answer, version by version: which versions went, which were held
+ * for approval, and each refused one with its own sentence, named by its tab
+ * label (`versionLabels`), so a refusal on "Slack · test" is not read as one on
+ * the other Slack. `ids` are the versions asked for: one the answer does not
+ * mention counts as refused with no reason.
+ */
+export function readBatchByVersion(
+  body: unknown,
+  ids: readonly string[],
+  labels: Readonly<Record<string, string>>,
+): { sent: string[]; held: string[]; refused: Array<{ label: string; reason: string | null }> } {
+  const results = (body && typeof body === 'object' ? (body as { results?: unknown }).results : undefined) as
+    | Array<{ postId?: unknown; success?: unknown; error?: unknown; status?: unknown }>
+    | undefined
+  const byId = new Map((Array.isArray(results) ? results : []).filter((r) => typeof r?.postId === 'string').map((r) => [r.postId as string, r]))
+  const sent: string[] = []
+  const held: string[] = []
+  const refused: Array<{ label: string; reason: string | null }> = []
+  for (const id of ids) {
+    const row = byId.get(id)
+    const label = labels[id] ?? id
+    if (row?.success === true) (row.status === 'pending_approval' ? held : sent).push(label)
+    else refused.push({ label, reason: typeof row?.error === 'string' && row.error ? row.error : null })
+  }
+  return { sent, held, refused }
 }

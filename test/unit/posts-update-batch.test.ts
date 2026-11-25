@@ -65,6 +65,28 @@ describe('PUT /api/posts/update with postIds', () => {
     ])
   })
 
+  it('Publish now sends every version a minute out; one over its limit is refused while the rest go (#3353)', async () => {
+    posts.c = { workspaceId: 'w1', status: 'scheduled', platform: 'linkedin', accountId: 'l1' }
+    edit
+      .mockResolvedValueOnce({ ok: true, cloudTaskName: 'tasks/a' })
+      .mockResolvedValueOnce({
+        ok: false,
+        refusal: { kind: 'dispatch', refusal: { error: 'over_character_limit', message: 'Over the Slack limit' } },
+      })
+      .mockResolvedValueOnce({ ok: true, cloudTaskName: 'tasks/c' })
+    const soon = new Date(Date.now() + 60_000).toISOString()
+    const res = await send({ postIds: ['a', 'b', 'c'], scheduledFor: soon, status: 'scheduled' })
+    expect(res.status).toBe(200)
+    expect((await res.json()).results).toEqual([
+      { postId: 'a', success: true },
+      { postId: 'b', success: false, error: 'Over the Slack limit', code: 'over_character_limit' },
+      { postId: 'c', success: true },
+    ])
+    // The scheduled version goes through the same edit as the drafts.
+    expect(edit.mock.calls[2][0]).toMatchObject({ postId: 'c', status: 'scheduled', scheduledFor: new Date(soon) })
+    delete posts.c
+  })
+
   it('answers the first refusal when none moved', async () => {
     edit.mockResolvedValue({ ok: false, refusal: { kind: 'schedule_in_past', at: new Date() } })
     const res = await send({ postIds: ['a', 'b'], scheduledFor: AT, status: 'scheduled' })
