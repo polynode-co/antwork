@@ -60,7 +60,7 @@ interface ConnectedAccountsListProps {
   /**
    * Connect a different account on this platform. Only offered where the
    * provider decides the account from its own login session (Instagram,
-   * Facebook, Threads) — elsewhere the consent screen already lets you choose.
+   * Facebook, Threads, TikTok) — elsewhere the consent screen already lets you choose.
    */
   onUseDifferentAccount?: (platform: string) => void;
   /**

@@ -1192,7 +1192,7 @@
             {
               "id": "wrong-instagram-or-facebook-account",
               "title": "Instagram or Facebook connected the wrong account",
-              "body": "Instagram and Facebook connect whichever account is logged in in that browser. Open the account's menu on Connections and choose Use a different account; the platform then asks you to log in. Reconnecting within {switchMinutes} minutes of disconnecting does the same automatically. Threads can't be switched this way: change account on threads.net first, then connect again."
+              "body": "Instagram and Facebook connect whichever account is logged in in that browser. Open the account's menu on Connections and choose Use a different account; the platform then asks you to log in. Reconnecting within {switchMinutes} minutes of disconnecting does the same automatically. Threads can't be switched this way: change account on threads.net first, then connect again. TikTok shows its authorization screen again but for the account logged in to TikTok, so switch accounts on tiktok.com first, then connect again."
             },
             {
               "id": "facebook-no-pages",
@@ -6868,6 +6868,8 @@
       "action": "Use a different account",
       "toastDescription": "We connected the account you're logged into. Not the right one? Use a different account and log in with it.",
       "threadsHint": "Threads connects whichever account is logged in at threads.net. To connect a different one, switch accounts on threads.net first, then connect again.",
+      "tiktokHint": "TikTok connects whichever account is logged in to TikTok in this browser. To connect a different one, switch accounts on tiktok.com first, then connect again.",
+      "connectAgain": "Connect again",
       "alreadyConnected": "@{handle} is already connected",
       "alreadyConnectedDescription": "Instagram signed you in as the account you already have. To add another, log out of Instagram in this browser, then use a different account and log in with it."
     },

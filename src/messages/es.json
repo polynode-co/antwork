@@ -1192,7 +1192,7 @@
             {
               "id": "wrong-instagram-or-facebook-account",
               "title": "Instagram o Facebook conectó la cuenta equivocada",
-              "body": "Instagram y Facebook conectan la cuenta que tengas abierta en ese navegador. Abre el menú de la cuenta en Conexiones y elige Usar otra cuenta; la plataforma te pedirá iniciar sesión. Si vuelves a conectar en los {switchMinutes} minutos siguientes a desconectar, pasa lo mismo automáticamente. Threads no permite cambiar así: cambia de cuenta en threads.net y vuelve a conectar."
+              "body": "Instagram y Facebook conectan la cuenta que tengas abierta en ese navegador. Abre el menú de la cuenta en Conexiones y elige Usar otra cuenta; la plataforma te pedirá iniciar sesión. Si vuelves a conectar en los {switchMinutes} minutos siguientes a desconectar, pasa lo mismo automáticamente. Threads no permite cambiar así: cambia de cuenta en threads.net y vuelve a conectar. TikTok vuelve a mostrar su pantalla de autorización, pero con la cuenta que tengas abierta en TikTok, así que cambia de cuenta en tiktok.com y vuelve a conectar."
             },
             {
               "id": "facebook-no-pages",
@@ -6868,6 +6868,8 @@
       "action": "Usar otra cuenta",
       "toastDescription": "Hemos conectado la cuenta con la que tienes la sesión iniciada. ¿No es la correcta? Usa otra cuenta e inicia sesión con ella.",
       "threadsHint": "Threads conecta la cuenta que tenga la sesión iniciada en threads.net. Para conectar otra, cambia de cuenta en threads.net y vuelve a conectar.",
+      "tiktokHint": "TikTok conecta la cuenta que tenga la sesión iniciada en TikTok en este navegador. Para conectar otra, cambia de cuenta en tiktok.com y vuelve a conectar.",
+      "connectAgain": "Volver a conectar",
       "alreadyConnected": "@{handle} ya está conectada",
       "alreadyConnectedDescription": "Instagram ha iniciado sesión con la cuenta que ya tienes. Para añadir otra, cierra sesión en Instagram en este navegador y usa otra cuenta para iniciar sesión."
     },

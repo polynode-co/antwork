@@ -8,6 +8,7 @@ import { isConnectComingSoon } from '@/lib/connections/connect-intent';
 import { isComingSoonExempt } from '@/lib/connections/connect-intent-server';
 import { respondToConnectFailure } from '@/lib/socials/provider-error';
 import { tiktokConnectScope } from '@/lib/socials/tiktok-scopes';
+import { forceLoginParams } from '@/lib/socials/switch-account';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -19,6 +20,10 @@ export async function GET(request: NextRequest) {
   const onboarding = searchParams.get('onboarding') === 'true';
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
+  // "Use a different account", or a connect right after a disconnect: show
+  // TikTok's authorization page instead of skipping it for the logged-in
+  // session (`switch-account.ts`). Every other connect keeps the fast path.
+  const switchAccount = searchParams.get('switchAccount') === 'true';
 
   // New connects are held while TikTok is in `COMING_SOON_PLATFORMS`. The UI
   // then offers no button; this catches a `?connect=tiktok` link or an MCP connect URL minted before the change.
@@ -63,7 +68,10 @@ export async function GET(request: NextRequest) {
     `&redirect_uri=${encodeURIComponent(redirectUri)}` +
     `&response_type=code` +
     `&scope=${encodeURIComponent(scope)}` +
-    `&state=${encodeURIComponent(state)}`;
+    `&state=${encodeURIComponent(state)}` +
+    Object.entries(switchAccount ? forceLoginParams('tiktok') : {})
+      .map(([key, value]) => `&${key}=${encodeURIComponent(value)}`)
+      .join('');
 
   // Intent, recorded before we hand off to tiktok. Without this the
   // consent-screen drop-off is invisible: a user who never clicked and a
@@ -74,6 +82,7 @@ export async function GET(request: NextRequest) {
     platform: 'tiktok',
     isReconnect: reauthenticate,
     surface,
+    switchAccount,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));

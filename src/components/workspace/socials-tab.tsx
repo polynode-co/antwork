@@ -83,6 +83,7 @@ import {
   canForceLogin,
   recentlyDisconnected,
   rememberDisconnect,
+  switchAccountHint,
 } from '@/lib/socials/switch-account';
 import { fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client';
 
@@ -316,7 +317,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // Set below, once `handleUseDifferentAccount` exists. The success toast is
   // built inside the OAuth-callback effect, and its button is clicked long
   // after that effect ran, so it goes through the ref rather than a stale copy.
-  const useDifferentAccountRef = useRef<(platform: string) => void>(() => {});
+  const useDifferentAccountRef = useRef<(platform: string, options?: { hinted?: boolean }) => void>(() => {});
   // The same, for the "Connect again" button on a refused sign-in.
   const connectAgainRef = useRef<(platform: string) => void>(() => {});
 
@@ -374,20 +375,23 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
      * they found "wrong account" by opening the detail page, and "disconnect" was
      * the only move on offer, which reconnected the same account again.
      */
-    const wrongAccountToastOptions = (platform: string) => ({
-      duration: 10000,
-      description: canForceLogin(platform)
-        ? tSwitch('toastDescription')
-        : tSwitch('threadsHint'),
-      ...(canForceLogin(platform)
-        ? {
-            action: {
-              label: tSwitch('action'),
-              onClick: () => useDifferentAccountRef.current(platform),
-            },
-          }
-        : {}),
-    });
+    const wrongAccountToastOptions = (platform: string) => {
+      // Threads and TikTok switch on their own side, so the description says
+      // how; the action, where there is one, then skips repeating it.
+      const hint = switchAccountHint(platform);
+      return {
+        duration: 10000,
+        description: hint ? tSwitch(hint) : tSwitch('toastDescription'),
+        ...(canForceLogin(platform)
+          ? {
+              action: {
+                label: tSwitch('action'),
+                onClick: () => useDifferentAccountRef.current(platform, { hinted: Boolean(hint) }),
+              },
+            }
+          : {}),
+      };
+    };
 
     // A connection is only worth something once it posts, so the success toast
     // points there. Facebook, Threads and Instagram use the wrong-account
@@ -526,7 +530,13 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           toast.success(tConnectedToasts('instagram'), wrongAccountToastOptions('instagram'));
           break;
         case 'tiktok_connected':
-          toast.success(tConnectedToasts('tiktok'), readyToPostOptions);
+          // TikTok hands back whoever is logged in too; the hint is only for a
+          // reconnect minutes after a disconnect: the "that was the wrong one"
+          // loop of #3417.
+          toast.success(
+            tConnectedToasts('tiktok'),
+            recentlyDisconnected('tiktok') ? wrongAccountToastOptions('tiktok') : readyToPostOptions,
+          );
           break;
         case 'pinterest_connected':
           toast.success(tConnectedToasts('pinterest'), readyToPostOptions);
@@ -1180,15 +1190,26 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
    * Connect another account on a platform whose login is session-bound.
    *
    * Threads has no forced-login parameter, so the honest answer there is how
-   * to switch on Threads' side; everything else goes back through the provider
-   * with its login screen shown.
+   * to switch on Threads' side. TikTok shows its authorization page again but
+   * offers no account chooser, so it gets the same instructions first and the
+   * connect after the user has switched (`hinted`: a toast already said it).
+   * Instagram and Facebook go straight back with their login screen shown.
    */
-  const handleUseDifferentAccount = (platform: string) => {
+  const handleUseDifferentAccount = (platform: string, options?: { hinted?: boolean }) => {
+    const hint = switchAccountHint(platform);
     if (!canForceLogin(platform)) {
-      toast.info(tSwitch('threadsHint'), { duration: 10000 });
+      toast.info(tSwitch(hint ?? 'threadsHint'), { duration: 10000 });
       return;
     }
-    void handleConnect(platform as 'instagram' | 'facebook', { switchAccount: true });
+    const connect = () => void handleConnect(platform as 'instagram' | 'facebook' | 'tiktok', { switchAccount: true });
+    if (hint && !options?.hinted) {
+      toast.info(tSwitch(hint), {
+        duration: 15000,
+        action: { label: tSwitch('connectAgain'), onClick: connect },
+      });
+      return;
+    }
+    connect();
   };
   useEffect(() => {
     useDifferentAccountRef.current = handleUseDifferentAccount;

@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs'
+import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import {
   canForceLogin,
@@ -7,6 +7,7 @@ import {
   recentlyDisconnected,
   rememberDisconnect,
   RECENT_DISCONNECT_WINDOW_MS,
+  switchAccountHint,
 } from '@/lib/socials/switch-account'
 
 /**
@@ -42,11 +43,27 @@ describe('forced-login parameters', () => {
     expect(offersAccountSwitch('threads')).toBe(true)
   })
 
-  it.each(['linkedin', 'x', 'youtube', 'tiktok', 'pinterest'])(
+  it('shows TikTok its authorization page, and says how to switch there (#3417)', () => {
+    // Login Kit for Web: disable_auto_auth=1 "always displays the authorization page".
+    expect(forceLoginParams('tiktok')).toEqual({ disable_auto_auth: '1' })
+    expect(canForceLogin('TikTok')).toBe(true)
+    expect(offersAccountSwitch('tiktok')).toBe(true)
+    // It documents no account chooser, so the copy says how to switch on TikTok.
+    expect(switchAccountHint('tiktok')).toBe('tiktokHint')
+  })
+
+  it('hints only where switching happens on the provider side', () => {
+    expect(switchAccountHint('threads')).toBe('threadsHint')
+    expect(switchAccountHint('instagram')).toBeNull()
+    expect(switchAccountHint('facebook')).toBeNull()
+  })
+
+  it.each(['linkedin', 'x', 'youtube', 'pinterest'])(
     'offers nothing on %s, whose consent screen already lets you choose',
     (platform) => {
       expect(offersAccountSwitch(platform)).toBe(false)
       expect(canForceLogin(platform)).toBe(false)
+      expect(switchAccountHint(platform)).toBeNull()
     }
   )
 })
@@ -128,6 +145,35 @@ describe('connect routes', () => {
     const route = read('src/app/api/socials/facebook/connect/route.ts')
     expect(route).toContain("forceLoginParams('facebook').auth_type")
     expect(route).toContain("reauthenticate ? 'rerequest' : null")
+  })
+
+  it('tiktok sends disable_auto_auth only on the switch path', () => {
+    const route = read('src/app/api/socials/tiktok/connect/route.ts')
+    expect(route).toContain("const switchAccount = searchParams.get('switchAccount') === 'true'")
+    expect(route).toContain("switchAccount ? forceLoginParams('tiktok') : {}")
+    expect(route).not.toContain('disable_auto_auth')
+    expect(route).toMatch(/switchAccount,\n\s*\}\);/)
+  })
+
+  it('tiktok hints how to switch after a reconnect, and on "Use a different account"', () => {
+    const tab = read('src/components/workspace/socials-tab.tsx')
+    expect(tab).toContain("recentlyDisconnected('tiktok') ? wrongAccountToastOptions('tiktok') : readyToPostOptions")
+    expect(tab).toContain('hint ? tSwitch(hint) : tSwitch(\'toastDescription\')')
+    expect(tab).toContain("action: { label: tSwitch('connectAgain'), onClick: connect }")
+  })
+
+  it('has the switch hints in every locale', () => {
+    const locales = readdirSync(join(process.cwd(), 'src/messages'))
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => f.replace(/\.json$/, ''))
+    expect(locales).toEqual(expect.arrayContaining(['en', 'es']))
+    for (const locale of locales) {
+      const messages = JSON.parse(read(`src/messages/${locale}.json`))
+      for (const key of ['threadsHint', 'tiktokHint', 'connectAgain']) {
+        expect(messages.socials.switchAccount[key]).toBeTruthy()
+      }
+      expect(messages.socials.switchAccount.tiktokHint).toContain('tiktok.com')
+    }
   })
 
   it('the connections page asks for a switch after a recent disconnect', () => {

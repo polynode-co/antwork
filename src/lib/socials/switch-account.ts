@@ -23,6 +23,12 @@
  *    use their Instagram professional account credentials to log into your app
  *    even if the user is logged into Instagram."
  *  - Facebook Login: `auth_type=reauthenticate`.
+ *  - TikTok (Login Kit for Web): `disable_auto_auth=1` — "When set to 0, skips
+ *    the authorization page for valid sessions. When set to 1, always displays
+ *    the authorization page." It is the authorization page, not a login: the
+ *    docs describe no account chooser, so TikTok also gets the hint below.
+ *    On 2026-11-25 one person disconnected and reconnected TikTok four times
+ *    in six minutes, each connect done in seconds with no screen shown (#3417).
  *
  * Threads is absent on purpose: its authorize endpoint documents no such
  * parameter, so the only way to switch is to change account on threads.net
@@ -31,10 +37,27 @@
 const FORCE_LOGIN_PARAMS: Record<string, Record<string, string>> = {
   instagram: { force_reauth: 'true' },
   facebook: { auth_type: 'reauthenticate' },
+  tiktok: { disable_auto_auth: '1' },
 }
 
 /** Platforms where "log in as someone else" depends on the provider's session. */
-const SESSION_BOUND_PLATFORMS = new Set(['instagram', 'facebook', 'threads'])
+const SESSION_BOUND_PLATFORMS = new Set(['instagram', 'facebook', 'threads', 'tiktok'])
+
+/**
+ * Where switching happens on the provider's side, the copy (in
+ * `socials.switchAccount`) that says how. Threads has nothing else; TikTok
+ * shows its authorization page again, but for whichever account is logged in.
+ */
+const SWITCH_HINTS = {
+  threads: 'threadsHint',
+  tiktok: 'tiktokHint',
+} as const
+
+export type SwitchHintKey = (typeof SWITCH_HINTS)[keyof typeof SWITCH_HINTS]
+
+export function switchAccountHint(platform: string): SwitchHintKey | null {
+  return SWITCH_HINTS[platform.toLowerCase() as keyof typeof SWITCH_HINTS] ?? null
+}
 
 export function canForceLogin(platform: string): boolean {
   return platform.toLowerCase() in FORCE_LOGIN_PARAMS
