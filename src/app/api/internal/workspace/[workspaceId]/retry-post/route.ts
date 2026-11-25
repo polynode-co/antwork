@@ -4,6 +4,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { serverErrorResponse } from '@/lib/api-error';
 import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
+import { youtubeUploadLimitHold, youtubeUploadLimitRefusal } from '@/lib/posts/youtube-upload-limit';
 import { PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
 import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
@@ -84,6 +85,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const platform = postData.platform as string | undefined;
     if (!platform) {
       return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
+    }
+
+    // A YouTube channel at its daily upload limit (`youtubeUploadLimitHold`):
+    // sent again within 24 hours it fails the same way, so nothing reaches
+    // YouTube; the refusal names the earliest time for `schedule_post`.
+    const uploadLimit = youtubeUploadLimitHold(postData);
+    if (uploadLimit) {
+      // error-reporting: log-only — the channel's own limit: a product refusal the model relays.
+      return NextResponse.json(youtubeUploadLimitRefusal(uploadLimit, postId), { status: 409 });
     }
 
     // The dispatch guards (`dispatchRefusal`): refuse what the platform would

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportHandledError } from '@/lib/error-reporting'
+import { offerUploadLimitSchedule, uploadLimitEarliest } from '../shared/upload-limit-offer'
 import { accountLabel, displayHandle } from '@/lib/platforms/display-handle'
 import { getPlatformDisplayName } from '../shared/table-utils'
 import { PlatformAvatar } from './platform-avatar'
@@ -46,6 +47,8 @@ export function AttentionPanel({
 }) {
   const t = useTranslations('posts.attention')
   const tToasts = useTranslations('toasts.common')
+  const tDetails = useTranslations('posts.details')
+  const locale = useLocale()
   const { user } = useAuth()
   const [expanded, setExpanded] = React.useState(false)
   const [busy, setBusy] = React.useState<Set<string>>(new Set())
@@ -71,6 +74,8 @@ export function AttentionPanel({
     setBusy((b) => new Set([...b, ...ids]))
     let ok = 0
     let quota = false
+    // Posts the YouTube channel's daily upload limit held back, with when it passes.
+    const limited: Array<{ id: string; at: Date }> = []
     try {
       const token = await user.getIdToken()
       // One at a time: each retry commits a plan slot, and parallel commits
@@ -85,6 +90,10 @@ export function AttentionPanel({
         else if (res.status === 429) {
           quota = true
           break
+        } else {
+          // error-reporting: log-only — a body that will not parse is counted as a failed retry.
+          const at = uploadLimitEarliest(await res.json().catch(() => null))
+          if (at) limited.push({ id, at })
         }
       }
     } catch (error) {
@@ -97,8 +106,19 @@ export function AttentionPanel({
       })
     }
     if (ok > 0) toast.success(t('retried', { count: ok }))
+    if (limited.length > 0) {
+      offerUploadLimitSchedule({
+        postIds: limited.map((l) => l.id),
+        earliest: new Date(Math.max(...limited.map((l) => l.at.getTime()))),
+        locale,
+        t: tDetails,
+        getToken: () => user!.getIdToken(),
+        userId: user!.uid,
+        onScheduled: onRefresh,
+      })
+    }
     if (quota) toast.error(t('quota'))
-    else if (ok < ids.length) toast.error(t('retryFailed', { count: ids.length - ok }))
+    else if (ok + limited.length < ids.length) toast.error(t('retryFailed', { count: ids.length - ok - limited.length }))
     await onRefresh()
   }
 

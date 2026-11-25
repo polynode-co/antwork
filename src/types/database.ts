@@ -57,6 +57,12 @@ export interface PlatformError {
   statusCode?: number;
   errorMessage: string;
   actionableAdvice: string;
+  /**
+   * When the publish worker recorded this failure (a Firestore Timestamp).
+   * Absent on failures written before 2026-11-25 and on the early refusals;
+   * read by `youtubeUploadLimitHold`, which falls back to the post's `updatedAt`.
+   */
+  failedAt?: unknown;
 }
 
 export interface PlatformSuccess {

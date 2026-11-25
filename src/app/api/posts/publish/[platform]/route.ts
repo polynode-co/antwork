@@ -985,7 +985,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const retryAfter = ourSideRetryAfter(ourSideKind, new Date());
 
       await postRef.update({
-        [`platformStatus.${platform}`]: cleaned,
+        // `failedAt`: when, for the retry hold on a YouTube channel's upload
+        // limit (`youtubeUploadLimitHold`), which counts 24 hours from it.
+        [`platformStatus.${platform}`]: { ...cleaned, failedAt: Timestamp.now() },
         errorMessage: cleaned.errorMessage,
         // Left at `scheduled` between attempts on purpose, so the retry can
         // actually run. If every attempt fails at the transport layer the post

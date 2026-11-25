@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -41,6 +41,10 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   // Our YouTube project's uploads per day: shared by every user and retried for
   // them after the reset, so neither the channel's limit nor "wait and resend".
   if (platform === 'youtube' && isYouTubeProjectUploadQuota(error.errorMessage || '')) return 'ours';
+  // The channel's own daily upload limit (`isYouTubeUploadLimit`): a 400 that
+  // the generic rule below reads as "change the post", while the only fix is
+  // time. Matched on the error, not on the advice's wording (#3385).
+  if (platform === 'youtube' && isYouTubeUploadLimit(error.errorMessage || '')) return 'wait';
 
   // A 400 the user clears in Instagram or Threads, not in the post: neither fix nor reconnect.
   if ((platform === 'instagram' || platform === 'threads') && isInstagramCheckpoint(error.errorMessage || '')) return 'retry';

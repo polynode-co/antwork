@@ -704,6 +704,11 @@
               "type": "string",
               "description": "tiktok_choices_needed: the post in the composer with its settings open.",
               "x-ms-summary": "Settings URL"
+            },
+            "earliestScheduledFor": {
+              "type": "string",
+              "description": "youtube_upload_limit: the earliest time to schedule the post for, 24 hours after it met the channel's daily upload limit.",
+              "x-ms-summary": "Earliest scheduled for"
             }
           },
           "required": [

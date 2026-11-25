@@ -3,6 +3,7 @@ import { canInWorkspace, isWorkspaceMember } from '@/lib/workspace-access';
 import { publishPostById, scheduleStoredPost, type SendRefusalKind } from '@/lib/posts/publish-post';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
+import { youtubeUploadLimitHold, youtubeUploadLimitMessage } from '@/lib/posts/youtube-upload-limit';
 import { resolveNextSlot } from '@/lib/posts/next-slot';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
 import { approvePost, canDecideApproval, requestChanges, type DecisionRefusal } from '@/lib/posts/approve-post';
@@ -135,6 +136,8 @@ async function act(action: SlackActionId, postId: string, post: Json, workspaceI
     }
     case ACTIONS.retry: {
       if (!post.platform) return 'It is not tied to a connected account.';
+      const uploadLimit = youtubeUploadLimitHold(post);
+      if (uploadLimit) return youtubeUploadLimitMessage(uploadLimit);
       const guard = await dispatchRefusal(postId, post, workspaceId);
       if (guard) return sendRefusalText({ kind: 'dispatch', refusal: guard });
       const snap = await getAdminDb().collection('posts').doc(postId).get();

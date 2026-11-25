@@ -4033,7 +4033,7 @@
       "post": {
         "operationId": "publishPost",
         "summary": "Send a stored post now; a failed post is retried.",
-        "description": "Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. In a workspace that requires approval the post is held as `status: \"pending_approval\"` instead, and goes out once a person approves it in the Antwork app. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts. A TikTok post takes the user's choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
+        "description": "Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. In a workspace that requires approval the post is held as `status: \"pending_approval\"` instead, and goes out once a person approves it in the Antwork app. A failed post is requeued instead (`retried: true`), unless it met its YouTube channel's daily upload limit less than 24 hours ago: that is refused with `youtube_upload_limit` and `earliestScheduledFor`, the time to schedule it for instead. The checks and refusals are those of POST /posts. A TikTok post takes the user's choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/send-post"
@@ -4157,7 +4157,7 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `post_already_published`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `account_limit_reached`, `duplicate_post`, `posting_too_close`, `x_fair_use_reached`, `x_link_credits_needed`, `idempotency_in_flight`.",
+            "description": "Conflict. Codes: `post_already_published`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `account_limit_reached`, `duplicate_post`, `posting_too_close`, `x_fair_use_reached`, `x_link_credits_needed`, `idempotency_in_flight`, `youtube_upload_limit`.",
             "x-error-codes": [
               "post_already_published",
               "token_invalid",
@@ -4170,7 +4170,8 @@
               "posting_too_close",
               "x_fair_use_reached",
               "x_link_credits_needed",
-              "idempotency_in_flight"
+              "idempotency_in_flight",
+              "youtube_upload_limit"
             ],
             "content": {
               "application/json": {
@@ -8939,6 +8940,11 @@
               "settingsUrl": {
                 "type": "string",
                 "description": "`tiktok_choices_needed`: the post in the composer with its settings open."
+              },
+              "earliestScheduledFor": {
+                "type": "string",
+                "format": "date-time",
+                "description": "`youtube_upload_limit`: the earliest time to schedule the post for, 24 hours after it met the channel's daily upload limit."
               }
             }
           }

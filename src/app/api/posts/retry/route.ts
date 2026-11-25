@@ -8,6 +8,7 @@ import { dailyCapCode, dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/da
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
+import { YOUTUBE_UPLOAD_LIMIT_CODE, youtubeUploadLimitHold, youtubeUploadLimitMessage } from '@/lib/posts/youtube-upload-limit';
 
 const adminDb = getAdminDb();
 
@@ -48,6 +49,21 @@ export async function POST(request: NextRequest) {
     }
     if (!postData.platform) {
       return NextResponse.json({ error: 'Post is not bound to an account.' }, { status: 400 });
+    }
+
+    // A YouTube channel at its daily upload limit fails the same way for 24
+    // hours: refused with the advice and the earliest time to schedule it for.
+    const uploadLimit = youtubeUploadLimitHold(postData);
+    if (uploadLimit) {
+      // error-reporting: log-only — the channel's own limit, a product outcome shown as the toast.
+      return NextResponse.json(
+        {
+          error: youtubeUploadLimitMessage(uploadLimit),
+          code: YOUTUBE_UPLOAD_LIMIT_CODE,
+          earliestScheduledFor: uploadLimit.earliestAt.toISOString(),
+        },
+        { status: 409 },
+      );
     }
 
     // A retry of a post the platform will reject again (over the limit, the

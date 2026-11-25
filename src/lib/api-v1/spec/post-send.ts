@@ -64,7 +64,7 @@ export const publishPost: EndpointSpec = {
   path: '/posts/{postId}/publish',
   summary: 'Send a stored post now; a failed post is retried.',
   description:
-    'Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. In a workspace that requires approval the post is held as `status: "pending_approval"` instead, and goes out once a person approves it in the Antwork app. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts. A TikTok post takes the user\'s choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.',
+    'Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. In a workspace that requires approval the post is held as `status: "pending_approval"` instead, and goes out once a person approves it in the Antwork app. A failed post is requeued instead (`retried: true`), unless it met its YouTube channel\'s daily upload limit less than 24 hours ago: that is refused with `youtube_upload_limit` and `earliestScheduledFor`, the time to schedule it for instead. The checks and refusals are those of POST /posts. A TikTok post takes the user\'s choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.',
   scope: 'publish',
   docs: '/docs/api/send-post',
   params: [postId],
@@ -72,8 +72,9 @@ export const publishPost: EndpointSpec = {
   responses: {
     '202': { description: 'Queued.', schema: { $ref: 'PostSent' } },
   },
-  codes: SEND_CODES,
-  statuses: SEND_STATUSES,
+  // `youtube_upload_limit`: only a publish retries a failed post.
+  codes: [...SEND_CODES, 'youtube_upload_limit'],
+  statuses: { ...SEND_STATUSES, youtube_upload_limit: 409 },
   idempotent: true,
 }
 

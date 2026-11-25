@@ -34,6 +34,7 @@ import { Link } from '@/i18n/routing'
 import { cn, canDeletePost, canEditOrDeletePost } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
+import { offerUploadLimitSchedule, uploadLimitEarliest } from '@/components/posts/shared/upload-limit-offer'
 import { reportHandledError } from '@/lib/error-reporting'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -446,9 +447,20 @@ function PostDetails({
       })
       // error-reporting: log-only — a non-JSON body only loses the message
       const data = (await response.json().catch(() => ({}))) as { error?: string; message?: string }
+      const earliest = uploadLimitEarliest(data)
       if (response.ok) {
         toast.success(t('retryQueued'))
         await reload()
+      } else if (earliest) {
+        offerUploadLimitSchedule({
+          postIds: [post.id],
+          earliest,
+          locale,
+          t,
+          getToken: () => user.getIdToken(),
+          userId: user.uid,
+          onScheduled: reload,
+        })
       } else if (response.status === 429) {
         toast.error(t('retryQuota'))
       } else {

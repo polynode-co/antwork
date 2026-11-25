@@ -4,6 +4,7 @@ import { isBeyondOwnerHorizon, scheduleTooFarDetails } from '@/lib/posts/schedul
 import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
 import { publishPostById, scheduleStoredPost } from '@/lib/posts/publish-post';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
+import { YOUTUBE_UPLOAD_LIMIT_CODE, youtubeUploadLimitHold, youtubeUploadLimitMessage } from '@/lib/posts/youtube-upload-limit';
 import { listPosts } from '@/lib/posts/list-posts';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { accountIssues } from '@/lib/posts/account-guard';
@@ -112,6 +113,19 @@ export async function sendStoredPost(snap: DocumentSnapshot, mode: SendMode): Pr
 
   if (mode.kind === 'publish' && post.status === 'failed') {
     if (!post.platform) return { ok: false, refusal: sendRefusal({ kind: 'not_bound' }) };
+    // A YouTube channel at its daily upload limit fails the same way for 24 hours.
+    const uploadLimit = youtubeUploadLimitHold(post);
+    if (uploadLimit) {
+      return {
+        ok: false,
+        refusal: {
+          status: 409,
+          code: YOUTUBE_UPLOAD_LIMIT_CODE,
+          message: youtubeUploadLimitMessage(uploadLimit),
+          details: { earliestScheduledFor: uploadLimit.earliestAt.toISOString() },
+        },
+      };
+    }
     const guard = await dispatchRefusal(postId, post, workspaceId);
     if (guard) return { ok: false, refusal: guardRefusal(guard) };
     let requeued: Awaited<ReturnType<typeof requeueFailedPost>>;

@@ -20,6 +20,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useRouter } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import { reportClientFailure } from '@/lib/client-failure'
+import { offerUploadLimitSchedule, uploadLimitEarliest } from '@/components/posts/shared/upload-limit-offer'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
@@ -67,7 +68,8 @@ type Item = {
   onSelect?: () => void
 }
 
-type Outcome = { ok: boolean; message?: string; status: number; held: boolean }
+/** `uploadLimit`: a retry refused by the YouTube channel's daily upload limit, with the earliest time to schedule for. */
+type Outcome = { ok: boolean; message?: string; status: number; held: boolean; postId?: string; uploadLimit?: Date | null }
 
 /**
  * The quick actions of one row, worked out by `rowQuickActions` and wired to
@@ -115,7 +117,14 @@ function useQuickActions({
         // error-reporting: log-only — a body that will not parse only loses the route's message.
         const data = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string; message?: string }
         const ok = res.ok && data.success !== false
-        return { ok, status: res.status, held: heldForApproval(data), message: ok ? undefined : data.error || data.message }
+        return {
+          ok,
+          status: res.status,
+          held: heldForApproval(data),
+          message: ok ? undefined : data.error || data.message,
+          postId: id,
+          uploadLimit: ok ? null : uploadLimitEarliest(data),
+        }
       }),
     )
   }
@@ -215,7 +224,22 @@ function useQuickActions({
         toast.error(tDetails('retryQuota'))
         return
       }
-      report(outcomes, t('retried', { count: outcomes.filter((o) => o.ok).length }), tDetails('retryFailed'))
+      // Versions held by the YouTube channel's upload limit get the offer to
+      // schedule them for when it has passed; the rest report as usual.
+      const limited = outcomes.filter((o) => o.uploadLimit)
+      const others = outcomes.filter((o) => !o.uploadLimit)
+      if (limited.length > 0) {
+        offerUploadLimitSchedule({
+          postIds: limited.map((o) => o.postId!),
+          earliest: new Date(Math.max(...limited.map((o) => o.uploadLimit!.getTime()))),
+          locale,
+          t: tDetails,
+          getToken: () => user!.getIdToken(),
+          userId: user!.uid,
+          onScheduled: onRefresh,
+        })
+      }
+      if (others.length > 0) report(others, t('retried', { count: others.filter((o) => o.ok).length }), tDetails('retryFailed'))
     }, tDetails('retryFailed'), 'retry')
 
   const deleteGroup = (ids: string[]) =>

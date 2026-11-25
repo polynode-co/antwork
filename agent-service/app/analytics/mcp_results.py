@@ -225,6 +225,10 @@ _EXPECTED_CODES = frozenset(
         # The retry route finding the post no longer failed (publish_post
         # retries a failed post): it is already queued or published.
         "post_not_failed",
+        # publish_post retrying a YouTube post whose channel hit its daily
+        # upload limit less than 24 h ago (#3385): refused with the advice and
+        # `earliestScheduledFor`, which the model offers to schedule_post.
+        "youtube_upload_limit",
         # A Pinterest board id or name the account does not have. The refusal
         # lists the account's boards and how to create one; the model retries
         # with a real one.

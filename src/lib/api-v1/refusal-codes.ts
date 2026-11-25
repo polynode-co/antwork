@@ -58,6 +58,9 @@ export const ENGINE_TO_PUBLIC = {
   account_pending_payment: 'account_pending_payment',
   // The commit's plan refusal, as the agent's routes word it.
   post_quota_exceeded: 'quota_exceeded',
+  // A retry of a YouTube post within 24 hours of its channel's daily upload
+  // limit (`youtube-upload-limit.ts`, #3385).
+  youtube_upload_limit: 'youtube_upload_limit',
   // Edit only: `newBoardName` on PATCH /posts/{id}, which Pinterest refused.
   pinterest_board_create_failed: 'pinterest_board_create_failed',
 } as const;

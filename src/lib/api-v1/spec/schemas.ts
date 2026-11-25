@@ -33,6 +33,11 @@ export const schemas: { [name: string]: JsonSchema } = {
             description: '`tiktok_choices_needed` after settings were sent: what was wrong with each.',
           },
           settingsUrl: { type: 'string', description: '`tiktok_choices_needed`: the post in the composer with its settings open.' },
+          earliestScheduledFor: {
+            type: 'string',
+            format: 'date-time',
+            description: '`youtube_upload_limit`: the earliest time to schedule the post for, 24 hours after it met the channel\'s daily upload limit.',
+          },
         },
       },
     },
