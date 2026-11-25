@@ -63,6 +63,8 @@ interface ComposeSidebarProps {
   editDate?: string
   editTime?: string
   onPublishModeChange?: (mode: 'now' | 'schedule') => void
+  /** The already-on "When to publish" segment was pressed (ComposeActions). */
+  onSelectedPublishModeTap?: () => void
   onScheduledDateChange?: (date: string) => void
   onScheduledTimeChange?: (time: string) => void
   onEditDateChange?: (date: string) => void
@@ -158,6 +160,7 @@ export function ComposeSidebar({
   editDate,
   editTime,
   onPublishModeChange,
+  onSelectedPublishModeTap,
   onScheduledDateChange,
   onScheduledTimeChange,
   onEditDateChange,
@@ -539,6 +542,7 @@ export function ComposeSidebar({
               editTime={editTime}
               previewTheme={previewTheme}
               onPublishModeChange={onPublishModeChange}
+              onSelectedPublishModeTap={onSelectedPublishModeTap}
               onPreviewThemeChange={onPreviewThemeChange}
               onScheduledDateChange={onScheduledDateChange}
               onScheduledTimeChange={onScheduledTimeChange}

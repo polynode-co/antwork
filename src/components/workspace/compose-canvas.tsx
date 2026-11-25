@@ -458,6 +458,10 @@ export function ComposeCanvas({
   }, [])
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false)
   const isMobileDevice = useIsMobile()
+  // Bumped when the already-on "When to publish" segment is pressed; the
+  // top bar's send button flashes on each bump (#3413).
+  const [sendCue, setSendCue] = React.useState(0)
+  const cueSendButton = React.useCallback(() => setSendCue((n) => n + 1), [])
   const [localUserTags, setLocalUserTags] = React.useState<UserTag[]>(displayPost?.content?.userTags || [])
   // Controlled by the parent when it handles changes; otherwise local.
   const userTagsControlled = mode === 'compose' && !!onUserTagsChange
@@ -1615,6 +1619,7 @@ export function ComposeCanvas({
       scheduledTime={scheduledTime}
       onSchedule={onSchedule}
       onPostNow={onPostNow}
+      cue={sendCue}
     />
   ) : null
   const showChecks = editPlatforms.length > 0 && (editContent.trim().length > 0 || currentMediaUrls.length > 0)
@@ -2053,6 +2058,7 @@ export function ComposeCanvas({
                   editDate={editDate}
                   editTime={editTime}
                                                           onPublishModeChange={onPublishModeChange}
+                  onSelectedPublishModeTap={sendButton ? cueSendButton : undefined}
                   onScheduledDateChange={onScheduledDateChange}
                   onScheduledTimeChange={onScheduledTimeChange}
                   onEditDateChange={setEditDate}

@@ -94,6 +94,12 @@ interface ComposeActionsProps {
   previewTheme: 'light' | 'dark'
   onSaveDraft?: () => void
   onPublishModeChange?: (mode: 'now' | 'schedule') => void
+  /**
+   * The segment of "When to publish" that is already on was pressed. It
+   * changes nothing, so the page points at the send button instead: someone
+   * pressing it may expect it to send (#3413).
+   */
+  onSelectedPublishModeTap?: () => void
   onPreviewThemeChange: (theme: 'light' | 'dark') => void
   onScheduledDateChange?: (date: string) => void
   onScheduledTimeChange?: (time: string) => void
@@ -170,6 +176,7 @@ export function ComposeActions({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onSaveDraft: _onSaveDraft,
   onPublishModeChange,
+  onSelectedPublishModeTap,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onPreviewThemeChange: _onPreviewThemeChange,
   onScheduledDateChange,
@@ -1526,7 +1533,8 @@ export function ComposeActions({
           {/* When to publish (bWrAL): the label, a small Now | Schedule
               switch opposite it, then the day and time, how far away that is,
               and the suggested times. The send itself is the orange button in
-              the page's top bar. */}
+              the page's top bar; pressing the segment that is already on
+              flashes it. */}
           {onPublishModeChange && (
             <div className="flex items-center justify-between gap-3 w-full">
               <span className="font-sans text-[13px] text-ink">
@@ -1551,7 +1559,7 @@ export function ComposeActions({
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      onClick={() => onPublishModeChange(m)}
+                      onClick={() => (active ? onSelectedPublishModeTap?.() : onPublishModeChange(m))}
                       disabled={isReadOnly}
                       className={cn(
                         'px-3 h-7 rounded-[4px] font-sans text-[12.5px] transition-colors',

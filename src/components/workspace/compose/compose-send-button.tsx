@@ -32,6 +32,7 @@ export function ComposeSendButton({
   scheduledTime,
   onSchedule,
   onPostNow,
+  cue = 0,
   className,
 }: {
   publishMode: 'now' | 'schedule'
@@ -48,6 +49,12 @@ export function ComposeSendButton({
   scheduledTime?: string
   onSchedule?: () => void
   onPostNow?: () => void
+  /**
+   * Each increase flashes a ring around the button once. The page bumps it
+   * when the already-selected "When to publish" segment is pressed, the
+   * press people made expecting it to send (#3413).
+   */
+  cue?: number
   className?: string
 }) {
   const t = useTranslations('compose.actions')
@@ -117,8 +124,18 @@ export function ComposeSendButton({
       // from assistive tech too, but a reader that takes the text content
       // read all four ("Post Now Post Now Post to 88 accounts ...").
       aria-label={label}
-      className={flatButtonClass('primary', 'sm', className)}
+      className={flatButtonClass('primary', 'sm', cn('relative', className))}
     >
+      {/* Keyed by the cue, so every press remounts it and the fade plays
+          again; it ends transparent and needs no timer to clear. */}
+      {cue > 0 && (
+        <span
+          key={cue}
+          aria-hidden="true"
+          data-send-cue
+          className="pointer-events-none absolute -inset-[3px] rounded-[8px] shadow-[0_0_0_3px_rgba(255,109,31,0.45)] animate-send-cue"
+        />
+      )}
       <Icon className={cn('h-3.5 w-3.5 shrink-0', !scheduling && isPosting && 'animate-spin')} aria-hidden />
       <span className="grid justify-items-center">
         <span className="col-start-1 row-start-1 truncate">{label}</span>

@@ -160,6 +160,12 @@ module.exports = {
 					borderColor: '#FF6D1F'
 				}
 			},
+			// The compose send button's "here I am" ring (#3413): a fade, no
+			// movement, so it needs no reduced-motion variant.
+			'send-cue': {
+				'0%, 100%': { opacity: '0' },
+				'40%': { opacity: '1' }
+			},
 			'data-flow-right': {
 				'0%': { left: '-12px', opacity: '0' },
 				'10%': { opacity: '1' },
@@ -183,6 +189,7 @@ module.exports = {
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out',
   			'flash-gold': 'flash-gold 0.5s ease-in-out',
+  			'send-cue': 'send-cue 0.55s ease-out 2 both',
   			'data-flow-right': 'data-flow-right 2s ease-in-out infinite',
   			'data-flow-right-delayed': 'data-flow-right 2s ease-in-out 1s infinite',
   			'data-flow-left': 'data-flow-left 2s ease-in-out infinite',
