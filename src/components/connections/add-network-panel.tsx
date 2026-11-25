@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Check, ChevronRight, Loader2, Plus, Search, X } from 'lucide-react'
@@ -10,6 +10,7 @@ import { PLATFORM_BRAND, PLATFORM_ORDER, byConnectOrder, type SocialPlatform } f
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import { NETWORK_GUIDE } from '@/components/connections/network-guide'
+import { revealInScroller } from '@/components/connections/reveal'
 import type { SocialAccount } from '@/types/database'
 
 /**
@@ -32,6 +33,12 @@ import type { SocialAccount } from '@/types/database'
  *
  * Under `md` the panes stack: the list becomes a two-column grid above the
  * detail, so a phone still sees every network and its logo without a dropdown.
+ *
+ * A tap on a network always answers (#3380): the selected network's head and
+ * Connect button are brought on screen when they are not (the stacked layout
+ * puts them under the list), and the Connect button flashes when the tap
+ * changed nothing else, as a tap on the network already selected does.
+ * Before, that tap did nothing visible and people tapped it again.
  */
 export function AddNetworkPanel({
   accounts,
@@ -77,6 +84,30 @@ export function AddNetworkPanel({
   const tPlatforms = useTranslations('socials.platforms')
   const tSections = useTranslations('socials.sections')
   const [query, setQuery] = useState('')
+  // The detail pane's head: the scroll target of a tap on a network.
+  const headRef = useRef<HTMLDivElement | null>(null)
+  // Non-zero while the Connect button flashes; a new value on every such tap,
+  // so a repeated tap also changes the page.
+  const [flash, setFlash] = useState(0)
+  const flashTimer = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current)
+    },
+    []
+  )
+
+  const pick = (platform: SocialPlatform) => {
+    onSelect(platform)
+    const moved = headRef.current ? revealInScroller(headRef.current) : false
+    if (platform !== selected && !moved) return
+    setFlash((n) => n + 1)
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current)
+    flashTimer.current = window.setTimeout(() => {
+      setFlash(0)
+      flashTimer.current = null
+    }, 900)
+  }
 
   const byPlatform = useMemo(() => {
     const map = new Map<string, SocialAccount[]>()
@@ -137,7 +168,7 @@ export function AddNetworkPanel({
               <li key={platform}>
                 <button
                   type="button"
-                  onClick={() => onSelect(platform)}
+                  onClick={() => pick(platform)}
                   aria-pressed={active}
                   className={cn(
                     'w-full h-[36px] flex items-center gap-2.5 px-2.5 rounded-[6px] text-left transition-colors',
@@ -178,7 +209,7 @@ export function AddNetworkPanel({
 
       {/* Selected network */}
       <div className="flex-1 min-w-0 flex flex-col gap-6 px-5 py-6 sm:px-8 sm:pt-7 sm:pb-8">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <div ref={headRef} className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="flex items-center gap-4 min-w-0 flex-1">
             <Image src={brand.logo} alt="" width={26} height={26} className="object-contain w-[26px] h-[26px] shrink-0" unoptimized />
             <div className="flex flex-col gap-1 min-w-0">
@@ -197,8 +228,18 @@ export function AddNetworkPanel({
             onClick={() => onConnect(selected)}
             disabled={limitReached || comingSoon || connecting}
             aria-busy={connecting || undefined}
+            data-flash={flash || undefined}
             title={comingSoon ? tPlatforms('comingSoonDescription') : limitReached ? tPlatforms('accountLimitReached') : undefined}
-            className={flatButtonClass('primary', 'sm', cn('shrink-0', onClose && 'sm:mr-8', connecting && 'disabled:opacity-80 disabled:cursor-wait'))}
+            className={flatButtonClass(
+              'primary',
+              'sm',
+              cn(
+                'shrink-0',
+                onClose && 'sm:mr-8',
+                connecting && 'disabled:opacity-80 disabled:cursor-wait',
+                flash > 0 && 'ring-2 ring-flame ring-offset-2 ring-offset-white'
+              )
+            )}
           >
             {connecting ? (
               <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" strokeWidth={2.25} aria-hidden />
