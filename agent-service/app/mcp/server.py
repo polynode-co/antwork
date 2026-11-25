@@ -2340,7 +2340,37 @@ _NOT_FOUND: dict[str, Any] = {
 }
 
 
-async def _plain_not_found() -> dict[str, Any]:
+#: An Antwork post id is a Firestore auto id: 20 letters and digits.
+_POST_ID_LENGTH = 20
+
+#: What a post id cut short looks like: letters and digits, at least one
+#: letter (a network's own ids are mostly all digits), shorter than a post id.
+_SHORTENED_POST_ID = re.compile(r"(?=[0-9]*[A-Za-z])[A-Za-z0-9]{7,%d}" % (_POST_ID_LENGTH - 1))
+
+
+def _shortened_post_id(post_id: str) -> dict[str, Any] | None:
+    """The not-found answer for an id that looks like the start of a post id.
+
+    AI clients shorten ids they show the user to 8 characters and then pass
+    the short form back (#3423), so "deleted or never existed" was wrong. The answer
+    says nothing about whether such a post exists, only what the id looks like.
+    """
+    if not isinstance(post_id, str) or not _SHORTENED_POST_ID.fullmatch(post_id):
+        return None
+    return {
+        "error": _NOT_FOUND["error"],
+        "hint": (
+            f"'{post_id}' is {len(post_id)} characters and an Antwork post id is "
+            f"{_POST_ID_LENGTH}: it looks shortened, not deleted. Pass the full id, "
+            "as create_post or list_posts returned it. For an account's own post on "
+            "its network (an id from fetch_platform_posts), call get_post with "
+            "account_id and that id."
+        ),
+        "nextStep": "Call list_posts and use the post's full id.",
+    }
+
+
+async def _plain_not_found(post_id: str | None = None) -> dict[str, Any]:
     """`_NOT_FOUND`, naming the Antwork account this session is signed in as.
 
     An AI reconnected under a second account keeps the post ids it made under
@@ -2349,7 +2379,11 @@ async def _plain_not_found() -> dict[str, Any]:
     the retried publish_post read as a lost post, #3010). The sentence is
     added to every plain not-found, whether or not the id exists anywhere, so
     the answer still says nothing about a post the caller cannot reach.
+    An id that looks cut short gets `_shortened_post_id`'s answer instead.
     """
+    shortened = _shortened_post_id(post_id) if post_id else None
+    if shortened:
+        return shortened
     out = dict(_NOT_FOUND)
     try:
         email = (await asyncio.to_thread(get_user_identity, get_user_id())).get("email")
@@ -2417,7 +2451,7 @@ async def _post_not_found(
                 "postId": post_id,
                 "replacedBy": replacements,
             }
-    return await _plain_not_found()
+    return await _plain_not_found(post_id)
 
 
 # Antwork's app timing out on an internal call (`nextjs_client`'s 504): a
