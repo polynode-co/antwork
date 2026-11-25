@@ -2,6 +2,7 @@ import type { ScheduledPost } from '@/types/database'
 import { daysUntil } from '@/components/posts/shared/post-groups'
 import {
   buildSections,
+  firstCommentSkipped,
   formatWhen,
   goesOutAt,
   groupPlaces,
@@ -285,6 +286,25 @@ describe('needs you', () => {
     expect(needsYou(post({ id: 'tt', platform: 'tiktok' }))).toBe(true)
     expect(needsYou(post({ id: 'li' }))).toBe(false)
     expect(needsYou(post({ id: 'd', status: 'draft' }))).toBe(false)
+  })
+
+  it('takes a queued post whose first comment the network will refuse (#3402)', () => {
+    const refused = { id: 'acc', platform: 'instagram' as const, tokenHealthStatus: 'healthy' as const, firstCommentNeedsReconnect: true }
+    const granted = { ...refused, firstCommentNeedsReconnect: undefined }
+    const queued = post({
+      id: 'q',
+      platform: 'instagram',
+      content: { text: 't', mediaUrls: ['https://example.com/a.jpg'] },
+      platformMetadata: { acc: { firstComment: 'Link: https://example.com' } },
+    })
+    expect(firstCommentSkipped(queued, refused)).toBe(true)
+    expect(needsYou(queued, refused)).toBe(true)
+    expect(firstCommentSkipped(queued, granted)).toBe(false)
+    expect(needsYou(queued, granted)).toBe(false)
+    // On Free no first comment posts, so there is nothing a reconnect fixes.
+    expect(needsYou(queued, refused, { firstCommentLocked: true })).toBe(false)
+    expect(firstCommentSkipped(post({ id: 'n', platform: 'instagram' }), refused)).toBe(false)
+    expect(firstCommentSkipped(queued, null)).toBe(false)
   })
 
   it('takes a scheduled post whose account needs reconnecting, and only that (#3274)', () => {

@@ -37,8 +37,16 @@ import { BulkBar } from '@/components/posts/tables/bulk-bar'
 import { AttentionPanel } from '@/components/posts/tables/attention-panel'
 import { ApprovalBar } from '@/components/posts/tables/approval-bar'
 import { isAwaitingApproval } from '@/components/posts/shared/post-groups'
-import { buildSections, limitSections, needsReconnect, needsYou, sectionFor } from '@/components/posts/shared/post-sections'
+import {
+  buildSections,
+  firstCommentSkipped,
+  limitSections,
+  needsReconnect,
+  needsYou,
+  sectionFor,
+} from '@/components/posts/shared/post-sections'
 import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
+import { useFirstCommentLocked } from '@/hooks/use-first-comment-locked'
 import {
   getPostOverallStatus,
   getPostPlatformAccounts,
@@ -82,12 +90,12 @@ function tabFromStatus(status: string | null): Tab | null {
   }
 }
 
-function inTab(post: ScheduledPost, tab: Tab, account?: SocialAccount | null): boolean {
+function inTab(post: ScheduledPost, tab: Tab, account?: SocialAccount | null, firstCommentLocked = false): boolean {
   switch (tab) {
     case 'all':
       return true
     case 'needs_you':
-      return needsYou(post, account)
+      return needsYou(post, account, { firstCommentLocked })
     case 'draft':
       return getPostOverallStatus(post) === 'draft'
     case 'scheduled':
@@ -115,6 +123,7 @@ export default function PostsPage() {
   // Before any early return: it is a hook.
   const firstRunStep = useFirstRunStep()
   const { access } = useWorkspaceAccess()
+  const firstCommentLocked = useFirstCommentLocked()
 
   const [tab, setTabState] = React.useState<Tab>('all')
   const { ideas, open: openIdeas, loaded: ideasLoaded, reload: reloadIdeas } = useIdeas(workspaceId)
@@ -202,9 +211,9 @@ export default function PostsPage() {
 
   const counts = React.useMemo(() => {
     const out = { ideas: openIdeas.length } as Record<Tab, number>
-    for (const tb of TABS) if (tb !== 'ideas') out[tb] = rows.filter((r) => inTab(r.post, tb, r.account)).length
+    for (const tb of TABS) if (tb !== 'ideas') out[tb] = rows.filter((r) => inTab(r.post, tb, r.account, firstCommentLocked)).length
     return out
-  }, [rows, openIdeas.length])
+  }, [rows, openIdeas.length, firstCommentLocked])
   // Failed posts sit in Needs you with the ones waiting for approval; the tab
   // shows them as their own red count so a failure is never hidden behind a
   // neutral number.
@@ -229,7 +238,7 @@ export default function PostsPage() {
   const filtered = React.useMemo(() => {
     const needle = query.trim().toLowerCase()
     return rows.filter((row) => {
-      if (!inTab(row.post, tab, row.account)) return false
+      if (!inTab(row.post, tab, row.account, firstCommentLocked)) return false
       if (accountId !== ALL_ACCOUNTS && row.post.accountId !== accountId) return false
       if (needle) {
         const account = row.platformAccounts[0]?.account
@@ -241,7 +250,7 @@ export default function PostsPage() {
       }
       return true
     })
-  }, [rows, tab, accountId, query])
+  }, [rows, tab, accountId, query, firstCommentLocked])
 
   // Needs you lifts failures into the attention panel, which says why and
   // offers the reconnect and the retry; everywhere else they are rows.
@@ -261,14 +270,30 @@ export default function PostsPage() {
     () => (tab === 'needs_you' ? filtered.filter((r) => needsReconnect(r.post, r.account)) : []),
     [filtered, tab]
   )
+  // Scheduled posts that go out without their first comment, because the
+  // account's grant lacks the comment permission: their own heading, with the
+  // same Reconnect action (#3402).
+  const commentSkippedRows = React.useMemo(
+    () =>
+      tab === 'needs_you'
+        ? filtered.filter((r) => !needsReconnect(r.post, r.account) && firstCommentSkipped(r.post, r.account, firstCommentLocked))
+        : [],
+    [filtered, tab, firstCommentLocked]
+  )
   const tableRows = React.useMemo(
     () =>
       tab === 'needs_you'
-        ? filtered.filter((r) => r.platformStatus !== 'failed' && !needsReconnect(r.post, r.account))
+        ? filtered.filter(
+            (r) =>
+              r.platformStatus !== 'failed' &&
+              !needsReconnect(r.post, r.account) &&
+              !firstCommentSkipped(r.post, r.account, firstCommentLocked)
+          )
         : filtered,
-    [filtered, tab]
+    [filtered, tab, firstCommentLocked]
   )
   const willFailSections = React.useMemo(() => buildSections(willFailRows, now), [willFailRows, now])
+  const commentSkippedSections = React.useMemo(() => buildSections(commentSkippedRows, now), [commentSkippedRows, now])
   const sections = React.useMemo(() => sortPostSections(buildSections(tableRows, now), sort), [tableRows, now, sort])
   const page = React.useMemo(() => limitSections(sections, limit), [sections, limit])
 
@@ -568,6 +593,36 @@ export default function PostsPage() {
                 </section>
               )}
 
+              {!isLoading && tab === 'needs_you' && commentSkippedRows.length > 0 && (
+                <section className="mt-5 flex flex-col gap-2" data-testid="needs-you-first-comment-skipped">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-col gap-0.5">
+                      <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-flame">
+                        {tList('needsYouFirstCommentSkipped', { count: commentSkippedRows.length })}
+                      </h2>
+                      <p className="font-sans text-[12.5px] text-ink-soft">{tList('needsYouFirstCommentSkippedHint')}</p>
+                    </div>
+                    <Link
+                      href={`/workspace/${workspaceId}/connections` as never}
+                      className={flatButtonClass('primary', 'xs')}
+                    >
+                      {tList('reconnect')}
+                    </Link>
+                  </div>
+                  <PostsTable
+                    sections={commentSkippedSections}
+                    now={now}
+                    loading={false}
+                    onRowClick={openPost}
+                    onPreviewClick={(row) => setPreviewRow(row)}
+                    onEditPost={editPost}
+                    onDeletePost={setPostToDelete}
+                    onRefresh={refreshPosts}
+                    canDecide={!!access?.canDecide}
+                  />
+                </section>
+              )}
+
               {!onIdeas && (
                 <BulkBar
                   workspaceId={workspaceId}
@@ -628,7 +683,7 @@ export default function PostsPage() {
                     sort={sort}
                     onSortChange={setSort}
                     empty={
-                      failedRows.length > 0 || willFailRows.length > 0 ? null : (
+                      failedRows.length > 0 || willFailRows.length > 0 || commentSkippedRows.length > 0 ? null : (
                         <div className="py-14 text-center font-sans text-[13px] text-ink-muted border border-rule rounded-[6px] bg-white">
                           {t('noMatches')}
                         </div>

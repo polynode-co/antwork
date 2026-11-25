@@ -16,8 +16,7 @@ import { topicTagProblem } from '@/lib/platforms/threads/topic-tag'
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
 import { firstCommentAccessKey } from '@/lib/access/flags'
 import { useAuth } from '@/components/auth/auth-context'
-import { useSubscription } from '@/hooks/use-subscription'
-import { useWorkspace } from '@/contexts/workspace-context'
+import { useFirstCommentLocked } from '@/hooks/use-first-comment-locked'
 
 /**
  * What goes out after the post, under the post (#2992): the first comment
@@ -328,13 +327,8 @@ export function PostReplies({
   disabled?: boolean
   workspaceId: string
 }) {
-  // A paid-plan feature, locked on Free. Only the owner's own plan is known
-  // here, so a member sees it open and the publish decides (`paid_plan`).
-  const { user, access } = useAuth()
-  const { subscription } = useSubscription()
-  const { currentWorkspace } = useWorkspace()
-  const firstCommentLocked =
-    subscription?.plans?.comments === false && !!user?.uid && currentWorkspace?.ownerId === user.uid
+  const { access } = useAuth()
+  const firstCommentLocked = useFirstCommentLocked()
   if (accounts.length === 0) return null
   return (
     <div className="flex flex-col gap-3 border-t border-rule px-4 py-3" data-testid="post-replies">

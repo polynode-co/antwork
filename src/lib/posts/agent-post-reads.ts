@@ -7,7 +7,11 @@ import { postMetricCells, type PostMetricCells } from '@/lib/metrics/post-metric
 import { isDocumentId } from '@/lib/firestore-ids';
 import { approvalSummary, clientLinkNames } from '@/lib/posts/approval-summary';
 import { STALE_DRAFT_DAYS } from '@/lib/home/overview';
-import { isMediaRequired } from '@/lib/platforms/common/media-specs';
+import { isMediaRequired, isStoryPublish } from '@/lib/platforms/common/media-specs';
+import { firstCommentFor } from '@/lib/platforms/common/first-comment';
+import { firstCommentNeedsReconnect } from '@/lib/comments/first-comment';
+import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
+import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { liveReadNow, wantsLiveRead } from '@/lib/services/metrics-refresh-service';
 import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 import { onCalendar } from '@/lib/posts/draft-proposal';
@@ -712,9 +716,17 @@ export const ATTENTION_MAX_PER_BUCKET = 10;
 const WILL_FAIL_SCAN = 50;
 
 export interface AttentionView {
-  attentionCounts: { failed: number; willFail: number; pendingApproval: number; drafts: number; upcoming: number };
+  attentionCounts: {
+    failed: number;
+    willFail: number;
+    firstCommentSkipped: number;
+    pendingApproval: number;
+    drafts: number;
+    upcoming: number;
+  };
   failed: Doc[];
   willFail: Doc[];
+  firstCommentSkipped: Doc[];
   pendingApproval: Doc[];
   drafts: Doc[];
   upcoming: Doc[];
@@ -762,6 +774,12 @@ const millisOf = (value: unknown): number | null => {
  *   `needs_reconnection`), soonest first, each with its `accountName`: they
  *   fail at their time unless the account is reconnected (#3274, Home's
  *   `willFail` need, `reconnectBlockedPosts`);
+ * - `firstCommentSkipped`: scheduled with a first comment on a working
+ *   account whose grant lacks the comment permission, soonest first, each
+ *   with its `accountName` and `reconnectUrl`: the post goes out, the comment
+ *   will be refused unless the account is reconnected (#3402, Home's
+ *   `firstCommentSkipped` need, `firstCommentSkippedPosts`). Empty on Free,
+ *   where no first comment posts whatever the account;
  * - `pendingApproval`: waiting for a person to approve, last sent first;
  * - `drafts`: every draft, last edited first. `stale` marks one created at
  *   least `STALE_DRAFT_DAYS` ago, or whose proposed time has passed;
@@ -773,9 +791,19 @@ const millisOf = (value: unknown): number | null => {
  * `scheduledFor asc` for `upcoming`) and one count aggregation, which bills a
  * read per 1,000 matches. At most 4 x perBucket + 4 reads, plus for
  * `willFail` one read per broken account and, only when there is one, at
- * most `WILL_FAIL_SCAN` posts and a count.
+ * most `WILL_FAIL_SCAN` posts and a count, and for `firstCommentSkipped` one
+ * read per active account and, only when one lacks the comment permission,
+ * at most `WILL_FAIL_SCAN` posts and the owner's plan.
+ *
+ * `actorId` signs `firstCommentSkipped`'s reconnect links for the person
+ * acting (MCP); without it they are the Connections page (the API).
  */
-export async function agentAttention(input: { workspaceId: string; perBucket: number; now?: number }): Promise<AttentionView> {
+export async function agentAttention(input: {
+  workspaceId: string;
+  perBucket: number;
+  now?: number;
+  actorId?: string | null;
+}): Promise<AttentionView> {
   const now = input.now ?? Date.now();
   const perBucket = Math.min(Math.max(1, input.perBucket), ATTENTION_MAX_PER_BUCKET);
   const posts = getAdminDb().collection('posts');
@@ -800,12 +828,13 @@ export async function agentAttention(input: { workspaceId: string; perBucket: nu
       .filter((d) => !truthy(d.data.deletedAt));
     return { docs, count: count.data().count };
   };
-  const [failed, pending, drafts, upcoming, willFail] = await Promise.all([
+  const [failed, pending, drafts, upcoming, willFail, commentSkipped] = await Promise.all([
     bucket(failedQ),
     bucket(pendingQ, byStatus('pending_approval')),
     bucket(draftsQ, byStatus('draft')),
     bucket(upcomingQ),
     willFailBucket(input.workspaceId, perBucket),
+    firstCommentSkippedBucket(input.workspaceId, perBucket, input.actorId ?? null),
   ]);
 
   const failedRows = failed.docs.map(({ id, data }) => {
@@ -845,12 +874,14 @@ export async function agentAttention(input: { workspaceId: string; perBucket: nu
     attentionCounts: {
       failed: failed.count,
       willFail: willFail.count,
+      firstCommentSkipped: commentSkipped.count,
       pendingApproval: pending.count,
       drafts: drafts.count,
       upcoming: upcoming.count,
     },
     failed: failedRows,
     willFail: willFailRows,
+    firstCommentSkipped: commentSkipped.rows,
     pendingApproval: pendingRows,
     drafts: draftRows,
     upcoming: upcomingRows,
@@ -901,6 +932,77 @@ async function willFailBucket(
     .sort((a, b) => at(a.data) - at(b.data))
     .slice(0, perBucket);
   return { docs, count: count.data().count, accounts };
+}
+
+/**
+ * `firstCommentSkipped`: the workspace's scheduled posts with a first comment
+ * on an active, working account whose grant lacks the comment permission
+ * (`firstCommentNeedsReconnect`), soonest first. The same rule as
+ * `firstCommentSkippedPosts` on the web: no story, nothing on Free (read
+ * through `firstCommentCheck`, which also signs each `reconnectUrl`).
+ *
+ * Whether a post has a first comment is a key under its account in
+ * `platformMetadata`, which no query can filter on, so the count covers the
+ * `WILL_FAIL_SCAN` scheduled posts read. No such account, no post read.
+ */
+async function firstCommentSkippedBucket(
+  workspaceId: string,
+  perBucket: number,
+  actorId: string | null,
+): Promise<{ rows: Doc[]; count: number }> {
+  const db = getAdminDb();
+  const accountsSnap = await db
+    .collection('social_accounts')
+    .where('workspaceId', '==', workspaceId)
+    .where('isActive', '==', true)
+    .get();
+  const accounts = new Map<string, Doc>();
+  for (const d of accountsSnap.docs) {
+    const a = (d.data() ?? {}) as Doc;
+    const platform = typeof a.platform === 'string' ? a.platform : '';
+    if (!platform || !tokenCanPublish(a.tokenHealthStatus as string | undefined)) continue;
+    if (firstCommentNeedsReconnect(platform, a as Parameters<typeof firstCommentNeedsReconnect>[1])) accounts.set(d.id, a);
+  }
+  if (accounts.size === 0) return { rows: [], count: 0 };
+
+  const snap = await (db
+    .collection('posts')
+    .where('workspaceId', '==', workspaceId)
+    .where('status', '==', 'scheduled')
+    .where('accountId', 'in', [...accounts.keys()].slice(0, IN_LIMIT)) as FirebaseFirestore.Query)
+    .limit(WILL_FAIL_SCAN)
+    .get();
+  const check = firstCommentCheck(workspaceId, { actorId });
+  const at = (d: Doc) => millisOf(d.scheduledFor) ?? Number.POSITIVE_INFINITY;
+  const candidates = snap.docs
+    .map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }))
+    .filter(({ data }) => {
+      const accountId = String(data.accountId);
+      const account = accounts.get(accountId);
+      if (truthy(data.deletedAt) || !account || !firstCommentFor(data.platformMetadata, accountId)) return false;
+      const settings = isDict(data.platformMetadata) ? data.platformMetadata[accountId] : undefined;
+      return !isStoryPublish(String(account.platform), isDict(settings) ? settings.publishType : undefined);
+    })
+    .sort((a, b) => at(a.data) - at(b.data));
+  if (candidates.length === 0) return { rows: [], count: 0 };
+
+  // On Free the check answers the plan note instead: no reconnect helps there.
+  const notices = await Promise.all(
+    candidates.slice(0, perBucket).map(({ data }) =>
+      check(data.platformMetadata, String(data.accountId), accounts.get(String(data.accountId))),
+    ),
+  );
+  if (!notices.some((n) => n && 'reconnectUrl' in n)) return { rows: [], count: 0 };
+  const rows = candidates.slice(0, perBucket).map(({ id, data }, i) => {
+    const account = accounts.get(String(data.accountId)) ?? {};
+    const item = attentionItem(id, data, data.scheduledFor);
+    if (!item.platform && typeof account.platform === 'string') item.platform = account.platform;
+    item.accountName = String(account.accountName || account.accountHandle || account.platform || '') || null;
+    const notice = notices[i];
+    if (notice && 'reconnectUrl' in notice) item.reconnectUrl = notice.reconnectUrl;
+    return item;
+  });
+  return { rows, count: candidates.length };
 }
 
 /**

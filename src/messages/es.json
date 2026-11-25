@@ -4429,6 +4429,8 @@
       "firstComment": "Primer comentario",
       "firstCommentPosted": "Publicado como comentario justo después de que saliera la publicación.",
       "firstCommentPending": "Se publicará como comentario cuando salga la publicación.",
+      "firstCommentWillBeSkipped": "La publicación sale, pero sin el primer comentario: esta cuenta se conectó antes de que Antwork pidiera permiso para comentar.",
+      "firstCommentReconnectCta": "Vuelve a conectarla en Conexiones",
       "statusDraft": "Borrador",
       "statusScheduled": "Programado",
       "statusPublished": "Publicado",
@@ -5202,6 +5204,8 @@
       "needsYouFailed": "Fallidas · {count}",
       "needsYouApproval": "Pendientes de ti · {count}",
       "needsYouWillFail": "Fallará: la cuenta necesita reconectarse · {count}",
+      "needsYouFirstCommentSkipped": "El primer comentario no saldrá · {count}",
+      "needsYouFirstCommentSkippedHint": "Estos posts salen, pero sin el primer comentario: la cuenta se conectó antes de que Antwork pidiera permiso para comentar. Vuelve a conectarla para que el comentario también salga.",
       "reconnect": "Reconectar",
       "showing": "Mostrando {shown} de {total}",
       "loadMore": "Cargar más",
@@ -12802,7 +12806,7 @@
           "from": "Programadas en este momento ISO 8601 o después. Requiere `workspaceId` o `accountId`.",
           "to": "Programadas en este momento ISO 8601 o antes. Requiere `workspaceId` o `accountId`.",
           "updatedSince": "Modificadas en este momento ISO 8601 o después: el feed que lee un disparador por sondeo, como `status=published&updatedSince=<último sondeo>`. Requiere `status`, solo se combina con `workspaceId` y se ordena por `updatedAt`. Una publicación editada vuelve a aparecer, así que deduplica por su id.",
-          "attention": "`true` responde en una sola llamada lo que necesita tu atención en lugar de una página: `failed` (los últimos tres días, cada una con el `advice` de la plataforma), `willFail` (programadas en una cuenta que necesita reconectarse, con su `accountName`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) y `upcoming`, `limit` por grupo (5 por defecto, como mucho 10), con `attentionCounts` para los totales. La misma vista que `list_posts(attention=true)` en MCP. Solo admite `workspaceId` y `limit`.",
+          "attention": "`true` responde en una sola llamada lo que necesita tu atención en lugar de una página: `failed` (los últimos tres días, cada una con el `advice` de la plataforma), `willFail` (programadas en una cuenta que necesita reconectarse, con su `accountName`), `firstCommentSkipped` (programadas con un primer comentario que la red rechazará hasta que se reconecte la cuenta, con `accountName` y `reconnectUrl`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) y `upcoming`, `limit` por grupo (5 por defecto, como mucho 10), con `attentionCounts` para los totales. La misma vista que `list_posts(attention=true)` en MCP. Solo admite `workspaceId` y `limit`.",
           "orderBody": "Las listas sin filtro y las de campaña se ordenan por `createdAt`; las de espacio y de cuenta, por `scheduledFor`, que con `from` y `to` da un calendario. Un espacio o una cuenta que no son tuyos responden `404`."
         }
       },
@@ -13940,6 +13944,11 @@
       "reconnect": {
         "title": "{count, plural, one {# cuenta no puede publicar} other {# cuentas no pueden publicar}}",
         "detail": "{names} {count, plural, one {necesita} other {necesitan}} reconectarse. Hasta entonces, los posts fallarán.",
+        "cta": "Reconectar"
+      },
+      "firstCommentSkipped": {
+        "title": "El primer comentario no saldrá · {count}",
+        "detail": "{count, plural, one {# post programado} other {# posts programados}} en {names} {count, plural, one {saldrá} other {saldrán}}, pero sin el primer comentario: la cuenta se conectó antes de que Antwork pidiera permiso para comentar. Vuelve a conectarla para que el comentario también salga.",
         "cta": "Reconectar"
       },
       "expiring": {

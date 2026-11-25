@@ -1,7 +1,7 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { connectionExpiry, daysUntil } from '@/lib/socials/account-attention'
 import { getPlatformSpecs, isMediaRequired } from '@/lib/platforms/common/media-specs'
-import { brokenAccounts, reconnectBlockedPosts } from '@/lib/support/broken-accounts'
+import { brokenAccounts, firstCommentSkippedPosts, reconnectBlockedPosts } from '@/lib/support/broken-accounts'
 
 /**
  * What the workspace Home shows, computed from data the app already holds:
@@ -25,6 +25,7 @@ export type NeedKind =
   | 'willFail'
   | 'routineNotListening'
   | 'reconnect'
+  | 'firstCommentSkipped'
   | 'expiring'
   | 'emptyWeek'
   | 'needsMedia'
@@ -61,8 +62,8 @@ const accountName = (a: SocialAccount) => a.accountName || a.accountHandle || a.
  * (nothing else can happen without an account or an AI), then posts that
  * already failed (something the user expected did not happen), scheduled posts
  * that will fail because their account needs reconnecting, other accounts that
- * cannot publish, accounts that will
- * stop, the empty week, drafts that cannot publish without media, then other
+ * cannot publish, scheduled posts whose first comment will be refused, accounts
+ * that will stop, the empty week, drafts that cannot publish without media, then other
  * drafts.
  *
  * Every item is derived and leaves when its cause is resolved; Home has no
@@ -80,6 +81,8 @@ export function buildNeeds(
     firstPost?: string | null
     /** Routines that will not run unless the user acts; the caller reads them (`useRoutineWarnings`). */
     routineWarnings?: { id: string; name: string }[]
+    /** The owner is on Free, so no first comment posts whatever the account (`firstCommentSkippedPosts`). */
+    firstCommentLocked?: boolean
   } = {}
 ): Need[] {
   const needs: Need[] = []
@@ -125,6 +128,19 @@ export function buildNeeds(
   const broken = brokenAccounts(accounts).filter(a => !doomedAccounts.has(a.id))
   if (broken.length > 0) {
     needs.push({ kind: 'reconnect', count: broken.length, names: broken.map(accountName), days: null })
+  }
+
+  // Scheduled posts whose first comment the network will refuse (#3402): the
+  // post goes out, the comment does not, unless the account is reconnected.
+  const commentless = firstCommentSkippedPosts(posts, accounts, { locked: options.firstCommentLocked })
+  if (commentless.length > 0) {
+    const ids = new Set(commentless.map(p => p.accountId))
+    needs.push({
+      kind: 'firstCommentSkipped',
+      count: commentless.length,
+      names: accounts.filter(a => ids.has(a.id)).map(accountName),
+      days: null,
+    })
   }
 
   const expiring = accounts.filter(a => a.tokenHealthStatus === 'expiring_soon')

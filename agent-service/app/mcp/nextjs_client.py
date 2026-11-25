@@ -623,8 +623,8 @@ def list_posts(workspace_id: str, *, actor_id: str, **filters: Any) -> dict[str,
     *filters* uses the route's names: `limit` (1-50), `status`, `query`,
     `platform`, `campaignId`, `dateFrom`, `dateTo`, `groupByDay`, `attention`.
     Answers `{posts, totalCount, query?}`, `{calendar, dateRange, totalPosts}`
-    or, with `attention`, `{attentionCounts, failed, willFail, pendingApproval,
-    drafts, upcoming}` (`limit` rows each, `agentAttention`); media
+    or, with `attention`, `{attentionCounts, failed, willFail,
+    firstCommentSkipped, pendingApproval, drafts, upcoming}` (`limit` rows each, `agentAttention`); media
     URLs are the stored ones. An unreadable calendar `dateFrom` raises
     `InternalRefusal` (`invalid_date_from`).
     """

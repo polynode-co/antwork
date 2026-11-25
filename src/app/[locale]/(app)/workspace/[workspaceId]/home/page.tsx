@@ -10,6 +10,7 @@ import {
   CalendarX2,
   Check,
   ClipboardCopy,
+  MessageSquareOff,
   MessageSquarePlus,
   FileClock,
   ImagePlus,
@@ -30,6 +31,7 @@ import { raisedClass } from '@/components/ui/raised-button'
 import { buildNeeds, type Need } from '@/lib/home/overview'
 import { reconnectBlockedPosts } from '@/lib/support/broken-accounts'
 import { useRoutineWarnings } from '@/components/routines/use-routine-warnings'
+import { useFirstCommentLocked } from '@/hooks/use-first-comment-locked'
 import { buildPulse, postPerformance } from '@/lib/home/insights'
 import { buildWeek } from '@/lib/home/week'
 import { Glance, HomeSection, Tile, UpNext } from '@/components/home/home-v3'
@@ -78,6 +80,7 @@ export default function WorkspaceHomePage() {
   // shows no "connect your AI" item rather than a wrong one.
   const clients = useConnectedClientsPolling('authenticated', true)
   const routineWarnings = useRoutineWarnings(currentWorkspace?.id)
+  const firstCommentLocked = useFirstCommentLocked()
   const aiSettled = clients == null ? undefined : clients.length > 0
 
   // AI and an account connected, nothing drafted: the next step is asking the
@@ -125,6 +128,7 @@ export default function WorkspaceHomePage() {
     emptyWeek: false,
     firstPost: firstPost?.account,
     routineWarnings,
+    firstCommentLocked,
   })
 
   if ((postsLoading || accountsLoading) && scheduledPosts.length === 0 && socialAccounts.length === 0) {
@@ -209,6 +213,7 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   routineNotListening: { icon: BellOff, tone: 'bg-flame-tint text-flame', href: '/routines' },
   willFail: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
   reconnect: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
+  firstCommentSkipped: { icon: MessageSquareOff, tone: 'bg-flame-tint text-flame', href: '/connections' },
   expiring: { icon: PlugZap, tone: 'bg-flame-tint text-flame', href: '/connections' },
   emptyWeek: { icon: CalendarX2, tone: 'bg-flame-tint text-flame', href: '/compose' },
   needsMedia: { icon: ImagePlus, tone: 'bg-flame-tint text-flame', href: '/posts' },

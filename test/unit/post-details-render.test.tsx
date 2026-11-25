@@ -32,6 +32,7 @@ import type { ScheduledPost } from '@/types/database'
 import { VersionsStrip } from '@/components/posts/details/versions-strip'
 import { FailureCard } from '@/components/posts/details/failure-card'
 import { Timeline } from '@/components/posts/details/timeline'
+import { FirstCommentNote } from '@/components/posts/details/first-comment-note'
 
 const post = (over: Partial<ScheduledPost> & { id: string }): ScheduledPost =>
   ({
@@ -117,6 +118,23 @@ describe.each(['en', 'es'] as const)('post details parts (%s)', (locale) => {
     expect(html).not.toContain(retryNow)
     // Someone who cannot edit cannot reschedule either; Retry is all they have.
     expect(card(false)).toContain(retryNow)
+  })
+
+  it('says a queued first comment will be skipped, with the reconnect link, only when the network will refuse it (#3402)', () => {
+    const skipped = renderToStaticMarkup(
+      <FirstCommentNote state={undefined} published={false} reconnectHref="/workspace/w1/connections" />,
+    )
+    expect(skipped).toContain('data-testid="first-comment-will-be-skipped"')
+    expect(skipped).toContain(locale === 'en' ? 'The post goes out, but the first comment will be skipped' : 'La publicación sale, pero sin el primer comentario')
+    expect(skipped).toContain('href="/workspace/w1/connections"')
+    const fine = renderToStaticMarkup(<FirstCommentNote state={undefined} published={false} />)
+    expect(fine).not.toContain('first-comment-will-be-skipped')
+    expect(fine).toContain(locale === 'en' ? 'Posted as a comment once the post goes live.' : (es.posts.details.firstCommentPending as string))
+    // Once published, how it went is the answer.
+    const after = renderToStaticMarkup(
+      <FirstCommentNote state={{ status: 'posted' } as ScheduledPost['firstCommentStatus']} published reconnectHref="/workspace/w1/connections" />,
+    )
+    expect(after).not.toContain('first-comment-will-be-skipped')
   })
 
   it('draws a future event hollow and keeps a row without a time', () => {

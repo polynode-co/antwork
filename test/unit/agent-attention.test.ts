@@ -50,7 +50,8 @@ function query(
     where: (f: string, op: string, v: unknown) => query([...filters, [f, op, v]], order, limit, source),
     orderBy: (f: string, dir: string) => query(filters, [f, dir], limit, source),
     limit: (n: number) => query(filters, order, n, source),
-    doc: (id: string) => ({ id }),
+    // A workspace read (the owner's plan, for `firstCommentSkipped`).
+    doc: (id: string) => ({ id, get: async () => ({ id, exists: true, data: () => ({ ownerId: 'owner' }) }) }),
     get: async () => {
       reads.push({ kind: onAccounts ? 'accounts' : 'get', limit })
       const ids = run().slice(0, limit)
@@ -83,6 +84,12 @@ jest.mock('@/lib/firebase-admin', () => ({
   }),
 }))
 
+let ownerOnFree = false
+jest.mock('@/lib/billing/analytics-access', () => ({ ownerHasComments: async () => !ownerOnFree }))
+jest.mock('@/lib/mcp-connect-token', () => ({
+  mintConnectToken: (actorId: string, workspaceId: string) => `token-${actorId}-${workspaceId}`,
+}))
+
 import { POST as listRoute } from '@/app/api/internal/workspace/[workspaceId]/list-posts/route'
 
 const post = (over: Doc): Doc => ({
@@ -106,6 +113,7 @@ afterAll(() => jest.restoreAllMocks())
 beforeEach(() => {
   reads = []
   accounts = {}
+  ownerOnFree = false
   store = {
     f1: post({
       status: 'failed',
@@ -130,8 +138,9 @@ describe('list-posts route, attention', () => {
   it('answers the four buckets, compact, with counts', async () => {
     const { status, body } = await call({ actorId: 'u1', limit: 5, attention: true, status: 'published' })
     expect(status).toBe(200)
-    expect(body.attentionCounts).toEqual({ failed: 1, willFail: 0, pendingApproval: 1, drafts: 3, upcoming: 2 })
+    expect(body.attentionCounts).toEqual({ failed: 1, willFail: 0, firstCommentSkipped: 0, pendingApproval: 1, drafts: 3, upcoming: 2 })
     expect(body.willFail).toEqual([])
+    expect(body.firstCommentSkipped).toEqual([])
 
     expect(body.failed).toEqual([
       {
@@ -161,8 +170,9 @@ describe('list-posts route, attention', () => {
     await call({ actorId: 'u1', limit: 1, attention: true })
     expect(reads.filter((r) => r.kind === 'get')).toEqual(Array(4).fill({ kind: 'get', limit: 1 }))
     expect(reads.filter((r) => r.kind === 'count')).toHaveLength(4)
-    // No account needs reconnecting: one account query and no post read for `willFail`.
-    expect(reads.filter((r) => r.kind === 'accounts')).toHaveLength(1)
+    // No account needs reconnecting: one account query each for `willFail` and
+    // `firstCommentSkipped`, and no post read for either.
+    expect(reads.filter((r) => r.kind === 'accounts')).toHaveLength(2)
   })
 
   it('still counts a bucket past the rows it lists', async () => {
@@ -202,6 +212,68 @@ describe('willFail: scheduled on an account that needs reconnecting (#3274)', ()
     const { body } = await call({ actorId: 'u1', limit: 1, attention: true })
     expect((body.willFail as Doc[]).map((p) => p.id)).toEqual(['sPast'])
     expect((body.attentionCounts as Doc).willFail).toBe(3)
+  })
+})
+
+describe('firstCommentSkipped: queued with a first comment the network will refuse (#3402)', () => {
+  const OLD_GRANT = ['instagram_business_basic', 'instagram_business_content_publish']
+  const igAccount = (over: Doc = {}): Doc => ({
+    workspaceId: 'ws1',
+    isActive: true,
+    platform: 'instagram',
+    accountName: 'Bakery IG',
+    loginType: 'instagram_business_login',
+    grantedPermissions: OLD_GRANT,
+    tokenHealthStatus: 'healthy',
+    ...over,
+  })
+  const igPost = (accountId: string, over: Doc = {}): Doc =>
+    post({
+      accountId,
+      platform: 'instagram',
+      status: 'scheduled',
+      platformMetadata: { [accountId]: { firstComment: 'Link: https://example.com' } },
+      ...over,
+    })
+
+  it('lists them soonest first with the account and a signed reconnect link', async () => {
+    accounts = { ig: igAccount() }
+    store = {
+      later: igPost('ig', { scheduledFor: ts(NOW + 2 * DAY) }),
+      sooner: igPost('ig', { scheduledFor: ts(NOW + DAY) }),
+      noComment: igPost('ig', { scheduledFor: ts(NOW + DAY), platformMetadata: {} }),
+      story: igPost('ig', {
+        scheduledFor: ts(NOW + DAY),
+        platformMetadata: { ig: { firstComment: 'Hi', publishType: 'story' } },
+      }),
+      draft: igPost('ig', { status: 'draft' }),
+      gone: igPost('ig', { scheduledFor: ts(NOW + DAY), deletedAt: ts(NOW) }),
+    }
+    const { body } = await call({ actorId: 'u1', limit: 5, attention: true })
+    const rows = body.firstCommentSkipped as Doc[]
+    expect(rows.map((r) => r.id)).toEqual(['sooner', 'later'])
+    expect(rows[0]).toMatchObject({ accountId: 'ig', accountName: 'Bakery IG', platform: 'instagram', status: 'scheduled' })
+    expect(String(rows[0].reconnectUrl)).toContain('reauthenticate=true')
+    expect(String(rows[0].reconnectUrl)).toContain('mcpToken=token-u1-ws1')
+    expect((body.attentionCounts as Doc).firstCommentSkipped).toBe(2)
+  })
+
+  it('says nothing with the comment permission granted, on Unified Login, on a broken account or on Free', async () => {
+    store = { s: igPost('ig', { scheduledFor: ts(NOW + DAY) }) }
+    const empty = async () => {
+      const { body } = await call({ actorId: 'u1', limit: 5, attention: true })
+      return [body.firstCommentSkipped, (body.attentionCounts as Doc).firstCommentSkipped]
+    }
+    accounts = { ig: igAccount({ grantedPermissions: [...OLD_GRANT, 'instagram_business_manage_comments'] }) }
+    expect(await empty()).toEqual([[], 0])
+    accounts = { ig: igAccount({ loginType: 'unified_login', grantedPermissions: ['instagram_basic'] }) }
+    expect(await empty()).toEqual([[], 0])
+    // A broken account's posts fail whole: they are `willFail`.
+    accounts = { ig: igAccount({ tokenHealthStatus: 'needs_reconnection' }) }
+    expect(await empty()).toEqual([[], 0])
+    accounts = { ig: igAccount() }
+    ownerOnFree = true
+    expect(await empty()).toEqual([[], 0])
   })
 })
 

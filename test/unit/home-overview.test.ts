@@ -28,6 +28,51 @@ describe('buildNeeds', () => {
     expect(needs.find(n => n.kind === 'staleDrafts')?.days).toBe(10)
   })
 
+  describe('scheduled posts whose first comment the network will refuse (#3402)', () => {
+    const refused = account('ig', {
+      platform: 'instagram',
+      accountName: 'Bakery IG',
+      tokenHealthStatus: 'healthy',
+      firstCommentNeedsReconnect: true,
+    } as Partial<SocialAccount>)
+    const granted = account('ig2', { platform: 'instagram', tokenHealthStatus: 'healthy' } as Partial<SocialAccount>)
+    const queued = (id: string, accountId: string, extra: Partial<ScheduledPost> = {}) =>
+      post(id, {
+        status: 'scheduled',
+        accountId,
+        platform: 'instagram',
+        scheduledFor: new Date(NOW + DAY),
+        content: { text: id, mediaUrls: ['https://example.com/a.jpg'] },
+        platformMetadata: { [accountId]: { firstComment: 'Link: https://example.com' } },
+        ...extra,
+      } as Partial<ScheduledPost>)
+
+    it('counts the queued posts with a first comment on that account, and names it', () => {
+      const needs = buildNeeds(
+        [refused, granted],
+        [
+          queued('s1', 'ig'),
+          queued('s2', 'ig'),
+          queued('ok', 'ig2'),
+          queued('none', 'ig', { platformMetadata: {} } as Partial<ScheduledPost>),
+          queued('story', 'ig', { platformMetadata: { ig: { firstComment: 'Hi', publishType: 'story' } } } as Partial<ScheduledPost>),
+          queued('draft', 'ig', { status: 'draft' }),
+          queued('gone', 'ig', { deletedAt: new Date(NOW) }),
+        ],
+        NOW,
+        { emptyWeek: false }
+      )
+      expect(needs.map(n => n.kind)).toEqual(['firstCommentSkipped'])
+      expect(needs[0]).toMatchObject({ count: 2, names: ['Bakery IG'] })
+    })
+
+    it('says nothing on Free, nor for an account that needs reconnecting anyway', () => {
+      expect(buildNeeds([refused], [queued('s1', 'ig')], NOW, { emptyWeek: false, firstCommentLocked: true })).toEqual([])
+      const broken = { ...refused, tokenHealthStatus: 'needs_reconnection' } as SocialAccount
+      expect(buildNeeds([broken], [queued('s1', 'ig')], NOW, { emptyWeek: false }).map(n => n.kind)).toEqual(['willFail'])
+    })
+  })
+
   describe('scheduled posts on an account that needs reconnecting (#3274)', () => {
     const broken = account('li', { accountName: 'Pizza LinkedIn', tokenHealthStatus: 'needs_reconnection' } as Partial<SocialAccount>)
     const expired = account('ig', { accountName: 'Pizza IG', tokenHealthStatus: 'expired' } as Partial<SocialAccount>)

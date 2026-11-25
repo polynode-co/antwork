@@ -4429,6 +4429,8 @@
       "firstComment": "First comment",
       "firstCommentPosted": "Posted as a comment right after the post went live.",
       "firstCommentPending": "Posted as a comment once the post goes live.",
+      "firstCommentWillBeSkipped": "The post goes out, but the first comment will be skipped: this account was connected before Antwork asked for permission to comment.",
+      "firstCommentReconnectCta": "Reconnect it in Connections",
       "statusDraft": "Draft",
       "statusScheduled": "Scheduled",
       "statusPublished": "Published",
@@ -5202,6 +5204,8 @@
       "needsYouFailed": "Failed · {count}",
       "needsYouApproval": "Waiting for you · {count}",
       "needsYouWillFail": "Will fail: account needs reconnecting · {count}",
+      "needsYouFirstCommentSkipped": "First comment will be skipped · {count}",
+      "needsYouFirstCommentSkippedHint": "These posts go out, but the first comment will be skipped: the account was connected before Antwork asked for permission to comment. Reconnect it to let the comment go out.",
       "reconnect": "Reconnect",
       "showing": "Showing {shown} of {total}",
       "loadMore": "Load more",
@@ -12802,7 +12806,7 @@
           "from": "Scheduled at or after this ISO 8601 time. Needs `workspaceId` or `accountId`.",
           "to": "Scheduled at or before this ISO 8601 time. Needs `workspaceId` or `accountId`.",
           "updatedSince": "Changed at or after this ISO 8601 time: the feed a polling trigger reads, as in `status=published&updatedSince=<last poll>`. Needs `status`, combines only with `workspaceId`, ordered by `updatedAt`. An edited post comes back, so dedupe on its id.",
-          "attention": "`true` answers what needs you in one call instead of a page: `failed` (the last three days, each with the platform's `advice`), `willFail` (scheduled on an account that needs reconnecting, with its `accountName`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, `limit` per bucket (default 5, at most 10), with `attentionCounts` for the totals. The same view as the MCP `list_posts(attention=true)`. Takes only `workspaceId` and `limit`.",
+          "attention": "`true` answers what needs you in one call instead of a page: `failed` (the last three days, each with the platform's `advice`), `willFail` (scheduled on an account that needs reconnecting, with its `accountName`), `firstCommentSkipped` (scheduled with a first comment the network will refuse until the account is reconnected, with `accountName` and `reconnectUrl`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, `limit` per bucket (default 5, at most 10), with `attentionCounts` for the totals. The same view as the MCP `list_posts(attention=true)`. Takes only `workspaceId` and `limit`.",
           "orderBody": "Unfiltered and campaign lists are ordered by `createdAt`; workspace and account lists by `scheduledFor`, which with `from` and `to` makes a calendar. A workspace or account that is not yours answers `404`."
         }
       },
@@ -13940,6 +13944,11 @@
       "reconnect": {
         "title": "{count, plural, one {# account can't publish} other {# accounts can't publish}}",
         "detail": "{names} {count, plural, one {needs} other {need}} reconnecting. Posts to {count, plural, one {it} other {them}} fail until then.",
+        "cta": "Reconnect"
+      },
+      "firstCommentSkipped": {
+        "title": "First comment will be skipped · {count}",
+        "detail": "{count, plural, one {# scheduled post} other {# scheduled posts}} to {names} {count, plural, one {goes} other {go}} out, but the first comment will be skipped: the account was connected before Antwork asked for permission to comment. Reconnect it to let the comment go out.",
         "cta": "Reconnect"
       },
       "expiring": {

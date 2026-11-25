@@ -15,7 +15,6 @@ import {
   ChevronRight,
   CircleCheck,
   CircleDashed,
-  Clock,
   Copy,
   Ellipsis,
   Hourglass,
@@ -64,6 +63,8 @@ import { weightedLength } from '@/lib/platforms/common/weighted-count'
 import { canEditLive } from '@/lib/posts/live-edit-platforms'
 import { recurrenceAllowedOn } from '@/lib/posts/recurrence/rule'
 import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
+import { useFirstCommentLocked } from '@/hooks/use-first-comment-locked'
+import { firstCommentSkipped } from '@/components/posts/shared/post-sections'
 import { useWorkspaceMemberNames } from '@/hooks/use-workspace-member-names'
 import { approvalDate, approvalOf, heldForApproval } from '@/components/posts/shared/approval'
 import { ApprovalButtons, ApprovalPanel, useApproveAction, type ApprovalPanelMode } from '@/components/posts/shared/approval-panel'
@@ -73,6 +74,7 @@ import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { RecurrencePanel } from '@/components/posts/recurrence/recurrence-panel'
 import { usePostDetails } from './use-post-details'
+import { FirstCommentNote } from './first-comment-note'
 import {
   ageInDays,
   countdown,
@@ -256,6 +258,7 @@ function PostDetails({
   // version in this one's state, this one first (`versionsToSend`).
   const sendSet = versionsToSend(post, versions)
   const { access } = useWorkspaceAccess(isPending)
+  const firstCommentLocked = useFirstCommentLocked()
   const memberNames = useWorkspaceMemberNames()
   const [approvalPanel, setApprovalPanel] = useState<ApprovalPanelMode | null>(null)
   const afterDecision = async () => {
@@ -358,6 +361,10 @@ function PostDetails({
   const errorDetails = rawError ? translatePlatformError(rawError, tErrors) : null
   const firstComment = isBoundPlatform ? firstCommentFor(post.platformMetadata, post.accountId) : undefined
   const firstCommentState = post.firstCommentStatus
+  // Queued on an account whose grant lacks the comment permission: the post
+  // goes out, the comment will be refused, so say it now (#3402).
+  const firstCommentReconnectHref =
+    firstComment && firstCommentSkipped(post, account, firstCommentLocked) ? `/workspace/${workspaceId}/connections` : undefined
   const approval = approvalOf(post)
   const askedNow = approval?.intent?.kind === 'now'
   const canDecide = isPending && !!access?.canDecide
@@ -863,7 +870,7 @@ function PostDetails({
   const firstCommentCard = firstComment && (
     <div className="flex flex-col gap-2.5 px-3.5 py-3 bg-white border border-rule rounded-[6px]">
       <p className="font-sans text-[13.5px] leading-[1.5] text-ink whitespace-pre-wrap break-words">{firstComment}</p>
-      <FirstCommentNote state={firstCommentState} published={isPublished} />
+      <FirstCommentNote state={firstCommentState} published={isPublished} reconnectHref={firstCommentReconnectHref} />
     </div>
   )
 
@@ -1022,6 +1029,9 @@ function PostDetails({
                         {[t('firstComment'), firstCommentState?.status === 'posted' ? tp('firstCommentPostedShort') : null].filter(Boolean).join(' · ')}
                       </span>
                       <p className="font-sans text-[13px] leading-[1.5] text-ink-soft whitespace-pre-wrap break-words">{firstComment}</p>
+                      {firstCommentReconnectHref && (
+                        <FirstCommentNote state={firstCommentState} published={isPublished} reconnectHref={firstCommentReconnectHref} />
+                      )}
                     </div>
                   )}
                 </PostCard>
@@ -1275,33 +1285,5 @@ function EmptyCard({ title, body }: { title: string; body: string }) {
       </span>
       <p className="font-sans text-[13px] leading-[1.55] text-ink-soft">{body}</p>
     </div>
-  )
-}
-
-/** Under the first comment: posted, waiting for the post, or why it was not. */
-function FirstCommentNote({ state, published }: { state: ScheduledPost['firstCommentStatus']; published: boolean }) {
-  const t = useTranslations('posts.details')
-  if (state?.status === 'posted') {
-    return (
-      <span className="flex items-center gap-1.5 font-sans text-[12px] text-ink-soft">
-        <CircleCheck className="w-3.5 h-3.5 text-ok" />
-        {t('firstCommentPosted')}
-      </span>
-    )
-  }
-  if (state?.message) {
-    return (
-      <span className="flex items-center gap-1.5 font-sans text-[12px] text-danger">
-        <TriangleAlert className="w-3.5 h-3.5" />
-        {state.message}
-      </span>
-    )
-  }
-  if (published) return null
-  return (
-    <span className="flex items-center gap-1.5 font-sans text-[12px] text-ink-soft">
-      <Clock className="w-3.5 h-3.5" />
-      {t('firstCommentPending')}
-    </span>
   )
 }

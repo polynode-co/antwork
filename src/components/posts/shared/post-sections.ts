@@ -1,6 +1,7 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { tokenCanPublish } from '@/lib/socials/account-attention'
+import { firstCommentSkippedPosts } from '@/lib/support/broken-accounts'
 import { draftProposal, type DraftProposal } from '@/lib/posts/draft-proposal'
 import { daysUntil } from './post-groups'
 import { getPostOverallStatus } from './table-utils'
@@ -219,15 +220,34 @@ export function needsReconnect(post: ScheduledPost, account: Pick<SocialAccount,
   return !post.deletedAt && getPostOverallStatus(post) === 'scheduled'
 }
 
+type CommentAccount = Pick<SocialAccount, 'id' | 'platform' | 'tokenHealthStatus' | 'firstCommentNeedsReconnect'>
+
+/**
+ * A scheduled post that goes out without its first comment, because the
+ * account's grant lacks the comment permission (#3402), the same rule as
+ * `firstCommentSkippedPosts`. `locked`: the owner is on Free, where no first
+ * comment posts and a reconnect changes nothing.
+ */
+export function firstCommentSkipped(post: ScheduledPost, account: Partial<CommentAccount> | null | undefined, locked = false): boolean {
+  if (!account?.id || !account.platform) return false
+  return firstCommentSkippedPosts([post], [account as CommentAccount], { locked }).length > 0
+}
+
 /**
  * The "Needs you" tab: a failure, a send held for approval, a status the app
- * cannot place, a post its network will refuse for missing media, or one that
- * will fail because its account needs reconnecting.
+ * cannot place, a post its network will refuse for missing media, one that
+ * will fail because its account needs reconnecting, or one whose first
+ * comment will be skipped until it is.
  */
-export function needsYou(post: ScheduledPost, account?: Pick<SocialAccount, 'tokenHealthStatus'> | null): boolean {
+export function needsYou(
+  post: ScheduledPost,
+  account?: (Pick<SocialAccount, 'tokenHealthStatus'> & Partial<CommentAccount>) | null,
+  opts: { firstCommentLocked?: boolean } = {},
+): boolean {
   const status = getPostOverallStatus(post)
   if (status === 'failed' || status === 'pending_approval' || status === 'unknown') return true
   if (needsReconnect(post, account)) return true
+  if (firstCommentSkipped(post, account, opts.firstCommentLocked)) return true
   return missingMedia(post) !== null
 }
 
