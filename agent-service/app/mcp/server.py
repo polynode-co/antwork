@@ -1692,7 +1692,10 @@ async def fetch_platform_posts(
     `nextCursor` has more, and `cursor` set to it reads that account's next
     page. Other networks return their newest posts only, with no cursor.
     A post's `id` with its `accountId` reads its comments, get_post(post_id=id,
-    account_id=...), and answers them, reply_to_comment(account_id=...).
+    account_id=...), and answers them, reply_to_comment(account_id=...),
+    except on TikTok, Pinterest, Google Business Profile, Slack, Discord,
+    Telegram and LinkedIn personal profiles, which never share comments:
+    skip those accounts' posts.
 
     `source="search"` (`query`) or `"account"` (`handle`): public posts by
     anyone on `platform`, read with a connected account's sign-in and sorted
@@ -2184,9 +2187,12 @@ async def get_post(
         include_comments: Published posts only: add `comments`, the latest 20
             read live from the network (newest first, replies one level
             deep, each with the `id` reply_to_comment takes), and
-            `commentReply` (whether this network takes replies). A network
-            that shares no comments answers `commentsUnavailable` instead;
-            `commentsNote` says the list misses older replies (X: 7 days).
+            `commentReply` (whether this network takes replies). TikTok,
+            Pinterest, Google Business Profile, Slack, Discord, Telegram and
+            LinkedIn personal profiles never share comments: every post there
+            answers `commentsUnavailable`, so skip them instead of asking
+            post by post; `commentsNote` says the list misses older replies
+            (X: 7 days).
         post_ids: Several posts to read at once, instead of post_id.
         account_id: The connected account whose own post `post_id` is, for its comments.
     """

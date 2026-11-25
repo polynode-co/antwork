@@ -170,9 +170,27 @@ function unsupportedRefusal(ability: Extract<CommentAbility, { ok: false }>): Co
     ...(ability.scopes ? { scopes: ability.scopes } : {}),
     ...(ability.reason === 'coming_soon' || ability.reason === 'meta_reply_permission' || ability.reason === 'meta_comments_permission'
       ? { nextStep: COMING_SOON_NEXT_STEP }
-      : {}),
+      : NEVER_SHARES_COMMENTS.has(ability.reason)
+        ? { nextStep: SKIP_ACCOUNT_NEXT_STEP }
+        : {}),
   });
 }
+
+/**
+ * Reasons that hold for every post on the account, for good: the network (or
+ * this kind of account) never shares comments with apps. A comment sweep asked
+ * TikTok and Pinterest post by post and got the same refusal each time
+ * (#3420).
+ */
+const NEVER_SHARES_COMMENTS: ReadonlySet<CommentsUnsupportedReason> = new Set([
+  'no_comments_api',
+  'linkedin_personal',
+  'discord_webhook',
+  'telegram_bot',
+]);
+
+export const SKIP_ACCOUNT_NEXT_STEP =
+  'Every post on this account answers the same, so skip all of its posts when reading or answering comments.';
 
 /**
  * Agents re-checked a `coming_soon` network every few hours,

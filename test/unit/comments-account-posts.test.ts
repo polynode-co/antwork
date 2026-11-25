@@ -73,7 +73,7 @@ jest.mock('@/lib/platforms/threads/comments', () => ({ get threadsComments() { r
 const mockX = { listComments: jest.fn(), replyToComment: jest.fn() }
 jest.mock('@/lib/platforms/x/comments', () => ({ X_COMMENTS_CACHE_TTL_MS: 600_000, get xComments() { return mockX } }))
 
-import { listPostComments, replyToPostComment } from '@/lib/comments/service'
+import { SKIP_ACCOUNT_NEXT_STEP, listPostComments, replyToPostComment } from '@/lib/comments/service'
 import { commentsPostRefFrom } from '@/lib/comments/post-ref'
 
 const actor = { actorId: 'u1', workspaceId: 'ws1' }
@@ -179,6 +179,15 @@ describe('reading the comments on an outside post', () => {
     docs.social_accounts.accTik = account('tiktok')
     expect(await listPostComments({ accountId: 'accTik', platformPostId: 'v1' }, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'no_comments_api' })
     expect(fetchHistoricalPosts).not.toHaveBeenCalled()
+  })
+
+  // A comment sweep asked TikTok and Pinterest post by post, refused each time within seconds (#3420).
+  it('a network that never shares comments says so for the whole account, and to skip its posts', async () => {
+    docs.social_accounts.accTik = account('tiktok')
+    const refusal = await listPostComments({ accountId: 'accTik', platformPostId: 'v1' }, actor)
+    expect(refusal).toMatchObject({ code: 'comments_unsupported', reason: 'no_comments_api', nextStep: SKIP_ACCOUNT_NEXT_STEP })
+    expect(refusal.ok === false && refusal.message).toMatch(/no post on it has comments/)
+    expect(SKIP_ACCOUNT_NEXT_STEP).toMatch(/skip all of its posts/)
   })
 
   it('asks for a reconnect when the account cannot read, without reading', async () => {

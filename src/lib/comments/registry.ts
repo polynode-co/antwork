@@ -48,7 +48,7 @@ const OK: CommentAbility = { ok: true };
 
 const MESSAGES: Record<CommentsUnsupportedReason, string> = {
   coming_soon: 'Comments on this network are coming soon to Antwork.',
-  no_comments_api: "This network doesn't share comments with apps.",
+  no_comments_api: "This network doesn't share comments with apps, so no post on it has comments Antwork can read or answer.",
   linkedin_personal: "LinkedIn doesn't share comments on personal profiles with apps. Comments work on company pages.",
   discord_webhook: "Antwork posts to Discord through a webhook, which can't read replies.",
   telegram_bot: "Antwork's bot isn't in the channel's discussion group, so it can't read comments.",

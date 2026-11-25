@@ -101,6 +101,23 @@ async def test_get_post_carries_a_comments_refusal_without_failing(monkeypatch):
     assert out["commentsUnavailable"] == refusal
 
 
+NEVER_SHARE = ("TikTok", "Pinterest", "Google Business Profile", "Slack", "Discord", "Telegram", "LinkedIn personal profiles")
+
+
+def _description(name: str) -> str:
+    tool = {t.name: t for t in server.mcp._tool_manager.list_tools()}[name]
+    return " ".join((tool.description or "").split())
+
+
+@pytest.mark.parametrize("name", ["get_post", "fetch_platform_posts"])
+def test_comment_tools_name_the_networks_that_never_share_comments(name):
+    # A comment sweep asked TikTok and Pinterest post by post, refused each time within seconds (#3420).
+    desc = _description(name)
+    for network in NEVER_SHARE:
+        assert network in desc
+    assert "skip" in desc
+
+
 async def test_reply_sends_the_approved_text(monkeypatch):
     calls = []
 

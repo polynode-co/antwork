@@ -40,7 +40,7 @@ jest.mock('@/lib/billing/analytics-access', () => ({
 const mockMastodon = { listComments: jest.fn(), replyToComment: jest.fn() }
 jest.mock('@/lib/platforms/mastodon/comments', () => ({ get mastodonComments() { return mockMastodon } }))
 
-import { listPostComments, replyToPostComment } from '@/lib/comments/service'
+import { SKIP_ACCOUNT_NEXT_STEP, listPostComments, replyToPostComment } from '@/lib/comments/service'
 import { CommentsPlatformError } from '@/lib/comments/types'
 
 const POST_ID = 'post0000000000000001'
@@ -97,6 +97,20 @@ describe('the plan', () => {
     seed({ platform: 'youtube', platformStatus: { youtube: { status: 'success', postId: 'vid' } } }, { platform: 'youtube' })
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'youtube_comments_scope' })
     expect(captured.at(-1)).toMatchObject({ event: 'comments_refused', props: { code: 'comments_unsupported', platform: 'youtube' } })
+  })
+
+  // #3420: an AI sweeping comments asked every TikTok and Pinterest post in turn.
+  it('a network or account that never shares comments tells the AI to skip all of its posts', async () => {
+    const skip = { nextStep: SKIP_ACCOUNT_NEXT_STEP }
+    for (const platform of ['tiktok', 'pinterest', 'google_business', 'slack', 'discord', 'telegram']) {
+      seed({ platform, platformStatus: { [platform]: { status: 'success', postId: 'p' } } }, { platform })
+      expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', ...skip })
+    }
+    seed({ platform: 'linkedin', platformStatus: { linkedin: { status: 'success', postId: 'urn:li:share:1' } } }, { platform: 'linkedin', accountType: 'personal' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ reason: 'linkedin_personal', ...skip })
+    // YouTube's refusal is a permission gated to the allow-listed accounts, not the network: no skip-forever.
+    seed({ platform: 'youtube', platformStatus: { youtube: { status: 'success', postId: 'vid' } } }, { platform: 'youtube' })
+    expect(await listPostComments(POST_ID, actor)).not.toHaveProperty('nextStep')
   })
 
   it('a Free owner keeps the upgrade where a paid plan reads, and hears read-only where it cannot reply', async () => {
