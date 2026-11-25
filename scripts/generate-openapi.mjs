@@ -16,6 +16,7 @@
  * built-in type stripping (Node 22.18+ / 24), which is why a spec may not
  * import a value from another file (see `src/lib/api-v1/spec/types.ts`).
  */
+import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -30,6 +31,8 @@ process.on('warning', (w) => {
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SPEC_DIR = join(repoRoot, 'src/lib/api-v1/spec')
 const OUT = join(repoRoot, 'public/openapi.json')
+// Zero dependencies too, so it can run here before `npm ci`.
+const CONNECTOR_BUILD = join(repoRoot, 'integrations/power-platform/build.mjs')
 
 /** Answers every endpoint can give, whatever it does. */
 const SHARED = {
@@ -197,17 +200,27 @@ async function buildOpenApi() {
   } catch {
     // Missing is stale.
   }
-  if (actual === contents) {
-    if (!check) console.log('public/openapi.json already up to date')
-    process.exit(0)
+  if (actual !== contents) {
+    if (check) {
+      console.error(
+        'public/openapi.json is stale: an endpoint spec in src/lib/api-v1/spec/ changed without regenerating it.\n' +
+          'Fix: npm run openapi && git add public/openapi.json integrations/power-platform',
+      )
+      process.exit(1)
+    }
+    writeFileSync(OUT, contents)
+    console.log('wrote public/openapi.json')
+  } else if (!check) {
+    console.log('public/openapi.json already up to date')
   }
-  if (check) {
-    console.error(
-      'public/openapi.json is stale: an endpoint spec in src/lib/api-v1/spec/ changed without regenerating it.\n' +
-        'Fix: npm run openapi && git add public/openapi.json',
-    )
+
+  // The Power Platform connector is built from public/openapi.json, so it is
+  // rebuilt (or, with --check, checked) here too. Two API changes once landed
+  // without it, and only a unit test noticed (#3376).
+  try {
+    execFileSync(process.execPath, [CONNECTOR_BUILD, ...(check ? ['--check'] : [])], { stdio: 'inherit' })
+  } catch {
+    if (check) console.error('Fix: npm run openapi && git add integrations/power-platform')
     process.exit(1)
   }
-  writeFileSync(OUT, contents)
-  console.log('wrote public/openapi.json')
 }
