@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   List,
+  Loader2,
   Paperclip,
   Trash2,
   Upload,
@@ -24,6 +25,7 @@ import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { PageShell } from '@/components/ui/app-page'
 import { StorageService } from '@/services/storage-service'
+import { mediaDeleteOutcome } from '@/lib/media/delete-outcome'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { DraftSelectionDialog } from '@/components/workspace/compose/draft-selection-dialog'
@@ -90,6 +92,8 @@ export default function MediaPage() {
   const [view, setView] = useState<MediaView>('grid')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [attaching, setAttaching] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const deletingRef = useRef(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [visible, setVisible] = useState(PAGE_SIZE)
 
@@ -333,8 +337,9 @@ export default function MediaPage() {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       })
-      if (response.status === 409) return false
-      if (!response.ok) throw await apiResponseError(response, 'Failed to delete media')
+      const outcome = mediaDeleteOutcome(response.status)
+      if (outcome === 'in_use') return false
+      if (outcome === 'failed') throw await apiResponseError(response, 'Failed to delete media')
     }
     await StorageService.deletePostMedia(mediaFile.url)
     return true
@@ -342,6 +347,10 @@ export default function MediaPage() {
 
   /** The selection bar's Delete and a row menu's Delete, one file or many. */
   const deleteFiles = async (files: MediaFile[]) => {
+    // One delete at a time: the selection stays live while it runs, and a
+    // second press asked again for files the first was removing (#3312). The
+    // ref holds across a press that lands before React re-renders the button.
+    if (deletingRef.current) return
     // A file on a post is not deletable: removing it would break the post that
     // renders it. Refused per file rather than for the whole batch, so a mixed
     // selection still deletes what it can.
@@ -353,6 +362,8 @@ export default function MediaPage() {
       return
     }
 
+    deletingRef.current = true
+    setDeleting(true)
     try {
       const deleted = await Promise.all(deletable.map(deleteOne))
       const blocked = blockedHere + deleted.filter((ok) => !ok).length
@@ -367,6 +378,9 @@ export default function MediaPage() {
     } catch (error) {
       reportClientFailure(error, 'media_page.delete')
       toast.error(tToasts('deleteError'))
+    } finally {
+      deletingRef.current = false
+      setDeleting(false)
     }
   }
 
@@ -674,10 +688,12 @@ export default function MediaPage() {
                   <button
                     type="button"
                     onClick={() => void deleteFiles(selectedFiles)}
+                    disabled={deleting}
+                    aria-busy={deleting}
                     className={flatButtonClass('neutral', 'sm', 'text-danger')}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {tSelection('delete')}
+                    {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                    {deleting ? tSelection('deleting') : tSelection('delete')}
                   </button>
                   <button
                     type="button"

@@ -6318,6 +6318,7 @@
     "selection": {
       "download": "Descargar",
       "delete": "Eliminar",
+      "deleting": "Eliminando…",
       "clear": "Quitar selección",
       "attach": "Adjuntar a publicación",
       "attaching": "Adjuntando…",
