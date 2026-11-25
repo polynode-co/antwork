@@ -158,7 +158,7 @@ describe('the live verdict reaches the bar and the send buttons', () => {
     expect(send).toContain('nothingSendable || Boolean(sendBlockedReason)')
     expect(send).toContain('if (sendBlockedReason) return sendBlockedReason')
     // The phone's bar, both buttons.
-    expect(mobile).toContain('disabled={!hasTargets || Boolean(sendBlockedReason)}')
+    expect(mobile).toContain('disabled={!hasTargets || nothingSendable || Boolean(sendBlockedReason)}')
     expect(mobile).toContain('sendable.length === 0 || Boolean(sendBlockedReason)}')
     // Wired from the checks to the send button, and every other way in is guarded.
     expect(canvas).toContain('onSendBlockChange: setSendBlockedReason')

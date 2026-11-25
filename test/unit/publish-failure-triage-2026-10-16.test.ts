@@ -38,6 +38,6 @@ describe('compose sends once', () => {
   })
 
   it('disables the mobile schedule sheet button while it submits', () => {
-    expect(read('src/components/workspace/compose/mobile-compose.tsx')).toContain('disabled={!chosenLabel || past || submitting}')
+    expect(read('src/components/workspace/compose/mobile-compose.tsx')).toContain('disabled={!chosenLabel || past || submitting || Boolean(blockedReason)}')
   })
 })

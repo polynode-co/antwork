@@ -31,23 +31,60 @@ export interface BlockedTarget {
   account: SocialAccount
   /** True when the only problem is missing media the platform requires. */
   needsMedia: boolean
+  /**
+   * True when TikTok is waiting for who can see the video (the server's
+   * `settingsRequired`, refused at send as `tiktok_privacy_required`).
+   */
+  needsAudience: boolean
 }
 
 export function blockedTargets(
   editPlatforms: string[],
   accounts: SocialAccount[],
   validations: Record<string, boolean>,
-  mediaCount: number
+  mediaCount: number,
+  audienceMissing: ReadonlySet<string> = new Set()
 ): BlockedTarget[] {
   return editPlatforms
     .filter((id) => validations[id] === false)
     .map((id) => accounts.find((a) => a.id === id))
     .filter((a): a is SocialAccount => Boolean(a))
-    .map((account) => ({ account, needsMedia: mediaCount === 0 && isMediaRequired(account.platform.toLowerCase()) }))
+    .map((account) => {
+      const needsMedia = mediaCount === 0 && isMediaRequired(account.platform.toLowerCase())
+      return { account, needsMedia, needsAudience: !needsMedia && audienceMissing.has(account.id) }
+    })
+}
+
+/**
+ * Why nothing chosen can go out on a phone, or null when something can: the
+ * publisher-only send block, else every chosen account blocked. A TikTok
+ * draft with no audience says so, because that is what the server refuses
+ * (`tiktok_privacy_required`).
+ */
+export function useMobileSendBlock(
+  editPlatforms: string[],
+  blocked: BlockedTarget[],
+  sendBlockedReason: string | null
+): string | null {
+  const t = useTranslations('compose.mobile')
+  if (sendBlockedReason) return sendBlockedReason
+  const blockedIds = new Set(blocked.map((b) => b.account.id))
+  if (editPlatforms.length === 0 || editPlatforms.some((id) => !blockedIds.has(id))) return null
+  const audience = blocked.find((b) => b.needsAudience)
+  return audience
+    ? t('needsAudience', { platform: getPlatformDisplayName(audience.account.platform) })
+    : t('nothingSendable')
 }
 
 /** Above the editor: which account cannot go out and the way out of it. */
-export function MobileBlockedAlert({ blocked }: { blocked: BlockedTarget[] }) {
+export function MobileBlockedAlert({
+  blocked,
+  onChooseAudience,
+}: {
+  blocked: BlockedTarget[]
+  /** Opens the account's TikTok settings, where the audience is chosen. */
+  onChooseAudience?: (accountId: string) => void
+}) {
   const t = useTranslations('compose.mobile')
   if (blocked.length === 0) return null
   const first = blocked[0]
@@ -60,12 +97,24 @@ export function MobileBlockedAlert({ blocked }: { blocked: BlockedTarget[] }) {
         <p className="font-sans text-[13.5px] font-semibold text-ink">
           {first.needsMedia
             ? t(video ? 'needsVideo' : 'needsMedia', { platform })
-            : t('breaksRules', { name: nameOf(first.account), platform })}
+            : first.needsAudience
+              ? t('needsAudience', { platform })
+              : t('breaksRules', { name: nameOf(first.account), platform })}
           {blocked.length > 1 ? ` ${t('andMore', { count: blocked.length - 1 })}` : ''}
         </p>
         <p className="font-sans text-[12.5px] leading-[1.45] text-ink-soft">
-          {first.needsMedia ? t('needsMediaHint') : t('breaksRulesHint')}
+          {first.needsMedia ? t('needsMediaHint') : first.needsAudience ? t('needsAudienceHint') : t('breaksRulesHint')}
         </p>
+        {first.needsAudience && onChooseAudience && (
+          <button
+            type="button"
+            onClick={() => onChooseAudience(first.account.id)}
+            className="self-start inline-flex items-center gap-1 py-1 font-sans text-[13px] font-semibold text-flame"
+          >
+            {t('chooseAudience')}
+            <ChevronRight className="w-3.5 h-3.5" aria-hidden />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -85,6 +134,7 @@ export function MobileComposeBar({
   onSchedule,
   onPostNow,
   onAddMedia,
+  onChooseAudience,
 }: {
   editPlatforms: string[]
   accounts: SocialAccount[]
@@ -98,6 +148,8 @@ export function MobileComposeBar({
   onSchedule?: () => void
   onPostNow?: () => void
   onAddMedia: () => void
+  /** Opens a TikTok account's settings, where the audience is chosen. */
+  onChooseAudience?: (accountId: string) => void
 }) {
   const t = useTranslations('compose.mobile')
   const blockedIds = new Set(blocked.map((b) => b.account.id))
@@ -108,6 +160,10 @@ export function MobileComposeBar({
     .map((a) => getPlatformDisplayName(a.platform))
   const hasTargets = editPlatforms.length > 0
   const mediaFix = blocked.some((b) => b.needsMedia)
+  // Every chosen account is blocked: Schedule would only be refused by the
+  // server (a TikTok draft with no audience: each tap a 400).
+  const nothingSendable = hasTargets && sendable.length === 0
+  const audienceTarget = nothingSendable ? blocked.find((b) => b.needsAudience) : undefined
 
   const postLabel = !hasTargets
     ? t('post')
@@ -123,6 +179,10 @@ export function MobileComposeBar({
     <div data-mobile-compose-bar className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t border-rule">
       {sendBlockedReason ? (
         <span role="status" className="font-sans text-[12px] text-danger">{sendBlockedReason}</span>
+      ) : audienceTarget ? (
+        <span role="status" className="font-sans text-[12px] text-danger">
+          {t('needsAudience', { platform: getPlatformDisplayName(audienceTarget.account.platform) })}
+        </span>
       ) : blocked.length > 0 && sendable.length > 0 && (
         <span className="font-mono text-[11px] text-ink-muted truncate">
           {t('partialNote', { count: blocked.length })} · {blocked.map((b) => getPlatformDisplayName(b.account.platform)).join(', ')}
@@ -138,12 +198,21 @@ export function MobileComposeBar({
             <ImagePlus className="w-4 h-4" />
             {t('addMedia')}
           </button>
+        ) : audienceTarget && onChooseAudience ? (
+          <button
+            type="button"
+            onClick={() => onChooseAudience(audienceTarget.account.id)}
+            className={flatButtonClass('neutral', 'sm', 'flex-1 h-12 text-[15px]')}
+          >
+            <Eye className="w-4 h-4" />
+            {t('chooseAudience')}
+          </button>
         ) : (
           onSchedule && (
             <button
               type="button"
               onClick={onSchedule}
-              disabled={!hasTargets || Boolean(sendBlockedReason)}
+              disabled={!hasTargets || nothingSendable || Boolean(sendBlockedReason)}
               className={flatButtonClass('neutral', 'sm', 'flex-1 h-12 text-[15px]')}
             >
               <CalendarClock className="w-4 h-4" />
@@ -184,6 +253,7 @@ export function MobileScheduleSheet({
   onDateChange,
   onTimeChange,
   onSchedule,
+  blockedReason = null,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -194,6 +264,12 @@ export function MobileScheduleSheet({
   onDateChange: (date: string) => void
   onTimeChange: (time: string) => void
   onSchedule: () => void | Promise<void>
+  /**
+   * Why nothing chosen can go out (every account blocked, or a send block):
+   * the button stays disabled with this said above it, since the server would
+   * refuse the schedule.
+   */
+  blockedReason?: string | null
 }) {
   const t = useTranslations('compose.mobile')
   const locale = useLocale()
@@ -331,11 +407,13 @@ export function MobileScheduleSheet({
             )}
           </div>
 
-          {past && <p className="font-sans text-[12.5px] text-danger">{t('inThePast')}</p>}
+          {blockedReason ? (
+            <p role="status" className="font-sans text-[12.5px] text-danger">{blockedReason}</p>
+          ) : past && <p className="font-sans text-[12.5px] text-danger">{t('inThePast')}</p>}
           <button
             type="button"
             onClick={() => void submit()}
-            disabled={!chosenLabel || past || submitting}
+            disabled={!chosenLabel || past || submitting || Boolean(blockedReason)}
             className={flatButtonClass('primary', 'sm', 'w-full h-12 text-[15px]')}
           >
             <CalendarClock className="w-4 h-4" />

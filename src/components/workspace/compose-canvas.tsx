@@ -24,7 +24,7 @@ import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { useEdgeResize } from '@/hooks/use-edge-resize'
 import { ComposeActions } from './compose/compose-actions'
-import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewRow, MobilePreviewSheet, MobileScheduleSheet, blockedTargets } from '@/components/workspace/compose/mobile-compose'
+import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewRow, MobilePreviewSheet, MobileScheduleSheet, blockedTargets, useMobileSendBlock } from '@/components/workspace/compose/mobile-compose'
 import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
 import { ComposeAccountPicker, ComposeCopyTabs } from './compose/compose-account-picker'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
@@ -1352,10 +1352,27 @@ export function ComposeCanvas({
     // user had typed a word.
     () =>
       editContent.trim() || currentMediaUrls.length > 0
-        ? blockedTargets(editPlatforms, socialAccounts, platformValidations, currentMediaUrls.length)
+        ? blockedTargets(
+            editPlatforms,
+            socialAccounts,
+            platformValidations,
+            currentMediaUrls.length,
+            // The same verdict the checks read as "no audience" (`privacyMissing`).
+            new Set(editPlatforms.filter((id) => Boolean(serverReadiness?.[id]?.settingsRequired))),
+          )
         : [],
-    [editContent, editPlatforms, socialAccounts, platformValidations, currentMediaUrls.length]
+    [editContent, editPlatforms, socialAccounts, platformValidations, currentMediaUrls.length, serverReadiness]
   )
+  // The way to the audience on a phone: the per-account options drawer,
+  // opened on that account (as `?focus=settings` does).
+  const chooseAudience = React.useCallback((accountId: string) => {
+    setOptionsFocus({ accountId, id: Date.now() })
+    setMobileDrawerOpen(true)
+  }, [])
+  // Nothing chosen can go out: the schedule sheet says why and does not send.
+  const mobileScheduleBlockedReason = useMobileSendBlock(editPlatforms, mobileBlocked, sendBlockedReason)
+  const mobileScheduleBlockedRef = React.useRef(mobileScheduleBlockedReason)
+  mobileScheduleBlockedRef.current = mobileScheduleBlockedReason
 
   // Track previous media state to detect removals (using currentMediaUrls for accurate tracking)
   const prevMediaRef = React.useRef<{ urls: string[] }>({ urls: [] })
@@ -1800,7 +1817,7 @@ export function ComposeCanvas({
             <div className="flex flex-col">
               {/* Phone: the account that cannot go out, said under the
                   editor, with the way out in the bottom bar (qOP2H). */}
-              <MobileBlockedAlert blocked={mobileBlocked} />
+              <MobileBlockedAlert blocked={mobileBlocked} onChooseAudience={isReadOnly ? undefined : chooseAudience} />
               {editPlatforms.length > 0 && (
                 <MobilePreviewRow onClick={() => setPreviewSheetOpen(true)} />
               )}
@@ -1937,6 +1954,7 @@ export function ComposeCanvas({
             }
             onPostNow={onPostNow}
             onAddMedia={openAddMedia}
+            onChooseAudience={isReadOnly ? undefined : chooseAudience}
           />
           {onSchedule && onScheduledDateChange && onScheduledTimeChange && (
             <MobileScheduleSheet
@@ -1947,7 +1965,14 @@ export function ComposeCanvas({
               scheduledTime={scheduledTime ?? ''}
               onDateChange={onScheduledDateChange}
               onTimeChange={onScheduledTimeChange}
+              blockedReason={mobileScheduleBlockedReason}
               onSchedule={async () => {
+                // The sheet can be open when the last ready account is
+                // dropped; the server would only refuse this.
+                if (mobileScheduleBlockedRef.current) {
+                  toast.error(mobileScheduleBlockedRef.current)
+                  return
+                }
                 await onSchedule()
                 setScheduleSheetOpen(false)
               }}
