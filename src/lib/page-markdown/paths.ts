@@ -25,6 +25,10 @@ export const PAGE_MARKDOWN_FETCH_HEADER = 'x-antwork-page-markdown'
 /** Where `src/proxy.ts` sends a request for a twin, with the page in PAGE_MARKDOWN_PATH_HEADER. */
 export const PAGE_MARKDOWN_ROUTE = '/api/page-markdown'
 export const PAGE_MARKDOWN_PATH_HEADER = 'x-antwork-markdown-page'
+/** How the request asked for the twin, set by `src/proxy.ts` beside the page: `suffix` or `accept`. */
+export const PAGE_MARKDOWN_VIA_HEADER = 'x-antwork-markdown-via'
+
+export type MarkdownVia = 'suffix' | 'accept'
 
 /** The first path segment of every page with a twin; `''` is the homepage. */
 export const MARKDOWN_SECTIONS: readonly string[] = [
@@ -79,6 +83,17 @@ export function pageForMarkdownPath(pathname: string): string | null {
   if (page === '/index' || page === '') return '/'
   if (page === '/es/index') return '/es'
   return page
+}
+
+/**
+ * The `.md` path of a page's twin, the inverse of `pageForMarkdownPath`:
+ * `/pricing` → `/pricing.md`, `/` → `/index.md`, `/es` → `/es/index.md`.
+ */
+export function markdownPathFor(pagePath: string): string {
+  const page = pagePath.length > 1 ? pagePath.replace(/\/+$/, '') : pagePath
+  if (page === '/' || page === '') return '/index.md'
+  if (page === '/es') return '/es/index.md'
+  return `${page}.md`
 }
 
 /**

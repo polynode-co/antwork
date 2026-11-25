@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getAllComparePosts, getComparePostBySlug, comparePostExistsInLocale } from '@/lib/compare';
-import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, faqStructuredData, localeAlternates, ogImageUrl } from '@/lib/seo';
+import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, faqStructuredData, localeAlternates, markdownAlternate, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { createMdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
@@ -93,6 +93,7 @@ export async function generateMetadata({
     alternates: {
       canonical: canonicalUrl,
       languages: localeAlternates(`/compare/${slug}`, hasOtherLocale),
+      types: markdownAlternate(`${localePath}/compare/${slug}`),
     },
     openGraph: {
       type: 'article',

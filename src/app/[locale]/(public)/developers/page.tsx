@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { getDevelopersPage } from '@/lib/compare';
-import { siteConfig, localeAlternates, ogImageUrl } from '@/lib/seo';
+import { siteConfig, localeAlternates, markdownAlternate, ogImageUrl } from '@/lib/seo';
 import { DevelopersArticle } from '@/components/developers/developers-article';
 
 /**
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: page.description,
     keywords: page.tags.join(', '),
     metadataBase: new URL(siteConfig.url),
-    alternates: { canonical: canonicalUrl, languages: localeAlternates(PATH) },
+    alternates: { canonical: canonicalUrl, languages: localeAlternates(PATH), types: markdownAlternate(`${localePath}${PATH}`) },
     openGraph: {
       type: 'website',
       locale: locale === 'es' ? 'es_ES' : 'en_US',

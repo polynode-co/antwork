@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale, formatPostDateShort, drawableCover } from '@/lib/blog';
 import { isNoindexPost } from '@/lib/blog-retired';
-import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, faqStructuredData, ogImageUrl } from '@/lib/seo';
+import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, faqStructuredData, markdownAlternate, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { createMdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
@@ -96,6 +96,7 @@ export async function generateMetadata({
     ...(noIndex ? { robots: { index: false, follow: true } } : {}),
     alternates: {
       canonical: canonicalUrl,
+      types: markdownAlternate(`${localePath}/blog/${slug}`, noIndex),
     },
     openGraph: {
       type: 'article',

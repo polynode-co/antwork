@@ -4,7 +4,22 @@
 
 Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile and Slack. Drafts sound like the account because the model reads that account's own recent posts before writing — there is no brand questionnaire and no stored voice profile to maintain. It is usable from a browser, but the primary surface is an MCP client: Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI or OpenClaw. Available in English and Spanish at [antwork.io](https://antwork.io).
 
-Every page in the [sitemap](https://antwork.io/sitemap.xml) is also served as Markdown: add `.md` to its URL (https://antwork.io/pricing.md, https://antwork.io/es/docs/limits.md, https://antwork.io/index.md for the homepage) or request it with `Accept: text/markdown`.
+Every page in the [sitemap](https://antwork.io/sitemap.xml) is also served as Markdown: add `.md` to its URL (https://antwork.io/pricing.md, https://antwork.io/es/docs/limits.md, https://antwork.io/index.md for the homepage) or request it with `Accept: text/markdown`. [Every Markdown URL](https://antwork.io/sitemap.md) is one list, built from the sitemap.
+
+## Main pages as Markdown
+
+- [Home](https://antwork.io/index.md): What Antwork is, how it works, who it is for
+- [Pricing](https://antwork.io/pricing.md): Every plan with its price, accounts and limits
+- [Documentation](https://antwork.io/docs.md): MCP server, CLI, REST API, platform specifications, limits
+- [Setup for agents](https://antwork.io/setup.md): The setup instructions an AI agent follows to connect Antwork
+- [Automate](https://antwork.io/automate.md): Every AI client and tool Antwork works from, each with its own setup page
+- [Comparisons](https://antwork.io/compare.md): Antwork against other social media tools and MCP servers
+- [Inicio](https://antwork.io/es/index.md): Antwork en español
+- [Precios](https://antwork.io/es/pricing.md): Cada plan con su precio, cuentas y límites
+- [Documentación](https://antwork.io/es/docs.md): Servidor MCP, CLI, API REST, especificaciones por plataforma, límites
+- [Configuración para agentes](https://antwork.io/setup.md?lang=es): Las instrucciones de configuración, con respuesta en español
+- [Automatizar](https://antwork.io/es/automate.md): Cada cliente de IA y herramienta desde la que funciona Antwork
+- [Comparativas](https://antwork.io/es/compare.md): Antwork frente a otras herramientas de redes sociales y servidores MCP
 
 ## Product
 

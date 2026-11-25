@@ -9,6 +9,7 @@ import {
   PAGE_MARKDOWN_FETCH_HEADER,
   PAGE_MARKDOWN_PATH_HEADER,
   PAGE_MARKDOWN_ROUTE,
+  PAGE_MARKDOWN_VIA_HEADER,
   isMarkdownPage,
   pageForMarkdownPath,
   prefersMarkdown,
@@ -68,9 +69,9 @@ async function handleRequest(request: NextRequest) {
   // fetch that builds a twin carries PAGE_MARKDOWN_FETCH_HEADER and asks for
   // HTML, so it is never sent back here.
   if (!request.headers.has(PAGE_MARKDOWN_FETCH_HEADER)) {
+    const suffixed = pageForMarkdownPath(pathname)
     const twin =
-      pageForMarkdownPath(pathname) ??
-      (isMarkdownPage(pathname) && prefersMarkdown(request.headers.get('accept')) ? pathname : null)
+      suffixed ?? (isMarkdownPage(pathname) && prefersMarkdown(request.headers.get('accept')) ? pathname : null)
     if (twin) {
       // The page travels as a request header: a rewrite's own query string
       // does not reach the route handler's `request.url`, which keeps the
@@ -80,6 +81,7 @@ async function handleRequest(request: NextRequest) {
       url.search = ''
       const headers = new Headers(request.headers)
       headers.set(PAGE_MARKDOWN_PATH_HEADER, twin)
+      headers.set(PAGE_MARKDOWN_VIA_HEADER, suffixed ? 'suffix' : 'accept')
       return NextResponse.rewrite(url, { request: { headers } })
     }
   }

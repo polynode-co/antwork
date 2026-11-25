@@ -12,6 +12,8 @@ Drafts sound like the account because the model reads that account's own recent 
 
 Available in English and Spanish.
 
+Every page in the sitemap is also served as Markdown at its URL plus `.md` (https://antwork.io/pricing.md, https://antwork.io/index.md for the homepage) and to `Accept: text/markdown`; https://antwork.io/sitemap.md lists every Markdown URL, built from the sitemap.
+
 ### How it works
 
 1. Sign up at https://antwork.io and connect a social account.

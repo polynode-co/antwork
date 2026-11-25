@@ -3,6 +3,7 @@
 import { listingProfiles } from "@/lib/distribution/listings"
 import { PAID_PLANS, PAID_PLAN_NAMES, PLANS } from "@/lib/billing/entitlements"
 import platformRules from "@/lib/platforms/common/platform-rules.json"
+import { isMarkdownPage, markdownPathFor } from "@/lib/page-markdown/paths"
 
 /** The networks the home description names after "Instagram, TikTok, YouTube and", from the rules file, so a new platform moves it. */
 const MORE_NETWORKS = Object.keys(platformRules.textLimits).length - 3
@@ -132,6 +133,22 @@ export function localeAlternates(
   }
 }
 
+/**
+ * The page's Markdown twin as a metadata `alternates.types` entry, which Next
+ * renders as `<link rel="alternate" type="text/markdown" href="…">` (#3378):
+ * it is how a crawler that fetches only HTML learns the `.md` URL exists.
+ * Only for a page that has a twin (`isMarkdownPage`) and is indexable; a
+ * noindexed page's twin is a 404 in prd. As in the twin route (`render.ts`),
+ * only prd's noindex counts: dev and local mark every page noindex, and still
+ * serve every twin. `pagePath` carries the locale prefix (`/es/pricing`), as
+ * the URL does.
+ */
+export function markdownAlternate(pagePath: string, noIndex = false): Record<string, string> | undefined {
+  const page = pagePath === '' ? '/' : pagePath
+  if ((noIndex && process.env.NEXT_PUBLIC_ENV === 'prd') || !isMarkdownPage(page)) return undefined
+  return { 'text/markdown': `${siteConfig.url}${markdownPathFor(page)}` }
+}
+
 export const generatePageMetadata = (options: {
   locale?: string
   title?: string
@@ -182,9 +199,11 @@ export const generatePageMetadata = (options: {
 
   // Generate hreflang alternates. Every page routed through here exists in
   // both locales by construction, so the set is always complete.
+  const markdown = markdownAlternate(`${localePath}${path}`, noIndex)
   const alternates = {
     canonical: url,
     languages: localeAlternates(path),
+    ...(markdown ? { types: markdown } : {}),
   }
 
   // Determine Open Graph locale

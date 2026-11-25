@@ -200,6 +200,18 @@ module.exports = {
         }),
       },
     ],
+    // Comments only, no rule changes (#3378): where an agent finds the
+    // Markdown version of every page. Crawlers read robots.txt first, so it
+    // is where they learn the `.md` URLs exist.
+    transformRobotsTxt: async (_config, robotsTxt) =>
+      process.env.NEXT_PUBLIC_ENV === 'prd'
+        ? `${robotsTxt.trimEnd()}\n\n` +
+          '# Markdown for agents and LLMs: every page in the sitemap is also served as\n' +
+          '# Markdown at its URL plus .md (https://antwork.io/pricing.md, homepage\n' +
+          '# https://antwork.io/index.md) and to Accept: text/markdown.\n' +
+          '# Every Markdown URL: https://antwork.io/sitemap.md\n' +
+          '# Overview: https://antwork.io/llms.txt\n'
+        : robotsTxt,
     // For dev and stg environments: add noindex meta tag
     additionalSitemaps: process.env.NEXT_PUBLIC_ENV === 'prd' ? [
       'https://antwork.io/sitemap.xml',

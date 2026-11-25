@@ -178,6 +178,13 @@ export const EVENTS = {
   // `<tool>:<error code>`; `emailed` false means a throttle held the admin
   // notice, so count reports here, not in the inbox.
   MCP_ISSUE_REPORTED: 'mcp_issue_reported',
+  // A public page's Markdown twin was served (#3378, `app/api/page-markdown`):
+  // `path`, `locale`, `via` (suffix: `<page>.md` | accept: `Accept:
+  // text/markdown`), `agent` (ClaudeBot | Claude-User | GPTBot |
+  // OAI-SearchBot | ChatGPT-User | Perplexity | other). Only a 200 for a page
+  // with a twin counts, so stray `.md` probes are not in it. Captured
+  // person-less on one fixed id, with no IP.
+  PAGE_MARKDOWN_SERVED: 'page_markdown_served',
   // An AI's upload address for a post expired with no file, and the post still
   // has no media (`src/lib/media/upload-miss.ts`). Once per post. The PostHog
   // workflow "Activation — media upload missed" emails a link to add it.

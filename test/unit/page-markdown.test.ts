@@ -25,6 +25,8 @@ jest.mock('next-intl/middleware', () => ({
   },
 }))
 jest.mock('@/i18n/routing', () => ({ routing: { defaultLocale: 'en', locales: ['en', 'es'] } }))
+// The route counts each serve (`page-markdown-discovery.test.ts` checks that).
+jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 
 /**
  * Every public page's Markdown twin (#3295): which URLs have one, how a

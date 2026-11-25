@@ -24,9 +24,14 @@ function noindex(html: string): boolean {
   return /content="[^"]*noindex/i.test(robots)
 }
 
+/** The HTML page's canonical URL: the one it declares, else its own URL on the site. */
+export function canonicalUrlOf(parts: PageMarkdownParts, pagePath: string): string {
+  return parts.canonical ?? `${siteConfig.url}${pagePath === '/' ? '' : pagePath}`
+}
+
 /** The Markdown document: front matter with the canonical URL, then the content. */
 export function assembleMarkdown(parts: PageMarkdownParts, pagePath: string): string {
-  const canonical = parts.canonical ?? `${siteConfig.url}${pagePath === '/' ? '' : pagePath}`
+  const canonical = canonicalUrlOf(parts, pagePath)
   const front = [
     '---',
     ...(parts.title ? [`title: ${JSON.stringify(parts.title)}`] : []),
@@ -38,7 +43,8 @@ export function assembleMarkdown(parts: PageMarkdownParts, pagePath: string): st
   return `${front}\n\n${body}\n`
 }
 
-export type PageMarkdownResult = { status: 200; markdown: string } | { status: 404 }
+/** `canonical` is the HTML page's, for the twin's `Link: rel="canonical"` header. */
+export type PageMarkdownResult = { status: 200; markdown: string; canonical: string } | { status: 404 }
 
 export async function renderPageMarkdown(pagePath: string): Promise<PageMarkdownResult> {
   if (!isMarkdownPage(pagePath)) return { status: 404 }
@@ -53,5 +59,5 @@ export async function renderPageMarkdown(pagePath: string): Promise<PageMarkdown
   // Only prd's noindex means "not for search": dev and local mark every page noindex.
   if (process.env.NEXT_PUBLIC_ENV === 'prd' && noindex(html)) return { status: 404 }
   const parts = pageHtmlToMarkdown(html, { origin: siteConfig.url })
-  return { status: 200, markdown: assembleMarkdown(parts, pagePath) }
+  return { status: 200, markdown: assembleMarkdown(parts, pagePath), canonical: canonicalUrlOf(parts, pagePath) }
 }
