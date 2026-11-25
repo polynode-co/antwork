@@ -12,7 +12,8 @@ import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import type { OfferFacts } from '@/lib/billing/offer-facts';
 import { findOwnPlatformPost, ownPostLookupMax } from '@/lib/platforms/common/fetch-platform-posts';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
-import { commentSupportFor } from './registry';
+import { publishTypeFor } from '@/lib/platforms/common/media-specs';
+import { commentSupportFor, commentSupportForPost } from './registry';
 import type { AccountPostRef, CommentsPostRef } from './post-ref';
 import { canModerateComments, MODERATION_UNAVAILABLE_MESSAGE } from './moderation';
 import { invalidateCachedComments, readCachedComments, writeCachedComments } from './cache';
@@ -365,7 +366,10 @@ async function loadPostTarget(
   const accountId = typeof post.accountId === 'string' ? post.accountId : '';
   const accountSnap = accountId ? await db.collection('social_accounts').doc(accountId).get() : null;
   const account = accountSnap?.exists ? ({ id: accountSnap.id, ...accountSnap.data() } as SocialAccount) : null;
-  const support = platform && account ? commentSupportFor(platform, account) : null;
+  // A story refuses as unsupported whatever the plan, before any network call (#3387).
+  const support = platform && account
+    ? commentSupportForPost(platform, account, publishTypeFor(post.platformMetadata, accountId))
+    : null;
 
   const plan = await planRefusal(workspaceId, action, platform, account, support);
   if (plan) return plan;

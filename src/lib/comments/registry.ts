@@ -16,6 +16,7 @@ import {
   metaCommentScopesRequestedFor,
 } from '@/lib/socials/meta-comments-scopes';
 import { YOUTUBE_REPLY_SCOPES, youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes';
+import { isStoryPublish } from '@/lib/platforms/common/media-specs';
 import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from './types';
 
 /**
@@ -58,6 +59,8 @@ const MESSAGES: Record<CommentsUnsupportedReason, string> = {
     "Replying to comments on this network through Antwork is not available yet: Antwork does not ask for the permission it needs yet, so reconnecting will not help. Antwork can read the comments.",
   meta_comments_permission:
     "Reading and replying to comments on this network through Antwork is not available yet: Antwork does not ask for the permission it needs yet, so reconnecting will not help.",
+  story:
+    'This post went out as a story, and stories have no comments: replies to a story arrive as direct messages. There is nothing to read or reply to here.',
 };
 
 function no(reason: CommentsUnsupportedReason, scopes?: string[]): CommentAbility {
@@ -157,6 +160,19 @@ function metaSupport(platform: 'instagram' | 'facebook' | 'threads', account: Re
   }
   if (!replyOpen) return { read: OK, reply: metaReplyNotAvailable(platform, replyScopes), topLevelReply: false, adapter };
   return { read: OK, reply: OK, topLevelReply: true, adapter };
+}
+
+/**
+ * What a published post allows, by network and by how it went out: an
+ * Instagram or Facebook story has no comments, so nothing is read, replied to
+ * or hidden there, and no call is made (Meta answers a story's id 400, #3387).
+ */
+export function commentSupportForPost(
+  platform: string,
+  account: RegistryAccount | null | undefined,
+  publishType: unknown,
+): CommentSupport {
+  return isStoryPublish(platform, publishType) ? unsupported('story') : commentSupportFor(platform, account);
 }
 
 export function commentSupportFor(

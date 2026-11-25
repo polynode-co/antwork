@@ -95,7 +95,9 @@ export type CommentsUnsupportedReason =
    * Instagram on Unified Login, reading and replying: the account does not hold
    * `instagram_manage_comments` (#3283); Instagram Login works.
    */
-  | 'meta_comments_permission';
+  | 'meta_comments_permission'
+  /** An Instagram or Facebook story: stories have no comments (replies arrive as messages), #3387. */
+  | 'story';
 
 /** What a network allows, for reading and for replying, separately. */
 export type CommentAbility =

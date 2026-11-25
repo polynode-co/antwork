@@ -23,14 +23,17 @@ interface GraphErrorBody {
 
 const RATE_LIMIT_CODES = new Set([4, 17, 32, 613]);
 
-export function metaErrorKind(status: number, body: string): CommentsErrorKind {
-  let err: GraphErrorBody['error'];
+function graphErrorOf(body: string): GraphErrorBody['error'] {
   try {
-    err = (JSON.parse(body) as GraphErrorBody).error;
+    return (JSON.parse(body) as GraphErrorBody).error;
   } catch {
-    // error-reporting: log-only — a body that is not JSON is read by its status below
-    err = undefined;
+    // error-reporting: log-only — a body that is not JSON is read by its status
+    return undefined;
   }
+}
+
+export function metaErrorKind(status: number, body: string): CommentsErrorKind {
+  const err = graphErrorOf(body);
   const code = err?.code;
   const message = (err?.message ?? body).toLowerCase();
   if (code === 190 || code === 102) return 'auth';
@@ -63,6 +66,13 @@ export async function metaGraphCall<T>(
     // error-reporting: log-only — an unreadable error body still answers with the status below.
     .catch(() => '');
   const kind = metaErrorKind(res.status, body);
+  if (kind === 'rejected') {
+    // Meta's code tells one 400 from another (#3387); the message can carry ids, so it is left out.
+    const err = graphErrorOf(body);
+    console.warn(
+      `[comments] ${platform} Graph refusal: HTTP ${res.status}, code ${err?.code ?? 'none'}, subcode ${err?.error_subcode ?? 'none'}, type ${err?.type ?? 'none'}`,
+    );
+  }
   throw new CommentsPlatformError(platform, kind, res.status, body.slice(0, 300), kind === 'permission' ? scopes : undefined);
 }
 

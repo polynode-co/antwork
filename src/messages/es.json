@@ -4516,8 +4516,9 @@
           "discord_webhook": "Antwork publica en Discord con un webhook, que no puede leer respuestas.",
           "telegram_bot": "El bot de Antwork no está en el grupo de debate del canal, así que no puede leer comentarios.",
           "youtube_comments_scope": "Los comentarios de YouTube aún no están disponibles en Antwork. Puedes leerlos y contestarlos en YouTube Studio.",
-          "meta_reply_permission": "Responder a los comentarios de {platform} desde Antwork aún no está disponible: Meta todavía no ha aprobado el permiso que necesita. Puedes responder en la app de {platform}.",
-          "meta_comments_permission": "Los comentarios de {platform} aún no están disponibles en Antwork para esta cuenta: Meta todavía no ha aprobado el permiso que necesitan, así que reconectarla no servirá. Puedes leerlos y responder en la app de {platform}."
+          "meta_reply_permission": "Responder a los comentarios de {platform} desde Antwork aún no está disponible. Puedes responder en la app de {platform}.",
+          "meta_comments_permission": "Los comentarios de {platform} aún no están disponibles en Antwork para esta cuenta, y reconectarla no servirá. Puedes leerlos y responder en la app de {platform}.",
+          "story": "Esto se publicó como historia de {platform}, y las historias no tienen comentarios. Las respuestas a una historia llegan como mensajes directos."
         },
         "age": "{n} {unit, select, m {min} h {h} other {d}}",
         "youViaAntwork": "Tú · vía Antwork",

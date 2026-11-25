@@ -108,6 +108,15 @@ describe('Meta Graph errors', () => {
     expect(metaErrorKind(400, 'Missing permission')).toBe('permission')
     expect(metaErrorKind(502, '<html>')).toBe('unavailable')
   })
+
+  it("logs Meta's code on a refusal it cannot place, without the message (#3387)", async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    fetchMock.mockResolvedValueOnce(json({ error: { message: 'Unsupported get request. Object 123', type: 'GraphMethodException', code: 100, error_subcode: 2018218 } }, 400))
+    expect(await thrown(facebookComments.listComments(fb, 'page1_9', { limit: 20 }))).toMatchObject({ kind: 'rejected', status: 400 })
+    const line = warn.mock.calls.map((c) => String(c[0])).find((l) => l.includes('Graph refusal'))
+    expect(line).toBe('[comments] facebook Graph refusal: HTTP 400, code 100, subcode 2018218, type GraphMethodException')
+    warn.mockRestore()
+  })
 })
 
 describe('Instagram', () => {

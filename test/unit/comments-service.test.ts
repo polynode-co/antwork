@@ -153,6 +153,24 @@ describe('listPostComments', () => {
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'discord_webhook' })
   })
 
+  it('a Facebook or Instagram story has no comments: comments_unsupported, whatever the plan, with no network call (#3387)', async () => {
+    const fetchMock = jest.fn()
+    global.fetch = fetchMock as unknown as typeof fetch
+    for (const platform of ['facebook', 'instagram']) {
+      seed(
+        { platform, platformStatus: { [platform]: { status: 'success', postId: 'story1' } }, platformMetadata: { acc1: { publishType: 'story' } } },
+        { platform, accessToken: 'tok', accountType: 'page' },
+      )
+      expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'story', status: 409 })
+      expect(await replyToPostComment(POST_ID, null, 'hi', actor)).toMatchObject({ code: 'comments_unsupported', reason: 'story' })
+      freeOwners.add('owner1')
+      expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'story' })
+      freeOwners.clear()
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(captured.filter((c) => c.event === 'comments_platform_refused')).toEqual([])
+  })
+
   it('counts every turn-away as comments_refused, but not a wrong id or an empty reply', async () => {
     seed({ platform: 'discord', platformStatus: { discord: { status: 'success', postId: '1' } } }, { platform: 'discord' })
     await listPostComments(POST_ID, actor)
