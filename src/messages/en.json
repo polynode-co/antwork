@@ -5859,6 +5859,7 @@
       "tiktokVideoFrameRate": "This video runs at {fps} frames per second. TikTok accepts 23 to 60: export it again at 30 fps and attach the new file.",
       "tiktokVideoResolution": "This video is {width} x {height} pixels. TikTok accepts 360 to 4096 pixels on each side: export it again at 1080 x 1920 and attach the new file.",
       "mediaTooLarge": "{platform} takes files up to {max}, and one here is {size}. Use a smaller or shorter file.",
+      "videoTooLong": "This video is {actual} long, and this post takes videos up to {max}. Trim it or choose a shorter one.",
       "instagramAspectRatio": "This image is {width} x {height} pixels. Instagram feed posts take 4:5 to 1.91:1: crop it (for example to 1080 x 1350) or post it as a story.",
       "xLinksNeedPaid": "Links in X posts are included on paid plans, because X charges about 13 times more for a post with a link. Remove the link or upgrade in Billing.",
       "xThreadInvalid": "This thread can't go out as it is: keep every post within 280 characters, and a link in one post at most (X bills each post with a link).",

@@ -57,6 +57,7 @@ import {
   reelDurationProblem,
   reelMediaProblem,
 } from '@/lib/platforms/facebook/reel-rules';
+import { storyDisplayName, storyMaxVideoSeconds } from '@/lib/platforms/common/story-rules';
 import { getDerivedTitleWarning, textLimitFor, type Platform } from '@/lib/platforms/common/text-validations';
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { instagramMediaTags } from '@/lib/platforms/instagram/user-tags';
@@ -811,6 +812,47 @@ export function facebookReelProblem(
   return null;
 }
 
+/** Whether this post goes out as a story with a video cap of its own (Instagram, Facebook: 60 seconds). */
+function isCappedStory(post: Pick<ReadinessPost, 'platform' | 'platformMetadata' | 'accountId'>): boolean {
+  return storyMaxVideoSeconds(post.platform) !== null && publishTypeFor(post.platformMetadata, post.accountId) === 'story';
+}
+
+/**
+ * A story video over the story's cap (`story-rules.ts`), shorter than the
+ * platform's own: an Instagram Story over 60 seconds passed every check and
+ * failed in Instagram's processing (#3341). Null means OK, not a story, or
+ * the length is unknown, which never blocks.
+ */
+export function storyVideoProblem(
+  post: Pick<ReadinessPost, 'platform' | 'platformMetadata' | 'accountId'>,
+  urls: string[],
+  knownTypes?: ReadonlyMap<string, string> | null,
+  durations?: ReadonlyMap<string, number> | null
+): Json | null {
+  if (!isCappedStory(post)) return null;
+  const max = storyMaxVideoSeconds(post.platform) as number;
+  for (const url of urls) {
+    if (classifyMedia(url, knownTypes) !== 'video') continue;
+    const seconds = durations?.get(url);
+    const tooLong = checkDurationSeconds(post.platform || '', seconds, {
+      overrideMaxSeconds: max,
+      displayName: storyDisplayName(post.platform),
+    });
+    if (tooLong) {
+      return {
+        error: 'video_too_long',
+        message: tooLong,
+        platform: post.platform,
+        mediaUrl: url,
+        durationSeconds: seconds,
+        maxDurationSeconds: max,
+        howToFix: VIDEO_TOO_LONG_FIX_HINT,
+      };
+    }
+  }
+  return null;
+}
+
 /** Whether this post goes to Instagram as a story, which takes any aspect ratio. */
 function isInstagramStory(post: ReadinessPost): boolean {
   return publishTypeFor(post.platformMetadata, post.accountId) === 'story';
@@ -1036,13 +1078,17 @@ export async function publishBlockers(
 
   let durations = new Map<string, number>();
   const durationRule = mediaRule(platform);
-  if (urls.length && (durationRule?.maxVideoSeconds || durationRule?.minVideoSeconds || isFacebookReel(post))) {
+  if (urls.length && (durationRule?.maxVideoSeconds || durationRule?.minVideoSeconds || isFacebookReel(post) || isCappedStory(post))) {
     const videoUrls = urls.filter((u) => classifyMedia(u, knownTypes) === 'video');
     if (videoUrls.length) durations = await lookups.mediaDurations(workspaceId, videoUrls);
   }
 
-  // A Facebook Reel's own rule first: one video, 3 to 90 seconds.
-  let mediaProblem = facebookReelProblem(post, urls, knownTypes, durations) ?? checkMediaForPublish(platform, urls, knownTypes, durations);
+  // A Facebook Reel's own rule first (one video, 3 to 90 seconds), then a
+  // story's 60 seconds, then the platform's.
+  let mediaProblem =
+    facebookReelProblem(post, urls, knownTypes, durations) ??
+    storyVideoProblem(post, urls, knownTypes, durations) ??
+    checkMediaForPublish(platform, urls, knownTypes, durations);
   // The file checks read the files themselves, so they run only once
   // everything cheaper has passed, and only where the platform has a rule.
   if (!mediaProblem) mediaProblem = await mediaFileBlocker(post, urls, knownTypes, lookups);
@@ -1181,15 +1227,29 @@ export async function assessPost(
   // the platform has a rule (an image's ratio on an Instagram feed post), so
   // an `image_aspect_ratio` refusal reaches the draft instead of waiting for
   // publish_post / schedule_post.
+  // A story video over the story's 60 seconds (#3341), from the recorded
+  // length: the send refuses it with this same answer.
+  const storyVideos =
+    !mediaRequired && isCappedStory(post) ? mediaUrls.filter((u) => classifyMedia(u, knownTypes) === 'video') : [];
+  const storyBlocker = storyVideos.length
+    ? storyVideoProblem(
+        post,
+        storyVideos,
+        knownTypes,
+        await (options.lookups ?? FIRESTORE_LOOKUPS).mediaDurations(workspaceId || '', storyVideos)
+      )
+    : null;
+  if (storyBlocker && links.editUrl) storyBlocker.editUrl = links.editUrl;
   const fileBlocker =
-    !mediaRequired && mediaUrls.length
+    storyBlocker ??
+    (!mediaRequired && mediaUrls.length
       ? await mediaFileBlocker(
           { platform, accountId: post.accountId ?? null, platformMetadata: post.platformMetadata },
           mediaUrls,
           knownTypes ?? new Map(),
           options.lookups ?? FIRESTORE_LOOKUPS
         )
-      : null;
+      : null);
   // A tag Instagram already refused on this account: the send refuses it too.
   // And a pin link Pinterest already blocked on this account.
   const publishBlocker =

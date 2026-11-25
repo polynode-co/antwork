@@ -36,6 +36,7 @@ describe('publishVerdictView', () => {
       tiktok: null,
       videoUnsupported: null,
       mediaFile: null,
+      videoTooLong: null,
       x: null,
       xWarning: null,
       tiktokVideoChecked: false,

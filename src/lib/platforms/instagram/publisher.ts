@@ -9,8 +9,17 @@ import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-spec
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { buildInstagramUserTags } from './user-tags';
 import { instagramGraphHost } from './graph-host';
+import { checkDurationSeconds } from '../common/video-duration-check';
+import { readStoredVideoDurationSeconds } from '../common/storage-stream';
+import { INSTAGRAM_STORY_MAX_VIDEO_SECONDS, storyDisplayName } from '../common/story-rules';
 
 const adminDb = getAdminDb();
+
+/** The publish type this post asked for on this account: a story, or the feed. */
+function instagramPublishType(post: ScheduledPost, accountId: string): 'timeline' | 'story' {
+  const metadata = post.platformMetadata as Record<string, { publishType?: unknown } | undefined> | undefined;
+  return metadata && typeof metadata === 'object' && metadata[accountId]?.publishType === 'story' ? 'story' : 'timeline';
+}
 
 /**
  * Publish to Instagram
@@ -148,6 +157,26 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
             // the platform usually still accepts
             console.warn(`⚠️ Image adaptation failed for Instagram, falling back to original:`, adaptError instanceof Error ? adaptError.message : adaptError);
           }
+        }
+
+        // A story video over 60 seconds: Instagram fails its container in
+        // processing as "couldn't process this video", advice no retry can
+        // follow (#3341). Read from the file's header; unknown never blocks.
+        if (isVideo && instagramPublishType(post, account.id) === 'story') {
+          let seconds: number | null = null;
+          try {
+            const [fileMetadata] = await file.getMetadata();
+            const size = Number(fileMetadata.size) || 0;
+            seconds = size > 0 ? await readStoredVideoDurationSeconds(file, size) : null;
+          } catch (lengthError) {
+            // error-reporting: log-only — an unread length is unknown, which never blocks; Instagram still judges the file
+            console.warn('[instagram] could not read the story video length:', lengthError instanceof Error ? lengthError.message : lengthError);
+          }
+          const tooLong = checkDurationSeconds('instagram', seconds, {
+            overrideMaxSeconds: INSTAGRAM_STORY_MAX_VIDEO_SECONDS,
+            displayName: storyDisplayName('instagram'),
+          });
+          if (tooLong) throw new PreflightRejectionError(tooLong);
         }
 
         // Instagram API requires publicly accessible URLs

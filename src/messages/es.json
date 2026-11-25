@@ -5875,6 +5875,7 @@
       "tiktokVideoFrameRate": "Este vídeo va a {fps} fotogramas por segundo. TikTok acepta de 23 a 60: expórtalo de nuevo a 30 fps y adjunta el archivo nuevo.",
       "tiktokVideoResolution": "Este vídeo mide {width} x {height} píxeles. TikTok acepta de 360 a 4096 píxeles por lado: expórtalo de nuevo a 1080 x 1920 y adjunta el archivo nuevo.",
       "mediaTooLarge": "{platform} acepta archivos de hasta {max}, y uno de estos ocupa {size}. Usa un archivo más pequeño o más corto.",
+      "videoTooLong": "Este vídeo dura {actual}, y esta publicación acepta vídeos de hasta {max}. Recórtalo o elige uno más corto.",
       "instagramAspectRatio": "Esta imagen mide {width} x {height} píxeles. Las publicaciones del feed de Instagram aceptan de 4:5 a 1,91:1: recórtala (por ejemplo a 1080 x 1350) o publícala como historia.",
       "xLinksNeedPaid": "Los enlaces en publicaciones de X están incluidos en los planes de pago, porque X cobra unas 13 veces más por una publicación con enlace. Quita el enlace o mejora tu plan en Facturación.",
       "xThreadInvalid": "Este hilo no puede publicarse así: mantén cada publicación en 280 caracteres como máximo, y un enlace en una sola publicación (X cobra cada publicación con enlace).",

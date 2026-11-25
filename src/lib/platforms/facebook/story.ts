@@ -1,6 +1,7 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { PreflightRejectionError } from '../common/error-parser';
 import { checkDurationSeconds } from '../common/video-duration-check';
+import { FACEBOOK_STORY_MAX_VIDEO_SECONDS } from '../common/story-rules';
 import { readStoredVideoDurationSeconds, storageRangeBody, streamedInit, type StoredFile } from '../common/storage-stream';
 
 /**
@@ -24,8 +25,6 @@ import { readStoredVideoDurationSeconds, storageRangeBody, streamedInit, type St
  */
 
 const FB_GRAPH = 'https://graph.facebook.com/v21.0';
-
-export const FACEBOOK_STORY_MAX_VIDEO_SECONDS = 60;
 
 /** Formats the photo-stories endpoint lists; anything else is converted to JPEG. */
 const STORY_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/tiff']);

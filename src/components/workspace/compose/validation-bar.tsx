@@ -495,6 +495,18 @@ export function useComposeValidation({
           : t('instagramAspectRatio', { width: mediaFile.width, height: mediaFile.height })
       }
 
+      // A video over what this post takes, from its recorded length: the
+      // platform's cap, or a story's 60 seconds (#3341). The send refuses it.
+      const videoTooLong = send.videoTooLong
+      if (videoTooLong && configValid) {
+        configValid = false
+        sendBlock = true
+        configError = t('videoTooLong', {
+          max: formatDuration(videoTooLong.maxSeconds),
+          actual: formatDuration(videoTooLong.actualSeconds),
+        })
+      }
+
       // X bills Antwork per post (`x-allowance.ts`): a link on Free, past the
       // fair-use ceiling, or a link with no included post or credit left. The
       // commit refuses these, so Post and Schedule wait for a fix.

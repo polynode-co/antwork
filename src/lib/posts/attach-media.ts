@@ -34,7 +34,7 @@ import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl, unquote } fr
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { maxDurationSecondsFor, minDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { checkMediaForPublish, facebookReelProblem, mediaFileBlocker } from './post-readiness';
+import { checkMediaForPublish, facebookReelProblem, mediaFileBlocker, storyVideoProblem } from './post-readiness';
 import { publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { dispatchRefusal } from './dispatch-guards';
 import { isDocumentId } from '@/lib/firestore-ids';
@@ -388,10 +388,13 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
         ? await getMediaDurationsByUrl(workspaceId, videos)
         : null;
     // The kind of media first (a Facebook Reel's one video, 3 to 90 seconds,
-    // before the platform's own rule), then the files themselves (a size, an
-    // Instagram feed image's aspect ratio), read only where a rule applies.
+    // and a story's 60 seconds, before the platform's own rule), then the
+    // files themselves (a size, an Instagram feed image's aspect ratio), read
+    // only where a rule applies. Instagram and Facebook have caps of their
+    // own, so a story's videos are always measured.
     const blocker =
       facebookReelProblem(target, resulting, knownTypes, durations) ??
+      storyVideoProblem(target, resulting, knownTypes, durations) ??
       checkMediaForPublish(platform, resulting, knownTypes, durations) ??
       (await mediaFileBlocker(target, resulting, knownTypes));
     if (blocker) result.publishBlockers[postId] = blocker;

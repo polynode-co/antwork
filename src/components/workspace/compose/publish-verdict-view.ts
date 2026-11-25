@@ -36,6 +36,11 @@ export interface PublishVerdictView {
     | { problem: 'aspect_ratio'; width: number; height: number }
     | null
   /**
+   * A video over what this post takes (`video_too_long`), from its recorded
+   * length: the platform's cap, or a story's 60 seconds (#3341).
+   */
+  videoTooLong: { maxSeconds: number; actualSeconds: number } | null
+  /**
    * An X plan rule: a link on Free, the fair-use ceiling of X posts this
    * billing cycle, or a link past the plan's included link posts with no
    * credit left (`x-allowance.ts`).
@@ -61,6 +66,7 @@ const NOTHING: PublishVerdictView = {
   tiktok: null,
   videoUnsupported: null,
   mediaFile: null,
+  videoTooLong: null,
   x: null,
   xWarning: null,
   tiktokVideoChecked: false,
@@ -83,6 +89,9 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
   const maxSize = Number(tooLarge?.maxSizeBytes)
   const aspectW = Number(aspect?.width)
   const aspectH = Number(aspect?.height)
+  const videoLong = find('video_too_long')
+  const videoMax = Number(videoLong?.maxDurationSeconds)
+  const videoActual = Number(videoLong?.durationSeconds)
   return {
     textRequired: Boolean(find('text_required')),
     pinterestNoBoard: Boolean(find('pinterest_board_required')),
@@ -103,6 +112,7 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
       : aspectW > 0 && aspectH > 0
         ? { problem: 'aspect_ratio', width: aspectW, height: aspectH }
         : null,
+    videoTooLong: videoMax > 0 && videoActual > 0 ? { maxSeconds: videoMax, actualSeconds: videoActual } : null,
     x: find('invalid_thread') ? { problem: 'thread' } : xView(find('x_link_requires_paid'), find('x_fair_use_reached'), find('x_link_credits_needed')),
     xWarning: verdict.xWarning
       ? {
