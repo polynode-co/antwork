@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { listPostComments, DEFAULT_COMMENTS_LIMIT } from '@/lib/comments/service';
+import { commentsPostRefFrom } from '@/lib/comments/post-ref';
 
 /**
  * POST /api/internal/workspace/[workspaceId]/post-comments
@@ -11,12 +12,14 @@ import { listPostComments, DEFAULT_COMMENTS_LIMIT } from '@/lib/comments/service
  * `listPostComments` in `src/lib/comments/service.ts`, the engine the web
  * panel and `GET /api/v1/posts/{id}/comments` share. Live from the network.
  *
- * Body: { actorId, postId, limit? (default 20), cursor? }
- * 200:  { ok, postId, platform, accountId, comments, nextCursor, reply,
+ * Body: { actorId, postId, limit? (default 20), cursor? }, or instead of
+ *       `postId` { accountId, platformPostId }: an account's own post on its
+ *       network, Antwork's or not, by the id fetch_platform_posts gave (#3367).
+ * 200:  { ok, postId, platformPostId?, platform, accountId, comments, nextCursor, reply,
  *         olderThanSearchWindow?, note?, cachedAt? } (the last three: X)
- * 4xx:  { error: <code>, message, reason?, scopes? } — `post_not_found`, 402 `comments_requires_upgrade`,
- *       `not_published`, `comments_unsupported`, `reconnect_for_comments`,
- *       `account_inactive`; 502 `platform_error`.
+ * 4xx:  { error: <code>, message, reason?, scopes? } — `post_not_found`, `not_own_post`,
+ *       402 `comments_requires_upgrade`, `not_published`, `comments_unsupported`,
+ *       `reconnect_for_comments`, `account_inactive`; 502 `platform_error`.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -25,16 +28,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const body = (await request.json()) as { actorId?: unknown; postId?: unknown; limit?: unknown; cursor?: unknown };
-    if (typeof body.actorId !== 'string' || !body.actorId || typeof body.postId !== 'string' || !body.postId) {
+    const body = (await request.json()) as Record<string, unknown> & { actorId?: unknown; limit?: unknown; cursor?: unknown };
+    const post = commentsPostRefFrom(body);
+    if (typeof body.actorId !== 'string' || !body.actorId || !post) {
       // error-reporting: log-only — the agent sent no actor or post; refused before any network call.
-      return NextResponse.json({ error: 'invalid_arguments', message: 'actorId and postId are required.' }, { status: 400 });
+      return NextResponse.json({ error: 'invalid_arguments', message: 'actorId and postId (or accountId and platformPostId) are required.' }, { status: 400 });
     }
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
     const result = await listPostComments(
-      body.postId,
+      post,
       { actorId: body.actorId, workspaceId, surface: 'mcp' },
       {
         limit: typeof body.limit === 'number' ? body.limit : DEFAULT_COMMENTS_LIMIT,

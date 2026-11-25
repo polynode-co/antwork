@@ -643,29 +643,45 @@ def read_post(workspace_id: str, *, actor_id: str, post_id: str) -> dict[str, An
     return _call(url, {"actorId": actor_id, "postId": post_id}, timeout=20)
 
 
-def post_comments(workspace_id: str, *, actor_id: str, post_id: str, limit: int = 20) -> dict[str, Any]:
+def _comments_post(post_id: str, account_id: str | None) -> dict[str, str]:
+    """The post a comments call names: an Antwork post id, or with `account_id`
+    the account's own post by the id fetch_platform_posts gave it (#3367)."""
+    if account_id:
+        return {"accountId": account_id, "platformPostId": post_id}
+    return {"postId": post_id}
+
+
+def post_comments(
+    workspace_id: str, *, actor_id: str, post_id: str, limit: int = 20, account_id: str | None = None
+) -> dict[str, Any]:
     """MCP `get_post(include_comments=True)`: a published post's comments, live from the network.
 
     `listPostComments` in `src/lib/comments/service.ts`: `{comments,
     nextCursor, reply, platform, accountId}`. A post with nothing to read
-    raises `InternalRefusal` with its code (`not_published`,
+    raises `InternalRefusal` with its code (`not_published`, `not_own_post`,
     `comments_unsupported`, `reconnect_for_comments`, `platform_error`, ...).
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-comments"
-    return _call(url, {"actorId": actor_id, "postId": post_id, "limit": limit}, timeout=40)
+    return _call(url, {"actorId": actor_id, **_comments_post(post_id, account_id), "limit": limit}, timeout=40)
 
 
 def reply_comment(
-    workspace_id: str, *, actor_id: str, post_id: str, comment_id: str | None, text: str
+    workspace_id: str,
+    *,
+    actor_id: str,
+    post_id: str,
+    comment_id: str | None,
+    text: str,
+    account_id: str | None = None,
 ) -> dict[str, Any]:
     """MCP `reply_to_comment`: post a reply on the network as the post's account.
 
     `replyToPostComment` in `src/lib/comments/service.ts`: `{postId,
     platform, comment}`. A refusal raises `InternalRefusal` with its code
-    (`invalid_text`, `comments_unsupported`, `reconnect_for_comments`, ...).
+    (`invalid_text`, `not_own_post`, `comments_unsupported`, `reconnect_for_comments`, ...).
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/reply-comment"
-    payload: dict[str, Any] = {"actorId": actor_id, "postId": post_id, "text": text}
+    payload: dict[str, Any] = {"actorId": actor_id, **_comments_post(post_id, account_id), "text": text}
     if comment_id:
         payload["commentId"] = comment_id
     return _call(url, payload, timeout=40)

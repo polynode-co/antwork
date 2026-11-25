@@ -1691,6 +1691,8 @@ async def fetch_platform_posts(
     Instagram and TikTok page back through older posts: an entry with
     `nextCursor` has more, and `cursor` set to it reads that account's next
     page. Other networks return their newest posts only, with no cursor.
+    A post's `id` with its `accountId` reads its comments, get_post(post_id=id,
+    account_id=...), and answers them, reply_to_comment(account_id=...).
 
     `source="search"` (`query`) or `"account"` (`handle`): public posts by
     anyone on `platform`, read with a connected account's sign-in and sorted
@@ -2146,8 +2148,17 @@ async def get_post(
     workspace_id: str | None = None,
     include_comments: bool = False,
     post_ids: list[str] | None = None,
+    account_id: str | None = None,
 ) -> dict[str, Any]:
     """One post in full: text, account, status, schedule, media, links, and for a published post its lifetime metrics.
+
+    With `account_id`, `post_id` is instead one of that account's own posts
+    on its network, published through Antwork or not: the `id`
+    fetch_platform_posts gave it, or its permalink. The answer is its
+    comments only, as include_comments gives them (`platformPostId`,
+    `comments`, `commentReply`). It must be one of the account's 25 newest
+    posts (100 on Instagram and TikTok); any other, another person's
+    included, answers `not_own_post`.
 
     A published post (15 minutes or older) whose numbers are more than 15
     minutes old (LinkedIn: an hour) is read from its network before
@@ -2177,7 +2188,12 @@ async def get_post(
             that shares no comments answers `commentsUnavailable` instead;
             `commentsNote` says the list misses older replies (X: 7 days).
         post_ids: Several posts to read at once, instead of post_id.
+        account_id: The connected account whose own post `post_id` is, for its comments.
     """
+    if account_id:
+        if post_ids is not None or not post_id:
+            return {"error": "invalid_arguments", "message": "With account_id, pass one post_id: the id fetch_platform_posts gave the post, or its link."}
+        return await _account_post_comments(account_id, post_id, workspace_id)
     if post_ids is not None:
         # Agents checked a queue or verified approved drafts one get_post per post: one call
         # reads them.
@@ -2241,14 +2257,40 @@ def _too_many_posts(
     return out
 
 
-async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, Any]:
-    """`comments` and `commentReply` for get_post, or `commentsUnavailable` with the refusal."""
+async def _account_post_comments(account_id: str, post_id: str, workspace_id: str | None) -> dict[str, Any]:
+    """get_post(account_id=...): the comments on an account's own post on its network (#3367).
+
+    No Antwork post to show, so the answer is the comments alone, and a
+    refusal (`not_own_post`, `comments_unsupported`, ...) is the answer itself.
+    """
+    read = await _post_comments(post_id, workspace_id, account_id=account_id)
+    if "commentsUnavailable" in read:
+        return read["commentsUnavailable"]
+    return {
+        "accountId": read.pop("accountId", None) or account_id,
+        "platformPostId": read.pop("platformPostId", None) or post_id,
+        "platform": read.pop("platform", None),
+        **read,
+    }
+
+
+async def _post_comments(post_id: str, workspace_id: str | None, *, account_id: str | None = None) -> dict[str, Any]:
+    """`comments` and `commentReply` for get_post, or `commentsUnavailable` with the refusal.
+
+    With `account_id`, `post_id` is that account's own post on its network,
+    and the read's `accountId`, `platformPostId` and `platform` ride along.
+    """
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
         return {"commentsUnavailable": {"error": "post_not_found", "message": "Post not found."}}
     try:
         read = await asyncio.to_thread(
-            nextjs_client.post_comments, wid, actor_id=get_user_id(), post_id=post_id, limit=_COMMENTS_LIMIT
+            nextjs_client.post_comments,
+            wid,
+            actor_id=get_user_id(),
+            post_id=post_id,
+            limit=_COMMENTS_LIMIT,
+            **({"account_id": account_id} if account_id else {}),
         )
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — the network or the account says no
@@ -2262,6 +2304,8 @@ async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, An
         logger.exception("[MCP get_post comments] failed for post %s", post_id)
         return {"commentsUnavailable": {"error": "comments_failed", "message": "Failed to read the comments."}}
     out: dict[str, Any] = {"comments": read.get("comments") or [], "commentReply": read.get("reply") or {}}
+    if account_id:
+        out.update({k: read[k] for k in ("accountId", "platformPostId", "platform") if read.get(k)})
     if (read.get("moderation") or {}).get("allowed"):
         # Hide / unhide through reply_to_comment(hide=...); each comment's `canHide` says which.
         out["commentModeration"] = {"allowed": True}
@@ -5130,6 +5174,7 @@ async def reply_to_comment(
     comment_id: str | None = None,
     hide: bool | None = None,
     workspace_id: str | None = None,
+    account_id: str | None = None,
 ) -> dict[str, Any]:
     """Reply, in public and at once, to a comment on a published post, as the account that posted it; or hide or unhide a comment.
 
@@ -5137,8 +5182,12 @@ async def reply_to_comment(
     get_post(post_id, include_comments=True); without `comment_id` it is a
     comment on the post itself, e.g. a link under the user's own post. On Mastodon start the text with the comment's
     `mention` so its author is notified. Held to the network's character
-    limit. X, Mastodon, Bluesky and LinkedIn company pages take replies;
-    other networks answer `comments_unsupported` with the reason.
+    limit. X, Mastodon, Bluesky, Instagram and LinkedIn company pages take
+    replies; other networks answer `comments_unsupported` with the reason.
+
+    With `account_id`, `post_id` is one of that account's own posts on its
+    network, published through Antwork or not, as get_post(post_id,
+    account_id=...) read it: the `id` fetch_platform_posts gave it.
 
     With `hide` (and `comment_id`, no `text`), hides the comment (true) or
     shows it again (false), only when the user asked. Where get_post's
@@ -5150,11 +5199,17 @@ async def reply_to_comment(
         comment_id: The comment to answer or hide. Omit to reply to the post.
         hide: True hides the comment, false unhides it, instead of replying.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        account_id: The connected account whose own post `post_id` is, when it is not an Antwork post id.
     """
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
         return {"error": "Post not found."}
     if hide is not None:
+        if account_id:
+            return {
+                "error": "comments_unsupported",
+                "message": "Hiding a comment works on posts published through Antwork. On this post the user hides it in the network's app.",
+            }
         return await _set_comment_hidden(wid, post_id, comment_id, hide)
     if not isinstance(text, str):
         return {"error": "invalid_text", "message": "Pass `text`, the reply as the user approved it, or `hide` to hide or unhide a comment."}
@@ -5166,6 +5221,7 @@ async def reply_to_comment(
             post_id=post_id,
             comment_id=comment_id or None,
             text=text,
+            **({"account_id": account_id} if account_id else {}),
         )
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — a product refusal (`invalid_text`,
@@ -5179,6 +5235,14 @@ async def reply_to_comment(
     except Exception:
         logger.exception("[MCP reply_to_comment] failed for post %s", post_id)
         return {"error": "Failed to send the reply."}
+    if account_id:
+        return {
+            "success": True,
+            "accountId": account_id,
+            "platformPostId": answer.get("platformPostId") or post_id,
+            "platform": answer.get("platform"),
+            "comment": answer.get("comment"),
+        }
     return {
         "success": True,
         "postId": answer.get("postId") or post_id,

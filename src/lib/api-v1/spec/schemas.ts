@@ -797,6 +797,53 @@ export const schemas: { [name: string]: JsonSchema } = {
       hidden: { type: 'boolean' },
     },
   },
+  AccountPostCommentList: {
+    type: 'object',
+    description: "GET /accounts/{accountId}/comments: `CommentList` for one of the account's own posts, by its network id. No moderation: hiding is for posts published through Antwork.",
+    required: ['accountId', 'platformPostId', 'platform', 'comments', 'nextCursor', 'reply'],
+    properties: {
+      accountId: { type: 'string' },
+      platformPostId: { type: 'string', description: "The network's id for the post (a permalink sent in its place resolves to it)." },
+      platform: { type: 'string' },
+      comments: { type: 'array', items: { $ref: 'Comment' }, description: 'Newest first; replies oldest first.' },
+      nextCursor: { type: ['string', 'null'], description: 'Pass as `cursor` for the next page. Null on networks that answer with the whole thread.' },
+      reply: {
+        type: 'object',
+        required: ['allowed', 'topLevel'],
+        properties: {
+          allowed: { type: 'boolean' },
+          topLevel: { type: 'boolean', description: 'A reply to the post itself (no `commentId`) is allowed.' },
+          reason: { type: 'string', description: 'Why replies are not allowed, as a stable code.' },
+          message: { type: 'string' },
+        },
+      },
+      olderThanSearchWindow: {
+        type: 'boolean',
+        description: 'X: the post is older than the 7 days recent search reaches, so earlier replies are missing from `comments`. Present only when true.',
+      },
+      note: { type: 'string', description: 'Why the list may be incomplete, in plain English. Present with `olderThanSearchWindow`.' },
+      cachedAt: { ...isoDate, description: 'X: served from the 10-minute cache; when it was read from the network.' },
+    },
+  },
+  AccountCommentReplyBody: {
+    type: 'object',
+    required: ['platformPostId', 'text'],
+    properties: {
+      platformPostId: { type: 'string', description: 'The post `id` from POST /accounts/{accountId}/platform-posts:fetch, or its permalink.' },
+      text: { type: 'string', description: "The reply, held to the network's character limit." },
+      commentId: { type: 'string', description: 'The comment to answer. Omit to reply to the post itself.' },
+    },
+  },
+  AccountCommentReplied: {
+    type: 'object',
+    required: ['accountId', 'platformPostId', 'platform', 'comment'],
+    properties: {
+      accountId: { type: 'string' },
+      platformPostId: { type: 'string' },
+      platform: { type: 'string' },
+      comment: { $ref: 'Comment' },
+    },
+  },
   Account: {
     type: 'object',
     required: ['object', 'id', 'workspaceId', 'platform', 'name', 'active', 'tokenHealth'],

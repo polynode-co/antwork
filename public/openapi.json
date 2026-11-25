@@ -370,6 +370,384 @@
         }
       }
     },
+    "/accounts/{accountId}/comments": {
+      "get": {
+        "operationId": "listAccountPostComments",
+        "summary": "Read the comments on one of the account's own posts, published through Antwork or not.",
+        "description": "The post is addressed by the `id` POST /accounts/{accountId}/platform-posts:fetch gave it, or its `permalink`. It must be one of the account's 25 newest posts on the network (100 on Instagram and TikTok, which page back): any other, another person's included, answers 404 `not_own_post`. Otherwise the same read as GET /posts/{postId}/comments: the same networks, plan, X limits and cache. `post_not_found` here means the account is not one of yours.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/platform-posts",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/platform-posts"
+        },
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "description": "An account id from GET /accounts.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "platformPostId",
+            "in": "query",
+            "required": true,
+            "description": "The post `id` from platform-posts:fetch, or its permalink.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Comments to return, 1-50. Default 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "`nextCursor` from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The comments.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPostCommentList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_filter`, `invalid_limit`.",
+            "x-error-codes": [
+              "invalid_filter",
+              "invalid_limit"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Refused. Codes: `comments_requires_upgrade`.",
+            "x-error-codes": [
+              "comments_requires_upgrade"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`, `not_own_post`.",
+            "x-error-codes": [
+              "post_not_found",
+              "not_own_post"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `comments_unsupported`, `reconnect_for_comments`.",
+            "x-error-codes": [
+              "comments_unsupported",
+              "reconnect_for_comments"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Refused. Codes: `platform_error`.",
+            "x-error-codes": [
+              "platform_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "replyToAccountPostComment",
+        "summary": "Reply to a comment on one of the account's own posts, or to the post, published through Antwork or not.",
+        "description": "Posts the reply at once, in public, as the account. Without `commentId` it answers the post itself. The post is checked as for GET /accounts/{accountId}/comments (404 `not_own_post` otherwise), and the text is held to the network's character limit. A reply cannot be undone through the API.\n\nScope: `write`.\n\nDocs: https://antwork.io/docs/api/platform-posts",
+        "x-antwork-scope": "write",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/platform-posts"
+        },
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "description": "An account id from GET /accounts.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A retry with the same key and body replays the first answer instead of acting twice. See /docs/api/idempotency.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCommentReplyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The reply, as the network stored it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountCommentReplied"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`.",
+            "x-error-codes": [
+              "invalid_body",
+              "invalid_text"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Refused. Codes: `comments_requires_upgrade`.",
+            "x-error-codes": [
+              "comments_requires_upgrade"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`, `not_own_post`.",
+            "x-error-codes": [
+              "post_not_found",
+              "not_own_post"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `comments_unsupported`, `reconnect_for_comments`, `idempotency_in_flight`.",
+            "x-error-codes": [
+              "comments_unsupported",
+              "reconnect_for_comments",
+              "idempotency_in_flight"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable. Codes: `idempotency_key_reused`.",
+            "x-error-codes": [
+              "idempotency_key_reused"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Refused. Codes: `platform_error`.",
+            "x-error-codes": [
+              "platform_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts/{accountId}/platform-posts:fetch": {
       "post": {
         "operationId": "fetchPlatformPosts",
@@ -7344,6 +7722,50 @@
           }
         }
       },
+      "AccountCommentReplied": {
+        "type": "object",
+        "required": [
+          "accountId",
+          "platformPostId",
+          "platform",
+          "comment"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "platformPostId": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "comment": {
+            "$ref": "#/components/schemas/Comment"
+          }
+        }
+      },
+      "AccountCommentReplyBody": {
+        "type": "object",
+        "required": [
+          "platformPostId",
+          "text"
+        ],
+        "properties": {
+          "platformPostId": {
+            "type": "string",
+            "description": "The post `id` from POST /accounts/{accountId}/platform-posts:fetch, or its permalink."
+          },
+          "text": {
+            "type": "string",
+            "description": "The reply, held to the network's character limit."
+          },
+          "commentId": {
+            "type": "string",
+            "description": "The comment to answer. Omit to reply to the post itself."
+          }
+        }
+      },
       "AccountDetail": {
         "allOf": [
           {
@@ -7534,6 +7956,83 @@
             "items": {
               "$ref": "#/components/schemas/Account"
             }
+          }
+        }
+      },
+      "AccountPostCommentList": {
+        "type": "object",
+        "description": "GET /accounts/{accountId}/comments: `CommentList` for one of the account's own posts, by its network id. No moderation: hiding is for posts published through Antwork.",
+        "required": [
+          "accountId",
+          "platformPostId",
+          "platform",
+          "comments",
+          "nextCursor",
+          "reply"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "platformPostId": {
+            "type": "string",
+            "description": "The network's id for the post (a permalink sent in its place resolves to it)."
+          },
+          "platform": {
+            "type": "string"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Comment"
+            },
+            "description": "Newest first; replies oldest first."
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as `cursor` for the next page. Null on networks that answer with the whole thread."
+          },
+          "reply": {
+            "type": "object",
+            "required": [
+              "allowed",
+              "topLevel"
+            ],
+            "properties": {
+              "allowed": {
+                "type": "boolean"
+              },
+              "topLevel": {
+                "type": "boolean",
+                "description": "A reply to the post itself (no `commentId`) is allowed."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why replies are not allowed, as a stable code."
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "olderThanSearchWindow": {
+            "type": "boolean",
+            "description": "X: the post is older than the 7 days recent search reaches, so earlier replies are missing from `comments`. Present only when true."
+          },
+          "note": {
+            "type": "string",
+            "description": "Why the list may be incomplete, in plain English. Present with `olderThanSearchWindow`."
+          },
+          "cachedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "X: served from the 10-minute cache; when it was read from the network."
           }
         }
       },

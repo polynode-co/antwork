@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { replyToPostComment } from '@/lib/comments/service';
+import { commentsPostRefFrom } from '@/lib/comments/post-ref';
 
 /**
  * POST /api/internal/workspace/[workspaceId]/reply-comment
@@ -12,9 +13,11 @@ import { replyToPostComment } from '@/lib/comments/service';
  * panel and `POST /api/v1/posts/{id}/comments` share. The reply goes out on
  * the network at once, in public.
  *
- * Body: { actorId, postId, commentId?, text }
- * 200:  { ok, postId, platform, comment }
- * 4xx:  { error: <code>, message, reason?, scopes? } — `post_not_found`, 402 `comments_requires_upgrade`,
+ * Body: { actorId, postId, commentId?, text }, or instead of `postId`
+ *       { accountId, platformPostId }: an account's own post on its network,
+ *       Antwork's or not, by the id fetch_platform_posts gave (#3367).
+ * 200:  { ok, postId, platformPostId?, platform, comment }
+ * 4xx:  { error: <code>, message, reason?, scopes? } — `post_not_found`, `not_own_post`, 402 `comments_requires_upgrade`,
  *       `not_published`, `comments_unsupported`, `reconnect_for_comments`,
  *       `account_inactive`, `invalid_text`; 502 `platform_error`.
  */
@@ -25,23 +28,26 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const body = (await request.json()) as { actorId?: unknown; postId?: unknown; commentId?: unknown; text?: unknown };
+    const body = (await request.json()) as Record<string, unknown> & { actorId?: unknown; commentId?: unknown; text?: unknown };
+    const post = commentsPostRefFrom(body);
     if (
       typeof body.actorId !== 'string' ||
       !body.actorId ||
-      typeof body.postId !== 'string' ||
-      !body.postId ||
+      !post ||
       typeof body.text !== 'string' ||
       (body.commentId != null && typeof body.commentId !== 'string')
     ) {
       // error-reporting: log-only — the agent sent no actor, post or text; nothing is posted.
-      return NextResponse.json({ error: 'invalid_arguments', message: 'actorId, postId and text are required.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'invalid_arguments', message: 'actorId, postId (or accountId and platformPostId) and text are required.' },
+        { status: 400 },
+      );
     }
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
     const result = await replyToPostComment(
-      body.postId,
+      post,
       (body.commentId as string | undefined) || null,
       body.text,
       { actorId: body.actorId, workspaceId, surface: 'mcp' },

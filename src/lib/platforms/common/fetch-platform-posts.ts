@@ -34,6 +34,11 @@ const DRAFT_POSTS_COLLECTION = 'account_draft_posts'
 export const PLATFORM_POSTS_CACHE_MS: Readonly<Record<string, number>> = { x: 7 * 24 * 60 * 60 * 1000 }
 
 export interface PlatformPostRow {
+  /**
+   * The network's own id for the post. get_post(account_id=…) and
+   * reply_to_comment(account_id=…) take it back to read and answer its
+   * comments (`findOwnPlatformPost`, #3367). Empty before 2026-11-25.
+   */
   id: string
   text: string
   publishedAt: string | unknown
@@ -79,24 +84,39 @@ export function decodePostsCursor(value: string): { accountId: string; platform:
 export const INVALID_CURSOR_MESSAGE =
   "cursor is not one this account's read returned: pass an account entry's nextCursor unchanged, with that entry's account."
 
-async function cachedPosts(
+/**
+ * The account's kept read while it is fresh, whatever it holds. A read kept
+ * before rows carried the network's id (2026-11-25) is a miss: a post in it
+ * could not be addressed for its comments.
+ */
+async function keptRead(
   accountId: string,
-  platform: string,
-  maxPosts: number
-): Promise<{ posts: unknown[]; fetchedAt: number } | null> {
+  platform: string
+): Promise<{ posts: unknown[]; requested: number; fetchedAt: number } | null> {
   const ttl = PLATFORM_POSTS_CACHE_MS[platform]
   if (!ttl) return null
   try {
     const data = (await getAdminDb().collection(DRAFT_POSTS_COLLECTION).doc(accountId).get()).data() as DraftCache | undefined
     if (!data?.posts?.length || typeof data.fetchedAt !== 'number' || Date.now() - data.fetchedAt > ttl) return null
-    const fetchedAt = data.fetchedAt
-    if (data.posts.length >= maxPosts) return { posts: data.posts.slice(0, maxPosts), fetchedAt }
-    // Fewer than asked for is still a hit when the account had no more to give.
-    return (data.requested ?? 0) >= maxPosts ? { posts: data.posts, fetchedAt } : null
+    if (!data.posts.every((p) => typeof (p as { id?: unknown })?.id === 'string' && (p as { id: string }).id)) return null
+    return { posts: data.posts, requested: data.requested ?? 0, fetchedAt: data.fetchedAt }
   } catch {
     // error-reporting: log-only — a cache read; on failure the platform is asked directly.
     return null
   }
+}
+
+async function cachedPosts(
+  accountId: string,
+  platform: string,
+  maxPosts: number
+): Promise<{ posts: unknown[]; fetchedAt: number } | null> {
+  const kept = await keptRead(accountId, platform)
+  if (!kept) return null
+  const { posts, fetchedAt } = kept
+  if (posts.length >= maxPosts) return { posts: posts.slice(0, maxPosts), fetchedAt }
+  // Fewer than asked for is still a hit when the account had no more to give.
+  return kept.requested >= maxPosts ? { posts, fetchedAt } : null
 }
 
 /**
@@ -215,7 +235,8 @@ export async function fetchPlatformPosts(input: {
     }
   }
   const rows: PlatformPostRow[] = posts.map((post) => ({
-    id: post.id,
+    // Fetchers leave `id` (an Antwork document id) empty; the network's is what comments are read by.
+    id: post.platformPostId || post.id,
     text: post.text,
     publishedAt: post.publishedAt?.toISOString?.() ?? post.publishedAt,
     engagementMetrics: post.engagementMetrics || null,
@@ -235,6 +256,78 @@ export async function fetchPlatformPosts(input: {
   }
 
   return { ok: true, posts: rows, cached: false, ...(nextCursor ? { nextCursor } : {}) }
+}
+
+/** Posts per read `findOwnPlatformPost` makes: fetch_platform_posts' own maximum. */
+const OWN_POST_LOOKUP_PAGE = 25
+/** Reads it makes at most on `PAGED_PLATFORMS`, following `nextCursor` (#3366). */
+const OWN_POST_LOOKUP_PAGES = 4
+
+/**
+ * How many of the account's newest posts `findOwnPlatformPost` looks through
+ * on `platform`: 100 where reads page back (Instagram, TikTok), 25 elsewhere.
+ */
+export function ownPostLookupMax(platform: string): number {
+  return PAGED_PLATFORMS.has(platform) ? OWN_POST_LOOKUP_PAGE * OWN_POST_LOOKUP_PAGES : OWN_POST_LOOKUP_PAGE
+}
+
+export type OwnPlatformPostLookup =
+  /** `id`: the network's id, as the comment adapters take it (a permalink resolves to it). */
+  | { ok: true; id: string }
+  | { ok: false; reason: 'not_own_post' }
+  /** The account could not be read: `fetchPlatformPosts`'s refusal, as it gave it. */
+  | { ok: false; reason: 'unreadable'; outcome: Extract<FetchPlatformPostsOutcome, { ok: false }> }
+
+/** A permalink as written by the network or pasted by a person: no trailing slash, no query. */
+function samePermalink(a: unknown, b: string): boolean {
+  if (typeof a !== 'string' || !a || !/^https?:\/\//i.test(b)) return false
+  const norm = (u: string) => u.trim().replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase()
+  return norm(a) === norm(b)
+}
+
+/**
+ * Whether `idOrPermalink` is one of the account's own posts on its network,
+ * the posts fetch_platform_posts lists: the check before Antwork reads or
+ * answers the comments on a post it did not publish (#3367). A fetcher reads
+ * only the account's own posts, so a post found here is the account's; any
+ * other post, another person's included, is `not_own_post`.
+ *
+ * The kept read is looked at first, whatever it holds (X bills each post read,
+ * and the AI has usually just listed them); otherwise the newest
+ * `ownPostLookupMax(platform)` are read, a page of 25 at a time where reads
+ * page back. A post older than those is not found.
+ */
+export async function findOwnPlatformPost(input: {
+  workspaceId: string
+  accountId: string
+  platform: string
+  idOrPermalink: string
+}): Promise<OwnPlatformPostLookup> {
+  const { workspaceId, accountId, platform, idOrPermalink } = input
+  const wanted = idOrPermalink.trim()
+  const match = (posts: unknown[]): string | null => {
+    for (const post of posts) {
+      const row = post as Partial<PlatformPostRow> | null
+      const id = typeof row?.id === 'string' ? row.id : ''
+      if (id && (id === wanted || samePermalink(row?.permalink, wanted))) return id
+    }
+    return null
+  }
+
+  const kept = await keptRead(accountId, platform)
+  const fromKept = kept ? match(kept.posts) : null
+  if (fromKept) return { ok: true, id: fromKept }
+
+  let cursor: string | undefined
+  for (let page = 0; page < OWN_POST_LOOKUP_PAGES; page++) {
+    const outcome = await fetchPlatformPosts({ workspaceId, accountId, platform, maxPosts: OWN_POST_LOOKUP_PAGE, ...(cursor ? { cursor } : {}) })
+    if (!outcome.ok) return { ok: false, reason: 'unreadable', outcome }
+    const found = match(outcome.posts)
+    if (found) return { ok: true, id: found }
+    if (!outcome.nextCursor) break
+    cursor = outcome.nextCursor
+  }
+  return { ok: false, reason: 'not_own_post' }
 }
 
 /**

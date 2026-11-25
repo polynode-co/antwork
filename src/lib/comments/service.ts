@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { isDocumentId } from '@/lib/firestore-ids';
 import { canInWorkspace, isWorkspaceMember } from '@/lib/workspace-access';
@@ -9,7 +10,10 @@ import { ownerHasComments } from '@/lib/billing/analytics-access';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import type { OfferFacts } from '@/lib/billing/offer-facts';
+import { findOwnPlatformPost, ownPostLookupMax } from '@/lib/platforms/common/fetch-platform-posts';
+import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { commentSupportFor } from './registry';
+import type { AccountPostRef, CommentsPostRef } from './post-ref';
 import { canModerateComments, MODERATION_UNAVAILABLE_MESSAGE } from './moderation';
 import { invalidateCachedComments, readCachedComments, writeCachedComments } from './cache';
 import {
@@ -29,7 +33,11 @@ import {
  * routes answer it with:
  *
  * - `post_not_found` (404): missing, deleted, or in a workspace the actor is
- *   not a member of (one answer for both, as every post read);
+ *   not a member of (one answer for both, as every post read); for an
+ *   account's own post, the account is not found;
+ * - `not_own_post` (404): an account's post that is not one of its own
+ *   newest posts on the network (`findOwnPlatformPost`), someone else's
+ *   included;
  * - `comments_requires_upgrade` (402): the workspace owner is on Free, which
  *   has no comments (`userMessage` and `upgradeUrl` say where to upgrade);
  * - `not_published` (409): there is nothing on the network to comment on yet;
@@ -49,6 +57,7 @@ import {
 
 export type CommentsRefusalCode =
   | 'post_not_found'
+  | 'not_own_post'
   | 'comments_requires_upgrade'
   | 'not_published'
   | 'comments_unsupported'
@@ -93,7 +102,10 @@ export interface ReplyAbility {
 
 export interface PostComments {
   ok: true;
-  postId: string;
+  /** The Antwork post; null for an account's post addressed by its network id. */
+  postId: string | null;
+  /** With an `AccountPostRef`: the network's id the comments were read for. */
+  platformPostId?: string;
   platform: string;
   accountId: string;
   comments: Comment[];
@@ -116,7 +128,8 @@ export interface PostComments {
 
 export interface CommentReplied {
   ok: true;
-  postId: string;
+  postId: string | null;
+  platformPostId?: string;
   platform: string;
   comment: Comment;
 }
@@ -126,7 +139,10 @@ export const MAX_COMMENTS_LIMIT = 50;
 
 interface Target {
   ok: true;
-  postId: string;
+  /** The Antwork post, or null for an account's post addressed by its network id. */
+  postId: string | null;
+  /** Where the comment cache keeps this post's first page (`cache.ts`). */
+  cacheId: string;
   workspaceId: string;
   platform: string;
   platformPostId: string;
@@ -136,7 +152,7 @@ interface Target {
 
 function refuse(code: CommentsRefusalCode, message: string, extra: Partial<CommentsRefusal> = {}): CommentsRefusal {
   const status =
-    code === 'post_not_found' ? 404
+    code === 'post_not_found' || code === 'not_own_post' ? 404
       : code === 'invalid_text' ? 400
         : code === 'platform_error' ? 502
           : code === 'comments_requires_upgrade' ? 402
@@ -176,6 +192,8 @@ function platformPostIdOf(post: Record<string, unknown>, platform: string): stri
 interface RefusalContext {
   platform?: string;
   workspaceId?: string;
+  /** Addressed as an account's post on its network (`AccountPostRef`). */
+  accountPost?: boolean;
 }
 
 /**
@@ -199,7 +217,127 @@ function networkRefusal(
   return null;
 }
 
-async function loadTarget(
+/**
+ * Comments are a paid-plan feature (Free has none, `plans.json`): the
+ * workspace owner's plan decides, as for analytics. Only where a paid plan
+ * would open them: otherwise the network's own answer, whatever the plan.
+ */
+async function planRefusal(
+  workspaceId: string,
+  action: 'read' | 'reply' | 'hide',
+  platform: string,
+  account: SocialAccount | null,
+  support: CommentSupport | null,
+): Promise<CommentsRefusal | null> {
+  const workspace = await getAdminDb().collection('workspaces').doc(workspaceId).get();
+  if (await ownerHasComments(workspace.data()?.ownerId)) return null;
+  const unsupported = support && account ? networkRefusal(action, platform, account, support) : null;
+  if (unsupported) return unsupported;
+  const reply = limitReply('comments', { workspaceId });
+  // Facebook and Threads read but take no replies yet: the upsell says so.
+  const readOnly = support !== null && support.read.ok && !support.reply.ok;
+  return refuse(
+    'comments_requires_upgrade',
+    `${reply.instruction} Comments are part of every paid plan; this workspace's owner is on Free.` +
+      `${readOnly ? ' On this network a paid plan reads comments but cannot reply to them yet.' : ''} Drafting, scheduling and publishing keep working.`,
+    await withWorkspaceOffer({ userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl, ...(readOnly ? { readOnly: true as const } : {}) }, workspaceId),
+  );
+}
+
+/** Firestore keeps no `/` in a document id, and a network's id can hold one (Bluesky's `at://` URI). */
+function accountPostCacheId(accountId: string, platformPostId: string): string {
+  return `acct_${accountId}_${createHash('sha256').update(platformPostId).digest('hex').slice(0, 40)}`;
+}
+
+/** A network id or permalink is far shorter than this; anything longer is not one. */
+const MAX_PLATFORM_POST_ID_LENGTH = 512;
+
+/**
+ * An account's own post on its network, Antwork's or not (#3367): the same
+ * membership, plan and network rules as an Antwork post, then the check that
+ * the post is the account's own (`findOwnPlatformPost`). That check is a read
+ * of the account's posts, so it runs last, once nothing else refuses.
+ * Hiding is for Antwork posts only.
+ */
+async function loadAccountPostTarget(
+  ref: AccountPostRef,
+  actor: CommentsActor,
+  action: 'read' | 'reply',
+  ctx: RefusalContext,
+): Promise<Target | CommentsRefusal> {
+  ctx.accountPost = true;
+  const notFound = refuse('post_not_found', 'No connected account with this id in this workspace.');
+  const accountId = typeof ref.accountId === 'string' ? ref.accountId : '';
+  const wanted = typeof ref.platformPostId === 'string' ? ref.platformPostId.trim() : '';
+  if (!isDocumentId(accountId)) return notFound;
+  if (!wanted || wanted.length > MAX_PLATFORM_POST_ID_LENGTH) {
+    return refuse('not_own_post', "Pass the id the read of this account's posts gave for the post, or the post's link.");
+  }
+  const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
+  const account = snap.exists ? ({ id: snap.id, ...snap.data() } as SocialAccount) : null;
+  const workspaceId = typeof account?.workspaceId === 'string' ? account.workspaceId : '';
+  if (!account || !workspaceId) return notFound;
+  if (actor.workspaceId && actor.workspaceId !== workspaceId) return notFound;
+  const allowed = action === 'read'
+    ? await isWorkspaceMember(actor.actorId, workspaceId)
+    : await canInWorkspace(actor.actorId, workspaceId, 'send_post');
+  if (!allowed) return notFound;
+  const platform = typeof account.platform === 'string' ? account.platform : '';
+  ctx.platform = platform;
+  ctx.workspaceId = workspaceId;
+
+  const support = commentSupportFor(platform, account);
+  const plan = await planRefusal(workspaceId, action, platform, account, support);
+  if (plan) return plan;
+  const ability = action === 'reply' ? support.reply : support.read;
+  if (!ability.ok) return unsupportedRefusal(ability);
+  if (account.isActive === false || !tokenCanPublish(account.tokenHealthStatus)) {
+    return refuse('reconnect_for_comments', 'This account needs to be reconnected before its comments can be read or answered.');
+  }
+
+  const own = await findOwnPlatformPost({ workspaceId, accountId, platform, idOrPermalink: wanted });
+  if (!own.ok && own.reason === 'not_own_post') {
+    return refuse(
+      'not_own_post',
+      `This is not one of this account's ${ownPostLookupMax(platform)} newest posts on the network. Comments are read and answered ` +
+        "on the account's own posts only, by the id the read of its posts gives (MCP fetch_platform_posts, " +
+        "API POST /v1/accounts/{accountId}/platform-posts:fetch). Another person's post is not one.",
+    );
+  }
+  if (!own.ok) {
+    const { outcome } = own;
+    if (outcome.reason === 'inactive' || (outcome.reason === 'platform_error' && outcome.status === 401)) {
+      return refuse('reconnect_for_comments', 'This account needs to be reconnected before its comments can be read or answered.');
+    }
+    if (outcome.reason === 'account_not_found' || outcome.reason === 'wrong_workspace') return notFound;
+    const status = outcome.reason === 'platform_error' ? ` (HTTP ${outcome.status})` : '';
+    return refuse(
+      'platform_error',
+      `The network did not return the account's posts${status}, so this post could not be checked as the account's own. Try again later.`,
+    );
+  }
+  return {
+    ok: true,
+    postId: null,
+    cacheId: accountPostCacheId(accountId, own.id),
+    workspaceId,
+    platform,
+    platformPostId: own.id,
+    account,
+    support,
+  };
+}
+
+function loadTarget(
+  ref: CommentsPostRef,
+  actor: CommentsActor,
+  action: 'read' | 'reply',
+  ctx: RefusalContext,
+): Promise<Target | CommentsRefusal> {
+  return typeof ref === 'string' ? loadPostTarget(ref, actor, action, ctx) : loadAccountPostTarget(ref, actor, action, ctx);
+}
+
+async function loadPostTarget(
   postId: string,
   actor: CommentsActor,
   action: 'read' | 'reply' | 'hide',
@@ -229,23 +367,8 @@ async function loadTarget(
   const account = accountSnap?.exists ? ({ id: accountSnap.id, ...accountSnap.data() } as SocialAccount) : null;
   const support = platform && account ? commentSupportFor(platform, account) : null;
 
-  // Comments are a paid-plan feature (Free has none, `plans.json`): the
-  // workspace owner's plan decides, as for analytics. Only where a paid plan
-  // would open them: otherwise the network's own answer, whatever the plan.
-  const workspace = await db.collection('workspaces').doc(workspaceId).get();
-  if (!(await ownerHasComments(workspace.data()?.ownerId))) {
-    const unsupported = support && account ? networkRefusal(action, platform, account, support) : null;
-    if (unsupported) return unsupported;
-    const reply = limitReply('comments', { workspaceId });
-    // Facebook and Threads read but take no replies yet: the upsell says so.
-    const readOnly = support !== null && support.read.ok && !support.reply.ok;
-    return refuse(
-      'comments_requires_upgrade',
-      `${reply.instruction} Comments are part of every paid plan; this workspace's owner is on Free.` +
-        `${readOnly ? ' On this network a paid plan reads comments but cannot reply to them yet.' : ''} Drafting, scheduling and publishing keep working.`,
-      await withWorkspaceOffer({ userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl, ...(readOnly ? { readOnly: true as const } : {}) }, workspaceId),
-    );
-  }
+  const plan = await planRefusal(workspaceId, action, platform, account, support);
+  if (plan) return plan;
 
   const platformPostId = platform ? platformPostIdOf(post, platform) : null;
   if (!platform || !platformPostId) {
@@ -258,7 +381,7 @@ async function loadTarget(
   if (support.read.ok && account.isActive === false) {
     return refuse('reconnect_for_comments', 'This account needs to be reconnected before its comments can be read.');
   }
-  return { ok: true, postId, workspaceId, platform, platformPostId, account, support };
+  return { ok: true, postId, cacheId: postId, workspaceId, platform, platformPostId, account, support };
 }
 
 /** A network's refusal as a refusal code, counted; anything else rethrows. */
@@ -267,11 +390,18 @@ function platformRefusal(error: unknown, target: Target, action: 'list' | 'reply
   if (!isCommentsPlatformError(error) && !timedOut) throw error;
   const kind = isCommentsPlatformError(error) ? error.kind : 'unavailable';
   const status = isCommentsPlatformError(error) ? error.status : 504;
-  console.warn(`[comments] ${target.platform} ${action} refused (${status}, ${kind}) for post ${target.postId}`);
+  console.warn(`[comments] ${target.platform} ${action} refused (${status}, ${kind}) for post ${target.postId ?? `${target.account.id}/${target.platformPostId}`}`);
   void captureServer(
     actor.actorId,
     EVENTS.COMMENTS_PLATFORM_REFUSED,
-    { workspace_id: target.workspaceId, platform: target.platform, action, kind, platform_status: status },
+    {
+      workspace_id: target.workspaceId,
+      platform: target.platform,
+      action,
+      kind,
+      platform_status: status,
+      ...(target.postId ? {} : { account_post: true }),
+    },
     undefined,
     actor.surface ? { surface: actor.surface } : undefined,
   );
@@ -354,30 +484,35 @@ function countRefusal(
       ...(result.reason ? { reason: result.reason } : {}),
       ...(ctx.platform ? { platform: ctx.platform } : {}),
       ...(ctx.workspaceId ? { workspace_id: ctx.workspaceId } : {}),
+      ...(ctx.accountPost ? { account_post: true } : {}),
     },
     undefined,
     actor.surface ? { surface: actor.surface } : undefined,
   );
 }
 
+/**
+ * The comments on an Antwork post (`postId`), or on an account's own post on
+ * its network, Antwork's or not (`{ accountId, platformPostId }`, #3367).
+ */
 export async function listPostComments(
-  postId: string,
+  post: CommentsPostRef,
   actor: CommentsActor,
   opts: { cursor?: string | null; limit?: number } = {},
 ): Promise<PostComments | CommentsRefusal> {
   const ctx: RefusalContext = {};
-  const result = await readPostComments(postId, actor, opts, ctx);
+  const result = await readPostComments(post, actor, opts, ctx);
   if (!result.ok) countRefusal(result, 'read', ctx, actor);
   return result;
 }
 
 async function readPostComments(
-  postId: string,
+  post: CommentsPostRef,
   actor: CommentsActor,
   opts: { cursor?: string | null; limit?: number },
   ctx: RefusalContext,
 ): Promise<PostComments | CommentsRefusal> {
-  const target = await loadTarget(postId, actor, 'read', ctx);
+  const target = await loadTarget(post, actor, 'read', ctx);
   if (!target.ok) return target;
   if (!target.support.read.ok) return unsupportedRefusal(target.support.read);
 
@@ -387,8 +522,10 @@ async function readPostComments(
   // Only the first page is cached, and only where the network bills reads.
   const ttl = !cursor ? target.support.cacheTtlMs : undefined;
   const cacheKey = { platform: target.platform, accountId: target.account.id, platformPostId: target.platformPostId, limit };
-  const cached = ttl ? await readCachedComments(postId, cacheKey) : null;
-  const moderation = canModerateComments(target.platform, target.account) && Boolean(target.support.adapter?.setCommentHidden);
+  const cached = ttl ? await readCachedComments(target.cacheId, cacheKey) : null;
+  // Hiding is for Antwork posts only, so an account's own post reads no hidden state.
+  const moderation =
+    target.postId !== null && canModerateComments(target.platform, target.account) && Boolean(target.support.adapter?.setCommentHidden);
   let page: CommentPage;
   if (cached) {
     page = cached.page;
@@ -399,7 +536,7 @@ async function readPostComments(
       // error-reporting: log-only — a network's refusal is a product event (platformRefusal); our own throws rethrow
       return platformRefusal(error, target, 'list', actor);
     }
-    if (ttl) await writeCachedComments(postId, cacheKey, page, ttl);
+    if (ttl) await writeCachedComments(target.cacheId, cacheKey, page, ttl);
   }
 
   const reply = replyAbility(target.support);
@@ -417,6 +554,7 @@ async function readPostComments(
       paged: Boolean(cursor),
       cached: Boolean(cached),
       older_than_search_window: Boolean(page.olderThanSearchWindow),
+      ...(target.postId ? {} : { account_post: true }),
     },
     undefined,
     actor.surface ? { surface: actor.surface } : undefined,
@@ -424,7 +562,8 @@ async function readPostComments(
 
   return {
     ok: true,
-    postId,
+    postId: target.postId,
+    ...(target.postId ? {} : { platformPostId: target.platformPostId }),
     platform: target.platform,
     accountId: target.account.id,
     comments,
@@ -441,20 +580,21 @@ async function readPostComments(
   };
 }
 
+/** A reply on an Antwork post, or on an account's own post on its network (`AccountPostRef`, #3367). */
 export async function replyToPostComment(
-  postId: string,
+  post: CommentsPostRef,
   commentId: string | null,
   text: string,
   actor: CommentsActor,
 ): Promise<CommentReplied | CommentsRefusal> {
   const ctx: RefusalContext = {};
-  const result = await sendCommentReply(postId, commentId, text, actor, ctx);
+  const result = await sendCommentReply(post, commentId, text, actor, ctx);
   if (!result.ok) countRefusal(result, 'reply', ctx, actor);
   return result;
 }
 
 async function sendCommentReply(
-  postId: string,
+  post: CommentsPostRef,
   commentId: string | null,
   text: string,
   actor: CommentsActor,
@@ -463,7 +603,7 @@ async function sendCommentReply(
   const body = typeof text === 'string' ? text.trim() : '';
   if (!body) return refuse('invalid_text', 'The reply is empty.');
 
-  const target = await loadTarget(postId, actor, 'reply', ctx);
+  const target = await loadTarget(post, actor, 'reply', ctx);
   if (!target.ok) return target;
   if (!target.support.reply.ok) return unsupportedRefusal(target.support.reply);
   if (!commentId && !target.support.topLevelReply) {
@@ -481,17 +621,29 @@ async function sendCommentReply(
     return platformRefusal(error, target, 'reply', actor);
   }
   // The cached list no longer has this reply.
-  if (target.support.cacheTtlMs) await invalidateCachedComments(postId);
+  if (target.support.cacheTtlMs) await invalidateCachedComments(target.cacheId);
 
   void captureServer(
     actor.actorId,
     EVENTS.COMMENT_REPLIED,
-    { workspace_id: target.workspaceId, platform: target.platform, is_top_level: !commentId, character_count: check.characterCount },
+    {
+      workspace_id: target.workspaceId,
+      platform: target.platform,
+      is_top_level: !commentId,
+      character_count: check.characterCount,
+      ...(target.postId ? {} : { account_post: true }),
+    },
     undefined,
     actor.surface ? { surface: actor.surface } : undefined,
   );
 
-  return { ok: true, postId, platform: target.platform, comment: { ...comment, canReply: true } };
+  return {
+    ok: true,
+    postId: target.postId,
+    ...(target.postId ? {} : { platformPostId: target.platformPostId }),
+    platform: target.platform,
+    comment: { ...comment, canReply: true },
+  };
 }
 
 export interface CommentHiddenSet {
@@ -531,7 +683,7 @@ async function sendCommentHidden(
   const id = typeof commentId === 'string' ? commentId.trim() : '';
   if (!id) return refuse('invalid_text', 'Pass the id of the comment to hide or unhide.');
 
-  const target = await loadTarget(postId, actor, 'hide', ctx);
+  const target = await loadPostTarget(postId, actor, 'hide', ctx);
   if (!target.ok) return target;
   if (!target.support.read.ok) return unsupportedRefusal(target.support.read);
   const adapter = target.support.adapter;

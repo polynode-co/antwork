@@ -284,6 +284,17 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('`{ commentId, hidden }`, `write` scope; GET answers `moderation.allowed` and `canHide` per comment.', 'PATCH /api/v1/posts/[postId]/comments'),
   },
   {
+    id: 'comments_outside_posts',
+    group: 'reading',
+    label: "Read and answer the comments on the account's own posts made outside Antwork",
+    web: absent(
+      "The web app's comments live in an Antwork post's details; Home's recent posts link out to the network, where the user answers.",
+      'option (a), chosen by Iker 2026-11-25',
+    ),
+    mcp: okNote('`get_post(post_id, account_id)` and `reply_to_comment(account_id=…)`, `post_id` being the `id` (or permalink) fetch_platform_posts gave. The same engine, plan and network rules as Antwork posts, after `findOwnPlatformPost` (src/lib/platforms/common/fetch-platform-posts.ts) finds it among the account\'s newest own posts (the X kept read first, then 25; 100 on Instagram and TikTok, which page back); anything else answers `not_own_post`. No hiding there (#3367).', 'get_post', 'reply_to_comment'),
+    api: okNote('`?platformPostId=` on GET, `{ platformPostId, text, commentId? }` on POST (`Idempotency-Key` honoured); 404 `not_own_post` as on MCP.', 'GET /api/v1/accounts/[accountId]/comments', 'POST /api/v1/accounts/[accountId]/comments'),
+  },
+  {
     id: 'first_comment',
     group: 'drafting',
     label: 'First comment (posted automatically right after publishing; paid plans)',

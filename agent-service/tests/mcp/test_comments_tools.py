@@ -198,3 +198,78 @@ def test_the_instructions_require_approval_before_a_reply():
     text = server.mcp.instructions or ""
     assert "reply_to_comment" in text
     assert "approved the exact text" in text
+
+
+# #3367: an account's own post made outside Antwork, by the id fetch_platform_posts gave.
+OUTSIDE = {
+    **COMMENTS,
+    "postId": None,
+    "platformPostId": "1849",
+    "platform": "threads",
+    "reply": {"allowed": False, "topLevel": False, "reason": "meta_reply_permission"},
+}
+
+
+async def test_get_post_with_account_id_reads_an_outside_posts_comments(monkeypatch):
+    monkeypatch.setattr(server, "_get_post_via_next", lambda *a, **k: pytest.fail("no Antwork post to read"))
+    calls = []
+
+    def route(wid, **kwargs):
+        calls.append({"wid": wid, **kwargs})
+        return OUTSIDE
+
+    monkeypatch.setattr(nextjs_client, "post_comments", route)
+    out = await server.get_post("1849", account_id="acc1")
+    assert calls == [{"wid": WID, "actor_id": USER, "post_id": "1849", "limit": 20, "account_id": "acc1"}]
+    assert out == {
+        "accountId": "acc1",
+        "platformPostId": "1849",
+        "platform": "threads",
+        "comments": COMMENTS["comments"],
+        "commentReply": {"allowed": False, "topLevel": False, "reason": "meta_reply_permission"},
+    }
+
+
+async def test_get_post_with_account_id_answers_a_refusal_as_the_answer(monkeypatch):
+    refusal = {"error": "not_own_post", "message": "This is not one of this account's 25 newest posts on the network."}
+
+    def route(*_a, **_k):
+        raise nextjs_client.InternalRefusal(refusal)
+
+    monkeypatch.setattr(nextjs_client, "post_comments", route)
+    assert await server.get_post("999", account_id="acc1") == refusal
+    assert (await server.get_post(post_ids=["a", "b"], account_id="acc1"))["error"] == "invalid_arguments"
+
+
+async def test_reply_with_account_id_answers_an_outside_post(monkeypatch):
+    calls = []
+
+    def route(wid, **kwargs):
+        calls.append(kwargs)
+        return {"ok": True, "postId": None, "platformPostId": "1849", "platform": "x", "comment": {"id": "c9"}}
+
+    monkeypatch.setattr(nextjs_client, "reply_comment", route)
+    out = await server.reply_to_comment("1849", "thanks", comment_id="c1", account_id="acc1")
+    assert calls == [{"actor_id": USER, "post_id": "1849", "comment_id": "c1", "text": "thanks", "account_id": "acc1"}]
+    assert out == {"success": True, "accountId": "acc1", "platformPostId": "1849", "platform": "x", "comment": {"id": "c9"}}
+
+
+async def test_reply_with_account_id_passes_a_refusal_through_and_never_hides(monkeypatch):
+    def refuse(*_a, **_k):
+        raise nextjs_client.InternalRefusal({"error": "not_own_post", "message": "not the account's own"})
+
+    monkeypatch.setattr(nextjs_client, "reply_comment", refuse)
+    assert (await server.reply_to_comment("999", "hi", account_id="acc1"))["error"] == "not_own_post"
+    monkeypatch.setattr(nextjs_client, "hide_comment", lambda *a, **k: pytest.fail("hiding is for Antwork posts"))
+    assert (await server.reply_to_comment("1849", comment_id="c1", hide=True, account_id="acc1"))["error"] == "comments_unsupported"
+
+
+def test_the_client_sends_an_account_post_instead_of_a_post_id(monkeypatch):
+    sent = []
+    monkeypatch.setattr(nextjs_client, "_call", lambda url, payload, timeout: sent.append(payload) or {})
+    nextjs_client.post_comments(WID, actor_id=USER, post_id="1849", account_id="acc1")
+    nextjs_client.reply_comment(WID, actor_id=USER, post_id="1849", comment_id=None, text="hi", account_id="acc1")
+    nextjs_client.post_comments(WID, actor_id=USER, post_id="p1")
+    assert sent[0] == {"actorId": USER, "accountId": "acc1", "platformPostId": "1849", "limit": 20}
+    assert sent[1] == {"actorId": USER, "accountId": "acc1", "platformPostId": "1849", "text": "hi"}
+    assert sent[2] == {"actorId": USER, "postId": "p1", "limit": 20}

@@ -66,6 +66,16 @@ export default async function PlatformPostsPage({ params }: { params: Promise<{ 
         </>
       ),
     },
+    {
+      id: 'comments',
+      title: t('pages.platformPosts.commentsTitle'),
+      content: (
+        <>
+          <CodeTabs samples={bodySamples('POST', '/accounts/acc_x/comments', { platformPostId: '1849...', commentId: '1850...', text: 'Thanks!' }, 'reply', { idempotent: true })} />
+          <P>{renderInlineCode(t('pages.platformPosts.commentsBody'))}</P>
+        </>
+      ),
+    },
   ]
 
   return (

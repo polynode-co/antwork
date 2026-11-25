@@ -88,3 +88,54 @@ export const setPostCommentHidden: EndpointSpec = {
   codes: ['invalid_body', ...REFUSALS],
   statuses: REFUSAL_STATUSES,
 }
+
+/** `src/app/api/v1/accounts/[accountId]/comments/route.ts` (#3367). */
+const accountIdParam = { name: 'accountId', in: 'path', required: true, description: 'An account id from GET /accounts.', schema: { type: 'string' } } as const
+
+const ACCOUNT_POST_REFUSALS = ['post_not_found', 'not_own_post', 'comments_requires_upgrade', 'comments_unsupported', 'reconnect_for_comments', 'platform_error'] as const
+const ACCOUNT_POST_STATUSES = {
+  not_own_post: 404,
+  comments_requires_upgrade: 402,
+  comments_unsupported: 409,
+  reconnect_for_comments: 409,
+  platform_error: 502,
+}
+
+export const listAccountPostComments: EndpointSpec = {
+  method: 'GET',
+  path: '/accounts/{accountId}/comments',
+  summary: "Read the comments on one of the account's own posts, published through Antwork or not.",
+  description:
+    "The post is addressed by the `id` POST /accounts/{accountId}/platform-posts:fetch gave it, or its `permalink`. It must be one of the account's 25 newest posts on the network (100 on Instagram and TikTok, which page back): any other, another person's included, answers 404 `not_own_post`. Otherwise the same read as GET /posts/{postId}/comments: the same networks, plan, X limits and cache. `post_not_found` here means the account is not one of yours.",
+  scope: 'read',
+  docs: '/docs/api/platform-posts',
+  params: [
+    accountIdParam,
+    { name: 'platformPostId', in: 'query', required: true, description: 'The post `id` from platform-posts:fetch, or its permalink.', schema: { type: 'string' } },
+    { name: 'limit', in: 'query', description: 'Comments to return, 1-50. Default 20.', schema: { type: 'integer', minimum: 1, maximum: 50 } },
+    { name: 'cursor', in: 'query', description: '`nextCursor` from the previous page.', schema: { type: 'string' } },
+  ],
+  responses: {
+    '200': { description: 'The comments.', schema: { $ref: 'AccountPostCommentList' } },
+  },
+  codes: ['invalid_filter', 'invalid_limit', ...ACCOUNT_POST_REFUSALS],
+  statuses: ACCOUNT_POST_STATUSES,
+}
+
+export const replyToAccountPostComment: EndpointSpec = {
+  method: 'POST',
+  path: '/accounts/{accountId}/comments',
+  summary: "Reply to a comment on one of the account's own posts, or to the post, published through Antwork or not.",
+  description:
+    "Posts the reply at once, in public, as the account. Without `commentId` it answers the post itself. The post is checked as for GET /accounts/{accountId}/comments (404 `not_own_post` otherwise), and the text is held to the network's character limit. A reply cannot be undone through the API.",
+  scope: 'write',
+  docs: '/docs/api/platform-posts',
+  params: [accountIdParam],
+  body: { required: true, schema: { $ref: 'AccountCommentReplyBody' } },
+  responses: {
+    '201': { description: 'The reply, as the network stored it.', schema: { $ref: 'AccountCommentReplied' } },
+  },
+  codes: ['invalid_body', 'invalid_text', ...ACCOUNT_POST_REFUSALS, 'idempotency_in_flight', 'idempotency_key_reused'],
+  statuses: ACCOUNT_POST_STATUSES,
+  idempotent: true,
+}

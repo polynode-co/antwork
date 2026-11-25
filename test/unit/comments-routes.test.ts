@@ -10,6 +10,7 @@ import { GET as v1List, POST as v1Reply } from '@/app/api/v1/posts/[postId]/comm
 import { POST as internalList } from '@/app/api/internal/workspace/[workspaceId]/post-comments/route'
 import { POST as internalReply } from '@/app/api/internal/workspace/[workspaceId]/reply-comment/route'
 import { GET as webList, POST as webReply } from '@/app/api/posts/[postId]/comments/route'
+import { GET as v1AccountList, POST as v1AccountReply } from '@/app/api/v1/accounts/[accountId]/comments/route'
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
 import { withIdempotency } from '@/lib/api-v1/idempotency'
 import { listPostComments, replyToPostComment } from '@/lib/comments/service'
@@ -61,6 +62,7 @@ const UNSUPPORTED = { ok: false, code: 'comments_unsupported', status: 409, mess
 const req = (body?: unknown, query = '') => ({ json: async () => body ?? {}, headers: new Headers(), nextUrl: new URL(`https://x/y${query}`) }) as any
 const byPost = (id: string) => ({ params: Promise.resolve({ postId: id }) })
 const byWorkspace = (id: string) => ({ params: Promise.resolve({ workspaceId: id }) })
+const byAccount = (id: string) => ({ params: Promise.resolve({ accountId: id }) })
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -110,7 +112,59 @@ describe('REST v1', () => {
   })
 })
 
+describe("REST v1, an account's own post by its network id (#3367)", () => {
+  const OUTSIDE = { ...PAGE, postId: null, platformPostId: '1849', moderation: { allowed: false } }
+
+  it('GET reads by `platformPostId`, with the read scope', async () => {
+    list.mockResolvedValue(OUTSIDE)
+    const res = await v1AccountList(req(undefined, '?platformPostId=1849&limit=5'), byAccount('acc1'))
+    expect(auth.mock.calls[0][1]).toEqual({ scope: 'read' })
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body).toMatchObject({ accountId: 'acc1', platformPostId: '1849', platform: 'mastodon' })
+    expect(body).not.toHaveProperty('postId')
+    expect(list).toHaveBeenCalledWith({ accountId: 'acc1', platformPostId: '1849' }, { actorId: 'user-1' }, { limit: 5, cursor: null })
+  })
+
+  it('GET refuses a missing platformPostId, and answers not_own_post as a 404', async () => {
+    const missing = await v1AccountList(req(), byAccount('acc1'))
+    expect(missing.status).toBe(400)
+    expect((await missing.json()).error).toMatchObject({ code: 'invalid_filter', param: 'platformPostId' })
+    expect(list).not.toHaveBeenCalled()
+
+    list.mockResolvedValue({ ok: false, code: 'not_own_post', status: 404, message: 'not the account’s own' })
+    const refused = await v1AccountList(req(undefined, '?platformPostId=999'), byAccount('acc1'))
+    expect(refused.status).toBe(404)
+    expect((await refused.json()).error).toMatchObject({ code: 'not_own_post', param: 'platformPostId' })
+  })
+
+  it('POST replies with the write scope, idempotent on the account, post and body', async () => {
+    reply.mockResolvedValue({ ok: true, postId: null, platformPostId: '1849', platform: 'mastodon', comment: PAGE.comments[0] })
+    const res = await v1AccountReply(req({ platformPostId: '1849', commentId: 'c1', text: 'thanks' }), byAccount('acc1'))
+    expect(auth.mock.calls[0][1]).toEqual({ scope: 'write' })
+    expect(res.status).toBe(201)
+    expect(await res.json()).toEqual({ accountId: 'acc1', platformPostId: '1849', platform: 'mastodon', comment: PAGE.comments[0] })
+    expect((withIdempotency as jest.Mock).mock.calls[0][2]).toEqual({ accountId: 'acc1', platformPostId: '1849', action: 'comment', commentId: 'c1', text: 'thanks' })
+    expect(reply).toHaveBeenCalledWith({ accountId: 'acc1', platformPostId: '1849' }, 'c1', 'thanks', { actorId: 'user-1' })
+
+    expect((await (await v1AccountReply(req({ text: 'x' }), byAccount('acc1'))).json()).error).toMatchObject({ code: 'invalid_body', param: 'platformPostId' })
+    reply.mockResolvedValue({ ok: false, code: 'not_own_post', status: 404, message: 'no' })
+    const refused = await v1AccountReply(req({ platformPostId: '999', text: 'x' }), byAccount('acc1'))
+    expect(refused.status).toBe(404)
+    expect((await refused.json()).error).toMatchObject({ code: 'not_own_post', param: 'platformPostId' })
+  })
+})
+
 describe('internal (MCP)', () => {
+  it("reads and replies on an account's own post by accountId and platformPostId", async () => {
+    await internalList(req({ actorId: 'user-1', accountId: 'acc1', platformPostId: '1849' }), byWorkspace('ws-1'))
+    expect(list).toHaveBeenCalledWith({ accountId: 'acc1', platformPostId: '1849' }, { actorId: 'user-1', workspaceId: 'ws-1', surface: 'mcp' }, { limit: 20, cursor: null })
+    await internalReply(req({ actorId: 'user-1', accountId: 'acc1', platformPostId: '1849', text: 'hi' }), byWorkspace('ws-1'))
+    expect(reply).toHaveBeenCalledWith({ accountId: 'acc1', platformPostId: '1849' }, null, 'hi', { actorId: 'user-1', workspaceId: 'ws-1', surface: 'mcp' })
+    // Both a post id and an account post is no single post.
+    expect((await internalList(req({ actorId: 'user-1', postId: 'p1', accountId: 'acc1', platformPostId: '1849' }), byWorkspace('ws-1'))).status).toBe(400)
+  })
+
   it('reads as the actor in the path workspace, on the mcp surface', async () => {
     const res = await internalList(req({ actorId: 'user-1', postId: 'p1', limit: 20 }), byWorkspace('ws-1'))
     expect(res.status).toBe(200)

@@ -63,6 +63,7 @@ export const DOCUMENTED_ERROR_CODES = [
   'comments_requires_upgrade',
   'comments_unsupported',
   'reconnect_for_comments',
+  'not_own_post',
   'campaign_not_found',
   'too_many_posts',
   'account_not_found',

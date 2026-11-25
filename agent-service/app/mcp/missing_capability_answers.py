@@ -106,8 +106,22 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "X threads: create_post(..., platform_options={\"threadParts\": [\"second post\", ...]}), "
         "the post's text being the first. An X Premium account is detected when it connects "
         "and gets 25,000 characters; otherwise the limit is 280. Posting as a reply to "
-        "another tweet is not in Antwork; reply_to_comment answers comments on the account's "
-        "own posts.",
+        "another person's tweet is not in Antwork; reply_to_comment answers the account's own "
+        "posts and their comments, including posts made outside Antwork "
+        "(reply_to_comment(account_id=..., post_id=<the id fetch_platform_posts gave>)).",
+    ),
+    (
+        (
+            r"\b(comments?|repl(y|ies)|respond\w*|answer\w*)\b",
+            r"\b(not (published |posted |made )?(via|through|in|with) antwork|outside (of )?antwork|directly|"
+            r"(another|other|different) (scheduler|tool|app)|native(ly)?|permalinks?|external|"
+            r"own (\w+ )?(posts?|reels?|videos?|tweets?|status(es)?))\b",
+        ),
+        "Comments on the account's own posts made outside Antwork are read with "
+        "get_post(post_id=<the post's id from fetch_platform_posts, or its link>, account_id=...) "
+        "and answered with reply_to_comment(account_id=..., post_id=..., comment_id=...), on "
+        "the networks and plans where comments work for Antwork posts. The post must be one "
+        "of the account's 25 newest (100 on Instagram); other people's posts are not read or answered.",
     ),
     (
         (r"\b(x|twitter|tweets?)\b", r"\b(search\w*|discover\w*|monitor\w*|mentions?|conversations?|trend\w*|find (and|relevant|recent))\b"),

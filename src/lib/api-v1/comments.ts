@@ -16,6 +16,8 @@ export function commentsRefusal(r: CommentsRefusal, headers: Record<string, stri
   switch (r.code) {
     case 'post_not_found':
       return apiError(404, 'invalid_request_error', 'post_not_found', r.message, undefined, headers);
+    case 'not_own_post':
+      return apiError(404, 'invalid_request_error', 'not_own_post', r.message, 'platformPostId', headers);
     case 'comments_requires_upgrade':
       return apiError(402, 'permission_error', 'comments_requires_upgrade', planMessage(r), undefined, headers);
     case 'not_published':
@@ -39,6 +41,13 @@ export function commentsRefusalBody(r: CommentsRefusal): { status: number; body:
     r.code === 'platform_error' ? 'api_error' : r.code === 'comments_requires_upgrade' ? 'permission_error' : 'invalid_request_error';
   return {
     status: r.status,
-    body: { error: { type, code: r.code, message: r.code === 'comments_requires_upgrade' ? planMessage(r) : r.message, ...(r.code === 'invalid_text' ? { param: 'text' } : {}) } },
+    body: {
+      error: {
+        type,
+        code: r.code,
+        message: r.code === 'comments_requires_upgrade' ? planMessage(r) : r.message,
+        ...(r.code === 'invalid_text' ? { param: 'text' } : r.code === 'not_own_post' ? { param: 'platformPostId' } : {}),
+      },
+    },
   };
 }

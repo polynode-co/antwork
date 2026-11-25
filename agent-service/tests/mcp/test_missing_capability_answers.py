@@ -60,12 +60,15 @@ REAL_ASKS = [
     ("Mark imported drafts as already published", "cannot mark posts as already published"),
     ("Get every photo on my Instagram profile", "nextCursor"),
     # #3366.
-    # #3367: comments on posts made outside Antwork.
     ("List all my older TikTok videos with pagination", "cursor=<that nextCursor>"),
     ("Upload an image to Dropbox", "another app's job"),
     ("Read my GitHub activity", "another app's job"),
     ("Edit YouTube video titles and make playlists", "youtube_manage_unavailable"),
     ("Read my LinkedIn direct messages", "direct messages"),
+    # #3367: comments on posts made outside Antwork.
+    ("Read comments on Threads posts made directly in the app", "account_id="),
+    ("Read comments on my own Instagram reels", "account_id="),
+    ("Reply to comments on an X post made with another scheduler", "reply_to_comment(account_id="),
 ]
 
 
