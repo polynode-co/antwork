@@ -14318,6 +14318,7 @@
     "body": "El inicio de sesión de {platform} funciona mejor en el navegador del móvil, donde ya tienes la sesión iniciada. Si esta página se abrió dentro de una app, ábrela en Safari o Chrome.",
     "continue": "Continuar a {platform}",
     "openInBrowser": "Abrir en mi navegador",
+    "inBrowser": "Ya estás en tu navegador. Toca Continuar a {platform}.",
     "copyLink": "Copiar enlace",
     "copied": "Enlace copiado. Pégalo en tu navegador.",
     "inAppMeta": "El inicio de sesión de {platform} no puede terminar dentro del navegador de esta app. Copia el enlace y pégalo en Safari o Chrome.",

@@ -14318,6 +14318,7 @@
     "body": "{platform}'s login works best in your phone's browser, where you are already signed in. If this page opened inside an app, open it in Safari or Chrome.",
     "continue": "Continue to {platform}",
     "openInBrowser": "Open in my browser",
+    "inBrowser": "You're in your browser. Tap Continue to {platform}.",
     "copyLink": "Copy link",
     "copied": "Link copied. Paste it in your browser.",
     "inAppMeta": "{platform}'s login can't finish inside this app's browser. Copy the link and paste it into Safari or Chrome.",

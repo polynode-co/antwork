@@ -8,7 +8,13 @@ import { CONNECT_TAP_WINDOW_MS, createTapGuard, type TapGuard } from '@/lib/conn
 import { RaisedButton } from '@/components/ui/raised-button';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
-import { externalBrowserUrl, getInAppBrowser } from '@/lib/in-app-browser';
+import {
+  BROWSER_HANDOFF_PARAM,
+  cameFromBrowserHandoff,
+  externalBrowserUrl,
+  getInAppBrowser,
+  withBrowserHandoffFlag,
+} from '@/lib/in-app-browser';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import {
   INSTAGRAM_PROFESSIONAL_GUIDE,
@@ -59,10 +65,14 @@ export default function ConnectHandoffPage() {
   const [igCheck, setIgCheck] = useState<'ask' | 'steps' | 'done' | null>(null);
 
   const valid = PLATFORMS.has(platform);
-  const connectUrl = useMemo(
-    () => (valid ? `/api/socials/${platform}/connect?${search.toString()}` : null),
-    [valid, platform, search]
-  );
+  // Opened by our own "Open in my browser": already in the system browser.
+  const handedOff = cameFromBrowserHandoff(search);
+  const connectUrl = useMemo(() => {
+    if (!valid) return null;
+    const forward = new URLSearchParams(search.toString());
+    forward.delete(BROWSER_HANDOFF_PARAM);
+    return `/api/socials/${platform}/connect?${forward.toString()}`;
+  }, [valid, platform, search]);
   const brand = PLATFORM_BRAND[platform as keyof typeof PLATFORM_BRAND];
   const name = brand?.name ?? platform;
 
@@ -95,16 +105,18 @@ export default function ConnectHandoffPage() {
       is_mobile: isMobile,
       in_app_browser: getInAppBrowser(),
       is_reconnect: search.get('reauthenticate') === 'true',
+      from_browser_handoff: handedOff,
       action: offerHandoff ? 'shown' : 'auto_continue',
     });
     if (!offerHandoff) window.location.replace(connectUrl);
-  }, [connectUrl, igCheck, platform, search]);
+  }, [connectUrl, igCheck, platform, search, handedOff]);
 
   const track = (action: string) =>
     trackEvent(EVENTS.CONNECT_LINK_OPENED, {
       platform,
       is_mobile: true,
       in_app_browser: getInAppBrowser(),
+      from_browser_handoff: handedOff,
       action,
     });
 
@@ -139,9 +151,15 @@ export default function ConnectHandoffPage() {
     window.location.assign(connectUrl);
   };
 
-  const pageUrl = typeof window === 'undefined' ? '' : window.location.href;
-  const handoff = pageUrl ? externalBrowserUrl(pageUrl) : null;
-  const metaInApp = mobile === true && META_PLATFORMS.has(platform) && getInAppBrowser() !== null;
+  // The link to copy is the one the assistant sent, without our handoff flag.
+  const pageUrl = typeof window === 'undefined' ? '' : withBrowserHandoffFlag(window.location.href, false);
+  // The handoff target carries the flag, so the page it opens knows it is in
+  // the browser even when an in-app view shares Safari's user agent (#3337).
+  // Offering it again there only reloaded the same page in the same browser;
+  // "Copy link" stays for a handoff that landed in another app after all.
+  const handoff = pageUrl && !handedOff ? externalBrowserUrl(withBrowserHandoffFlag(pageUrl, true)) : null;
+  const inApp = getInAppBrowser() !== null;
+  const metaInApp = mobile === true && META_PLATFORMS.has(platform) && inApp;
 
   const openInBrowser = () => {
     if (!handoff) return;
@@ -235,7 +253,9 @@ export default function ConnectHandoffPage() {
         <h1 className="font-sans text-[22px] font-semibold leading-tight text-ink">
           {t('title', { platform: name })}
         </h1>
-        <p className="font-sans text-[15px] leading-[1.5] text-ink-soft">{t('body', { platform: name })}</p>
+        <p className="font-sans text-[15px] leading-[1.5] text-ink-soft">
+          {handedOff && !inApp ? t('inBrowser', { platform: name }) : t('body', { platform: name })}
+        </p>
         {/* Instagram's "Is this you?" check can stall and never return to
             our callback (#3205); say how to clear it before the user taps. */}
         {platform === 'instagram' && (

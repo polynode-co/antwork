@@ -35,6 +35,35 @@ export function getDefaultBrowser(): string {
 }
 
 /**
+ * Query flag the connect page puts on the URL it hands to the system browser
+ * (#3337). An in-app Safari view can send Safari's own user agent, so the user
+ * agent cannot tell the page it is already in the browser; this flag can. The
+ * page opened with it drops "Open in my browser", which there only reloaded
+ * the same page in the same browser.
+ */
+export const BROWSER_HANDOFF_PARAM = 'handoff';
+const BROWSER_HANDOFF_VALUE = 'browser';
+
+/** True when the page was opened by a browser handoff. */
+export function cameFromBrowserHandoff(params: Pick<URLSearchParams, 'get'>): boolean {
+  return params.get(BROWSER_HANDOFF_PARAM) === BROWSER_HANDOFF_VALUE;
+}
+
+/** `url` with the handoff flag set (`marked`) or removed. Malformed URLs pass through. */
+export function withBrowserHandoffFlag(url: string, marked: boolean): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    // error-reporting: log-only — not a URL; there is no flag to change.
+    return url;
+  }
+  if (marked) parsed.searchParams.set(BROWSER_HANDOFF_PARAM, BROWSER_HANDOFF_VALUE);
+  else parsed.searchParams.delete(BROWSER_HANDOFF_PARAM);
+  return parsed.href;
+}
+
+/**
  * A URL that hands `url` to the system browser, or null when the platform has
  * no such handoff and the user has to do it from the app's own menu.
  *
