@@ -74,7 +74,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24 # matches Dockerfile (node:24.22.1-alpine)
+          node-version: 26 # matches Dockerfile (node:26.13.1-alpine)
           cache: npm
 
       - run: npm ci
