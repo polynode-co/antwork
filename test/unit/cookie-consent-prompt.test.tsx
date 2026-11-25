@@ -3,7 +3,6 @@
  * EDPB: rejecting is as easy and as visible as accepting, so both buttons share
  * one size, sit side by side, and "No thanks" answers in one click.
  */
-jest.mock('posthog-js', () => ({ __esModule: true, default: {} }))
 jest.mock('@/components/auth/auth-context', () => ({ useAuth: () => ({ user: null }) }))
 jest.mock('@/lib/visitor-region', () => ({ visitorRegion: jest.fn() }))
 jest.mock('@/i18n/routing', () => {

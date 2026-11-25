@@ -1,5 +1,9 @@
-import '@/styles/globals.css'
 import type { Metadata } from 'next'
+
+// No `import '@/styles/globals.css'` here (#3355). Imported at the root it put a
+// render-blocking <link> on every page. The signed-in app imports it in
+// `(app)/layout.tsx`; public pages and the 404 inline their share and load the
+// full sheet at the first interaction (components/layout/critical-styles.tsx).
 
 const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
 
@@ -51,7 +55,7 @@ export const viewport = {
  * `revalidate` inert (#796). See `components/layout/html-document.tsx`.
  *
  * It still has to exist: `not-found.tsx` and `global-error.tsx` sit at the app
- * root, and the stylesheet, icons, robots and viewport below apply sitewide.
+ * root, and the icons, robots and viewport below apply sitewide.
  */
 export default function RootLayout({
   children,

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import posthog from 'posthog-js'
 import { visitorRegion } from '@/lib/visitor-region'
 import { Link } from '@/i18n/routing'
 import { raisedButtonClass } from '@/components/ui/raised-button'
@@ -52,7 +51,9 @@ export function CookieBanner() {
 
   useEffect(() => {
     let cancelled = false
-    const stop = whenPostHogReady(() => {
+    // PostHog loads after the page has painted (posthog-lazy.ts); the question
+    // waits for it, as it always waited for init.
+    const stop = whenPostHogReady((posthog) => {
       if (!needsConsentAnswer(posthog)) return
       // Only where the law asks for consent (lib/consent-region.ts). If the
       // check fails, ask.
@@ -81,9 +82,14 @@ export function CookieBanner() {
   const open = reopened || (unanswered && (inApp ? !!user : engaged))
 
   const choose = (accepted: boolean) => {
-    recordConsentChoice(posthog, accepted, surface, window.location.pathname)
-    // A signed-in session was identified before this answer existed.
-    posthogAnalytics.reapplyIdentity()
+    // "Cookie settings" can reopen the prompt before the SDK is up; the answer
+    // is applied once it is.
+    const page = window.location.pathname
+    whenPostHogReady((posthog) => {
+      recordConsentChoice(posthog, accepted, surface, page)
+      // A signed-in session was identified before this answer existed.
+      posthogAnalytics.reapplyIdentity()
+    })
     setUnanswered(false)
     setReopened(false)
   }

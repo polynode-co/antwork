@@ -1,7 +1,7 @@
 'use client'
 
-import posthog from 'posthog-js'
 import { toast } from 'sonner'
+import { whenPostHogReady } from '@/lib/posthog-ready'
 
 type Translate = (key: string) => string
 
@@ -36,7 +36,7 @@ export async function offerAutopilotAfterFirstPublish({ workspaceId, postIds, ge
   if (!offer) return
 
   setTimeout(() => {
-    posthog.capture('autopilot_offer_shown', { surface: 'web', moment: 'first_publish' })
+    whenPostHogReady((posthog) => posthog.capture('autopilot_offer_shown', { surface: 'web', moment: 'first_publish' }))
     toast(t('title'), {
       id: `autopilot-offer-${workspaceId}`,
       description: t('description'),
@@ -44,7 +44,9 @@ export async function offerAutopilotAfterFirstPublish({ workspaceId, postIds, ge
       action: {
         label: t('action'),
         onClick: () => {
-          posthog.capture('autopilot_offer_clicked', { surface: 'web', moment: 'first_publish' })
+          whenPostHogReady((posthog) =>
+            posthog.capture('autopilot_offer_clicked', { surface: 'web', moment: 'first_publish' })
+          )
           navigate(`/workspace/${workspaceId}/routines`)
         },
       },

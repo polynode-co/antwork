@@ -1,12 +1,19 @@
 'use client'
 
-import posthog from 'posthog-js'
+import type { PostHog } from 'posthog-js'
 import type { SignupContext } from './signup-acquisition'
 import { carryFromUrl, encodeCarry, utmFromUrl } from './acquisition-carry'
+import { getPostHog } from './posthog-ready'
 
-/** Whether the visitor accepted the analytics cookie (cookie-banner.tsx). */
-function consentGranted(): boolean {
-  return posthog.__loaded && posthog.get_explicit_consent_status() === 'granted'
+/**
+ * The SDK when it is up and the visitor accepted the analytics cookie
+ * (cookie-banner.tsx), else null. It loads after the page has painted
+ * (posthog-lazy.ts), so a signup can come before it: then this page load's own
+ * first touch stands in, as it does for a visitor who said no.
+ */
+function consentedPostHog(): PostHog | null {
+  const posthog = getPostHog()
+  return posthog?.get_explicit_consent_status() === 'granted' ? posthog : null
 }
 
 /**
@@ -54,6 +61,11 @@ export function captureFirstTouch(): void {
   }
 }
 
+/** The URL this page load started on (`captureFirstTouch`), for PostHog's own first touch (posthog-lazy.ts). */
+export function readLandingUrl(): string | undefined {
+  return firstTouch?.landingUrl
+}
+
 /**
  * The visit the sign-up happens in: what the sign-in link carried from the
  * browser that asked for it, else this page load's own. The server records it
@@ -97,7 +109,8 @@ export function readCampaign(): string | undefined {
  */
 export function readAnonymousDistinctId(): string | undefined {
   try {
-    if (!consentGranted() || posthog.get_property('$user_state') === 'identified') return undefined
+    const posthog = consentedPostHog()
+    if (!posthog || posthog.get_property('$user_state') === 'identified') return undefined
     const id = posthog.get_distinct_id()
     return typeof id === 'string' && id ? id : undefined
   } catch {
@@ -119,12 +132,13 @@ export function readSignupContext(): SignupContext {
   if (carried?.first) {
     return { ...carried.first, timeZone: readTimeZone() }
   }
-  if (!consentGranted()) {
+  const posthog = consentedPostHog()
+  if (!posthog) {
     return { ...(firstTouch ?? {}), timeZone: readTimeZone() }
   }
   const ctx: SignupContext = {}
   try {
-    const initial = (posthog.__loaded ? posthog.persistence?.get_initial_props() : undefined) ?? {}
+    const initial = posthog.persistence?.get_initial_props() ?? {}
     const str = (k: string) => (typeof initial[k] === 'string' ? (initial[k] as string) : undefined)
     ctx.referringDomain = str('$initial_referring_domain')
     ctx.landingUrl = str('$initial_current_url')

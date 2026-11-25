@@ -58,6 +58,14 @@ function staticGraph(entries: string[]): Map<string, string | null> {
   return seen
 }
 
+function walk(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) return walk(full)
+    return /\.(tsx?|jsx?)$/.test(entry.name) ? [full] : []
+  })
+}
+
 function chain(graph: Map<string, string | null>, file: string): string {
   const out = [rel(file)]
   for (let from = graph.get(file); from; from = graph.get(from)) out.unshift(rel(from))
@@ -95,6 +103,35 @@ describe('what every page loads before its first paint (#3332)', () => {
   it('preloads the landing-only fonts on the landing page alone', () => {
     const landingFonts = path.join(REPO_ROOT, 'src/lib/fonts-landing.ts')
     expect(graph.has(landingFonts) ? chain(graph, landingFonts) : null).toBeNull()
+  })
+
+  it('keeps the PostHog SDK out of the first load (#3355)', () => {
+    // ~119 KB gzipped, the largest script on a public page. It loads from its
+    // own chunk once the page has painted (src/lib/posthog-lazy.ts); reach it
+    // through `whenPostHogReady` / `getPostHog`, and `import type` for types.
+    const offenders = [...graph.keys()]
+      .filter((file) => staticSpecifiers(file).some((spec) => /^posthog-js(\/|$)/.test(spec)))
+      .map((file) => chain(graph, file))
+    expect(offenders).toEqual([])
+  })
+
+  it('puts no render-blocking stylesheet link on a public page (#3355)', () => {
+    // Public pages inline their CSS (components/layout/critical-styles.tsx)
+    // and load the full sheet once shown. A static `globals.css` import
+    // anywhere under the root, locale or public layouts brings its <link> back,
+    // and one in the root 404 or global error boundary a preload of it: Next
+    // ships those boundaries' CSS with every page.
+    const publicGraph = staticGraph([
+      path.join(REPO_ROOT, 'src/app/layout.tsx'),
+      path.join(REPO_ROOT, 'src/app/not-found.tsx'),
+      path.join(REPO_ROOT, 'src/app/global-error.tsx'),
+      ...SHARED_LAYOUTS,
+      ...walk(path.join(REPO_ROOT, 'src/app/[locale]/(public)')),
+    ])
+    const offenders = [...publicGraph.keys()]
+      .filter((file) => staticSpecifiers(file).some((spec) => /globals\.css$/.test(spec)))
+      .map((file) => chain(publicGraph, file))
+    expect(offenders).toEqual([])
   })
 
   it('preloads only IBM Plex and JetBrains Mono from the shared font module', () => {

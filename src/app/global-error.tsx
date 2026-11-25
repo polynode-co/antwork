@@ -1,5 +1,8 @@
 'use client'
 
+// No stylesheet import: this screen is styled inline, and Next puts a boundary's
+// CSS into every page's payload with a preload, which would bring the full sheet
+// back to every public page's first load (#3355).
 import { reportCrash } from '@/lib/crash-reporting'
 import { useStaleDeployRecovery } from '@/lib/stale-deploy'
 

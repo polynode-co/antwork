@@ -2,17 +2,11 @@
 'use client'
 
 import { getConfig } from '@/lib/config'
-import posthog from 'posthog-js'
+// The SDK comes through the ready gate, never a static import: it loads after
+// the page has painted (posthog-lazy.ts).
 import { whenPostHogReady } from '@/lib/posthog-ready'
 import { EVENTS, type EventName } from '@/lib/events'
 import { normalizeAuthMethod } from '@/lib/auth-method'
-
-// Extend PostHog type to include internal __loaded property
-declare module 'posthog-js' {
-  interface PostHog {
-    __loaded: boolean
-  }
-}
 
 // `EventName`, not `string`: an event name that isn't in EVENTS can't be
 // grepped, reviewed, or trusted in a funnel. This makes that a compile error.
@@ -23,7 +17,7 @@ export function trackEvent(eventName: EventName, parameters?: Record<string, unk
   // finished initializing — events fired during auth resolution and app startup
   // were racing init and being lost.
   if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-    whenPostHogReady(() => posthog.capture(eventName, parameters))
+    whenPostHogReady((posthog) => posthog.capture(eventName, parameters))
   }
 }
 
@@ -110,7 +104,7 @@ export const posthogAnalytics = {
     const config = getConfig()
     currentIdentity = { userId, properties, opts }
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-      whenPostHogReady(() => {
+      whenPostHogReady((posthog) => {
         // Only in prd. Applying this everywhere meant the one person who can
         // check whether instrumentation works was excluded from every
         // environment, so nothing could be verified before it shipped — which
@@ -177,7 +171,7 @@ export const posthogAnalytics = {
     currentIdentity = null
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-      whenPostHogReady(() => {
+      whenPostHogReady((posthog) => {
         // `reset()` also clears the stored cookie answer (posthog-js 1.447),
         // and with `opt_out_capturing_by_default` that drops an accepted
         // visitor back to cookieless without stopping session replay: the
@@ -198,7 +192,7 @@ export const posthogAnalytics = {
   setPersonProperties: (properties: Record<string, unknown>) => {
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-      whenPostHogReady(() => {
+      whenPostHogReady((posthog) => {
         // Person properties need the identified person, which needs the cookie.
         if (posthog.get_explicit_consent_status() === 'granted') posthog.setPersonProperties(properties)
       })
@@ -211,7 +205,7 @@ export const posthogAnalytics = {
   captureException: (error: unknown, properties?: Record<string, unknown>) => {
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-      whenPostHogReady(() => posthog.captureException(error, properties))
+      whenPostHogReady((posthog) => posthog.captureException(error, properties))
     }
   }
 }

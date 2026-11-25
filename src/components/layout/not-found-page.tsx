@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
 import { raisedClass } from '@/components/ui/raised-button'
 import { HtmlDocument } from '@/components/layout/html-document'
+import { CriticalStyles, FullStylesheet, WhenStyled } from '@/components/layout/critical-styles'
 import type enMessages from '@/messages/en.json'
 
 type NotFoundCopy = (typeof enMessages)['notFound']
@@ -29,6 +30,14 @@ export function NotFoundPage({ copy }: { copy: Record<'en' | 'es', NotFoundCopy>
 
   return (
     <HtmlDocument locale={locale}>
+      {/* Styled like a public page (#3355). A stylesheet import here would be
+          preloaded by every page, since Next ships this boundary's CSS with
+          each one. After a `notFound()` Next renders this page in the browser,
+          where there is no inline CSS: `WhenStyled` holds it until the full
+          sheet is in, as the stylesheet link used to. */}
+      <CriticalStyles />
+      <FullStylesheet />
+      <WhenStyled>
       <div className="min-h-screen bg-[#FDFCF9] text-[#1A1A1A] flex flex-col items-center justify-center px-6 py-12">
         <div className="flex flex-col items-center text-center max-w-[560px] w-full">
           {/* Giant number */}
@@ -98,6 +107,7 @@ export function NotFoundPage({ copy }: { copy: Record<'en' | 'es', NotFoundCopy>
           </div>
         </div>
       </div>
+      </WhenStyled>
     </HtmlDocument>
   )
 }

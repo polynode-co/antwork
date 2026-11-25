@@ -1,9 +1,13 @@
+import type { PostHog } from 'posthog-js'
 import {
   __resetPostHogReadyForTests,
+  getPostHog,
   isPostHogReady,
   markPostHogReady,
   whenPostHogReady,
 } from '@/lib/posthog-ready'
+
+const client = { capture: jest.fn() } as unknown as PostHog
 
 describe('posthog-ready', () => {
   beforeEach(() => {
@@ -12,10 +16,24 @@ describe('posthog-ready', () => {
 
   it('starts not ready', () => {
     expect(isPostHogReady()).toBe(false)
+    expect(getPostHog()).toBeNull()
+  })
+
+  it('hands every task the client it was opened with (nothing imports the SDK itself, #3355)', () => {
+    const queued = jest.fn()
+    whenPostHogReady(queued)
+
+    markPostHogReady(client)
+    const late = jest.fn()
+    whenPostHogReady(late)
+
+    expect(queued).toHaveBeenCalledWith(client)
+    expect(late).toHaveBeenCalledWith(client)
+    expect(getPostHog()).toBe(client)
   })
 
   it('runs a task immediately once ready', () => {
-    markPostHogReady()
+    markPostHogReady(client)
     const task = jest.fn()
 
     whenPostHogReady(task)
@@ -34,7 +52,7 @@ describe('posthog-ready', () => {
     expect(first).not.toHaveBeenCalled()
     expect(second).not.toHaveBeenCalled()
 
-    markPostHogReady()
+    markPostHogReady(client)
 
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).toHaveBeenCalledTimes(1)
@@ -46,7 +64,7 @@ describe('posthog-ready', () => {
     whenPostHogReady(() => order.push('b'))
     whenPostHogReady(() => order.push('c'))
 
-    markPostHogReady()
+    markPostHogReady(client)
 
     expect(order).toEqual(['a', 'b', 'c'])
   })
@@ -55,8 +73,8 @@ describe('posthog-ready', () => {
     const task = jest.fn()
     whenPostHogReady(task)
 
-    markPostHogReady()
-    markPostHogReady()
+    markPostHogReady(client)
+    markPostHogReady(client)
 
     expect(task).toHaveBeenCalledTimes(1)
   })
@@ -69,7 +87,7 @@ describe('posthog-ready', () => {
     const unsubscribe = whenPostHogReady(dropped)
     unsubscribe()
 
-    markPostHogReady()
+    markPostHogReady(client)
 
     expect(kept).toHaveBeenCalledTimes(1)
     expect(dropped).not.toHaveBeenCalled()
@@ -79,7 +97,7 @@ describe('posthog-ready', () => {
     const tasks = Array.from({ length: 60 }, () => jest.fn())
     tasks.forEach((task) => whenPostHogReady(task))
 
-    markPostHogReady()
+    markPostHogReady(client)
 
     // First 50 kept, overflow dropped rather than retained forever
     expect(tasks.slice(0, 50).every((t) => t.mock.calls.length === 1)).toBe(true)
@@ -87,7 +105,7 @@ describe('posthog-ready', () => {
   })
 
   it('unsubscribing after ready is a no-op', () => {
-    markPostHogReady()
+    markPostHogReady(client)
     const task = jest.fn()
 
     const unsubscribe = whenPostHogReady(task)

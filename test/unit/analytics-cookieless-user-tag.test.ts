@@ -4,27 +4,23 @@
  * `cookieless_<hash>`. It still has to be findable by user, so identify tags
  * it with `app_user_id` instead, never the email, and never touches consent.
  */
-jest.mock('posthog-js', () => ({
-  __esModule: true,
-  default: {
-    get_explicit_consent_status: jest.fn(),
-    register: jest.fn(),
-    unregister: jest.fn(),
-    identify: jest.fn(),
-    reset: jest.fn(),
-    opt_in_capturing: jest.fn(),
-    opt_out_capturing: jest.fn(),
-  },
+const mockPosthog: Record<string, jest.Mock> = {
+  get_explicit_consent_status: jest.fn(),
+  register: jest.fn(),
+  unregister: jest.fn(),
+  identify: jest.fn(),
+  reset: jest.fn(),
+  opt_in_capturing: jest.fn(),
+  opt_out_capturing: jest.fn(),
+}
+jest.mock('@/lib/posthog-ready', () => ({
+  whenPostHogReady: (fn: (posthog: unknown) => void) => fn(mockPosthog),
 }))
-jest.mock('@/lib/posthog-ready', () => ({ whenPostHogReady: (fn: () => void) => fn() }))
 jest.mock('@/lib/config', () => ({
   getConfig: () => ({ environment: 'prd', analytics: { posthog: { apiKey: 'k', host: 'h' } } }),
 }))
 
-import posthog from 'posthog-js'
 import { posthogAnalytics } from '@/lib/analytics'
-
-const mockPosthog = posthog as unknown as Record<string, jest.Mock>
 
 beforeAll(() => {
   ;(globalThis as { window?: unknown }).window = globalThis

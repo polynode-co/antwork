@@ -135,6 +135,20 @@ const nextConfig = {
   // renamed in 15.
   serverExternalPackages: ['firebase-admin', '@google-cloud/tasks', 'sharp', 'pdf-to-png-converter', '@napi-rs/canvas', 'pdfjs-dist'],
 
+  turbopack: {
+    rules: {
+      // `import css from '@/styles/globals.css?critical'`: the public pages'
+      // share of the stylesheet as a string, inlined in their <head> so the
+      // first paint does not wait for the full sheet (#3355). See
+      // scripts/critical-css/loader.cjs and src/components/layout/critical-styles.tsx.
+      '*.css': {
+        condition: { query: '?critical' },
+        loaders: [path.join(process.cwd(), 'scripts', 'critical-css', 'loader.cjs')],
+        as: '*.js',
+      },
+    },
+  },
+
   experimental: {
     // Never write ISR results to disk. Cloud Run's filesystem is memory, so
     // since #1461 made routes static, every regenerated page and every cached

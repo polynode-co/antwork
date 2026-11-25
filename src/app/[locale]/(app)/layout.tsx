@@ -1,3 +1,7 @@
+// The signed-in app loads the full stylesheet the way every page used to: a
+// <link> in the <head>. Public pages inline theirs instead (#3355,
+// components/layout/critical-styles.tsx).
+import '@/styles/globals.css'
 import type { Metadata } from 'next'
 import { AppLayoutClient } from '@/components/layout/app-layout-client'
 import { IntlScope } from '@/i18n/intl-scope'

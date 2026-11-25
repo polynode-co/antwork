@@ -1,15 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import posthog from 'posthog-js'
+// Types only: the SDK itself is a separate chunk (`loadPostHog`), fetched
+// once the page has painted (#3355, posthog-lazy.ts).
+import type { PostHog as PostHogClient } from 'posthog-js'
 import { visitorRegion } from '@/lib/visitor-region'
 import { getConfig } from '@/lib/config'
 import { surfaceFor } from '@/lib/surface'
 import { createBeforeSend } from '@/lib/posthog-before-send'
 import { redactUrl } from '@/lib/analytics-url-redaction'
 import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/posthog-ready'
-import { captureFirstTouch } from '@/lib/signup-context'
+import { afterFirstPaint } from '@/lib/after-first-paint'
+import { capturePageview, keepLandingAsInitialTouch, loadPostHog, pageviewNow } from '@/lib/posthog-lazy'
+import { captureFirstTouch, readLandingUrl } from '@/lib/signup-context'
 import { installClientApiErrorTracking } from '@/lib/client-api-errors'
 import { EVENTS } from '@/lib/events'
 
@@ -29,21 +33,55 @@ export function PostHog() {
       return
     }
 
-    // Check if PostHog is already initialized
-    if (posthog.__loaded) {
-      // Remount without a fresh init means `loaded` will not fire again
-      markPostHogReady()
+    // Remount after init: nothing to do, the gate is already open.
+    if (isPostHogReady()) {
       return
     }
 
-    // Initialize PostHog once the visitor's region is known (one small
-    // same-origin request), so the first pageview already carries `country`
-    // (posthog-before-send.ts). PostHog drops the IP of cookieless events
-    // before its own GeoIP runs, so without this, visitors who haven't accepted
-    // the cookie would have no country at all. Pageviews wait for ready.
+    // Load the SDK from its own chunk and initialize it once the visitor's
+    // region is known too (one small same-origin request), so the first
+    // pageview already carries `country` (posthog-before-send.ts). PostHog
+    // drops the IP of cookieless events before its own GeoIP runs, so without
+    // this, visitors who haven't accepted the cookie would have no country at
+    // all. Pageviews and every other call wait for ready (posthog-ready.ts).
     const apiKey = config.analytics.posthog.apiKey
-    void visitorRegion().then(() => {
-      if (posthog.__loaded) return
+    const start = () => {
+      Promise.all([loadPostHog(), visitorRegion()])
+        // Init in a task of its own: evaluating the SDK's chunk and
+        // initializing it back to back was one ~180 ms task on a throttled phone.
+        .then(([posthog]) => new Promise<PostHogClient>((resolve) => setTimeout(() => resolve(posthog), 0)))
+        .then((posthog) => {
+          if (posthog.__loaded) {
+            // Already initialized (a remount, or the crash path): `loaded` will not fire again.
+            markPostHogReady(posthog)
+            return
+          }
+          init(posthog, apiKey)
+        })
+        .catch((error) => {
+          // error-reporting: log-only — the analytics chunk did not load (ad blocker,
+          // offline, a deploy replaced it); the page works without it, and there is
+          // no PostHog to report to.
+          console.warn('PostHog did not load:', error)
+        })
+    }
+
+    // The signed-in app loads it straight away, as it always did. A public
+    // page loads it once it has been shown (#3355): the SDK is the largest
+    // script there, and it used to compete with the first paint on a phone.
+    if (surfaceFor(window.location.pathname) === 'app') {
+      start()
+      return
+    }
+    return afterFirstPaint(start)
+  }, [config.analytics.posthog.apiKey, config.analytics.posthog.host])
+
+  return null
+}
+
+function init(posthog: PostHogClient, apiKey: string) {
+    const config = getConfig()
+    const landingUrl = readLandingUrl()
     posthog.init(apiKey, {
       api_host: config.analytics.posthog.host,
       // Required as soon as `api_host` is our own proxy domain. `api_host`
@@ -55,7 +93,7 @@ export function PostHog() {
       // `crash-reporting.ts` so both apply the same rules. See
       // `posthog-before-send.ts`.
       before_send: createBeforeSend(),
-      loaded: (posthog) => {
+      loaded: () => {
         if (process.env.NODE_ENV === 'development') {
           posthog.debug() // Enable debug mode in development
         }
@@ -66,8 +104,15 @@ export function PostHog() {
         posthog.register({
           surface: surfaceFor(window.location.pathname),
         })
+        // Before the first capture: PostHog takes its first touch from the URL
+        // it sees then, and a visitor may have moved on since landing.
+        keepLandingAsInitialTouch(
+          posthog,
+          landingUrl ? { url: landingUrl, referrer: document.referrer } : null,
+          window.location.href
+        )
         // Release any pageview that was queued before init finished
-        markPostHogReady()
+        markPostHogReady(posthog)
         // Every 4xx/5xx from our own /api/*, whoever made the request (#2910).
         installClientApiErrorTracking((properties) => posthog.capture(EVENTS.CLIENT_API_ERROR, properties))
       },
@@ -143,10 +188,6 @@ export function PostHog() {
       // impossible to check afterwards, and would have silenced a real visitor
       // on the same phone. It is now a tag — see automation-detection.ts.
     })
-    })
-  }, [config.analytics.posthog.apiKey, config.analytics.posthog.host])
-
-  return null
 }
 
 // Track pageviews on route changes (use this in a client component that has access to navigation)
@@ -154,31 +195,27 @@ export function PostHogPageView() {
   const config = getConfig()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const [ready, setReady] = useState(isPostHogReady)
 
-  // Wait for init rather than dropping the pageview when it hasn't happened yet
   useEffect(() => {
     if (!config.analytics.posthog.apiKey || typeof window === 'undefined') {
       return
     }
-    return whenPostHogReady(() => setReady(true))
-  }, [config.analytics.posthog.apiKey])
 
-  useEffect(() => {
-    if (!ready || typeof window === 'undefined') {
-      return
-    }
-
-    // Re-register on every route change: `surface` flips when a visitor moves
-    // between the marketing site and the product, and both are served from the
-    // same host. The seed value is set at init (see `loaded`). A `reset()`
-    // clears it until this runs again.
-    posthog.register({ surface: surfaceFor(pathname) })
-
-    posthog.capture('$pageview', {
-      $current_url: window.location.href,
+    // Recorded now, captured when the SDK is up: on a public page it loads
+    // after the first paint, and a visitor may move on before it does. Each
+    // pageview keeps the URL and the moment it was seen (posthog-lazy.ts); the
+    // queue keeps their order. No unsubscribe on a route change, or the page
+    // being left would lose its view.
+    const view = pageviewNow()
+    whenPostHogReady((posthog) => {
+      // Re-register on every route change: `surface` flips when a visitor moves
+      // between the marketing site and the product, and both are served from the
+      // same host. The seed value is set at init (see `loaded`). A `reset()`
+      // clears it until this runs again.
+      posthog.register({ surface: surfaceFor(view.pathname) })
+      capturePageview(posthog, view)
     })
-  }, [ready, pathname, searchParams])
+  }, [config.analytics.posthog.apiKey, pathname, searchParams])
 
   return null
 }

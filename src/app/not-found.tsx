@@ -1,3 +1,6 @@
+// No stylesheet import (#3355): Next ships this boundary's CSS, with a
+// preload, in every page's payload. `NotFoundPage` inlines its CSS the way
+// public pages do (components/layout/critical-styles.tsx).
 import { NotFoundPage } from '@/components/layout/not-found-page'
 import enMessages from '@/messages/en.json'
 import esMessages from '@/messages/es.json'
