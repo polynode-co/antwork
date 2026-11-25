@@ -64,6 +64,11 @@ interface ConnectedAccountsListProps {
    */
   onUseDifferentAccount?: (platform: string) => void;
   /**
+   * YouTube only: connect one more channel. Google returns just the channel
+   * picked on its chooser, so channels are added one connect at a time (#3330).
+   */
+  onConnectAnotherChannel?: () => void;
+  /**
    * Move an Instagram Login account onto Meta's Unified Login (the Facebook
    * login), in place: the reconnect with `loginVia=unified`. Offered only on
    * `instagram_business_login` accounts, which cannot read other creators
@@ -147,6 +152,7 @@ export function ConnectedAccountsList({
   onRefresh,
   onReauthenticate,
   onUseDifferentAccount,
+  onConnectAnotherChannel,
   onReconnectWithFacebook,
   onRowClick,
   limits,
@@ -156,6 +162,7 @@ export function ConnectedAccountsList({
   const t = useTranslations('socials.table');
   const tActions = useTranslations('socials.actions');
   const tSwitch = useTranslations('socials.switchAccount');
+  const tYouTube = useTranslations('socials.youtubeConnect');
   const tTypes = useTranslations('socials.accountTypes');
   // The next post each account has queued, from the posts the workspace
   // context already holds — no request of its own.
@@ -226,11 +233,12 @@ export function ConnectedAccountsList({
       account.platform !== 'facebook' &&
       account.platform !== 'threads';
     const canSwitch = Boolean(onUseDifferentAccount) && offersAccountSwitch(account.platform);
+    const canAddChannel = Boolean(onConnectAnotherChannel) && account.platform === 'youtube';
     const canSchedule = Boolean(currentWorkspace?.id);
     const canMoveToFacebook =
       Boolean(onReconnectWithFacebook) && account.platform === 'instagram' && account.loginType === 'instagram_business_login';
     const hasActions =
-      canSchedule || canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect) || canSwitch || canMoveToFacebook;
+      canSchedule || canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect) || canSwitch || canAddChannel || canMoveToFacebook;
     const next = nextPostAt.get(account.id);
     const cap = dailyCapView(limits?.accounts[account.id]);
     const state = status(account, kind);
@@ -410,6 +418,17 @@ export function ConnectedAccountsList({
                     {tSwitch('menuItem')}
                   </DropdownMenuItem>
                 )}
+                {canAddChannel && (
+                  <DropdownMenuItem
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onConnectAnotherChannel?.();
+                    }}
+                  >
+                    <UserRoundPlus />
+                    {tYouTube('connectAnother')}
+                  </DropdownMenuItem>
+                )}
                 {canMoveToFacebook && (
                   <DropdownMenuItem
                     onClick={(event) => {
@@ -423,7 +442,7 @@ export function ConnectedAccountsList({
                 )}
                 {onDisconnect && (
                   <>
-                    {(canSchedule || canRefresh || onReauthenticate || canSwitch || canMoveToFacebook) && (
+                    {(canSchedule || canRefresh || onReauthenticate || canSwitch || canAddChannel || canMoveToFacebook) && (
                       <DropdownMenuSeparator />
                     )}
                     <DropdownMenuItem

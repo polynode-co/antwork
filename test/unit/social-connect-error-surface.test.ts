@@ -69,10 +69,13 @@ describe('social connect error surface', () => {
     // There are two refusals now — the plan limit and the self-serve ceiling —
     // and they must say different things, so the code comes off the error
     // rather than being written at each call site. Either shape satisfies the
-    // thing this guards: a stable code, never prose.
-    expect(source).toMatch(
-      /error=(social_account_limit_reached|\$\{accountLimitErrorCode\([\w]+\)\}|\$\{[\w]+\.code\})/
-    )
+    // thing this guards: a stable code, never prose. youtube/callback refuses
+    // nothing itself: past the limit it hands the channel to the picker, whose
+    // select route answers the code (#3330).
+    const refusesWithCode =
+      /error=(social_account_limit_reached|\$\{accountLimitErrorCode\([\w]+\)\}|\$\{[\w]+\.code\})/.test(source)
+    const handsToPicker = /connections\?select=youtube&sessionId=/.test(source)
+    expect(refusesWithCode || handsToPicker).toBe(true)
     // The thrown prose must not be forwarded as the code.
     expect(source).not.toMatch(/error=\$\{encodeURIComponent\(errorMessage\)\}/)
   })

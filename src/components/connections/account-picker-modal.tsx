@@ -481,7 +481,11 @@ export function AccountPickerModal({
               {t('title', { platform: brand.name })}
             </DialogTitle>
             <DialogDescription className="font-sans text-[12.5px] text-ink-soft">
-              {slotsLeft === null ? t('subtitle') : t('slotsLeft', { count: slotsLeft })}
+              {slotsLeft !== null
+                ? t('slotsLeft', { count: slotsLeft })
+                : platform === 'youtube'
+                  ? t('subtitleYoutube')
+                  : t('subtitle')}
             </DialogDescription>
           </div>
           <button

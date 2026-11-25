@@ -6794,6 +6794,7 @@
     "picker": {
       "title": "Connect {platform}",
       "subtitle": "Pick the accounts you want to post from. You can choose more than one.",
+      "subtitleYoutube": "This is the channel you picked on Google's screen.",
       "slotsLeft": "{count, plural, =1 {Your plan has room for 1 more account. Pick which one to connect.} other {Your plan has room for # more accounts. Pick which ones to connect.}}",
       "loading": "Loading your {accounts}…",
       "sectionPersonal": "Personal account",
@@ -6815,7 +6816,7 @@
       "typePage": "Page",
       "tips": {
         "linkedin": "LinkedIn keeps personal profiles and organization pages separate. Connect as many of each as you manage.",
-        "youtube": "Channels come through your Google account. Pick the ones you want to publish to.",
+        "youtube": "Each Google sign-in connects one channel. For another channel, connect again and pick it on Google's screen.",
         "facebook": "Pick the pages you want to manage from this workspace.",
         "google_business": "Locations come through your Google account. Each one you pick is its own account here."
       },
@@ -6837,6 +6838,13 @@
       "threadsHint": "Threads connects whichever account is logged in at threads.net. To connect a different one, switch accounts on threads.net first, then connect again.",
       "alreadyConnected": "@{handle} is already connected",
       "alreadyConnectedDescription": "Instagram signed you in as the account you already have. To add another, log out of Instagram in this browser, then use a different account and log in with it."
+    },
+    "youtubeConnect": {
+      "connectAnother": "Connect another channel",
+      "connected": "{channel} connected",
+      "connectedDescription": "Ready to post. Each Google sign-in connects one channel: for another, connect again and pick it on Google's screen.",
+      "alreadyConnected": "{channel} is already connected",
+      "alreadyConnectedDescription": "Google signed in to the channel you already have. To add another, connect again and pick that channel on Google's screen."
     },
     "instagramDeclineRecovery": {
       "title": "Instagram didn't finish connecting through Facebook",

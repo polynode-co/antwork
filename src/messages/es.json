@@ -6794,6 +6794,7 @@
     "picker": {
       "title": "Conectar {platform}",
       "subtitle": "Elige las cuentas desde las que quieres publicar. Puedes seleccionar varias.",
+      "subtitleYoutube": "Es el canal que elegiste en la pantalla de Google.",
       "slotsLeft": "{count, plural, =1 {Tu plan tiene sitio para 1 cuenta más. Elige cuál conectar.} other {Tu plan tiene sitio para # cuentas más. Elige cuáles conectar.}}",
       "loading": "Cargando tus {accounts}…",
       "sectionPersonal": "Cuenta personal",
@@ -6815,7 +6816,7 @@
       "typePage": "Página",
       "tips": {
         "linkedin": "LinkedIn separa los perfiles personales de las páginas de empresa. Conecta todas las que gestiones.",
-        "youtube": "Los canales llegan a través de tu cuenta de Google. Elige aquellos en los que quieras publicar.",
+        "youtube": "Cada inicio de sesión en Google conecta un canal. Para otro canal, vuelve a conectar y elígelo en la pantalla de Google.",
         "facebook": "Elige las páginas que quieres gestionar desde este espacio de trabajo.",
         "google_business": "Las ubicaciones llegan desde tu cuenta de Google. Cada una que elijas es una cuenta aparte aquí."
       },
@@ -6837,6 +6838,13 @@
       "threadsHint": "Threads conecta la cuenta que tenga la sesión iniciada en threads.net. Para conectar otra, cambia de cuenta en threads.net y vuelve a conectar.",
       "alreadyConnected": "@{handle} ya está conectada",
       "alreadyConnectedDescription": "Instagram ha iniciado sesión con la cuenta que ya tienes. Para añadir otra, cierra sesión en Instagram en este navegador y usa otra cuenta para iniciar sesión."
+    },
+    "youtubeConnect": {
+      "connectAnother": "Conectar otro canal",
+      "connected": "{channel} conectado",
+      "connectedDescription": "Listo para publicar. Cada inicio de sesión en Google conecta un canal: para otro, vuelve a conectar y elígelo en la pantalla de Google.",
+      "alreadyConnected": "{channel} ya está conectado",
+      "alreadyConnectedDescription": "Google ha iniciado sesión con el canal que ya tienes. Para añadir otro, vuelve a conectar y elige ese canal en la pantalla de Google."
     },
     "instagramDeclineRecovery": {
       "title": "Instagram no terminó de conectarse a través de Facebook",

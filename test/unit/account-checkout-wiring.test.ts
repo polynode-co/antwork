@@ -63,6 +63,14 @@ describe('account checkout wiring', () => {
         source.includes('classifyAccountLimitError')
       const provisions =
         source.includes('provisionPaidAccount') || source.includes('resolveSelectionBilling')
+      // youtube/callback connects only a channel that fits; past the allowance
+      // it hands the channel to its picker, whose select route charges (#3330).
+      if (/connections\?select=youtube&sessionId=/.test(source)) {
+        expect(readFileSync(join(process.cwd(), DIR, 'youtube/select/route.ts'), 'utf8')).toContain(
+          'resolveSelectionBilling({'
+        )
+        return
+      }
       expect(classifies).toBe(true)
       expect(provisions).toBe(true)
     }

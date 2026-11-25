@@ -49,6 +49,7 @@ import {
 import { FACEBOOK_DECLINE_GUIDE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { YouTubeChannelRecovery } from '@/components/socials/youtube-channel-recovery';
 import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
+import { YOUTUBE_CHANNEL_PARAM, YOUTUBE_SAME_CHANNEL_PARAM } from '@/lib/socials/youtube-direct-connect';
 import { InstagramDeclineRecovery } from '@/components/socials/instagram-decline-recovery';
 import { INSTAGRAM_DECLINED_VIA_PARAM } from '@/lib/socials/instagram-decline-guide';
 import {
@@ -128,6 +129,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const tPending = useTranslations('socials.pendingPayment');
   const tPaywall = useTranslations('socials.paywall');
   const tSwitch = useTranslations('socials.switchAccount');
+  const tYouTube = useTranslations('socials.youtubeConnect');
   const tPlatforms = useTranslations('socials.platforms');
   const tPlans = useTranslations('plans');
   const tTable = useTranslations('socials.table');
@@ -441,6 +443,8 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       cleanParams.delete('platform');
       cleanParams.delete('details');
       cleanParams.delete('already');
+      cleanParams.delete(YOUTUBE_CHANNEL_PARAM);
+      cleanParams.delete(YOUTUBE_SAME_CHANNEL_PARAM);
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
 
@@ -474,9 +478,30 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         case 'threads_connected':
           toast.success(tConnectedToasts('threads'), wrongAccountToastOptions('threads'));
           break;
-        case 'youtube_connected':
-          toast.success(tConnectedToasts('youtube'), readyToPostOptions);
+        case 'youtube_connected': {
+          // The callback connected the one channel Google returned, with no
+          // picker (#3330). A second channel is a second connect, which shows
+          // Google's chooser again, so that is the toast's action.
+          const channel = searchParams.get(YOUTUBE_CHANNEL_PARAM);
+          const connectAnother = {
+            label: tYouTube('connectAnother'),
+            onClick: () => connectAgainRef.current('youtube'),
+          };
+          if (channel && searchParams.get(YOUTUBE_SAME_CHANNEL_PARAM)) {
+            toast.info(tYouTube('alreadyConnected', { channel }), {
+              duration: 15000,
+              description: tYouTube('alreadyConnectedDescription'),
+              action: connectAnother,
+            });
+          } else {
+            toast.success(channel ? tYouTube('connected', { channel }) : tConnectedToasts('youtube'), {
+              duration: 10000,
+              description: tYouTube('connectedDescription'),
+              action: connectAnother,
+            });
+          }
           break;
+        }
         case 'instagram_connected':
           toast.success(tConnectedToasts('instagram'), wrongAccountToastOptions('instagram'));
           break;
@@ -825,7 +850,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
     }
-  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts, tSwitch]);
+  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts, tSwitch, tYouTube]);
 
   useEffect(() => {
     if (currentWorkspace?.id && user?.uid) {
@@ -1509,6 +1534,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               onRefresh={handleRefreshAccount}
               onReauthenticate={handleReauthenticateAccount}
               onUseDifferentAccount={handleUseDifferentAccount}
+              onConnectAnotherChannel={() => connectFromPanel('youtube')}
               onReconnectWithFacebook={(id, name, platform) => void handleReauthenticateAccount(id, name, platform, { loginVia: 'unified' })}
               onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
               limits={limits}
