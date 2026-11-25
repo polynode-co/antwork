@@ -9,10 +9,13 @@ import { getPostOverallStatus } from './table-utils'
  * The Posts list (v3, Pencil `jqMAq`): one flat row per account post, in date
  * sections, with the versions of one post kept next to each other.
  *
- * Posts that share a `campaignId` are one post with a version per network. The
- * version that goes out first leads and the others follow it, as equal rows
- * joined by the table's darker left edge (`groupPlaces`); the whole group
- * sorts at its lead's time. Users never see the word "campaign".
+ * Posts that share a `campaignId` are one post with a version per network.
+ * Versions that go out within an hour of each other are joined: the first
+ * leads and the others follow it, as equal rows joined by the table's darker
+ * left edge (`groupPlaces`), and the run sorts at its lead's time. Versions
+ * further apart (Thursday 12:00 and Friday 19:00) are separate rows, each at
+ * its own time, so the list stays in time order (#3359). Users never see the
+ * word "campaign".
  *
  * Pure and deterministic: everything is decided from the posts and one `now`.
  */
@@ -24,6 +27,9 @@ export const SECTION_ORDER: readonly SectionKey[] = ['today', 'thisWeek', 'later
 
 /** A published post counts as recent for this many days, today included. */
 export const RECENT_PUBLISHED_DAYS = 7
+
+/** Versions of a post this close to the first of them are drawn as one post. */
+const JOIN_WINDOW_MS = 60 * 60 * 1000
 
 export interface ListEntry<T> {
   row: T
@@ -107,11 +113,14 @@ export function buildSections<T extends { post: ScheduledPost }>(rows: T[], now:
   const bySection = new Map<SectionKey, Array<{ key: string; members: T[]; lead: ScheduledPost }>>()
   for (const [key, members] of groups) {
     const ordered = [...members].sort((a, b) => leadOrder(a.post, b.post))
-    const lead = ordered[0].post
-    const section = sectionFor(lead, now)
-    const list = bySection.get(section) ?? []
-    list.push({ key, members: ordered, lead })
-    bySection.set(section, list)
+    splitByTime(ordered).forEach((run, n) => {
+      const lead = run[0].post
+      const section = sectionFor(lead, now)
+      const list = bySection.get(section) ?? []
+      // Each run is its own group, so two runs that land next to each other stay apart.
+      list.push({ key: n === 0 ? key : `${key}#${lead.id}`, members: run, lead })
+      bySection.set(section, list)
+    })
   }
 
   const sections: Array<ListSection<T>> = []
@@ -237,6 +246,29 @@ export function formatWhen(at: Date, now: Date, locale: string, todayLabel: stri
   }
   const sameYear = at.getFullYear() === now.getFullYear()
   return `${at.toLocaleDateString(locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })} ${time}`
+}
+
+/**
+ * A post's versions, lead-ordered, cut into runs that go out together: each
+ * run holds the versions within `JOIN_WINDOW_MS` of its first one. A version
+ * with no time joins only others with no time.
+ */
+function splitByTime<T extends { post: ScheduledPost }>(ordered: T[]): T[][] {
+  const runs: T[][] = []
+  let runStart: number | null = null
+  for (const row of ordered) {
+    const at = time(goesOutAt(row.post))
+    const current = runs[runs.length - 1]
+    const joins =
+      current !== undefined &&
+      (at === null || runStart === null ? at === runStart : Math.abs(at - runStart) <= JOIN_WINDOW_MS)
+    if (joins) current.push(row)
+    else {
+      runs.push([row])
+      runStart = at
+    }
+  }
+  return runs
 }
 
 /** Inside a group: the version that goes out first leads; a tie keeps creation order. */

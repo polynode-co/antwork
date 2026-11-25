@@ -46,8 +46,8 @@ const published = (id: string, at: Date, over: Partial<ScheduledPost> = {}) =>
   } as Partial<ScheduledPost> & { id: string })
 
 // A draft whose date is the creation stamp the web app writes: no time chosen.
-const stamped = (id: string) =>
-  post({ id, status: 'draft', createdAt: local(2026, 11, 1, 9), scheduledFor: local(2026, 11, 1, 9) })
+const stamped = (id: string, over: Partial<ScheduledPost> = {}) =>
+  post({ id, status: 'draft', createdAt: local(2026, 11, 1, 9), scheduledFor: local(2026, 11, 1, 9), ...over })
 
 const ids = (sections: ReturnType<typeof buildSections<{ post: ScheduledPost }>>) =>
   sections.map((s) => [s.key, s.entries.map((e) => `${e.version ? '↳' : ''}${e.row.post.id}`)])
@@ -169,12 +169,44 @@ describe('buildSections', () => {
     expect(ids(buildSections(rows, NOW))).toEqual([['published', ['early', '↳late']]])
   })
 
-  it('files a group under its lead, even when a version would sit elsewhere', () => {
+  it('joins versions that go out within an hour of the first', () => {
     const rows = [
-      { post: post({ id: 'lead', campaignId: 'c', scheduledFor: local(2026, 11, 11, 18) }) },
+      { post: post({ id: 'a', campaignId: 'c', scheduledFor: local(2026, 11, 13, 12) }) },
+      { post: post({ id: 'b', campaignId: 'c', scheduledFor: local(2026, 11, 13, 12) }) },
+      { post: post({ id: 'c', campaignId: 'c', scheduledFor: local(2026, 11, 13, 13) }) },
+    ]
+    const [week] = buildSections(rows, NOW)
+    expect(week.entries.map((e) => `${e.version ? '↳' : ''}${e.row.post.id}`)).toEqual(['a', '↳b', '↳c'])
+    expect(groupPlaces(week.entries).map((p) => `${p.index}/${p.size}`)).toEqual(['1/3', '2/3', '3/3'])
+  })
+
+  it('splits versions more than an hour apart into rows at their own time, in time order', () => {
+    const rows = [
+      { post: post({ id: 'thu', campaignId: 'c', scheduledFor: local(2026, 11, 12, 12) }) },
+      { post: post({ id: 'thu-late', campaignId: 'c', scheduledFor: local(2026, 11, 12, 13, 1) }) },
+      { post: post({ id: 'fri', campaignId: 'c', scheduledFor: local(2026, 11, 13, 19) }) },
+      { post: post({ id: 'solo', scheduledFor: local(2026, 11, 13, 9) }) },
       { post: post({ id: 'next-week', campaignId: 'c', scheduledFor: local(2026, 11, 20, 18) }) },
     ]
-    expect(ids(buildSections(rows, NOW))).toEqual([['today', ['lead', '↳next-week']]])
+    const sections = buildSections(rows, NOW)
+    expect(ids(sections)).toEqual([
+      ['thisWeek', ['thu', 'thu-late', 'solo', 'fri']],
+      ['later', ['next-week']],
+    ])
+    // Thursday 12:00 and 13:01 sit next to each other but are not drawn as one post.
+    expect(groupPlaces(sections[0].entries).map((p) => p.edge)).toEqual(['single', 'single', 'single', 'single'])
+  })
+
+  it('keeps versions with no date joined with each other, apart from dated ones', () => {
+    const rows = [
+      { post: stamped('d1', { campaignId: 'c' }) },
+      { post: stamped('d2', { campaignId: 'c' }) },
+      { post: post({ id: 'dated', campaignId: 'c', scheduledFor: local(2026, 11, 13, 12) }) },
+    ]
+    expect(ids(buildSections(rows, NOW))).toEqual([
+      ['thisWeek', ['dated']],
+      ['noDate', ['d1', '↳d2']],
+    ])
   })
 })
 
