@@ -78,13 +78,19 @@ export function validateRoutineFields(
   const has = (k: string) => input[k] !== undefined
   if (!partial || has('name')) {
     const name = typeof input.name === 'string' ? input.name.trim() : ''
-    if (!name || name.length > MAX_ROUTINE_NAME) return bad('name', `\`name\` must be 1-${MAX_ROUTINE_NAME} characters.`)
+    if (!name || name.length > MAX_ROUTINE_NAME) {
+      return bad('name', `\`name\` must be 1-${MAX_ROUTINE_NAME} characters (this one is ${name.length}).`)
+    }
     out.name = name
   }
   if (!partial || has('brief')) {
     const brief = typeof input.brief === 'string' ? input.brief.trim() : ''
     if (!brief || brief.length > MAX_ROUTINE_BRIEF) {
-      return bad('brief', `\`brief\` must be 1-${MAX_ROUTINE_BRIEF} characters: what to post, how many, in what tone.`)
+      // The length sent, so the AI shortens it by the right amount (#3313).
+      return bad(
+        'brief',
+        `\`brief\` must be 1-${MAX_ROUTINE_BRIEF} characters (this one is ${brief.length}): what to post, how many, in what tone.`,
+      )
     }
     out.brief = brief
   }
