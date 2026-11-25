@@ -389,6 +389,71 @@ describe('createBeforeSend', () => {
     expect(result).not.toBeNull()
   })
 
+  describe("Chrome for iOS's own injected scripts", () => {
+    // The prd event (#3358): an uncaught `Error: Na`, every frame on the page
+    // document, lines that do not exist in the HTML we serve.
+    const chromeIos = (
+      entry: Parameters<typeof exception>[0][number],
+      browser = 'Chrome iOS'
+    ): CaptureResult => {
+      const event = exception([entry])
+      event.properties = { ...event.properties, $browser: browser }
+      return event
+    }
+    const pageFrames = {
+      frames: [
+        { filename: 'https://antwork.io/connect/tiktok' },
+        { filename: 'https://antwork.io/connect/tiktok' },
+        { filename: 'https://antwork.io/connect/tiktok' },
+      ],
+    }
+
+    it('drops the bare minified-symbol Error framed on the page document', () => {
+      expect(
+        beforeSend(chromeIos({ type: 'Error', value: 'Na', mechanism: { handled: false }, stacktrace: pageFrames }))
+      ).toBeNull()
+    })
+
+    it('keeps the same throw on any other browser', () => {
+      expect(
+        beforeSend(
+          chromeIos({ type: 'Error', value: 'Na', mechanism: { handled: false }, stacktrace: pageFrames }, 'Mobile Safari')
+        )
+      ).not.toBeNull()
+    })
+
+    it('keeps it when a frame is in our bundle', () => {
+      const stacktrace = {
+        frames: [...pageFrames.frames, { filename: 'https://antwork.io/_next/static/chunks/app.js' }],
+      }
+      expect(
+        beforeSend(chromeIos({ type: 'Error', value: 'Na', mechanism: { handled: false }, stacktrace }))
+      ).not.toBeNull()
+    })
+
+    it('keeps it when it has no frames', () => {
+      expect(
+        beforeSend(
+          chromeIos({ type: 'Error', value: 'Na', mechanism: { handled: false }, stacktrace: { frames: [] } })
+        )
+      ).not.toBeNull()
+    })
+
+    it('keeps one our own catch reported', () => {
+      expect(
+        beforeSend(chromeIos({ type: 'Error', value: 'Na', mechanism: { handled: true }, stacktrace: pageFrames }))
+      ).not.toBeNull()
+    })
+
+    it('keeps a real message', () => {
+      expect(
+        beforeSend(
+          chromeIos({ type: 'Error', value: 'Not found', mechanism: { handled: false }, stacktrace: pageFrames })
+        )
+      ).not.toBeNull()
+    })
+  })
+
   it('lists only names that appear nowhere else in src/', () => {
     // The whole justification for dropping these is that no code of ours reads
     // them. Walk src/ so adding one we do use fails here, not silently in prd.

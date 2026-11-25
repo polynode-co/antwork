@@ -317,6 +317,35 @@ export function createBeforeSend() {
           !(e?.stacktrace?.frames ?? []).some((f) => (f?.filename ?? '').includes('/_next/'))
       )
       if (isInjectedScriptReferenceError) return null
+
+      // Drop the uncaught throw from a script Chrome for iOS injects itself.
+      // Chrome on iOS runs on WebKit and adds its own minified user scripts to
+      // every page (autofill, passwords, translate), and WebKit reports their
+      // frames under the page URL. Their throws arrive as a bare `Error`
+      // whose message is a minified symbol: `Na` on /connect/tiktok (Chrome
+      // iOS 157, 2026-11-21, #3358) and `La` on a workspace page (Chrome iOS
+      // 154, 2026-10-14), both at column 338. The `Na` frames sit on lines
+      // 202, 203 and 520 of /connect/tiktok, whose HTML is 24 lines long, so
+      // nothing we serve runs there.
+      //
+      // Four gates keep a bug of ours visible: Chrome iOS only, uncaught only,
+      // a message of one to three identifier characters (no message our code
+      // writes), and at least one frame with every frame on a document rather
+      // than a script: no `/_next/` chunk and no `.js` file.
+      const isChromeIosInjectedScript =
+        event.properties?.$browser === 'Chrome iOS' &&
+        list.some(
+          (e) =>
+            e?.type === 'Error' &&
+            e?.mechanism?.handled !== true &&
+            /^[A-Za-z_$]{1,3}$/.test(e?.value ?? '') &&
+            (e?.stacktrace?.frames?.length ?? 0) > 0 &&
+            (e?.stacktrace?.frames ?? []).every((f) => {
+              const file = (f?.filename ?? '').split(/[?#]/)[0]
+              return file !== '' && !file.includes('/_next/') && !file.endsWith('.js')
+            })
+        )
+      if (isChromeIosInjectedScript) return null
     }
 
     // Tag automated traffic, do NOT drop it. See automation-detection.ts for
