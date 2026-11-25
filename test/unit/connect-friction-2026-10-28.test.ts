@@ -67,10 +67,11 @@ describe('Facebook: a no-Pages connect escalates the next one', () => {
 describe('Google sign-in: a blocked popup gets a second try', () => {
   const page = read('src/app/[locale]/(public)/login/page.tsx')
 
-  // And for an attempt that never finished (#3356), not for the email fallback.
+  // And for an attempt that never finished (#3356), not for the email fallback,
+  // nor once Google keeps stalling on iPhone (#3409).
   it('keeps the failure reason and offers the retry only for a blocked popup or an unfinished attempt', () => {
     expect(page).toContain('setGoogleFailed(reason)')
-    expect(page).toMatch(/\(googleFailed === 'auth\/popup-blocked' \|\| googleFailed === UNFINISHED\) && \(\s*<button/)
+    expect(page).toMatch(/\(googleFailed === 'auth\/popup-blocked' \|\| \(googleFailed === UNFINISHED && !googleStalled\)\) && \(\s*<button/)
     expect(page).toContain("tMagic('googleBlockedRetry')")
   })
 

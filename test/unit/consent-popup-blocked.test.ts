@@ -46,9 +46,10 @@ describe('the consent page uses it', () => {
     expect(page).not.toContain("message.includes('popup-closed-by-user')")
   })
 
-  // And for an attempt that never finished (#3356), not for the email fallback.
+  // And for an attempt that never finished (#3356), not for the email fallback,
+  // nor once Google keeps stalling on iPhone (#3409).
   it('offers a retry only for a blocked popup or an unfinished attempt', () => {
-    expect(page).toMatch(/\(googleNotice === 'blocked' \|\| googleNotice === 'unfinished'\) && \(\s*<button/)
+    expect(page).toMatch(/\(googleNotice === 'blocked' \|\| \(googleNotice === 'unfinished' && !googleStalled\)\) && \(\s*<button/)
     expect(page).toContain("t('googleBlockedRetry')")
   })
 

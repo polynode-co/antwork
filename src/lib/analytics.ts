@@ -61,8 +61,8 @@ export const authAnalytics = {
     trackEvent(EVENTS.SIGN_IN_FAILED, linkId ? { method, reason, link_id: linkId } : { method, reason })
   },
 
-  unfinished: (method: 'google', secondsSinceAttempt: number) => {
-    trackEvent(EVENTS.SIGN_IN_UNFINISHED, { method, seconds_since_attempt: secondsSinceAttempt })
+  unfinished: (method: 'google', secondsSinceAttempt: number, inARow: number) => {
+    trackEvent(EVENTS.SIGN_IN_UNFINISHED, { method, seconds_since_attempt: secondsSinceAttempt, in_a_row: inARow })
   },
 
   inAppHandoff: (hostApp: string, method: 'scheme' | 'manual') => {

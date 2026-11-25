@@ -29,7 +29,7 @@ import {
   showsRepeatNote,
   writeConsentHistory,
 } from '@/lib/oauth-consent-repeats'
-import { clearGoogleAttempt, markGoogleAttempt, openInSafari, takeUnfinishedGoogleAttempt } from '@/lib/google-attempt'
+import { clearGoogleAttempt, googleStallsHere, markGoogleAttempt, openInSafari, takeUnfinishedGoogleAttempt } from '@/lib/google-attempt'
 import { cameFromBrowserHandoff, getDefaultBrowser } from '@/lib/in-app-browser'
 import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy, Unlink, Gift, RotateCw } from 'lucide-react'
 import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
@@ -227,6 +227,10 @@ export default function OAuthConsentPage() {
   // reached an outcome (#3356, `google-attempt.ts`); same notice as /login.
   const [googleNotice, setGoogleNotice] = useState<'blocked' | 'email_fallback' | 'unfinished' | null>(null)
   const [offerSafari, setOfferSafari] = useState(false)
+  // iPhone/iPad after a second unfinished attempt in a row: the notice leads
+  // with the email link and no longer offers the same popup (#3409).
+  const [googleStalled, setGoogleStalled] = useState(false)
+  const signInEmailRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (authLoading) return
     if (user) {
@@ -235,9 +239,12 @@ export default function OAuthConsentPage() {
     }
     const unfinished = takeUnfinishedGoogleAttempt()
     if (!unfinished) return
+    const stalled = googleStallsHere(unfinished.inARow)
     setGoogleNotice('unfinished')
+    setGoogleStalled(stalled)
     setOfferSafari(getDefaultBrowser() === 'Safari' && !cameFromBrowserHandoff(new URLSearchParams(window.location.search)))
-    authAnalytics.unfinished('google', unfinished.secondsAgo)
+    authAnalytics.unfinished('google', unfinished.secondsAgo, unfinished.inARow)
+    if (stalled) signInEmailRef.current?.focus()
   }, [authLoading, user])
 
   const code = searchParams.get('code') || ''
@@ -987,10 +994,10 @@ export default function OAuthConsentPage() {
                 <div role="alert" className="px-3 py-2.5 border border-[#F7D6C1] bg-[#FFF7F2] rounded-[3px] space-y-1">
                   <p className="text-[12.5px] leading-[19px] text-ink-soft">
                     {googleNotice === 'unfinished'
-                      ? t('googleUnfinishedBody')
+                      ? googleStalled ? t('googleStalledBody') : t('googleUnfinishedBody')
                       : googleNotice === 'blocked' ? t('googleBlockedBody') : t('googleFallbackBody')}
                   </p>
-                  {(googleNotice === 'blocked' || googleNotice === 'unfinished') && (
+                  {(googleNotice === 'blocked' || (googleNotice === 'unfinished' && !googleStalled)) && (
                     <button
                       type="button"
                       onClick={handleGoogleSignIn}
@@ -1016,6 +1023,7 @@ export default function OAuthConsentPage() {
               )}
               <form onSubmit={handleSendLink} className="flex flex-col sm:flex-row gap-2.5">
                 <input
+                  ref={signInEmailRef}
                   type="email"
                   required
                   autoComplete="email"

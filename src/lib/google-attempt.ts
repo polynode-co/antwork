@@ -14,9 +14,16 @@
  * (an app reopening its link), which starts a fresh session store.
  */
 
-import { externalBrowserUrl, withBrowserHandoffFlag } from '@/lib/in-app-browser';
+import { externalBrowserUrl, getDefaultBrowser, withBrowserHandoffFlag } from '@/lib/in-app-browser';
 
 const KEY = 'antwork_google_attempt';
+// `<count>:<epoch ms of the latest>`: unfinished attempts in a row, reset by
+// any outcome. "Try Google again" after one on iPhone can end in the
+// same reload (#3409), so from the second the pages stop leading with it.
+const STREAK_KEY = 'antwork_google_unfinished';
+
+/** Unfinished attempts in a row on iPhone/iPad after which Google is no longer offered first. */
+export const STALLED_AFTER = 2;
 
 /** The notice's own reason, beside the Firebase codes a sign-in form keeps. */
 export const UNFINISHED = 'unfinished';
@@ -48,8 +55,7 @@ export function markGoogleAttempt(now = Date.now()): void {
   }
 }
 
-/** Call once the attempt has an outcome, success or failure. */
-export function clearGoogleAttempt(): void {
+function removeMark(): void {
   ownMark = null;
   try {
     store()?.removeItem(KEY);
@@ -58,12 +64,40 @@ export function clearGoogleAttempt(): void {
   }
 }
 
+/** Call once the attempt has an outcome, success or failure, or the visitor is signed in. */
+export function clearGoogleAttempt(): void {
+  removeMark();
+  try {
+    store()?.removeItem(STREAK_KEY);
+  } catch {
+    // error-reporting: log-only — see markGoogleAttempt.
+  }
+}
+
+/** Counts one more unfinished attempt; a streak older than the window starts over. */
+function bumpStreak(now: number): number {
+  try {
+    const s = store();
+    if (!s) return 1;
+    const [count, at] = (s.getItem(STREAK_KEY) ?? '').split(':').map(Number);
+    const recent = Number.isFinite(count) && count > 0 && now - at >= 0 && now - at <= UNFINISHED_ATTEMPT_WINDOW_MS;
+    const next = recent ? count + 1 : 1;
+    s.setItem(STREAK_KEY, `${next}:${now}`);
+    return next;
+  } catch {
+    // error-reporting: log-only — see markGoogleAttempt; without it every
+    // unfinished attempt reads as the first.
+    return 1;
+  }
+}
+
 /**
  * Reads and clears the mark. Returns how many seconds ago the unfinished
- * attempt started, or null when there is none worth mentioning (absent,
- * unreadable, from the future, or older than the window).
+ * attempt started and how many have gone unfinished in a row (this one
+ * included), or null when there is none worth mentioning (absent, unreadable,
+ * from the future, or older than the window).
  */
-export function takeUnfinishedGoogleAttempt(now = Date.now()): { secondsAgo: number } | null {
+export function takeUnfinishedGoogleAttempt(now = Date.now()): { secondsAgo: number; inARow: number } | null {
   let raw: string | null = null;
   try {
     raw = store()?.getItem(KEY) ?? null;
@@ -72,12 +106,21 @@ export function takeUnfinishedGoogleAttempt(now = Date.now()): { secondsAgo: num
     return null;
   }
   if (raw === null || raw === ownMark) return null;
-  clearGoogleAttempt();
+  removeMark();
   const at = Number(raw);
   if (!Number.isFinite(at)) return null;
   const age = now - at;
   if (age < 0 || age > UNFINISHED_ATTEMPT_WINDOW_MS) return null;
-  return { secondsAgo: Math.round(age / 1000) };
+  return { secondsAgo: Math.round(age / 1000), inARow: bumpStreak(now) };
+}
+
+/**
+ * True when Google has gone unfinished often enough on an iPhone or iPad that
+ * the page should lead with the email link (and Safari) instead of the same
+ * popup again (#3409). Elsewhere a retry is still the quickest way in.
+ */
+export function googleStallsHere(inARow: number): boolean {
+  return inARow >= STALLED_AFTER && getDefaultBrowser() === 'Safari';
 }
 
 /**

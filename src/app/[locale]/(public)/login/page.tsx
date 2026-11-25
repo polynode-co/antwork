@@ -14,6 +14,7 @@ import { getInAppBrowser, getDefaultBrowser, externalBrowserUrl, cameFromBrowser
 import {
   UNFINISHED,
   clearGoogleAttempt,
+  googleStallsHere,
   markGoogleAttempt,
   openInSafari,
   takeUnfinishedGoogleAttempt,
@@ -219,11 +220,15 @@ function AuthForm() {
   // that rejection must not toast or end the newer attempt's pending state.
   const googleAttemptRef = useRef(0);
   const emailInputRef = useRef<HTMLInputElement>(null);
-  // Focus the email field after Google failed. Not for an unfinished attempt:
-  // trying Google again is as good a way on.
+  // iPhone/iPad after a second unfinished attempt in a row: "Try Google again"
+  // ended in the same reload (#3409), so the notice leads with the email link
+  // and Safari and no longer offers the popup.
+  const [googleStalled, setGoogleStalled] = useState(false);
+  // Focus the email field after Google failed. Not for a first unfinished
+  // attempt: trying Google again is as good a way on.
   useEffect(() => {
-    if (googleFailed && googleFailed !== UNFINISHED && !oauthLoading) emailInputRef.current?.focus();
-  }, [googleFailed, oauthLoading]);
+    if (googleFailed && (googleFailed !== UNFINISHED || googleStalled) && !oauthLoading) emailInputRef.current?.focus();
+  }, [googleFailed, googleStalled, oauthLoading]);
 
   // iPhone/iPad, where an unfinished attempt also offers Safari: the link may
   // have opened in an app's Safari view (as from
@@ -232,8 +237,9 @@ function AuthForm() {
     const unfinished = takeUnfinishedGoogleAttempt();
     if (!unfinished) return;
     setGoogleFailed(UNFINISHED);
+    setGoogleStalled(googleStallsHere(unfinished.inARow));
     setOfferSafari(getDefaultBrowser() === 'Safari' && !cameFromBrowserHandoff(new URLSearchParams(window.location.search)));
-    authAnalytics.unfinished('google', unfinished.secondsAgo);
+    authAnalytics.unfinished('google', unfinished.secondsAgo, unfinished.inARow);
   }, []);
 
   const [inAppBrowser, setInAppBrowser] = useState<string | null>(null);
@@ -506,14 +512,16 @@ function AuthForm() {
                 {googleFailed && (
                   <div role="alert" className="border border-[#F7D6C1] bg-[#FFF7F2] p-3 space-y-1">
                     <p className="font-sans text-[13px] font-semibold text-[#1A1A1A] leading-[1.45]">
-                      {googleFailed === UNFINISHED ? tMagic('googleUnfinishedTitle') : tMagic('googleFallbackTitle')}
+                      {googleFailed !== UNFINISHED
+                        ? tMagic('googleFallbackTitle')
+                        : googleStalled ? tMagic('googleStalledTitle') : tMagic('googleUnfinishedTitle')}
                     </p>
                     <p className="font-sans text-[12.5px] text-[#555555] leading-[1.5]">
                       {googleFailed === UNFINISHED
-                        ? tMagic('googleUnfinishedBody')
+                        ? googleStalled ? tMagic('googleStalledBody') : tMagic('googleUnfinishedBody')
                         : googleFailed === 'auth/popup-blocked' ? tMagic('googleBlockedBody') : tMagic('googleFallbackBody')}
                     </p>
-                    {(googleFailed === 'auth/popup-blocked' || googleFailed === UNFINISHED) && (
+                    {(googleFailed === 'auth/popup-blocked' || (googleFailed === UNFINISHED && !googleStalled)) && (
                       <button
                         type="button"
                         onClick={handleGoogleAuth}

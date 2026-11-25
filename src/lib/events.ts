@@ -80,9 +80,10 @@ export const EVENTS = {
   // earlier never reached an outcome (`lib/google-attempt.ts`, #3356): the
   // page was reloaded or reopened with the popup in flight (iPhone Safari
   // does this). `method: 'google'`, `seconds_since_attempt`, `in_a_row` (unfinished
-  // Safari. `method: 'google'`, `seconds_since_attempt`. Fired once, when the
-  // page shows its "didn't finish" notice; not a `sign_in_failed`, so failure
-  // rates keep meaning what they meant.
+  // attempts in a row, this one included; from 2 on iPhone/iPad the notice
+  // leads with the email link, #3409). Fired once, when the page shows its
+  // "didn't finish" notice; not a `sign_in_failed`, so failure rates keep
+  // meaning what they meant.
   SIGN_IN_UNFINISHED: 'sign_in_unfinished',
   // The login page inside a social app's WebView, where Google sign-in cannot
   // run: `method` says whether we could hand off to the system browser by URL
