@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { isGoogleOneTapFedCmNoise, isNextInternalContextError } from '@/lib/error-reporting'
+import { installBrowserTranslationDomGuard } from '@/lib/translation-dom-guard'
 
 /**
  * Silences two console lines that are known, recoverable and not ours:
@@ -18,6 +19,12 @@ import { isGoogleOneTapFedCmNoise, isNextInternalContextError } from '@/lib/erro
  * silenced every ordinary null dereference in the app.
  */
 export function ErrorSuppression() {
+  useEffect(() => {
+    // Not a suppression: stops a translated page from crashing React's
+    // commits (`translation-dom-guard.ts`). Idempotent and never removed.
+    installBrowserTranslationDomGuard()
+  }, [])
+
   useEffect(() => {
     const originalWarn = console.warn
     console.warn = (...args: unknown[]) => {
