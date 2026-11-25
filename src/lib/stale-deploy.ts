@@ -53,13 +53,31 @@ const CHUNK_FETCH_MESSAGES: RegExp[] = [
 const MODULE_EVALUATION_IN_CHUNK = /module evaluation[^\n]*\/_next\/static\/chunks\//
 
 /**
+ * The bundler's own call to an imported function: `(0 , ea.O)(…)` is how a
+ * built chunk calls `byConnectOrder(…)` imported from another module. Hand
+ * written code never has this shape, and TypeScript refuses a call to an import
+ * that is not a function, so `(0 , ea.O) is not a function` means the binding
+ * was undefined at runtime: the module graph in this tab, not our code.
+ *
+ * Seen 2026-11-25 (#3311) on Connections after client navigations from Home,
+ * thrown in render, not at module evaluation, on one consistent build where
+ * every copy of the module exports `O`; a full reload fixed it. So it gets the
+ * same single guarded reload, and a second failure inside the TTL still reports.
+ */
+const BUNDLED_IMPORT_CALL = /^\(0 ?, ?[\w$]+\.[\w$]+\) is not a function$/
+
+/** A stack frame inside one of our built chunks. */
+const FRAME_IN_CHUNK = /\/_next\/static\/chunks\//
+
+/**
  * True when an error looks like deploy version skew rather than a bug.
  *
  * Deliberately conservative. A real `x is not a function` in our code must keep
  * reaching Error Tracking, so the TypeError case requires the stack to show it
  * was thrown while a built chunk was evaluating its top-level code — which is
  * where mixed old/new chunks fail, and where an ordinary bug in a handler or
- * render does not. Browsers that do not name that frame (Safari, Firefox) are
+ * render does not. The one exception is the bundler's import-call shape
+ * (`BUNDLED_IMPORT_CALL`), which no bug in our source produces. Browsers that do not name that frame (Safari, Firefox) are
  * not matched; for them only the explicit chunk-fetch failures recover.
  */
 export function isStaleDeployError(error: unknown): boolean {
@@ -76,12 +94,13 @@ export function isStaleDeployError(error: unknown): boolean {
     return true
   }
 
-  return (
-    name === 'TypeError' &&
-    /is not a function/.test(msg) &&
-    typeof stack === 'string' &&
-    MODULE_EVALUATION_IN_CHUNK.test(stack)
-  )
+  if (name !== 'TypeError' || typeof stack !== 'string') {
+    return false
+  }
+  if (BUNDLED_IMPORT_CALL.test(msg) && FRAME_IN_CHUNK.test(stack)) {
+    return true
+  }
+  return /is not a function/.test(msg) && MODULE_EVALUATION_IN_CHUNK.test(stack)
 }
 
 interface ReloadDeps {

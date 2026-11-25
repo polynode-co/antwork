@@ -20,6 +20,13 @@ const MODULE_EVAL_STACK = [
   '    at F (https://antwork.io/_next/static/chunks/turbopack-3yv6cmuran_d1.js:2:7390)',
 ].join('\n')
 
+// A Connections failure of this kind (#3311): thrown in render, not at module evaluation.
+const RENDER_IMPORT_STACK = [
+  'TypeError: (0 , ea.O) is not a function',
+  '    at e4 (https://antwork.io/_next/static/chunks/1eg99w4ja52-5.js:1:51234)',
+  '    at sK (https://antwork.io/_next/static/chunks/2qhd9u9ze7qss.js:32:160277)',
+].join('\n')
+
 describe('isStaleDeployError', () => {
   it.each([
     ['ChunkLoadError by name', err('ChunkLoadError', 'anything')],
@@ -33,6 +40,7 @@ describe('isStaleDeployError', () => {
     ['Safari dynamic import', err('TypeError', 'Importing a module script failed.')],
     ['Firefox dynamic import', err('TypeError', 'error loading dynamically imported module')],
     ['module-evaluation TypeError in a built chunk', err('TypeError', '(0 , t.default) is not a function', MODULE_EVAL_STACK)],
+    ['an undefined import called in render (#3311)', err('TypeError', '(0 , ea.O) is not a function', RENDER_IMPORT_STACK)],
   ])('matches %s', (_label, error) => {
     expect(isStaleDeployError(error)).toBe(true)
   })
@@ -58,6 +66,22 @@ describe('isStaleDeployError', () => {
     [
       'a non-TypeError thrown at module evaluation',
       err('Error', 'boom is not a function', MODULE_EVAL_STACK),
+    ],
+    [
+      'the bundled import-call shape outside our chunks',
+      err(
+        'TypeError',
+        '(0 , ea.O) is not a function',
+        'TypeError: (0 , ea.O) is not a function\n    at x (https://cdn.example.com/widget.js:1:1)'
+      ),
+    ],
+    [
+      'a method call on a bound value, even in our chunks',
+      err(
+        'TypeError',
+        'ea.O is not a function',
+        'TypeError: ea.O is not a function\n    at e4 (https://antwork.io/_next/static/chunks/a.js:1:1)'
+      ),
     ],
     ['a generic error', err('Error', 'Something failed')],
     ['a Firestore error', err('FirebaseError', 'Missing or insufficient permissions.')],
