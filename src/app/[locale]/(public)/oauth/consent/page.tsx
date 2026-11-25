@@ -21,7 +21,15 @@ import { activation, authAnalytics, trackEvent } from '@/lib/analytics'
 import { classifyAuthFailure, googleFailureNotice } from '@/lib/auth-error'
 import { EVENTS } from '@/lib/events'
 import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
-import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy, Unlink, Gift } from 'lucide-react'
+import {
+  countExpiredRepeats,
+  markDecided,
+  readConsentHistory,
+  recordView,
+  showsRepeatNote,
+  writeConsentHistory,
+} from '@/lib/oauth-consent-repeats'
+import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy, Unlink, Gift, RotateCw } from 'lucide-react'
 import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
 
 interface ScopeInfo {
@@ -293,6 +301,37 @@ export default function OAuthConsentPage() {
   // logs next to PostHog by hand. Split out, `had_params: false` is the rate
   // at which authorization links reach us stripped, and it belongs in the
   // denominator of neither the consent funnel nor the abandonment gap.
+  //
+  // `expired_repeats` is how many earlier requests from this client and user
+  // expired undecided in the last hour (see `oauth-consent-repeats.ts`). It is
+  // counted first, in the effect below, which also remembers this view; it
+  // re-runs once the user is known, so a view that started signed out gets its
+  // UID. The ref carries the count into the view event after it.
+  const [expiredRepeats, setExpiredRepeats] = useState(0)
+  const expiredRepeatsRef = useRef(0)
+  const uid = user?.uid ?? null
+  useEffect(() => {
+    if (authLoading || !hasRequestParams) return
+    const now = Date.now()
+    const history = readConsentHistory(window.localStorage)
+    const repeats = countExpiredRepeats(history, { code, clientId, uid }, now)
+    expiredRepeatsRef.current = repeats
+    // localStorage is the external system here, and it is only readable in the
+    // browser: read during render it would differ from the server's HTML.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setExpiredRepeats(repeats)
+    const remaining = msUntilConsentExpiry(expiresAtParam, now)
+    writeConsentHistory(
+      window.localStorage,
+      recordView(
+        history,
+        { code, clientId, uid, viewedAt: now, expiresAt: remaining === null ? null : now + remaining, decided: false },
+        now
+      )
+    )
+  }, [authLoading, hasRequestParams, code, clientId, uid, expiresAtParam])
+  const showRepeatNote = showsRepeatNote(expiredRepeats)
+
   const consentViewTracked = useRef(false)
   useEffect(() => {
     if (authLoading || consentViewTracked.current) return
@@ -301,8 +340,25 @@ export default function OAuthConsentPage() {
       client_name: clientName,
       was_signed_in: isAuthenticated,
       had_params: hasRequestParams,
+      expired_repeats: expiredRepeatsRef.current,
     })
   }, [authLoading, isAuthenticated, clientName, hasRequestParams])
+
+  // "Not now": leave without approving or denying, so the request just
+  // expires. A browser lets a script close a tab only when the tab has no
+  // history of its own (true here: the authorize redirect added none) or a
+  // script opened it; where it stays open, the page says it can be closed.
+  const [closeRefused, setCloseRefused] = useState(false)
+  const handleNotNow = () => {
+    trackEvent(EVENTS.MCP_CONSENT_DISMISSED, {
+      client_name: clientName,
+      was_signed_in: isAuthenticated,
+      expired_repeats: expiredRepeats,
+      repeat_note_shown: showRepeatNote,
+    })
+    window.close()
+    setTimeout(() => setCloseRefused(true), 300)
+  }
 
   // Swap to the restart screen the moment the request dies, instead of letting
   // the user click Authorize on it. Refs, not state, so a click does not reset
@@ -354,6 +410,8 @@ export default function OAuthConsentPage() {
     decisionInFlight.current = true
     setSubmitting(true)
     setError(null)
+    // A decided request is not a repeat, whatever the callback answers.
+    writeConsentHistory(window.localStorage, markDecided(readConsentHistory(window.localStorage), code))
 
     // Capture the decision here, before the network call. This is the last
     // step of the MCP funnel the browser can see — everything after it happens
@@ -707,6 +765,17 @@ export default function OAuthConsentPage() {
                     : t('subtitleExisting', { client: clientLabel })}
             </p>
           </div>
+
+          {/* The same app has let this page expire before: say who is asking
+              and that closing the tab is fine. */}
+          {showRepeatNote && (
+            <div role="note" className="w-full flex items-start gap-2.5 text-left px-3.5 py-3 border border-[#F7D6C1] bg-[#FFF7F2] rounded-[4px]">
+              <RotateCw aria-hidden className="flex-shrink-0 mt-[3px] w-[13px] h-[13px] text-flame" />
+              <p className="text-[12.5px] leading-[1.5] text-ink-soft">
+                <span className="font-semibold text-ink">{t('repeatNote.title')}</span> {t('repeatNote.body')}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Permissions, as a plain list: what the connector can do, not a
@@ -961,8 +1030,24 @@ export default function OAuthConsentPage() {
         )}
       </div>
 
+      {/* Leaves without deciding; Allow and Deny stay the only decisions. */}
+      <div className="w-full max-w-[520px] mt-4 flex justify-center">
+        {closeRefused ? (
+          <p className="text-[12.5px] text-ink-muted">{t('notNowClosed')}</p>
+        ) : (
+          <button
+            type="button"
+            onClick={handleNotNow}
+            disabled={submitting}
+            className="text-[12.5px] font-semibold text-ink-muted hover:text-ink transition-colors disabled:opacity-50"
+          >
+            {t('notNow')}
+          </button>
+        )}
+      </div>
+
       {/* Trust line */}
-      <div className="w-full max-w-[520px] mt-6 flex flex-col items-center gap-[7px]">
+      <div className="w-full max-w-[520px] mt-4 flex flex-col items-center gap-[7px]">
         <div className="flex items-center gap-[9px]">
           <Lock className={`w-[11px] h-[11px] ${LABEL}`} aria-hidden />
           <p className={`font-mono text-[10px] uppercase tracking-[0.09em] ${LABEL}`}>

@@ -103,6 +103,10 @@ export const EVENTS = {
   // this instead of filing an $exception, and shows a restart screen. Its
   // volume is the size of the slow-sign-in hole in the activation funnel.
   MCP_CONSENT_EXPIRED: 'mcp_consent_expired',
+  // "Not now" on the consent page: left without approving or denying. One
+  // case is an app that keeps asking and can never receive the answer
+  // (`repeat_note_shown`, see `oauth-consent-repeats.ts`).
+  MCP_CONSENT_DISMISSED: 'mcp_consent_dismissed',
   // The first-account step the consent page opens for an account with nothing
   // to post to (see `first-account-setup.ts`). `state` is `pick` or
   // `connected`; the connect itself is `social_account_connected`, server-side.

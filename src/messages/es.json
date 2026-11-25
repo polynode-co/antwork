@@ -11308,6 +11308,12 @@
     "switching": "Cambiando…",
     "userFallback": "Usuario",
     "deny": "Denegar",
+    "notNow": "Ahora no",
+    "notNowClosed": "Ya puedes cerrar esta pestaña.",
+    "repeatNote": {
+      "title": "Esta aplicación sigue pidiendo conectarse.",
+      "body": "Si Antwork ya funciona en tu IA, quien lo pide es otra aplicación de tu ordenador (la que aparece arriba). Puedes cerrar esta pestaña, o aprobarla para conectar también esa aplicación."
+    },
     "authorizing": "Autorizando",
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
     "trustCopy": "Revócalo cuando quieras en Ajustes → Aplicaciones conectadas.",

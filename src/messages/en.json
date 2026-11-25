@@ -11308,6 +11308,12 @@
     "switching": "Switching…",
     "userFallback": "User",
     "deny": "Deny",
+    "notNow": "Not now",
+    "notNowClosed": "You can close this tab now.",
+    "repeatNote": {
+      "title": "This app keeps asking to connect.",
+      "body": "If Antwork already works in your AI, another app on your computer (named above) is asking. You can close this tab, or approve it to connect that app too."
+    },
     "authorizing": "Authorizing",
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
     "trustCopy": "Revoke any time from Settings → Connected apps.",
