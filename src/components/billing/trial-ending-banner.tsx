@@ -13,6 +13,8 @@ import { PLANS, parsePaidPlan } from '@/lib/billing/entitlements'
 import { billingHref } from '@/lib/billing/billing-link'
 
 export interface TrialBannerData {
+  /** A trial's end, or a paid plan the user cancelled (#3399): both drop to Free the same way. */
+  kind?: 'trial' | 'plan'
   endsAt: string
   planId: string
   planName: string
@@ -24,8 +26,9 @@ export interface TrialBannerData {
   accountsToPause?: number
 }
 
-/** After the trial (#3234): what Free keeps, from `/api/billing/trial-status`'s `ended`. */
+/** After the trial (#3234) or a cancelled plan (#3399): what Free keeps, from `/api/billing/trial-status`'s `ended`. */
 export interface TrialEndedData {
+  kind?: 'trial' | 'plan'
   endedAt: string
   planName: string
   freeAccounts: number
@@ -170,6 +173,14 @@ function useTrialStatus({ announce }: { announce: boolean }): TrialStatusData {
   return data
 }
 
+/** The countdown's first sentence: the trial's end, or the cancelled plan's. */
+export function useTrialTitle(): (data: TrialBannerData) => string {
+  const t = useTranslations('plans.trialBanner')
+  const locale = useLocale()
+  return (data) =>
+    t(data.kind === 'plan' ? 'titlePlan' : 'title', { plan: data.planName, when: formatTrialEnd(data.endsAt, locale) })
+}
+
 /** What the end does, in one sentence: posts back to drafts, accounts paused, or the move to Free. */
 export function useTrialConsequence(): (data: TrialBannerData) => string {
   const t = useTranslations('plans.trialBanner')
@@ -177,7 +188,9 @@ export function useTrialConsequence(): (data: TrialBannerData) => string {
     const posts = data.postsToDrafts ?? 0
     const accounts = data.accountsToPause ?? 0
     return posts > 0
-      ? t('posts', { count: posts, kept: data.postsKept ?? 0 })
+      ? data.kind === 'plan'
+        ? t('postsPlan', { count: posts, kept: data.postsKept ?? 0, plan: data.planName })
+        : t('posts', { count: posts, kept: data.postsKept ?? 0 })
       : accounts > 0
         ? t('accounts', { count: accounts })
         : t('free', { accounts: PLANS.free.accounts, posts: PLANS.free.postsPerMonth ?? 0 })
@@ -200,13 +213,13 @@ export function useTrialConsequence(): (data: TrialBannerData) => string {
  */
 export function TrialEndingBanner() {
   const t = useTranslations('plans.trialBanner')
-  const locale = useLocale()
   const { user } = useAuth()
   const pathname = useSafePathname()
   const params = useSearchParams()
   const { currentWorkspace } = useWorkspace()
   const { trial: data, ended } = useTrialStatus({ announce: true })
   const consequenceOf = useTrialConsequence()
+  const titleOf = useTrialTitle()
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
@@ -232,9 +245,12 @@ export function TrialEndingBanner() {
   if (!data && ended) return <TrialEndedBanner ended={ended} uid={user.uid} workspaceId={currentWorkspace?.id} />
   if (!data?.showBanner || dismissed) return null
 
-  const when = formatTrialEnd(data.endsAt, locale)
-
   const consequence = consequenceOf(data)
+  // A cancelled plan is kept on the plan page ("Keep <plan>"); a trial's link opens its plan.
+  const href =
+    data.kind === 'plan'
+      ? billingHref({ workspaceId: currentWorkspace?.id })
+      : billingHref({ plan: parsePaidPlan(data.planId), reason: 'trial', workspaceId: currentWorkspace?.id })
 
   const dismiss = () => {
     setDismissed(true)
@@ -249,11 +265,11 @@ export function TrialEndingBanner() {
     <div role="status" className="flex items-center gap-3 border-b border-[#F3D9A6] bg-[#FDF3DF] px-4 py-2.5 sm:px-6">
       <Clock className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden />
       <p className="min-w-0 flex-1 font-sans text-[13px] text-ink">
-        <span className="font-semibold">{t('title', { plan: data.planName, when })}</span>{' '}
+        <span className="font-semibold">{titleOf(data)}</span>{' '}
         <span className="text-ink-soft">{consequence}</span>
       </p>
       <Link
-        href={billingHref({ plan: parsePaidPlan(data.planId), reason: 'trial', workspaceId: currentWorkspace?.id }) as never}
+        href={href as never}
         className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
       >
         {t('cta', { plan: data.planName })}
@@ -333,13 +349,13 @@ function TrialEndedBanner({
   const link =
     connections && (ended.accountsPaused > 0 || ended.accountsActive === 0)
       ? { href: connections, label: ended.accountsActive === 0 ? t('connect') : t('choose') }
-      : { href: billingHref({ reason: 'trial', workspaceId }), label: t('plans') }
+      : { href: billingHref({ reason: ended.kind === 'plan' ? null : 'trial', workspaceId }), label: t('plans') }
 
   return (
     <div role="status" className="flex items-center gap-3 border-b border-rule bg-band px-4 py-2.5 sm:px-6">
       <Info className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
       <p className="min-w-0 flex-1 font-sans text-[13px] text-ink">
-        <span className="font-semibold">{t('title', { plan: ended.planName })}</span>{' '}
+        <span className="font-semibold">{t(ended.kind === 'plan' ? 'titlePlan' : 'title', { plan: ended.planName })}</span>{' '}
         <span className="text-ink-soft">{parts.join(' ')}</span>
       </p>
       <Link href={link.href as never} className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline">

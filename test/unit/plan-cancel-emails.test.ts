@@ -59,9 +59,40 @@ describe('cancellation emails', () => {
   it('warn about the accounts that pause and the posts on them only when there are some', () => {
     for (const email of [planCancelConfirmed, planEnding]) {
       expect(email.html).toContain('{% if event.properties.accounts_over_free > 0 %}')
-      expect(email.html).toContain('{% if event.properties.scheduled_on_paused > 0 %}')
     }
     expect(planEnding.html).toContain('{% if event.properties.posts_last_30d_over_free > 0 %}')
+  })
+
+  it('say how many queued posts the end moves to drafts, and that keeping the plan moves none (#3399)', () => {
+    for (const email of [planCancelConfirmed, planEnding]) {
+      expect(email.html).toContain('{% if event.properties.posts_to_drafts > 0 %}')
+      expect(email.html).toContain('{{ event.properties.posts_to_drafts }} of your scheduled posts go{% endif %} back to drafts</strong>')
+      expect(email.html).toContain('{{ event.properties.posts_to_drafts }} de tus posts programados vuelven{% endif %} a borradores</strong>')
+      // Why, from the drop's plan: over Free's month, or on an account that pauses.
+      expect(email.html).toContain('{{ event.properties.posts_to_drafts_over_cap }}')
+      expect(email.html).toContain('{{ event.properties.posts_to_drafts_paused }}')
+      expect(email.html).toContain('Keep {{ event.properties.plan_name }} and none of them move')
+      expect(email.html).toContain('Si mantienes {{ event.properties.plan_name }}, no se mueve ninguno')
+      // The old line said posts on paused accounts stay scheduled and fail; they move now.
+      expect(email.html).not.toContain("won't go out unless")
+    }
+    // Only the confirmation says how many stay: the 3-day notice lists them under "What stays".
+    expect(planCancelConfirmed.html).toContain('{% if event.properties.scheduled_kept_after_end > 0 %} {{ event.properties.scheduled_kept_after_end }}')
+    expect(planCancelConfirmed.html).toContain('stay{% endif %} scheduled.')
+    expect(planEnding.html).not.toContain('stay{% endif %} scheduled.')
+    expect(planEnding.html).toContain(
+      '{% if event.properties.accounts_over_free > 0 or event.properties.posts_to_drafts > 0 or event.properties.posts_last_30d_over_free > 0 %}'
+    )
+  })
+
+  it('say how many queued posts the end moved to drafts, and that coming back restores them (#3399)', () => {
+    expect(planEnded.html).toContain('{% if event.properties.posts_moved_to_drafts > 0 %}')
+    expect(planEnded.html).toContain('{{ event.properties.posts_moved_to_drafts }} scheduled posts went{% endif %} back to drafts</strong>')
+    expect(planEnded.html).toContain('{{ event.properties.posts_moved_to_drafts }} posts programados volvieron{% endif %} a borradores</strong>')
+    expect(planEnded.html).toContain('{{ event.properties.posts_moved_over_cap }}')
+    expect(planEnded.html).toContain('the ones still ahead go back on schedule')
+    expect(planEnded.html).not.toContain('posts scheduled on them will not go out')
+    expect(planEnded.text).toContain('back to drafts')
   })
 
   it('list what each paid plan has that Free does not, chosen by the event\'s plan', () => {

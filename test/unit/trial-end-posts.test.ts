@@ -156,3 +156,31 @@ describe("a migrated user's grace end (sweepFreeGrace)", () => {
     expect(planned.hold.map((d) => d.id)).toEqual(['dec11', 'dec12', 'dec13', 'dec14'])
   })
 })
+
+describe('a cancelled paid plan ending (syncProSubscription, #3399)', () => {
+  // The user document as the sync read it, before the end: still the payer's.
+  const payer = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proCancelAtPeriodEnd: true }
+  const END = Date.parse('2026-11-25T14:05:00Z')
+
+  it('moves the posts past Free to draft and keeps the ones within it, as a trial end does', async () => {
+    publishedBefore = 6
+    posts = [
+      ...daily('nov', 5, '2026-11-26T10:00:00Z'),
+      ...daily('dec', 12, '2026-12-01T10:00:00Z'),
+      ...daily('p', 2, '2026-11-27T10:00:00Z', 'paused-acc'),
+    ]
+    const result = await holdPostsOverFree({ userId: 'u', user: payer, fromMs: END })
+    // November had 6 already: 4 of the 5 left keep a slot. December keeps its first 10.
+    expect(result).toEqual({ moved: 5, overCap: 3, onPausedAccounts: 2, kept: 14 })
+    expect(unscheduled.sort()).toEqual(['dec11', 'dec12', 'nov5', 'p1', 'p2'])
+    // The same mark as a trial's end, so a later plan puts them back.
+    expect(updates.map((u) => Object.keys(u.fields))).toEqual(Array(5).fill(['trialHeldAt']))
+  })
+
+  it('moves nothing when the queue fits Free', async () => {
+    posts = daily('dec', 10, '2026-12-01T10:00:00Z')
+    const result = await holdPostsOverFree({ userId: 'u', user: payer, fromMs: END })
+    expect(result).toEqual({ moved: 0, overCap: 0, onPausedAccounts: 0, kept: 10 })
+    expect(unscheduled).toEqual([])
+  })
+})

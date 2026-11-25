@@ -141,6 +141,11 @@ export interface User {
   proInterval?: 'month' | 'year';
   proPlan?: PaidPlan;
   proCancelAtPeriodEnd?: boolean;
+  /**
+   * When a plan the user chose to end ended and held the queue past Free
+   * (`syncProSubscription`, #3399). The in-app "you're on Free" notice reads it.
+   */
+  proPlanEndedAt?: Date;
   /** A downgrade waiting for the renewal: the plan and period it moves to (`scheduleDowngrade`). */
   proScheduledPlan?: PaidPlan;
   proScheduledInterval?: 'month' | 'year';

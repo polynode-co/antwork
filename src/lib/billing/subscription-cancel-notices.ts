@@ -6,12 +6,9 @@ import { EVENTS } from '@/lib/events';
 import { emailDates } from '@/lib/emails/email-dates';
 import { countBillableAccounts, countCommittedPosts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
 import { PAID_PLAN_NAMES, PLANS, hasPaidPro, paidPlanOf, publicPlanId, type PaidPlan } from './entitlements';
-import {
-  cancellationStillScheduled,
-  freeAccountSplitFacts,
-  scheduledPostsOnPausingAccounts,
-} from './pro-subscription';
+import { accountIdsPausedOnFree, cancellationStillScheduled, freeAccountSplitFacts } from './pro-subscription';
 import { countScheduledAfter } from './pro-trial-sweep';
+import { planFreePostHold } from './trial-end-posts';
 import { localMomentFacts, userTimeZone } from './trial-deadline';
 
 /**
@@ -22,7 +19,9 @@ import { localMomentFacts, userTimeZone } from './trial-deadline';
  *
  * A cancellation is `cancel_at_period_end`: nothing changes until the period
  * ends, when Stripe deletes the subscription and `syncProSubscription` drops
- * the user to Free. An undo (`keepCurrentPlan`, or the portal) clears it, and
+ * the user to Free the way a trial's end does (#3399): the accounts above
+ * Free's pause, and the queued posts Free would not allow go back to draft
+ * (`holdPostsOverFree`), put back by a later plan. An undo (`keepCurrentPlan`, or the portal) clears it, and
  * the sweep asks Stripe before each notice, so an undone cancellation gets no
  * further email.
  */
@@ -42,8 +41,9 @@ function planFacts(plan: PaidPlan, interval: string | null): Record<string, stri
 
 /**
  * What the drop to Free at `endMs` will do to this user: the accounts above
- * Free's that pause (by name), the posts scheduled after the end and those on
- * the pausing accounts (which will not go out), and how their last 30 days of
+ * Free's that pause (by name), the posts scheduled after the end, exactly
+ * which of them go back to draft (`planFreePostHold`, the plan the end then
+ * carries out, as the trial notice counts it), and how their last 30 days of
  * posting compare with Free's monthly posts. The features the plan has and
  * Free lacks are in the email, from `PLANS`, by `plan`.
  */
@@ -53,15 +53,16 @@ async function endingFacts(
   endMs: number,
   nowMs: number
 ): Promise<Record<string, unknown>> {
-  const [accounts, split, timeZone, scheduledAfterEnd, postsLast30d] = await Promise.all([
+  const [accounts, split, timeZone, scheduledAfterEnd, postsLast30d, pausing] = await Promise.all([
     countBillableAccounts(userId),
     freeAccountSplitFacts(userId),
     userTimeZone(user, userId),
     countScheduledAfter(userId, endMs),
     countCommittedPosts(userId, { start: new Date(nowMs - 30 * DAY), end: new Date(nowMs) }),
+    accountIdsPausedOnFree(userId),
   ]);
+  const hold = await planFreePostHold({ userId, user, fromMs: endMs, pausingAccountIds: new Set(pausing) });
   const overFree = Math.max(0, accounts - PLANS.free.accounts);
-  const onPaused = overFree > 0 ? await scheduledPostsOnPausingAccounts(userId, endMs) : 0;
   const free = PLANS.free.postsPerMonth;
   return {
     ends_at: new Date(endMs).toISOString(),
@@ -74,10 +75,14 @@ async function endingFacts(
     accounts_over_free: overFree,
     ...split,
     scheduled_after_end: scheduledAfterEnd,
-    // On the accounts that pause: they stay scheduled and fail at their time.
-    scheduled_on_paused: onPaused,
-    // On the accounts Free keeps: they still go out.
-    scheduled_kept_after_end: Math.max(0, scheduledAfterEnd - onPaused),
+    // What the end moves back to draft: past Free's posts in their month, and
+    // everything on the accounts that pause.
+    posts_to_drafts: hold.hold.length,
+    posts_to_drafts_over_cap: hold.overCap,
+    posts_to_drafts_paused: hold.onPausedAccounts,
+    scheduled_on_paused: hold.onPausedAccounts,
+    // What stays scheduled after the end and goes out at its time.
+    scheduled_kept_after_end: hold.kept,
     free_posts_per_month: free,
     posts_last_30d: postsLast30d,
     posts_last_30d_over_free: free === null ? 0 : Math.max(0, postsLast30d - free),
@@ -156,17 +161,26 @@ export async function sweepCancelledPlans(nowMs: number = Date.now()): Promise<{
   return { plansEnding };
 }
 
+/** What `holdPostsOverFree` did at the end, as the "plan ended" email reads it. */
+export interface PlanEndHold {
+  moved: number;
+  overCap: number;
+  onPausedAccounts: number;
+  kept: number;
+}
+
 /**
  * `subscription_cancelled` for a plan the user chose to end, once it has:
- * the user is on Free, and `paused` accounts above Free's were just paused
- * (`enforcePlanAccountLimit`). `billing_model: 'plans'` tells it from the
+ * the user is on Free, `paused` accounts above Free's were just paused
+ * (`enforcePlanAccountLimit`) and `held` says which queued posts went back to
+ * draft (`holdPostsOverFree`). `billing_model: 'plans'` tells it from the
  * legacy plans' event of the same name, which carries none of this. `user`
  * is the document as it was before the end, which still names the plan.
  */
 export async function notifyPlanEnded(
   userId: string,
   user: FirebaseFirestore.DocumentData,
-  { paused }: { paused: number },
+  { paused, held }: { paused: number; held: PlanEndHold },
   nowMs: number = Date.now()
 ): Promise<void> {
   const plan = (paidPlanOf(user) ?? 'business') as PaidPlan;
@@ -190,5 +204,10 @@ export async function notifyPlanEnded(
     free_posts_per_month: PLANS.free.postsPerMonth,
     posts_this_month: posts.used,
     ...(posts.cycle ? emailDates('posts_reset_on', posts.cycle.end.getTime()) : {}),
+    // The queue as the end left it, named as on `pro_trial_ended`.
+    posts_moved_to_drafts: held.moved,
+    posts_moved_over_cap: held.overCap,
+    posts_moved_paused: held.onPausedAccounts,
+    posts_kept_scheduled: held.kept,
   });
 }

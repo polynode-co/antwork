@@ -2,7 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { PAID_PLAN_NAMES, PLANS, activeTrialEnd, millis, publicPlanId, trialPlanOf, trialStatus } from '@/lib/billing/entitlements';
+import {
+  PAID_PLAN_NAMES,
+  PLANS,
+  activeTrialEnd,
+  isComped,
+  isPaidPlan,
+  millis,
+  paidPlanOf,
+  publicPlanId,
+  trialPlanOf,
+  trialStatus,
+} from '@/lib/billing/entitlements';
 import { accountIdsPausedOnFree } from '@/lib/billing/pro-subscription';
 import { planFreePostHold } from '@/lib/billing/trial-end-posts';
 import { isValidTimeZone } from '@/lib/billing/trial-deadline';
@@ -17,13 +28,17 @@ const DAY = 86_400_000;
 const ENDED_DAYS = 14;
 
 /**
- * After the trial (#3234): which accounts stay active on Free, how many are
- * paused, and this month's posts, read after the sweep moved them, so the
- * banner says the same as the "you're on Free now" email. Null outside
- * `ENDED_DAYS` of `proTrialEndedAt`, or before the sweep has run.
+ * After the trial (#3234), or a paid plan the user cancelled (#3399): which
+ * accounts stay active on Free, how many are paused, and this month's posts,
+ * read after the drop moved them, so the banner says the same as the "you're
+ * on Free now" email. The later of `proTrialEndedAt` and `proPlanEndedAt`;
+ * null outside `ENDED_DAYS` of it, or before the drop has run.
  */
 async function endedFacts(userId: string, user: Record<string, unknown>, nowMs: number) {
-  const endedMs = millis(user.proTrialEndedAt);
+  const trialEndedMs = millis(user.proTrialEndedAt);
+  const planEndedMs = millis(user.proPlanEndedAt);
+  const kind = planEndedMs !== null && (trialEndedMs === null || planEndedMs > trialEndedMs) ? 'plan' : 'trial';
+  const endedMs = kind === 'plan' ? planEndedMs : trialEndedMs;
   if (endedMs === null || nowMs - endedMs > ENDED_DAYS * DAY) return null;
   const [active, paused, posts] = await Promise.all([
     countBillableAccounts(userId),
@@ -31,8 +46,9 @@ async function endedFacts(userId: string, user: Record<string, unknown>, nowMs: 
     getPostQuotaSnapshot(userId),
   ]);
   return {
+    kind,
     endedAt: new Date(endedMs).toISOString(),
-    planName: PAID_PLAN_NAMES[trialPlanOf(user)],
+    planName: PAID_PLAN_NAMES[kind === 'plan' ? (isPaidPlan(user.proPlan) ? user.proPlan : 'business') : trialPlanOf(user)],
     freeAccounts: PLANS.free.accounts,
     accountsActive: active,
     accountsPaused: paused,
@@ -42,11 +58,27 @@ async function endedFacts(userId: string, user: Record<string, unknown>, nowMs: 
   };
 }
 
+/** Exactly what the drop to Free at `endMs` does to this user's queue and accounts. */
+async function dropFacts(userId: string, user: Record<string, unknown>, endMs: number) {
+  const [pausing, accounts] = await Promise.all([accountIdsPausedOnFree(userId), countBillableAccounts(userId)]);
+  const hold = await planFreePostHold({ userId, user, fromMs: endMs, pausingAccountIds: new Set(pausing) });
+  return {
+    postsToDrafts: hold.hold.length,
+    postsOverCap: hold.overCap,
+    postsOnPausedAccounts: hold.onPausedAccounts,
+    postsKept: hold.kept,
+    accountsToPause: Math.max(0, accounts - PLANS.free.accounts),
+  };
+}
+
 /**
  * The trial countdown for the in-app banner (`TrialEndingBanner`): when the
  * trial ends, to the minute, and exactly what the drop to Free will do to
  * this user's queue (`planFreePostHold`, the same plan the hourly sweep
- * carries out and the "trial ends soon" email prints).
+ * carries out and the "trial ends soon" email prints). A paid plan the user
+ * cancelled gets the same countdown (`kind: 'plan'`, #3399): its end holds
+ * the queue the same way, and its "ending in 3 days" email prints the same
+ * numbers.
  *
  * `?tz=` is the browser's IANA zone. It is stamped on the user as `timeZone`
  * when it changed, so the emails print the end on the same clock as the
@@ -73,33 +105,26 @@ export async function GET(request: NextRequest) {
     const createdAtMs = snap.createTime?.toMillis() ?? null;
     // Paying or comped has no trial to end, whatever date is stored.
     const status = trialStatus(user, nowMs, createdAtMs);
-    if (user && status === 'used') {
+    if (user && (status === 'used' || status === 'available')) {
       return NextResponse.json({ trial: null, ended: await endedFacts(userId, user, nowMs) });
     }
-    const endMs = status === 'active' ? activeTrialEnd(user, nowMs, createdAtMs) : null;
+    // Paying, with the plan set to end at its period end (a comp never drops to Free).
+    const paid = user?.proCancelAtPeriodEnd === true && !isComped(user) ? paidPlanOf(user) : null;
+    const planEndMs = paid ? millis(user?.proCurrentPeriodEnd) : null;
+    const endMs =
+      status === 'active' ? activeTrialEnd(user, nowMs, createdAtMs) : planEndMs !== null && planEndMs > nowMs ? planEndMs : null;
     if (!user || endMs === null) return NextResponse.json({ trial: null });
 
-    const plan = trialPlanOf(user);
+    const plan = status === 'active' ? trialPlanOf(user) : paid!;
     const base = {
+      kind: status === 'active' ? 'trial' : 'plan',
       endsAt: new Date(endMs).toISOString(),
       planId: publicPlanId(plan),
       planName: PAID_PLAN_NAMES[plan],
     };
     if (endMs - nowMs > BANNER_DAYS * DAY) return NextResponse.json({ trial: { ...base, showBanner: false } });
 
-    const [pausing, accounts] = await Promise.all([accountIdsPausedOnFree(userId), countBillableAccounts(userId)]);
-    const hold = await planFreePostHold({ userId, user, fromMs: endMs, pausingAccountIds: new Set(pausing) });
-    return NextResponse.json({
-      trial: {
-        ...base,
-        showBanner: true,
-        postsToDrafts: hold.hold.length,
-        postsOverCap: hold.overCap,
-        postsOnPausedAccounts: hold.onPausedAccounts,
-        postsKept: hold.kept,
-        accountsToPause: Math.max(0, accounts - PLANS.free.accounts),
-      },
-    });
+    return NextResponse.json({ trial: { ...base, showBanner: true, ...(await dropFacts(userId, user, endMs)) } });
   } catch (error) {
     return serverErrorResponse(error, 'api.billing.trial_status', { distinctId: userId });
   }

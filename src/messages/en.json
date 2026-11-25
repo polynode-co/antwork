@@ -15228,7 +15228,9 @@
     },
     "trialBanner": {
       "title": "Your {plan} trial ends on {when}.",
+      "titlePlan": "Your {plan} plan ends on {when}.",
       "posts": "Then {count, plural, one {# scheduled post goes} other {# scheduled posts go}} back to drafts{kept, plural, =0 {} one {, # stays scheduled} other {, # stay scheduled}}. Upgrading puts them back.",
+      "postsPlan": "Then {count, plural, one {# scheduled post goes} other {# scheduled posts go}} back to drafts{kept, plural, =0 {} one {, # stays scheduled} other {, # stay scheduled}}. Keep {plan} and none of them move.",
       "accounts": "Then {count, plural, one {# account pauses} other {# accounts pause}} on Free. Upgrading brings {count, plural, one {it} other {them}} back.",
       "free": "Then you move to Free: {accounts} accounts and {posts} posts a month.",
       "cta": "Keep {plan}",
@@ -15237,6 +15239,7 @@
     },
     "trialEndedBanner": {
       "title": "Your {plan} trial ended, so you're on Free.",
+      "titlePlan": "Your {plan} plan ended, so you're on Free.",
       "active": "{count, plural, one {Your active account keeps publishing, and posts scheduled on it go out on time.} other {Your # active accounts keep publishing, and posts scheduled on them go out on time.}}",
       "paused": "{count, plural, one {# more is paused: still connected, not publishing. Choose which {free} stay active on Connections.} other {# more are paused: still connected, not publishing. Choose which {free} stay active on Connections.}}",
       "postsLeft": "{left} of {limit} posts left this month.",

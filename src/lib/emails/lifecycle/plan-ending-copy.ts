@@ -1,6 +1,7 @@
 import { PAID_PLANS, PLANS, type PaidPlan } from '../../billing/entitlements'
 import { plural, type Locale } from './blocks'
 import { withUtm } from './shell'
+import { draftReasons } from './trial-copy'
 
 /**
  * Copy the three cancellation emails share (`plan-cancel-confirmed.ts`,
@@ -85,18 +86,32 @@ export function freePlanLine(locale: Locale): string {
 }
 
 /**
- * Posts still scheduled after the end on accounts that pause then
- * (`scheduled_on_paused`): they stay scheduled, and fail at their time as
- * the account is paused. Empty when none.
+ * Exactly what the end does to this reader's queue (#3399), as a trial's end
+ * does it: how many scheduled posts go back to drafts, why (past Free's posts
+ * in their month, or on an account that pauses), and that keeping the plan
+ * moves none of them. From `planFreePostHold` (`posts_to_drafts*` on
+ * `subscription_cancel_scheduled` and `subscription_ending`). `kept` adds how
+ * many stay scheduled, for an email that does not say it elsewhere. Empty
+ * when nothing moves.
  */
-export function scheduledOnPausingLine(locale: Locale, wrap: (s: string) => string, verb: 'keep' | 'resubscribe'): string {
-  const n = `${P}.scheduled_on_paused`
-  const date = `{{ ${P}.ends_on_${locale} }}`
-  const keep = PLANS.free.accounts
+export function postsToDraftsAtEndLine(locale: Locale, wrap: (s: string) => string, { kept }: { kept: boolean }): string {
+  const n = `${P}.posts_to_drafts`
+  const k = `${P}.scheduled_kept_after_end`
+  // To the minute, on the reader's clock: the drop runs when Stripe ends the plan.
+  const date = `{{ ${P}.end_at_${locale} }}`
+  const why = draftReasons(locale, n, `${P}.posts_to_drafts_over_cap`, `${P}.posts_to_drafts_paused`, 'notice')
+  const stay =
+    locale === 'es'
+      ? `{% if ${k} > 0 %} ${plural(k, '1 sigue programado', `{{ ${k} }} siguen programados`)}.{% endif %}`
+      : `{% if ${k} > 0 %} {{ ${k} }} ${plural(k, 'stays', 'stay')} scheduled.{% endif %}`
   const body =
     locale === 'es'
-      ? `<strong>${plural(n, '1 post programado después del ' + date + ' está en una cuenta que se pausa', `{{ ${n} }} posts programados después del ${date} están en cuentas que se pausan`)}</strong>, así que no ${plural(n, 'se publicará', 'se publicarán')} a menos que ${verb === 'keep' ? `mantengas ${PLAN}` : `vuelvas a ${PLAN}`} o elijas qué ${keep} cuentas siguen activas.`
-      : `<strong>${plural(n, '1 post scheduled after ' + date + ' is on an account that pauses', `{{ ${n} }} posts scheduled after ${date} are on accounts that pause`)}</strong>, so ${plural(n, 'it', 'they')} won't go out unless you ${verb === 'keep' ? `keep ${PLAN}` : `come back to ${PLAN}`} or choose which ${keep} accounts stay active.`
+      ? `Cuando tu plan termine el ${date}, <strong>${plural(n, '1 de tus posts programados vuelve', `{{ ${n} }} de tus posts programados vuelven`)} a borradores</strong>${why}. ` +
+        `${plural(n, 'Conserva', 'Conservan')} el texto, los archivos y la hora.${kept ? stay : ''} ` +
+        `Si mantienes ${PLAN}, no se mueve ninguno; si vuelves a él más tarde, los que aún no han pasado vuelven a programarse.`
+      : `When your plan ends on ${date}, <strong>${plural(n, '1 of your scheduled posts goes', `{{ ${n} }} of your scheduled posts go`)} back to drafts</strong>${why}. ` +
+        `${plural(n, 'It keeps its', 'They keep their')} text, media and time.${kept ? stay : ''} ` +
+        `Keep ${PLAN} and none of them move; come back to it later and the ones still ahead go back on schedule.`
   return `{% if ${n} > 0 %}${wrap(body)}{% endif %}`
 }
 

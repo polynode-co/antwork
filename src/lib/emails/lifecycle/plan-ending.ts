@@ -8,7 +8,7 @@ import {
   keepPlanLink,
   planOnlyBranch,
   postsOverFreeLine,
-  scheduledOnPausingLine,
+  postsToDraftsAtEndLine,
 } from './plan-ending-copy'
 import { bilingualEmail, type LocalizedEmail } from './shell'
 import { pausedOnFreeLine, plainText } from './trial-copy'
@@ -18,17 +18,19 @@ const CAMPAIGN = 'plan-ending'
 
 /** Accounts that keep publishing on Free: what the end leaves alone. */
 const NO_PAUSE = `${P}.accounts_over_free == 0`
-/** Posts scheduled after the end on the accounts Free keeps. */
+/** Posts scheduled after the end that stay scheduled: on the accounts Free keeps, within its month. */
 const AFTER = `${P}.scheduled_kept_after_end`
+/** Posts the end moves back to drafts. */
+const TO_DRAFTS = `${P}.posts_to_drafts`
 
 /**
  * Sent on `subscription_ending`, which the hourly sweep fires
  * `CANCEL_ENDING_NOTICE_DAYS` (3) before a cancelled plan's period end, only
  * while Stripe still says it ends. What this reader loses, in their own
- * numbers: the accounts that pause (by name) and the posts on them that
- * would not go out, how their last 30 days compare with Free's month, and
- * the features their plan has that Free does not. Then the one click that
- * keeps the plan.
+ * numbers: the accounts that pause (by name), the scheduled posts that go
+ * back to drafts at the end (#3399), how their last 30 days compare with
+ * Free's month, and the features their plan has that Free does not. Then the
+ * one click that keeps the plan.
  */
 const COPY = {
   en: {
@@ -41,7 +43,7 @@ const COPY = {
     notOnFree: `Not on Free`,
     stays: 'What stays',
     allActive: `<strong>${plural(`${P}.accounts`, 'Your account stays active', `Your {{ ${P}.accounts }} accounts stay active`)}</strong>, because Free covers {{ ${P}.free_accounts }}.`,
-    scheduled: `${plural(AFTER, 'Your post scheduled', `Your {{ ${AFTER} }} posts scheduled`)} after {{ ${P}.ends_on_en }} on active accounts still ${plural(AFTER, 'goes', 'go')} out at ${plural(AFTER, 'its time', 'their times')}.`,
+    scheduled: `${plural(AFTER, 'Your post scheduled', `Your {{ ${AFTER} }} posts scheduled`)} after {{ ${P}.ends_on_en }} within Free's limits still ${plural(AFTER, 'goes', 'go')} out at ${plural(AFTER, 'its time', 'their times')}.`,
     content: 'Your drafts, posts and media stay where they are.',
     cta: `Keep ${PLAN}`,
     alt: 'Happy on Free? You do not need to do anything.',
@@ -58,7 +60,7 @@ const COPY = {
     notOnFree: 'No está en el plan Free',
     stays: 'Lo que se queda',
     allActive: `<strong>${plural(`${P}.accounts`, 'Tu cuenta sigue activa', `Tus {{ ${P}.accounts }} cuentas siguen activas`)}</strong>, porque el plan Free incluye {{ ${P}.free_accounts }}.`,
-    scheduled: `${plural(AFTER, 'Tu post programado', `Tus {{ ${AFTER} }} posts programados`)} después del {{ ${P}.ends_on_es }} en cuentas activas ${plural(AFTER, 'sale', 'salen')} a su hora.`,
+    scheduled: `${plural(AFTER, 'Tu post programado', `Tus {{ ${AFTER} }} posts programados`)} después del {{ ${P}.ends_on_es }} dentro de los límites del plan Free ${plural(AFTER, 'sale', 'salen')} a su hora.`,
     content: 'Tus borradores, posts y archivos se quedan donde están.',
     cta: `Mantener ${PLAN}`,
     alt: '¿Te basta el plan Free? No tienes que hacer nada.',
@@ -72,7 +74,9 @@ function render(locale: Locale): LocalizedEmail {
   const keep = keepPlanLink(locale, { campaign: CAMPAIGN, content: 'keep-plan' })
   // The consequences that apply to this reader, one row each.
   const changes = (wrap: (s: string) => string) =>
-    pausedOnFreeLine(locale, P, wrap) + scheduledOnPausingLine(locale, wrap, 'keep') + postsOverFreeLine(locale, wrap)
+    pausedOnFreeLine(locale, P, wrap) +
+    postsToDraftsAtEndLine(locale, wrap, { kept: false }) +
+    postsOverFreeLine(locale, wrap)
   const stays = (wrap: (s: string) => string) =>
     `{% if ${P}.accounts > 0 and ${NO_PAUSE} %}${wrap(c.allActive)}{% endif %}` +
     `{% if ${AFTER} > 0 %}${wrap(c.scheduled)}{% endif %}` +
@@ -87,7 +91,7 @@ function render(locale: Locale): LocalizedEmail {
       emailHeading(c.title),
       emailText(c.lead),
       emailPanel(
-        `{% if ${P}.accounts_over_free > 0 or ${P}.posts_last_30d_over_free > 0 %}${emailSectionLabel(c.changes)}${changesHtml}{% endif %}` +
+        `{% if ${P}.accounts_over_free > 0 or ${TO_DRAFTS} > 0 or ${P}.posts_last_30d_over_free > 0 %}${emailSectionLabel(c.changes)}${changesHtml}{% endif %}` +
           emailSectionLabel(c.notOnFree) +
           planOnlyBranch(locale, (item) => emailCross(item)) +
           emailSectionLabel(c.stays) +

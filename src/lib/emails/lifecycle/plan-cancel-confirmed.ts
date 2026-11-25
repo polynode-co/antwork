@@ -1,7 +1,7 @@
 import { emailButton, emailEyebrow, emailHeading, emailPanel, emailText } from '../../email-layout'
 import { emailButtonWith, emailCheck, emailItem, emailSectionLabel } from '../parts'
 import { type Locale } from './blocks'
-import { P, PLAN, freePlanLine, keepPlanLink, scheduledOnPausingLine } from './plan-ending-copy'
+import { P, PLAN, freePlanLine, keepPlanLink, postsToDraftsAtEndLine } from './plan-ending-copy'
 import { bilingualEmail, type LocalizedEmail } from './shell'
 import { pausedOnFreeLine, plainText } from './trial-copy'
 import type { LifecycleEmail } from './types'
@@ -12,8 +12,9 @@ const CAMPAIGN = 'plan-cancel-confirmed'
  * Sent on `subscription_cancel_scheduled`, the moment a paid plan is set to
  * end at its period end (the plan page's "Move to Free", or Stripe's
  * portal): the date it ends, that nothing changes until then, what Free does
- * to this account after it (the accounts that pause, by name, and the posts
- * on them), and the one click that takes it back.
+ * to this account after it (the accounts that pause, by name, and the
+ * scheduled posts that go back to drafts, #3399), and the one click that
+ * takes it back.
  *
  * The end is a time on the reader's clock (`end_at_*`), never "in N days".
  */
@@ -55,9 +56,9 @@ const COPY = {
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   const keep = keepPlanLink(locale, { campaign: CAMPAIGN, content: 'keep-plan' })
-  // What Free does to this account: the accounts that pause, and the posts on them.
+  // What Free does to this account: the accounts that pause, and the posts that go back to drafts.
   const after = (wrap: (s: string) => string) =>
-    wrap(c.free) + pausedOnFreeLine(locale, P, wrap) + scheduledOnPausingLine(locale, wrap, 'keep')
+    wrap(c.free) + pausedOnFreeLine(locale, P, wrap) + postsToDraftsAtEndLine(locale, wrap, { kept: true })
   return {
     subject: c.subject,
     preheader: c.preheader,

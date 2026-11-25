@@ -24,7 +24,7 @@ import { flatButtonClass } from '@/components/ui/flat-button';
 import { usePlanCopy } from '@/components/pricing/plan-copy';
 import { PlanMark } from '@/components/pricing/plan-mark';
 import { planCardPrice, type CardPlan, type Interval } from '@/components/pricing/plan-prices';
-import { formatTrialEnd, useTrialConsequence, useTrialEnding } from './trial-ending-banner';
+import { useTrialConsequence, useTrialEnding, useTrialTitle } from './trial-ending-banner';
 import { formatMinor, useSwitchPreview } from './use-switch-preview';
 import { BillingUsage } from './billing-usage';
 import { IntervalSwitch, PlanActionButton, PlanChangeTable, type PlanAction } from './plan-change-table';
@@ -54,7 +54,6 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
   const t = useTranslations('plans.billing');
   const tPage = useTranslations('plans.page');
   const tUpgrade = useTranslations('plans.upgrade');
-  const tTrial = useTranslations('plans.trialBanner');
   const copy = usePlanCopy();
   const locale = useLocale();
   const { user } = useAuth();
@@ -94,6 +93,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
   const canManage = livePlan || pastInvoices === true;
   const trialEnding = useTrialEnding({ announce: false });
   const trialConsequence = useTrialConsequence();
+  const trialTitle = useTrialTitle();
 
   // Ask Stripe on every visit rather than trusting the webhook to have
   // landed: back from Checkout it usually has not yet, and on dev it never
@@ -422,15 +422,14 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
       ),
     });
   }
-  if (tier === 'trial' && trialEnding?.showBanner) {
+  // A trial's last days, or a cancelled plan's (#3399): the same drop to Free.
+  if (trialEnding?.showBanner && (trialEnding.kind === 'plan' ? plans.cancelAtPeriodEnd : tier === 'trial')) {
     notices.push({
       key: 'trial',
       icon: <Hourglass className="mt-[1px] h-4 w-4 shrink-0 text-flame" aria-hidden />,
       body: (
         <>
-          <span className="block font-semibold">
-            {tTrial('title', { plan: trialEnding.planName, when: formatTrialEnd(trialEnding.endsAt, locale) })}
-          </span>
+          <span className="block font-semibold">{trialTitle(trialEnding)}</span>
           <span className="text-ink-soft">{trialConsequence(trialEnding)}</span>
         </>
       ),

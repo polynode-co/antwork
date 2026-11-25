@@ -20,7 +20,9 @@ let stillCancelling: Set<string>
 let stripeChecks: string[]
 let accounts = 4
 let scheduledAfterEnd = 9
-let scheduledOnPausing = 3
+/** What `planFreePostHold` plans for the drop, and what it was asked. */
+let plannedHold = { overCap: 2, onPausedAccounts: 3, kept: 4 }
+let holdInputs: Array<{ userId: string; fromMs: number; pausingAccountIds: ReadonlySet<string> }>
 
 jest.mock('firebase-admin/firestore', () => ({ Timestamp: { fromMillis: (ms: number) => ({ toMillis: () => ms }) } }))
 jest.mock('@/lib/firebase-admin', () => ({
@@ -77,7 +79,13 @@ jest.mock('@/lib/billing/pro-subscription', () => ({
     return stillCancelling.has(id)
   },
   freeAccountSplitFacts: async () => ({ paused_accounts_en: 'Instagram (acme) and Threads (acme)', kept_accounts: 2 }),
-  scheduledPostsOnPausingAccounts: async () => scheduledOnPausing,
+  accountIdsPausedOnFree: async () => ['acc_ig', 'acc_threads'],
+}))
+jest.mock('@/lib/billing/trial-end-posts', () => ({
+  planFreePostHold: async (input: { userId: string; fromMs: number; pausingAccountIds: ReadonlySet<string> }) => {
+    holdInputs.push(input)
+    return { hold: new Array(plannedHold.overCap + plannedHold.onPausedAccounts).fill({}), ...plannedHold }
+  },
 }))
 jest.mock('@/lib/billing/pro-trial-sweep', () => ({ countScheduledAfter: async () => scheduledAfterEnd }))
 jest.mock('@/lib/billing/trial-deadline', () => ({
@@ -115,7 +123,8 @@ beforeEach(() => {
   stripeChecks = []
   accounts = 4
   scheduledAfterEnd = 9
-  scheduledOnPausing = 3
+  plannedHold = { overCap: 2, onPausedAccounts: 3, kept: 4 }
+  holdInputs = []
 })
 
 describe('notifyCancelScheduled', () => {
@@ -148,14 +157,22 @@ describe('notifyCancelScheduled', () => {
         accounts_over_free: 2,
         paused_accounts_en: 'Instagram (acme) and Threads (acme)',
         scheduled_after_end: 9,
+        // The drop's own plan (#3399): what goes back to drafts, and why.
+        posts_to_drafts: 5,
+        posts_to_drafts_over_cap: 2,
+        posts_to_drafts_paused: 3,
         scheduled_on_paused: 3,
-        scheduled_kept_after_end: 6,
+        scheduled_kept_after_end: 4,
         free_posts_per_month: 10,
         posts_last_30d: 24,
         posts_last_30d_over_free: 14,
         keep_plan_url: 'https://antwork.io/billing',
       },
     })
+    // Planned from the end, with the accounts Free will pause: what the drop then moves.
+    expect(holdInputs).toHaveLength(1)
+    expect(holdInputs[0]).toMatchObject({ userId: 'u1', fromMs: end })
+    expect([...holdInputs[0].pausingAccountIds]).toEqual(['acc_ig', 'acc_threads'])
     // Latched for this period only; the ending notice is still to come.
     expect(userUpdates).toEqual([{ id: 'u1', fields: { proCancelScheduledNotifiedFor: end } }])
   })
@@ -171,15 +188,23 @@ describe('notifyCancelScheduled', () => {
     expect(events).toHaveLength(0)
   })
 
-  it('counts no posts on paused accounts when nothing pauses, and names Pro by its public id', async () => {
+  it('moves nothing when the queue fits Free, and names Pro by its public id', async () => {
     accounts = 2
+    plannedHold = { overCap: 0, onPausedAccounts: 0, kept: 9 }
     await notifyCancelScheduled(
       'u1',
       {},
       { subscriptionId: 'sub_1', plan: 'builder', interval: 'year', endMs: end },
       NOW
     )
-    expect(events[0].props).toMatchObject({ plan_id: 'pro', plan_name: 'Pro', accounts_over_free: 0, scheduled_on_paused: 0 })
+    expect(events[0].props).toMatchObject({
+      plan_id: 'pro',
+      plan_name: 'Pro',
+      accounts_over_free: 0,
+      posts_to_drafts: 0,
+      scheduled_on_paused: 0,
+      scheduled_kept_after_end: 9,
+    })
   })
 
   it('inside the notice window, latches the ending notice too so the two never land together', async () => {
@@ -223,10 +248,14 @@ describe('sweepCancelledPlans', () => {
         subscription_id: 'sub_u1',
         days_left: CANCEL_ENDING_NOTICE_DAYS,
         accounts_over_free: 2,
-        scheduled_on_paused: 3,
+        posts_to_drafts: 5,
+        posts_to_drafts_over_cap: 2,
+        posts_to_drafts_paused: 3,
+        scheduled_kept_after_end: 4,
         posts_last_30d_over_free: 14,
       },
     })
+    expect(holdInputs[0]).toMatchObject({ userId: 'u1', fromMs: end })
     expect(users[0].data.proCancelEndingNotifiedFor).toBe(end)
   })
 
@@ -269,7 +298,12 @@ describe('sweepCancelledPlans', () => {
 
 describe('notifyPlanEnded', () => {
   it('records the end as subscription_cancelled, with what the drop changed and the way back', async () => {
-    await notifyPlanEnded('u1', { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale', proInterval: 'year' }, { paused: 2 }, NOW)
+    await notifyPlanEnded(
+      'u1',
+      { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale', proInterval: 'year' },
+      { paused: 2, held: { moved: 7, overCap: 5, onPausedAccounts: 2, kept: 10 } },
+      NOW
+    )
     expect(events).toEqual([
       {
         id: 'u1',
@@ -288,14 +322,30 @@ describe('notifyPlanEnded', () => {
           free_posts_per_month: 10,
           posts_reset_on_en: 'January 1',
           ended_on_en: 'November 25',
+          // The queue as the end left it (#3399), named as on `pro_trial_ended`.
+          posts_moved_to_drafts: 7,
+          posts_moved_over_cap: 5,
+          posts_moved_paused: 2,
+          posts_kept_scheduled: 10,
         }),
       },
     ])
   })
 
   it('names no accounts when nothing was paused', async () => {
-    await notifyPlanEnded('u1', { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' }, { paused: 0 }, NOW)
-    expect(events[0].props).toMatchObject({ plan_id: 'pro', accounts_paused: 0, checkout_interval: 'month' })
+    await notifyPlanEnded(
+      'u1',
+      { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' },
+      { paused: 0, held: { moved: 0, overCap: 0, onPausedAccounts: 0, kept: 3 } },
+      NOW
+    )
+    expect(events[0].props).toMatchObject({
+      plan_id: 'pro',
+      accounts_paused: 0,
+      checkout_interval: 'month',
+      posts_moved_to_drafts: 0,
+      posts_kept_scheduled: 3,
+    })
     expect(events[0].props).not.toHaveProperty('paused_accounts_en')
   })
 })

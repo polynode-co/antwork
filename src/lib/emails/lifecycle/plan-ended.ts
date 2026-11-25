@@ -3,7 +3,7 @@ import { emailArrowLink, emailButtonWith, emailCheck, emailCross, emailItem, ema
 import { plural, type Locale } from './blocks'
 import { P, PLAN, freePlanLine, planOnlyBranch } from './plan-ending-copy'
 import { bilingualEmail, homeLink, upgradeLink, type LocalizedEmail } from './shell'
-import { keptReason, plainText } from './trial-copy'
+import { draftReasons, keptReason, plainText } from './trial-copy'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'plan-ended'
@@ -12,14 +12,20 @@ const PAUSED = `${P}.accounts_paused`
 const ACCOUNTS = `${P}.accounts`
 /** This month already used Free's posts, so new ones wait. */
 const AT_CAP = `${P}.posts_this_month >= ${P}.free_posts_per_month`
+/** Scheduled posts the end moved back to drafts. */
+const MOVED = `${P}.posts_moved_to_drafts`
+const DRAFTS_WHY = (locale: Locale) =>
+  draftReasons(locale, MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')
 
 /**
  * Sent on `subscription_cancelled` with `billing_model: 'plans'`: a paid plan
  * the user cancelled has ended and `syncProSubscription` has moved them to
- * Free, pausing the accounts above Free's. What changed (the paused accounts
- * by name, Free's monthly posts if this month is already past them, the
- * features gone), what still works, and the way back: the same plan and
- * period, straight to Checkout.
+ * Free the way a trial's end does, pausing the accounts above Free's and
+ * moving the queued posts Free would not allow back to drafts (#3399). What
+ * changed (the paused accounts by name, the posts moved and why, Free's
+ * monthly posts if this month is already past them, the features gone), what
+ * still works, and the way back: the same plan and period, straight to
+ * Checkout, which also puts the moved posts still ahead back on schedule.
  */
 const COPY = {
   en: {
@@ -29,7 +35,8 @@ const COPY = {
     title: "You're on Free now",
     lead: `Your ${PLAN} plan has ended and your account is on ${freePlanLine('en')}. Your drafts, posts and media stay where they are.`,
     changed: 'What changed',
-    paused: `{% if ${P}.paused_accounts_en != blank %}<strong>Paused: {{ ${P}.paused_accounts_en }}.</strong> Still active: {{ ${P}.kept_accounts_en }}${keptReason('en', P, 'past')}. Paused accounts stay connected but do not publish, and posts scheduled on them will not go out.{% else %}<strong>${plural(PAUSED, 'Your newest account is paused.', `{{ ${PAUSED} }} of your newest accounts are paused.`)}</strong> ${plural(PAUSED, 'It stays', 'They stay')} connected but ${plural(PAUSED, 'does', 'do')} not publish.{% endif %}`,
+    paused: `{% if ${P}.paused_accounts_en != blank %}<strong>Paused: {{ ${P}.paused_accounts_en }}.</strong> Still active: {{ ${P}.kept_accounts_en }}${keptReason('en', P, 'past')}. Paused accounts stay connected but do not publish.{% else %}<strong>${plural(PAUSED, 'Your newest account is paused.', `{{ ${PAUSED} }} of your newest accounts are paused.`)}</strong> ${plural(PAUSED, 'It stays', 'They stay')} connected but ${plural(PAUSED, 'does', 'do')} not publish.{% endif %}`,
+    drafts: `<strong>${plural(MOVED, '1 scheduled post went', `{{ ${MOVED} }} scheduled posts went`)} back to drafts</strong>${DRAFTS_WHY('en')}. ${plural(MOVED, 'It keeps its', 'They keep their')} text, media and time. Come back to ${PLAN} and the ones still ahead go back on schedule.`,
     posts: `You have already scheduled or published {{ ${P}.posts_this_month }} posts this month, Free's {{ ${P}.free_posts_per_month }}, so <strong>new posts wait until {{ ${P}.posts_reset_on_en }}</strong>.`,
     gone: `No longer on your plan`,
     works: 'What still works',
@@ -48,7 +55,8 @@ const COPY = {
     title: 'Ya estás en el plan Free',
     lead: `Tu plan ${PLAN} ha terminado y tu cuenta está en el ${freePlanLine('es')}. Tus borradores, posts y archivos se quedan donde están.`,
     changed: 'Lo que ha cambiado',
-    paused: `{% if ${P}.paused_accounts_es != blank %}<strong>En pausa: {{ ${P}.paused_accounts_es }}.</strong> ${plural(`${P}.kept_accounts`, 'Sigue activa', 'Siguen activas')}: {{ ${P}.kept_accounts_es }}${keptReason('es', P, 'past')}. Las cuentas en pausa siguen conectadas, pero no publican, y los posts programados en ellas no saldrán.{% else %}<strong>${plural(PAUSED, 'Tu cuenta más reciente está en pausa.', `{{ ${PAUSED} }} de tus cuentas más recientes están en pausa.`)}</strong> ${plural(PAUSED, 'Sigue conectada, pero no publica.', 'Siguen conectadas, pero no publican.')}{% endif %}`,
+    paused: `{% if ${P}.paused_accounts_es != blank %}<strong>En pausa: {{ ${P}.paused_accounts_es }}.</strong> ${plural(`${P}.kept_accounts`, 'Sigue activa', 'Siguen activas')}: {{ ${P}.kept_accounts_es }}${keptReason('es', P, 'past')}. Las cuentas en pausa siguen conectadas, pero no publican.{% else %}<strong>${plural(PAUSED, 'Tu cuenta más reciente está en pausa.', `{{ ${PAUSED} }} de tus cuentas más recientes están en pausa.`)}</strong> ${plural(PAUSED, 'Sigue conectada, pero no publica.', 'Siguen conectadas, pero no publican.')}{% endif %}`,
+    drafts: `<strong>${plural(MOVED, '1 post programado volvió', `{{ ${MOVED} }} posts programados volvieron`)} a borradores</strong>${DRAFTS_WHY('es')}. ${plural(MOVED, 'Conserva', 'Conservan')} el texto, los archivos y la hora. Si vuelves a ${PLAN}, los que aún no han pasado vuelven a programarse.`,
     posts: `Este mes ya has programado o publicado {{ ${P}.posts_this_month }} posts, los {{ ${P}.free_posts_per_month }} del plan Free, así que <strong>los nuevos esperan hasta el {{ ${P}.posts_reset_on_es }}</strong>.`,
     gone: 'Ya no está en tu plan',
     works: 'Lo que sigue funcionando',
@@ -74,7 +82,7 @@ function render(locale: Locale): LocalizedEmail {
   )
   const manage = homeLink(locale, 'connections', { campaign: CAMPAIGN, content: 'choose-accounts' })
   const changed = (wrap: (s: string) => string) =>
-    `{% if ${PAUSED} > 0 %}${wrap(c.paused)}{% endif %}{% if ${AT_CAP} %}${wrap(c.posts)}{% endif %}`
+    `{% if ${PAUSED} > 0 %}${wrap(c.paused)}{% endif %}{% if ${MOVED} > 0 %}${wrap(c.drafts)}{% endif %}{% if ${AT_CAP} %}${wrap(c.posts)}{% endif %}`
   const works = (wrap: (s: string) => string) =>
     `{% if ${ACCOUNTS} > 0 and ${PAUSED} == 0 %}${wrap(c.allActive)}{% endif %}` +
     wrap(c.publishes) +
@@ -88,7 +96,7 @@ function render(locale: Locale): LocalizedEmail {
       emailHeading(c.title),
       emailText(c.lead),
       emailPanel(
-        `{% if ${PAUSED} > 0 or ${AT_CAP} %}${emailSectionLabel(c.changed)}${changed((s) => emailItem(s))}{% endif %}` +
+        `{% if ${PAUSED} > 0 or ${MOVED} > 0 or ${AT_CAP} %}${emailSectionLabel(c.changed)}${changed((s) => emailItem(s))}{% endif %}` +
           emailSectionLabel(c.gone) +
           planOnlyBranch(locale, (item) => emailCross(item)) +
           emailSectionLabel(c.works) +

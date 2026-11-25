@@ -1061,6 +1061,28 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     !live &&
     wasLive &&
     (user?.proCancelAtPeriodEnd === true || subscription.cancellation_details?.reason === 'cancellation_requested');
+  // A plan the user chose to end drops to Free the way a trial's end does
+  // (#3399): after the pause above, the queued posts past Free's posts in
+  // their month, and those on the accounts it paused, go back to draft
+  // stamped `trialHeldAt`, so a later plan puts them back
+  // (`restoreTrialHeldPosts`). A failed payment keeps its queue. Runs once:
+  // the sync that ends the plan is the only one that still finds it live
+  // (`wasLive`), and `proPlanEndedAt` marks it for the in-app notice. A comp
+  // never drops to Free, so its queue stays.
+  let held = { moved: 0, overCap: 0, onPausedAccounts: 0, kept: 0 };
+  if (chosenEnd && !isComped(user)) {
+    const nowMs = Date.now();
+    try {
+      // Dynamic: the hold reads the paused accounts through this module.
+      const { holdPostsOverFree } = await import('./trial-end-posts');
+      held = await holdPostsOverFree({ userId, user: user ?? {}, fromMs: nowMs });
+    } catch (error) {
+      // A retry would not run it again (the plan is no longer live), so the
+      // sync carries on and the posts keep their old behaviour.
+      await reportServerError(error, 'billing.pro_sync.plan_end_hold', { distinctId: userId });
+    }
+    await userRef.update({ proPlanEndedAt: Timestamp.fromMillis(nowMs) });
+  }
   if (cancelScheduled || chosenEnd) {
     try {
       // Dynamic: the notices read accounts and posts through this module.
@@ -1073,7 +1095,7 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
           endMs: periodEnd! * 1000,
         });
       } else {
-        await notices.notifyPlanEnded(userId, user ?? {}, { paused: moved.paused });
+        await notices.notifyPlanEnded(userId, user ?? {}, { paused: moved.paused, held });
       }
     } catch (error) {
       // A missing email never fails the sync: Stripe would retry all of it.

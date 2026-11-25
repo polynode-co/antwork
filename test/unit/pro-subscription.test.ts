@@ -245,6 +245,17 @@ jest.mock('@/lib/billing/subscription-cancel-notices', () => ({
   },
 }))
 
+/** The drop's hold of the queue past Free (#3399): what the sync asked it, and its answer. */
+const holds: Array<{ userId: string; fromMs: number; paused: number }> = []
+let holdResult = { moved: 0, overCap: 0, onPausedAccounts: 0, kept: 0 }
+jest.mock('@/lib/billing/trial-end-posts', () => ({
+  holdPostsOverFree: async (input: { userId: string; fromMs: number }) => {
+    // Runs after the pause, so the posts on the paused accounts go to draft too.
+    holds.push({ ...input, paused: accounts.filter((a) => a.billingState === 'paused').length })
+    return holdResult
+  },
+}))
+
 import {
   createProCheckoutSession,
   syncExtraAccounts,
@@ -297,6 +308,8 @@ beforeEach(() => {
   publishedPosts = {}
   postQueries.length = 0
   cancelNotices.length = 0
+  holds.length = 0
+  holdResult = { moved: 0, overCap: 0, onPausedAccounts: 0, kept: 0 }
   seed(0)
 })
 
@@ -564,7 +577,9 @@ describe('syncProSubscription', () => {
       userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proCancelAtPeriodEnd: true }
       seed(5)
       await syncProSubscription(subscription('canceled'))
-      expect(cancelNotices).toEqual([{ kind: 'ended', userId: 'u1', input: { paused: 3 } }])
+      expect(cancelNotices).toEqual([
+        { kind: 'ended', userId: 'u1', input: { paused: 3, held: { moved: 0, overCap: 0, onPausedAccounts: 0, kept: 0 } } },
+      ])
     })
 
     it('reports an immediate cancellation from the portal as an end too', async () => {
@@ -584,6 +599,69 @@ describe('syncProSubscription', () => {
       } as never)
       expect(events).toContain('pro_ended')
       expect(cancelNotices).toHaveLength(0)
+    })
+  })
+
+  describe('the queue past Free at a cancelled plan\'s end (#3399)', () => {
+    const payer = (extra: Record<string, unknown> = {}) => ({
+      proSubscriptionId: 'sub_1',
+      proStatus: 'active',
+      proPlan: 'business',
+      proCancelAtPeriodEnd: true,
+      ...extra,
+    })
+
+    it('holds it once the plan ends, after the pause, and tells the email what moved', async () => {
+      userDoc = payer()
+      seed(5)
+      holdResult = { moved: 7, overCap: 5, onPausedAccounts: 2, kept: 10 }
+      const before = Date.now()
+      await syncProSubscription(subscription('canceled'))
+      expect(holds).toHaveLength(1)
+      expect(holds[0]).toMatchObject({ userId: 'u1', paused: 3 })
+      expect(holds[0].fromMs).toBeGreaterThanOrEqual(before)
+      // Stamped for the in-app "you're on Free" notice.
+      expect((userDoc.proPlanEndedAt as { toMillis: () => number }).toMillis()).toBe(holds[0].fromMs)
+      expect(cancelNotices).toEqual([{ kind: 'ended', userId: 'u1', input: { paused: 3, held: holdResult } }])
+    })
+
+    it('does not run it twice when the same end syncs again', async () => {
+      userDoc = payer()
+      await syncProSubscription(subscription('canceled'))
+      await syncProSubscription(subscription('canceled'))
+      expect(holds).toHaveLength(1)
+      expect(cancelNotices).toHaveLength(1)
+    })
+
+    it('moves nothing for a cancellation taken back: the plan stays live', async () => {
+      userDoc = payer()
+      await syncProSubscription(subscription('active'))
+      expect(userDoc.proCancelAtPeriodEnd).toBe(false)
+      await syncProSubscription(subscription('active'))
+      expect(holds).toHaveLength(0)
+      expect(userDoc).not.toHaveProperty('proPlanEndedAt')
+    })
+
+    it('moves nothing while the cancellation waits for the period end', async () => {
+      userDoc = payer({ proCancelAtPeriodEnd: false })
+      await syncProSubscription({ ...(subscription('active') as object), cancel_at_period_end: true } as never)
+      expect(holds).toHaveLength(0)
+    })
+
+    it('leaves the queue of a plan that ended because a payment failed', async () => {
+      userDoc = payer({ proStatus: 'past_due', proCancelAtPeriodEnd: false })
+      await syncProSubscription({
+        ...(subscription('unpaid') as object),
+        cancellation_details: { reason: 'payment_failed' },
+      } as never)
+      expect(holds).toHaveLength(0)
+      expect(userDoc).not.toHaveProperty('proPlanEndedAt')
+    })
+
+    it('leaves a comp\'s queue: a comp never drops to Free', async () => {
+      userDoc = payer({ accountAllowance: null })
+      await syncProSubscription(subscription('canceled'))
+      expect(holds).toHaveLength(0)
     })
   })
 })
