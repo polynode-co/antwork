@@ -14,6 +14,7 @@ import {
   type MediaFileLike,
   type MediaKind,
 } from '@/lib/media/media-display'
+import { isUnscaledThumbnail, THUMBNAIL_WIDTHS, thumbnailUrl, thumbnailWidthOf } from '@/lib/media/thumbnail'
 
 /** What a thumbnail learns about its file once it loads. Never stored. */
 export interface MediaMeasure {
@@ -27,9 +28,11 @@ export interface MediaMeasure {
  * The thumbnail. Images and video render themselves; a PDF or anything else
  * gets a tile with its mark.
  *
- * `unoptimized` because these are user uploads behind a proxy that already
- * serves them at the stored size: running them through the Next image
- * optimiser bills a transform for no gain.
+ * An image in our storage is drawn from a small WebP the media proxy makes
+ * (`?w=`, `src/lib/media/thumbnail.ts`), never the original: a grid of 40 phone
+ * screenshots used to download 111 MB (#3403). The loader picks the proxy's
+ * width for each srcset entry, so the Next image optimiser is never involved.
+ * Anything else (an external URL) is drawn as it is.
  */
 export function MediaThumbnail({
   file,
@@ -51,6 +54,7 @@ export function MediaThumbnail({
   }
 
   if (kind === 'image') {
+    const thumbnailed = thumbnailUrl(src, THUMBNAIL_WIDTHS[0]) !== null
     return (
       <Image
         src={src}
@@ -58,10 +62,16 @@ export function MediaThumbnail({
         fill
         sizes={sizes}
         className="object-cover"
-        unoptimized
+        {...(thumbnailed
+          ? { loader: ({ width }: { width: number }) => thumbnailUrl(src, width) ?? src }
+          : { unoptimized: true })}
         onLoad={(event) => {
           const img = event.currentTarget
-          if (img.naturalWidth && img.naturalHeight) {
+          if (!img.naturalWidth || !img.naturalHeight) return
+          // A downscaled thumbnail's size is not the file's, so only an image
+          // served at its own size is measured.
+          const w = thumbnailWidthOf(img.currentSrc || img.src)
+          if (w === null || isUnscaledThumbnail(img.naturalWidth, img.naturalHeight, w)) {
             onMeasure?.({ width: img.naturalWidth, height: img.naturalHeight })
           }
         }}

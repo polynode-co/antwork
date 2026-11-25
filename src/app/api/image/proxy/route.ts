@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { initializeAdmin, getAdminStorage, canSignUrls } from '@/lib/firebase-admin';
 import { Readable } from 'node:stream';
 import { capByteRange, parseByteRange } from '@/lib/media/range';
+import { parseThumbnailWidth, thumbnailSize, type ThumbnailWidth } from '@/lib/media/thumbnail';
+import sharp from 'sharp';
 
 export const dynamic = 'force-dynamic';
 
@@ -195,6 +197,133 @@ async function getFile(path: string, stat: StorageObject): Promise<CacheEntry> {
 }
 
 /**
+ * Thumbnails (`?w=`, #3403): grid cards get a small WebP, made here with sharp
+ * and kept in memory, instead of the stored original. Chosen over the Next
+ * image optimiser, whose cache is files on disk and Cloud Run's disk is memory
+ * (the ISR leak), and over a copy made at upload, which every upload path and
+ * every existing file would have needed.
+ *
+ * Cost: one download of the original (as before) and one resize, about 50 to
+ * 300 ms of CPU, per image, width and instance per hour; the browser then keeps
+ * it for a week. What leaves Cloud Run drops from megabytes to tens of KB an
+ * image.
+ */
+const THUMBNAIL_TTL_MS = 60 * 60 * 1000;
+const THUMBNAIL_CACHE_BYTES = 32 * 1024 * 1024;
+const THUMBNAIL_MAX_AGE_S = 7 * 24 * 60 * 60;
+
+/** Originals above this are served whole, as before: too big to resize in a 1 GiB instance. */
+const MAX_THUMBNAIL_SOURCE_BYTES = 20 * 1024 * 1024;
+/** sharp refuses a source with more pixels (about 8000 x 5000). */
+const MAX_THUMBNAIL_SOURCE_PIXELS = 40_000_000;
+/**
+ * Resizes running at once in an instance. A grid asks for 48 images together,
+ * and 48 decoded PNGs side by side would not fit in memory; the rest wait.
+ */
+const MAX_CONCURRENT_RESIZES = 3;
+const WEBP_QUALITY = 72;
+
+interface ThumbnailEntry {
+  buffer: Uint8Array;
+  timestamp: number;
+}
+
+const thumbnailCache = new Map<string, ThumbnailEntry>();
+let thumbnailCacheBytes = 0;
+const inflightThumbnails = new Map<string, Promise<ThumbnailEntry | null>>();
+
+let activeResizes = 0;
+const resizeQueue: Array<() => void> = [];
+
+async function withResizeSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (activeResizes >= MAX_CONCURRENT_RESIZES) {
+    await new Promise<void>((resolve) => resizeQueue.push(resolve));
+  }
+  activeResizes += 1;
+  try {
+    return await work();
+  } finally {
+    activeResizes -= 1;
+    resizeQueue.shift()?.();
+  }
+}
+
+function rememberThumbnail(key: string, entry: ThumbnailEntry) {
+  thumbnailCacheBytes += entry.buffer.byteLength;
+  thumbnailCache.set(key, entry);
+  // Oldest first: a Map iterates in insertion order.
+  for (const [oldKey, old] of thumbnailCache) {
+    if (thumbnailCacheBytes <= THUMBNAIL_CACHE_BYTES) break;
+    thumbnailCache.delete(oldKey);
+    thumbnailCacheBytes -= old.buffer.byteLength;
+  }
+}
+
+function canThumbnail(stat: StorageObject): boolean {
+  return (
+    stat.contentType.startsWith('image/') &&
+    stat.contentType !== 'image/svg+xml' &&
+    stat.size > 0 &&
+    stat.size <= MAX_THUMBNAIL_SOURCE_BYTES
+  );
+}
+
+async function makeThumbnail(path: string, w: ThumbnailWidth): Promise<ThumbnailEntry | null> {
+  return withResizeSlot(async () => {
+    // A cached original is reused; otherwise it is read for this resize only,
+    // so a grid does not push the originals other requests need out of the cache.
+    const cached = fileCache.get(path);
+    const source = cached && Date.now() - cached.timestamp < CACHE_TTL_MS
+      ? cached.buffer
+      : (await getAdminStorage().bucket().file(path).download())[0];
+    try {
+      const options = { animated: false, limitInputPixels: MAX_THUMBNAIL_SOURCE_PIXELS };
+      const meta = await sharp(source, options).metadata();
+      if (!meta.width || !meta.height) return null;
+      // EXIF orientations 5-8 are a quarter turn: the picture displays the other way round.
+      const turned = (meta.orientation ?? 1) >= 5;
+      const size = turned ? thumbnailSize(meta.height, meta.width, w) : thumbnailSize(meta.width, meta.height, w);
+      const data = await sharp(source, options)
+        .rotate()
+        .resize(size.width, size.height, { fit: 'fill' })
+        .webp({ quality: WEBP_QUALITY })
+        .toBuffer();
+      return { buffer: new Uint8Array(data), timestamp: Date.now() };
+    } catch (error) {
+      // error-reporting: log-only — a format sharp cannot read (or a picture
+      // over the pixel cap) is served as the original, as before.
+      console.warn('[image-proxy] thumbnail failed, serving the original', path, error);
+      return null;
+    }
+  });
+}
+
+/** The `w` thumbnail of `path`, or null when it cannot be made (the caller serves the original). */
+async function getThumbnail(path: string, w: ThumbnailWidth): Promise<ThumbnailEntry | null> {
+  const key = `${path}@${w}`;
+  const cached = thumbnailCache.get(key);
+  if (cached && Date.now() - cached.timestamp < THUMBNAIL_TTL_MS) return cached;
+
+  const inflight = inflightThumbnails.get(key);
+  if (inflight) return inflight;
+
+  const promise = makeThumbnail(path, w)
+    .then((entry) => {
+      if (entry) {
+        if (cached) {
+          thumbnailCache.delete(key);
+          thumbnailCacheBytes -= cached.buffer.byteLength;
+        }
+        rememberThumbnail(key, entry);
+      }
+      return entry;
+    })
+    .finally(() => inflightThumbnails.delete(key));
+  inflightThumbnails.set(key, promise);
+  return promise;
+}
+
+/**
  * Proxy endpoint for Firebase Storage and Google Cloud Storage media (images and videos)
  * Generates signed URLs or proxies content for storage media to avoid authentication issues
  * Usage:
@@ -258,12 +387,23 @@ export async function GET(request: NextRequest) {
     }
 
     try {
+      const thumbnailWidth = parseThumbnailWidth(searchParams.get('w'));
+      const readyThumbnail = thumbnailWidth ? thumbnailCache.get(`${path}@${thumbnailWidth}`) : undefined;
+      if (readyThumbnail && Date.now() - readyThumbnail.timestamp < THUMBNAIL_TTL_MS) {
+        return thumbnailResponse(readyThumbnail);
+      }
+
       const cached = fileCache.get(path);
       const stat = cached && Date.now() - cached.timestamp < CACHE_TTL_MS
         ? { size: cached.buffer.byteLength, contentType: cached.contentType }
         : await statFile(path);
       if (!stat) {
         throw new Error('FILE_NOT_FOUND');
+      }
+
+      if (thumbnailWidth && canThumbnail(stat)) {
+        const thumbnail = await getThumbnail(path, thumbnailWidth);
+        if (thumbnail) return thumbnailResponse(thumbnail);
       }
 
       if (stat.size > MAX_BUFFERED_BYTES) {
@@ -359,6 +499,22 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+/**
+ * A thumbnail, whole. The stored URL carries its own token, so the bytes behind
+ * one `url` + `w` never change and the browser may keep them for a week.
+ */
+function thumbnailResponse(entry: ThumbnailEntry): NextResponse {
+  return new NextResponse(entry.buffer as unknown as BodyInit, {
+    status: 200,
+    headers: {
+      'Content-Type': 'image/webp',
+      'Content-Length': String(entry.buffer.byteLength),
+      'Cache-Control': `public, max-age=${THUMBNAIL_MAX_AGE_S}, s-maxage=${THUMBNAIL_MAX_AGE_S}`,
+      'Access-Control-Allow-Origin': '*',
+    },
+  });
 }
 
 /**
