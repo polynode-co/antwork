@@ -78,9 +78,18 @@ describe('what every page loads before its first paint (#3332)', () => {
     const offenders = [...graph.keys()]
       .filter((file) => staticSpecifiers(file).some((spec) => heavy.test(spec)))
       .map((file) => chain(graph, file))
-    // Reach Firestore from a shared provider with `await import('@/lib/firebase')`
-    // inside the function that needs it; see src/lib/firebase-auth.ts.
+    // Reach Firestore from a shared provider with a dynamic import inside the
+    // function that needs it; see src/lib/profile-store.ts.
     expect(offenders).toEqual([])
+  })
+
+  it('reaches Firestore from the auth provider through one module that binds db itself (#3370)', () => {
+    const src = fs.readFileSync(path.join(REPO_ROOT, 'src/components/auth/auth-context.tsx'), 'utf8')
+    const dynamic = [...src.matchAll(/import\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1])
+    // Loading `firebase/firestore` and `@/lib/firebase` separately and merging
+    // them is what handed `doc()` a broken `db` in prd.
+    expect(dynamic.filter((spec) => /^(firebase\/firestore|@\/lib\/firebase)$/.test(spec))).toEqual([])
+    expect(dynamic).toContain('@/lib/profile-store')
   })
 
   it('preloads the landing-only fonts on the landing page alone', () => {

@@ -38,10 +38,12 @@ import { isBrandNewAuthUser, isNewlyCreatedAuthUser } from '@/lib/auth-metadata'
  * load (#3332). Someone signing in pays one chunk fetch, on the first profile
  * read. Keep `firebase/firestore` and `@/lib/firebase` out of this file's
  * static imports; `first-load-weight.test.ts` fails if they return.
+ *
+ * One module that binds `db` itself, never `db` and the SDK merged from two
+ * imports here: that merge is what fails (#3370, see the module).
  */
-async function firestore() {
-  const [sdk, { db }] = await Promise.all([import('firebase/firestore'), import('@/lib/firebase')]);
-  return { ...sdk, db };
+function profileStore() {
+  return import('@/lib/profile-store');
 }
 
 /**
@@ -51,9 +53,7 @@ async function firestore() {
  */
 async function cycleFirestoreNetwork(): Promise<void> {
   try {
-    const { db, disableNetwork, enableNetwork } = await firestore();
-    await disableNetwork(db);
-    await enableNetwork(db);
+    await (await profileStore()).cycleNetwork();
   } catch (error) {
     // error-reporting: log-only — best effort; the read that follows still runs
     // and decides the outcome.
@@ -64,6 +64,7 @@ import { getConfig } from '@/lib/config';
 import { DEFAULT_ACCESS_FLAGS, type AccessFlags } from '@/lib/access/flags';
 import { getLocale, localeFromPathname } from '@/i18n/config';
 import { AllowlistRejectedError, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
+import { reloadOnceForStaleDeploy } from '@/lib/stale-deploy';
 
 /**
  * Query parameter on the finish URL carrying a sign-in link's id. It is a
@@ -251,8 +252,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Fetch user profile from Firestore
   const fetchUserProfile = React.useCallback(async (uid: string): Promise<UserProfile | null> => {
     try {
-      const { db, doc, getDoc } = await firestore();
-      const userDoc = await getDoc(doc(db, 'users', uid));
+      const userDoc = await (await profileStore()).readUser(uid);
       if (userDoc.exists()) {
         return userDoc.data() as UserProfile;
       }
@@ -275,9 +275,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Create or update user profile in Firestore
   const createUserProfile = React.useCallback(async (user: User, additionalData?: Partial<UserProfile>) => {
-    const { db, doc, getDoc, setDoc } = await firestore();
-    const userRef = doc(db, 'users', user.uid);
-    const userSnap = await readWithRetry(() => getDoc(userRef));
+    const store = await profileStore();
+    const userRef = store.userRef(user.uid);
+    const userSnap = await readWithRetry(() => store.readRef(userRef));
 
     const docExists = userSnap.exists();
 
@@ -317,7 +317,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       try {
         // Use merge to preserve any fields already written by the Stripe
         // webhook or by an agent-service skeleton write.
-        await setDoc(userRef, {
+        await store.writeRef(userRef, {
           uid,
           displayName,
           email,
@@ -369,7 +369,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // and its document existed and were perfectly healthy. Re-read instead,
         // and if another pass got there first, carry on.
         if (isPermissionDenied(error)) {
-          const settled = await getDoc(userRef);
+          const settled = await store.readRef(userRef);
           if (settled.exists() && settled.data()?.email) {
             // error-reporting: log-only -- another pass won and the profile is
             // complete. Nothing is wrong and there is no line of our code to
@@ -399,9 +399,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // and the handler signed the user out. This throws instead, after retrying
   // the transient failures, so the caller can tell the two apart.
   const loadProfileFor = React.useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
-    const { db, doc, getDoc } = await firestore();
+    const store = await profileStore();
     const snap = await readWithRecovery(
-      () => getDoc(doc(db, 'users', firebaseUser.uid)),
+      () => store.readUser(firebaseUser.uid),
       cycleFirestoreNetwork,
     );
     let profile = snap.exists() ? (snap.data() as UserProfile) : null;
@@ -611,9 +611,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!user) throw new Error('No user logged in');
 
     try {
-      const { db, doc, setDoc } = await firestore();
-      const userRef = doc(db, 'users', user.uid);
-      await setDoc(userRef, {
+      const store = await profileStore();
+      await store.writeRef(store.userRef(user.uid), {
         ...profileData,
         updatedAt: new Date(),
       }, { merge: true });
@@ -669,6 +668,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       const startedAt = Date.now();
+      let reloading = false;
       try {
         // The server's decisions for this user (#2891). On dev it is also
         // the allowlist, enforced here too: onAuthStateChanged can fire
@@ -740,6 +740,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
           hasIdentifiedUser.current = true;
           posthogAnalytics.identify(firebaseUser.uid, { email: firebaseUser.email });
           markProfileUnavailable(firebaseUser, error, startedAt);
+        } else if (firebaseUser && reloadOnceForStaleDeploy(error)) {
+          // This tab's module graph is broken (#3370: `doc()` refused `db`),
+          // and it stays broken until a full load: signing out in the UI sent a
+          // healthy account to /login three times in a row. Reload once instead,
+          // still loading, so nothing redirects first. A second failure inside
+          // the guard's window falls through to the report below.
+          reloading = true;
         } else {
           reportHandledError(error, 'auth.state_handler');
           // Ensure we don't leave the app in a loading state
@@ -747,7 +754,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setUserProfile(null);
         }
       } finally {
-        setLoading(false);
+        if (!reloading) setLoading(false);
       }
     });
 

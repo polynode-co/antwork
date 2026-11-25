@@ -41,6 +41,10 @@ describe('isStaleDeployError', () => {
     ['Firefox dynamic import', err('TypeError', 'error loading dynamically imported module')],
     ['module-evaluation TypeError in a built chunk', err('TypeError', '(0 , t.default) is not a function', MODULE_EVAL_STACK)],
     ['an undefined import called in render (#3311)', err('TypeError', '(0 , ea.O) is not a function', RENDER_IMPORT_STACK)],
+    [
+      'Firestore refusing the tab\'s db (#3370)',
+      err('FirebaseError', 'Expected first argument to doc() to be a CollectionReference, a DocumentReference or FirebaseFirestore'),
+    ],
   ])('matches %s', (_label, error) => {
     expect(isStaleDeployError(error)).toBe(true)
   })
@@ -85,6 +89,14 @@ describe('isStaleDeployError', () => {
     ],
     ['a generic error', err('Error', 'Something failed')],
     ['a Firestore error', err('FirebaseError', 'Missing or insufficient permissions.')],
+    [
+      'another invalid-argument from Firestore',
+      err('FirebaseError', 'Expected first argument to collection() to be a CollectionReference, a DocumentReference or FirebaseFirestore'),
+    ],
+    [
+      'the doc() message from something that is not Firebase',
+      err('Error', 'Expected first argument to doc() to be a CollectionReference, a DocumentReference or FirebaseFirestore'),
+    ],
     ['a string', 'Loading chunk 1 failed' as unknown],
     ['null', null],
     ['undefined', undefined],

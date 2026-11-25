@@ -70,6 +70,17 @@ const BUNDLED_IMPORT_CALL = /^\(0 ?, ?[\w$]+\.[\w$]+\) is not a function$/
 const FRAME_IN_CHUNK = /\/_next\/static\/chunks\//
 
 /**
+ * Firestore's `doc()` given something that is not a Firestore. Every caller of
+ * ours passes `db` from `@/lib/firebase`, and TypeScript refuses anything else,
+ * so at runtime this means the tab's `db` binding is wrong: the same family as
+ * `BUNDLED_IMPORT_CALL`. Seen 2026-11-25 (#3370) in the auth provider's profile
+ * read on `/`; it stayed wrong for the life of the page (three sign-ins bounced
+ * to /login) and a full reload fixed it.
+ */
+const BROKEN_FIRESTORE_BINDING =
+  /^Expected first argument to doc\(\) to be a CollectionReference, a DocumentReference or FirebaseFirestore$/
+
+/**
  * True when an error looks like deploy version skew rather than a bug.
  *
  * Deliberately conservative. A real `x is not a function` in our code must keep
@@ -77,7 +88,9 @@ const FRAME_IN_CHUNK = /\/_next\/static\/chunks\//
  * was thrown while a built chunk was evaluating its top-level code — which is
  * where mixed old/new chunks fail, and where an ordinary bug in a handler or
  * render does not. The one exception is the bundler's import-call shape
- * (`BUNDLED_IMPORT_CALL`), which no bug in our source produces. Browsers that do not name that frame (Safari, Firefox) are
+ * (`BUNDLED_IMPORT_CALL`), which no bug in our source produces, and Firestore's
+ * refusal of a `db` that is not one (`BROKEN_FIRESTORE_BINDING`), which no
+ * type-checked caller of ours produces. Browsers that do not name that frame (Safari, Firefox) are
  * not matched; for them only the explicit chunk-fetch failures recover.
  */
 export function isStaleDeployError(error: unknown): boolean {
@@ -91,6 +104,9 @@ export function isStaleDeployError(error: unknown): boolean {
     return true
   }
   if (CHUNK_FETCH_MESSAGES.some((pattern) => pattern.test(msg))) {
+    return true
+  }
+  if (name === 'FirebaseError' && BROKEN_FIRESTORE_BINDING.test(msg)) {
     return true
   }
 
@@ -173,7 +189,7 @@ export function reloadOnceForStaleDeploy(
   if (!markStaleDeployReload(deps)) {
     return false
   }
-  console.warn('[stale-deploy] chunk from another build failed to load; reloading once', error)
+  console.warn("[stale-deploy] this tab's module graph is broken; reloading once", error)
   ;(deps.reload ?? (() => window.location.reload()))()
   return true
 }
