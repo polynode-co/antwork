@@ -46,8 +46,9 @@ describe('the consent page uses it', () => {
     expect(page).not.toContain("message.includes('popup-closed-by-user')")
   })
 
-  it('offers a retry only for a blocked popup', () => {
-    expect(page).toMatch(/googleNotice === 'blocked' && \(\s*<button/)
+  // And for an attempt that never finished (#3356), not for the email fallback.
+  it('offers a retry only for a blocked popup or an unfinished attempt', () => {
+    expect(page).toMatch(/\(googleNotice === 'blocked' \|\| googleNotice === 'unfinished'\) && \(\s*<button/)
     expect(page).toContain("t('googleBlockedRetry')")
   })
 

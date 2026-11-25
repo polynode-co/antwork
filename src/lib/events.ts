@@ -72,6 +72,14 @@ export const EVENTS = {
   MAGIC_LINK_OPENED: 'magic_link_opened',
   SIGN_IN_COMPLETED: 'sign_in_completed',
   SIGN_IN_FAILED: 'sign_in_failed',
+  // A sign-in page loaded while a Google attempt begun under 10 minutes
+  // earlier never reached an outcome (`lib/google-attempt.ts`, #3356): the
+  // page was reloaded or reopened with the popup in flight (iPhone Safari
+  // does this). `method: 'google'`, `seconds_since_attempt`, `in_a_row` (unfinished
+  // Safari. `method: 'google'`, `seconds_since_attempt`. Fired once, when the
+  // page shows its "didn't finish" notice; not a `sign_in_failed`, so failure
+  // rates keep meaning what they meant.
+  SIGN_IN_UNFINISHED: 'sign_in_unfinished',
   // The login page inside a social app's WebView, where Google sign-in cannot
   // run: `method` says whether we could hand off to the system browser by URL
   // scheme or had to fall back to telling the user where the menu item is.

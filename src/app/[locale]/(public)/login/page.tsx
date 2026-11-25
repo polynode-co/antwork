@@ -10,7 +10,14 @@ import { Label } from '@/components/ui/label';
 import { Loader2, ExternalLink, ArrowRight, CheckCircle2, Calendar, Check, Sparkles, TrendingUp } from 'lucide-react';
 import { AntworkLogo } from '@/components/ui/antwork-logo';
 import { useAuth } from '@/components/auth/auth-context';
-import { getInAppBrowser, getDefaultBrowser, externalBrowserUrl } from '@/lib/in-app-browser';
+import { getInAppBrowser, getDefaultBrowser, externalBrowserUrl, cameFromBrowserHandoff } from '@/lib/in-app-browser';
+import {
+  UNFINISHED,
+  clearGoogleAttempt,
+  markGoogleAttempt,
+  openInSafari,
+  takeUnfinishedGoogleAttempt,
+} from '@/lib/google-attempt';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -203,12 +210,26 @@ function AuthForm() {
   // first click can lose its user gesture while Firebase warms up (Safari is
   // strictest), and a fresh click usually opens it. Over two weeks,
   // a blocked popup could end the sign-in.
+  // `UNFINISHED` when this page loaded while an earlier Google attempt never
+  // reached an outcome (#3356, see `google-attempt.ts`).
   const [googleFailed, setGoogleFailed] = useState<string | null>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
   // Focus once the field is enabled again: it is disabled while Google runs.
+  // Not for an unfinished attempt: trying Google again is as good a way on.
   useEffect(() => {
-    if (googleFailed && !oauthLoading) emailInputRef.current?.focus();
+    if (googleFailed && googleFailed !== UNFINISHED && !oauthLoading) emailInputRef.current?.focus();
   }, [googleFailed, oauthLoading]);
+
+  // iPhone/iPad, where an unfinished attempt also offers Safari: the link may
+  // have opened in an app's Safari view (as from
+  const [offerSafari, setOfferSafari] = useState(false);
+  useEffect(() => {
+    const unfinished = takeUnfinishedGoogleAttempt();
+    if (!unfinished) return;
+    setGoogleFailed(UNFINISHED);
+    setOfferSafari(getDefaultBrowser() === 'Safari' && !cameFromBrowserHandoff(new URLSearchParams(window.location.search)));
+    authAnalytics.unfinished('google', unfinished.secondsAgo);
+  }, []);
 
   const [inAppBrowser, setInAppBrowser] = useState<string | null>(null);
   // Set once the handoff to the system browser has had its chance and we are
@@ -299,6 +320,7 @@ function AuthForm() {
       setOauthLoading(true);
       setGoogleFailed(null);
       authAnalytics.attempted('google');
+      markGoogleAttempt();
       await signInWithGoogle();
       authAnalytics.completed('google');
       localStorage.setItem('antwork_last_auth_provider', 'google');
@@ -307,6 +329,7 @@ function AuthForm() {
       // owns the reporting decision.
       handleAuthFailure('google', error);
     } finally {
+      clearGoogleAttempt();
       setOauthLoading(false);
     }
   };
@@ -460,11 +483,15 @@ function AuthForm() {
               <form onSubmit={handleSendLink} className="space-y-4">
                 {googleFailed && (
                   <div role="alert" className="border border-[#F7D6C1] bg-[#FFF7F2] p-3 space-y-1">
-                    <p className="font-sans text-[13px] font-semibold text-[#1A1A1A] leading-[1.45]">{tMagic('googleFallbackTitle')}</p>
-                    <p className="font-sans text-[12.5px] text-[#555555] leading-[1.5]">
-                      {googleFailed === 'auth/popup-blocked' ? tMagic('googleBlockedBody') : tMagic('googleFallbackBody')}
+                    <p className="font-sans text-[13px] font-semibold text-[#1A1A1A] leading-[1.45]">
+                      {googleFailed === UNFINISHED ? tMagic('googleUnfinishedTitle') : tMagic('googleFallbackTitle')}
                     </p>
-                    {googleFailed === 'auth/popup-blocked' && (
+                    <p className="font-sans text-[12.5px] text-[#555555] leading-[1.5]">
+                      {googleFailed === UNFINISHED
+                        ? tMagic('googleUnfinishedBody')
+                        : googleFailed === 'auth/popup-blocked' ? tMagic('googleBlockedBody') : tMagic('googleFallbackBody')}
+                    </p>
+                    {(googleFailed === 'auth/popup-blocked' || googleFailed === UNFINISHED) && (
                       <button
                         type="button"
                         onClick={handleGoogleAuth}
@@ -473,6 +500,18 @@ function AuthForm() {
                       >
                         {tMagic('googleBlockedRetry')}
                       </button>
+                    )}
+                    {googleFailed === UNFINISHED && offerSafari && (
+                      <p className="font-sans text-[12.5px] text-[#555555] leading-[1.5]">
+                        {tMagic('googleUnfinishedFromApp')}{' '}
+                        <button
+                          type="button"
+                          onClick={() => openInSafari()}
+                          className="font-semibold text-[#1A1A1A] underline underline-offset-2 decoration-[#FF6D1F] hover:text-[#FF6D1F]"
+                        >
+                          {tMagic('googleUnfinishedOpenSafari')}
+                        </button>
+                      </p>
                     )}
                   </div>
                 )}
@@ -546,6 +585,8 @@ function AuthPageContent() {
   useEffect(() => {
     if (loading) return;
     if (!user) return;
+    // Signed in after all (another tab, the email link): no attempt is left unfinished.
+    clearGoogleAttempt();
     if (requiresEmailVerification(user)) return;
 
     // Wait for the profile to resolve before redirecting (prevents loops).

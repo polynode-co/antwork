@@ -1682,7 +1682,11 @@
       "googleFallbackTitle": "El inicio de sesión con Google no ha funcionado en este navegador.",
       "googleFallbackBody": "Escribe tu correo abajo y te enviaremos un enlace para entrar. Es la misma cuenta.",
       "googleBlockedBody": "Tu navegador bloqueó la ventana de Google. Inténtalo otra vez, o escribe tu email abajo y te enviaremos un enlace para entrar. Es la misma cuenta.",
-      "googleBlockedRetry": "Probar Google otra vez"
+      "googleBlockedRetry": "Probar Google otra vez",
+      "googleUnfinishedTitle": "Tu inicio de sesión con Google no terminó.",
+      "googleUnfinishedBody": "Si la ventana de Google se cerró o no llegó a aparecer, inténtalo otra vez, o escribe tu email abajo y te enviaremos un enlace para entrar. Es la misma cuenta.",
+      "googleUnfinishedFromApp": "¿Abriste este enlace desde otra app?",
+      "googleUnfinishedOpenSafari": "Ábrelo en Safari"
     },
     "resetPassword": {
       "title": "Restablecer Contraseña",
@@ -11344,6 +11348,9 @@
     "googleBlockedBody": "Tu navegador bloqueó la ventana de Google. Inténtalo otra vez, o escribe tu email abajo y te enviaremos un enlace para entrar que te trae de vuelta aquí. Es la misma cuenta.",
     "googleBlockedRetry": "Probar Google otra vez",
     "googleFallbackBody": "El inicio de sesión con Google no funcionó en este navegador. Escribe tu email abajo y te enviaremos un enlace para entrar que te trae de vuelta aquí. Es la misma cuenta.",
+    "googleUnfinishedBody": "Tu inicio de sesión con Google no terminó. Si la ventana de Google se cerró o no llegó a aparecer, inténtalo otra vez, o escribe tu email abajo y te enviaremos un enlace para entrar que te trae de vuelta aquí. Es la misma cuenta.",
+    "googleUnfinishedFromApp": "¿Abriste este enlace desde otra app?",
+    "googleUnfinishedOpenSafari": "Ábrelo en Safari",
     "ctaApp": "Ir a Antwork",
     "ctaSetup": "Cómo configurarlo",
     "docsLink": "Ver la documentación de MCP",
