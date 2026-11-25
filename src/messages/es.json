@@ -11023,7 +11023,7 @@
         },
         "q2": {
           "q": "¿Cómo funcionan los precios?",
-          "a": "Cinco planes. Free cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {builderPrice} $ al mes o {builderYearly} $ al año, con {builder} cuentas. Business cuesta {businessPrice} $ al mes o {businessYearly} $ al año con {business} cuentas. Scale cuesta {scalePrice} $ al mes o {scaleYearly} $ al año con {scale} cuentas. Agency cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año con {agency} cuentas, y después {agencyExtra} $ por cada una, con aprobaciones del cliente, enlaces de cliente, informes y roles. Todos los planes de pago tienen publicaciones ilimitadas, analíticas y límites diarios más altos. No hay usuarios de pago; los espacios de trabajo y los compañeros son ilimitados en todos los planes de pago."
+          "a": "Cinco planes. Free cuesta {freePrice} e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {builderPrice} al mes o {builderYearly} al año, con {builder} cuentas. Business cuesta {businessPrice} al mes o {businessYearly} al año con {business} cuentas. Scale cuesta {scalePrice} al mes o {scaleYearly} al año con {scale} cuentas. Agency cuesta {agencyPrice} al mes o {agencyYearly} al año con {agency} cuentas, y después {agencyExtra} por cada una, con aprobaciones del cliente, enlaces de cliente, informes y roles. Todos los planes de pago tienen publicaciones ilimitadas, analíticas y límites diarios más altos. No hay usuarios de pago; los espacios de trabajo y los compañeros son ilimitados en todos los planes de pago."
         },
         "q3": {
           "q": "¿Qué cuenta como cuenta conectada?",
@@ -11043,7 +11043,7 @@
         },
         "q7": {
           "q": "¿Cómo se paga?",
-          "a": "Con tarjeta, a través de Stripe. Todos los planes de pago se pagan al mes o al año. En anual, Pro cuesta {builderYearly} $ ({builderYearlyMonthly} $ al mes), Business {businessYearly} $ ({businessYearlyMonthly} $ al mes), Scale {scaleYearly} $ ({scaleYearlyMonthly} $ al mes) y Agency {agencyYearly} $ ({agencyYearlyMonthly} $ al mes)."
+          "a": "Con tarjeta, a través de Stripe. Todos los planes de pago se pagan al mes o al año. En anual, Pro cuesta {builderYearly} ({builderYearlyMonthly} al mes), Business {businessYearly} ({businessYearlyMonthly} al mes), Scale {scaleYearly} ({scaleYearlyMonthly} al mes) y Agency {agencyYearly} ({agencyYearlyMonthly} al mes). Pagas en euros donde el euro es tu moneda y en dólares estadounidenses en el resto."
         },
         "q8": {
           "q": "¿Necesito ser desarrollador?",
@@ -11059,7 +11059,7 @@
         },
         "q11": {
           "q": "¿Qué añade el plan Agency?",
-          "a": "Todo lo de Scale, con {agency} cuentas sociales y {agencyExtra} $ al mes por cada una más. Además: aprobaciones del cliente que activas por espacio de trabajo, un enlace privado por cliente para revisar publicaciones y conectar sus propias cuentas, un informe mensual por cliente, todos los clientes en una vista y roles de propietario, administrador y editor para tu equipo. Cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año."
+          "a": "Todo lo de Scale, con {agency} cuentas sociales y {agencyExtra} al mes por cada una más. Además: aprobaciones del cliente que activas por espacio de trabajo, un enlace privado por cliente para revisar publicaciones y conectar sus propias cuentas, un informe mensual por cliente, todos los clientes en una vista y roles de propietario, administrador y editor para tu equipo. Cuesta {agencyPrice} al mes o {agencyYearly} al año."
         }
       },
       "closing": {
@@ -11083,9 +11083,9 @@
           "agencies": "Para agencias",
           "clientBrands": "Marcas de clientes"
         },
-        "billedYearly": "Facturado {total} $ al año",
-        "orYearly": "O {total} $ al año",
-        "firstYear": "Ahorras {saved} $ el primer año",
+        "billedYearly": "Facturado {total} al año",
+        "orYearly": "O {total} al año",
+        "firstYear": "Ahorras {saved} el primer año",
         "free": {
           "name": "Free",
           "tagline": "Para publicar unas veces por semana",
@@ -11149,7 +11149,7 @@
             "allClients": "Todos los clientes en una vista, con roles"
           },
           "includes": "Todo lo de {plan}, y además",
-          "thenEach": "luego {extra} $ cada una",
+          "thenEach": "luego {extra} cada una",
           "cta": "Empieza gratis"
         },
         "current": {
@@ -11190,7 +11190,7 @@
           "anytime": "Sin límite",
           "withinPosts": "Dentro de tus publicaciones",
           "fairUse": "{value}/mes, luego créditos de publicaciones de X",
-          "xLinks": "{included}/mes, luego {pack} más por {price} $"
+          "xLinks": "{included}/mes, luego {pack} más por {price}"
         },
         "rows": {
           "accounts": {
@@ -15111,7 +15111,7 @@
         "trial_account_limit": "Tu prueba incluye {builder} cuentas sociales. Business incluye {business}, Scale {scale} y Agency {agency}.",
         "builder_account_limit": "Pro incluye {builder} cuentas sociales. Business incluye {business}, Scale {scale} y Agency {agency}.",
         "business_account_limit": "Business incluye {business} cuentas sociales. Scale incluye {scale}, y Agency {agency}.",
-        "scale_account_limit": "Scale incluye {scale} cuentas sociales. Agency incluye {agency}, y cada una adicional cuesta {agencyExtra} $ al mes.",
+        "scale_account_limit": "Scale incluye {scale} cuentas sociales. Agency incluye {agency}, y cada una adicional cuesta {agencyExtra} al mes.",
         "post_limit": "Has usado las {posts} publicaciones de este mes en Free. Los planes de pago no tienen límite mensual.",
         "storage_limit": "Tu biblioteca de medios está llena. Free incluye {freeStorage} GB de almacenamiento, Pro {builderStorage} GB, Business {businessStorage} GB, Scale {scaleStorage} GB y Agency {agencyStorage} GB, sumando todos tus espacios de trabajo. Borrar archivos que ya no necesitas también libera espacio.",
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
@@ -15227,9 +15227,9 @@
       "atRenewal": "Hoy no se cobra nada. Sigues en {plan} hasta el {date}, cuando se hace el cambio.",
       "nothingToday": "Hoy no se cobra nada. El nuevo precio empieza con tu próxima factura.",
       "chargeUnknown": "Pagas la diferencia de lo que queda de este periodo, en la tarjeta que ya usas.",
-      "then": "Después, {price} $ al {period, select, year {año} other {mes}} desde el {date}.",
-      "thenNoDate": "Después, {price} $ al {period, select, year {año} other {mes}}.",
-      "thenFrom": "Desde entonces, {price} $ al {period, select, year {año} other {mes}}.",
+      "then": "Después, {price} al {period, select, year {año} other {mes}} desde el {date}.",
+      "thenNoDate": "Después, {price} al {period, select, year {año} other {mes}}.",
+      "thenFrom": "Desde entonces, {price} al {period, select, year {año} other {mes}}.",
       "confirmPay": "Confirmar y pagar {amount}",
       "confirm": "Confirmar el cambio",
       "confirmAtRenewal": "Cambiar al renovar",
@@ -15284,8 +15284,8 @@
         "perYear": "al año",
         "daysLeft": "{count, plural, one {día restante} other {días restantes}}",
         "changePlan": "Cambiar de plan",
-        "upgradeTo": "Pasar a {plan} · {price} $/mes",
-        "keepTo": "Mantener {plan} · {price} $/mes",
+        "upgradeTo": "Pasar a {plan} · {price}/mes",
+        "keepTo": "Mantener {plan} · {price}/mes",
         "includes": "Lo que incluye {plan}",
         "unlocks": "Lo que desbloquea {plan}",
         "keepOn": "Lo que mantienes en {plan}",
@@ -15297,7 +15297,7 @@
         "label": "Oferta fundadora",
         "launchLabel": "Oferta de lanzamiento",
         "text": "{percent}% de descuento el primer año de cualquier plan anual, hasta el {date}.",
-        "plan": "{plan}: {first} $ el primer año, luego {full} $ al año.",
+        "plan": "{plan}: {first} el primer año, luego {full} al año.",
         "switchToYearly": "Pasar a anual",
         "seeYearly": "Ver precios anuales",
         "blackFridayLabel": "Black Friday",
@@ -15354,7 +15354,7 @@
         },
         "unlimited": "Ilimitado",
         "gb": "{gb} GB",
-        "extraAccounts": "{count} + {price} $ cada una",
+        "extraAccounts": "{count} + {price} cada una",
         "xNoLinks": "Sin enlaces",
         "xCycle": "{posts} · {links} enlaces",
         "solo": "{count}, solo tú",
@@ -15365,7 +15365,7 @@
         "footnote": "Bajar de plan o cancelar se aplica cuando termina tu periodo pagado, sin reembolso ni crédito. Precios en dólares estadounidenses, sin impuestos. Las cuentas por encima del límite de un plan menor se pausan, nunca se borran.",
         "compareAll": "Comparar todos los planes",
         "yourPlan": "Tu plan",
-        "firstYearThen": "{first} $ el primer año, luego {full} $"
+        "firstYearThen": "{first} el primer año, luego {full}"
       },
       "referral": {
         "title": "Recomienda Antwork",

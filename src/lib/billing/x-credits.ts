@@ -6,6 +6,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { PLANS } from './entitlements';
+import { displayCurrency, xCreditPackPrice, type PlanCurrency } from './currency';
 import {
   canBuyXCredits,
   isXCreditKind,
@@ -40,7 +41,8 @@ export * from './x-credits-rules';
  */
 export const X_CREDITS_FLOW = 'x_link_credits';
 
-const MIN_CHECKOUT_USD = PLANS.xCredits.minCheckoutUsd;
+/** No checkout under 5, in whichever currency it is in. */
+const MIN_CHECKOUT = PLANS.xCredits.minCheckoutUsd;
 
 /** The link pack sold before 2026-11-13: a checkout started then and paid later still gets 10 credits a pack. */
 const LEGACY_LINK_PACK = 10;
@@ -55,12 +57,24 @@ const PRODUCT_NAME: Record<XCreditKind, string> = {
   link: 'X link credits',
 };
 
+/**
+ * The currency a pack is sold in (#3411): the one the user's subscription
+ * bills in, else EUR where the euro is the currency, USD elsewhere. Chosen
+ * here rather than by Checkout because an inline `price_data` holds one
+ * currency only.
+ */
+export function xCreditsCurrency(user: Record<string, unknown> | undefined, country: string | null): PlanCurrency {
+  return displayCurrency({ subscriptionCurrency: user?.proCurrency, country });
+}
+
 export async function createXCreditsCheckout(input: {
   userId: string;
   userEmail: string;
   kind: XCreditKind;
   packs: number;
   returnPath?: string;
+  /** The buyer's country from the load balancer, for the currency (`xCreditsCurrency`). */
+  country?: string | null;
 }): Promise<{ url: string; sessionId: string }> {
   const { kind } = input;
   const doc = await getAdminDb().collection('users').doc(input.userId).get();
@@ -70,10 +84,12 @@ export async function createXCreditsCheckout(input: {
   }
 
   const pack = xCreditPack(kind);
+  const currency = xCreditsCurrency(doc.data(), input.country ?? null);
+  const packPrice = xCreditPackPrice(kind, currency);
   const packs = Math.min(MAX_PACKS, Math.max(1, Math.floor(input.packs)));
-  // The $5 floor is the pack size's job (every pack is at least $5); this
-  // only guards a future pack edited below it.
-  if (pack.usd * packs < MIN_CHECKOUT_USD) throw new XCreditsUnavailableError('not_configured');
+  // The 5 floor (dollars or euros) is the pack size's job (every pack is at
+  // least 5); this only guards a future pack edited below it.
+  if (packPrice * packs < MIN_CHECKOUT) throw new XCreditsUnavailableError('not_configured');
   const credits = packs * pack.credits;
   const stripe = stripeClient();
   const customer = await StripeCustomerService.getOrCreateStripeCustomer(stripe, {
@@ -92,8 +108,8 @@ export async function createXCreditsCheckout(input: {
         {
           quantity: packs,
           price_data: {
-            currency: 'usd',
-            unit_amount: Math.round(pack.usd * 100),
+            currency,
+            unit_amount: Math.round(packPrice * 100),
             product_data: {
               name: `${PRODUCT_NAME[kind]} (${pack.credits})`,
               description:
@@ -118,7 +134,7 @@ export async function createXCreditsCheckout(input: {
     })
   );
   if (!session.url) throw new Error('Stripe returned a checkout session without a url');
-  await captureServer(input.userId, EVENTS.X_LINK_CREDITS_CHECKOUT_STARTED, { kind, packs, credits });
+  await captureServer(input.userId, EVENTS.X_LINK_CREDITS_CHECKOUT_STARTED, { kind, packs, credits, currency });
   return { url: session.url, sessionId: session.id };
 }
 
@@ -147,10 +163,19 @@ export async function creditXCredits(session: Stripe.Checkout.Session): Promise<
   const purchaseRef = userRef.collection('x_link_credit_purchases').doc(session.id);
   const added = await db.runTransaction(async (tx) => {
     if ((await tx.get(purchaseRef)).exists) return 0;
-    tx.set(purchaseRef, { kind, packs, credits, amountTotal: session.amount_total ?? null, createdAt: new Date() });
+    tx.set(purchaseRef, {
+      kind,
+      packs,
+      credits,
+      amountTotal: session.amount_total ?? null,
+      currency: session.currency ?? null,
+      createdAt: new Date(),
+    });
     tx.set(userRef, { [X_CREDIT_FIELD[kind]]: FieldValue.increment(credits) }, { merge: true });
     return credits;
   });
-  if (added > 0) await captureServer(uid, EVENTS.X_LINK_CREDITS_PURCHASED, { kind, packs, credits });
+  if (added > 0) {
+    await captureServer(uid, EVENTS.X_LINK_CREDITS_PURCHASED, { kind, packs, credits, currency: session.currency ?? null });
+  }
   return added;
 }

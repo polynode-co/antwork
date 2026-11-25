@@ -6,6 +6,8 @@ import { getBillingModel } from '@/lib/billing/billing-model';
 import { AlreadyOnProError, CompedPlanError, createProCheckoutSession } from '@/lib/billing/pro-subscription';
 import { arePlansPricesConfigured, isPlanPriceConfigured } from '@/lib/billing/plans-price-ids';
 import { parsePaidPlan } from '@/lib/billing/entitlements';
+import { currencyForCountry } from '@/lib/billing/currency';
+import { countryCode } from '@/lib/consent-region';
 
 /**
  * A Stripe card error (declined, insufficient funds, expired…). `rawType` is
@@ -98,6 +100,8 @@ export async function POST(request: NextRequest) {
       returnPath,
       promoCode,
       campaign,
+      // What the pages showed them, from the same load-balancer country (#3411).
+      currency: currencyForCountry(countryCode(request.headers.get('x-client-region'))),
     });
     return NextResponse.json({ url });
   } catch (error) {

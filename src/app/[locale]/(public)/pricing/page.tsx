@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { PlanGroups } from '@/components/pricing/plan-groups';
 import { PlanCompare } from '@/components/pricing/plan-compare';
 import { PricingFaq } from '@/components/pricing/pricing-faq';
 import { PricingHeader } from '@/components/pricing/pricing-header';
 import type { Interval } from '@/components/pricing/plan-prices';
-import { PLAN_COPY_VARS as PRICING_VARS } from '@/lib/billing/plan-copy-vars';
+import { planMoneyVars } from '@/lib/billing/plan-copy-vars';
+import { useDisplayCurrency } from '@/components/pricing/use-display-currency';
+import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { ProCheckoutStarter } from '@/components/billing/pro-checkout-starter';
 
 /** The Pencil frame's order first (pricing, Agency, accounts, cancel, …), then the rest. */
@@ -25,6 +27,11 @@ const GUTTER = 'px-4 sm:px-6 md:px-12 lg:px-[80px]';
 export default function PricingPage() {
   const t = useTranslations('aiNative.pricingPage');
   const [interval, setBillingInterval] = useState<Interval>('month');
+  const locale = useLocale();
+  const { subscription } = useSubscriptionContext();
+  // The FAQ quotes prices in the currency the cards show (#3411).
+  const currency = useDisplayCurrency(subscription?.plans?.currency ?? null);
+  const priceVars = planMoneyVars(currency, locale);
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -52,7 +59,7 @@ export default function PricingPage() {
             title={t('faqHeadline')}
             items={FAQ_KEYS.map((key) => ({
               question: t(`faq.${key}.q`),
-              answer: t(`faq.${key}.a`, PRICING_VARS),
+              answer: t(`faq.${key}.a`, priceVars),
             }))}
           />
         </section>

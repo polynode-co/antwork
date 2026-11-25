@@ -16,7 +16,9 @@ type XCreditKind = 'post' | 'link';
 
 interface XCreditsState {
   usage: XUsage | null;
-  kinds: Record<XCreditKind, { canBuy: boolean; pack: number; packUsd: number }>;
+  kinds: Record<XCreditKind, { canBuy: boolean; pack: number; packUsd: number; packPrice?: number }>;
+  /** The currency the checkout charges (#3411); absent from an older server: USD. */
+  currency?: 'usd' | 'eur';
 }
 
 /** From this share of a limit, the bar and the figure turn flame (antwork.pen E2xkIC). */
@@ -64,7 +66,8 @@ export function BillingUsage({ plans, postsResetOn, shortDate }: {
   const held = (kind: XCreditKind) => (kind === 'post' ? (usage?.postCredits ?? 0) : (usage?.linkCredits ?? 0));
   const showsKind = (kind: XCreditKind) => !!kinds?.[kind] && (kinds[kind].canBuy || held(kind) > 0);
   const showsX = !!usage && (showsKind('post') || showsKind('link'));
-  const price = (usd: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(usd);
+  const currency = x.state?.currency === 'eur' ? 'EUR' : 'USD';
+  const price = (amount: number) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
 
   return (
     <SettingsSection
@@ -171,7 +174,7 @@ export function BillingUsage({ plans, postsResetOn, shortDate }: {
                     disabled={x.busy !== null}
                     className={flatButtonClass('neutral', 'sm', 'self-start md:self-auto')}
                   >
-                    {x.busy === kind ? tX('working') : t('buy', { pack: n(kinds[kind].pack), price: price(kinds[kind].packUsd) })}
+                    {x.busy === kind ? tX('working') : t('buy', { pack: n(kinds[kind].pack), price: price(kinds[kind].packPrice ?? kinds[kind].packUsd) })}
                   </button>
                 )}
               </div>

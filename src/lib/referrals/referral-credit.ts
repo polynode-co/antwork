@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin'
 import { paidPlanOf } from '@/lib/billing/entitlements'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
+import { convertAtListParity, planCurrencyOf } from '@/lib/billing/currency'
 
 /**
  * The referral program's payout: account credit (Iker, 2026-11-11, #2618).
@@ -101,12 +102,18 @@ export async function creditReferrerForInvoice(stripe: Stripe, invoice: Stripe.I
     return { credited: false, reason: 'self_referral' }
   }
 
+  // A credit only ever comes off invoices in its own currency, so it goes in
+  // the referrer's (their subscription's, #3411): a euro payment credits a
+  // dollar subscriber at our list-price parity, and the other way round.
+  const { creditCurrency, credit } = referralCreditIn(amount, invoice.currency, referrer.proCurrency)
+  if (credit <= 0) return { credited: false, reason: 'nothing_paid' }
+
   // A negative balance transaction is a credit; Stripe applies it to the next invoice.
   const transaction = await stripe.customers.createBalanceTransaction(
     referrerCustomerId,
     {
-      amount: -amount,
-      currency: invoice.currency,
+      amount: -credit,
+      currency: creditCurrency,
       description: 'Referral credit: 30% of a payment by someone you referred',
       metadata: { kind: 'referral_credit', invoice_id: invoice.id, referred_user_id: referredId },
     },
@@ -117,18 +124,38 @@ export async function creditReferrerForInvoice(stripe: Stripe, invoice: Stripe.I
     referredUserId: referredId,
     invoiceId: invoice.id,
     amountPaid: invoice.amount_paid,
-    amount,
-    currency: invoice.currency,
+    // What went on their balance, in its currency; the invoice's own currency
+    // is `paidCurrency` when the two differ.
+    amount: credit,
+    currency: creditCurrency,
+    ...(creditCurrency !== invoice.currency ? { paidCurrency: invoice.currency, earnedInPaidCurrency: amount } : {}),
     balanceTransactionId: transaction.id,
     status: 'credited',
     createdAt: FieldValue.serverTimestamp(),
   })
   await captureServer(referrerId, EVENTS.REFERRAL_CREDITED, {
     referred_user_id: referredId,
-    amount_minor: amount,
-    currency: invoice.currency,
+    amount_minor: credit,
+    currency: creditCurrency,
   })
-  return { credited: true, referrerId, amount, currency: invoice.currency }
+  return { credited: true, referrerId, amount: credit, currency: creditCurrency }
+}
+
+/**
+ * The referral credit `amount` (minor units of `paidCurrency`) as it goes on
+ * the referrer's balance: in their subscription's currency, converted at the
+ * plans' list parity when it differs (`convertAtListParity`). A currency the
+ * plans are not priced in stays as it was paid.
+ */
+export function referralCreditIn(
+  amount: number,
+  paidCurrency: string,
+  referrerCurrency: unknown
+): { creditCurrency: string; credit: number } {
+  const from = planCurrencyOf(paidCurrency)
+  const to = planCurrencyOf(referrerCurrency) ?? 'usd'
+  if (!from || from === to) return { creditCurrency: paidCurrency, credit: amount }
+  return { creditCurrency: to, credit: convertAtListParity(amount, from, to) }
 }
 
 /** The referrer's side, for the billing page: how many signed up through them and what they earned, per currency. */

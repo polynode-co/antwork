@@ -114,6 +114,8 @@ describe('POST /api/billing/pro/checkout, for an account whose document is not w
       interval: 'month',
       returnPath: '/billing',
       promoCode: undefined,
+      // No load-balancer country here: shown in USD (#3411).
+      currency: 'usd',
     })
   })
 

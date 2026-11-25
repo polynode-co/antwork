@@ -3,7 +3,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
-import { CARD_PLANS } from '@/components/pricing/plan-copy';
+import { CARD_PLANS, usePlanCopy } from '@/components/pricing/plan-copy';
 import { planCardPrice, type CardPlan, type Interval } from '@/components/pricing/plan-prices';
 import { PlanCompare } from '@/components/pricing/plan-compare';
 import { PlanActionButton, type PlanAction } from './plan-action';
@@ -37,8 +37,9 @@ export function PlanChangeTable({
 }) {
   const t = useTranslations('plans.billing.change');
   const tTier = useTranslations('plans.page.tier');
+  const copy = usePlanCopy();
   const price = (plan: CardPlan) =>
-    planCardPrice(plan, interval, plan !== 'free' && interval === 'year' ? offerPercent : null);
+    planCardPrice(plan, interval, plan !== 'free' && interval === 'year' ? offerPercent : null, copy.currency);
 
   const colClass = (plan: CardPlan) =>
     cn(plan === current && 'bg-flame-tint/60', plan === highlighted && plan !== current && 'bg-band');
@@ -72,7 +73,7 @@ export function PlanChangeTable({
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-sans text-[14px] font-semibold text-ink">{tTier(plan)}</span>
                   <span className="font-mono text-[11.5px] text-ink-soft">
-                    ${p.price}
+                    {copy.money(p.price)}
                     {t('perMonthShort')}
                   </span>
                 </span>

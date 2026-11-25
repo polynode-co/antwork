@@ -36,6 +36,7 @@ import {
   plansPriceKind,
   type ProInterval,
 } from './plans-price-ids';
+import { extraAccountPrice, planCurrencyOf, planPrice, type PlanCurrency } from './currency';
 
 /**
  * The paid subscription of the Free / Pro / Business / Scale / Agency plans (pricing
@@ -348,6 +349,8 @@ export async function createProCheckoutSession(input: {
   promoCode?: string;
   /** The visit's `utm_campaign` (an email's), for `pro_checkout_started`. */
   campaign?: string;
+  /** The currency the buyer was shown (`currencyForCountry`), for `pro_checkout_started`. */
+  currency?: PlanCurrency;
 }): Promise<{ url: string; sessionId: string | null }> {
   const db = getAdminDb();
   const user = (await db.collection('users').doc(input.userId).get()).data();
@@ -431,9 +434,14 @@ export async function createProCheckoutSession(input: {
       subscription_data: { billing_mode: { type: 'classic' }, metadata },
       ...discount,
       ...(partnerField ? { custom_fields: [partnerField] } : {}),
-      // Shows the price in the buyer's local currency, with a switch back to
-      // USD; Stripe converts and settles in USD. Percent-off coupons convert
-      // with it.
+      // No `currency`: Checkout picks it from where the buyer is (#3411). In
+      // the euro countries every plan price has a EUR `currency_options`
+      // amount, which overrides Adaptive Pricing, so they pay our EUR price
+      // and it settles in EUR unconverted. That needs every line item and
+      // discount here to carry EUR: the plan and extra-account prices do, and
+      // the offers are percent-off coupons, which carry no currency.
+      // Elsewhere Adaptive Pricing still shows the local currency, converted
+      // from USD.
       adaptive_pricing: { enabled: true },
       billing_address_collection: 'required',
       automatic_tax: { enabled: true },
@@ -450,6 +458,9 @@ export async function createProCheckoutSession(input: {
     founding_offer: offer?.kind === 'founding',
     black_friday_offer: offer?.kind === 'black_friday',
     launch_offer: offer?.kind === 'launch',
+    // The currency the plan pages showed them, the one Checkout presents for
+    // where they are (#3411). What they paid in is `pro_subscribed`'s.
+    currency: input.currency ?? 'usd',
     // Which email or ad sent them, when the visit carried one (#3289).
     ...(input.campaign ? { campaign: input.campaign } : {}),
     ...partnerProps(user),
@@ -626,6 +637,10 @@ async function scheduleDowngrade(
   const nextDiscounts =
     changed === undefined || changed === null ? currentDiscounts : changed === '' ? [] : changed.map((d) => ({ discount: d.discount }));
 
+  // A schedule phase without `currency` bills a multi-currency price in its
+  // default (USD), so both phases name the subscription's own: a EUR
+  // subscription stays in EUR across the downgrade (#3411).
+  const currency = subscription.currency;
   await retryStripeCall(() =>
     stripe.subscriptionSchedules.update(schedule.id, {
       end_behavior: 'release',
@@ -636,12 +651,14 @@ async function scheduleDowngrade(
           start_date: current.start_date,
           end_date: current.end_date,
           proration_behavior: 'none',
+          currency,
         },
         {
           items: nextItems,
           discounts: nextDiscounts,
           duration: { interval, interval_count: 1 },
           proration_behavior: 'none',
+          currency,
         },
       ],
     })
@@ -715,6 +732,7 @@ export async function changePaidPlan(
       interval,
       founding_offer: false,
       at_period_end: true,
+      currency: subscription.currency,
     });
     await syncProSubscription(scheduled);
     return;
@@ -742,6 +760,8 @@ export async function changePaidPlan(
     founding_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === PLANS.foundingOffer.couponId),
     launch_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === PLANS.launchOffer.couponId),
     at_period_end: false,
+    // Always the subscription's: a plan change never moves it (#3411).
+    currency: updated.currency,
   });
   // The webhook would do this too; doing it now means the page the user
   // returns to already shows the new plan.
@@ -829,19 +849,51 @@ function couponOf(discount: unknown): string | Stripe.Coupon | null {
 }
 
 /**
+ * One item's unit price in minor units of `currency`: its own amount when the
+ * price is in that currency, else the price's `currency_options` entry, else
+ * (a webhook payload carries no `currency_options`) the plans price's figure
+ * in `plans.json`. `null` for a price with no amount in `currency` we know.
+ */
+export function itemUnitAmount(
+  item: Pick<Stripe.SubscriptionItem, 'price'>,
+  currency: string
+): number | null {
+  const price = item.price;
+  if (price.currency === currency) return price.unit_amount ?? 0;
+  const option = price.currency_options?.[currency]?.unit_amount;
+  if (typeof option === 'number') return option;
+  const planCurrency: PlanCurrency | null = planCurrencyOf(currency);
+  const kind = plansPriceKind(price.id);
+  if (!planCurrency || !kind) return null;
+  const whole =
+    kind.item === 'extra_account'
+      ? extraAccountPrice(kind.plan, kind.interval, planCurrency)
+      : planPrice(kind.item, kind.interval, planCurrency);
+  return Math.round(whole * 100);
+}
+
+/**
  * The subscription's price per interval, before tax and after its discounts,
- * in cents. Items at list price unless a discount is attached, in which case
+ * in minor units of its currency. Items at list price unless a discount is attached, in which case
  * the discounts (ids in webhook payloads) and their coupons are read from
  * Stripe. `null` when it cannot be worked out, so the caller keeps whatever it
  * stored before rather than a wrong number.
+ *
+ * In the subscription's currency (#3411): an item's `unit_amount` is its
+ * price's default (USD), so a EUR subscription reads its amount from the
+ * price's `currency_options` when the payload carries them, else from the EUR
+ * figures in `plans.json` that those options were made from.
  */
 export async function subscriptionAmountCents(
   subscription: Stripe.Subscription
 ): Promise<number | null> {
-  const list = subscription.items.data.reduce(
-    (sum, item) => sum + (item.price.unit_amount ?? 0) * (item.quantity ?? 1),
-    0
-  );
+  const currency = subscription.currency;
+  let list = 0;
+  for (const item of subscription.items.data) {
+    const unit = itemUnitAmount(item, currency);
+    if (unit === null) return null;
+    list += unit * (item.quantity ?? 1);
+  }
   const attached = subscription.discounts ?? [];
   if (attached.length === 0) return list;
   try {
@@ -859,8 +911,15 @@ export async function subscriptionAmountCents(
       if (!ref) continue;
       const coupon =
         typeof ref === 'string' ? await retryStripeCall(() => stripe.coupons.retrieve(ref)) : ref;
-      if (coupon.amount_off) amount -= coupon.amount_off;
-      else if (coupon.percent_off) amount -= Math.round((amount * coupon.percent_off) / 100);
+      if (coupon.amount_off) {
+        // A fixed amount is in the coupon's currency, or its `currency_options`
+        // for another; one with neither does not apply to this subscription.
+        const off =
+          !coupon.currency || coupon.currency === currency
+            ? coupon.amount_off
+            : (coupon.currency_options?.[currency]?.amount_off ?? 0);
+        amount -= off;
+      } else if (coupon.percent_off) amount -= Math.round((amount * coupon.percent_off) / 100);
     }
     return Math.max(0, amount);
   } catch (error) {
@@ -1001,6 +1060,9 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     // What they pay per interval before tax, discounts included, so the plan
     // page states the real price for a grandfathered payer, not the list one.
     ...(amountCents !== null ? { proAmountCents: amountCents } : {}),
+    // The currency `proAmountCents` is in, and every price the plan pages
+    // show this payer; fixed for the subscription's life (#3411).
+    ...(subscription.currency ? { proCurrency: subscription.currency } : {}),
     ...(plan ? { proPlan: plan } : {}),
     proCancelAtPeriodEnd: subscription.cancel_at_period_end === true,
     // A downgrade waiting for the renewal (`scheduleDowngrade`).
@@ -1034,6 +1096,8 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
         during_trial: activeTrialEnd(user) !== null,
         // The plan they were trying when they paid, to read trial-to-paid by plan.
         trial_plan: activeTrialEnd(user) !== null ? trialPlanOf(user) : null,
+        // What they pay in (#3411). The amount stays Stripe's (events.ts).
+        currency: subscription.currency,
         ...partnerProps(user),
       },
       { set: { billing_model: 'plans', plan_tier: plan ?? 'business', is_paying: true } }

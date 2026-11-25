@@ -28,7 +28,20 @@ describe('the compare table', () => {
       kind: 'then',
       accounts: PLANS.agency.accounts,
       extra: usd(PLANS.agency.extraAccountMonthlyUsd),
+      currency: 'usd',
     })
+  })
+
+  it('quotes the prices in EUR for a reader charged in EUR (#3411)', () => {
+    const eur = Object.fromEntries(compareRows('eur').map((row) => [row.key, row.cells]))
+    expect(eur.accounts.agency).toEqual({
+      kind: 'then',
+      accounts: PLANS.agency.accounts,
+      extra: usd(PLANS.agency.extraAccountMonthlyEur),
+      currency: 'eur',
+    })
+    expect(eur.xLinks.builder).toMatchObject({ kind: 'xLinks', price: PLANS.xCredits.link.eur, currency: 'eur' })
+    expect(rows.xLinks.builder).toMatchObject({ kind: 'xLinks', price: PLANS.xCredits.link.usd, currency: 'usd' })
   })
 
   it('caps posts and workspaces only where PLANS does', () => {

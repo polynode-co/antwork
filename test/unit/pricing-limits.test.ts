@@ -116,6 +116,46 @@ describeInfra('the Pro, Business, Scale and Agency prices are the ones Stripe ch
     expect(PLANS.agency.extraAccountYearlyUsd).toBe(
       Math.round(PLANS.agency.extraAccountMonthlyUsd * 12 * off)
     )
+    // The EUR prices follow the same rule (#3411).
+    for (const plan of [PLANS.builder, PLANS.business, PLANS.scale, PLANS.agency]) {
+      expect(plan.yearlyEur).toBe(Math.floor(plan.monthlyEur * off) * 12)
+    }
+    expect(PLANS.agency.extraAccountYearlyEur).toBe(
+      Math.round(PLANS.agency.extraAccountMonthlyEur * 12 * off)
+    )
+  })
+
+  // The EUR amounts (#3411) are `currency_options` on the same prices. Checked
+  // where stripe.tf has them, and all-or-none: one price without EUR makes
+  // Checkout fall back to USD for the whole session (an Agency extra account
+  // beside a EUR plan would charge a euro visitor in dollars).
+  const eurCents = (resource: string): number | null => {
+    const start = TERRAFORM.indexOf(`resource "stripe_price" "${resource}"`)
+    const next = TERRAFORM.indexOf('\nresource ', start + 1)
+    const block = TERRAFORM.slice(start, next === -1 ? undefined : next)
+    const option = block.match(/currency_options\s*\{[^}]*key\s*=\s*"eur"[^}]*\}/)
+    if (!option) return null
+    expect(option[0]).toMatch(/tax_behavior\s*=\s*"exclusive"/)
+    return Number(option[0].match(/unit_amount\s*=\s*(\d+)/)![1])
+  }
+  const EUR_PRICES: Array<[string, number]> = [
+    ['plans_builder_monthly', PLANS.builder.monthlyEur],
+    ['plans_builder_yearly', PLANS.builder.yearlyEur],
+    ['plans_business_monthly', PLANS.business.monthlyEur],
+    ['plans_business_yearly', PLANS.business.yearlyEur],
+    ['plans_scale_monthly', PLANS.scale.monthlyEur],
+    ['plans_scale_yearly', PLANS.scale.yearlyEur],
+    ['plans_agency_monthly', PLANS.agency.monthlyEur],
+    ['plans_agency_yearly', PLANS.agency.yearlyEur],
+    ['plans_agency_extra_account_monthly', PLANS.agency.extraAccountMonthlyEur],
+    ['plans_agency_extra_account_yearly', PLANS.agency.extraAccountYearlyEur],
+  ]
+
+  itInfra('gives every plan price the EUR amount in plans.json, or none of them', () => {
+    const found = EUR_PRICES.map(([resource, eur]) => [resource, eurCents(resource), Math.round(eur * 100)] as const)
+    const set = found.filter(([, cents]) => cents !== null)
+    if (set.length === 0) return
+    expect(found.map(([resource, cents]) => [resource, cents])).toEqual(found.map(([resource, , want]) => [resource, want]))
   })
 
   itInfra("writes Scale's prices to the price-ids file", () => {
@@ -206,7 +246,9 @@ describe('the advertised price is the charged price', () => {
 
   it('is rendered from the constant, never typed into the page', () => {
     expect(CARDS).toContain('PLAN_COPY_VARS')
-    expect(PAGE).toContain('PLAN_COPY_VARS')
+    // The page's FAQ quotes prices with the reader's currency sign (#3411):
+    // `planMoneyVars`, which is `PLAN_COPY_VARS` with each price as money.
+    expect(PAGE).toContain('planMoneyVars')
     expect(LANDING).toContain('PLAN_COPY_VARS')
     const typed = new RegExp(`\\$\\{?(${PLAN_FIGURES.join('|')})\\b`)
     for (const [name, source] of [

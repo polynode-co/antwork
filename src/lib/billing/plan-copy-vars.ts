@@ -1,4 +1,5 @@
-import { PLANS } from './entitlements';
+import { PLANS, type PaidPlan } from './entitlements';
+import { extraAccountPrice, money, planPrice, type PlanCurrency } from './currency';
 
 /**
  * A dollar amount as copy shows it: whole dollars bare (`15`), anything else
@@ -11,13 +12,10 @@ export function usd(amount: number): string {
 }
 
 /**
- * A `usd()` amount with its sign, for prices code prints outside the messages:
- * `$19` and `$7.50` in English, `19 $` and `7,50 $` in Spanish, the way every
- * es message writes `{price} $` (#3263).
+ * A `usd()` amount with its sign: `$19` / `€19` in English, `19 $` / `19 €` in
+ * Spanish (`currency.ts`).
  */
-export function money(amount: string, locale: string): string {
-  return locale === 'es' ? `${amount.replace('.', ',')} $` : `$${amount}`;
-}
+export { money };
 
 /**
  * The plan numbers as copy placeholders, for every marketing surface that
@@ -71,3 +69,32 @@ export const PLAN_COPY_VARS = {
   scaleStorage: PLANS.scale.mediaStorageGb,
   agencyStorage: PLANS.agency.mediaStorageGb,
 } as const;
+
+/**
+ * `PLAN_COPY_VARS` with every price as money in `currency`, sign included
+ * (`$19`, `€19`, `19 €`), for the messages that print the price with the sign
+ * the reader is charged in (#3411): the `/pricing` FAQ and the upgrade
+ * reasons. Those messages write `{builderPrice}`, never `${builderPrice}`.
+ */
+export function planMoneyVars(currency: PlanCurrency, locale: string) {
+  const m = (amount: number) => money(usd(amount), locale, currency);
+  const price = (plan: PaidPlan, interval: 'month' | 'year') => planPrice(plan, interval, currency);
+  return {
+    ...PLAN_COPY_VARS,
+    freePrice: m(0),
+    builderPrice: m(price('builder', 'month')),
+    builderYearly: m(price('builder', 'year')),
+    builderYearlyMonthly: m(price('builder', 'year') / 12),
+    businessPrice: m(price('business', 'month')),
+    businessYearly: m(price('business', 'year')),
+    businessYearlyMonthly: m(price('business', 'year') / 12),
+    scalePrice: m(price('scale', 'month')),
+    scaleYearly: m(price('scale', 'year')),
+    scaleYearlyMonthly: m(price('scale', 'year') / 12),
+    agencyPrice: m(price('agency', 'month')),
+    agencyYearly: m(price('agency', 'year')),
+    agencyYearlyMonthly: m(price('agency', 'year') / 12),
+    agencyExtra: m(extraAccountPrice('agency', 'month', currency)),
+    agencyExtraYearly: m(extraAccountPrice('agency', 'year', currency)),
+  };
+}

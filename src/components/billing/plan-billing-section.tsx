@@ -10,7 +10,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { useSubscription } from '@/hooks/use-subscription';
 import { PLANS, PAID_PLANS, billsExtraAccounts, isPaidPlan, isPlanDowngrade, type PaidPlan } from '@/lib/billing/entitlements';
-import { PLAN_COPY_VARS, money, usd } from '@/lib/billing/plan-copy-vars';
+import { PLAN_COPY_VARS, money, planMoneyVars, usd } from '@/lib/billing/plan-copy-vars';
+import { planPrice, type PlanCurrency } from '@/lib/billing/currency';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
 import { readBillingFocus, unlockPlanFor } from '@/lib/billing/billing-link';
 import { accountLimitNotice, isAccountLimitCleared } from '@/lib/billing/account-limit-notice';
@@ -348,9 +349,9 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
     return checkout(plan === trialPlan ? tPage('cards.keep', { plan: name }) : tPage('cards.get', { plan: name }));
   };
 
-  /** The per-month price a plan's button quotes at the period shown. */
+  /** The per-month price a plan's button quotes at the period shown, with its currency sign. */
   const perMonth = (plan: PaidPlan) =>
-    planCardPrice(plan, interval, interval === 'year' ? offerPercent : null).price;
+    copy.money(planCardPrice(plan, interval, interval === 'year' ? offerPercent : null, copy.currency).price);
 
   /**
    * The plan box's one action: a payer changes plan (or keeps it, when it is
@@ -455,7 +456,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
       ),
     });
   } else if (focus.reason && !limitNotice && !isAccountLimitCleared(focus.reason, plans)) {
-    notices.push({ key: 'reason', icon: warnIcon, body: tUpgrade(`reason.${focus.reason}`, PLAN_COPY_VARS) });
+    notices.push({ key: 'reason', icon: warnIcon, body: tUpgrade(`reason.${focus.reason}`, planMoneyVars(copy.currency, locale)) });
   } else if (tier === 'free' && notices.length === 0) {
     // Free near its limits (E2xkIC): the usage, and the two ways on.
     const accountsFull = plans.accountLimit !== null && plans.accountsUsed >= plans.accountLimit;
@@ -501,7 +502,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
 
   /** The founding offer's plan line: the plan they pay for, try or are pointed at. */
   const offerPlan: PaidPlan = paid ?? box?.target ?? trialPlan ?? 'builder';
-  const offerFirst = offerPercent !== null ? planCardPrice(offerPlan, 'year', offerPercent).firstYear : null;
+  const offerFirst = offerPercent !== null ? planCardPrice(offerPlan, 'year', offerPercent, copy.currency).firstYear : null;
   const switchToYearly = () => {
     setBillingInterval('year');
     if (paid && plans.proInterval === 'month') setConfirming(paid);
@@ -583,10 +584,10 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
                   <MonoLine>{t('plan.trialEnds', { date: shortDate(plans.trialEndsAt) })}</MonoLine>
                 </>
               )}
-              {(compPlan || tier === 'comped') && <BigFigure figure="$0" unit={t('plan.perMonth')} />}
+              {(compPlan || tier === 'comped') && <BigFigure figure={copy.money('0')} unit={t('plan.perMonth')} />}
               {tier === 'free' && (
                 <>
-                  <BigFigure figure="$0" unit={t('plan.perMonth')} />
+                  <BigFigure figure={copy.money('0')} unit={t('plan.perMonth')} />
                   <MonoLine>
                     {plans.graceEndsAt
                       ? t('plan.freeGraceFacts', { ...PLAN_COPY_VARS, date: shortDate(plans.graceEndsAt) })
@@ -659,7 +660,11 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
                   )}]
                 </span>
                 {offerFirst &&
-                  t('offer.plan', { plan: tPage(`tier.${offerPlan}`), first: offerFirst, full: usd(PLANS[offerPlan].yearlyUsd) })}{' '}
+                  t('offer.plan', {
+                    plan: tPage(`tier.${offerPlan}`),
+                    first: copy.money(offerFirst),
+                    full: copy.money(usd(planPrice(offerPlan, 'year', copy.currency))),
+                  })}{' '}
                 {t('offer.text', { percent: offerPercent, date: shortDate(offer.endsAt) })}{' '}
                 <OfferCountdown
                   endsAt={offer.endsAt}
@@ -768,6 +773,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
           intervalOnly={confirming === paid}
           accountsHeld={accountsHeld}
           periodEnd={plans.currentPeriodEnd}
+          currency={plans.currency ?? 'usd'}
           busy={busy === confirming}
           onConfirm={() => choose(confirming)}
           onCancel={() => setConfirming(null)}
@@ -790,15 +796,16 @@ function PaidFigures({
   const t = useTranslations('plans.billing.plan');
   const tPage = useTranslations('plans.page');
   const locale = useLocale();
-  const figures = PLANS[plan];
   const yearly = plans.proInterval === 'year';
+  // In the subscription's own currency (#3411).
+  const currency = plans.currency ?? 'usd';
   // The amount Stripe bills them (a grandfathered discount included),
   // falling back to the list price before the first sync records it.
   const price =
-    plans.amountCents !== null ? usd(plans.amountCents / 100) : usd(yearly ? figures.yearlyUsd : figures.monthlyUsd);
+    plans.amountCents !== null ? usd(plans.amountCents / 100) : usd(planPrice(plan, yearly ? 'year' : 'month', currency));
   return (
     <>
-      <BigFigure figure={money(price, locale)} unit={t(yearly ? 'perYear' : 'perMonth')} />
+      <BigFigure figure={money(price, locale, currency)} unit={t(yearly ? 'perYear' : 'perMonth')} />
       {plans.cancelAtPeriodEnd ? (
         <MonoLine accent>{tPage('panel.movesToFree', { date: shortDate(plans.currentPeriodEnd, true) })}</MonoLine>
       ) : plans.scheduledPlan ? (
@@ -922,6 +929,7 @@ function SwitchConfirm({
   intervalOnly,
   accountsHeld,
   periodEnd,
+  currency,
   busy,
   onConfirm,
   onCancel,
@@ -934,6 +942,8 @@ function SwitchConfirm({
   intervalOnly: boolean;
   accountsHeld: number;
   periodEnd: string | null;
+  /** The subscription's currency, which a plan change keeps. */
+  currency: PlanCurrency;
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -943,7 +953,8 @@ function SwitchConfirm({
   const locale = useLocale();
   const preview = useSwitchPreview(true, plan, interval);
   const figures = PLANS[plan];
-  const price = usd(interval === 'year' ? figures.yearlyUsd : figures.monthlyUsd);
+  // A plan change bills in the subscription's currency, whatever the page shows a visitor.
+  const price = money(usd(planPrice(plan, interval, currency)), locale, currency);
 
   const longDate = (iso: string) =>
     new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

@@ -218,6 +218,37 @@ describe('pending, payable, paid', () => {
   })
 })
 
+describe('a payment in EUR beside one in USD (#3411)', () => {
+  // €29 paid, of which €4.83 VAT: the same basis in euro cents, the earning €7.25.
+  const eurInvoice = invoice({ id: 'in_eur', currency: 'eur' })
+
+  it('earns 30% in the currency the customer paid, never converted', async () => {
+    expect(await recordPartnerEarning(stripe, eurInvoice, PAID_AT)).toEqual({ recorded: true, partnerUid: PARTNER, amount: 725, currency: 'eur' })
+    expect(db.read('partner_earnings', 'in_eur')).toMatchObject({ currency: 'eur', amount: 725, amountPaid: 2900 })
+  })
+
+  it('totals, reports and pays out each currency on its own', async () => {
+    await recordPartnerEarning(stripe, invoice(), PAID_AT)
+    await recordPartnerEarning(stripe, eurInvoice, PAID_AT)
+    const now = PAID_AT + 70 * DAY
+
+    expect((await partnerDashboard(PARTNER, now))?.totals).toEqual([
+      { currency: 'eur', earned: 725, pending: 0, payable: 725, paid: 0 },
+      { currency: 'usd', earned: 725, pending: 0, payable: 725, paid: 0 },
+    ])
+    expect(payableCsv(await payableBalances(now)).split('\n').slice(1, 3)).toEqual([
+      `maker-jane,${PARTNER},partner@example.com,eur,725,7.25,1`,
+      `maker-jane,${PARTNER},partner@example.com,usd,725,7.25,1`,
+    ])
+
+    // A EUR payout covers the EUR entries only.
+    const paid = await markPartnerPaid({ slug: 'maker-jane', currency: 'eur', amount: 725, reference: 'sepa 1', paidOn: '2026-12-11', nowMs: now })
+    expect(paid).toMatchObject({ ok: true, amount: 725, entries: 1 })
+    expect(db.read('partner_earnings', 'in_1')?.payoutId).toBeNull()
+    expect(await payableBalances(now)).toEqual([expect.objectContaining({ currency: 'usd', payable: 725 })])
+  })
+})
+
 describe('CSV', () => {
   it('never lets a spreadsheet read a field as a formula', () => {
     const csv = payableCsv([{ slug: 'x-y', partnerUid: 'u', email: '=HYPERLINK("bad")', currency: 'usd', payable: -5, entries: 1 }])

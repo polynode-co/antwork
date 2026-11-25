@@ -16,6 +16,7 @@ import {
   type PlanEntitlements,
   type PlanTier,
 } from './entitlements';
+import { planCurrencyOf, type PlanCurrency } from './currency';
 
 function isoOf(value: unknown): string | null {
   if (value && typeof value === 'object' && 'toMillis' in value) {
@@ -69,8 +70,13 @@ export interface PlansSummary {
   proInterval: 'month' | 'year' | null;
   /** When the paid period renews (or, if cancelling, ends). */
   currentPeriodEnd: string | null;
-  /** What they pay per billing period before tax, discounts included (cents). */
+  /** What they pay per billing period before tax, discounts included (minor units of `currency`). */
   amountCents: number | null;
+  /**
+   * The paid subscription's currency, which never changes for it (#3411): the
+   * plan pages price everything in it for a payer. `null` with no subscription.
+   */
+  currency: PlanCurrency | null;
   /** The paid plan moves to Free at `currentPeriodEnd`. */
   cancelAtPeriodEnd: boolean;
   /** A downgrade waiting for `currentPeriodEnd`: the plan and period it moves to. */
@@ -165,6 +171,8 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       scheduledInterval:
         data?.proScheduledInterval === 'month' || data?.proScheduledInterval === 'year' ? data.proScheduledInterval : null,
       amountCents: typeof data?.proAmountCents === 'number' ? data.proAmountCents : null,
+      // A payer synced before EUR existed has no stamp, and paid in USD.
+      currency: isPaidPlan(entitlements.tier) && !entitlements.comped ? (planCurrencyOf(data?.proCurrency) ?? 'usd') : null,
       pastDue: data?.proStatus === 'past_due',
       foundingOfferEndsAt: offerEnd ? new Date(offerEnd).toISOString() : null,
       yearlyOffer: offer

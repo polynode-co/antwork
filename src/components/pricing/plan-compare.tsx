@@ -6,7 +6,8 @@ import { Check, Info, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PlanMark } from './plan-mark';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { PLAN_COPY_VARS, money } from '@/lib/billing/plan-copy-vars';
+import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
+import { PLAN_CURRENCIES, money, type PlanCurrency } from '@/lib/billing/currency';
 import { BracketLabel } from './plan-card';
 import { PlanHeaderAction, useFeaturedPlan } from './plan-cards';
 import { CARD_PLANS, usePlanCopy, planIndex } from './plan-copy';
@@ -14,9 +15,19 @@ import { AGENCY_ROW_KEYS, compareRows, networkCount, type CompareCell, type Comp
 import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
 import { PlanActionButton, type PlanAction } from '@/components/billing/plan-action';
 
-const ROWS = compareRows();
-const MAIN_ROWS = ROWS.filter((row) => !AGENCY_ROW_KEYS.includes(row.key));
-const AGENCY_ROWS = ROWS.filter((row) => AGENCY_ROW_KEYS.includes(row.key));
+/** The rows in each currency the plans are priced in: only the price cells differ. */
+const ROWS_BY_CURRENCY = Object.fromEntries(
+  PLAN_CURRENCIES.map((currency) => {
+    const rows = compareRows(currency);
+    return [
+      currency,
+      {
+        main: rows.filter((row) => !AGENCY_ROW_KEYS.includes(row.key)),
+        agency: rows.filter((row) => AGENCY_ROW_KEYS.includes(row.key)),
+      },
+    ];
+  })
+) as Record<PlanCurrency, { main: CompareRow[]; agency: CompareRow[] }>;
 // On a phone the label column narrows and stays pinned while the plans
 // scroll beside it; from md up every column fits.
 const GRID =
@@ -60,6 +71,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
   // is the one they were sent to look at, and their own plan is tinted instead.
   const featured = billing ? billing.highlighted : paidFeatured;
   const tinted = billing ? billing.current : featured;
+  const { main: MAIN_ROWS, agency: AGENCY_ROWS } = ROWS_BY_CURRENCY[copy.currency];
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -113,7 +125,12 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
               {CARD_PLANS.map((plan) => {
                 const dark = plan === featured;
                 const mine = embedded && plan === billing?.current;
-                const price = planCardPrice(plan, interval, billing && plan !== 'free' && interval === 'year' ? billing.offerPercent : null);
+                const price = planCardPrice(
+                  plan,
+                  interval,
+                  billing && plan !== 'free' && interval === 'year' ? billing.offerPercent : null,
+                  copy.currency
+                );
                 const action = billing?.actionFor(plan) ?? null;
                 const muted = dark ? 'text-[#A8A39A]' : 'text-[#777]';
                 return (
@@ -154,13 +171,13 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                     </span>
                     <span className="flex flex-wrap items-end gap-x-1 pt-4 pb-1">
                       <span className={cn('font-ibm-plex font-light leading-[1.08] tabular-nums', embedded ? 'text-[30px]' : 'text-[32px] lg:text-[40px] xl:text-[44px]')}>
-                        {money(price.price, copy.locale)}
+                        {copy.money(price.price)}
                       </span>
                       <span className={cn('pb-[5px] font-sans text-[13px]', muted)}>
                         {plan === 'free' ? t('forever') : copy.t('perMonth')}
                       </span>
                       {price.was && (
-                        <span className={cn('pb-[5px] font-sans text-[13px] line-through', muted)}>{money(price.was, copy.locale)}</span>
+                        <span className={cn('pb-[5px] font-sans text-[13px] line-through', muted)}>{copy.money(price.was)}</span>
                       )}
                     </span>
                     <span
@@ -172,10 +189,10 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                       {plan === 'free'
                         ? copy.t('free.noCard')
                         : price.firstYear && billing
-                          ? billing.firstYearLine(price.firstYear, price.yearTotal)
+                          ? billing.firstYearLine(copy.money(price.firstYear), copy.money(price.yearTotal))
                           : interval === 'year'
-                          ? copy.t('billedYearly', { total: price.yearTotal })
-                          : copy.t('orYearly', { total: price.yearTotal })}
+                          ? copy.t('billedYearly', { total: copy.money(price.yearTotal) })
+                          : copy.t('orYearly', { total: copy.money(price.yearTotal) })}
                     </span>
                     {!embedded && (
                       <div data-md-skip className="mt-auto pt-5">
@@ -281,7 +298,7 @@ function AccountsValue({ cell }: { cell: CompareCell }) {
       </span>
       {cell.kind === 'then' && (
         <span className="pb-[3px] font-sans text-[12px] font-semibold text-flame">
-          {tCard('agency.thenEach', { extra: cell.extra })}
+          {tCard('agency.thenEach', { extra: money(cell.extra, locale, cell.currency) })}
         </span>
       )}
     </span>
@@ -377,11 +394,8 @@ function CellValue({ cell, accent }: { cell: CompareCell; accent: boolean }) {
           {t('xLinks', {
             included: new Intl.NumberFormat(locale).format(cell.included),
             pack: cell.pack,
-            // In the reader's locale: "5,07" in es, not "5.07" (#3263).
-            price: new Intl.NumberFormat(locale, {
-              minimumFractionDigits: Number.isInteger(cell.price) ? 0 : 2,
-              maximumFractionDigits: 2,
-            }).format(cell.price),
+            // In the reader's locale and currency: "5,07 €" in es, not "5.07" (#3263).
+            price: money(usd(cell.price), locale, cell.currency),
           })}
         </span>
       );

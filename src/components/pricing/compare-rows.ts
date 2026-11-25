@@ -1,5 +1,6 @@
 import { PLANS } from '@/lib/billing/entitlements';
 import { usd } from '@/lib/billing/plan-copy-vars';
+import { extraAccountPrice, xCreditPackPrice, type PlanCurrency } from '@/lib/billing/currency';
 import { QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits';
 import { PUBLIC_PLATFORM_ORDER } from '@/components/socials/platform-brand';
 import type { CardPlan } from './plan-prices';
@@ -12,11 +13,11 @@ export type CompareCell =
   | { kind: 'yes' }
   | { kind: 'no' }
   | { kind: 'number'; value: number }
-  | { kind: 'then'; accounts: number; extra: string }
+  | { kind: 'then'; accounts: number; extra: string; currency: PlanCurrency }
   | { kind: 'gb'; value: number }
   | { kind: 'days'; value: number }
   | { kind: 'fairUse'; value: number }
-  | { kind: 'xLinks'; included: number; pack: number; price: number }
+  | { kind: 'xLinks'; included: number; pack: number; price: number; currency: PlanCurrency }
   | { kind: 'word'; word: 'unlimited' | 'noExtraCost' | 'standard' | 'higher' | 'anytime' | 'withinPosts' };
 
 export type CompareRowKey =
@@ -73,16 +74,19 @@ const countOrUnlimited = (n: number | null): CompareCell =>
  * active subscription the web app needs. Comments are paid plans only
  * (`plans.json`, checked in `lib/comments/service.ts`), and so are webhooks
  * (checked in `lib/webhooks/endpoints.ts` and `emit.ts`).
+ *
+ * The prices in it (Agency's extra account, the X link pack) are in
+ * `currency`, the one the reader is charged in (#3411).
  */
-export function compareRows(): CompareRow[] {
+export function compareRows(currency: PlanCurrency = 'usd'): CompareRow[] {
   return [
     // Limits
     {
       key: 'accounts',
       cells: each((plan) => {
         const p = PLANS[plan];
-        return 'extraAccountMonthlyUsd' in p
-          ? { kind: 'then', accounts: p.accounts, extra: usd(p.extraAccountMonthlyUsd) }
+        return plan === 'agency'
+          ? { kind: 'then', accounts: p.accounts, extra: usd(extraAccountPrice(plan, 'month', currency)), currency }
           : { kind: 'number', value: p.accounts };
       }),
     },
@@ -108,7 +112,7 @@ export function compareRows(): CompareRow[] {
         const included = PLANS[plan].x.linkPostsPerMonth;
         return included === 0
           ? NO
-          : { kind: 'xLinks', included, pack: PLANS.xCredits.link.pack, price: PLANS.xCredits.link.usd };
+          : { kind: 'xLinks', included, pack: PLANS.xCredits.link.pack, price: xCreditPackPrice('link', currency), currency };
       }),
     },
     { key: 'drafts', cells: each(() => ({ kind: 'word', word: 'unlimited' })) },

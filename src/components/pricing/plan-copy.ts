@@ -1,6 +1,8 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
+import { PLAN_COPY_VARS, money } from '@/lib/billing/plan-copy-vars';
 import { PLANS } from '@/lib/billing/entitlements';
+import { useSubscriptionContext } from '@/contexts/subscription-context';
+import { useDisplayCurrency } from './use-display-currency';
 import type { CardPlan, Interval } from './plan-prices';
 
 export const CARD_PLANS: readonly CardPlan[] = ['free', 'builder', 'business', 'scale', 'agency'];
@@ -35,6 +37,9 @@ function featureKeys(plan: CardPlan, freePaused: boolean): string[] {
 export function usePlanCopy() {
   const t = useTranslations('aiNative.pricingPage.plans');
   const locale = useLocale();
+  const { subscription } = useSubscriptionContext();
+  // The reader's subscription currency once they pay, else where they are (#3411).
+  const currency = useDisplayCurrency(subscription?.plans?.currency ?? null);
   const vars = { ...PLAN_COPY_VARS, workspaces: PLANS.free.workspaces };
   /**
    * A plan's checklist. `accounts: false` drops the accounts line, for the
@@ -51,6 +56,9 @@ export function usePlanCopy() {
   return {
     t,
     locale,
+    currency,
+    /** A copy amount (`usd()`'s string) with the reader's currency sign. */
+    money: (amount: string) => money(amount, locale, currency),
     vars,
     name: (plan: CardPlan) => t(`${plan}.name`),
     tagline: (plan: CardPlan) => t(`${plan}.tagline`),

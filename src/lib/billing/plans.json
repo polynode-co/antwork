@@ -43,6 +43,8 @@
     },
     "monthlyUsd": 19,
     "yearlyUsd": 180,
+    "monthlyEur": 19,
+    "yearlyEur": 180,
     "features": {
       "approvals": false,
       "clientLinks": false,
@@ -70,6 +72,8 @@
     },
     "monthlyUsd": 29,
     "yearlyUsd": 276,
+    "monthlyEur": 29,
+    "yearlyEur": 276,
     "features": {
       "approvals": false,
       "clientLinks": false,
@@ -97,6 +101,8 @@
     },
     "monthlyUsd": 39,
     "yearlyUsd": 372,
+    "monthlyEur": 39,
+    "yearlyEur": 372,
     "features": {
       "approvals": false,
       "clientLinks": false,
@@ -126,6 +132,10 @@
     "yearlyUsd": 852,
     "extraAccountMonthlyUsd": 1,
     "extraAccountYearlyUsd": 10,
+    "monthlyEur": 89,
+    "yearlyEur": 852,
+    "extraAccountMonthlyEur": 1,
+    "extraAccountYearlyEur": 10,
     "features": {
       "approvals": true,
       "clientLinks": true,
@@ -165,12 +175,14 @@
     "post": {
       "costUsd": 0.02,
       "pack": 250,
-      "usd": 5.59
+      "usd": 5.59,
+      "eur": 5.59
     },
     "link": {
       "costUsd": 0.205,
       "pack": 22,
-      "usd": 5.07
+      "usd": 5.07,
+      "eur": 5.07
     }
   }
 }

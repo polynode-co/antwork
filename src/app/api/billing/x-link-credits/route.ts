@@ -9,8 +9,11 @@ import {
   MAX_PACKS,
   X_CREDIT_KINDS,
   xCreditPack,
+  xCreditsCurrency,
   XCreditsUnavailableError,
 } from '@/lib/billing/x-credits';
+import { xCreditPackPrice } from '@/lib/billing/currency';
+import { countryCode } from '@/lib/consent-region';
 import { xUsageForOwner } from '@/lib/posts/x-allowance';
 
 /**
@@ -30,13 +33,23 @@ export async function GET(request: NextRequest) {
     const doc = await getAdminDb().collection('users').doc(userId).get();
     const createdAtMs = doc.createTime ? doc.createTime.toMillis() : null;
     const usage = await xUsageForOwner(userId);
+    // The currency the checkout below will charge, so the button quotes it (#3411).
+    const currency = xCreditsCurrency(doc.data(), countryCode(request.headers.get('x-client-region')));
     const kinds = Object.fromEntries(
       X_CREDIT_KINDS.map((kind) => {
         const pack = xCreditPack(kind);
-        return [kind, { canBuy: canBuyXCredits(kind, doc.data(), createdAtMs), pack: pack.credits, packUsd: pack.usd }];
+        return [
+          kind,
+          {
+            canBuy: canBuyXCredits(kind, doc.data(), createdAtMs),
+            pack: pack.credits,
+            packUsd: pack.usd,
+            packPrice: xCreditPackPrice(kind, currency),
+          },
+        ];
       })
     );
-    return NextResponse.json({ usage, kinds, maxPacks: MAX_PACKS });
+    return NextResponse.json({ usage, kinds, currency, maxPacks: MAX_PACKS });
   } catch (error) {
     return serverErrorResponse(error, 'api.billing.x_link_credits.read', {
       distinctId: userId,
@@ -62,7 +75,13 @@ export async function POST(request: NextRequest) {
     if (!userEmail) {
       return NextResponse.json({ error: 'Add an email to your account first', code: 'no_email' }, { status: 409 });
     }
-    const { url } = await createXCreditsCheckout({ userId, userEmail, kind, packs });
+    const { url } = await createXCreditsCheckout({
+      userId,
+      userEmail,
+      kind,
+      packs,
+      country: countryCode(request.headers.get('x-client-region')),
+    });
     return NextResponse.json({ url });
   } catch (error) {
     if (error instanceof XCreditsUnavailableError) {

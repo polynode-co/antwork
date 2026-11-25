@@ -2,7 +2,6 @@
 
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
-import { money } from '@/lib/billing/plan-copy-vars';
 import { PlanBadge, planButtonClass } from './plan-card';
 import {
   PlanActionButton,
@@ -58,15 +57,15 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
   // the first-year price on yearly, as `/billing` shows it.
   const offerPercent = reader.yearlyOffer?.percentOff ?? null;
   const discounted = plan !== 'free' && interval === 'year' && offerPercent !== null;
-  const price = planCardPrice(plan, interval, discounted ? offerPercent : null);
+  const price = planCardPrice(plan, interval, discounted ? offerPercent : null, copy.currency);
   const note =
     plan === 'free'
       ? t('free.noCard')
       : discounted
-        ? t('firstYear', { saved: price.saved ?? '' })
+        ? t('firstYear', { saved: copy.money(price.saved ?? '') })
         : interval === 'year'
-          ? t('billedYearly', { total: price.yearTotal })
-          : t('orYearly', { total: price.yearTotal });
+          ? t('billedYearly', { total: copy.money(price.yearTotal) })
+          : t('orYearly', { total: copy.money(price.yearTotal) });
   const badge =
     reader.currentCard === plan ? (
       <PlanBadge tone="flame" hidden={reader.resolving}>
@@ -86,8 +85,8 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
   );
   return {
     dark,
-    price: money(price.price, copy.locale),
-    was: price.was ? money(price.was, copy.locale) : null,
+    price: copy.money(price.price),
+    was: price.was ? copy.money(price.was) : null,
     note,
     noteAccent: discounted,
     badge,

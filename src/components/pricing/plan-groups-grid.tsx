@@ -6,6 +6,7 @@ import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { PLANS } from '@/lib/billing/entitlements';
 import { usd } from '@/lib/billing/plan-copy-vars';
+import { extraAccountPrice } from '@/lib/billing/currency';
 import { CheckBox } from './plan-card';
 import { PlanMark } from './plan-mark';
 import { BRAND_PLANS, planIndex, type usePlanCopy } from './plan-copy';
@@ -252,7 +253,7 @@ function Sub({ sub, dark }: { sub: ReactNode | undefined; dark: boolean }) {
 function AgencyBlock({ interval, parts, copy }: { interval: Interval; parts: PlanParts; copy: Copy }) {
   const locale = useLocale();
   const { t } = copy;
-  const { accounts, extraAccountMonthlyUsd } = PLANS.agency;
+  const { accounts } = PLANS.agency;
   const divider = cn(
     'border-t pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10',
     parts.dark ? 'border-[#34322E]' : 'border-rule'
@@ -297,7 +298,7 @@ function AgencyBlock({ interval, parts, copy }: { interval: Interval; parts: Pla
         <span className="mb-1 h-[2px] w-7 bg-flame" aria-hidden />
         <span className={cn('font-sans text-[15px]', muted)}>{t('accountsUnit', { count: accounts })}</span>
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-flame">
-          {t('agency.thenEach', { extra: usd(extraAccountMonthlyUsd) })}
+          {t('agency.thenEach', { extra: copy.money(usd(extraAccountPrice('agency', 'month', copy.currency))) })}
         </span>
       </div>
       <div className={cn('flex min-w-0 flex-1 flex-col gap-3.5', divider)}>

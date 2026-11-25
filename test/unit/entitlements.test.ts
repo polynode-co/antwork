@@ -66,6 +66,9 @@ describe('plan figures', () => {
       x: { fairUsePostsPerMonth: 150, linkPostsPerMonth: 5 },
       monthlyUsd: 19,
       yearlyUsd: 180,
+      // EUR alongside USD (#3411).
+      monthlyEur: 19,
+      yearlyEur: 180,
       features: NO_FEATURES,
     })
     expect(PLANS.business).toEqual({
@@ -84,6 +87,8 @@ describe('plan figures', () => {
       x: { fairUsePostsPerMonth: 250, linkPostsPerMonth: 10 },
       monthlyUsd: 29,
       yearlyUsd: 276,
+      monthlyEur: 29,
+      yearlyEur: 276,
       features: NO_FEATURES,
     })
     expect(PLANS.scale).toEqual({
@@ -102,6 +107,8 @@ describe('plan figures', () => {
       x: { fairUsePostsPerMonth: 400, linkPostsPerMonth: 15 },
       monthlyUsd: 39,
       yearlyUsd: 372,
+      monthlyEur: 39,
+      yearlyEur: 372,
       features: NO_FEATURES,
     })
     expect(PLANS.agency).toEqual({
@@ -122,6 +129,10 @@ describe('plan figures', () => {
       yearlyUsd: 852,
       extraAccountMonthlyUsd: 1,
       extraAccountYearlyUsd: 10,
+      monthlyEur: 89,
+      yearlyEur: 852,
+      extraAccountMonthlyEur: 1,
+      extraAccountYearlyEur: 10,
       features: ALL_FEATURES,
     })
     // A sign-up's trial is a week of Pro (Iker, 2026-10-29); the users moved

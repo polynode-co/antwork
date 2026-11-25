@@ -83,9 +83,12 @@ jest.mock('@/lib/firebase-admin', () => ({
   }),
 }))
 jest.mock('@/lib/billing/billing-model', () => ({ getBillingModel: async () => 'plans' }))
+/** Each event with its properties, for the ones a test reads (#3411). */
+let eventProps: Array<Record<string, unknown>> = []
 jest.mock('@/lib/server-analytics', () => ({
-  captureServer: async (_id: string, event: string) => {
+  captureServer: async (_id: string, event: string, props?: Record<string, unknown>) => {
     events.push(event)
+    eventProps.push({ event, ...props })
   },
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
@@ -272,6 +275,7 @@ import {
   extraAccountQuantity,
   isProPlanSubscription,
   syncProSubscription,
+  itemUnitAmount,
 } from '@/lib/billing/pro-subscription'
 import { PLANS } from '@/lib/billing/entitlements'
 
@@ -292,6 +296,7 @@ beforeEach(() => {
   userCreatedAtMs = Date.now() - 30 * DAY
   userUpdates = []
   events = []
+  eventProps = []
   stripeCalls.length = 0
   subscriptionUpdates = []
   liveSubscription = { id: 'sub_1', items: { data: [] } }
@@ -1521,5 +1526,87 @@ describe('syncProSubscription: a customer Checkout created', () => {
     await syncProSubscription(subscription('incomplete'))
     expect(userUpdates[0]?.stripeCustomerId).toBeUndefined()
     expect(customerUpdates).toHaveLength(0)
+  })
+})
+
+describe('EUR alongside USD (#3411)', () => {
+  /** A plan item on a multi-currency price: `unit_amount` is always the USD default. */
+  const item = (price: string, usdCents: number, extra: Record<string, unknown> = {}) => ({
+    id: `si_${price}`,
+    price: { id: price, currency: 'usd', unit_amount: usdCents, ...extra },
+    quantity: 1,
+    current_period_end: 1_900_000_000,
+  })
+
+  it('leaves the currency to Checkout, with no currency of its own on the session', async () => {
+    userDoc = {}
+    await createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval: 'month', currency: 'eur' })
+    expect(checkoutCalls[0].currency).toBeUndefined()
+    expect(checkoutCalls[0].line_items).toEqual([{ price: 'price_builder_m', quantity: 1 }])
+    // The EUR currency option overrides Adaptive Pricing for EUR; elsewhere it still converts.
+    expect(checkoutCalls[0].adaptive_pricing).toEqual({ enabled: true })
+    expect(checkoutCalls[0].automatic_tax).toEqual({ enabled: true })
+    expect(eventProps.find((e) => e.event === 'pro_checkout_started')).toMatchObject({ currency: 'eur' })
+  })
+
+  it('puts the founding offer on a EUR checkout as the same percent-off coupon', async () => {
+    userDoc = { foundingOfferEndsAt: { toMillis: () => Date.now() + 30 * DAY } }
+    await createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval: 'year', currency: 'eur' })
+    // A percent-off coupon carries no currency, so Checkout can still present EUR.
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: PLANS.foundingOffer.couponId }])
+  })
+
+  it('records a EUR subscription in EUR: its currency, and the EUR amount, not the USD default', async () => {
+    userDoc = {}
+    await syncProSubscription({
+      id: 'sub_1',
+      status: 'active',
+      currency: 'eur',
+      metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
+      items: { data: [item('price_builder_m', 1900)] },
+    } as never)
+    expect(userUpdates[0]).toMatchObject({ proCurrency: 'eur', proAmountCents: Math.round(PLANS.builder.monthlyEur * 100) })
+    expect(eventProps.find((e) => e.event === 'pro_subscribed')).toMatchObject({ currency: 'eur' })
+  })
+
+  it('reads an item in the subscription currency: its currency option, else plans.json', () => {
+    expect(itemUnitAmount(item('price_agency_y', 85200) as never, 'usd')).toBe(85200)
+    expect(itemUnitAmount(item('price_agency_y', 85200, { currency_options: { eur: { unit_amount: 80000 } } }) as never, 'eur')).toBe(80000)
+    expect(itemUnitAmount(item('price_agency_y', 85200) as never, 'eur')).toBe(Math.round(PLANS.agency.yearlyEur * 100))
+    expect(itemUnitAmount(item('price_agency_extra_m', 100) as never, 'eur')).toBe(Math.round(PLANS.agency.extraAccountMonthlyEur * 100))
+    // A price we know nothing about in that currency: no figure rather than a wrong one.
+    expect(itemUnitAmount(item('price_legacy', 1900) as never, 'eur')).toBeNull()
+  })
+
+  it('takes a fixed-amount coupon off in the subscription currency (a coupon in EUR)', async () => {
+    const eurCoupon = { id: 'eur-five', amount_off: 600, currency: 'usd', currency_options: { eur: { amount_off: 500 } } }
+    const sub = (currency: string) =>
+      ({ id: 'sub_1', currency, discounts: [{ coupon: eurCoupon }], items: { data: [item('price_builder_m', 1900)] } }) as never
+    expect(await subscriptionAmountCents(sub('eur'))).toBe(Math.round(PLANS.builder.monthlyEur * 100) - 500)
+    expect(await subscriptionAmountCents(sub('usd'))).toBe(1900 - 600)
+    // A USD-only fixed coupon does not apply to a EUR subscription.
+    const usdOnly = { id: 'usd-five', amount_off: 500, currency: 'usd' }
+    expect(
+      await subscriptionAmountCents({ id: 'sub_1', currency: 'eur', discounts: [{ coupon: usdOnly }], items: { data: [item('price_builder_m', 1900)] } } as never)
+    ).toBe(Math.round(PLANS.builder.monthlyEur * 100))
+  })
+
+  it('changes plan on a USD subscription without moving its currency', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder', proInterval: 'month', proCurrency: 'usd' }
+    liveSubscription = { id: 'sub_1', currency: 'usd', items: { data: [{ id: 'si_plan', price: { id: 'price_builder_m' } }] } }
+    await changePaidPlan('u1', userDoc, 'business')
+    // Stripe bills a multi-currency price in the subscription's currency; we never send one.
+    expect(subscriptionUpdates[0].currency).toBeUndefined()
+    expect(subscriptionUpdates[0]).toMatchObject({ items: [{ id: 'si_plan', price: 'price_business_m' }] })
+    expect(eventProps.find((e) => e.event === 'plan_changed')).toMatchObject({ currency: 'usd' })
+  })
+
+  it("keeps a EUR subscription's downgrade in EUR: both schedule phases name its currency", async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'month', proCurrency: 'eur' }
+    liveSubscription = { id: 'sub_1', currency: 'eur', items: { data: [{ id: 'si_plan', price: { id: 'price_business_m' } }] } }
+    await changePaidPlan('u1', userDoc, 'builder')
+    const phases = scheduleUpdates[0].phases as Array<Record<string, unknown>>
+    expect(phases.map((phase) => phase.currency)).toEqual(['eur', 'eur'])
+    expect(eventProps.find((e) => e.event === 'plan_changed')).toMatchObject({ currency: 'eur', at_period_end: true })
   })
 })
