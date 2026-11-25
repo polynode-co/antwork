@@ -48,17 +48,41 @@ export async function fetchHistoricalPosts(
   account: SocialAccount,
   options?: { maxPosts?: number; sinceDate?: Date }
 ): Promise<PlatformPost[]> {
-  const maxPosts = options?.maxPosts || 50;
-  const since = options?.sinceDate?.getTime();
+  return (await readVideos(account, { maxPosts: options?.maxPosts, since: options?.sinceDate?.getTime() })).posts;
+}
+
+/**
+ * Up to `maxPosts` of the account's videos, newest first, older than
+ * `cursor` (List Videos' own `cursor` from a previous page, a timestamp).
+ * `nextCursor` is set only when TikTok says there are older ones (`has_more`),
+ * so the last page has none.
+ */
+export async function fetchPostsPage(
+  account: SocialAccount,
+  options?: { maxPosts?: number; cursor?: string }
+): Promise<{ posts: PlatformPost[]; nextCursor?: string }> {
+  const raw = options?.cursor;
+  const cursor = raw && /^\d+$/.test(raw) ? Number(raw) : undefined;
+  return readVideos(account, { maxPosts: options?.maxPosts, cursor });
+}
+
+async function readVideos(
+  account: SocialAccount,
+  options: { maxPosts?: number; since?: number; cursor?: number }
+): Promise<{ posts: PlatformPost[]; nextCursor?: string }> {
+  const maxPosts = options.maxPosts || 50;
+  const since = options.since;
 
   // `fetchPlatformPosts` refreshed an expiring token before calling this; a
   // 401 below still gets one refresh.
   let token = account.accessToken;
-  if (!token) return [];
+  if (!token) return { posts: [] };
 
   const posts: PlatformPost[] = [];
-  let cursor: number | undefined;
+  let cursor: number | undefined = options.cursor;
   let refreshed = false;
+  // Where the next read starts, while TikTok says older videos exist.
+  let nextCursor: string | undefined;
 
   while (posts.length < maxPosts) {
     let response = await listVideos(token, Math.min(PAGE_SIZE, maxPosts - posts.length), cursor);
@@ -74,27 +98,33 @@ export async function fetchHistoricalPosts(
     const code = tiktokErrorCode(body);
     if (code === TIKTOK_SCOPE_NOT_AUTHORIZED) {
       console.warn(`[TikTok Fetcher] ${account.id} lacks video.list; reconnect to read its videos`);
-      return posts;
+      return { posts };
     }
     if (!response.ok || code) {
       console.error(`[TikTok Fetcher] List Videos ${response.status} ${code ?? ''} for ${account.id}`);
-      return posts;
+      // A later page failed: the videos so far come back, and the page that
+      // failed is where the next read starts.
+      return { posts, ...(posts.length && cursor !== undefined ? { nextCursor: String(cursor) } : {}) };
     }
 
     const page = body?.data?.videos ?? [];
     for (const video of page) {
       const post = toPlatformPost(account, video);
       if (!post) continue;
-      if (since && post.publishedAt.getTime() < since) return posts;
+      if (since && post.publishedAt.getTime() < since) return { posts };
       posts.push(post);
+      // A page asks for no more than are still wanted, so this stops on its
+      // last video and the page's cursor loses nothing.
       if (posts.length >= maxPosts) break;
     }
 
-    if (!body?.data?.has_more || page.length === 0 || body.data.cursor === undefined) break;
-    cursor = body.data.cursor;
+    const next = body?.data?.has_more && page.length > 0 ? body.data.cursor : undefined;
+    nextCursor = next === undefined ? undefined : String(next);
+    if (next === undefined) break;
+    cursor = next;
   }
 
-  return posts;
+  return { posts, ...(nextCursor ? { nextCursor } : {}) };
 }
 
 function listVideos(token: string, maxCount: number, cursor?: number): Promise<Response> {

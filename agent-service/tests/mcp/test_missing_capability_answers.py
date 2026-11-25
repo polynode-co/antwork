@@ -58,6 +58,10 @@ REAL_ASKS = [
     ("Publish Facebook Reels", '"publishType": "reel"'),
     ("Auto-reply to Facebook comments without approval", "no unattended auto-reply"),
     ("Mark imported drafts as already published", "cannot mark posts as already published"),
+    ("Get every photo on my Instagram profile", "nextCursor"),
+    # #3366.
+    # #3367: comments on posts made outside Antwork.
+    ("List all my older TikTok videos with pagination", "cursor=<that nextCursor>"),
     ("Upload an image to Dropbox", "another app's job"),
     ("Read my GitHub activity", "another app's job"),
     ("Edit YouTube video titles and make playlists", "youtube_manage_unavailable"),

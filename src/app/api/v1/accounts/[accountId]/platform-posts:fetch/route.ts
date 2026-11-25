@@ -4,7 +4,12 @@ import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { PLATFORM_POSTS_DEFAULT, PLATFORM_POSTS_MAX, platformReadLimited } from '@/lib/api-v1/platform-read-limit';
-import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
+import {
+  decodePostsCursor,
+  fetchPlatformPosts,
+  fetchUnsupportedReason,
+  INVALID_CURSOR_MESSAGE,
+} from '@/lib/platforms/common/fetch-platform-posts';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { discoverPlatformPosts, type DiscoveryOutcome } from '@/lib/platforms/discovery';
@@ -32,10 +37,14 @@ const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
  * `outlierScore`: MCP `fetch_platform_posts` with the same `source`, through
  * the same `discoverPlatformPosts` (`src/lib/platforms/discovery/`). Paid
  * plans only; X searches have a weekly budget per workspace owner.
+ *
+ * Instagram and TikTok own-post reads answer `nextCursor` while the account
+ * has older posts; `cursor` (that value) reads the next page, the same as
+ * MCP's `cursor` (#3366). Other networks answer their newest posts only.
  */
 
 const SOURCES = new Set(['own', 'search', 'account']);
-const FIELDS = new Set(['maxPosts', 'source', 'query', 'handle', 'sinceDays']);
+const FIELDS = new Set(['maxPosts', 'source', 'query', 'handle', 'sinceDays', 'cursor']);
 
 /** The Free preview (#2944) as a lead sentence: the `/api/v1` error envelope carries a message, not extra fields. */
 function previewSentence(preview: DiscoveryPreview | undefined): string {
@@ -104,7 +113,7 @@ async function handlePost(
     if (typeof source !== 'string' || !SOURCES.has(source)) {
       return apiError(400, 'invalid_request_error', 'invalid_body', '`source` is "own", "search" or "account".', 'source', headers);
     }
-    for (const field of ['query', 'handle'] as const) {
+    for (const field of ['query', 'handle', 'cursor'] as const) {
       if (body[field] !== undefined && typeof body[field] !== 'string') {
         return apiError(400, 'invalid_request_error', 'invalid_body', `\`${field}\` must be a string.`, field, headers);
       }
@@ -112,6 +121,10 @@ async function handlePost(
     if (source === 'own' && (body.query !== undefined || body.handle !== undefined || body.sinceDays !== undefined)) {
       return apiError(400, 'invalid_request_error', 'invalid_body', '`query`, `handle` and `sinceDays` go with `source` "search" or "account".', 'source', headers);
     }
+    if (source !== 'own' && body.cursor !== undefined) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', '`cursor` goes with `source` "own".', 'cursor', headers);
+    }
+    const cursor = body.cursor as string | undefined;
     const sinceDays = body.sinceDays;
     if (sinceDays !== undefined && (typeof sinceDays !== 'number' || !Number.isInteger(sinceDays) || sinceDays < 1 || sinceDays > 30)) {
       return apiError(400, 'invalid_request_error', 'invalid_body', '`sinceDays` must be an integer between 1 and 30.', 'sinceDays', headers);
@@ -163,10 +176,26 @@ async function handlePost(
       return apiError(409, 'invalid_request_error', 'token_invalid', 'The platform no longer accepts this account’s token. Reconnect it in Antwork to read its posts.', undefined, headers);
     }
 
+    const pageOf = cursor === undefined ? null : decodePostsCursor(cursor);
+    if (cursor !== undefined && (pageOf?.accountId !== accountId || pageOf?.platform !== platform)) {
+      // Refused before the read limit, which it does not spend.
+      return apiError(400, 'invalid_request_error', 'invalid_cursor', INVALID_CURSOR_MESSAGE, 'cursor', headers);
+    }
+
     const limited = platformReadLimited(auth.principal.keyId, headers);
     if (limited) return limited;
 
-    const outcome = await fetchPlatformPosts({ workspaceId: entry.workspaceId, accountId, platform, maxPosts });
+    const outcome = await fetchPlatformPosts({
+      workspaceId: entry.workspaceId,
+      accountId,
+      platform,
+      maxPosts,
+      ...(cursor !== undefined ? { cursor } : {}),
+    });
+    if (!outcome.ok && outcome.reason === 'invalid_cursor') {
+      // error-reporting: log-only — a cursor this account's read did not return, answered 400.
+      return apiError(400, 'invalid_request_error', 'invalid_cursor', outcome.message, 'cursor', headers);
+    }
     if (!outcome.ok && outcome.reason === 'platform_error') {
       // error-reporting: log-only — the platform refused the read; a 502 says
       // so, where an empty 200 would read as an account with no posts.
@@ -183,6 +212,7 @@ async function handlePost(
         posts: outcome.posts,
         postCount: outcome.posts.length,
         ...(outcome.fetchedAt ? { cachedAt: outcome.fetchedAt } : {}),
+        ...(outcome.nextCursor ? { nextCursor: outcome.nextCursor } : {}),
       },
       { headers },
     );

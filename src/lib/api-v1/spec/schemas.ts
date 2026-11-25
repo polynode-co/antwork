@@ -965,6 +965,11 @@ export const schemas: { [name: string]: JsonSchema } = {
         type: 'string',
         description: 'X only: these posts come from a read made at this time and kept up to a week (X bills per post read). Publishing through Antwork drops the kept read.',
       },
+      nextCursor: {
+        type: 'string',
+        description:
+          'Instagram and TikTok: the account has older posts; send this as `cursor` for the next page. Absent on the last page and on every other network, which answers its newest posts only.',
+      },
       posts: {
         type: 'array',
         items: {
@@ -993,6 +998,10 @@ export const schemas: { [name: string]: JsonSchema } = {
     additionalProperties: false,
     properties: {
       maxPosts: { type: 'integer', minimum: 1, maximum: 25, default: 10, description: 'Posts to return.' },
+      cursor: {
+        type: 'string',
+        description: 'With `source: "own"` on Instagram or TikTok: the `nextCursor` of this account’s previous answer, for the next older page.',
+      },
       source: {
         enum: ['own', 'search', 'account'],
         default: 'own',

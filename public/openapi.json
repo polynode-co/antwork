@@ -374,7 +374,7 @@
       "post": {
         "operationId": "fetchPlatformPosts",
         "summary": "The account’s recent posts read back from the platform itself, with metrics and permalinks.",
-        "description": "MCP fetch_platform_posts for one account. A POST because it spends the account’s platform API quota; at most 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back and answers `unsupported: true`. With `source` \"search\" (`query`) or \"account\" (`handle`) it reads other people’s public posts on this account’s network instead (X, YouTube, Bluesky, Mastodon; Instagram by creator only, on an account connected with the Facebook-based login; paid plans), ranked by `outlierScore`, and answers `DiscoveredPosts`.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/platform-posts",
+        "description": "MCP fetch_platform_posts for one account. A POST because it spends the account’s platform API quota; at most 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back and answers `unsupported: true`. Instagram and TikTok answer `nextCursor` while the account has older posts; send it back as `cursor` for the next page. With `source` \"search\" (`query`) or \"account\" (`handle`) it reads other people’s public posts on this account’s network instead (X, YouTube, Bluesky, Mastodon; Instagram by creator only, on an account connected with the Facebook-based login; paid plans), ranked by `outlierScore`, and answers `DiscoveredPosts`.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/platform-posts",
         "x-antwork-scope": "read",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/platform-posts"
@@ -419,10 +419,11 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_limit`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_limit`, `invalid_cursor`.",
             "x-error-codes": [
               "invalid_body",
-              "invalid_limit"
+              "invalid_limit",
+              "invalid_cursor"
             ],
             "content": {
               "application/json": {
@@ -9503,6 +9504,10 @@
             "type": "string",
             "description": "X only: these posts come from a read made at this time and kept up to a week (X bills per post read). Publishing through Antwork drops the kept read."
           },
+          "nextCursor": {
+            "type": "string",
+            "description": "Instagram and TikTok: the account has older posts; send this as `cursor` for the next page. Absent on the last page and on every other network, which answers its newest posts only."
+          },
           "posts": {
             "type": "array",
             "items": {
@@ -9563,6 +9568,10 @@
             "maximum": 25,
             "default": 10,
             "description": "Posts to return."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "With `source: \"own\"` on Instagram or TikTok: the `nextCursor` of this account’s previous answer, for the next older page."
           },
           "source": {
             "enum": [

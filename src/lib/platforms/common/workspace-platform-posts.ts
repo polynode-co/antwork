@@ -1,4 +1,9 @@
-import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
+import {
+  decodePostsCursor,
+  fetchPlatformPosts,
+  fetchUnsupportedReason,
+  INVALID_CURSOR_MESSAGE,
+} from '@/lib/platforms/common/fetch-platform-posts';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -24,6 +29,10 @@ import { closestAccount, didYouMeanSentence } from '@/lib/connections/closest-ac
  * "this account posts nothing": on 2026-11-06 an AI told a user their X
  * account had no posts after it had published 15 that day, when the read had
  * failed. A read served from the week-long X copy carries `cachedAt`.
+ *
+ * An Instagram or TikTok entry carries `nextCursor` while the account has
+ * older posts. `cursor` (one of those) reads that one account's next page:
+ * the cursor names its account, so `accountId` may be left out (#3366).
  */
 
 type Doc = Record<string, unknown>;
@@ -34,11 +43,14 @@ export type FetchError = {
   message: string;
 };
 
-type Read = { posts: unknown[]; fetchError?: FetchError; cachedAt?: string };
+type Read = { posts: unknown[]; fetchError?: FetchError; cachedAt?: string; nextCursor?: string };
 
 export type WorkspacePlatformPosts =
-  /** `refusal`: a platform with no account, the `no_connected_account` answer get_post_context gives. */
-  | { ok: false; message: string; refusal?: Doc }
+  /**
+   * `refusal`: a platform with no account, the `no_connected_account` answer get_post_context gives.
+   * `code: 'invalid_cursor'`: a cursor no read of the selected account returned.
+   */
+  | { ok: false; message: string; refusal?: Doc; code?: 'invalid_cursor' }
   | {
       ok: true;
       entries: Doc[];
@@ -54,8 +66,19 @@ export async function fetchWorkspacePlatformPosts(
     accountId,
     maxPosts,
     actorId,
-  }: { platform?: string; accountId?: string; maxPosts: number; actorId: string }
+    cursor,
+  }: { platform?: string; accountId?: string; maxPosts: number; actorId: string; cursor?: string }
 ): Promise<WorkspacePlatformPosts> {
+  if (cursor !== undefined) {
+    // A cursor continues one account: it names it, and any account or
+    // platform sent beside it must be that one.
+    const decoded = decodePostsCursor(cursor);
+    if (!decoded || (accountId && accountId !== decoded.accountId) || (platform && platform !== decoded.platform)) {
+      return { ok: false, code: 'invalid_cursor', message: INVALID_CURSOR_MESSAGE };
+    }
+    accountId = decoded.accountId;
+    platform = decoded.platform;
+  }
   const accounts = await workspaceSocialAccountsForAgent(workspaceId);
   let targets = accounts;
   if (platform) targets = targets.filter((a) => a.platform === platform);
@@ -89,8 +112,20 @@ export async function fetchWorkspacePlatformPosts(
       };
     }
     try {
-      const outcome = await fetchPlatformPosts({ workspaceId, accountId: id, platform: String(account.platform), maxPosts });
-      if (outcome.ok) return { posts: outcome.posts, ...(outcome.fetchedAt ? { cachedAt: outcome.fetchedAt } : {}) };
+      const outcome = await fetchPlatformPosts({
+        workspaceId,
+        accountId: id,
+        platform: String(account.platform),
+        maxPosts,
+        ...(cursor !== undefined ? { cursor } : {}),
+      });
+      if (outcome.ok) {
+        return {
+          posts: outcome.posts,
+          ...(outcome.fetchedAt ? { cachedAt: outcome.fetchedAt } : {}),
+          ...(outcome.nextCursor ? { nextCursor: outcome.nextCursor } : {}),
+        };
+      }
       if (outcome.reason === 'platform_error') {
         // error-reporting: log-only — the platform refused the read; the entry says so.
         log.warn('[platform-posts] platform refused the read', { platform: account.platform, status: outcome.status });
@@ -129,12 +164,13 @@ export async function fetchWorkspacePlatformPosts(
       entry.posts = [];
       entry.postCount = 0;
     } else {
-      const { posts, fetchError, cachedAt } = reads[i];
+      const { posts, fetchError, cachedAt, nextCursor } = reads[i];
       entry.posts = posts;
       entry.postCount = posts.length;
       totalPosts += posts.length;
       if (fetchError) entry.fetchError = fetchError;
       if (cachedAt) entry.cachedAt = cachedAt;
+      if (nextCursor) entry.nextCursor = nextCursor;
     }
     return entry;
   });

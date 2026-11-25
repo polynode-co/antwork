@@ -717,9 +717,9 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'fetch_platform_posts',
     group: 'reading',
     label: 'Read what an account already published on the platform (outside Antwork)',
-    web: okNote('Home\'s "Your recent posts".', 'GET /api/workspace/[workspaceId]/recent-posts'),
-    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API. Posts carry `mediaUrls` where the read gives files (platform-post-media.ts), for add_media(url=…) to repost. A platform with no account answers get_post_context\'s `no_connected_account` (`noConnectedAccount`: what is connected, `connectUrl`, `copyUrl`), never a bare sentence (2026-11-09).', 'fetch_platform_posts'),
-    api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota. Same `mediaUrls` as MCP.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
+    web: okNote('Home\'s "Your recent posts": the newest only, no paging back (older own posts are an AI and API read, #3366).', 'GET /api/workspace/[workspaceId]/recent-posts'),
+    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API. Posts carry `mediaUrls` where the read gives files (platform-post-media.ts), for add_media(url=…) to repost. Instagram and TikTok page back: an entry carries `nextCursor` while older posts exist and `cursor` reads that account\'s next page (opaque, bound to the account, `PAGED_PLATFORMS`; X stays at one read, it bills per post; 2026-11-25, #3366). A platform with no account answers get_post_context\'s `no_connected_account` (`noConnectedAccount`: what is connected, `connectUrl`, `copyUrl`), never a bare sentence (2026-11-09).', 'fetch_platform_posts'),
+    api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota. Same `mediaUrls` and the same `nextCursor` / `cursor` paging (Instagram, TikTok) as MCP.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
   },
   {
     id: 'viral_discovery',

@@ -348,9 +348,10 @@ def platform_posts(workspace_id: str, *, actor_id: str, **selection: Any) -> dic
     """MCP `fetch_platform_posts`, read and merged by Next.js.
 
     `fetchWorkspacePlatformPosts` in `src/lib/platforms/common/workspace-platform-posts.ts`:
-    *selection* is `platform?`, `accountId?`, `maxPosts`. Answers `{accounts,
+    *selection* is `platform?`, `accountId?`, `maxPosts`, `cursor?`. Answers `{accounts,
     totalPosts, activeAccounts}`; nothing matching is an `InternalRefusal`
-    `no_connected_account` whose `message` the tool returns. 25s: one platform
+    `no_connected_account` whose `message` the tool returns, and a cursor no
+    read returned is one with `invalid_cursor`. 25s: one platform
     read per account, in parallel.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/platform-posts"

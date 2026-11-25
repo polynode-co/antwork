@@ -1670,6 +1670,7 @@ async def fetch_platform_posts(
     handle: str | None = None,
     since_days: int | None = None,
     limit: int | None = None,
+    cursor: str | None = None,
 ) -> dict[str, Any]:
     """Posts read straight from a platform, with metrics and permalinks: the account's own, or other people's public posts.
 
@@ -1687,6 +1688,9 @@ async def fetch_platform_posts(
     come from a read kept up to a week (X bills per post read). A post's
     `mediaUrls` (Instagram, Facebook, Threads, Pinterest, Mastodon, Bluesky
     images) go to add_media(url=...) to repost the file; they expire.
+    Instagram and TikTok page back through older posts: an entry with
+    `nextCursor` has more, and `cursor` set to it reads that account's next
+    page. Other networks return their newest posts only, with no cursor.
 
     `source="search"` (`query`) or `"account"` (`handle`): public posts by
     anyone on `platform`, read with a connected account's sign-in and sorted
@@ -1719,6 +1723,7 @@ async def fetch_platform_posts(
         handle: A creator's handle, with source="account" (on Mastodon user@server).
         since_days: How far back with search/account, 1-30 (default 7 for search, 30 for account; X search reaches 7).
         limit: Posts returned with search/account (1-25, default 10); with own, the same as `max_posts`.
+        cursor: An entry's `nextCursor`, for that account's next older page (own only; it names the account).
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -1745,6 +1750,8 @@ async def fetch_platform_posts(
         note = "since_days applies to search/account; own posts come newest first, max_posts per account."
 
     invalid = _discovery_args_error(source, platform, query, handle, since_days)
+    if not invalid and cursor is not None and source != "own":
+        invalid = 'cursor goes with source="own".'
     if invalid:
         return {"error": "invalid_arguments", "message": invalid}
     if source != "own":
@@ -1765,7 +1772,8 @@ async def fetch_platform_posts(
     # one entry per account, each read by the `fetchPlatformPosts` the REST
     # API uses, LinkedIn personal profiles marked `unsupported`, accounts whose
     # token cannot publish left unasked.
-    body = {"platform": platform, "accountId": account_id, "maxPosts": max_posts}
+    # A `cursor` names its account: the app reads that one account's next page.
+    body = {"platform": platform, "accountId": account_id, "maxPosts": max_posts, "cursor": cursor or None}
     try:
         answer = await asyncio.to_thread(
             nextjs_client.platform_posts,
@@ -1774,7 +1782,9 @@ async def fetch_platform_posts(
             **{k: v for k, v in body.items() if v is not None},
         )
     except nextjs_client.InternalRefusal as refusal:
-        # error-reporting: log-only — nothing connected matches; the model is told which.
+        # error-reporting: log-only — nothing connected matches, or a cursor no read returned; the model is told which.
+        if refusal.payload.get("error") == "invalid_cursor":
+            return {"error": "invalid_arguments", "message": refusal.payload.get("message")}
         if refusal.payload.get("connectedPlatforms") is not None:
             # A platform with no account: get_post_context's `no_connected_account`,
             # what is connected and the connect link, so "not connected" never reads

@@ -46,6 +46,39 @@ export interface PlatformPostRow {
 
 type DraftCache = { posts?: unknown[]; requested?: number; fetchedAt?: number }
 
+/**
+ * The networks whose own-post reads page back past the newest posts (#3366).
+ * X is left out on purpose: it bills per post read. Every other network
+ * answers its newest posts with no `nextCursor`.
+ */
+export const PAGED_PLATFORMS: ReadonlySet<string> = new Set(['instagram', 'tiktok'])
+
+/**
+ * A page cursor as callers see it: opaque, and bound to one account, so a
+ * cursor names the account it continues and cannot be replayed on another.
+ * Inside is the network's own cursor (`c`).
+ */
+export function encodePostsCursor(accountId: string, platform: string, cursor: string): string {
+  return Buffer.from(JSON.stringify({ a: accountId, p: platform, c: cursor })).toString('base64url')
+}
+
+/** The account, network and network cursor a `nextCursor` holds, or null for anything else. */
+export function decodePostsCursor(value: string): { accountId: string; platform: string; cursor: string } | null {
+  if (!value || value.length > 2000) return null
+  try {
+    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as Record<string, unknown>
+    const { a, p, c } = parsed ?? {}
+    if (typeof a !== 'string' || typeof p !== 'string' || typeof c !== 'string' || !a || !c || !PAGED_PLATFORMS.has(p)) return null
+    return { accountId: a, platform: p, cursor: c }
+  } catch {
+    // error-reporting: log-only — a caller's malformed cursor, refused as invalid_cursor.
+    return null
+  }
+}
+
+export const INVALID_CURSOR_MESSAGE =
+  "cursor is not one this account's read returned: pass an account entry's nextCursor unchanged, with that entry's account."
+
 async function cachedPosts(
   accountId: string,
   platform: string,
@@ -88,10 +121,12 @@ export type FetchPlatformPostsOutcome =
       cached: boolean
       /** When the kept read was made, ISO, for a cached answer. */
       fetchedAt?: string
+      /** Instagram and TikTok: older posts exist, and this cursor reads the next page. */
+      nextCursor?: string
     }
   | {
       ok: false
-      reason: 'account_not_found' | 'wrong_workspace' | 'inactive' | 'unsupported_platform'
+      reason: 'account_not_found' | 'wrong_workspace' | 'inactive' | 'unsupported_platform' | 'invalid_cursor'
       message: string
     }
   | {
@@ -105,6 +140,9 @@ export type FetchPlatformPostsOutcome =
 /**
  * Up to `maxPosts` of the account's posts, newest first. `platform` is the
  * platform to read (the caller's, as the agent's route always took it).
+ * On `PAGED_PLATFORMS` the answer carries `nextCursor` while older posts
+ * exist, and `cursor` (a `nextCursor` this account's read returned) starts
+ * the read after it.
  *
  * The order of checks is the route's: the account, its workspace, the X
  * cache (a cached read needs no live token), the token, then the platform.
@@ -115,9 +153,19 @@ export async function fetchPlatformPosts(input: {
   accountId: string
   platform: string
   maxPosts: number
+  cursor?: string
 }): Promise<FetchPlatformPostsOutcome> {
   const { workspaceId, accountId, platform, maxPosts } = input
   const db = getAdminDb()
+
+  let networkCursor: string | undefined
+  if (input.cursor !== undefined) {
+    const decoded = decodePostsCursor(input.cursor)
+    if (!decoded || decoded.accountId !== accountId || decoded.platform !== platform) {
+      return { ok: false, reason: 'invalid_cursor', message: INVALID_CURSOR_MESSAGE }
+    }
+    networkCursor = decoded.cursor
+  }
 
   if (!isDocumentId(accountId)) return { ok: false, reason: 'account_not_found', message: 'Social account not found' }
   const accountDoc = await db.collection('social_accounts').doc(accountId).get()
@@ -145,8 +193,15 @@ export async function fetchPlatformPosts(input: {
   if (!fetcher) return { ok: false, reason: 'unsupported_platform', message: `Unsupported platform: ${platform}` }
 
   let posts: Awaited<ReturnType<typeof fetcher.fetchHistoricalPosts>>
+  let nextCursor: string | undefined
   try {
-    posts = await fetcher.fetchHistoricalPosts(refreshedAccount, { maxPosts })
+    if (PAGED_PLATFORMS.has(platform) && fetcher.fetchPostsPage) {
+      const page = await fetcher.fetchPostsPage(refreshedAccount, { maxPosts, cursor: networkCursor })
+      posts = page.posts
+      if (page.nextCursor) nextCursor = encodePostsCursor(accountId, platform, page.nextCursor)
+    } else {
+      posts = await fetcher.fetchHistoricalPosts(refreshedAccount, { maxPosts })
+    }
   } catch (error) {
     // error-reporting: log-only — the platform said no (a lock, a limit, its
     // outage); the caller tells the user it could not read, rather than "no
@@ -179,7 +234,7 @@ export async function fetchPlatformPosts(input: {
       })
   }
 
-  return { ok: true, posts: rows, cached: false }
+  return { ok: true, posts: rows, cached: false, ...(nextCursor ? { nextCursor } : {}) }
 }
 
 /**

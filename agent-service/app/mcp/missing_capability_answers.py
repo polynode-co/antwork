@@ -183,9 +183,15 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "links), and ideas (create_post(idea=true)) keep archived material for reuse.",
     ),
     (
-        (r"\binstagram\b", r"\b(every|all)\b", r"\b(photos?|posts?|images?)\b"),
-        "fetch_platform_posts returns up to 25 of an account's latest posts per call; "
-        "older ones are not reachable through Antwork.",
+        (
+            r"\b(instagram|tiktok)\b",
+            r"\b(every|all|older|pagination|paginat\w*|beyond|inventory|history)\b",
+            r"\b(photos?|posts?|images?|videos?|reels?)\b",
+        ),
+        "fetch_platform_posts returns up to 25 of an account's latest posts per call. "
+        "On Instagram and TikTok it pages back through older ones: an account entry "
+        "with nextCursor has more, and fetch_platform_posts(cursor=<that nextCursor>) "
+        "reads the next page. Other networks return their latest posts only.",
     ),
     (
         (r"\b(dropbox|github|project-management|jira|notion|google drive)\b",),

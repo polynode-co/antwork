@@ -9,6 +9,19 @@ export async function fetchHistoricalPosts(
   account: SocialAccount,
   options?: { maxPosts?: number; sinceDate?: Date }
 ): Promise<PlatformPost[]> {
+  return (await fetchPostsPage(account, { maxPosts: options?.maxPosts })).posts;
+}
+
+/**
+ * Up to `maxPosts` of the account's posts, newest first, starting after
+ * `cursor` (the Graph API's `after` cursor from a previous page).
+ * `nextCursor` is set only when Instagram says there are older posts
+ * (`paging.next`), so the last page has none.
+ */
+export async function fetchPostsPage(
+  account: SocialAccount,
+  options?: { maxPosts?: number; cursor?: string }
+): Promise<{ posts: PlatformPost[]; nextCursor?: string }> {
   const maxPosts = options?.maxPosts || 50;
 
   // Refresh token if needed
@@ -21,7 +34,8 @@ export async function fetchHistoricalPosts(
   const apiHost = instagramGraphHost(account);
 
   const posts: PlatformPost[] = [];
-  let afterCursor: string | undefined;
+  let afterCursor: string | undefined = options?.cursor || undefined;
+  let nextCursor: string | undefined;
 
   while (posts.length < maxPosts) {
     const params = new URLSearchParams({
@@ -41,6 +55,9 @@ export async function fetchHistoricalPosts(
 
     if (!res.ok) {
       console.error(`[Instagram Fetcher] Error ${res.status}:`, await res.text());
+      // A later page failed: the posts so far come back, and the page that
+      // failed is where the next read starts.
+      nextCursor = posts.length ? afterCursor : undefined;
       break;
     }
 
@@ -79,14 +96,18 @@ export async function fetchHistoricalPosts(
         ),
       });
 
+      // A page asks for no more than are still wanted, so this stops on its
+      // last item and the page's `after` cursor loses nothing.
       if (posts.length >= maxPosts) break;
     }
 
     afterCursor = data.paging?.cursors?.after;
-    if (!afterCursor || items.length === 0) break;
+    // Older posts exist only while Instagram links a next page.
+    nextCursor = items.length && data.paging?.next ? afterCursor : undefined;
+    if (!nextCursor || posts.length >= maxPosts) break;
     await sleep(500);
   }
 
   console.log(`[Instagram Fetcher] Fetched ${posts.length} posts for @${account.accountHandle}`);
-  return posts;
+  return { posts, ...(nextCursor ? { nextCursor } : {}) };
 }

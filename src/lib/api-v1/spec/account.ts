@@ -48,7 +48,7 @@ export const fetchPlatformPosts: EndpointSpec = {
   path: '/accounts/{accountId}/platform-posts:fetch',
   summary: 'The account’s recent posts read back from the platform itself, with metrics and permalinks.',
   description:
-    'MCP fetch_platform_posts for one account. A POST because it spends the account’s platform API quota; at most 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back and answers `unsupported: true`. With `source` "search" (`query`) or "account" (`handle`) it reads other people’s public posts on this account’s network instead (X, YouTube, Bluesky, Mastodon; Instagram by creator only, on an account connected with the Facebook-based login; paid plans), ranked by `outlierScore`, and answers `DiscoveredPosts`.',
+    'MCP fetch_platform_posts for one account. A POST because it spends the account’s platform API quota; at most 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back and answers `unsupported: true`. Instagram and TikTok answer `nextCursor` while the account has older posts; send it back as `cursor` for the next page. With `source` "search" (`query`) or "account" (`handle`) it reads other people’s public posts on this account’s network instead (X, YouTube, Bluesky, Mastodon; Instagram by creator only, on an account connected with the Facebook-based login; paid plans), ranked by `outlierScore`, and answers `DiscoveredPosts`.',
   scope: 'read',
   docs: '/docs/api/platform-posts',
   params: [{ name: 'accountId', in: 'path', required: true, description: 'An account id from GET /accounts.', schema: { type: 'string' } }],
@@ -59,6 +59,7 @@ export const fetchPlatformPosts: EndpointSpec = {
   codes: [
     'invalid_body',
     'invalid_limit',
+    'invalid_cursor',
     'account_not_found',
     'account_inactive',
     'token_invalid',

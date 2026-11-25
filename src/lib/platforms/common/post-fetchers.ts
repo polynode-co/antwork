@@ -68,6 +68,16 @@ export type FetcherModule = {
     account: SocialAccount,
     options?: { maxPosts?: number; sinceDate?: Date }
   ) => Promise<PlatformPost[]>;
+  /**
+   * One page of the account's posts, newest first, after the network's own
+   * `cursor`, with the cursor of the next older page when there is one.
+   * Only on the networks own-post reads page back through
+   * (`PAGED_PLATFORMS` in fetch-platform-posts.ts).
+   */
+  fetchPostsPage?: (
+    account: SocialAccount,
+    options?: { maxPosts?: number; cursor?: string }
+  ) => Promise<{ posts: PlatformPost[]; nextCursor?: string }>;
 };
 
 export async function getFetcher(platform: string): Promise<FetcherModule | null> {

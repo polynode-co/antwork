@@ -13,9 +13,11 @@ import { fetchWorkspacePlatformPosts } from '@/lib/platforms/common/workspace-pl
  * uses. `activeAccounts` rides along so the agent's connection stamps reuse
  * it; the agent signs their avatars.
  *
- * Body: { actorId, platform?, accountId?, maxPosts }
- * 200:  { accounts: [{accountId, platform, accountName, accountHandle, unsupported?, unsupportedReason?, posts, postCount}],
- *         totalPosts, activeAccounts }
+ * Body: { actorId, platform?, accountId?, maxPosts, cursor? }
+ * 200:  { accounts: [{accountId, platform, accountName, accountHandle, unsupported?, unsupportedReason?, posts, postCount,
+ *         nextCursor?}], totalPosts, activeAccounts } — `nextCursor` on an Instagram or TikTok account with older posts;
+ *       sent back as `cursor`, it reads that account's next page.
+ * 400:  { error: 'invalid_cursor', message } — a cursor no read of that account returned.
  * 404:  { error: 'no_connected_account', message } — nothing matches; the tool returns `message`. For a
  *       platform with no account, also `platform`, `connectedPlatforms`, `connectUrl`, `copyUrl`
  *       and `nextStep` (`noConnectedAccount`), which the tool returns whole.
@@ -27,7 +29,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    const { actorId, platform, accountId, maxPosts } = body;
+    const { actorId, platform, accountId, maxPosts, cursor } = body;
     if (typeof actorId !== 'string' || !actorId) {
       // error-reporting: log-only — a malformed request from the agent, refused with a code.
       return NextResponse.json({ error: 'invalid_arguments', message: 'actorId is required.' }, { status: 400 });
@@ -35,13 +37,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (
       (platform !== undefined && typeof platform !== 'string') ||
       (accountId !== undefined && typeof accountId !== 'string') ||
+      (cursor !== undefined && typeof cursor !== 'string') ||
       typeof maxPosts !== 'number' ||
       !Number.isInteger(maxPosts) ||
       maxPosts < 1
     ) {
       // error-reporting: log-only — a malformed request from the agent, refused with a code.
       return NextResponse.json(
-        { error: 'invalid_arguments', message: 'platform and accountId are strings; maxPosts a positive integer.' },
+        { error: 'invalid_arguments', message: 'platform, accountId and cursor are strings; maxPosts a positive integer.' },
         { status: 400 }
       );
     }
@@ -54,7 +57,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       accountId: accountId || undefined,
       maxPosts,
       actorId,
+      cursor: (cursor as string | undefined) || undefined,
     });
+    if (!result.ok && result.code === 'invalid_cursor') {
+      // error-reporting: log-only — a cursor no read returned, refused with a code.
+      return NextResponse.json({ error: 'invalid_cursor', message: result.message }, { status: 400 });
+    }
     if (!result.ok) {
       // error-reporting: log-only — nothing connected matches; the model is told which.
       return NextResponse.json(result.refusal ?? { error: 'no_connected_account', message: result.message }, { status: 404 });
