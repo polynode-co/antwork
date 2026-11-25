@@ -12,38 +12,63 @@ import { apiResponseError } from '@/lib/client-failure'
  * it ever landed — no error, no toast, no media doc.
  *
  * A failure here throws something `reportClientFailure` can classify: a
- * deadline is a `TimeoutError` (network tier, a product event), a refusal from
+ * stall is a `TimeoutError` (network tier, a product event), a refusal from
  * our own route is an `ApiResponseError` (the route already filed anything
  * that was its fault).
+ *
+ * The guard is a watchdog on progress, not a deadline. It used to abort at
+ * `max(90 s, size / 128 KB/s)` whether or not bytes were still going out, so a
+ * 13.7 MB video on a slow uplink died at about 105 s, again on every retry,
+ * and then went through the Media page (no deadline) in about five minutes
+ * (#3386). Now an upload is given up only when it stops sending.
  */
-
-/** The floor, for small images on a slow connection. */
-const MIN_UPLOAD_TIMEOUT_MS = 90_000
 
 /**
- * The throughput below which an upload is treated as stalled: 128 KB/s. Slow
- * mobile uplink still clears it; a request that has stopped moving does not.
- * A 1 GB video — the largest we accept — gets a bit over two hours.
+ * How long an upload may go without sending a byte before it is given up.
+ * Also the time the steps around the bytes get: the signed-URL request before
+ * them and the library write after.
  */
-const MIN_BYTES_PER_SECOND = 128 * 1024
+const STALL_TIMEOUT_MS = 60_000
 
-export function uploadTimeoutMs(sizeBytes: number): number {
-  const byThroughput = Math.ceil((Math.max(0, sizeBytes) / MIN_BYTES_PER_SECOND) * 1000)
-  return Math.max(MIN_UPLOAD_TIMEOUT_MS, byThroughput)
+/** The ceiling's floor, so a small file on a crawling link still finishes. */
+const MIN_CEILING_MS = 15 * 60_000
+
+/**
+ * The ceiling, for an upload that keeps trickling forever: 32 KB/s, a quarter
+ * of the rate the old deadline assumed. A 1 GB video, the largest we accept,
+ * gets about nine hours; a 14 MB one the 15-minute floor.
+ */
+const CEILING_BYTES_PER_SECOND = 32 * 1024
+
+export function uploadCeilingMs(sizeBytes: number): number {
+  const byThroughput = Math.ceil((Math.max(0, sizeBytes) / CEILING_BYTES_PER_SECOND) * 1000)
+  return Math.max(MIN_CEILING_MS, byThroughput)
 }
 
 /**
- * A signal that aborts after `ms` with a `TimeoutError`. Safari before 16 and
- * other older browsers have no `AbortSignal.timeout`: calling it threw
- * "AbortSignal.timeout is not a function" before the upload even started
- * (#3290). The fallback aborts with the same `TimeoutError` reason, so the
- * failure is still classified as a timeout.
+ * A signal that aborts with a `TimeoutError` when `alive()` has not been
+ * called for `stallMs`, or when `ceilingMs` has passed. Plain timers, not
+ * `AbortSignal.timeout`, which Safari before 16 does not have (#3290).
  */
-function deadlineSignal(ms: number): AbortSignal {
-  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms)
+function uploadWatchdog(stallMs: number, ceilingMs: number) {
   const controller = new AbortController()
-  setTimeout(() => controller.abort(new DOMException('signal timed out', 'TimeoutError')), ms)
-  return controller.signal
+  const expire = (message: string) => () => {
+    if (!controller.signal.aborted) controller.abort(new DOMException(message, 'TimeoutError'))
+  }
+  const onStall = expire(`upload stalled: nothing sent for ${Math.round(stallMs / 1000)}s`)
+  let stall = setTimeout(onStall, stallMs)
+  const ceiling = setTimeout(expire(`upload still running after ${Math.round(ceilingMs / 1000)}s`), ceilingMs)
+  return {
+    signal: controller.signal,
+    alive() {
+      clearTimeout(stall)
+      if (!controller.signal.aborted) stall = setTimeout(onStall, stallMs)
+    },
+    stop() {
+      clearTimeout(stall)
+      clearTimeout(ceiling)
+    },
+  }
 }
 
 export type ComposeMediaType ='image' | 'video' | 'document' | 'other'
@@ -83,35 +108,78 @@ export function uploadFailureDetail(stage: ComposeUploadStage, error: unknown): 
   }
 }
 
-export async function uploadAndRegisterComposeMedia(args: {
+type ComposeUploadArgs = {
   workspaceId: string
   file: File
   userId: string
   authToken: string | undefined
   durationSeconds?: number | null
-  /** The storage upload. Takes the signal so the deadline can actually stop it. */
-  upload: (workspaceId: string, file: File, signal: AbortSignal) => Promise<string>
-  timeoutMs?: number
+  /**
+   * The storage upload. Takes the signal so the watchdog can actually stop
+   * it, and must report the bytes it has sent: an upload that reports none is
+   * given up after the stall window.
+   */
+  upload: (
+    workspaceId: string,
+    file: File,
+    signal: AbortSignal,
+    onProgress: (loaded: number, total: number) => void
+  ) => Promise<string>
+  /** No bytes sent for this long gives up. Default 60 s. */
+  stallTimeoutMs?: number
+  /** Gives up past this however it is going. Default `uploadCeilingMs(size)`. */
+  ceilingMs?: number
   fetchImpl?: typeof fetch
   /** Told which step is running, so a failure can say where it stopped. */
   onStage?: (stage: ComposeUploadStage) => void
+  /** Bytes sent so far, for the progress the user sees. */
+  onProgress?: (loaded: number, total: number) => void
   /**
    * Removes a stored file the library then refused (the media storage limit,
    * when several files passed the pre-upload check together), so a refused
    * file does not stay in the bucket. Best-effort.
    */
   discard?: (url: string) => Promise<void>
-}): Promise<string> {
-  const { workspaceId, file, userId, authToken, durationSeconds, upload } = args
+}
+
+export async function uploadAndRegisterComposeMedia(args: ComposeUploadArgs): Promise<string> {
+  const { file } = args
   const fetchImpl = args.fetchImpl ?? fetch
-  // One deadline for the whole attach — upload AND register — because the user
+  // One watchdog for the whole attach — upload AND register — because the user
   // waits on both, and a register that hangs is the same stuck toast.
-  const signal = deadlineSignal(args.timeoutMs ?? uploadTimeoutMs(file.size))
+  const watchdog = uploadWatchdog(
+    args.stallTimeoutMs ?? STALL_TIMEOUT_MS,
+    args.ceilingMs ?? uploadCeilingMs(file.size)
+  )
+  try {
+    return await uploadThenRegister(args, fetchImpl, watchdog)
+  } finally {
+    watchdog.stop()
+  }
+}
+
+async function uploadThenRegister(
+  args: ComposeUploadArgs,
+  fetchImpl: typeof fetch,
+  watchdog: ReturnType<typeof uploadWatchdog>
+): Promise<string> {
+  const { workspaceId, file, userId, authToken, durationSeconds, upload } = args
+  const { signal } = watchdog
 
   args.onStage?.('upload')
-  const url = await upload(workspaceId, file, signal)
+  // Only bytes that are new keep it alive: an engine repeating the same count
+  // is not an upload that is moving.
+  let sent = 0
+  const url = await upload(workspaceId, file, signal, (loaded, total) => {
+    if (loaded > sent) {
+      sent = loaded
+      watchdog.alive()
+    }
+    args.onProgress?.(loaded, total)
+  })
 
   args.onStage?.('register')
+  watchdog.alive()
 
   const res = await fetchImpl(`/api/workspace/${workspaceId}/media`, {
     method: 'POST',

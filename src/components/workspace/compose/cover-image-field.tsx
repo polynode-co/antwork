@@ -52,7 +52,7 @@ export function CoverImageField({
         file: picked.file,
         userId: user.uid,
         authToken: await user.getIdToken(),
-        upload: (id, file, signal) => StorageService.uploadWorkspaceMedia(id, file, { signal }),
+        upload: (id, file, signal, onProgress) => StorageService.uploadWorkspaceMedia(id, file, { signal, onProgress }),
         discard: (u) => StorageService.deleteFile(u),
       })
       onChange(url)

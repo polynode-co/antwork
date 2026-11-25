@@ -5978,6 +5978,7 @@
         "uploadPartial": "{count, plural, one {# file was} other {# files were}} attached.",
         "retryUpload": "Retry",
         "keepScreenOpen": "Keep this screen open until it finishes.",
+        "uploadProgress": "{percent}% uploaded.",
         "uploadResuming": "Upload paused while the screen was hidden. Retrying…",
         "fitCropped": "Image cropped to fit. The original is still in your library.",
         "fitPadded": "Image fitted on a background. The original is still in your library.",

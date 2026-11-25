@@ -5994,6 +5994,7 @@
         "uploadPartial": "{count, plural, one {Se adjuntó # archivo} other {Se adjuntaron # archivos}}.",
         "retryUpload": "Reintentar",
         "keepScreenOpen": "Mantén esta pantalla abierta hasta que termine.",
+        "uploadProgress": "{percent}% subido.",
         "uploadResuming": "La subida se pausó con la pantalla oculta. Reintentando…",
         "fitCropped": "Imagen recortada para ajustarse. La original sigue en tu biblioteca.",
         "fitPadded": "Imagen ajustada sobre un fondo. La original sigue en tu biblioteca.",

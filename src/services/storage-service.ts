@@ -2,6 +2,7 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage
 import { storage, auth } from '@/lib/firebase';
 import { apiResponseError } from '@/lib/client-failure';
 import { settledFileSize } from '@/lib/media/readable-file';
+import { sendWithProgress } from '@/lib/media/send-with-progress';
 
 /**
  * Client-side storage access.
@@ -49,9 +50,16 @@ export class StorageService {
     workspaceId: string,
     file: File,
     kind: 'media' | 'logo',
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    onProgress?: (loaded: number, total: number) => void
   ): Promise<string> {
     const contentType = file.type || 'application/octet-stream';
+    // The bytes go out through XMLHttpRequest when someone is counting them:
+    // fetch cannot report a request body's progress (#3386).
+    const send = (url: string, method: 'PUT' | 'POST', headers: Record<string, string>) =>
+      onProgress
+        ? sendWithProgress(url, { method, headers, body: file, signal, onProgress })
+        : fetch(url, { method, signal, headers, body: file });
     // Not `file.size` as it reads right now: Chrome asks the disk on every
     // read, and a file still being written reads 0 (#3061). Throws
     // `UnreadableFileError` for a file that stays empty.
@@ -85,17 +93,12 @@ export class StorageService {
     // that branch does not exist: `upload-url` answers 500 rather than hiding a
     // real misconfiguration behind a slower path.
     if (authorization.mode === 'proxy') {
-      const posted = await fetch(authorization.uploadPath, {
-        method: 'POST',
-        signal,
-        headers: {
-          'Content-Type': contentType,
-          'x-workspace-id': workspaceId,
-          'x-file-name': file.name,
-          'x-upload-kind': kind,
-          ...(await this.authHeader()),
-        },
-        body: file,
+      const posted = await send(authorization.uploadPath, 'POST', {
+        'Content-Type': contentType,
+        'x-workspace-id': workspaceId,
+        'x-file-name': file.name,
+        'x-upload-kind': kind,
+        ...(await this.authHeader()),
       });
 
       if (!posted.ok) {
@@ -107,12 +110,7 @@ export class StorageService {
     }
 
     // Content-Type is bound into the v4 signature — it must match exactly.
-    const put = await fetch(authorization.uploadUrl, {
-      method: 'PUT',
-      signal,
-      headers: { 'Content-Type': contentType },
-      body: file,
-    });
+    const put = await send(authorization.uploadUrl, 'PUT', { 'Content-Type': contentType });
 
     if (!put.ok) {
       throw new Error(`Upload failed (${put.status})`);
@@ -196,15 +194,17 @@ export class StorageService {
    * Upload workspace media file
    * @param workspaceId The workspace ID
    * @param file The media file
-   * @param options.signal Aborts the upload — compose passes a size-scaled
-   *   timeout, because a fetch with no deadline can hang with no error at all
+   * @param options.signal Aborts the upload — compose aborts one that stops
+   *   sending bytes, because a request with no deadline can hang with no error
+   * @param options.onProgress Bytes sent so far; the stall watchdog and the
+   *   progress the user sees both read it
    * @returns The download URL of the uploaded file
    */
   static async uploadWorkspaceMedia(
     workspaceId: string,
     file: File,
-    options?: { signal?: AbortSignal }
+    options?: { signal?: AbortSignal; onProgress?: (loaded: number, total: number) => void }
   ): Promise<string> {
-    return this.uploadViaSignedUrl(workspaceId, file, 'media', options?.signal);
+    return this.uploadViaSignedUrl(workspaceId, file, 'media', options?.signal, options?.onProgress);
   }
 }

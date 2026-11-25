@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import {
   uploadAndRegisterComposeMedia,
-  uploadTimeoutMs,
+  uploadCeilingMs,
   composeMediaTypeFor,
 } from '@/lib/media/compose-upload'
 import { ApiResponseError, classifyClientFailure } from '@/lib/client-failure'
@@ -22,15 +22,140 @@ const file = (name: string, type: string, size = 1024) =>
 const okFetch = (async () =>
   new Response(JSON.stringify({ id: 'm1' }), { status: 200 })) as unknown as typeof fetch
 
-describe('uploadTimeoutMs', () => {
-  it('never drops below the floor for a small file', () => {
-    expect(uploadTimeoutMs(10 * 1024)).toBe(90_000)
+describe('uploadCeilingMs', () => {
+  it('never drops below the 15-minute floor', () => {
+    expect(uploadCeilingMs(10 * 1024)).toBe(15 * 60_000)
+    // The 13.7 MB video of #3386, which the old deadline cut off at ~105 s.
+    expect(uploadCeilingMs(13.7 * 1024 * 1024)).toBe(15 * 60_000)
   })
 
-  it('scales with size so a large video on a slow link is not cut off', () => {
+  it('scales with size so the largest video still has hours', () => {
     const oneGb = 1024 * 1024 * 1024
-    // 128 KB/s: a bit over two hours for the largest file we accept.
-    expect(uploadTimeoutMs(oneGb)).toBe(8_192_000)
+    // 32 KB/s: about nine hours for the largest file we accept.
+    expect(uploadCeilingMs(oneGb)).toBe(32_768_000)
+  })
+})
+
+/**
+ * #3386: a 13.7 MB video on a slow uplink was aborted at a fixed ~105 s while
+ * its bytes were still going out, on every retry. Only a stall gives up now.
+ */
+describe('the stall watchdog', () => {
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  /** An upload that sends `chunks` progress events `everyMs` apart, then lands or hangs. */
+  const trickle = (chunks: number, everyMs: number, then: 'land' | 'hang') =>
+    (_: string, f: File, signal: AbortSignal, onProgress: (loaded: number, total: number) => void) =>
+      new Promise<string>((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason))
+        let sent = 0
+        const tick = () => {
+          if (signal.aborted) return
+          sent += 1
+          onProgress(sent, chunks)
+          if (sent < chunks) setTimeout(tick, everyMs)
+          else if (then === 'land') resolve('https://storage.example/clip.mp4')
+        }
+        setTimeout(tick, everyMs)
+      })
+
+  const bigVideo = file('clip.mp4', 'video/mp4')
+
+  it('lets a slow upload that keeps moving run past the old fixed deadline', async () => {
+    const progress: number[] = []
+    // 300 chunks 1 s apart: five minutes, three times the old ~105 s cut-off.
+    const attempt = uploadAndRegisterComposeMedia({
+      workspaceId: 'w1',
+      file: bigVideo,
+      userId: 'u1',
+      authToken: 'tok',
+      upload: trickle(300, 1_000, 'land'),
+      fetchImpl: okFetch,
+      onProgress: (loaded) => progress.push(loaded),
+    })
+    await jest.advanceTimersByTimeAsync(301_000)
+    await expect(attempt).resolves.toBe('https://storage.example/clip.mp4')
+    expect(progress).toHaveLength(300)
+  })
+
+  it('gives up with a TimeoutError once the bytes stop', async () => {
+    const attempt = uploadAndRegisterComposeMedia({
+      workspaceId: 'w1',
+      file: bigVideo,
+      userId: 'u1',
+      authToken: 'tok',
+      upload: trickle(10, 1_000, 'hang'),
+      fetchImpl: okFetch,
+    })
+    const settled = attempt.catch((e: unknown) => e)
+    // 10 s of progress, then nothing: still alive 59 s after the last byte...
+    await jest.advanceTimersByTimeAsync(10_000 + 59_000)
+    let done = false
+    void settled.then(() => { done = true })
+    await Promise.resolve()
+    expect(done).toBe(false)
+    // ...and given up at 60 s.
+    await jest.advanceTimersByTimeAsync(2_000)
+    const error = await settled
+    expect(error).toMatchObject({ name: 'TimeoutError' })
+    expect((error as Error).message).toMatch(/stalled/)
+    expect(classifyClientFailure(error).report).toBe(false)
+  })
+
+  it('does not count a repeated byte count as progress', async () => {
+    const sameCount = (_: string, __: File, signal: AbortSignal, onProgress: (l: number, t: number) => void) =>
+      new Promise<string>((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason))
+        const timer = setInterval(() => onProgress(5, 10), 1_000)
+        signal.addEventListener('abort', () => clearInterval(timer))
+      })
+    const attempt = uploadAndRegisterComposeMedia({
+      workspaceId: 'w1',
+      file: bigVideo,
+      userId: 'u1',
+      authToken: 'tok',
+      upload: sameCount,
+      fetchImpl: okFetch,
+    }).catch((e: unknown) => e)
+    await jest.advanceTimersByTimeAsync(61_000)
+    await expect(attempt).resolves.toMatchObject({ name: 'TimeoutError' })
+  })
+
+  it('still stops at the ceiling an upload that never ends', async () => {
+    const attempt = uploadAndRegisterComposeMedia({
+      workspaceId: 'w1',
+      file: bigVideo,
+      userId: 'u1',
+      authToken: 'tok',
+      upload: trickle(1_000_000, 1_000, 'land'),
+      ceilingMs: 30_000,
+      fetchImpl: okFetch,
+    }).catch((e: unknown) => e)
+    await jest.advanceTimersByTimeAsync(31_000)
+    const error = await attempt
+    expect(error).toMatchObject({ name: 'TimeoutError' })
+    expect((error as Error).message).toMatch(/still running/)
+  })
+
+  it('gives the register write its own stall window after the bytes land', async () => {
+    const hangingRegister = ((_: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+      })) as unknown as typeof fetch
+    const stages: string[] = []
+    const attempt = uploadAndRegisterComposeMedia({
+      workspaceId: 'w1',
+      file: bigVideo,
+      userId: 'u1',
+      authToken: 'tok',
+      upload: trickle(50, 1_000, 'land'),
+      fetchImpl: hangingRegister,
+      onStage: (stage) => stages.push(stage),
+    }).catch((e: unknown) => e)
+    await jest.advanceTimersByTimeAsync(50_000 + 61_000)
+    await expect(attempt).resolves.toMatchObject({ name: 'TimeoutError' })
+    expect(stages).toEqual(['upload', 'register'])
   })
 })
 
@@ -133,7 +258,7 @@ describe('uploadAndRegisterComposeMedia', () => {
       userId: 'u1',
       authToken: 'tok',
       upload: stalled,
-      timeoutMs: 20,
+      stallTimeoutMs: 20,
       fetchImpl: okFetch,
     })
     await expect(attempt).rejects.toMatchObject({ name: 'TimeoutError' })
@@ -153,7 +278,7 @@ describe('uploadAndRegisterComposeMedia', () => {
         userId: 'u1',
         authToken: 'tok',
         upload: stalled,
-        timeoutMs: 20,
+        stallTimeoutMs: 20,
         fetchImpl: okFetch,
       })
       await expect(attempt).rejects.toMatchObject({ name: 'TimeoutError' })

@@ -748,6 +748,23 @@ export function ComposeCanvas({
     const toastId = toast.loading(tMedia('uploading', { count: files.length }), {
       description: isMobileDevice ? tMedia('keepScreenOpen') : undefined,
     })
+    // How far along, across every file, in the same toast: a slow upload that
+    // is moving looks different from one that has stopped (#3386).
+    const sentBytes = files.map(() => 0)
+    const totalBytes = files.reduce((sum, mediaFile) => sum + mediaFile.file.size, 0)
+    let shownPercent = -1
+    const showProgress = (index: number, loaded: number) => {
+      sentBytes[index] = loaded
+      if (totalBytes <= 0) return
+      const percent = Math.min(100, Math.floor((sentBytes.reduce((a, b) => a + b, 0) / totalBytes) * 100))
+      if (percent === shownPercent) return
+      shownPercent = percent
+      const progress = tMedia('uploadProgress', { percent })
+      toast.loading(tMedia('uploading', { count: files.length }), {
+        id: toastId,
+        description: isMobileDevice ? `${progress} ${tMedia('keepScreenOpen')}` : progress,
+      })
+    }
     let hiddenDuringUpload = document.visibilityState === 'hidden'
     const noteHidden = () => { if (document.visibilityState === 'hidden') hiddenDuringUpload = true }
     document.addEventListener('visibilitychange', noteHidden)
@@ -770,9 +787,10 @@ export function ComposeCanvas({
           userId: uid,
           authToken,
           durationSeconds,
-          upload: (id, file, signal) => StorageService.uploadWorkspaceMedia(id, file, { signal }),
+          upload: (id, file, signal, onProgress) => StorageService.uploadWorkspaceMedia(id, file, { signal, onProgress }),
           discard: (url) => StorageService.deleteFile(url),
           onStage: (stage) => { stages[index] = stage },
+          onProgress: (loaded) => showProgress(index, loaded),
         })
       })
     )
