@@ -39,7 +39,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
     }
 
     stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: '2026-10-28.endive',
+      apiVersion: '2026-11-18.endive',
     });
 
     console.log('🧪 Running E2E tests with real Stripe API (test mode)');

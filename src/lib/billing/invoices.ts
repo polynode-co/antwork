@@ -74,7 +74,7 @@ export function toInvoiceRow(invoice: Stripe.Invoice): InvoiceRow | null {
 
 function stripeClient(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) throw new Error('Stripe configuration missing');
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-10-28.endive' });
+  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-11-18.endive' });
 }
 
 /** The user's own Stripe customer, or null when they have never been one. */

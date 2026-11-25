@@ -47,7 +47,7 @@ const LEGACY_LINK_PACK = 10;
 
 function stripeClient(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) throw new XCreditsUnavailableError('not_configured');
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-10-28.endive' });
+  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-11-18.endive' });
 }
 
 const PRODUCT_NAME: Record<XCreditKind, string> = {

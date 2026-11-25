@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: '2026-10-28.endive',
+      apiVersion: '2026-11-18.endive',
     });
     const { priceId, userEmail, userName, successUrl, cancelUrl, metadata, isBusiness } = await request.json();
 
