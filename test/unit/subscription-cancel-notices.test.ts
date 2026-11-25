@@ -1,0 +1,301 @@
+/**
+ * The cancellation emails' events (#3394): `subscription_cancel_scheduled`
+ * once per period when a paid plan is set to end, `subscription_ending` from
+ * the hourly sweep `CANCEL_ENDING_NOTICE_DAYS` before the end (once, and only
+ * while Stripe still says it ends), and `subscription_cancelled` with what the
+ * drop to Free changed.
+ */
+
+const DAY = 86_400_000
+const NOW = Date.parse('2026-11-25T09:00:00Z')
+
+const ts = (ms: number) => ({ toMillis: () => ms })
+
+let users: Array<{ id: string; data: Record<string, unknown> }>
+let events: Array<{ id: string; event: string; props: Record<string, unknown> }>
+let userUpdates: Array<{ id: string; fields: Record<string, unknown> }>
+let queries: Array<Array<[string, string, number]>>
+/** Subscriptions Stripe still has set to end, by id. */
+let stillCancelling: Set<string>
+let stripeChecks: string[]
+let accounts = 4
+let scheduledAfterEnd = 9
+let scheduledOnPausing = 3
+
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { fromMillis: (ms: number) => ({ toMillis: () => ms }) } }))
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: () => {
+      const filters: Array<[string, string, number]> = []
+      const query = {
+        where: (field: string, op: string, value: { toMillis: () => number }) => {
+          filters.push([field, op, value.toMillis()])
+          return query
+        },
+        doc: (id: string) => ({
+          update: async (fields: Record<string, unknown>) => {
+            userUpdates.push({ id, fields })
+          },
+        }),
+        get: async () => {
+          queries.push(filters)
+          return {
+            docs: users.map((u) => ({
+              id: u.id,
+              data: () => u.data,
+              ref: {
+                update: async (fields: Record<string, unknown>) => {
+                  userUpdates.push({ id: u.id, fields })
+                  Object.assign(u.data, fields)
+                },
+              },
+            })),
+          }
+        },
+      }
+      return query
+    },
+  }),
+}))
+jest.mock('@/lib/server-analytics', () => ({
+  captureServer: async (id: string, event: string, props: Record<string, unknown>) => {
+    events.push({ id, event, props })
+  },
+}))
+jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
+jest.mock('@/lib/quota-helpers', () => ({
+  countBillableAccounts: async () => accounts,
+  countCommittedPosts: async () => 24,
+  getPostQuotaSnapshot: async () => ({
+    used: 12,
+    cycle: { start: new Date('2026-12-01T00:00:00Z'), end: new Date('2027-01-01T00:00:00Z') },
+  }),
+}))
+jest.mock('@/lib/billing/pro-subscription', () => ({
+  cancellationStillScheduled: async (id: string) => {
+    stripeChecks.push(id)
+    return stillCancelling.has(id)
+  },
+  freeAccountSplitFacts: async () => ({ paused_accounts_en: 'Instagram (acme) and Threads (acme)', kept_accounts: 2 }),
+  scheduledPostsOnPausingAccounts: async () => scheduledOnPausing,
+}))
+jest.mock('@/lib/billing/pro-trial-sweep', () => ({ countScheduledAfter: async () => scheduledAfterEnd }))
+jest.mock('@/lib/billing/trial-deadline', () => ({
+  userTimeZone: async () => 'Europe/Madrid',
+  localMomentFacts: (prefix: string) => ({ [`${prefix}_at_en`]: 'December 2 at 14:05 (Madrid time)' }),
+}))
+
+import {
+  CANCEL_ENDING_NOTICE_DAYS,
+  notifyCancelScheduled,
+  notifyPlanEnded,
+  sweepCancelledPlans,
+} from '@/lib/billing/subscription-cancel-notices'
+
+/** A Business payer set to end at `endMs`. */
+const cancelling = (id: string, endMs: number, extra: Record<string, unknown> = {}) => ({
+  id,
+  data: {
+    proSubscriptionId: `sub_${id}`,
+    proStatus: 'active',
+    proPlan: 'business',
+    proInterval: 'year',
+    proCancelAtPeriodEnd: true,
+    proCurrentPeriodEnd: ts(endMs),
+    ...extra,
+  } as Record<string, unknown>,
+})
+
+beforeEach(() => {
+  users = []
+  events = []
+  userUpdates = []
+  queries = []
+  stillCancelling = new Set()
+  stripeChecks = []
+  accounts = 4
+  scheduledAfterEnd = 9
+  scheduledOnPausing = 3
+})
+
+describe('notifyCancelScheduled', () => {
+  const end = NOW + 20 * DAY
+
+  it('fires once with the plan, the end and what Free will change', async () => {
+    const sent = await notifyCancelScheduled(
+      'u1',
+      { proPlan: 'business', proStatus: 'active' },
+      { subscriptionId: 'sub_1', plan: 'business', interval: 'month', endMs: end },
+      NOW
+    )
+    expect(sent).toBe(true)
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({
+      id: 'u1',
+      event: 'subscription_cancel_scheduled',
+      props: {
+        plan: 'business',
+        plan_id: 'business',
+        plan_name: 'Business',
+        interval: 'month',
+        subscription_id: 'sub_1',
+        ends_at: new Date(end).toISOString(),
+        ends_on_en: 'December 15',
+        ends_on_es: '15 de diciembre',
+        end_at_en: 'December 2 at 14:05 (Madrid time)',
+        days_left: 20,
+        accounts: 4,
+        accounts_over_free: 2,
+        paused_accounts_en: 'Instagram (acme) and Threads (acme)',
+        scheduled_after_end: 9,
+        scheduled_on_paused: 3,
+        scheduled_kept_after_end: 6,
+        free_posts_per_month: 10,
+        posts_last_30d: 24,
+        posts_last_30d_over_free: 14,
+        keep_plan_url: 'https://antwork.io/billing',
+      },
+    })
+    // Latched for this period only; the ending notice is still to come.
+    expect(userUpdates).toEqual([{ id: 'u1', fields: { proCancelScheduledNotifiedFor: end } }])
+  })
+
+  it('sends nothing twice in one period, so a cancel, undo and cancel again sends one', async () => {
+    const sent = await notifyCancelScheduled(
+      'u1',
+      { proCancelScheduledNotifiedFor: end },
+      { subscriptionId: 'sub_1', plan: 'business', interval: 'month', endMs: end },
+      NOW
+    )
+    expect(sent).toBe(false)
+    expect(events).toHaveLength(0)
+  })
+
+  it('counts no posts on paused accounts when nothing pauses, and names Pro by its public id', async () => {
+    accounts = 2
+    await notifyCancelScheduled(
+      'u1',
+      {},
+      { subscriptionId: 'sub_1', plan: 'builder', interval: 'year', endMs: end },
+      NOW
+    )
+    expect(events[0].props).toMatchObject({ plan_id: 'pro', plan_name: 'Pro', accounts_over_free: 0, scheduled_on_paused: 0 })
+  })
+
+  it('inside the notice window, latches the ending notice too so the two never land together', async () => {
+    const soon = NOW + DAY
+    await notifyCancelScheduled(
+      'u1',
+      {},
+      { subscriptionId: 'sub_1', plan: 'business', interval: 'month', endMs: soon },
+      NOW
+    )
+    expect(userUpdates[0].fields).toEqual({ proCancelScheduledNotifiedFor: soon, proCancelEndingNotifiedFor: soon })
+
+    users = [cancelling('u1', soon, { proCancelEndingNotifiedFor: soon })]
+    stillCancelling.add('sub_u1')
+    expect(await sweepCancelledPlans(NOW)).toEqual({ plansEnding: 0 })
+  })
+})
+
+describe('sweepCancelledPlans', () => {
+  it(`reads only the periods ending in the next ${CANCEL_ENDING_NOTICE_DAYS} days`, async () => {
+    await sweepCancelledPlans(NOW)
+    expect(queries[0]).toEqual([
+      ['proCurrentPeriodEnd', '>', NOW],
+      ['proCurrentPeriodEnd', '<=', NOW + CANCEL_ENDING_NOTICE_DAYS * DAY],
+    ])
+  })
+
+  it('sends the ending notice to a plan still set to end, with its stakes', async () => {
+    const end = NOW + CANCEL_ENDING_NOTICE_DAYS * DAY - 60_000
+    users = [cancelling('u1', end)]
+    stillCancelling.add('sub_u1')
+    expect(await sweepCancelledPlans(NOW)).toEqual({ plansEnding: 1 })
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({
+      id: 'u1',
+      event: 'subscription_ending',
+      props: {
+        plan: 'business',
+        plan_name: 'Business',
+        interval: 'year',
+        subscription_id: 'sub_u1',
+        days_left: CANCEL_ENDING_NOTICE_DAYS,
+        accounts_over_free: 2,
+        scheduled_on_paused: 3,
+        posts_last_30d_over_free: 14,
+      },
+    })
+    expect(users[0].data.proCancelEndingNotifiedFor).toBe(end)
+  })
+
+  it('is idempotent: a second run in the same period sends nothing', async () => {
+    users = [cancelling('u1', NOW + DAY)]
+    stillCancelling.add('sub_u1')
+    expect(await sweepCancelledPlans(NOW)).toEqual({ plansEnding: 1 })
+    expect(await sweepCancelledPlans(NOW + 60 * 60 * 1000)).toEqual({ plansEnding: 0 })
+    expect(events).toHaveLength(1)
+    // Latched before asking Stripe again.
+    expect(stripeChecks).toEqual(['sub_u1'])
+  })
+
+  it('sends again for a later period: the latch is the period end, not the user', async () => {
+    users = [cancelling('u1', NOW + DAY, { proCancelEndingNotifiedFor: NOW - 300 * DAY })]
+    stillCancelling.add('sub_u1')
+    expect(await sweepCancelledPlans(NOW)).toEqual({ plansEnding: 1 })
+  })
+
+  it('skips a plan that renews, and an undo the user document already shows', async () => {
+    users = [cancelling('renews', NOW + DAY, { proCancelAtPeriodEnd: false })]
+    expect(await sweepCancelledPlans(NOW)).toEqual({ plansEnding: 0 })
+    expect(stripeChecks).toEqual([])
+  })
+
+  it('skips an undo Stripe has but the webhook has not written yet', async () => {
+    users = [cancelling('undone', NOW + DAY)]
+    expect(await sweepCancelledPlans(NOW)).toEqual({ plansEnding: 0 })
+    expect(stripeChecks).toEqual(['sub_undone'])
+    expect(events).toHaveLength(0)
+    expect(userUpdates).toHaveLength(0)
+  })
+
+  it('skips a subscription that is no longer live', async () => {
+    users = [cancelling('gone', NOW + DAY, { proStatus: 'canceled' })]
+    stillCancelling.add('sub_gone')
+    expect(await sweepCancelledPlans(NOW)).toEqual({ plansEnding: 0 })
+  })
+})
+
+describe('notifyPlanEnded', () => {
+  it('records the end as subscription_cancelled, with what the drop changed and the way back', async () => {
+    await notifyPlanEnded('u1', { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale', proInterval: 'year' }, { paused: 2 }, NOW)
+    expect(events).toEqual([
+      {
+        id: 'u1',
+        event: 'subscription_cancelled',
+        props: expect.objectContaining({
+          billing_model: 'plans',
+          plan: 'scale',
+          plan_id: 'scale',
+          plan_name: 'Scale',
+          previous_plan: 'scale',
+          checkout_interval: 'year',
+          accounts: 6,
+          accounts_paused: 2,
+          paused_accounts_en: 'Instagram (acme) and Threads (acme)',
+          posts_this_month: 12,
+          free_posts_per_month: 10,
+          posts_reset_on_en: 'January 1',
+          ended_on_en: 'November 25',
+        }),
+      },
+    ])
+  })
+
+  it('names no accounts when nothing was paused', async () => {
+    await notifyPlanEnded('u1', { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' }, { paused: 0 }, NOW)
+    expect(events[0].props).toMatchObject({ plan_id: 'pro', accounts_paused: 0, checkout_interval: 'month' })
+    expect(events[0].props).not.toHaveProperty('paused_accounts_en')
+  })
+})

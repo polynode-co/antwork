@@ -13,6 +13,9 @@ import { freeGraceEnding } from './free-grace-ending'
 import { freeGraceEndingToday } from './free-grace-ending-today'
 import { freeGraceEnded } from './free-grace-ended'
 import { mediaUploadMissed } from './media-upload-missed'
+import { planCancelConfirmed } from './plan-cancel-confirmed'
+import { planEnded } from './plan-ended'
+import { planEnding } from './plan-ending'
 import { postLimitReached } from './post-limit-reached'
 import { pricingChangeNotice } from './pricing-change-notice'
 import { routineMissed } from './routine-missed'
@@ -60,6 +63,9 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   proTrialEnding,
   proTrialEndingUpdate,
   proTrialEnded,
+  planCancelConfirmed,
+  planEnding,
+  planEnded,
   postLimitReached,
   pricingChangeNotice,
   postApproved,

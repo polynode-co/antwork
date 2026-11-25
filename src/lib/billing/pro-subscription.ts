@@ -893,6 +893,16 @@ export async function setPaidPlanCancellation(
 }
 
 /**
+ * Whether Stripe still has this subscription live and set to end at its
+ * period end. The cancellation sweep asks before each "your plan ends soon"
+ * email, so an undo whose webhook never landed still stops it.
+ */
+export async function cancellationStillScheduled(subscriptionId: string): Promise<boolean> {
+  const subscription = await retryStripeCall(() => stripeClient().subscriptions.retrieve(subscriptionId));
+  return subscription.cancel_at_period_end === true && !ENDED_STATUSES.has(subscription.status);
+}
+
+/**
  * The plan a waiting downgrade renews onto: the schedule's phase after the one
  * running now. `null` without a schedule, or once it has taken over.
  */
@@ -1031,7 +1041,7 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     );
   }
 
-  await enforcePlanAccountLimit(userId, subscription);
+  const moved = await enforcePlanAccountLimit(userId, subscription);
   // After the unpause, so posts on the accounts the plan now holds come back.
   // Dynamic: the schedule engine imports billing in turn.
   if (live) {
@@ -1039,6 +1049,36 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     await restoreTrialHeldPosts(userId).catch((error) =>
       reportServerError(error, 'billing.pro_sync.restore_held_posts', { distinctId: userId })
     );
+  }
+
+  // The cancellation emails (#3394). The plan was just set to end at its
+  // period end (the plan page and Stripe's portal both land here), or a plan
+  // the user chose to end has now ended: not a payment that failed, which is
+  // a different message.
+  const cancelScheduled =
+    live && subscription.cancel_at_period_end === true && user?.proCancelAtPeriodEnd !== true && Boolean(periodEnd);
+  const chosenEnd =
+    !live &&
+    wasLive &&
+    (user?.proCancelAtPeriodEnd === true || subscription.cancellation_details?.reason === 'cancellation_requested');
+  if (cancelScheduled || chosenEnd) {
+    try {
+      // Dynamic: the notices read accounts and posts through this module.
+      const notices = await import('./subscription-cancel-notices');
+      if (cancelScheduled) {
+        await notices.notifyCancelScheduled(userId, user ?? {}, {
+          subscriptionId: subscription.id,
+          plan: plan ?? paidPlanOf(user) ?? 'business',
+          interval,
+          endMs: periodEnd! * 1000,
+        });
+      } else {
+        await notices.notifyPlanEnded(userId, user ?? {}, { paused: moved.paused });
+      }
+    } catch (error) {
+      // A missing email never fails the sync: Stripe would retry all of it.
+      await reportServerError(error, 'billing.pro_sync.cancel_notice', { distinctId: userId });
+    }
   }
 }
 

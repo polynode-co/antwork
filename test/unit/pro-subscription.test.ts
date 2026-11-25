@@ -233,6 +233,18 @@ jest.mock('@/lib/billing/plans-price-ids', () => {
   }
 })
 
+/** What the sync asked the cancellation emails to send (#3394). */
+const cancelNotices: Array<{ kind: 'scheduled' | 'ended'; userId: string; input: Record<string, unknown> }> = []
+jest.mock('@/lib/billing/subscription-cancel-notices', () => ({
+  notifyCancelScheduled: async (userId: string, _user: unknown, input: Record<string, unknown>) => {
+    cancelNotices.push({ kind: 'scheduled', userId, input })
+    return true
+  },
+  notifyPlanEnded: async (userId: string, _user: unknown, input: Record<string, unknown>) => {
+    cancelNotices.push({ kind: 'ended', userId, input })
+  },
+}))
+
 import {
   createProCheckoutSession,
   syncExtraAccounts,
@@ -284,6 +296,7 @@ beforeEach(() => {
   scheduledPosts = {}
   publishedPosts = {}
   postQueries.length = 0
+  cancelNotices.length = 0
   seed(0)
 })
 
@@ -517,6 +530,61 @@ describe('syncProSubscription', () => {
     userDoc = { proSubscriptionId: 'sub_new', proStatus: 'active' }
     await syncProSubscription(subscription('canceled', 'sub_old'))
     expect(userUpdates).toHaveLength(0)
+    expect(cancelNotices).toHaveLength(0)
+  })
+
+  describe('cancellation emails (#3394)', () => {
+    const cancelling = (extra: Record<string, unknown> = {}) =>
+      ({ ...(subscription('active') as object), cancel_at_period_end: true, ...extra }) as never
+
+    it('confirms a cancellation once, when the plan is first set to end', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proCancelAtPeriodEnd: false }
+      await syncProSubscription(cancelling())
+      expect(cancelNotices).toEqual([
+        {
+          kind: 'scheduled',
+          userId: 'u1',
+          input: { subscriptionId: 'sub_1', plan: 'business', interval: 'month', endMs: 1_900_000_000_000 },
+        },
+      ])
+      // The webhook that follows our own cancel finds it already set: nothing more.
+      await syncProSubscription(cancelling())
+      expect(cancelNotices).toHaveLength(1)
+    })
+
+    it('sends nothing for a plan that renews, or a cancellation taken back', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proCancelAtPeriodEnd: true }
+      await syncProSubscription(subscription('active'))
+      expect(userDoc.proCancelAtPeriodEnd).toBe(false)
+      await syncProSubscription(subscription('active'))
+      expect(cancelNotices).toHaveLength(0)
+    })
+
+    it('reports the end of a cancelled plan with the accounts it paused', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proCancelAtPeriodEnd: true }
+      seed(5)
+      await syncProSubscription(subscription('canceled'))
+      expect(cancelNotices).toEqual([{ kind: 'ended', userId: 'u1', input: { paused: 3 } }])
+    })
+
+    it('reports an immediate cancellation from the portal as an end too', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+      await syncProSubscription({
+        ...(subscription('canceled') as object),
+        cancellation_details: { reason: 'cancellation_requested' },
+      } as never)
+      expect(cancelNotices.map((n) => n.kind)).toEqual(['ended'])
+    })
+
+    it('sends no cancellation email when the plan ended because a payment failed', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'past_due', proPlan: 'business' }
+      await syncProSubscription({
+        ...(subscription('unpaid') as object),
+        cancellation_details: { reason: 'payment_failed' },
+      } as never)
+      expect(events).toContain('pro_ended')
+      expect(cancelNotices).toHaveLength(0)
+    })
   })
 })
 

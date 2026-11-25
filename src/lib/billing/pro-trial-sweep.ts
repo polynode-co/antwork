@@ -165,7 +165,7 @@ export interface EndingStakes {
 }
 
 /** Posts still scheduled for after the trial's end: one aggregation, read every hour. */
-async function countScheduledAfter(userId: string, endMs: number): Promise<number> {
+export async function countScheduledAfter(userId: string, endMs: number): Promise<number> {
   const snapshot = await getAdminDb()
     .collection('posts')
     .where('ownerId', '==', userId)

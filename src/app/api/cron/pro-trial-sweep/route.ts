@@ -3,6 +3,7 @@ import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { sweepFoundingOffers, sweepFreeGrace, sweepProTrials } from '@/lib/billing/pro-trial-sweep';
+import { sweepCancelledPlans } from '@/lib/billing/subscription-cancel-notices';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic';
  * The daily trial sweep (Free/Pro plans): the notice before a trial ends,
  * the move to Free after it, the founding offer's reminder a week before
  * it ends, and the migrated users' notices before their unlimited posts end. Called by Cloud Scheduler. See `pro-trial-sweep.ts`.
+ * Also the notice before a cancelled paid plan ends (`subscription-cancel-notices.ts`).
  */
 export async function GET() {
   try {
@@ -20,7 +22,12 @@ export async function GET() {
       );
     }
 
-    const result = { ...(await sweepProTrials()), ...(await sweepFoundingOffers()), ...(await sweepFreeGrace()) };
+    const result = {
+      ...(await sweepProTrials()),
+      ...(await sweepFoundingOffers()),
+      ...(await sweepFreeGrace()),
+      ...(await sweepCancelledPlans()),
+    };
 
     // No `attempted` / `updated` / `failed`: a day with no trial ending is a
     // healthy run, not a dead one. See connect-sweep.
@@ -33,6 +40,7 @@ export async function GET() {
       grace_ending: result.graceEnding,
       grace_ends_today: result.graceEndsToday,
       grace_ended: result.graceEnded,
+      plans_ending: result.plansEnding,
     });
 
     return NextResponse.json({ success: true, ...result });

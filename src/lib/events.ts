@@ -370,6 +370,15 @@ export const EVENTS = {
   PLAN_CHANGED: 'plan_changed',
   PLAN_CANCEL_SCHEDULED: 'plan_cancel_scheduled',
   PLAN_CANCEL_UNDONE: 'plan_cancel_undone',
+  // The cancellation emails (#3394, `billing/subscription-cancel-notices.ts`).
+  // `subscription_cancel_scheduled` when a paid plan is first set to end at
+  // its period end, from the plan page or Stripe's portal alike (the webhook
+  // and our own path both land in `syncProSubscription`), once per period;
+  // `subscription_ending` from the hourly sweep `CANCEL_ENDING_NOTICE_DAYS`
+  // before that end, while Stripe still says it ends. The end itself reuses
+  // `subscription_cancelled` (`billing_model: 'plans'`, with what changed).
+  SUBSCRIPTION_CANCEL_SCHEDULED: 'subscription_cancel_scheduled',
+  SUBSCRIPTION_ENDING: 'subscription_ending',
   TRIAL_STARTED: 'trial_started',
   TRIAL_PLAN_SWITCHED: 'trial_plan_switched',
   PRO_TRIAL_ENDING: 'pro_trial_ending',
