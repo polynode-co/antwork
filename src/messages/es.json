@@ -1686,7 +1686,11 @@
       "googleUnfinishedTitle": "Tu inicio de sesión con Google no terminó.",
       "googleUnfinishedBody": "Si la ventana de Google se cerró o no llegó a aparecer, inténtalo otra vez, o escribe tu email abajo y te enviaremos un enlace para entrar. Es la misma cuenta.",
       "googleUnfinishedFromApp": "¿Abriste este enlace desde otra app?",
-      "googleUnfinishedOpenSafari": "Ábrelo en Safari"
+      "googleUnfinishedOpenSafari": "Ábrelo en Safari",
+      "googlePendingTitle": "Esperando a la ventana de Google.",
+      "googlePendingBody": "¿No la ves? Puede estar detrás de esta ventana o cerrada. Ábrela otra vez, o escribe tu email abajo y te enviaremos un enlace para entrar. Es la misma cuenta.",
+      "googlePendingReopen": "Abrir Google otra vez",
+      "googlePendingEmail": "Usar el enlace por email"
     },
     "resetPassword": {
       "title": "Restablecer Contraseña",

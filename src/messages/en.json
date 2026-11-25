@@ -1686,7 +1686,11 @@
       "googleUnfinishedTitle": "Your Google sign-in didn't finish.",
       "googleUnfinishedBody": "If the Google window closed or never showed up, try once more, or enter your email below and we'll send you a sign-in link. It's the same account.",
       "googleUnfinishedFromApp": "Opened this link from another app?",
-      "googleUnfinishedOpenSafari": "Open it in Safari"
+      "googleUnfinishedOpenSafari": "Open it in Safari",
+      "googlePendingTitle": "Waiting for the Google window.",
+      "googlePendingBody": "Can't see it? It may be behind this window, or closed. Open it again, or enter your email below and we'll send you a sign-in link. It's the same account.",
+      "googlePendingReopen": "Open Google again",
+      "googlePendingEmail": "Use the email link"
     },
     "resetPassword": {
       "title": "Reset Password",

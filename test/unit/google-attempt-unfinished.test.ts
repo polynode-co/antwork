@@ -78,7 +78,8 @@ describe.each([
 
   it('marks before the popup and clears on any outcome', () => {
     expect(page).toMatch(/markGoogleAttempt\(\)[\s\S]*?await signInWithGoogle\(\)/)
-    expect(page).toMatch(/finally \{\s*clearGoogleAttempt\(\)/)
+    // /login guards it to the latest attempt, since a click while pending reopens the popup (#3357).
+    expect(page).toMatch(/finally \{\s*(?:\/\/[^\n]*\n\s*)?(?:if \(attempt === googleAttemptRef\.current\) \{\s*)?clearGoogleAttempt\(\)/)
   })
 
   it('reads the mark, says so, and counts it', () => {

@@ -19,6 +19,7 @@ import {
   takeUnfinishedGoogleAttempt,
 } from '@/lib/google-attempt';
 import { BrandedLoading } from '@/components/ui/branded-loading';
+import { GooglePendingNotice } from '@/components/auth/google-pending-notice';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { authAnalytics } from '@/lib/analytics';
@@ -213,9 +214,13 @@ function AuthForm() {
   // `UNFINISHED` when this page loaded while an earlier Google attempt never
   // reached an outcome (#3356, see `google-attempt.ts`).
   const [googleFailed, setGoogleFailed] = useState<string | null>(null);
+  // The latest Google attempt. A click while one is pending opens a fresh
+  // popup, and Firebase rejects the older one with `cancelled-popup-request`;
+  // that rejection must not toast or end the newer attempt's pending state.
+  const googleAttemptRef = useRef(0);
   const emailInputRef = useRef<HTMLInputElement>(null);
-  // Focus once the field is enabled again: it is disabled while Google runs.
-  // Not for an unfinished attempt: trying Google again is as good a way on.
+  // Focus the email field after Google failed. Not for an unfinished attempt:
+  // trying Google again is as good a way on.
   useEffect(() => {
     if (googleFailed && googleFailed !== UNFINISHED && !oauthLoading) emailInputRef.current?.focus();
   }, [googleFailed, oauthLoading]);
@@ -316,6 +321,7 @@ function AuthForm() {
   };
 
   const handleGoogleAuth = async () => {
+    const attempt = ++googleAttemptRef.current;
     try {
       setOauthLoading(true);
       setGoogleFailed(null);
@@ -326,11 +332,18 @@ function AuthForm() {
       localStorage.setItem('antwork_last_auth_provider', 'google');
     } catch (error) {
       // error-reporting: log-only — see the email branch; `handleAuthFailure`
-      // owns the reporting decision.
+      // owns the reporting decision. A superseded attempt is only counted.
+      if (attempt !== googleAttemptRef.current) {
+        authAnalytics.failed('google', classifyAuthFailure(error).reason);
+        return;
+      }
       handleAuthFailure('google', error);
     } finally {
-      clearGoogleAttempt();
-      setOauthLoading(false);
+      // A superseded attempt leaves the newer one's mark and spinner alone.
+      if (attempt === googleAttemptRef.current) {
+        clearGoogleAttempt();
+        setOauthLoading(false);
+      }
     }
   };
 
@@ -449,10 +462,13 @@ function AuthForm() {
               ) : (
                 <div className="space-y-3">
                   <div className="relative">
+                    {/* Stays live while Google is pending: a click opens the
+                        window again instead of landing dead (#3357). */}
                     <Button
                       variant="outline"
                       onClick={handleGoogleAuth}
-                      disabled={oauthLoading || sending}
+                      disabled={sending}
+                      aria-busy={oauthLoading}
                       className="w-full h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] hover:!bg-[#FAF7F1] hover:!border-[#1A1A1A] !rounded-none font-sans !text-sm"
                     >
                       {oauthLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : (
@@ -469,6 +485,12 @@ function AuthForm() {
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 font-sans text-[9px] text-[#FF6D1F]">{t('lastUsed')}</span>
                     )}
                   </div>
+                  {oauthLoading && (
+                    <GooglePendingNotice
+                      onReopen={handleGoogleAuth}
+                      onUseEmail={() => emailInputRef.current?.focus()}
+                    />
+                  )}
                 </div>
               )}
 
@@ -529,7 +551,7 @@ function AuthForm() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    disabled={sending || oauthLoading}
+                    disabled={sending}
                     className="h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#999999] font-sans !text-sm"
                   />
                 </div>
@@ -537,7 +559,7 @@ function AuthForm() {
                 <Button
                   type="submit"
                   className="w-full h-11 bg-[#FF6D1F] text-[#1A1A1A] hover:bg-[#FF6D1F]/90 font-semibold !rounded-none font-sans text-sm transition-colors"
-                  disabled={sending || oauthLoading || !email}
+                  disabled={sending || !email}
                 >
                   {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ArrowRight className="w-[18px] h-[18px] mr-2" />}
                   {sending ? tMagic('sending') : tMagic('sendButton')}
