@@ -81,6 +81,8 @@ describe('settings messages', () => {
     'settings.page.nav.members',
     'settings.page.nav.approvals',
     'settings.page.nav.billing',
+    'settings.page.nav.invoices',
+    ...['paid', 'open', 'void', 'uncollectible'].map((k) => `settings.page.invoices.statusLabel.${k}`),
     ...['publishFailed', 'connectionExpiring', 'approvalDecided', 'marketing'].flatMap((k) => [
       `settings.notifications.${k}.label`,
       `settings.notifications.${k}.hint`,

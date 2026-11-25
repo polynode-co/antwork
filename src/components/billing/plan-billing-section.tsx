@@ -29,6 +29,7 @@ import { formatMinor, useSwitchPreview } from './use-switch-preview';
 import { BillingUsage } from './billing-usage';
 import { IntervalSwitch, PlanActionButton, PlanChangeTable, type PlanAction } from './plan-change-table';
 import { ReferralSection } from './referral-section';
+import { useHasInvoices } from './invoices-section';
 
 /**
  * Settings · Plan & billing (`?section=billing`), from the Pencil frames
@@ -85,7 +86,12 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
   const limitNotice = accountLimitNotice(focus.reason, plans);
   // Read once: the days left and the reset date need a clock, and a render must not.
   const [nowMs] = useState(() => Date.now());
-  const canManage = hasBillingToManage(subscription);
+  const livePlan = hasBillingToManage(subscription);
+  // After cancelling there is no plan to manage, but billing details and past
+  // invoices are still the portal's (#3321): keep the button once the Stripe
+  // customer has an invoice.
+  const pastInvoices = useHasInvoices(!livePlan && Boolean(subscription?.stripeCustomerId));
+  const canManage = livePlan || pastInvoices === true;
   const trialEnding = useTrialEnding({ announce: false });
   const trialConsequence = useTrialConsequence();
 

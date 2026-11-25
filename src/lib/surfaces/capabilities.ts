@@ -1352,6 +1352,18 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('Same `getPostQuotaSnapshot` / `getWorkspaceQuota`, and `billing` from the same `billingContext` (API keys belong to the owner, not a workspace, so its link is `/billing`, which redirects), and `trialNotice` from the same `trialNotice`.', 'GET /api/v1/usage'),
   },
   {
+    id: 'invoices',
+    group: 'limits',
+    label: "List and download the account's invoices",
+    web: okNote(
+      'Settings · Invoices (`?section=invoices`): the Stripe invoices of the user\'s own `stripeCustomerId`, subscription and one-off (X credits), newest first, paged, with the PDF and the hosted page; shown to anyone with a Stripe customer, after cancelling too (#3321).',
+      'GET /api/billing/invoices',
+      'src/components/billing/invoices-section.tsx',
+    ),
+    mcp: missing('No invoice listing; billing stays in the web app.'),
+    api: missing('No invoice listing on /api/v1; billing stays in the web app.'),
+  },
+  {
     id: 'x_usage',
     group: 'limits',
     label: "See the owner's X fair-use position, link posts and link credits this billing cycle",

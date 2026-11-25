@@ -7,7 +7,8 @@
  */
 export const YOU_SECTIONS = ['profile', 'language', 'notifications', 'privacy'] as const
 export const WORKSPACE_SECTIONS = ['workspace', 'members', 'approvals'] as const
-export const PLAN_SECTIONS = ['billing'] as const
+/** `invoices` (#3321) is for anyone with a Stripe customer, on a plan or not. */
+export const PLAN_SECTIONS = ['billing', 'invoices'] as const
 
 export type YouSection = (typeof YOU_SECTIONS)[number]
 export type WorkspaceSection = (typeof WORKSPACE_SECTIONS)[number]

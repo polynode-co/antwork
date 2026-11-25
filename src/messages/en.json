@@ -4150,11 +4150,38 @@
         "privacy": "Privacy & data",
         "members": "Members",
         "approvals": "Approvals & client links",
-        "billing": "Plan & billing"
+        "billing": "Plan & billing",
+        "invoices": "Invoices"
       },
       "navNote": "You: follows you into every workspace. Workspace: what everyone in {workspace} shares.",
       "seatsShort": "{used} of {max}",
       "approvalsTag": "Agency",
+      "invoices": {
+        "title": "Invoices",
+        "description": "Every invoice for your account, newest first.",
+        "empty": "Invoices appear here after your first payment.",
+        "failed": "Could not load your invoices. Try again in a moment.",
+        "retry": "Try again",
+        "loadMore": "Show older invoices",
+        "loading": "Loading…",
+        "date": "Date",
+        "number": "Number",
+        "item": "Item",
+        "amount": "Amount",
+        "status": "Status",
+        "download": "Download PDF",
+        "view": "View",
+        "noDescription": "Antwork",
+        "statusLabel": {
+          "paid": "Paid",
+          "open": "Open",
+          "void": "Void",
+          "uncollectible": "Uncollectible"
+        },
+        "portalNote": "Billing details and VAT number are edited in \"Card and invoices\".",
+        "portal": "Card and invoices",
+        "portalFailed": "Could not open the billing portal. Try again in a moment."
+      },
       "profile": {
         "title": "Profile",
         "description": "How you appear in Antwork and how we reach you.",

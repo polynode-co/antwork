@@ -4150,11 +4150,38 @@
         "privacy": "Privacidad y datos",
         "members": "Miembros",
         "approvals": "Aprobaciones y enlaces de cliente",
-        "billing": "Plan y facturación"
+        "billing": "Plan y facturación",
+        "invoices": "Facturas"
       },
       "navNote": "Tú: te acompaña en cada espacio. Espacio: lo que comparten todos en {workspace}.",
       "seatsShort": "{used} de {max}",
       "approvalsTag": "Agency",
+      "invoices": {
+        "title": "Facturas",
+        "description": "Todas las facturas de tu cuenta, de la más reciente a la más antigua.",
+        "empty": "Tus facturas aparecerán aquí después de tu primer pago.",
+        "failed": "No hemos podido cargar tus facturas. Inténtalo de nuevo en un momento.",
+        "retry": "Reintentar",
+        "loadMore": "Ver facturas anteriores",
+        "loading": "Cargando…",
+        "date": "Fecha",
+        "number": "Número",
+        "item": "Concepto",
+        "amount": "Importe",
+        "status": "Estado",
+        "download": "Descargar PDF",
+        "view": "Ver",
+        "noDescription": "Antwork",
+        "statusLabel": {
+          "paid": "Pagada",
+          "open": "Pendiente",
+          "void": "Anulada",
+          "uncollectible": "Incobrable"
+        },
+        "portalNote": "Los datos de facturación y el NIF/IVA se editan en \"Tarjeta y facturas\".",
+        "portal": "Tarjeta y facturas",
+        "portalFailed": "No hemos podido abrir el portal de facturación. Inténtalo de nuevo en un momento."
+      },
       "profile": {
         "title": "Perfil",
         "description": "Cómo apareces en Antwork y cómo te contactamos.",

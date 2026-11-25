@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PlanBillingSection } from '@/components/billing/plan-billing-section'
+import { InvoicesSection } from '@/components/billing/invoices-section'
 import Image from 'next/image'
 import {
   ArrowLeft,
@@ -12,6 +13,7 @@ import {
   CircleCheck,
   Cookie,
   CreditCard,
+  FileText,
   Globe,
   LogOut,
   Shield,
@@ -97,7 +99,7 @@ export function SettingsPage({
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!section) return
-    const first = section === 'profile' || section === 'workspace' || section === 'billing'
+    const first = section === 'profile' || section === 'workspace' || section === 'billing' || section === 'invoices'
     const el = first ? null : document.getElementById(section)
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     else scroller.current?.scrollTo({ top: 0 })
@@ -150,7 +152,7 @@ export function SettingsPage({
           <h1 className="font-ibm-plex text-[26px] md:text-[28px] font-light tracking-[-0.5px] leading-tight text-ink">
             {group === 'plan' ? (
               <>
-                <span className="md:hidden">{t('nav.billing')}</span>
+                <span className="md:hidden">{t(active === 'invoices' ? 'nav.invoices' : 'nav.billing')}</span>
                 <span className="hidden md:inline">{t('title')}</span>
               </>
             ) : (
@@ -170,7 +172,9 @@ export function SettingsPage({
           />
 
           <div className={cn('flex-1 min-w-0 flex flex-col gap-11', active === 'billing' ? 'max-w-[900px]' : 'max-w-[760px]')}>
-            {group === 'plan' ? (
+            {active === 'invoices' ? (
+              <InvoicesSection />
+            ) : group === 'plan' ? (
               <BillingPanel />
             ) : group === 'you' ? (
               <>
@@ -205,6 +209,7 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
   members: Users,
   approvals: CircleCheck,
   billing: CreditCard,
+  invoices: FileText,
 }
 
 /**
@@ -229,6 +234,12 @@ function useShowsBilling(): boolean {
   return hasBillingToManage(subscription) || hasPlanPage(subscription)
 }
 
+/** Invoices (#3321): anyone who has been a Stripe customer, whatever the plan now. */
+function useShowsInvoices(): boolean {
+  const { subscription } = useSubscriptionContext()
+  return Boolean(subscription?.stripeCustomerId)
+}
+
 function SubNav({
   workspaceId,
   active,
@@ -244,10 +255,11 @@ function SubNav({
 }) {
   const t = useTranslations('settings.page')
   const showsBilling = useShowsBilling()
+  const showsInvoices = useShowsInvoices()
   const { subscription } = useSubscriptionContext()
   const planPage = hasPlanPage(subscription)
 
-  const row = (section: SettingsSection, label: string, mark?: React.ReactNode, tag?: string | null) => {
+  const row =(section: SettingsSection, label: string, mark?: React.ReactNode, tag?: string | null) => {
     const isActive = section === active
     const Icon = ICONS[section]
     return (
@@ -286,26 +298,24 @@ function SubNav({
       {row('workspace', workspaceName, <WorkspaceLogo name={workspaceName} logoUrl={workspaceLogo} className="w-4 h-4 rounded-[3px] text-[9px]" />)}
       {row('members', t('nav.members'))}
       {row('approvals', t('nav.approvals'))}
-      {planPage ? (
-        <>
-          <GroupLabel className="px-2.5 pt-4 pb-1.5">{t('groupPlan')}</GroupLabel>
-          {/* No plan tag here: it cut "Plan & billing" short, and the section says the plan. */}
-          {row('billing', t('nav.billing'))}
-        </>
-      ) : showsBilling && (
-        <>
-          <GroupLabel className="px-2.5 pt-4 pb-1.5">{t('groupPlan')}</GroupLabel>
-          {/* Off the plans: the Stripe portal, through /billing. */}
-          <Link
-            href="/billing"
-            className="flex items-center gap-2.5 h-8 px-2.5 rounded-[6px] border border-transparent hover:bg-ink/[0.03] transition-colors"
-          >
-            <CreditCard aria-hidden className="w-[15px] h-[15px] shrink-0 text-ink-muted" strokeWidth={1.75} />
-            <span className="flex-1 min-w-0 truncate font-sans text-[13.5px] text-ink-soft">{t('nav.billing')}</span>
-            <ArrowUpRight aria-hidden className="w-3.5 h-3.5 text-ink-warm" />
-          </Link>
-        </>
+      {(planPage || showsBilling || showsInvoices) && (
+        <GroupLabel className="px-2.5 pt-4 pb-1.5">{t('groupPlan')}</GroupLabel>
       )}
+      {planPage ? (
+        // No plan tag here: it cut "Plan & billing" short, and the section says the plan.
+        row('billing', t('nav.billing'))
+      ) : showsBilling && (
+        // Off the plans: the Stripe portal, through /billing.
+        <Link
+          href="/billing"
+          className="flex items-center gap-2.5 h-8 px-2.5 rounded-[6px] border border-transparent hover:bg-ink/[0.03] transition-colors"
+        >
+          <CreditCard aria-hidden className="w-[15px] h-[15px] shrink-0 text-ink-muted" strokeWidth={1.75} />
+          <span className="flex-1 min-w-0 truncate font-sans text-[13.5px] text-ink-soft">{t('nav.billing')}</span>
+          <ArrowUpRight aria-hidden className="w-3.5 h-3.5 text-ink-warm" />
+        </Link>
+      )}
+      {showsInvoices && row('invoices', t('nav.invoices'))}
       <p className="px-2.5 pt-6 font-sans text-[12px] leading-[17px] text-ink-muted">
         {t('navNote', { workspace: workspaceName })}
       </p>
@@ -332,6 +342,7 @@ function MobileIndex({
   const { currentWorkspace } = useWorkspace()
   const plan = usePlanName()
   const showsBilling = useShowsBilling()
+  const showsInvoices = useShowsInvoices()
   const { subscription } = useSubscriptionContext()
   const [signingOut, setSigningOut] = useState(false)
   if (!user || !currentWorkspace) return null
@@ -419,6 +430,7 @@ function MobileIndex({
             <ArrowUpRight className="w-4 h-4 shrink-0 text-ink-warm" aria-hidden />
           </Link>
         )}
+        {showsInvoices && link('invoices', <FileText className={iconClass} aria-hidden />, t('nav.invoices'))}
         <button type="button" onClick={() => reopenCookieSettings()} className={cn(rowClass, 'text-left')}>
           <Cookie className={iconClass} aria-hidden />
           <span className="flex-1 min-w-0 truncate">{tCookies('settings')}</span>
