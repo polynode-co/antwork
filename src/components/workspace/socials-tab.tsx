@@ -78,6 +78,7 @@ import {
   markConnectStarted,
   takeAbandonedConnect,
 } from '@/lib/connections/pending-connect';
+import { hasConnectOutcome, watchConnectReturn, type AbandonedConnect } from '@/lib/connections/connect-return';
 import {
   canForceLogin,
   recentlyDisconnected,
@@ -319,6 +320,51 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // The same, for the "Connect again" button on a refused sign-in.
   const connectAgainRef = useRef<(platform: string) => void>(() => {});
 
+  /**
+   * A connect started here came back with no outcome. Run by the mount check
+   * below and, for a page that never unloaded (the network's own app opened
+   * instead of a page in this tab), by `watchConnectReturn` (#3336).
+   */
+  const showAbandonedConnect = (abandoned: AbandonedConnect) => {
+    trackEvent(EVENTS.SOCIAL_CONNECT_ABANDONED, {
+      platform: abandoned.platform,
+      seconds_away: abandoned.secondsAway,
+      // Facebook's split arm, which only the connect route knew (#3255).
+      ...instagramLoginProps(abandoned.platform, takeConnectLoginType(abandoned.platform)),
+    });
+    if (abandoned.platform === 'instagram') {
+      // A personal Instagram account is a dead end here, and a toast with the
+      // fix is easy to miss before pressing Instagram again into the same
+      // result. Reopen the question with the switch first, and ask it again
+      // next time too.
+      forgetInstagramConfirmed();
+      preferInstagramLoginNext();
+      setInstagramReturned(true);
+      setInstagramCheckOpen(true);
+      setPickedPlatform('instagram');
+      setPanelOpen(true);
+    } else {
+      toast.info(
+        tErrorToasts('connectAbandoned', {
+          platform: signInName(abandoned.platform) ?? abandoned.platform,
+        }),
+        { duration: 8000 }
+      );
+    }
+  };
+  const showAbandonedConnectRef = useRef(showAbandonedConnect);
+  useEffect(() => {
+    showAbandonedConnectRef.current = showAbandonedConnect;
+  });
+  useEffect(
+    () =>
+      watchConnectReturn(
+        { doc: document, win: window, search: () => window.location.search },
+        (abandoned) => showAbandonedConnectRef.current(abandoned),
+      ),
+    [],
+  );
+
   // Handle success and error messages from OAuth callbacks
   useEffect(() => {
     /**
@@ -372,7 +418,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     // `select` is the account picker, which the page opens. It is an outcome
     // too, and this effect can run before the page's on the same commit — a
     // child's effects fire first.
-    if (success || error || notice || searchParams.get('select') || searchParams.get('paywall')) {
+    if (hasConnectOutcome(searchParams)) {
       // An outcome came back, so whatever connect was pending is accounted for.
       clearPendingConnect();
     } else if (!abandonCheckedRef.current) {
@@ -382,33 +428,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       // so say it here rather than let them land on an unchanged page.
       abandonCheckedRef.current = true;
       const abandoned = takeAbandonedConnect();
-      if (abandoned) {
-        trackEvent(EVENTS.SOCIAL_CONNECT_ABANDONED, {
-          platform: abandoned.platform,
-          seconds_away: abandoned.secondsAway,
-          // Facebook's split arm, which only the connect route knew (#3255).
-          ...instagramLoginProps(abandoned.platform, takeConnectLoginType(abandoned.platform)),
-        });
-        if (abandoned.platform === 'instagram') {
-          // A personal Instagram account is a dead end here, and a toast with the
-          // fix is easy to miss before pressing Instagram again into the same
-          // result. Reopen the question with the switch first, and ask it again
-          // next time too.
-          forgetInstagramConfirmed();
-          preferInstagramLoginNext();
-          setInstagramReturned(true);
-          setInstagramCheckOpen(true);
-          setPickedPlatform('instagram');
-          setPanelOpen(true);
-        } else {
-          toast.info(
-            tErrorToasts('connectAbandoned', {
-              platform: signInName(abandoned.platform) ?? abandoned.platform,
-            }),
-            { duration: 8000 }
-          );
-        }
-      }
+      if (abandoned) showAbandonedConnect(abandoned);
     }
 
     if (paramsKey === processedParamsRef.current || (!success && !error && !notice)) {

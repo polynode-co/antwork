@@ -61,6 +61,30 @@ export function clearPendingConnect(): void {
 }
 
 /**
+ * Whether a connect started from this tab is still waiting for its outcome.
+ * Reads without consuming: the page going into the background is not yet a
+ * return, only the moment to remember that one may follow.
+ */
+export function hasPendingConnect(now = Date.now()): boolean {
+  let raw: string | null = null
+  try {
+    raw = storage()?.getItem(STORAGE_KEY) ?? null
+  } catch {
+    // error-reporting: log-only — blocked storage; no record, so no return check.
+    return false
+  }
+  if (!raw) return false
+  try {
+    const parsed = JSON.parse(raw) as PendingConnect
+    const elapsed = now - parsed?.startedAt
+    return typeof parsed?.platform === 'string' && elapsed >= 0 && elapsed <= PENDING_CONNECT_TTL_MS
+  } catch {
+    // error-reporting: log-only — a corrupt record; `takeAbandonedConnect` drops it.
+    return false
+  }
+}
+
+/**
  * The connect that was abandoned, if the page is loading with no outcome for it.
  *
  * Consumes the record either way, so each abandoned attempt is reported once.
