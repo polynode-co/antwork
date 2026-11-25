@@ -45,7 +45,7 @@ export async function fetchXFollowers(account: SocialAccount): Promise<FollowerR
   if (!res.ok) return followersFromStatus(res.status);
   const body = res.data as { data?: { public_metrics?: { followers_count?: unknown }; subscription_type?: unknown } };
   if (!body.data) return unavailableFollowers('unreadable', 'not_found');
-  await recordXSubscription(account.id, subscriptionTypeFrom(body.data), account.xSubscriptionType);
+  await recordXSubscription(account.id, subscriptionTypeFrom(body.data), account.xSubscriptionType, account.xLongPostRefusedAt);
   const count = asCount(body.data.public_metrics?.followers_count);
   return count === null ? unavailableFollowers('unreadable', 'platform_error') : measuredFollowers(count);
 }

@@ -1,5 +1,6 @@
 import { recordUntaggableUsername, refusedUsername } from '@/lib/platforms/instagram/untaggable-users';
 import { pinLink, recordBlockedLink } from '@/lib/platforms/pinterest/blocked-links';
+import { recordXLongPostRefused } from '@/lib/platforms/x/subscription';
 import { NextRequest, NextResponse } from 'next/server';
 import { isComped } from '@/lib/billing/entitlements';
 import { ownerHasComments } from '@/lib/billing/analytics-access';
@@ -46,6 +47,7 @@ import {
   isInstagramUntaggableUser,
   isXSpendCap,
   isXContentRefusal,
+  isXLongPostRefused,
   isPinterestLinkBlocked,
   isLinkedInShareLimit,
   isPinterestAppAccessRefused,
@@ -1051,6 +1053,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       if (isPinterestLink) {
         const link = pinLink(post.platformMetadata, account.id);
         if (link) await recordBlockedLink(account.id, link);
+      }
+
+      // X holding the account to 280 while its stored tier says subscriber
+      // (`isXLongPostRefused`, #3415): marked on the account, so the next long
+      // post is refused at draft and schedule time instead of failing here again.
+      if (platform === 'x' && isXLongPostRefused(publishError.message)) {
+        await recordXLongPostRefused(account.id);
       }
 
       // Our X spend cap: every X post fails until it is raised in the X

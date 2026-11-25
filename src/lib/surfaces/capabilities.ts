@@ -331,7 +331,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'x_long_post',
     group: 'drafting',
     label: 'X long post (up to 25,000 characters from an account with an X subscription)',
-    web: okNote('The validation bar counts an X account with an X subscription against 25,000 (`accountTextLimit`, from the account\'s `xSubscriptionType`, read at connect and on the daily follower read: src/lib/platforms/x/subscription.ts); any other X account stays at 280.', COMPOSE),
+    web: okNote('The validation bar counts an X account with an X subscription against 25,000 (`accountTextLimit`, from the account\'s `xSubscriptionType`, read at connect and on the daily follower read: src/lib/platforms/x/subscription.ts); any other X account stays at 280, and so does one X refused a long post from ("cannot create Posts longer than 280", `xLongPostRefusedAt`, #3415) until a reconnect, a tier change or 30 days.', COMPOSE),
     mcp: okNote('Same limit per account in create_post, update_post and the send guard; an account held to 280 hears `over_character_limit` with how to get the longer limit or make a thread.', 'create_post', 'update_post', 'schedule_post', 'publish_post'),
     api: okNote('Same per-account limit: `text_too_long` on create, `over_character_limit` on send.', 'POST /api/v1/posts'),
   },

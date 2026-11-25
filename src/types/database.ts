@@ -626,6 +626,13 @@ export interface SocialAccount {
    */
   xSubscriptionType?: string;
   /**
+   * X only: when X last refused a post over 280 from this account ("cannot
+   * create Posts longer than 280 characters") although `xSubscriptionType`
+   * said subscriber (#3415). Holds the account to 280 for 30 days, or until
+   * the daily read sees the tier change (`isXLongPostHeld`).
+   */
+  xLongPostRefusedAt?: unknown;
+  /**
    * Google Business Profile only: the Business Profile account that holds the
    * location (`accounts/123`), which the v4 `localPosts` path needs alongside
    * it. `accountId` is the location's own id (the `456` of `locations/456`);

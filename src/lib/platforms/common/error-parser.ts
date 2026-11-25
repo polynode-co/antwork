@@ -352,7 +352,20 @@ export function isPinterestSiteNotAllowed(message: string): boolean {
  * be read before any auth branch.
  */
 export function isXContentRefusal(message: string): boolean {
-  return message.toLowerCase().includes('maximum of one cashtag');
+  return message.toLowerCase().includes('maximum of one cashtag') || isXLongPostRefused(message);
+}
+
+/**
+ * X refusing a post over 280 from an account it does not let post long: 403,
+ * "This account cannot create Posts longer than 280 characters. Shorten the
+ * text, or subscribe to X Premium…" (prd 2026-11-25, #3415). It read as an
+ * expired token. The stored `xSubscriptionType` still said Premium, so the
+ * guard allowed 25,000; the publish route marks the account
+ * (`xLongPostRefusedAt`) so the next long post is held to 280 at draft and
+ * schedule time. A content refusal (`isXContentRefusal`).
+ */
+export function isXLongPostRefused(message: string): boolean {
+  return /cannot create posts longer than/.test(message.toLowerCase());
 }
 
 /**
@@ -500,6 +513,10 @@ export function parsePlatformError(
   // Before the 429 branch, for the reason on `isLinkedInShareLimit`.
   else if (platform === 'linkedin' && isLinkedInShareLimit(errorMessage)) {
     actionableAdvice = "LinkedIn limits how many posts a member without a verified profile can share in a day, and this account has reached it. Your connection is fine, and sending it again today fails the same way. Reschedule this post for tomorrow and space the next ones out. Verifying your profile on LinkedIn can raise the limit.";
+  }
+  // Before the 403 auth branch and the cashtag one, for the reason on `isXLongPostRefused`.
+  else if ((platform === 'x' || platform === 'twitter') && isXLongPostRefused(errorMessage)) {
+    actionableAdvice = "X holds this account to 280 characters, and this post is longer. Your connection is fine, so reconnecting will not help. Trim it to 280, split it into a thread (Add to thread), or post it from an account with an X subscription, then publish again.";
   }
   // Before the 403 auth branch, for the reason on `isXContentRefusal`.
   else if ((platform === 'x' || platform === 'twitter') && isXContentRefusal(errorMessage)) {

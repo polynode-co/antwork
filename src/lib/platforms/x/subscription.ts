@@ -12,10 +12,20 @@
  * (`followers.ts`, about $0.010 a read). An account connected before this was
  * read is held to 280 until its next snapshot.
  */
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { accountTextLimit } from '../common/text-validations';
 
 export const X_SUBSCRIPTION_FIELD = 'xSubscriptionType';
+
+/**
+ * When X last refused a long post from the account (`isXLongPostRefused`):
+ * "This account cannot create Posts longer than 280 characters" while the
+ * stored tier said Premium (prd 2026-11-25, #3415). X's answer outranks the
+ * stored tier, so the account is held to 280 (`isXLongPostHeld`) until the
+ * daily read sees the tier change or the hold runs out.
+ */
+export const X_LONG_POST_REFUSED_FIELD = 'xLongPostRefusedAt';
 
 /** `subscription_type` from a users/me body's `data`, or null when X did not say. */
 export function subscriptionTypeFrom(data: unknown): string | null {
@@ -23,18 +33,39 @@ export function subscriptionTypeFrom(data: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
-/** Store a tier read on users/me when it differs from the stored one. Best-effort. */
+/**
+ * Store a tier read on users/me when it differs from the stored one.
+ * Best-effort. A changed tier also lifts X's long-post refusal
+ * (`refusedAt`): a lapse reads None, which holds to 280 anyway, and a new
+ * subscription is what lets the account post long again. An unchanged tier
+ * keeps it, since that tier is what X refused.
+ */
 export async function recordXSubscription(
   accountDocId: string | undefined,
   read: string | null,
-  stored: unknown
+  stored: unknown,
+  refusedAt?: unknown
 ): Promise<void> {
   if (!accountDocId || !read || read === stored) return;
   try {
-    await getAdminDb().collection('social_accounts').doc(accountDocId).update({ [X_SUBSCRIPTION_FIELD]: read });
+    await getAdminDb().collection('social_accounts').doc(accountDocId).update({
+      [X_SUBSCRIPTION_FIELD]: read,
+      ...(refusedAt != null ? { [X_LONG_POST_REFUSED_FIELD]: FieldValue.delete() } : {}),
+    });
   } catch (error) {
     // error-reporting: log-only — the next daily read stores it; until then the account is held to 280
     console.warn('[x subscription] store failed:', error instanceof Error ? error.message : error);
+  }
+}
+
+/** Mark the account after X refused a long post from it (`X_LONG_POST_REFUSED_FIELD`). Best-effort. */
+export async function recordXLongPostRefused(accountDocId: string | undefined): Promise<void> {
+  if (!accountDocId) return;
+  try {
+    await getAdminDb().collection('social_accounts').doc(accountDocId).update({ [X_LONG_POST_REFUSED_FIELD]: Timestamp.now() });
+  } catch (error) {
+    // error-reporting: log-only — a courtesy mark; this post's failure is recorded by the caller
+    console.warn('[x subscription] long-post refusal store failed:', error instanceof Error ? error.message : error);
   }
 }
 

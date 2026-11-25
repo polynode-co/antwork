@@ -72,19 +72,52 @@ export function isXSubscriber(subscriptionType: unknown): boolean {
 }
 
 /**
+ * How long X's own refusal of a long post (`xLongPostRefusedAt`) holds an
+ * account to 280 while its stored tier still says subscriber. The daily read
+ * lifts it sooner when the tier changes (`recordXSubscription`); past this a
+ * resubscribed account gets its long posts back at the cost of at most one
+ * more refusal.
+ */
+export const X_LONG_POST_REFUSAL_HOLD_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Milliseconds from a Firestore Timestamp (admin or serialized), Date, ISO string or number. */
+function millisOf(value: unknown): number | null {
+  if (value == null) return null;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string') {
+    const ms = Date.parse(value);
+    return Number.isNaN(ms) ? null : ms;
+  }
+  if (value instanceof Date) return value.getTime();
+  const v = value as { toMillis?: () => number; seconds?: unknown; _seconds?: unknown };
+  if (typeof v.toMillis === 'function') return v.toMillis();
+  const seconds = typeof v.seconds === 'number' ? v.seconds : typeof v._seconds === 'number' ? v._seconds : null;
+  return seconds === null ? null : seconds * 1000;
+}
+
+/** True while X's refusal of a long post from this account (`xLongPostRefusedAt`) holds it to 280. */
+export function isXLongPostHeld(refusedAt: unknown, now = Date.now()): boolean {
+  const ms = millisOf(refusedAt);
+  return ms !== null && now - ms < X_LONG_POST_REFUSAL_HOLD_MS;
+}
+
+/**
  * The account's own text limit, or undefined for the platform's static one:
- * Mastodon's server limit (`maxCharacters`) and X's subscriber limit.
+ * Mastodon's server limit (`maxCharacters`) and X's subscriber limit. X's own
+ * refusal of a long post outranks the stored tier (`isXLongPostHeld`, #3415).
  */
 export function accountTextLimit(
   platform: string | null | undefined,
-  account: { maxCharacters?: unknown; xSubscriptionType?: unknown } | null | undefined
+  account: { maxCharacters?: unknown; xSubscriptionType?: unknown; xLongPostRefusedAt?: unknown } | null | undefined
 ): number | undefined {
   if (!account) return undefined;
   const p = (platform || '').toLowerCase();
   if (p === 'mastodon' && typeof account.maxCharacters === 'number' && account.maxCharacters > 0) {
     return account.maxCharacters;
   }
-  if (p === 'x' && isXSubscriber(account.xSubscriptionType)) return SUBSCRIBER_TEXT_LIMITS.x;
+  if (p === 'x' && isXSubscriber(account.xSubscriptionType) && !isXLongPostHeld(account.xLongPostRefusedAt)) {
+    return SUBSCRIBER_TEXT_LIMITS.x;
+  }
   return undefined;
 }
 

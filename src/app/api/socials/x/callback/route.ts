@@ -3,7 +3,7 @@ import { connectActorId } from '@/lib/client-links/actor'
 import { verifyConnectState } from '@/lib/socials/oauth-state'
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state'
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin'
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target'
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
@@ -16,7 +16,7 @@ import { accountLimitErrorCode } from '@/lib/quota-helpers';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure'
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error'
 import { workspaceBillingOwner } from '@/lib/workspace-access';
-import { X_SUBSCRIPTION_FIELD, subscriptionTypeFrom } from '@/lib/platforms/x/subscription';
+import { X_LONG_POST_REFUSED_FIELD, X_SUBSCRIPTION_FIELD, subscriptionTypeFrom } from '@/lib/platforms/x/subscription';
 import { isXUserSuspendedError } from '@/lib/platforms/x/suspended';
 
 const adminDb = getAdminDb()
@@ -207,6 +207,9 @@ export async function GET(request: NextRequest) {
       if (gated) return gated;
       await accountsRef.doc(accountId).update({
         ...payload,
+        // A reconnect is a fresh tier read, so it lifts X's earlier long-post
+        // refusal (`X_PREMIUM_NOTE` promises the longer limit right away).
+        [X_LONG_POST_REFUSED_FIELD]: FieldValue.delete(),
         connectedAt: Timestamp.now(),
         ...reconnectedAccountBillingFields(),
       })
