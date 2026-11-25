@@ -44,6 +44,15 @@ const MAX_BUFFERED_BYTES = 8 * 1024 * 1024;
 const MAX_RANGE_BYTES = 8 * 1024 * 1024;
 
 /**
+ * Most bytes one range answer from the in-memory copy carries. A thumbnail's
+ * `preload="metadata"` opens with `bytes=0-`, and answering that with the rest
+ * of an 8 MB clip sent a phone about 1 GB for one page of the media library
+ * (#3383). The header and first frame sit well inside 1 MB on what users
+ * upload; playback asks for the next piece, served from memory.
+ */
+const MAX_BUFFERED_RANGE_BYTES = 1024 * 1024;
+
+/**
  * How long a redirect to a signed Storage URL stays valid, and how long the
  * browser may reuse the redirect itself (shorter, so it never follows one that
  * has expired).
@@ -276,7 +285,10 @@ export async function GET(request: NextRequest) {
       // cannot be seeked — so the seek-to-first-frame in the composer never
       // lands and the tile paints an empty box. The bytes are already in
       // memory; serving a slice costs nothing.
-      const range = parseByteRange(request.headers.get('range'), size);
+      const parsed = parseByteRange(request.headers.get('range'), size);
+      const range = parsed && parsed !== 'unsatisfiable'
+        ? capByteRange(parsed, MAX_BUFFERED_RANGE_BYTES)
+        : parsed;
 
       const baseHeaders: Record<string, string> = {
         'Content-Type': entry.contentType,

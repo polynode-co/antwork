@@ -71,29 +71,7 @@ export function MediaThumbnail({
   }
 
   if (kind === 'video') {
-    return (
-      <video
-        src={src}
-        className="absolute inset-0 h-full w-full object-cover"
-        preload="metadata"
-        muted
-        playsInline
-        onLoadedMetadata={(event) => {
-          const video = event.currentTarget
-          if (video.videoWidth && video.videoHeight) {
-            onMeasure?.({
-              width: video.videoWidth,
-              height: video.videoHeight,
-              duration: Number.isFinite(video.duration) ? video.duration : undefined,
-            })
-          }
-          // Same reason as the composer: frame zero of anything with a fade-in
-          // is a blank rectangle.
-          seekToPosterFrame(event)
-        }}
-        onError={hide}
-      />
-    )
+    return <VideoThumbnail src={src} onMeasure={onMeasure} onError={hide} />
   }
 
   return (
@@ -105,6 +83,77 @@ export function MediaThumbnail({
         </span>
       )}
     </div>
+  )
+}
+
+/**
+ * True once `ref`'s element has come within `margin` of the viewport, and from
+ * then on.
+ */
+function useNearViewport(ref: React.RefObject<Element | null>, margin: string): boolean {
+  const [near, setNear] = React.useState(false)
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el || near) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNear(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: margin },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref, margin, near])
+  return near
+}
+
+/**
+ * A video tile that fetches nothing until it is about to be seen.
+ *
+ * Every card used to mount `<video src preload="metadata">` at once, and the
+ * library renders a page of 48: on a phone that pulled about 1 GB through the
+ * media proxy in three minutes just to draw thumbnails (#3383). The element is
+ * mounted without a `src` (which loads nothing) and gets one when the card is
+ * a row or so from the viewport. Once loaded it stays, so scrolling back does
+ * not fetch it again.
+ */
+function VideoThumbnail({
+  src,
+  onMeasure,
+  onError,
+}: {
+  src: string
+  onMeasure?: (size: MediaMeasure) => void
+  onError: (event: { currentTarget: HTMLElement }) => void
+}) {
+  const ref = React.useRef<HTMLVideoElement>(null)
+  const near = useNearViewport(ref, '200px 0px')
+  return (
+    <video
+      ref={ref}
+      src={near ? src : undefined}
+      className="absolute inset-0 h-full w-full object-cover"
+      preload="metadata"
+      muted
+      playsInline
+      onLoadedMetadata={(event) => {
+        const video = event.currentTarget
+        if (video.videoWidth && video.videoHeight) {
+          onMeasure?.({
+            width: video.videoWidth,
+            height: video.videoHeight,
+            duration: Number.isFinite(video.duration) ? video.duration : undefined,
+          })
+        }
+        // Same reason as the composer: frame zero of anything with a fade-in
+        // is a blank rectangle.
+        seekToPosterFrame(event)
+      }}
+      onError={onError}
+    />
   )
 }
 

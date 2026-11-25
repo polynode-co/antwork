@@ -70,6 +70,22 @@ describe('/api/image/proxy for large files', () => {
     expect(createReadStream).not.toHaveBeenCalled()
   })
 
+  // #3383: a thumbnail's `bytes=0-` used to get the rest of the clip.
+  it('caps an open range on a buffered file at 1 MB', async () => {
+    const size = 6 * 1024 * 1024
+    objectSize = size
+    download.mockResolvedValue([Buffer.alloc(size)])
+    const { GET } = await import('@/app/api/image/proxy/route')
+    const res = await GET(request('medium.mp4', 'bytes=0-'))
+
+    expect(res.status).toBe(206)
+    expect(res.headers.get('content-range')).toBe(`bytes 0-${1024 * 1024 - 1}/${size}`)
+    expect((await res.arrayBuffer()).byteLength).toBe(1024 * 1024)
+
+    const tail = await GET(request('medium.mp4', `bytes=${size - 10}-`))
+    expect(tail.headers.get('content-range')).toBe(`bytes ${size - 10}-${size - 1}/${size}`)
+  })
+
   it('redirects to a signed Storage URL when it can sign, instead of streaming', async () => {
     canSign = true
     const { GET } = await import('@/app/api/image/proxy/route')
