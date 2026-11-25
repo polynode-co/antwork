@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
+import { isCurrentPage, useReselectPage } from '@/hooks/use-reselect-page'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { UserMenu } from '@/components/navigation/user-menu'
 import { IssueReportModal } from '@/components/navigation/issue-report-modal'
@@ -127,10 +128,13 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
 }
 
 function Tab({ href, icon: Icon, label, active }: { href: string; icon: LucideIcon; label: string; active: boolean }) {
+  const pathname = useSafePathname()
+  const reselect = useReselectPage()
   return (
     <Link
       href={href as never}
       aria-current={active ? 'page' : undefined}
+      onClick={isCurrentPage(pathname, href) ? reselect : undefined}
       className={cn('flex w-16 flex-col items-center gap-1 py-1', active ? 'text-ink' : 'text-ink-muted')}
     >
       <Icon className="w-[22px] h-[22px]" />

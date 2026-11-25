@@ -31,7 +31,7 @@ export function PageShell({
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-auto bg-paper text-ink">
+    <div data-page-scroll="" className="flex-1 min-h-0 overflow-auto bg-paper text-ink">
       <div
         className={cn(
           'mx-auto w-full max-w-[1280px] px-4 sm:px-6 md:px-10 py-6 md:py-8',

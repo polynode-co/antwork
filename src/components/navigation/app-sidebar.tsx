@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
+import { isCurrentPage, useReselectPage } from "@/hooks/use-reselect-page"
 import { BookOpen, Bug, Calendar, ChartColumn, Check, ChevronDown, ChevronRight, ChevronsUpDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Lightbulb, PanelLeft, PenLine, Plug, Plane, Plus, Settings, TriangleAlert, UserPlus, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
@@ -82,11 +83,14 @@ function NavRow({
   badge,
   newLabel,
   onClick,
+  isCurrent = false,
   quiet = false,
   compact = false,
 }: {
   item: NavItem
   isActive: boolean
+  /** The page on screen itself (not a child of it): pressing it scrolls up and refreshes. */
+  isCurrent?: boolean
   label: string
   /** Suppressed at zero: "Posts 0" is noise, and the page says it better. */
   count?: number
@@ -101,6 +105,7 @@ function NavRow({
   /** The collapsed rail: the icon alone, named by its tooltip. */
   compact?: boolean
 }) {
+  const reselect = useReselectPage()
   const hasBadge = badge !== undefined && badge > 0
   const className = cn(
     "relative flex items-center w-full rounded-[6px] text-left transition-colors",
@@ -169,6 +174,7 @@ function NavRow({
       href={item.href as never}
       aria-label={compact ? label : undefined}
       aria-current={isActive ? "page" : undefined}
+      onClick={isCurrent ? reselect : undefined}
       aria-keyshortcuts={item.shortcut}
       title={title}
       className={className}
@@ -670,6 +676,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       key={item.key}
       item={item}
       isActive={isActive(item)}
+      isCurrent={isCurrentPage(pathname, item.href)}
       label={t(item.labelKey)}
       count={counts[item.key]}
       badge={item.key === "connections" ? needReconnect : undefined}
