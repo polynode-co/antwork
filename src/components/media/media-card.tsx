@@ -54,30 +54,7 @@ export function MediaThumbnail({
   }
 
   if (kind === 'image') {
-    const thumbnailed = thumbnailUrl(src, THUMBNAIL_WIDTHS[0]) !== null
-    return (
-      <Image
-        src={src}
-        alt={file.name}
-        fill
-        sizes={sizes}
-        className="object-cover"
-        {...(thumbnailed
-          ? { loader: ({ width }: { width: number }) => thumbnailUrl(src, width) ?? src }
-          : { unoptimized: true })}
-        onLoad={(event) => {
-          const img = event.currentTarget
-          if (!img.naturalWidth || !img.naturalHeight) return
-          // A downscaled thumbnail's size is not the file's, so only an image
-          // served at its own size is measured.
-          const w = thumbnailWidthOf(img.currentSrc || img.src)
-          if (w === null || isUnscaledThumbnail(img.naturalWidth, img.naturalHeight, w)) {
-            onMeasure?.({ width: img.naturalWidth, height: img.naturalHeight })
-          }
-        }}
-        onError={hide}
-      />
-    )
+    return <ImageThumbnail src={src} alt={file.name} sizes={sizes} onMeasure={onMeasure} onError={hide} />
   }
 
   if (kind === 'video') {
@@ -93,6 +70,76 @@ export function MediaThumbnail({
         </span>
       )}
     </div>
+  )
+}
+
+/**
+ * An image tile that asks for nothing until it is about to be seen (#3419).
+ *
+ * `loading="lazy"` alone let a phone ask for all 40 cards of a page at once
+ * (Chrome starts lazy images up to 2500 px early), and a first open queued 40
+ * resizes in the proxy, the last one 9 s late. The `<img>` mounts when the card
+ * is a row or so from the viewport, so the cards on screen are made first.
+ */
+function ImageThumbnail({
+  src,
+  alt,
+  sizes,
+  onMeasure,
+  onError,
+}: {
+  src: string
+  alt: string
+  sizes: string
+  onMeasure?: (size: MediaMeasure) => void
+  onError: (event: { currentTarget: HTMLElement }) => void
+}) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const near = useNearViewport(ref, '200px 0px')
+  return (
+    <div ref={ref} className="absolute inset-0">
+      {near && <StoredImage src={src} alt={alt} sizes={sizes} onMeasure={onMeasure} onError={onError} />}
+    </div>
+  )
+}
+
+/** The `<img>` of an image tile; exported for tests. */
+export function StoredImage({
+  src,
+  alt,
+  sizes,
+  onMeasure,
+  onError,
+}: {
+  src: string
+  alt: string
+  sizes: string
+  onMeasure?: (size: MediaMeasure) => void
+  onError: (event: { currentTarget: HTMLElement }) => void
+}) {
+  const thumbnailed = thumbnailUrl(src, THUMBNAIL_WIDTHS[0]) !== null
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      sizes={sizes}
+      className="object-cover"
+      {...(thumbnailed
+        ? { loader: ({ width }: { width: number }) => thumbnailUrl(src, width) ?? src }
+        : { unoptimized: true })}
+      onLoad={(event) => {
+        const img = event.currentTarget
+        if (!img.naturalWidth || !img.naturalHeight) return
+        // A downscaled thumbnail's size is not the file's, so only an image
+        // served at its own size is measured.
+        const w = thumbnailWidthOf(img.currentSrc || img.src)
+        if (w === null || isUnscaledThumbnail(img.naturalWidth, img.naturalHeight, w)) {
+          onMeasure?.({ width: img.naturalWidth, height: img.naturalHeight })
+        }
+      }}
+      onError={onError}
+    />
   )
 }
 

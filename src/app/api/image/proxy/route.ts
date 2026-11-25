@@ -93,6 +93,7 @@ async function signedReadUrl(path: string): Promise<string | null> {
 interface CacheEntry {
   buffer: Uint8Array;
   contentType: string;
+  generation?: string;
   timestamp: number;
 }
 
@@ -142,6 +143,8 @@ function contentTypeFor(path: string, declared: string | undefined): string {
 interface StorageObject {
   size: number;
   contentType: string;
+  /** Storage's version of the object; a stored thumbnail is made from exactly this one. */
+  generation?: string;
 }
 
 /** Size and type, or null when the object does not exist. */
@@ -152,6 +155,7 @@ async function statFile(path: string): Promise<StorageObject | null> {
     return {
       size: Number(metadata.size ?? 0),
       contentType: contentTypeFor(path, metadata.contentType),
+      generation: metadata.generation != null ? String(metadata.generation) : undefined,
     };
   } catch (error) {
     // error-reporting: log-only — a missing object is the 404 answer; anything
@@ -167,6 +171,7 @@ async function fetchAndCache(path: string, stat: StorageObject): Promise<CacheEn
   const entry: CacheEntry = {
     buffer: new Uint8Array(fileBuffer),
     contentType: stat.contentType,
+    generation: stat.generation,
     timestamp: Date.now(),
   };
 
@@ -203,10 +208,17 @@ async function getFile(path: string, stat: StorageObject): Promise<CacheEntry> {
  * (the ISR leak), and over a copy made at upload, which every upload path and
  * every existing file would have needed.
  *
- * Cost: one download of the original (as before) and one resize, about 50 to
- * 300 ms of CPU, per image, width and instance per hour; the browser then keeps
- * it for a week. What leaves Cloud Run drops from megabytes to tens of KB an
- * image.
+ * Each thumbnail made is also kept in Storage beside its original (#3419), so an
+ * image is resized once, not once per instance and hour: a first open of the
+ * library used to queue a resize per card on one instance and wait for them. A later
+ * open, on any instance, reads the kept WebP (tens of KB) and resizes nothing.
+ *
+ * Cost: the first request for an image and width downloads the original and
+ * resizes it (about 50 to 300 ms of CPU), then writes the WebP to Storage;
+ * every later one is one small Storage read, or none from memory. The kept
+ * copies are about 1/20 of the originals' bytes and are not library items, so
+ * they count against no one's storage allowance. What leaves Cloud Run drops
+ * from megabytes to tens of KB an image, and the browser keeps it for a week.
  */
 const THUMBNAIL_TTL_MS = 60 * 60 * 1000;
 const THUMBNAIL_CACHE_BYTES = 32 * 1024 * 1024;
@@ -221,7 +233,15 @@ const MAX_THUMBNAIL_SOURCE_PIXELS = 40_000_000;
  * and 48 decoded PNGs side by side would not fit in memory; the rest wait.
  */
 const MAX_CONCURRENT_RESIZES = 3;
+/**
+ * Originals held for a resize at once, downloading or resizing. The download
+ * waits on Storage, not the CPU, so the next ones are fetched while three are
+ * resized; the cap keeps a grid of 20 MB files from filling memory.
+ */
+const MAX_HELD_ORIGINALS = 8;
 const WEBP_QUALITY = 72;
+/** The folder, beside an original, that holds its kept thumbnails. */
+const STORED_THUMBNAIL_DIR = '.thumbnails';
 
 interface ThumbnailEntry {
   buffer: Uint8Array;
@@ -232,19 +252,71 @@ const thumbnailCache = new Map<string, ThumbnailEntry>();
 let thumbnailCacheBytes = 0;
 const inflightThumbnails = new Map<string, Promise<ThumbnailEntry | null>>();
 
-let activeResizes = 0;
-const resizeQueue: Array<() => void> = [];
+/**
+ * Runs at most `max` of the works given to it at once; the rest wait in order.
+ * A finished work hands its slot straight to the next one, so a newcomer never
+ * slips in between and runs a `max + 1`th.
+ */
+function createLimiter(max: number) {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return async function limit<T>(work: () => Promise<T>): Promise<T> {
+    if (active < max) active += 1;
+    else await new Promise<void>((resolve) => waiting.push(resolve));
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
+    }
+  };
+}
 
-async function withResizeSlot<T>(work: () => Promise<T>): Promise<T> {
-  if (activeResizes >= MAX_CONCURRENT_RESIZES) {
-    await new Promise<void>((resolve) => resizeQueue.push(resolve));
-  }
-  activeResizes += 1;
+const withHeldOriginal = createLimiter(MAX_HELD_ORIGINALS);
+const withResizeSlot = createLimiter(MAX_CONCURRENT_RESIZES);
+
+/**
+ * Where the `w` thumbnail of one version of `path` is kept:
+ * `workspaces/w/media/.thumbnails/1700000000-shot.png/<generation>-640.webp`.
+ * Under the original's folder, so deleting a workspace's media prefix takes
+ * them too; the generation makes a replaced original get a new one.
+ */
+function storedThumbnailPath(path: string, generation: string, w: ThumbnailWidth): string {
+  const slash = path.lastIndexOf('/');
+  return `${path.slice(0, slash + 1)}${STORED_THUMBNAIL_DIR}/${path.slice(slash + 1)}/${generation}-${w}.webp`;
+}
+
+/** The kept thumbnail, or null when there is none yet (or Storage would not give it). */
+async function readStoredThumbnail(storedPath: string): Promise<ThumbnailEntry | null> {
   try {
-    return await work();
-  } finally {
-    activeResizes -= 1;
-    resizeQueue.shift()?.();
+    const [data] = await getAdminStorage().bucket().file(storedPath).download();
+    return data.byteLength > 0 ? { buffer: new Uint8Array(data), timestamp: Date.now() } : null;
+  } catch (error) {
+    // error-reporting: log-only — a missing copy is the normal first request,
+    // and any other failure falls back to making the thumbnail here.
+    if ((error as { code?: number }).code !== 404) {
+      console.warn('[image-proxy] stored thumbnail unreadable, resizing instead', storedPath, error);
+    }
+    return null;
+  }
+}
+
+/**
+ * Keeps a made thumbnail in Storage. Awaited, not left running after the
+ * response: Cloud Run throttles the CPU of an instance with no request open.
+ */
+async function storeThumbnail(storedPath: string, entry: ThumbnailEntry): Promise<void> {
+  try {
+    await getAdminStorage().bucket().file(storedPath).save(Buffer.from(entry.buffer), {
+      resumable: false,
+      contentType: 'image/webp',
+      metadata: { cacheControl: `public, max-age=${THUMBNAIL_MAX_AGE_S}` },
+    });
+  } catch (error) {
+    // error-reporting: log-only — best-effort write; the thumbnail is served
+    // anyway and the next cold request makes it again.
+    console.warn('[image-proxy] could not keep the thumbnail', storedPath, error);
   }
 }
 
@@ -259,8 +331,10 @@ function rememberThumbnail(key: string, entry: ThumbnailEntry) {
   }
 }
 
-function canThumbnail(stat: StorageObject): boolean {
+function canThumbnail(path: string, stat: StorageObject): boolean {
   return (
+    // A kept thumbnail is not thumbnailed again.
+    !`/${path}`.includes(`/${STORED_THUMBNAIL_DIR}/`) &&
     stat.contentType.startsWith('image/') &&
     stat.contentType !== 'image/svg+xml' &&
     stat.size > 0 &&
@@ -269,37 +343,54 @@ function canThumbnail(stat: StorageObject): boolean {
 }
 
 async function makeThumbnail(path: string, w: ThumbnailWidth): Promise<ThumbnailEntry | null> {
-  return withResizeSlot(async () => {
+  return withHeldOriginal(async () => {
     // A cached original is reused; otherwise it is read for this resize only,
     // so a grid does not push the originals other requests need out of the cache.
+    // The read is outside the resize slot: it waits on Storage, not the CPU.
     const cached = fileCache.get(path);
     const source = cached && Date.now() - cached.timestamp < CACHE_TTL_MS
       ? cached.buffer
       : (await getAdminStorage().bucket().file(path).download())[0];
-    try {
-      const options = { animated: false, limitInputPixels: MAX_THUMBNAIL_SOURCE_PIXELS };
-      const meta = await sharp(source, options).metadata();
-      if (!meta.width || !meta.height) return null;
-      // EXIF orientations 5-8 are a quarter turn: the picture displays the other way round.
-      const turned = (meta.orientation ?? 1) >= 5;
-      const size = turned ? thumbnailSize(meta.height, meta.width, w) : thumbnailSize(meta.width, meta.height, w);
-      const data = await sharp(source, options)
-        .rotate()
-        .resize(size.width, size.height, { fit: 'fill' })
-        .webp({ quality: WEBP_QUALITY })
-        .toBuffer();
-      return { buffer: new Uint8Array(data), timestamp: Date.now() };
-    } catch (error) {
-      // error-reporting: log-only — a format sharp cannot read (or a picture
-      // over the pixel cap) is served as the original, as before.
-      console.warn('[image-proxy] thumbnail failed, serving the original', path, error);
-      return null;
-    }
+    return withResizeSlot(() => resize(path, source, w));
   });
 }
 
+async function resize(path: string, source: Uint8Array, w: ThumbnailWidth): Promise<ThumbnailEntry | null> {
+  try {
+    const options = { animated: false, limitInputPixels: MAX_THUMBNAIL_SOURCE_PIXELS };
+    const meta = await sharp(source, options).metadata();
+    if (!meta.width || !meta.height) return null;
+    // EXIF orientations 5-8 are a quarter turn: the picture displays the other way round.
+    const turned = (meta.orientation ?? 1) >= 5;
+    const size = turned ? thumbnailSize(meta.height, meta.width, w) : thumbnailSize(meta.width, meta.height, w);
+    const data = await sharp(source, options)
+      .rotate()
+      .resize(size.width, size.height, { fit: 'fill' })
+      .webp({ quality: WEBP_QUALITY })
+      .toBuffer();
+    return { buffer: new Uint8Array(data), timestamp: Date.now() };
+  } catch (error) {
+    // error-reporting: log-only — a format sharp cannot read (or a picture
+    // over the pixel cap) is served as the original, as before.
+    console.warn('[image-proxy] thumbnail failed, serving the original', path, error);
+    return null;
+  }
+}
+
+/** The kept copy when there is one; otherwise made here, and kept for next time. */
+async function loadThumbnail(path: string, stat: StorageObject, w: ThumbnailWidth): Promise<ThumbnailEntry | null> {
+  const storedPath = stat.generation ? storedThumbnailPath(path, stat.generation, w) : null;
+  if (storedPath) {
+    const stored = await readStoredThumbnail(storedPath);
+    if (stored) return stored;
+  }
+  const made = await makeThumbnail(path, w);
+  if (made && storedPath) await storeThumbnail(storedPath, made);
+  return made;
+}
+
 /** The `w` thumbnail of `path`, or null when it cannot be made (the caller serves the original). */
-async function getThumbnail(path: string, w: ThumbnailWidth): Promise<ThumbnailEntry | null> {
+async function getThumbnail(path: string, stat: StorageObject, w: ThumbnailWidth): Promise<ThumbnailEntry | null> {
   const key = `${path}@${w}`;
   const cached = thumbnailCache.get(key);
   if (cached && Date.now() - cached.timestamp < THUMBNAIL_TTL_MS) return cached;
@@ -307,7 +398,7 @@ async function getThumbnail(path: string, w: ThumbnailWidth): Promise<ThumbnailE
   const inflight = inflightThumbnails.get(key);
   if (inflight) return inflight;
 
-  const promise = makeThumbnail(path, w)
+  const promise = loadThumbnail(path, stat, w)
     .then((entry) => {
       if (entry) {
         if (cached) {
@@ -395,14 +486,14 @@ export async function GET(request: NextRequest) {
 
       const cached = fileCache.get(path);
       const stat = cached && Date.now() - cached.timestamp < CACHE_TTL_MS
-        ? { size: cached.buffer.byteLength, contentType: cached.contentType }
+        ? { size: cached.buffer.byteLength, contentType: cached.contentType, generation: cached.generation }
         : await statFile(path);
       if (!stat) {
         throw new Error('FILE_NOT_FOUND');
       }
 
-      if (thumbnailWidth && canThumbnail(stat)) {
-        const thumbnail = await getThumbnail(path, thumbnailWidth);
+      if (thumbnailWidth && canThumbnail(path, stat)) {
+        const thumbnail = await getThumbnail(path, stat, thumbnailWidth);
         if (thumbnail) return thumbnailResponse(thumbnail);
       }
 

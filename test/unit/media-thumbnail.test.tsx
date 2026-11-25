@@ -7,7 +7,8 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import sharp from 'sharp'
 import { NextRequest } from 'next/server'
-import { MediaThumbnail } from '@/components/media/media-card'
+import { MediaThumbnail, StoredImage } from '@/components/media/media-card'
+import { mediaDisplayUrl } from '@/lib/media/media-display'
 import {
   isUnscaledThumbnail,
   parseThumbnailWidth,
@@ -17,17 +18,27 @@ import {
   thumbnailWidthOf,
 } from '@/lib/media/thumbnail'
 
+/** Called with the object's path first, then the SDK's arguments. */
 const download = jest.fn()
-let metadata: { size: string; contentType: string } = { size: '0', contentType: 'image/png' }
+const save = jest.fn()
+let metadata: { size: string; contentType: string; generation?: string } = { size: '0', contentType: 'image/png' }
 const getMetadata = jest.fn(async () => [metadata])
 
 jest.mock('@/lib/firebase-admin', () => ({
   initializeAdmin: jest.fn(),
   canSignUrls: jest.fn(async () => false),
   getAdminStorage: () => ({
-    bucket: () => ({ file: () => ({ getMetadata, download }) }),
+    bucket: () => ({
+      file: (path: string) => ({
+        getMetadata,
+        download: (...args: unknown[]) => download(path, ...args),
+        save: (...args: unknown[]) => save(path, ...args),
+      }),
+    }),
   }),
 }))
+
+const notFound = () => Object.assign(new Error('No such object'), { code: 404 })
 
 const storageUrl = (name: string) =>
   `https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fw%2Fmedia%2F${name}?alt=media&token=t`
@@ -45,6 +56,7 @@ async function png(width: number, height: number): Promise<Buffer> {
 
 beforeEach(() => {
   download.mockReset()
+  save.mockReset()
   getMetadata.mockClear()
 })
 
@@ -94,9 +106,17 @@ describe('MediaThumbnail for an image', () => {
     uploadedAt: new Date(),
   }
 
+  const noop = () => {}
+
+  it('asks for nothing until the card is near the viewport (#3419)', () => {
+    const html = renderToStaticMarkup(<MediaThumbnail file={file} kind="image" sizes="200px" />)
+    expect(html).not.toContain('<img')
+    expect(html).not.toContain('/api/image/proxy')
+  })
+
   it('draws a stored image from proxy thumbnails, never the original', () => {
     const html = renderToStaticMarkup(
-      <MediaThumbnail file={file} kind="image" sizes="(max-width: 640px) 33vw, 200px" />,
+      <StoredImage src={mediaDisplayUrl(file.url)} alt={file.name} sizes="(max-width: 640px) 33vw, 200px" onError={noop} />,
     )
     const srcset = /srcSet="([^"]+)"/i.exec(html)?.[1] ?? ''
     const sources = [/ src="([^"]+)"/.exec(html)?.[1] ?? '', ...srcset.split(',').map((s) => s.trim().split(' ')[0])]
@@ -109,7 +129,7 @@ describe('MediaThumbnail for an image', () => {
 
   it('draws an external image as it is', () => {
     const html = renderToStaticMarkup(
-      <MediaThumbnail file={{ ...file, url: 'https://example.com/a.png' }} kind="image" sizes="200px" />,
+      <StoredImage src={mediaDisplayUrl('https://example.com/a.png')} alt="a" sizes="200px" onError={noop} />,
     )
     expect(html).toContain('src="https://example.com/a.png"')
     expect(html).not.toContain('w=')
@@ -173,5 +193,92 @@ describe('/api/image/proxy?w=', () => {
 
     const res = await GET(proxyRequest('clip.mp4', 640))
     expect(res.headers.get('content-type')).toBe('video/mp4')
+  })
+})
+
+describe('/api/image/proxy?w= keeps each thumbnail in Storage (#3419)', () => {
+  const kept = (name: string, w: number) => `workspaces/w/media/.thumbnails/${name}/7-${w}.webp`
+
+  it('makes the first one from the original and keeps it beside it', async () => {
+    const original = await png(1200, 1800)
+    metadata = { size: String(original.byteLength), contentType: 'image/png', generation: '7' }
+    download.mockImplementation(async (path: string) => {
+      if (path.includes('/.thumbnails/')) throw notFound()
+      return [original]
+    })
+    save.mockResolvedValue(undefined)
+    const { GET } = await import('@/app/api/image/proxy/route')
+
+    const res = await GET(proxyRequest('first.png', 640))
+    expect(res.headers.get('content-type')).toBe('image/webp')
+    const body = Buffer.from(await res.arrayBuffer())
+    expect(download).toHaveBeenCalledWith(kept('first.png', 640))
+    expect(download).toHaveBeenCalledWith('workspaces/w/media/first.png')
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save.mock.calls[0][0]).toBe(kept('first.png', 640))
+    expect(Buffer.compare(save.mock.calls[0][1], body)).toBe(0)
+    expect(save.mock.calls[0][2]).toMatchObject({ contentType: 'image/webp', resumable: false })
+  })
+
+  it('serves a kept copy without downloading or resizing the original', async () => {
+    const thumbnail = await sharp(await png(640, 960)).webp().toBuffer()
+    metadata = { size: '3000000', contentType: 'image/png', generation: '7' }
+    download.mockImplementation(async (path: string) => {
+      if (path === kept('stored.png', 640)) return [thumbnail]
+      throw new Error(`unexpected download of ${path}`)
+    })
+    const { GET } = await import('@/app/api/image/proxy/route')
+
+    const res = await GET(proxyRequest('stored.png', 640))
+    expect(res.headers.get('content-type')).toBe('image/webp')
+    expect(Buffer.compare(Buffer.from(await res.arrayBuffer()), thumbnail)).toBe(0)
+    expect(download).toHaveBeenCalledTimes(1)
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('still answers when the copy cannot be kept', async () => {
+    const original = await png(800, 800)
+    metadata = { size: String(original.byteLength), contentType: 'image/png', generation: '7' }
+    download.mockImplementation(async (path: string) => {
+      if (path.includes('/.thumbnails/')) throw notFound()
+      return [original]
+    })
+    save.mockRejectedValue(new Error('quota'))
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const { GET } = await import('@/app/api/image/proxy/route')
+
+    const res = await GET(proxyRequest('unkept.png', 384))
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/webp')
+    warn.mockRestore()
+  })
+
+  it('makes many at once, every one answered', async () => {
+    const original = await png(900, 1600)
+    metadata = { size: String(original.byteLength), contentType: 'image/png', generation: '7' }
+    download.mockImplementation(async (path: string) => {
+      if (path.includes('/.thumbnails/')) throw notFound()
+      return [original]
+    })
+    save.mockResolvedValue(undefined)
+    const { GET } = await import('@/app/api/image/proxy/route')
+
+    const responses = await Promise.all(
+      Array.from({ length: 12 }, (_, i) => GET(proxyRequest(`burst-${i}.png`, 128))),
+    )
+    for (const res of responses) expect(res.headers.get('content-type')).toBe('image/webp')
+    expect(save).toHaveBeenCalledTimes(12)
+  })
+
+  it('does not thumbnail a kept thumbnail', async () => {
+    const thumbnail = await sharp(await png(640, 640)).webp().toBuffer()
+    metadata = { size: String(thumbnail.byteLength), contentType: 'image/webp', generation: '7' }
+    download.mockResolvedValue([thumbnail])
+    const { GET } = await import('@/app/api/image/proxy/route')
+
+    const res = await GET(proxyRequest('.thumbnails%2Fa.png%2F7-640.webp', 128))
+    expect(res.status).toBe(200)
+    expect(Buffer.compare(Buffer.from(await res.arrayBuffer()), thumbnail)).toBe(0)
+    expect(save).not.toHaveBeenCalled()
   })
 })
