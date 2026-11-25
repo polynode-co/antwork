@@ -4341,7 +4341,7 @@
       },
       "expected": {
         "error": "Post not found.",
-        "hint": "Deleted or never existed: a deleted unpublished post leaves no record. A post id comes from create_post or list_posts; a campaignId or the platform's own post id is not one. list_posts finds the post."
+        "hint": "Deleted or never existed: a deleted unpublished post leaves no record. A post id comes from create_post or list_posts, which finds a post made in Antwork; a campaignId is not one. For an account's own post on its network (an id from fetch_platform_posts, or its link), call get_post with account_id and that id: it returns the post's comments."
       }
     },
     {
@@ -4363,7 +4363,7 @@
       },
       "expected": {
         "error": "Post not found.",
-        "hint": "Deleted or never existed: a deleted unpublished post leaves no record. A post id comes from create_post or list_posts; a campaignId or the platform's own post id is not one. list_posts finds the post."
+        "hint": "Deleted or never existed: a deleted unpublished post leaves no record. A post id comes from create_post or list_posts, which finds a post made in Antwork; a campaignId is not one. For an account's own post on its network (an id from fetch_platform_posts, or its link), call get_post with account_id and that id: it returns the post's comments."
       }
     },
     {

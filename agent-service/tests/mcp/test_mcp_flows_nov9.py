@@ -39,6 +39,14 @@ def test_a_missing_post_says_deleted_or_never_existed():
     assert "Deleted or never existed" in server._NOT_FOUND["hint"]
 
 
+def test_a_missing_post_points_a_network_id_at_get_post_with_account_id():
+    # #3388: since #3367 get_post(account_id=, post_id=<network id>) reads its
+    # comments, so the hint must not call that id unusable.
+    hint = server._NOT_FOUND["hint"]
+    assert "account_id" in hint and "fetch_platform_posts" in hint
+    assert "is not one. list_posts finds the post" not in hint
+
+
 async def test_a_tiktok_draft_carries_the_choices_to_ask(monkeypatch):
     choices = {"privacyLevel": {"default": None, "options": [{"value": "SELF_ONLY"}]}}
     post = {"id": "p1", "platform": "tiktok", "status": "draft", "text": "hi", "accountId": "a1"}

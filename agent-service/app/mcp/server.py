@@ -2318,13 +2318,18 @@ async def _post_comments(post_id: str, workspace_id: str | None, *, account_id: 
 
 
 # A post id the tools cannot find. `hint` says what a post id is, because the
-# usual miss is a campaign id or the platform's own post id passed as one.
+# usual miss is a campaign id or the platform's own post id passed as one. A
+# network's own id reads with account_id since #3367 (prd 2026-11-25: an AI
+# passed a TikTok id from fetch_platform_posts without it, #3388).
 _NOT_FOUND: dict[str, Any] = {
     "error": "Post not found.",
     "hint": (
         "Deleted or never existed: a deleted unpublished post leaves no "
-        "record. A post id comes from create_post or list_posts; a campaignId "
-        "or the platform's own post id is not one. list_posts finds the post."
+        "record. A post id comes from create_post or list_posts, which finds "
+        "a post made in Antwork; a campaignId is not one. For an account's "
+        "own post on its network (an id from fetch_platform_posts, or its "
+        "link), call get_post with account_id and that id: it returns the "
+        "post's comments."
     ),
 }
 
