@@ -1,6 +1,7 @@
 import type { PlatformError, PlatformSuccess } from '@/types/database';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
 import { failureKind, usefulAdvice, type FailureKind } from './failure-kind';
+import { youtubeUploadLimitHold } from './youtube-upload-limit';
 
 /**
  * What a queued post's document says about its publish, for the toast that
@@ -16,16 +17,27 @@ import { failureKind, usefulAdvice, type FailureKind } from './failure-kind';
 export type PublishOutcome =
   | { state: 'pending' }
   | { state: 'live'; url: string | null }
-  | { state: 'failed'; kind: FailureKind; advice: string | null };
+  | {
+      state: 'failed';
+      kind: FailureKind;
+      advice: string | null;
+      /**
+       * A `wait` the server holds retries for (`youtubeUploadLimitHold`): the
+       * earliest time to schedule it for, the same one `/api/posts/retry`
+       * would refuse with. Null when there is no hold, or it has passed.
+       */
+      earliestAt: Date | null;
+    };
 
 interface PostDocLike {
   status?: string;
   platform?: string;
   errorMessage?: string;
   platformStatus?: Record<string, unknown>;
+  updatedAt?: unknown;
 }
 
-export function readPublishOutcome(post: PostDocLike): PublishOutcome {
+export function readPublishOutcome(post: PostDocLike, now: Date = new Date()): PublishOutcome {
   const platform = post.platform ?? '';
   const entry = post.platformStatus?.[platform];
 
@@ -38,7 +50,9 @@ export function readPublishOutcome(post: PostDocLike): PublishOutcome {
       entry && typeof entry === 'object' && (entry as PlatformError).status === 'failed'
         ? (entry as PlatformError)
         : { errorMessage: post.errorMessage ?? '', actionableAdvice: '' };
-    return { state: 'failed', kind: failureKind(platform, error), advice: usefulAdvice(error) };
+    const kind = failureKind(platform, error);
+    const hold = kind === 'wait' ? youtubeUploadLimitHold(post as Record<string, unknown>, now) : null;
+    return { state: 'failed', kind, advice: usefulAdvice(error), earliestAt: hold?.earliestAt ?? null };
   }
   return { state: 'pending' };
 }

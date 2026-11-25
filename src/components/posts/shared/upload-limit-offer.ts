@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { reportClientFailure } from '@/lib/client-failure'
+import { uploadLimitScheduleTime } from '@/lib/posts/youtube-upload-limit'
 
 type Translate = (key: string, values?: Record<string, string>) => string
 
@@ -18,6 +19,37 @@ export function uploadLimitEarliest(data: unknown): Date | null {
 }
 
 /**
+ * Schedule failed posts for `at`, through the same edit the composer saves
+ * with. One result per post, in order; `error` is the route's message.
+ */
+export async function schedulePostsAt(opts: {
+  postIds: string[]
+  at: Date
+  getToken: () => Promise<string>
+  userId: string
+}): Promise<Array<{ ok: boolean; error?: string }>> {
+  const token = await opts.getToken()
+  return Promise.all(
+    opts.postIds.map((postId) =>
+      fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ postId, scheduledFor: opts.at.toISOString(), status: 'scheduled', userId: opts.userId }),
+      }).then(async (res) => {
+        // error-reporting: log-only — a body that will not parse only loses the route's message.
+        const data = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string }
+        return { ok: res.ok && data.success !== false, error: data.error }
+      }),
+    ),
+  )
+}
+
+/** "Thu 26 Nov, 14:06": the time in a toast. */
+export function uploadLimitTimeLabel(at: Date, locale: string): string {
+  return at.toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+/**
  * The refusal's toast, with the one action that works: schedule the refused
  * posts for the earliest time, through the same edit the composer saves with.
  * `t` is the `posts.details` namespace.
@@ -32,26 +64,12 @@ export function offerUploadLimitSchedule(opts: {
   onScheduled?: () => void | Promise<void>
 }): void {
   const { postIds, earliest, locale, t, getToken, userId, onScheduled } = opts
-  // A minute past the earliest time, so it is never a hair inside the hold.
-  const at = new Date(earliest.getTime() + 60_000)
-  const time = at.toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const at = uploadLimitScheduleTime(earliest)
+  const time = uploadLimitTimeLabel(at, locale)
 
   const schedule = async () => {
     try {
-      const token = await getToken()
-      const results = await Promise.all(
-        postIds.map((postId) =>
-          fetch('/api/posts/update', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ postId, scheduledFor: at.toISOString(), status: 'scheduled', userId }),
-          }).then(async (res) => {
-            // error-reporting: log-only — a body that will not parse only loses the route's message.
-            const data = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string }
-            return { ok: res.ok && data.success !== false, error: data.error }
-          }),
-        ),
-      )
+      const results = await schedulePostsAt({ postIds, at, getToken, userId })
       const refused = results.find((r) => !r.ok)
       if (refused) toast.error(refused.error || t('retryFailed'))
       if (results.some((r) => r.ok)) toast.success(t('uploadLimitScheduled', { time }))

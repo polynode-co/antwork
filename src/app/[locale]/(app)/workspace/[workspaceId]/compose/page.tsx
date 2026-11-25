@@ -19,6 +19,7 @@ import { ScheduledPost, UserTag } from '@/types/database'
 import { mergeUserTags } from '@/lib/posts/user-tags'
 import { toast } from 'sonner'
 import { watchPublishOutcomes } from '@/components/posts/publish-outcome-toasts'
+import { schedulePostsAt } from '@/components/posts/shared/upload-limit-offer'
 import { offerAutopilotAfterFirstPublish } from '@/components/routines/autopilot-offer-toast'
 import { tiktokProfileUrl } from '@/lib/platforms/tiktok/post-url'
 import { shortPlatformName } from '@/lib/posts/publish-outcome'
@@ -73,7 +74,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { raisedButtonClass } from '@/components/ui/raised-button'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { activation, trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { readComposeFocus, withoutComposeFocus, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
@@ -183,6 +184,14 @@ export default function ComposePage() {
       body: JSON.stringify({ postId }),
     })
     return res.ok
+  }, [user])
+  // Its Schedule, for a failure the platform asks to wait out (`failureKind`
+  // `wait`) when the earliest time is known: a retry would be refused.
+  const locale = useLocale()
+  const schedulePostAt = useCallback(async (postId: string, at: Date) => {
+    if (!user) return false
+    const [result] = await schedulePostsAt({ postIds: [postId], at, getToken: () => user.getIdToken(), userId: user.uid })
+    return !!result?.ok
   }, [user])
   const tUnsaved = useTranslations('compose.unsavedChanges')
   const tCompose = useTranslations('compose.editor')
@@ -2119,6 +2128,8 @@ export default function ComposePage() {
           workspaceId,
           navigate: (path) => router.push(path),
           retry: retryPost,
+          schedule: schedulePostAt,
+          locale,
           onLive: (postIds) => {
             const current = user
             if (!current) return
@@ -2157,7 +2168,7 @@ export default function ComposePage() {
       }
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftId, campaignEdit, selectedPlatforms, clearPersistedState, refreshPosts, tToasts, tOutcome, scheduledDate, scheduledTime, workspaceId, router, retryPost, forgetLoadedPost])
+  }, [draftId, campaignEdit, selectedPlatforms, clearPersistedState, refreshPosts, tToasts, tOutcome, scheduledDate, scheduledTime, workspaceId, router, retryPost, schedulePostAt, locale, forgetLoadedPost])
 
 
   // The effect that used to live here stripped TikTok and YouTube from the

@@ -43,6 +43,37 @@ describe('postQuickActions by status', () => {
     expect(keys).not.toContain('publishNow')
   })
 
+  it('a failure the platform asks to wait out offers Schedule, not Retry', () => {
+    const limited = post({
+      status: 'failed',
+      platform: 'linkedin',
+      platformStatus: { linkedin: { status: 'failed', statusCode: 429, errorMessage: 'rate limit', actionableAdvice: '' } },
+    } as Partial<ScheduledPost>)
+    expect(postQuickActions(limited)).toEqual(['edit', 'schedule', 'duplicate', 'delete'])
+    // No time of its own to propose: Schedule opens the composer's date picker.
+    expect(rowQuickActions([limited], NOW).find((a) => a.key === 'schedule')?.scheduleMode).toBe('composer')
+  })
+
+  it("schedules a YouTube channel's upload-limit failure for when the hold ends, in one click", () => {
+    const failedAt = new Date('2026-11-19T08:00:00Z')
+    const held = post({
+      status: 'failed',
+      platform: 'youtube',
+      platformStatus: {
+        youtube: {
+          status: 'failed',
+          statusCode: 400,
+          errorMessage: 'YouTube API error (400): {"errors":[{"reason":"uploadLimitExceeded"}]}',
+          actionableAdvice: 'YouTube limits how many videos a channel can upload in a day.',
+          failedAt,
+        },
+      },
+    } as Partial<ScheduledPost>)
+    expect(postQuickActions(held)).toEqual(['edit', 'schedule', 'duplicate', 'delete'])
+    expect(proposedTime(held, NOW)?.toISOString()).toBe('2026-11-20T08:01:00.000Z')
+    expect(rowQuickActions([held], NOW).find((a) => a.key === 'schedule')?.scheduleMode).toBe('direct')
+  })
+
   it('a published post offers only Duplicate, plus View when it has a link', () => {
     expect(postQuickActions(post({ status: 'published' }))).toEqual(['duplicate'])
     expect(postQuickActions(post({ status: 'published' }), { hasLink: true })).toEqual(['view', 'duplicate'])

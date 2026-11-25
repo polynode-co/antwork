@@ -59,6 +59,11 @@ export function youtubeUploadLimitHold(post: Json, now: Date = new Date()): YouT
   return { failedAt, earliestAt, advice: String(error.actionableAdvice ?? '') };
 }
 
+/** The time a web Schedule offers: a minute past the hold's end, so it is never a hair inside it. */
+export function uploadLimitScheduleTime(earliest: Date): Date {
+  return new Date(earliest.getTime() + 60_000);
+}
+
 /** `2026-11-26 14:05 UTC`: the time in a sentence that is read by people and models in any zone. */
 function utcStamp(at: Date): string {
   return `${at.toISOString().slice(0, 16).replace('T', ' ')} UTC`;

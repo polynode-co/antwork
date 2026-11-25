@@ -410,6 +410,8 @@ function PostDetails({
 
   // ── Actions ───────────────────────────────────────────────────────────────
   const goEdit = () => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+  // The failure card's Reschedule lands on the composer's date picker, as the Posts row's Schedule does.
+  const goSchedule = () => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&focus=schedule`)
   // Duplicate and "Post again" are the compose reuse flow: the content loads,
   // the post id is dropped, and what gets saved is a new draft.
   const goReuse = () => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
@@ -978,7 +980,7 @@ function PostDetails({
                     retrying={retrying}
                     onRetry={() => void handleRetry()}
                     onEdit={goEdit}
-                    onReschedule={goEdit}
+                    onReschedule={goSchedule}
                     onReconnect={goConnections}
                     technical={[
                       [rawError.statusCode ? `HTTP ${rawError.statusCode}` : null, platformName].filter(Boolean).join(' · '),

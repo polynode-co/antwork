@@ -94,6 +94,31 @@ describe.each(['en', 'es'] as const)('post details parts (%s)', (locale) => {
     )
   })
 
+  it('offers Reschedule and no Retry for a failure the platform asks to wait out', () => {
+    const card = (canEdit: boolean) =>
+      renderToStaticMarkup(
+        <FailureCard
+          kind="wait"
+          platformName="YouTube"
+          advice="YouTube limits how many videos a channel can upload in a day."
+          canEdit={canEdit}
+          retrying={false}
+          onRetry={() => {}}
+          onEdit={() => {}}
+          onReschedule={() => {}}
+          onReconnect={() => {}}
+          technical={[]}
+        />,
+      )
+    const retryNow = locale === 'en' ? 'Retry now' : (es.posts.details.retryNow as string)
+    const html = card(true)
+    expect(html).toContain('YouTube limits how many videos a channel can upload in a day.')
+    expect(html).toContain(locale === 'en' ? 'Reschedule' : (es.posts.details.reschedule as string))
+    expect(html).not.toContain(retryNow)
+    // Someone who cannot edit cannot reschedule either; Retry is all they have.
+    expect(card(false)).toContain(retryNow)
+  })
+
   it('draws a future event hollow and keeps a row without a time', () => {
     const html = renderToStaticMarkup(
       <Timeline

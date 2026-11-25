@@ -25,7 +25,14 @@ const { watchPublishOutcomes } = require('@/components/posts/publish-outcome-toa
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key}(${Object.values(values).join('|')})` : key;
-const options = () => ({ t, workspaceId: 'ws', navigate: jest.fn(), retry: jest.fn(async () => true) });
+const options = () => ({
+  t,
+  workspaceId: 'ws',
+  navigate: jest.fn(),
+  retry: jest.fn(async () => true),
+  schedule: jest.fn(async (_postId: string, _at: Date) => true),
+  locale: 'en',
+});
 const emit = (id: string, data: Record<string, unknown>) => listeners.get(id)!({ data: () => data });
 
 beforeEach(() => {
@@ -113,6 +120,112 @@ describe('watchPublishOutcomes', () => {
     expect(toast.info).toHaveBeenCalledWith('stillSending(LinkedIn)', expect.objectContaining({ id: 'publish-p1' }));
     expect(unsubscribed).toEqual(['p1']);
     jest.useRealTimers();
+  });
+});
+
+/**
+ * The failed toast's one action follows `failureKind`. A `wait` (rate or quota
+ * limit) never offers Retry: sending again now fails the same way, and for the
+ * YouTube channel's upload limit the server refuses the retry (#3385, #3393).
+ */
+describe('failed toast action per kind', () => {
+  const CHANNEL_LIMIT =
+    'YouTube API error (400): {"error":{"code":400,"message":"The user has exceeded the number of videos they may upload.","errors":[{"domain":"youtube.video","reason":"uploadLimitExceeded"}]}}';
+  const LIMIT_ADVICE = 'YouTube limits how many videos a channel can upload in a day.';
+
+  const failWith = (platform: string, entry: Record<string, unknown>, extra: Record<string, unknown> = {}) => {
+    const opts = options();
+    watchPublishOutcomes([{ postId: 'p1', platform, account: '' }], opts);
+    emit('p1', { status: 'failed', platform, platformStatus: { [platform]: { status: 'failed', ...entry } }, ...extra });
+    const [, toastOptions] = toast.error.mock.calls[0];
+    return { opts, toastOptions };
+  };
+
+  it('fix: Edit post opens the composer on it', () => {
+    const { opts, toastOptions } = failWith('linkedin', { statusCode: 422, errorMessage: 'too long', actionableAdvice: '' });
+    expect(toastOptions.action.label).toBe('editPost');
+    toastOptions.action.onClick();
+    expect(opts.navigate).toHaveBeenCalledWith('/workspace/ws/compose?postId=p1');
+  });
+
+  it('ours: Open posts', () => {
+    const { toastOptions } = failWith('x', { statusCode: 402, errorMessage: 'payment required', actionableAdvice: '' });
+    expect(toastOptions.action.label).toBe('openPosts');
+  });
+
+  it('retry: Retry re-queues the post', async () => {
+    const { opts, toastOptions } = failWith('linkedin', { statusCode: 500, errorMessage: 'boom', actionableAdvice: '' });
+    expect(toastOptions.action.label).toBe('retry');
+    // Refused, so no second watch (and its give-up timer) starts.
+    opts.retry.mockResolvedValueOnce(false);
+    toastOptions.action.onClick();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(opts.retry).toHaveBeenCalledWith('p1');
+    expect(toast.error).toHaveBeenLastCalledWith('retryFailed', expect.objectContaining({ id: 'publish-p1' }));
+  });
+
+  it('wait without a known time: Schedule opens the date picker, never Retry', () => {
+    const { opts, toastOptions } = failWith('linkedin', { statusCode: 429, errorMessage: 'rate limit', actionableAdvice: '' });
+    expect(toastOptions.action.label).toBe('schedule');
+    expect(toastOptions.description).toBe('failed_wait(LinkedIn)');
+    toastOptions.action.onClick();
+    expect(opts.navigate).toHaveBeenCalledWith('/workspace/ws/compose?postId=p1&focus=schedule');
+    expect(opts.retry).not.toHaveBeenCalled();
+  });
+
+  it("wait on YouTube's channel upload limit: the advice, and Schedule for the hold's end in one click", async () => {
+    const failedAt = new Date(Date.now() - 60 * 60 * 1000);
+    const earliest = new Date(failedAt.getTime() + 24 * 60 * 60 * 1000);
+    const { opts, toastOptions } = failWith(
+      'youtube',
+      { statusCode: 400, errorMessage: CHANNEL_LIMIT, actionableAdvice: LIMIT_ADVICE, failedAt },
+      { updatedAt: failedAt }
+    );
+    expect(toastOptions.description).toBe(LIMIT_ADVICE);
+    expect(toastOptions.action.label).toMatch(/^scheduleFor\(/);
+
+    toastOptions.action.onClick();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(opts.retry).not.toHaveBeenCalled();
+    expect(opts.schedule).toHaveBeenCalledWith('p1', new Date(earliest.getTime() + 60_000));
+    expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/^scheduledFor\(/), expect.objectContaining({ id: 'publish-p1' }));
+  });
+
+  it('says so in place when the schedule is refused', async () => {
+    const failedAt = new Date(Date.now() - 60 * 1000);
+    const opts = options();
+    opts.schedule.mockResolvedValueOnce(false);
+    watchPublishOutcomes([{ postId: 'p1', platform: 'youtube', account: '' }], opts);
+    emit('p1', {
+      status: 'failed',
+      platform: 'youtube',
+      platformStatus: { youtube: { status: 'failed', statusCode: 400, errorMessage: CHANNEL_LIMIT, actionableAdvice: LIMIT_ADVICE, failedAt } },
+    });
+    toast.error.mock.calls[0][1].action.onClick();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(toast.error).toHaveBeenLastCalledWith('scheduleFailed', expect.objectContaining({ id: 'publish-p1' }));
+  });
+});
+
+describe('readPublishOutcome: the earliest time for a held wait', () => {
+  const CHANNEL_LIMIT = 'YouTube API error (400): {"errors":[{"reason":"uploadLimitExceeded"}]}';
+  const now = new Date('2026-11-25T12:00:00Z');
+  const doc = (failedAt: Date) => ({
+    status: 'failed',
+    platform: 'youtube',
+    platformStatus: { youtube: { status: 'failed', statusCode: 400, errorMessage: CHANNEL_LIMIT, actionableAdvice: 'x', failedAt } },
+  });
+
+  it('is 24 hours after the failure while the hold lasts', () => {
+    const out = readPublishOutcome(doc(new Date('2026-11-25T10:00:00Z')), now);
+    expect(out).toMatchObject({ state: 'failed', kind: 'wait', earliestAt: new Date('2026-11-26T10:00:00Z') });
+  });
+
+  it('is null once the hold has passed, and for a wait with no hold', () => {
+    expect(readPublishOutcome(doc(new Date('2026-11-24T10:00:00Z')), now)).toMatchObject({ kind: 'wait', earliestAt: null });
+    expect(
+      readPublishOutcome({ status: 'failed', platform: 'linkedin', platformStatus: { linkedin: { status: 'failed', statusCode: 429, errorMessage: 'rate limit' } } }, now)
+    ).toMatchObject({ kind: 'wait', earliestAt: null });
   });
 });
 

@@ -1,5 +1,7 @@
 import type { ScheduledPost } from '@/types/database'
 import { getPostOverallStatus } from './table-utils'
+import { readPublishOutcome } from '@/lib/posts/publish-outcome'
+import { uploadLimitScheduleTime } from '@/lib/posts/youtube-upload-limit'
 
 /**
  * The quick actions on a Posts row: the common next steps, one click from the
@@ -36,14 +38,16 @@ export const QUICK_ACTION_ORDER: readonly QuickActionKey[] = [
 /**
  * What one post offers, by the status the list shows for it. Published: a copy
  * as a new draft, and its link when the network gave one. Failed: Retry in
- * place of Publish now. A status the app cannot place offers only the copy.
+ * place of Publish now, or Schedule when the platform asks to wait (a rate or
+ * quota limit, `failureKind` `wait`), since sending again now fails the same
+ * way. A status the app cannot place offers only the copy.
  */
 export function postQuickActions(post: ScheduledPost, opts: { hasLink?: boolean } = {}): QuickActionKey[] {
   switch (getPostOverallStatus(post)) {
     case 'success':
       return opts.hasLink ? ['view', 'duplicate'] : ['duplicate']
     case 'failed':
-      return ['edit', 'retry', 'duplicate', 'delete']
+      return isWaitFailure(post) ? ['edit', 'schedule', 'duplicate', 'delete'] : ['edit', 'retry', 'duplicate', 'delete']
     case 'scheduled':
       return ['edit', 'unschedule', 'publishNow', 'duplicate', 'delete']
     case 'draft':
@@ -55,11 +59,23 @@ export function postQuickActions(post: ScheduledPost, opts: { hasLink?: boolean 
   }
 }
 
+/** A failed post whose failure is a rate or quota limit (`failureKind` `wait`), as the publish toast reads it. */
+function isWaitFailure(post: ScheduledPost): boolean {
+  const outcome = readPublishOutcome(post as unknown as Record<string, unknown>)
+  return outcome.state === 'failed' && outcome.kind === 'wait'
+}
+
 /**
  * The time a draft proposes for itself, when it is still ahead: Schedule then
- * sends it at that time. Null sends Schedule to the composer's date picker.
+ * sends it at that time. For a failed post held by the YouTube channel's
+ * upload limit, the earliest time the hold allows (`youtubeUploadLimitHold`).
+ * Null sends Schedule to the composer's date picker.
  */
 export function proposedTime(post: ScheduledPost, now: Date): Date | null {
+  if (getPostOverallStatus(post) === 'failed') {
+    const outcome = readPublishOutcome(post as unknown as Record<string, unknown>, now)
+    return outcome.state === 'failed' && outcome.earliestAt ? uploadLimitScheduleTime(outcome.earliestAt) : null
+  }
   if (getPostOverallStatus(post) !== 'draft') return null
   const at = post.scheduledFor instanceof Date ? post.scheduledFor : post.scheduledFor ? new Date(post.scheduledFor) : null
   if (!at || !Number.isFinite(at.getTime())) return null

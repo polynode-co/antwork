@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 import { db } from '@/lib/firebase'
 import { readPublishOutcome, shortPlatformName, type PublishOutcome } from '@/lib/posts/publish-outcome'
 import { reportHandledError } from '@/lib/error-reporting'
+import { uploadLimitTimeLabel } from '@/components/posts/shared/upload-limit-offer'
+import { uploadLimitScheduleTime } from '@/lib/posts/youtube-upload-limit'
 
 /**
  * Follow freshly queued posts until the publish worker reports, and say so.
@@ -44,6 +46,13 @@ export interface WatchOptions {
   navigate: (path: string) => void
   /** Re-queues a failed post. Resolves true when the server accepted it. */
   retry: (postId: string) => Promise<boolean>
+  /**
+   * Schedules a failed post for `at`, for a `wait` failure whose earliest time
+   * is known. Resolves true when the server accepted it.
+   */
+  schedule: (postId: string, at: Date) => Promise<boolean>
+  /** For the time in "Schedule for {time}". */
+  locale: string
   /** Called once with the posts that went live, after their toast shows. */
   onLive?: (postIds: string[]) => void
 }
@@ -178,7 +187,9 @@ function showOutcome(target: PublishTarget, outcome: PublishOutcome, id: string,
         ? { label: t('editPost'), onClick: () => navigate(`/workspace/${workspaceId}/compose?postId=${target.postId}`) }
         : outcome.kind === 'ours'
           ? { label: t('openPosts'), onClick: () => navigate(`/workspace/${workspaceId}/posts`) }
-          : { label: t('retry'), onClick: () => void retry() }
+          : outcome.kind === 'wait'
+            ? waitAction(target, outcome.earliestAt, id, options)
+            : { label: t('retry'), onClick: () => void retry() }
 
   toast.error(t('failed', { platform }), {
     id,
@@ -188,6 +199,41 @@ function showOutcome(target: PublishTarget, outcome: PublishOutcome, id: string,
     duration: 20000,
     action,
   })
+}
+
+/**
+ * A rate or quota limit: sending again now fails the same way, and for the
+ * YouTube channel's upload limit the server refuses the retry outright
+ * (`youtubeUploadLimitHold`), so Schedule takes Retry's place. With the
+ * earliest time known it schedules for it in one click; otherwise it opens
+ * the composer's date picker on the post.
+ */
+function waitAction(
+  target: PublishTarget,
+  earliestAt: Date | null,
+  id: string,
+  options: WatchOptions
+): { label: string; onClick: () => void } {
+  const { t, navigate, workspaceId } = options
+  if (!earliestAt) {
+    return {
+      label: t('schedule'),
+      onClick: () => navigate(`/workspace/${workspaceId}/compose?postId=${target.postId}&focus=schedule`),
+    }
+  }
+  const at = uploadLimitScheduleTime(earliestAt)
+  const time = uploadLimitTimeLabel(at, options.locale)
+  const schedule = async () => {
+    const accepted = await options.schedule(target.postId, at).catch((error: unknown) => {
+      // error-reporting: log-only — the toast below says it was not scheduled
+      // and points at Posts, where the same Schedule is one click
+      console.warn('Schedule from the publish toast failed:', error)
+      return false
+    })
+    if (accepted) toast.success(t('scheduledFor', { time }), { id, description: null, duration: 8000 })
+    else toast.error(t('scheduleFailed'), { id, description: t('scheduleFailedDescription') })
+  }
+  return { label: t('scheduleFor', { time }), onClick: () => void schedule() }
 }
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer')

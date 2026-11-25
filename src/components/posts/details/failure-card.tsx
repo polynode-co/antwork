@@ -13,7 +13,8 @@ import type { FailureKind } from '@/lib/posts/failure-kind'
  * underneath.
  *
  * Which buttons appear follows the kind. Retry is never primary for a
- * reconnect or a rate limit, because sending again unchanged fails the same way.
+ * reconnect, and a rate limit offers Reschedule in its place, because sending
+ * again unchanged fails the same way.
  */
 export function FailureCard({
   kind,
@@ -81,10 +82,13 @@ export function FailureCard({
     </button>
   ) : null
 
-  // The primary leads, as drawn.
+  // The primary leads, as drawn. A `wait` offers no Retry: sending again now
+  // fails the same way, and the YouTube channel's upload limit has the server
+  // refuse it (`youtubeUploadLimitHold`). Only someone who cannot edit, and so
+  // cannot reschedule, keeps it.
   const actions =
     kind === 'reconnect' ? [reconnect, edit, retry]
-    : kind === 'wait' ? [reschedule, edit, retry]
+    : kind === 'wait' ? (canEdit ? [reschedule, edit] : [retry])
     : kind === 'fix' ? [edit, retry, reschedule]
     : [retry, edit, reschedule]
 
