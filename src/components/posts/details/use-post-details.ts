@@ -20,6 +20,10 @@ export type PostDetailsState =
  * opening a post from the list costs nothing. A post the list does not have (a
  * deep link before the list loads, an analytics row for an old post) is read
  * once from `GET /api/posts/[postId]`, the route the analytics tables used.
+ *
+ * A post deleted from this page is never read again: once the refreshed list
+ * drops it, the single-post read would answer 404 and flash the missing
+ * screen while the page leaves for the list (#3407). `deleted()` marks it.
  */
 export function usePostDetails(workspaceId: string, postId: string) {
   const { user } = useAuth()
@@ -27,15 +31,17 @@ export function usePostDetails(workspaceId: string, postId: string) {
   const { allAccounts } = useSocialAccounts()
   const [fetched, setFetched] = useState<{ post: ScheduledPost; accounts: SocialAccount[] } | 'missing' | null>(null)
   const [nonce, setNonce] = useState(0)
+  const [deletedId, setDeletedId] = useState<string | null>(null)
 
   const listed = useMemo(
     () => scheduledPosts.find((p) => p.id === postId && p.workspaceId === workspaceId) ?? null,
     [scheduledPosts, postId, workspaceId],
   )
   const listReady = !loading && !postsLoading && currentWorkspace?.id === workspaceId
+  const isDeleted = deletedId === postId
 
   useEffect(() => {
-    if (listed || !listReady || !user) return
+    if (listed || isDeleted || !listReady || !user) return
     let cancelled = false
     ;(async () => {
       try {
@@ -59,24 +65,33 @@ export function usePostDetails(workspaceId: string, postId: string) {
     return () => {
       cancelled = true
     }
-  }, [listed, listReady, user, postId, workspaceId, nonce])
+  }, [listed, isDeleted, listReady, user, postId, workspaceId, nonce])
 
   const reload = useCallback(async () => {
     await refreshPosts()
     setNonce((n) => n + 1)
   }, [refreshPosts])
 
+  /** The post was just deleted: refresh the list without reading it again. */
+  const deleted = useCallback(async () => {
+    setDeletedId(postId)
+    await refreshPosts()
+  }, [postId, refreshPosts])
+
   const state: PostDetailsState = useMemo(() => {
     if (listed) {
       return { kind: 'ready', post: listed, accounts: allAccounts, versions: versionsOf(listed, scheduledPosts) }
     }
+    // Deleted and gone from the list while leaving for it: a loader, never
+    // the missing screen.
+    if (isDeleted) return { kind: 'loading' }
     if (fetched === 'missing') return { kind: 'missing' }
     if (fetched && fetched.post.id === postId) {
       const accounts = allAccounts.length > 0 ? allAccounts : fetched.accounts
       return { kind: 'ready', post: fetched.post, accounts, versions: versionsOf(fetched.post, scheduledPosts) }
     }
     return { kind: 'loading' }
-  }, [listed, fetched, postId, allAccounts, scheduledPosts])
+  }, [listed, isDeleted, fetched, postId, allAccounts, scheduledPosts])
 
-  return { state, reload }
+  return { state, reload, deleted }
 }

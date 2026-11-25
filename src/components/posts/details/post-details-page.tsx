@@ -129,7 +129,7 @@ export function PostDetailsPage({
   platformOverride: string | null
 }) {
   const t = useTranslations('posts.details')
-  const { state, reload } = usePostDetails(workspaceId, postId)
+  const { state, reload, deleted } = usePostDetails(workspaceId, postId)
 
   if (state.kind === 'loading') return <BrandedLoading variant="inline" />
   if (state.kind === 'missing') {
@@ -155,6 +155,7 @@ export function PostDetailsPage({
       versions={state.versions}
       platformOverride={platformOverride}
       reload={reload}
+      onDeleted={deleted}
     />
   )
 }
@@ -234,6 +235,7 @@ function PostDetails({
   versions,
   platformOverride,
   reload,
+  onDeleted,
 }: {
   workspaceId: string
   post: ScheduledPost
@@ -241,6 +243,8 @@ function PostDetails({
   versions: ScheduledPost[]
   platformOverride: string | null
   reload: () => Promise<void>
+  /** The post was deleted: refresh the list without reading the post again. */
+  onDeleted: () => Promise<void>
 }) {
   const router = useRouter()
   const locale = useLocale()
@@ -600,7 +604,7 @@ function PostDetails({
         toast.success(tDelete('success'))
         setShowDelete(false)
         router.push(`/workspace/${workspaceId}/posts`)
-        await reload()
+        await onDeleted()
       } else {
         // error-reporting: log-only — the body of a non-OK response may not be
         // JSON; the empty object feeds the message fallback below
