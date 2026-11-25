@@ -42,7 +42,7 @@ import { boardInstruction } from './mcp-hints';
 import { pyStrip } from './post-readiness';
 import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
 import { isLanguageCode, normalizeCaptions } from '@/lib/platforms/youtube/captions';
-import { normalizeTopicTag, topicTagProblem } from '@/lib/platforms/threads/topic-tag';
+import { normalizeTopicTag, TOPIC_TAG_MAX, topicTagProblem } from '@/lib/platforms/threads/topic-tag';
 
 type Json = Record<string, unknown>;
 
@@ -199,7 +199,25 @@ function normalizeThreadParts(value: unknown): string[] | null {
   return (value as string[]).map((p) => pyStrip(p)).filter(Boolean);
 }
 
-function checkSetting(field: SettingField, value: unknown, platform = ''): string | null {
+/**
+ * A setting's refusal: the sentence, and for a length or thread refusal the
+ * machine code the agent's answer carries beside it, so the MCP analytics
+ * (`agent-service/app/analytics/mcp_results.py`) score it as the product
+ * working rather than as a defect (#3326). The API keeps `invalid_option`.
+ */
+interface SettingProblem {
+  message: string;
+  code?: 'over_character_limit' | 'invalid_thread';
+}
+
+const overLimit = (message: string): SettingProblem => ({ message, code: 'over_character_limit' });
+
+function checkSetting(field: SettingField, value: unknown, platform = ''): SettingProblem | null {
+  const problem = checkSettingProblem(field, value, platform);
+  return typeof problem === 'string' ? { message: problem } : problem;
+}
+
+function checkSettingProblem(field: SettingField, value: unknown, platform: string): SettingProblem | string | null {
   const { key } = field;
   switch (field.type) {
     case 'captions': {
@@ -211,7 +229,11 @@ function checkSetting(field: SettingField, value: unknown, platform = ''): strin
       const parts = normalizeThreadParts(value);
       if (!parts) return `${key} must be a list of strings: the replies after the post, in order.`;
       const problem = threadPartsProblem(platform, parts);
-      return problem ? threadPartsProblemMessage(platform, problem).replace(/, then schedule it again\.$/, '.') : null;
+      if (!problem) return null;
+      return {
+        message: threadPartsProblemMessage(platform, problem).replace(/, then schedule it again\.$/, '.'),
+        code: 'invalid_thread',
+      };
     }
     case 'tags': {
       const tags = normalizeTagList(value);
@@ -219,7 +241,9 @@ function checkSetting(field: SettingField, value: unknown, platform = ''): strin
       const problem = youtubeTagsProblem(tags, field.maxLength ?? Infinity);
       if (problem?.code === 'angle_brackets') return `${key} cannot contain < or >.`;
       if (problem?.code === 'too_long') {
-        return `${key} come to ${problem.length} characters (commas, and quotes around a tag with a space, count); the limit is ${problem.max}.`;
+        return overLimit(
+          `${key} come to ${problem.length} characters (commas, and quotes around a tag with a space, count); the limit is ${problem.max}.`
+        );
       }
       return null;
     }
@@ -234,7 +258,7 @@ function checkSetting(field: SettingField, value: unknown, platform = ''): strin
       const text = pyStrip(value);
       if (!text) return null;
       if (field.maxLength && codePoints(text) > field.maxLength) {
-        return `${key} is ${codePoints(text)} characters; the limit is ${field.maxLength}.`;
+        return overLimit(`${key} is ${codePoints(text)} characters; the limit is ${field.maxLength}.`);
       }
       const { scheme, hostname } = parseSchemeAndHost(text);
       if ((scheme !== 'http' && scheme !== 'https') || !hostname.includes('.')) {
@@ -246,11 +270,13 @@ function checkSetting(field: SettingField, value: unknown, platform = ''): strin
       if (typeof value !== 'string') return `${key} must be text.`;
       if (field.format === 'topicTag') {
         const problem = topicTagProblem(value);
-        return problem ? `${key} ${problem} Threads takes one topic per post.` : null;
+        if (!problem) return null;
+        const message = `${key} ${problem} Threads takes one topic per post.`;
+        return Array.from(normalizeTopicTag(value)).length > TOPIC_TAG_MAX ? overLimit(message) : message;
       }
       const length = codePoints(pyStrip(value));
       if (field.maxLength && length > field.maxLength) {
-        return `${key} is ${length} characters; the limit is ${field.maxLength}.`;
+        return overLimit(`${key} is ${length} characters; the limit is ${field.maxLength}.`);
       }
       if (field.format === 'language' && length && !isLanguageCode(value)) {
         return `${key} must be a language code such as "en", "es" or "pt-BR".`;
@@ -440,8 +466,8 @@ export function normalizePlatformOptions(
     const value = resolveAlias(field, raw);
     const problem = value === null || value === undefined ? null : checkSetting(field, value, platform);
     if (problem) {
-      if (!api) return { error: problem };
-      problems.push({ field: key, message: problem });
+      if (!api) return { error: problem.message, ...(problem.code ? { code: problem.code } : {}) };
+      problems.push({ field: key, message: problem.message });
       continue;
     }
     if (field.type === 'captions') {

@@ -41,7 +41,7 @@ describe('setting the parts', () => {
 
   it('refuses a part over 280, naming it', () => {
     const out = normalizePlatformOptions('x', { threadParts: ['ok', 'y'.repeat(281)] }, { caller: 'mcp' })
-    expect(out).toEqual({ error: 'Part 3 of the thread is 281 characters. X allows 280. Shorten it.' })
+    expect(out).toEqual({ error: 'Part 3 of the thread is 281 characters. X allows 280. Shorten it.', code: 'invalid_thread' })
   })
 
   it('refuses links in more than one reply', () => {

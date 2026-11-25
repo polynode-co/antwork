@@ -83,6 +83,7 @@ describe('youtubeTagsFieldState', () => {
     expect(state.problem).toEqual({ code: 'too_long', length: 500 - state.remaining, max: 500 })
     expect(normalizePlatformOptions('youtube', { tags: state.tags }, { caller: 'mcp' })).toEqual({
       error: `tags come to ${500 - state.remaining} characters (commas, and quotes around a tag with a space, count); the limit is 500.`,
+      code: 'over_character_limit',
     })
     // Under the limit, the server stores exactly the list the field saves.
     const ok = youtubeTagsFieldState('home battery, solar power')

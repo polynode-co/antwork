@@ -81,13 +81,28 @@ describe('normalizeMcpPlatformOptions', () => {
     ['pinterest', { boardId: 'x' }, "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle. The board is not a setting: pass its id as pinterest_board_id."],
     ['youtube', { privacyStatus: 'friends' }, 'privacyStatus must be one of: public, unlisted, private.'],
     ['youtube', { madeForKids: 'no' }, 'madeForKids must be true or false.'],
-    ['youtube', { title: 'x'.repeat(101) }, 'title is 101 characters; the limit is 100.'],
     ['youtube', { title: 7 }, 'title must be text.'],
     ['pinterest', { link: 'ftp://example.com' }, 'link must be a full web address starting with https://.'],
     ['pinterest', { link: 'https://localhost' }, 'link must be a full web address starting with https://.'],
     ['pinterest', { link: 42 }, 'link must be a web address.'],
   ])('%s %j is refused: %s', (platform, options, error) => {
     expect(normalizeMcpPlatformOptions(platform, options)).toEqual({ error })
+  })
+
+  // A length refusal carries its code beside the sentence, so the MCP
+  // analytics score it as the product working (#3326).
+  it.each([
+    ['youtube', { title: 'x'.repeat(101) }, 'title is 101 characters; the limit is 100.'],
+    ['pinterest', { link: `https://example.com/${'x'.repeat(2100)}` }, expect.stringMatching(/^link is \d+ characters; the limit is \d+\.$/)],
+    ['threads', { topicTag: 'x'.repeat(51) }, 'topicTag is 51 characters; the limit is 50. Threads takes one topic per post.'],
+  ])('%s %j is over its limit: over_character_limit', (platform, options, error) => {
+    expect(normalizeMcpPlatformOptions(platform, options)).toEqual({ error, code: 'over_character_limit' })
+  })
+
+  it('a topic with a period is refused without a length code', () => {
+    expect(normalizeMcpPlatformOptions('threads', { topicTag: 'Node.js' })).toEqual({
+      error: 'topicTag cannot contain a period (.) or an ampersand (&). Threads takes one topic per post.',
+    })
   })
 
   it('ignores options on a platform with none, with a note, when drafting; an edit still refuses', () => {
@@ -130,6 +145,7 @@ describe('normalizeMcpPlatformOptions', () => {
     const many = Array.from({ length: 50 }, (_, i) => `tag number ${i}`)
     expect(normalizeMcpPlatformOptions('youtube', { tags: many })).toEqual({
       error: expect.stringMatching(/^tags come to \d+ characters .* the limit is 500\.$/),
+      code: 'over_character_limit',
     })
     expect(normalizeMcpPlatformOptions('youtube', { tags: [3] })).toEqual({ error: 'tags must be a list of strings.' })
     expect(normalizeMcpPlatformOptions('youtube', { tags: ['<b>'] })).toEqual({ error: 'tags cannot contain < or >.' })
