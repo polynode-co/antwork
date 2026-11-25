@@ -4499,6 +4499,7 @@
         "reconnectAction": "Volver a conectar",
         "upgradeEyebrow": "En todos los planes de pago",
         "upgradeBody": "Lee y responde a los comentarios de tus publicaciones de {platform} desde Antwork, en la web o desde tu IA. Free sigue redactando, programando y publicando.",
+        "upgradeBodyReadOnly": "Lee los comentarios de tus publicaciones de {platform} desde Antwork, en la web o desde tu IA. Responder desde Antwork aún no está disponible en {platform}. Free sigue redactando, programando y publicando.",
         "upgradeAction": "Ver planes",
         "reasons": {
           "coming_soon": "Los comentarios de {platform} llegan pronto.",

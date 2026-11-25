@@ -25,6 +25,7 @@ function refusal(r: CommentsRefusal) {
       message: r.message,
       ...(r.reason ? { reason: r.reason } : {}),
       ...(r.scopes ? { scopes: r.scopes } : {}),
+      ...(r.readOnly ? { readOnly: true } : {}),
     },
     { status: r.status },
   );

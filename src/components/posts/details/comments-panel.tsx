@@ -39,7 +39,8 @@ type State =
   | { kind: 'error' }
   | { kind: 'unsupported'; reason: Reason }
   | { kind: 'reconnect' }
-  | { kind: 'upgrade' }
+  /** `readOnly`: a paid plan reads comments on this network but cannot reply yet (Facebook, Threads). */
+  | { kind: 'upgrade'; readOnly: boolean }
   | { kind: 'hidden' }
   | {
       kind: 'ready'
@@ -129,7 +130,7 @@ export function CommentsPanel({
                 moderation: (data.moderation as { allowed?: boolean } | undefined)?.allowed === true,
               }
             : data.error === 'comments_requires_upgrade'
-              ? { kind: 'upgrade' }
+              ? { kind: 'upgrade', readOnly: data.readOnly === true }
               : data.error === 'comments_unsupported'
               ? { kind: 'unsupported', reason: asReason(data.reason) }
               : data.error === 'reconnect_for_comments' || data.error === 'account_inactive'
@@ -421,7 +422,7 @@ export function CommentsPanel({
         notice(
           <>
             <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-muted">{t('upgradeEyebrow')}</span>
-            <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t('upgradeBody', { platform: platformName })}</p>
+            <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t(state.readOnly ? 'upgradeBodyReadOnly' : 'upgradeBody', { platform: platformName })}</p>
             <Link href={upgradeHref({ plan: 'builder', reason: 'comments' })} className={flatButtonClass('neutral', 'xs', 'self-start')}>
               {t('upgradeAction')}
             </Link>

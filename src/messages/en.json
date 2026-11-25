@@ -4499,6 +4499,7 @@
         "reconnectAction": "Reconnect",
         "upgradeEyebrow": "On every paid plan",
         "upgradeBody": "Read and reply to the comments on your {platform} posts from Antwork, on the web or from your AI. Free keeps drafting, scheduling and publishing.",
+        "upgradeBodyReadOnly": "Read the comments on your {platform} posts from Antwork, on the web or from your AI. Replying from Antwork isn't available on {platform} yet. Free keeps drafting, scheduling and publishing.",
         "upgradeAction": "See plans",
         "reasons": {
           "coming_soon": "Comments on {platform} are coming soon.",

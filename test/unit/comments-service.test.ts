@@ -85,6 +85,31 @@ describe('the plan', () => {
     expect(mockMastodon.replyToComment).not.toHaveBeenCalled()
   })
 
+  it('a Free owner on a network that shares no comments hears comments_unsupported, not an upgrade (#3325)', async () => {
+    freeOwners.add('owner1')
+    seed({ platform: 'tiktok', platformStatus: { tiktok: { status: 'success', postId: 'v1' } } }, { platform: 'tiktok' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'no_comments_api', status: 409 })
+    expect(await replyToPostComment(POST_ID, null, 'hi', actor)).toMatchObject({ code: 'comments_unsupported', reason: 'no_comments_api' })
+    seed({ platform: 'pinterest', platformStatus: { pinterest: { status: 'success', postId: 'p' } } }, { platform: 'pinterest' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'no_comments_api' })
+    seed({ platform: 'linkedin', platformStatus: { linkedin: { status: 'success', postId: 'urn:li:share:1' } } }, { platform: 'linkedin', accountType: 'personal' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'linkedin_personal' })
+    seed({ platform: 'youtube', platformStatus: { youtube: { status: 'success', postId: 'vid' } } }, { platform: 'youtube' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'youtube_comments_scope' })
+    expect(captured.at(-1)).toMatchObject({ event: 'comments_refused', props: { code: 'comments_unsupported', platform: 'youtube' } })
+  })
+
+  it('a Free owner keeps the upgrade where a paid plan reads, and hears read-only where it cannot reply', async () => {
+    freeOwners.add('owner1')
+    seed({ platform: 'linkedin', platformStatus: { linkedin: { status: 'success', postId: 'urn:li:share:1' } } }, { platform: 'linkedin', accountType: 'organization' })
+    const page = await listPostComments(POST_ID, actor)
+    expect(page).toMatchObject({ code: 'comments_requires_upgrade' })
+    expect(page).not.toHaveProperty('readOnly')
+    seed({ platform: 'threads', platformStatus: { threads: { status: 'success', postId: 't1' } } }, { platform: 'threads' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_requires_upgrade', readOnly: true })
+    expect(await replyToPostComment(POST_ID, 'c1', 'hi', actor)).toMatchObject({ code: 'comments_unsupported', reason: 'meta_reply_permission' })
+  })
+
   it('answers post_not_found, not the plan, to someone outside the workspace', async () => {
     freeOwners.add('owner1')
     expect(await listPostComments(POST_ID, { actorId: 'stranger' })).toMatchObject({ code: 'post_not_found' })

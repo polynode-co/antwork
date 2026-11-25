@@ -67,6 +67,8 @@ export interface CommentsRefusal {
   /** `comments_requires_upgrade` only: the sentence an AI relays, and the plan page. */
   userMessage?: string;
   upgradeUrl?: string;
+  /** `comments_requires_upgrade` only: a paid plan reads comments here but cannot reply yet (Facebook, Threads). */
+  readOnly?: true;
   /** `comments_requires_upgrade` only: the yearly offer the owner can take now (`refusal-offer.ts`). */
   offer?: OfferFacts;
   /** `coming_soon` / `meta_reply_permission` / `meta_comments_permission` only: for the AI, not the user (agents re-polled it every few hours). */
@@ -176,10 +178,31 @@ interface RefusalContext {
   workspaceId?: string;
 }
 
+/**
+ * What no plan opens on this post: the network, or this kind of account,
+ * never shares comments, or the permission is not available yet (#3325).
+ * Checked before the plan, so Free is never offered an upgrade a paid plan
+ * would answer with `comments_unsupported`. A missing permission an account
+ * could reconnect for is not here: on Free the plan is still the answer.
+ */
+function networkRefusal(
+  action: 'read' | 'reply' | 'hide',
+  platform: string,
+  account: SocialAccount,
+  support: CommentSupport,
+): CommentsRefusal | null {
+  const ability = action === 'reply' ? support.reply : support.read;
+  if (!ability.ok && !('reconnect' in ability)) return unsupportedRefusal(ability);
+  if (action === 'hide' && (!support.adapter?.setCommentHidden || !canModerateComments(platform, account))) {
+    return refuse('comments_unsupported', MODERATION_UNAVAILABLE_MESSAGE);
+  }
+  return null;
+}
+
 async function loadTarget(
   postId: string,
   actor: CommentsActor,
-  action: 'read' | 'reply',
+  action: 'read' | 'reply' | 'hide',
   ctx: RefusalContext,
 ): Promise<Target | CommentsRefusal> {
   const notFound = refuse('post_not_found', 'Post not found.');
@@ -194,36 +217,44 @@ async function loadTarget(
   // Any member reads. A reply goes out as the account, so it is a send:
   // `send_post` under roles (`lib/workspace-roles.ts`), which owner, admin and
   // editor all hold today; a role without it would read but not reply.
-  const allowed = action === 'reply'
-    ? await canInWorkspace(actor.actorId, workspaceId, 'send_post')
-    : await isWorkspaceMember(actor.actorId, workspaceId);
+  const allowed = action === 'read'
+    ? await isWorkspaceMember(actor.actorId, workspaceId)
+    : await canInWorkspace(actor.actorId, workspaceId, 'send_post');
   if (!allowed) return notFound;
   ctx.workspaceId = workspaceId;
+
+  const platform = typeof post.platform === 'string' ? post.platform : '';
+  const accountId = typeof post.accountId === 'string' ? post.accountId : '';
+  const accountSnap = accountId ? await db.collection('social_accounts').doc(accountId).get() : null;
+  const account = accountSnap?.exists ? ({ id: accountSnap.id, ...accountSnap.data() } as SocialAccount) : null;
+  const support = platform && account ? commentSupportFor(platform, account) : null;
+
   // Comments are a paid-plan feature (Free has none, `plans.json`): the
-  // workspace owner's plan decides, as for analytics.
+  // workspace owner's plan decides, as for analytics. Only where a paid plan
+  // would open them: otherwise the network's own answer, whatever the plan.
   const workspace = await db.collection('workspaces').doc(workspaceId).get();
   if (!(await ownerHasComments(workspace.data()?.ownerId))) {
+    const unsupported = support && account ? networkRefusal(action, platform, account, support) : null;
+    if (unsupported) return unsupported;
     const reply = limitReply('comments', { workspaceId });
+    // Facebook and Threads read but take no replies yet: the upsell says so.
+    const readOnly = support !== null && support.read.ok && !support.reply.ok;
     return refuse(
       'comments_requires_upgrade',
-      `${reply.instruction} Comments are part of every paid plan; this workspace's owner is on Free. Drafting, scheduling and publishing keep working.`,
-      await withWorkspaceOffer({ userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl }, workspaceId),
+      `${reply.instruction} Comments are part of every paid plan; this workspace's owner is on Free.` +
+        `${readOnly ? ' On this network a paid plan reads comments but cannot reply to them yet.' : ''} Drafting, scheduling and publishing keep working.`,
+      await withWorkspaceOffer({ userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl, ...(readOnly ? { readOnly: true as const } : {}) }, workspaceId),
     );
   }
 
-  const platform = typeof post.platform === 'string' ? post.platform : '';
   const platformPostId = platform ? platformPostIdOf(post, platform) : null;
   if (!platform || !platformPostId) {
     return refuse('not_published', 'This post is not published yet, so it has no comments to read or answer.');
   }
 
-  const accountId = typeof post.accountId === 'string' ? post.accountId : '';
-  const accountSnap = accountId ? await db.collection('social_accounts').doc(accountId).get() : null;
-  if (!accountSnap?.exists) {
+  if (!account || !support) {
     return refuse('account_inactive', 'The account this post went out from is no longer connected.');
   }
-  const account = { id: accountSnap.id, ...accountSnap.data() } as SocialAccount;
-  const support = commentSupportFor(platform, account);
   if (support.read.ok && account.isActive === false) {
     return refuse('reconnect_for_comments', 'This account needs to be reconnected before its comments can be read.');
   }
@@ -500,7 +531,7 @@ async function sendCommentHidden(
   const id = typeof commentId === 'string' ? commentId.trim() : '';
   if (!id) return refuse('invalid_text', 'Pass the id of the comment to hide or unhide.');
 
-  const target = await loadTarget(postId, actor, 'reply', ctx);
+  const target = await loadTarget(postId, actor, 'hide', ctx);
   if (!target.ok) return target;
   if (!target.support.read.ok) return unsupportedRefusal(target.support.read);
   const adapter = target.support.adapter;
