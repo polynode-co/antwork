@@ -24,6 +24,9 @@ import {
  * is the fix), or the account genuinely has no channel yet, which is a free
  * minute at YouTube's own create-channel page. A channel on a Brand Account is
  * a third case of the first: it appears as its own entry in Google's list.
+ * A channel shared through YouTube Studio's channel permissions never does:
+ * Google keeps the YouTube APIs from invited Managers and Editors
+ * (support.google.com/youtube/answer/9481328), so the owner has to sign in.
  */
 export function YouTubeChannelRecovery({
   onRetry,
@@ -45,6 +48,7 @@ export function YouTubeChannelRecovery({
     >
       <ol className={recoveryListClass}>
         <RecoveryStep title={t('otherAccount.title')}>{t('otherAccount.body')}</RecoveryStep>
+        <RecoveryStep title={t('sharedChannel.title')}>{t('sharedChannel.body')}</RecoveryStep>
         <RecoveryStep title={t('noChannel.title')}>
           {t('noChannel.body')}{' '}
           <a href={YOUTUBE_CREATE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className={recoveryLinkClass}>

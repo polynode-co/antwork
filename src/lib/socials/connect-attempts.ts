@@ -290,7 +290,7 @@ const FAILURE_NEXT_STEP: Record<string, string> = {
   no_facebook_pages: NO_PAGES,
   no_facebook_pages_retry_business: NO_PAGES,
   no_channel_found:
-    'That Google account has no YouTube channel. The user picks the brand account that owns the channel in Google\'s account chooser, or creates a channel at youtube.com first. Then a fresh link from get_connection_urls.',
+    'That Google account has no YouTube channel. The user picks the brand account that owns the channel in Google\'s account chooser, or creates a channel at youtube.com first. Then a fresh link from get_connection_urls. A channel only shared with them in YouTube Studio (as Manager or Editor) never appears: Google gives invited people no YouTube API access, so the user forwards that fresh link to the channel\'s owner, who opens it and signs in.',
   user_denied:
     'The user declined on the platform\'s consent screen. A fresh link from get_connection_urls, allowing every permission asked: Antwork cannot post without them.',
   state_expired: `The connect expired: a link lasts ${minutes(SOCIAL_CONNECT_TTL_SECONDS)} minutes and the platform sign-in ${minutes(STATE_TTL_SECONDS)}. A fresh link from get_connection_urls, opened right away.`,

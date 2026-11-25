@@ -6893,6 +6893,10 @@
         "title": "¿Elegiste la cuenta equivocada?",
         "body": "Vuelve a conectar y elige otra en la lista de Google. Un canal de una cuenta de marca aparece ahí como una entrada propia."
       },
+      "sharedChannel": {
+        "title": "¿Alguien compartió el canal contigo?",
+        "body": "Un canal al que te invitaron en YouTube Studio (como Administrador o Editor) no se puede conectar desde tu cuenta de Google, porque Google no da su API a las personas invitadas. Inicia sesión el propietario del canal: en tu ordenador, o desde un enlace de conexión que te dé tu IA, que funciona 15 minutos sin iniciar sesión en Antwork."
+      },
       "noChannel": {
         "title": "¿Aún no tienes canal?",
         "body": "Crear uno es gratis y lleva un minuto. Después vuelve a conectar con la misma cuenta de Google.",
@@ -7055,7 +7059,7 @@
         "step1Title": "Comprueba que hay un canal",
         "step1Body": "Abre YouTube con esa cuenta de Google y asegúrate de que tiene un canal.",
         "step2Title": "Elige el canal en Google",
-        "step2Body": "Pulsa Conectar YouTube. Google te pide la cuenta de Google y después, si tiene más de un canal, cuál usar. Si tu canal tiene su propio nombre (una cuenta de marca), elige esa entrada, no tu nombre personal.",
+        "step2Body": "Pulsa Conectar YouTube. Google te pide la cuenta de Google y después, si tiene más de un canal, cuál usar. Si tu canal tiene su propio nombre (una cuenta de marca), elige esa entrada, no tu nombre personal. Un canal que alguien compartió contigo en YouTube Studio (como Administrador o Editor) nunca aparece aquí, porque Google no da su API a las personas invitadas: tiene que iniciar sesión el propietario del canal.",
         "step3Title": "Un canal por inicio de sesión",
         "step3Body": "Cada inicio de sesión en Google conecta un canal. Para otro canal, pulsa Conectar de nuevo y elígelo ahí.",
         "guide": "Crear un canal o encontrar la cuenta correcta"
@@ -14714,6 +14718,7 @@
           ],
           "steps": [
             "¿Elegiste la cuenta equivocada? Conecta de nuevo y, en el selector de cuentas de Google, elige la cuenta dueña del canal. Un canal creado como cuenta de marca aparece ahí como una opción aparte, bajo tu correo.",
+            "¿Alguien compartió el canal contigo en YouTube Studio, como Administrador o Editor? Nunca te aparece en la lista de Google: Google no da la API de YouTube a las personas invitadas. Lo conecta el propietario del canal, iniciando sesión en Google en tu ordenador o abriendo un enlace de conexión que te dé tu IA (funciona 15 minutos, sin iniciar sesión en Antwork).",
             "¿Aún no tienes canal? Créalo en YouTube con esa cuenta de Google. Es gratis y lleva un minuto. Después conecta de nuevo con la misma cuenta."
           ],
           "links": [

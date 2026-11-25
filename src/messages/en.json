@@ -6893,6 +6893,10 @@
         "title": "Picked the wrong account?",
         "body": "Connect again and choose another one in Google's list. A channel on a Brand Account shows up there as its own entry."
       },
+      "sharedChannel": {
+        "title": "Someone shared the channel with you?",
+        "body": "A channel you were invited to in YouTube Studio (as Manager or Editor) can't be connected from your Google account, because Google keeps its API from invited people. The channel's owner signs in instead: on your computer, or from a connect link your AI gives you, which works for 15 minutes without an Antwork login."
+      },
       "noChannel": {
         "title": "No channel yet?",
         "body": "Creating one is free and takes a minute. Then connect again with the same Google account.",
@@ -7055,7 +7059,7 @@
         "step1Title": "Check for a channel",
         "step1Body": "Open YouTube signed in with that Google account and make sure it has a channel.",
         "step2Title": "Pick the channel at Google",
-        "step2Body": "Press Connect YouTube. Google asks for the Google account, then, if it has more than one channel, which one to use. If your channel has its own name (a Brand Account), pick that entry, not your personal name.",
+        "step2Body": "Press Connect YouTube. Google asks for the Google account, then, if it has more than one channel, which one to use. If your channel has its own name (a Brand Account), pick that entry, not your personal name. A channel someone shared with you in YouTube Studio (as Manager or Editor) never shows up here, because Google keeps its API from invited people: the channel's owner has to sign in.",
         "step3Title": "One channel per sign-in",
         "step3Body": "Each Google sign-in connects one channel. For another channel, press Connect again and pick it there.",
         "guide": "Create a channel or find the right account"
@@ -14714,6 +14718,7 @@
           ],
           "steps": [
             "Picked the wrong account? Connect again and, in Google's account chooser, pick the account that owns the channel. A channel created as a brand account shows up there as its own entry, under your email.",
+            "Someone shared the channel with you in YouTube Studio, as Manager or Editor? It never appears in Google's list for you: Google keeps the YouTube API from invited people. The channel's owner connects it instead, signing in to Google on your computer or opening a connect link your AI gives you (it works for 15 minutes, without an Antwork login).",
             "No channel yet? Create one on YouTube with that Google account. It is free and takes a minute. Then connect again with the same account."
           ],
           "links": [
