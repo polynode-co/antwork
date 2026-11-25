@@ -45,15 +45,20 @@ const AUTOMATION_USER_AGENTS = [
   'headlesschrome',
   'chrome-lighthouse',
   'moto g power',
+  // Below: names no real browser ever puts in its user agent, so they cannot
+  // mislabel a human. Puppeteer and Playwright drive real Chrome and Firefox
+  // with real user agents by default and `navigator.webdriver` is what catches
+  // them; these needles only fire on a setup that names itself, which costs
+  // nothing to recognise (#3397).
+  'headless',
+  'phantomjs',
+  'puppeteer',
+  'playwright',
 ] as const
 
 /**
  * The list above is short on purpose. Needles considered and REJECTED:
  *
- * - `puppeteer`, `playwright`, `slimerjs`, `phantomjs` — dead code. Puppeteer
- *   and Playwright drive real Chrome and Firefox with real user agents and put
- *   their own name nowhere; the other two are abandoned. `navigator.webdriver`
- *   is what catches these.
  * - `bot`, `crawler`, `spider`, `slurp` — dead code AND a false positive.
  *   Anything that advertises itself as a crawler in its user agent does not
  *   execute JavaScript, so posthog-js never loads and this function never runs
@@ -91,12 +96,87 @@ export type AutomationSignal = {
 
 const HUMAN: AutomationSignal = { isAutomated: false, reason: null }
 
+/**
+ * What the browser says about itself beyond the user agent, read once per page.
+ * Every field is optional: an undefined one skips its check, so a browser that
+ * lacks the API is never flagged for lacking it.
+ */
+export type BrowserShape = {
+  /** `typeof window.chrome !== 'undefined'`. */
+  hasChromeObject?: boolean
+  /** `navigator.plugins.length`. */
+  pluginCount?: number
+  /** `navigator.pdfViewerEnabled`. */
+  pdfViewerEnabled?: boolean
+  /** `navigator.languages.length`. */
+  languageCount?: number
+  outerWidth?: number
+  outerHeight?: number
+  innerWidth?: number
+  /** `document.visibilityState === 'visible'`. */
+  visible?: boolean
+}
+
 export type AutomationInputs = {
   userAgent: string
   /** `navigator.webdriver`. Undefined on browsers that predate the property. */
   webdriver: boolean | undefined
   /** Names from AUTOMATION_GLOBALS that are present on `window`/`document`. */
   presentGlobals: readonly string[]
+  shape?: BrowserShape
+}
+
+/**
+ * Desktop Chrome, or a desktop browser built on it (Edge, Brave, Opera,
+ * Vivaldi), going by the user agent. Every one of them exposes `window.chrome`,
+ * reports at least one language and, with the PDF viewer on, the five fixed
+ * PDF plugins.
+ *
+ * Mobile is excluded on purpose: Android WebViews, which is what the Instagram,
+ * Facebook and LinkedIn in-app browsers are, carry `Chrome/` in their user agent
+ * without the desktop globals, and those are real visitors arriving from a post.
+ * Chrome on iOS says `CriOS`, not `Chrome/`, and runs on WebKit. Electron apps
+ * are excluded for the same reason as WebViews.
+ */
+function isDesktopChromeUserAgent(ua: string): boolean {
+  return /\bchrome\/\d/.test(ua) && !/android|mobile|electron/.test(ua)
+}
+
+/**
+ * The browser contradicting its own user agent: a page that says it is desktop
+ * Chrome but lacks what desktop Chrome always has. Headless and patched drivers
+ * fake the user agent and forget the rest (#3397). First hit wins.
+ *
+ * Each rule is written so that a real browser cannot meet it, not so that a bot
+ * probably does, because a false positive hides a real visitor:
+ *
+ * - No `window.chrome`: present in every desktop Chromium, incognito included.
+ * - No languages: Chrome always reports at least the UI language.
+ * - No plugins while the PDF viewer is ON. A user who set Chrome to download
+ *   PDFs gets an empty `navigator.plugins` by spec, so the count alone would
+ *   flag them; the viewer flag is what makes the empty list impossible.
+ * - A zero-size outer window around a visible, non-empty page. A real window is
+ *   at least as big as its viewport. Hidden pages (a background tab being
+ *   prerendered, a minimised window) are left alone.
+ *
+ * Deliberately NOT a signal: screen size, OS, browser version, timezone or
+ * referrer. A Linux desktop at an unusual resolution is what a real Linux user
+ * looks like too.
+ */
+function contradictsDesktopChrome(ua: string, shape: BrowserShape): string | null {
+  if (!isDesktopChromeUserAgent(ua)) return null
+  if (shape.hasChromeObject === false) return 'shape:no-window-chrome'
+  if (shape.languageCount === 0) return 'shape:no-languages'
+  if (shape.pluginCount === 0 && shape.pdfViewerEnabled === true) return 'shape:no-plugins'
+  if (
+    shape.outerWidth === 0 &&
+    shape.outerHeight === 0 &&
+    (shape.innerWidth ?? 0) > 0 &&
+    shape.visible === true
+  ) {
+    return 'shape:zero-outer-size'
+  }
+  return null
 }
 
 /**
@@ -105,13 +185,13 @@ export type AutomationInputs = {
  * Ordered by confidence, first hit wins.
  *
  * What is deliberately NOT checked, having been considered and rejected:
- * plugin-count, `window.chrome` absence, `Notification.permission` disagreeing
- * with `navigator.permissions`, empty `navigator.languages`, and canvas/WebGL
- * fingerprinting. Every one of them misfires on real Linux, Firefox and
- * privacy-browser users, every one is trivially spoofed by anything that cared
- * to, and on a small site a false positive costs far more than a
- * missed bot. The Singapore cohort gets caught by the aggregate zero-click rule
- * in HogQL, not by guessing harder in the browser.
+ * `Notification.permission` disagreeing with `navigator.permissions`, and
+ * canvas/WebGL fingerprinting. Both misfire on real Linux, Firefox and
+ * privacy-browser users, and a false positive
+ * costs far more than a missed bot. The browser-shape checks above were on this
+ * list too, unconditionally; they came back gated to desktop Chrome user
+ * agents and to states a real Chrome cannot be in, after a real-browser crawler
+ * passed every other check (#3397).
  */
 export function classifyAutomation(inputs: AutomationInputs): AutomationSignal {
   // The only signal that is a declaration rather than an inference: the WebDriver
@@ -131,7 +211,37 @@ export function classifyAutomation(inputs: AutomationInputs): AutomationSignal {
     return { isAutomated: true, reason: `global:${globalName}` }
   }
 
+  const contradiction = inputs.shape ? contradictsDesktopChrome(ua, inputs.shape) : null
+  if (contradiction) {
+    return { isAutomated: true, reason: contradiction }
+  }
+
   return HUMAN
+}
+
+/**
+ * `traffic_type`, the value the project's test-account filter reads
+ * (`traffic_type is not bot`). Derived from `classifyAutomation` and nothing
+ * else, so it and `is_automated` can never disagree.
+ */
+export type TrafficType = 'bot' | 'human'
+
+export function trafficTypeOf(signal: AutomationSignal): TrafficType {
+  return signal.isAutomated ? 'bot' : 'human'
+}
+
+function readShape(): BrowserShape {
+  const nav = navigator as Navigator & { pdfViewerEnabled?: boolean }
+  return {
+    hasChromeObject: typeof (window as unknown as { chrome?: unknown }).chrome !== 'undefined',
+    pluginCount: nav.plugins?.length,
+    pdfViewerEnabled: typeof nav.pdfViewerEnabled === 'boolean' ? nav.pdfViewerEnabled : undefined,
+    languageCount: nav.languages ? nav.languages.length : undefined,
+    outerWidth: window.outerWidth,
+    outerHeight: window.outerHeight,
+    innerWidth: window.innerWidth,
+    visible: document.visibilityState === 'visible',
+  }
 }
 
 let cached: AutomationSignal | undefined
@@ -139,8 +249,10 @@ let cached: AutomationSignal | undefined
 /**
  * Read the signal for the current browser.
  *
- * Memoised: nothing it inspects can change within a page load, and it is called
- * from `before_send`, which runs on every single event.
+ * Memoised: it is called from `before_send`, which runs on every single event,
+ * and one page load must carry one answer. Only the window size and visibility
+ * can move after the first read, and the zero-size rule needs a visible page,
+ * so a page first read while hidden can only read as human, never as a bot.
  *
  * Returns "not automated" on the server. Server-side capture goes through
  * `server-analytics.ts` / agent-service and carries no user agent at all — those
@@ -164,6 +276,7 @@ export function detectAutomation(): AutomationSignal {
     presentGlobals: AUTOMATION_GLOBALS.filter(
       (name) => scope[name] !== undefined || doc[name] !== undefined
     ),
+    shape: readShape(),
   })
   return cached
 }

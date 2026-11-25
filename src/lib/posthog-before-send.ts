@@ -1,7 +1,7 @@
 import type { CaptureResult } from 'posthog-js'
 
 import { redactUrlsDeep } from '@/lib/analytics-url-redaction'
-import { detectAutomation } from '@/lib/automation-detection'
+import { detectAutomation, trafficTypeOf } from '@/lib/automation-detection'
 import { detectInternalVisitor } from '@/lib/internal-visitor'
 import { visitorCountry } from '@/lib/visitor-region'
 
@@ -363,6 +363,12 @@ export function createBeforeSend() {
         ...event.properties,
         is_automated: automation.isAutomated,
         automation_reason: automation.reason,
+        // The same answer as `is_automated`, named for the project's
+        // "Filter test accounts" rule (`traffic_type is not bot`, beside
+        // PostHog's `$virt_is_bot`). Stamped here rather than through
+        // `posthog.register()` for the reason in this function's doc comment:
+        // a `reset()` clears super properties, this hook runs on every event.
+        traffic_type: trafficTypeOf(automation),
         // Our own traffic while signed out. The identify-time opt-out in
         // `analytics.ts` covers the signed-in half by dropping those events
         // outright — which means this hook never runs for them — so this tag
@@ -421,6 +427,11 @@ export function createBeforeSend() {
         // lets each init's own `person_profiles` setting decide.
         ...(automation.isAutomated ? { $process_person_profile: false } : {}),
       }
+      // The person keeps the first answer, for filtering people rather than
+      // events. A bot has no person (above), so in practice this reads `human`
+      // on every person minted from here on; a person who later trips a rule
+      // keeps `human` here and `bot` on those events.
+      event.$set_once = { ...event.$set_once, traffic_type_first: trafficTypeOf(automation) }
 
       // No credential or id reaches analytics in a URL (#3333): connect links
       // carry `mcpToken`, `userId` and `workspaceId` in the query string, and

@@ -4,6 +4,7 @@ import { redactUrl, redactUrlsDeep } from '@/lib/analytics-url-redaction'
 import { createBeforeSend } from '@/lib/posthog-before-send'
 
 jest.mock('@/lib/automation-detection', () => ({
+  ...jest.requireActual('@/lib/automation-detection'),
   detectAutomation: jest.fn(() => ({ isAutomated: false, reason: null })),
 }))
 jest.mock('@/lib/internal-visitor', () => ({

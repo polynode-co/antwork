@@ -9,6 +9,7 @@ import { visitorRegion } from '@/lib/visitor-region'
 import { getConfig } from '@/lib/config'
 import { surfaceFor } from '@/lib/surface'
 import { createBeforeSend } from '@/lib/posthog-before-send'
+import { detectAutomation } from '@/lib/automation-detection'
 import { redactUrl } from '@/lib/analytics-url-redaction'
 import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/posthog-ready'
 import { afterFirstPaint } from '@/lib/after-first-paint'
@@ -120,7 +121,11 @@ function init(posthog: PostHogClient, apiKey: string) {
       // selection (#2910). The disabled Connect button (#2903) only showed up
       // as rage clicks; a dead click is the same signal from one click.
       capture_dead_clicks: true,
-      // Enable session replay
+      // Enable session replay, except for automated traffic (#3397): a bot's
+      // events still arrive tagged `traffic_type: bot`, but a recording of it
+      // is replay quota spent on nobody, and it would land in the sessions the
+      // replay reviews read.
+      disable_session_recording: detectAutomation().isAutomated,
       session_recording: {
         maskAllInputs: true, // Mask all input fields for privacy
         maskTextSelector: '[data-ph-mask]', // Allow selective masking

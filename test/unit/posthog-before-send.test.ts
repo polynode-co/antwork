@@ -12,6 +12,7 @@ import { detectInternalVisitor } from '@/lib/internal-visitor'
 // short-circuits to "human" — so without this the automated path could never
 // be exercised at all.
 jest.mock('@/lib/automation-detection', () => ({
+  ...jest.requireActual('@/lib/automation-detection'),
   detectAutomation: jest.fn(() => ({ isAutomated: false, reason: null })),
 }))
 
@@ -570,6 +571,35 @@ describe('createBeforeSend and person profiles', () => {
     // Saturday Lighthouse analysis reads.
     mockDetect.mockReturnValue({ isAutomated: true, reason: 'user_agent' })
     expect(beforeSend(pageview())).not.toBeNull()
+  })
+
+  it('stamps traffic_type on every event, bot or human, and sets the first one on the person', () => {
+    // Read by the project's "Filter test accounts" rule (`traffic_type is not
+    // bot`). Stamped both ways for the same reason `is_automated` is.
+    const human = beforeSend(pageview())
+    expect(human?.properties).toMatchObject({ traffic_type: 'human' })
+    expect(human?.$set_once).toMatchObject({ traffic_type_first: 'human' })
+
+    mockDetect.mockReturnValue({ isAutomated: true, reason: 'shape:no-window-chrome' })
+    const bot = beforeSend(pageview())
+    expect(bot?.properties).toMatchObject({
+      traffic_type: 'bot',
+      is_automated: true,
+      automation_reason: 'shape:no-window-chrome',
+    })
+    expect(bot?.$set_once).toMatchObject({ traffic_type_first: 'bot' })
+  })
+
+  it('keeps the SDK’s own $set_once values beside traffic_type_first', () => {
+    const event = {
+      event: '$pageview',
+      properties: {},
+      $set_once: { $initial_referring_domain: 'example.com' },
+    } as unknown as CaptureResult
+    expect(beforeSend(event)?.$set_once).toEqual({
+      $initial_referring_domain: 'example.com',
+      traffic_type_first: 'human',
+    })
   })
 
   it('leaves the property unset for humans, so each init decides', () => {
