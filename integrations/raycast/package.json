@@ -1,0 +1,72 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "antwork",
+  "title": "Antwork",
+  "description": "Draft, schedule and publish social posts with Antwork, and see what is going out next.",
+  "icon": "antwork.png",
+  "author": "iker-gonzalez",
+  "license": "MIT",
+  "categories": [
+    "Communication",
+    "Productivity"
+  ],
+  "keywords": [
+    "social media",
+    "scheduler",
+    "linkedin",
+    "x",
+    "twitter",
+    "instagram",
+    "threads",
+    "bluesky"
+  ],
+  "platforms": [
+    "macOS"
+  ],
+  "preferences": [
+    {
+      "name": "apiKey",
+      "title": "API Key",
+      "description": "An Antwork API key (ak_...). Create one in Antwork under your workspace's API Keys page.",
+      "placeholder": "ak_...",
+      "type": "password",
+      "required": true
+    }
+  ],
+  "commands": [
+    {
+      "name": "create-post",
+      "title": "Create Post",
+      "subtitle": "Antwork",
+      "description": "Write a post for one of your connected accounts and save it as a draft, schedule it or publish it now.",
+      "mode": "view"
+    },
+    {
+      "name": "upcoming-posts",
+      "title": "Upcoming Posts",
+      "subtitle": "Antwork",
+      "description": "See your scheduled posts by day, plus drafts, failed posts and posts waiting for approval.",
+      "mode": "view"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.13.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.3.0",
+    "eslint": "^9.22.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "prepublishOnly": "echo \"\\n\\nIt seems like you are trying to publish the Raycast extension to npm.\\n\\nIf you did intend to publish it to npm, remove the \\`prepublishOnly\\` script and rerun \\`npm publish\\` again.\\nIf you wanted to publish it to the Raycast Store instead, use \\`npm run publish\\` instead.\\n\\n\" && exit 1",
+    "publish": "npx @raycast/api@latest publish"
+  }
+}
