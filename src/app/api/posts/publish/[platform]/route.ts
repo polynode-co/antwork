@@ -47,6 +47,7 @@ import {
   isXSpendCap,
   isXContentRefusal,
   isPinterestLinkBlocked,
+  isLinkedInShareLimit,
   isPinterestAppAccessRefused,
   isXAccountRestricted,
   isFacebookMissingPagePermission,
@@ -899,7 +900,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // Pinterest sends its spam verdict on a link as 429 (`isPinterestLinkBlocked`):
       // permanent, the user changes the link.
       const isPinterestLink = platform === 'pinterest' && isPinterestLinkBlocked(publishError.message);
-      const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit && !isPinterestLink;
+      // LinkedIn's daily share limit for unverified members (`isLinkedInShareLimit`)
+      // is a 429 too, but retries minutes apart all fail (#3309): permanent, the
+      // owner reschedules for after the reset.
+      const isLinkedInShareCap = platform === 'linkedin' && isLinkedInShareLimit(publishError.message);
+      const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit && !isPinterestLink && !isLinkedInShareCap;
       const isPermanentStatus =
         parsed.statusCode !== undefined && parsed.statusCode >= 400 && parsed.statusCode < 500 &&
         // A 403 that is really a transient rate limit is not a permanent 4xx.
@@ -960,7 +965,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isPermanent =
         isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission ||
         isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isXContent || isXRestricted || isPinterestLink ||
-        isPinterestAppAccess || isQuotaDaily;
+        isPinterestAppAccess || isQuotaDaily || isLinkedInShareCap;
 
       // Retrying is only worth anything while attempts remain. On the last one
       // there is nothing left to wait for, so the post is marked failed and the

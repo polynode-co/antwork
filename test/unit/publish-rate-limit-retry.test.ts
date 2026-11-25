@@ -23,7 +23,7 @@ describe('a 429 from a platform', () => {
   })
 
   it('is not permanent, so the task retries it', () => {
-    expect(route).toContain("const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit && !isPinterestLink;")
+    expect(route).toContain("const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit && !isPinterestLink && !isLinkedInShareCap;")
     const permanent = route.slice(route.indexOf('const isPermanentStatus ='), route.indexOf('const isInvalidToken'))
     expect(permanent).toContain('!isRetryLater')
   })
@@ -77,5 +77,39 @@ describe("Pinterest blocking a Pin's link (a 429)", () => {
     const parsed = parsePlatformError(new Error('Pinterest API error (429): {"code":8,"message":"Rate limit exceeded"}'), 'pinterest')
     expect(parsed.actionableAdvice.toLowerCase()).toContain('limiting requests')
     expect(failureKind('pinterest', parsed)).toBe('wait')
+  })
+})
+
+/**
+ * LinkedIn's share limit for unverified members, sent as 429 (prd 2026-11-25:
+ * three posts on one account retried 14 times in 16 minutes, #3309). A daily
+ * allowance on the member, so a retry minutes later fails the same way.
+ * Body as the publisher throws it.
+ */
+const LINKEDIN_SHARE_LIMIT =
+  'LinkedIn API error (429): UGC action was blocked because a share limit has been reached for unverified members'
+
+describe("LinkedIn's share limit for unverified members (a 429)", () => {
+  it('names the limit instead of a short rate limit', () => {
+    const parsed = parsePlatformError(new Error(LINKEDIN_SHARE_LIMIT), 'linkedin')
+    expect(parsed.statusCode).toBe(429)
+    expect(wasRecognised(parsed)).toBe(true)
+    expect(parsed.actionableAdvice).toContain('limits how many posts a member without a verified profile can share in a day')
+    expect(parsed.actionableAdvice).toContain('Reschedule this post for tomorrow')
+    expect(parsed.actionableAdvice.toLowerCase()).not.toContain('limiting requests')
+    expect(parsed.actionableAdvice).not.toContain('—')
+    expect(failureKind('linkedin', parsed)).toBe('wait')
+  })
+
+  it('is permanent, so the task does not retry it on the short schedule', () => {
+    expect(route).toContain("const isLinkedInShareCap = platform === 'linkedin' && isLinkedInShareLimit(publishError.message);")
+    expect(route.indexOf('const isLinkedInShareCap =')).toBeLessThan(route.indexOf('const isRetryLater ='))
+    const isPermanent = route.slice(route.indexOf('const isPermanent ='), route.indexOf('const attempt = taskRetryCount'))
+    expect(isPermanent).toContain('isLinkedInShareCap')
+  })
+
+  it('leaves an ordinary LinkedIn 429 retryable', () => {
+    const parsed = parsePlatformError(new Error('LinkedIn API error (429): Too Many Requests'), 'linkedin')
+    expect(parsed.actionableAdvice.toLowerCase()).toContain('limiting requests')
   })
 })

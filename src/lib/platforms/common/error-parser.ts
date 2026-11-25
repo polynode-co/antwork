@@ -388,6 +388,18 @@ export function isXSpendCap(message: string): boolean {
 }
 
 /**
+ * LinkedIn's share limit for a member without a verified profile: 429, "UGC
+ * action was blocked because a share limit has been reached for unverified
+ * members" (prd 2026-11-25, three posts on one account retried 14 times in
+ * 16 minutes, #3309). It is a daily allowance on the member, not a short rate
+ * limit, so no retry minutes later can succeed: the post fails once and the
+ * owner reschedules it. Read before the 429 branch.
+ */
+export function isLinkedInShareLimit(message: string): boolean {
+  return message.toLowerCase().includes('share limit has been reached');
+}
+
+/**
  * TikTok's per-minute API limit (`429 rate_limit_exceeded`): the endpoint is
  * busy, not the creator capped. The next attempt a minute later goes through,
  * so it is retried, unlike `spam_risk_too_many_posts` (the day's posting cap).
@@ -484,6 +496,10 @@ export function parsePlatformError(
   // Before the 429 branch, for the reason on `isPinterestLinkBlocked`.
   else if (platform === 'pinterest' && isPinterestLinkBlocked(errorMessage)) {
     actionableAdvice = "Pinterest blocked this Pin's link as possible spam. This is about the link, not your account or a limit, so sending it again fails the same way. Change the link or remove it, then publish again.";
+  }
+  // Before the 429 branch, for the reason on `isLinkedInShareLimit`.
+  else if (platform === 'linkedin' && isLinkedInShareLimit(errorMessage)) {
+    actionableAdvice = "LinkedIn limits how many posts a member without a verified profile can share in a day, and this account has reached it. Your connection is fine, and sending it again today fails the same way. Reschedule this post for tomorrow and space the next ones out. Verifying your profile on LinkedIn can raise the limit.";
   }
   // Before the 403 auth branch, for the reason on `isXContentRefusal`.
   else if ((platform === 'x' || platform === 'twitter') && isXContentRefusal(errorMessage)) {
