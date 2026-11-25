@@ -7,6 +7,7 @@ import { visitorRegion } from '@/lib/visitor-region'
 import { getConfig } from '@/lib/config'
 import { surfaceFor } from '@/lib/surface'
 import { createBeforeSend } from '@/lib/posthog-before-send'
+import { redactUrl } from '@/lib/analytics-url-redaction'
 import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/posthog-ready'
 import { captureFirstTouch } from '@/lib/signup-context'
 import { installClientApiErrorTracking } from '@/lib/client-api-errors'
@@ -79,6 +80,11 @@ export function PostHog() {
         maskAllInputs: true, // Mask all input fields for privacy
         maskTextSelector: '[data-ph-mask]', // Allow selective masking
         recordCrossOriginIframes: false,
+        // The replay records request URLs and the page `href` outside
+        // `before_send`; posthog-js passes both through this function, so the
+        // connect link's token and ids are stripped there too (#3333).
+        maskCapturedNetworkRequestFn: (request) =>
+          typeof request.name === 'string' ? { ...request, name: redactUrl(request.name) } : request,
       },
       // Send uncaught errors and unhandled promise rejections to Error Tracking.
       //

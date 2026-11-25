@@ -1,5 +1,6 @@
 import type { CaptureResult } from 'posthog-js'
 
+import { redactUrlsDeep } from '@/lib/analytics-url-redaction'
 import { detectAutomation } from '@/lib/automation-detection'
 import { detectInternalVisitor } from '@/lib/internal-visitor'
 import { visitorCountry } from '@/lib/visitor-region'
@@ -391,6 +392,14 @@ export function createBeforeSend() {
         // lets each init's own `person_profiles` setting decide.
         ...(automation.isAutomated ? { $process_person_profile: false } : {}),
       }
+
+      // No credential or id reaches analytics in a URL (#3333): connect links
+      // carry `mcpToken`, `userId` and `workspaceId` in the query string, and
+      // the SDK copies the page URL into `$current_url`, `$referrer`, web
+      // vitals and the person's `$initial_current_url` (`$set_once`).
+      event.properties = redactUrlsDeep(event.properties)
+      if (event.$set) event.$set = redactUrlsDeep(event.$set)
+      if (event.$set_once) event.$set_once = redactUrlsDeep(event.$set_once)
     }
     return event
   }
