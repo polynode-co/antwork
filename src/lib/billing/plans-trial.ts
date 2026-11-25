@@ -5,6 +5,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
 import { PLANS, trialEnd, trialPlanOf } from './entitlements';
 import { resolveBillingModel } from './billing-model';
+import { partnerProps } from '@/lib/partners/partner-code';
 
 /**
  * Write the trial's end onto a `plans` user who does not carry one yet.
@@ -70,6 +71,7 @@ async function captureTrialStarted(
       trial_days: PLANS.trialDays,
       trial_ends_at: new Date(end).toISOString(),
       source: 'signup',
+      ...partnerProps(data),
     },
     { set: { trial_plan: trialPlanOf(data) } }
   );

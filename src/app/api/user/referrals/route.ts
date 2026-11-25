@@ -6,7 +6,7 @@ import { paidPlanOf } from '@/lib/billing/entitlements';
 import { referralSummary } from '@/lib/referrals/referral-credit';
 
 /**
- * GET /api/user/referrals → `{ link, referred, earned: [{currency, amount}], earning }`
+ * GET /api/user/referrals → `{ link, referred, earned: [{currency, amount}], earning, partner }`
  *
  * The billing page's referral card: the signed-in user's referral link
  * (`antwork.io/?ref=<uid>`, read at signup by `record-referral.ts`), how many
@@ -29,6 +29,8 @@ export async function GET(request: NextRequest) {
       link: `${base}/?ref=${userId}`,
       ...summary,
       earning: Boolean(data?.stripeCustomerId && paidPlanOf(data)),
+      // A partner (#3401) also has the partner page, linked from the card.
+      partner: Boolean((data?.partner as { slug?: unknown } | undefined)?.slug),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.user.referrals', {

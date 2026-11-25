@@ -36,4 +36,9 @@ export const CRITICAL_WEBHOOK_EVENTS = [
   'customer.subscription.deleted',
   'invoice.payment_succeeded',
   'invoice.payment_failed',
+  // A partner's earning comes back off the ledger on these (#3401); lost, the
+  // partner is paid for a payment that was refunded.
+  'charge.refunded',
+  'charge.dispute.created',
+  'charge.dispute.closed',
 ] as const;

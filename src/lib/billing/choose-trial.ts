@@ -5,6 +5,7 @@ import { EVENTS } from '@/lib/events';
 import { resolveBillingModel } from './billing-model';
 import { PLANS, trialEnd, trialPlanOf, trialStatus, type PaidPlan } from './entitlements';
 import { enforcePlanAccountLimit } from './pro-subscription';
+import { partnerProps } from '@/lib/partners/partner-code';
 
 /** Why a trial could not be chosen; each is a 409 the browser answers with checkout or a message. */
 export type TrialRefusal = 'not_on_plans' | 'trial_used' | 'not_eligible';
@@ -61,7 +62,7 @@ export async function chooseTrialPlan(
             }),
         updatedAt: Timestamp.fromMillis(nowMs),
       });
-      return { ok: true as const, started: false, from, trialEndsAt: end };
+      return { ok: true as const, started: false, from, trialEndsAt: end, partner: undefined };
     }
 
     const end = nowMs + PLANS.trialDays * 86_400_000;
@@ -71,7 +72,7 @@ export async function chooseTrialPlan(
       proTrialEndsAt: Timestamp.fromMillis(end),
       updatedAt: Timestamp.fromMillis(nowMs),
     });
-    return { ok: true as const, started: true, from: null, trialEndsAt: end };
+    return { ok: true as const, started: true, from: null, trialEndsAt: end, partner: partnerProps(data).partner };
   });
 
   if (!outcome.ok) return outcome;
@@ -85,6 +86,7 @@ export async function chooseTrialPlan(
         trial_days: PLANS.trialDays,
         trial_ends_at: new Date(outcome.trialEndsAt).toISOString(),
         source: 'choice',
+        ...(outcome.partner ? { partner: outcome.partner } : {}),
       },
       { set: { billing_model: 'plans', plan_tier: 'trial', trial_plan: plan } }
     );

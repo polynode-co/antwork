@@ -27,7 +27,8 @@ export type AdminNoticeKind =
   | 'signup_held'
   | 'data_deletion_requested'
   | 'testimonial_submitted'
-  | 'mcp_issue_reported';
+  | 'mcp_issue_reported'
+  | 'partner_application';
 
 export async function sendAdminNotice(notice: {
   kind: AdminNoticeKind;

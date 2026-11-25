@@ -14,6 +14,8 @@ interface ReferralState {
   referred: number;
   earned: Array<{ currency: string; amount: number }>;
   earning: boolean;
+  /** A partner (#3401): the card links their partner page. */
+  partner?: boolean;
 }
 
 /**
@@ -95,6 +97,11 @@ export function ReferralSection() {
             ) : (
               <span className="font-sans text-[12px] text-ink-muted">{tOld('notEarning')}</span>
             )}
+            {state.partner ? (
+              <Link href="/partner" className="font-sans text-[12px] text-ink underline-offset-2 hover:underline">
+                {tOld('partnerDashboard')}
+              </Link>
+            ) : null}
           </div>
         </div>
       </SettingsCard>

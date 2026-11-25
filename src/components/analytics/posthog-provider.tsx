@@ -15,6 +15,7 @@ import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/postho
 import { afterFirstPaint } from '@/lib/after-first-paint'
 import { capturePageview, keepLandingAsInitialTouch, loadPostHog, pageviewNow } from '@/lib/posthog-lazy'
 import { captureFirstTouch, readLandingUrl } from '@/lib/signup-context'
+import { notePartnerVisit } from '@/lib/partners/partner-visit'
 import { installClientApiErrorTracking } from '@/lib/client-api-errors'
 import { EVENTS } from '@/lib/events'
 
@@ -28,6 +29,8 @@ export function PostHog() {
     // Before the key check: the account's channel is recorded whether or not
     // analytics runs here (#3289).
     captureFirstTouch()
+    // A partner link's click (#3401), whatever the analytics setup.
+    notePartnerVisit()
 
     // Only initialize PostHog if API key is configured
     if (!config.analytics.posthog.apiKey || typeof window === 'undefined') {

@@ -15203,7 +15203,8 @@
         "copy": "Copiar enlace",
         "copied": "Copiado",
         "notEarning": "Ganas crédito mientras estás en un plan de pago.",
-        "terms": "Términos del programa de referidos"
+        "terms": "Términos del programa de referidos",
+        "partnerDashboard": "Panel de partner"
       }
     },
     "switch": {
@@ -15633,6 +15634,112 @@
         ]
       }
     ]
+  },
+  "partners": {
+    "meta": {
+      "title": "Programa de partners: gana un 30% recurrente - Antwork",
+      "description": "Recomienda Antwork a tu audiencia y gana el 30% de cada pago de los clientes que traigas, mientras sigan pagando."
+    },
+    "hero": {
+      "label": "Programa de partners",
+      "title": "Gana el 30% de cada pago, mientras sigan pagando",
+      "description": "Recomienda Antwork a la gente que te sigue. Cuando alguien se registra con tu enlace y paga, ganas el 30% de lo que paga, cada mes que siga siendo cliente.",
+      "cta": "Solicitar ser partner"
+    },
+    "offer": {
+      "title": "La oferta",
+      "items": [
+        "El 30% de cada pago de un cliente que hayas traído, sin impuestos",
+        "Recurrente, mientras ese cliente siga pagando",
+        "Pagado a mano, cada mes, en dinero: no en crédito de cuenta"
+      ]
+    },
+    "who": {
+      "title": "Para quién es",
+      "body": "Creadores, autores de newsletters, formadores y consultores cuya audiencia lleva una marca en redes sociales: fundadores, equipos pequeños y profesionales independientes. Necesitas una cuenta de Antwork para ver tu panel, no un plan de pago."
+    },
+    "how": {
+      "title": "Cómo funciona",
+      "steps": [
+        {
+          "title": "Solicítalo",
+          "body": "Cuéntanos dónde está tu audiencia. Una persona lee cada solicitud; nada se aprueba de forma automática."
+        },
+        {
+          "title": "Comparte tu enlace",
+          "body": "Una vez aprobado recibes un enlace (antwork.io/?via=tu-codigo) y un código que se puede escribir al pagar."
+        },
+        {
+          "title": "Se registran",
+          "body": "Un registro en los 90 días siguientes a su primer clic en tu enlace es tuyo, y también un cliente que escribe tu código al pagar."
+        },
+        {
+          "title": "Cobras",
+          "body": "Cada pago se retiene 60 días por si hay un reembolso y después pasa a ser pagable. Los pagos salen cada mes."
+        }
+      ]
+    },
+    "rules": {
+      "title": "Las reglas",
+      "items": [
+        "Un registro es del partner cuyo enlace pulsó primero, dentro de los 90 días.",
+        "Quien se registró con el enlace de referido de un cliente se queda con ese referido.",
+        "Nada de autorreferidos: tus propias cuentas nunca generan ganancias.",
+        "Un pago reembolsado o disputado se descuenta de tus ganancias.",
+        "Tu panel muestra clics, registros, clientes que pagan y ganancias. Los datos de los clientes son privados."
+      ]
+    },
+    "form": {
+      "title": "Solicitud",
+      "intro": "Te respondemos por email cuando la hayamos leído.",
+      "name": "Tu nombre",
+      "email": "Email",
+      "link": "Dónde está tu audiencia",
+      "linkPlaceholder": "Un canal, una newsletter o una web",
+      "audience": "A quién llegas",
+      "audiencePlaceholder": "Por ejemplo: fundadores en LinkedIn, una newsletter semanal para tiendas",
+      "message": "Algo más (opcional)",
+      "submit": "Enviar solicitud",
+      "sending": "Enviando…",
+      "successTitle": "Solicitud recibida",
+      "successBody": "Gracias. Leemos cada solicitud y respondemos por email.",
+      "rateLimited": "Demasiados intentos. Vuelve a probar en unos minutos.",
+      "error": "No se ha podido enviar tu solicitud. Vuelve a probar en un momento.",
+      "errors": {
+        "name": "Añade tu nombre (hasta {max} caracteres).",
+        "email": "Eso no parece una dirección de email.",
+        "link": "Añade dónde está tu audiencia (hasta {max} caracteres).",
+        "audience": "Di a quién llegas (hasta {max} caracteres).",
+        "message": "Que no pase de {max} caracteres."
+      }
+    }
+  },
+  "partnerPage": {
+    "title": "Panel de partner",
+    "goToApp": "Ir a la app",
+    "intro": "Ganas el 30% de cada pago de los clientes que llegaron con tu enlace o tu código, mientras sigan pagando.",
+    "link": "Tu enlace",
+    "code": "Tu código",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "stats": {
+      "clicks": "Clics",
+      "signups": "Registros",
+      "paying": "Clientes que pagan"
+    },
+    "money": {
+      "title": "Ganancias",
+      "currency": "Moneda",
+      "earned": "Ganado",
+      "pending": "Pendiente",
+      "payable": "Pagable",
+      "paid": "Pagado"
+    },
+    "moneyNote": "Cada pago se retiene 60 días por si hay un reembolso y después pasa a ser pagable. Los pagos se hacen a mano, cada mes.",
+    "nothingYet": "Todavía no hay ganancias.",
+    "notPartner": "Esta página es para los partners de Antwork.",
+    "aboutProgram": "Sobre el programa de partners",
+    "error": "No se han podido cargar tus cifras de partner. Recarga para volver a probar."
   },
   "referralTerms": {
     "title": "Términos del programa de referidos",

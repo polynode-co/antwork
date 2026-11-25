@@ -4,6 +4,8 @@ import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { sendAdminNotice } from '@/lib/admin-notice';
 import { captureSignUpOnce } from '@/lib/signup-event';
 import { recordReferral } from '@/lib/referrals/record-referral';
+import { recordPartnerSignup } from '@/lib/partners/attribution';
+import { PARTNER_COOKIE } from '@/lib/partners/partner-code';
 import { normalizeAuthMethod } from '@/lib/auth-method';
 import { describeChannel, describeCountry, describeLanding, sanitizeSignupContext } from '@/lib/signup-acquisition';
 
@@ -53,6 +55,14 @@ export async function POST(request: NextRequest) {
     // Anything unrecognised falls back to 'web', which is what every account
     // was before the caller started sending this.
     const source = sanitizeSignupContext(context);
+    // A partner link (#3401): the click the `aw_partner` cookie recorded in the
+    // last 90 days, else this visit's first page. Before `sign_up`, so the
+    // event carries `partner`; written once and never over a customer
+    // referral, and only for an account created in the last day (never throws).
+    const partner = await recordPartnerSignup(authResult.userId, {
+      cookie: request.cookies.get(PARTNER_COOKIE)?.value,
+      landingUrl: source.landingUrl,
+    });
     const claimed = await captureSignUpOnce(authResult.userId, {
       providerId,
       surface: surface === 'mcp' ? 'mcp' : 'web',
@@ -63,6 +73,7 @@ export async function POST(request: NextRequest) {
       source,
       lastTouch: sanitizeSignupContext(lastTouch),
       aiClient,
+      partner: partner ?? undefined,
     });
 
     // The same latch, reused. `onAuthStateChanged` fires several times during an
@@ -96,6 +107,7 @@ export async function POST(request: NextRequest) {
         ['First page', acquisition.landingPage],
         ['Country', acquisition.country],
         ['Referred by', referredBy ?? undefined],
+        ['Partner', partner ?? undefined],
       ],
     });
 

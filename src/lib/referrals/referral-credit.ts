@@ -24,14 +24,20 @@ import { EVENTS } from '@/lib/events'
 
 export const REFERRAL_SHARE = 0.3
 
-/** What a paid invoice earns the referrer, in the invoice's minor units: 30% of what was paid, before tax. */
-export function referralCreditFor(invoice: Pick<Stripe.Invoice, 'amount_paid' | 'total_excluding_tax' | 'total' | 'subtotal'>): number {
+type PaidInvoice = Pick<Stripe.Invoice, 'amount_paid' | 'total_excluding_tax' | 'total' | 'subtotal'>
+
+/** What was paid on an invoice before tax, in its minor units (also the partner program's basis). */
+export function paidNetOfTax(invoice: PaidInvoice): number {
   const paid = invoice.amount_paid ?? 0
   if (paid <= 0) return 0
   // The tax in what was paid: `total` minus `total_excluding_tax`, never more than was paid.
   const tax = Math.max(0, (invoice.total ?? 0) - (invoice.total_excluding_tax ?? invoice.total ?? 0))
-  const base = Math.max(0, paid - Math.min(tax, paid))
-  return Math.floor(base * REFERRAL_SHARE)
+  return Math.max(0, paid - Math.min(tax, paid))
+}
+
+/** What a paid invoice earns the referrer, in the invoice's minor units: 30% of what was paid, before tax. */
+export function referralCreditFor(invoice: PaidInvoice): number {
+  return Math.floor(paidNetOfTax(invoice) * REFERRAL_SHARE)
 }
 
 type Doc = Record<string, unknown>
@@ -42,7 +48,8 @@ export type ReferralCreditOutcome =
 
 const email = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '')
 
-async function cardFingerprint(stripe: Stripe, customerId: string): Promise<string | null> {
+/** The fingerprint of a customer's default card, to tell one person under two accounts. */
+export async function cardFingerprint(stripe: Stripe, customerId: string): Promise<string | null> {
   const customer = await stripe.customers.retrieve(customerId, { expand: ['invoice_settings.default_payment_method'] })
   if (customer.deleted) return null
   const pm = customer.invoice_settings?.default_payment_method

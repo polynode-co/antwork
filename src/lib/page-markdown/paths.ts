@@ -44,6 +44,7 @@ export const MARKDOWN_SECTIONS: readonly string[] = [
   'docs',
   'for',
   'integrations',
+  'partners',
   'pricing',
   'privacy',
   'referral-terms',

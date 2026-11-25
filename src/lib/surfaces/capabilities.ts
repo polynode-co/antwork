@@ -1375,6 +1375,24 @@ export const CAPABILITIES: readonly Capability[] = [
     api: missing('No invoice listing on /api/v1; billing stays in the web app.'),
   },
   {
+    id: 'partner_earnings',
+    group: 'limits',
+    label: "See a partner's link, code, clicks, sign-ups, paying customers and earnings",
+    web: okNote(
+      'The partner page (`/partner`), for an account an admin made a partner: counts only, earnings per currency as earned, pending (60-day hold), payable and paid; linked from the referral card on Plan & billing.',
+      'GET /api/user/partner',
+      'src/components/partners/partner-dashboard.tsx',
+    ),
+    mcp: absent(
+      'A partner reads their figures in the web app; the connector drafts and sends posts, and payouts are recorded by an admin, never by a client.',
+      '#3401',
+    ),
+    api: absent(
+      'The partner program has no developer surface: no self-serve partners and no payouts through the app.',
+      '#3401',
+    ),
+  },
+  {
     id: 'x_usage',
     group: 'limits',
     label: "See the owner's X fair-use position, link posts and link credits this billing cycle",

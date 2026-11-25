@@ -25,6 +25,10 @@ export const EVENTS = {
   // balance, captured on the REFERRER (`lib/referrals/referral-credit.ts`):
   // `referred_user_id`, `amount_minor`, `currency`.
   REFERRAL_CREDITED: 'referral_credited',
+  // An account attributed to a partner (#3401, `lib/partners/attribution.ts`),
+  // captured on the CUSTOMER with `partner` (the slug) and `source` (`link` or
+  // `checkout_code`); also sets the person's `partner`.
+  PARTNER_ATTRIBUTED: 'partner_attributed',
   // The cookie question's answer (`lib/cookie-consent.ts`), `choice:
   // 'accepted' | 'rejected'`, `surface: 'banner' | 'app'` (public banner or the
   // in-app card; absent before 2026-11-09, when every answer was the banner).

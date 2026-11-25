@@ -15203,7 +15203,8 @@
         "copy": "Copy link",
         "copied": "Copied",
         "notEarning": "You earn credit while you're on a paid plan.",
-        "terms": "Referral program terms"
+        "terms": "Referral program terms",
+        "partnerDashboard": "Partner dashboard"
       }
     },
     "switch": {
@@ -15633,6 +15634,112 @@
         ]
       }
     ]
+  },
+  "partners": {
+    "meta": {
+      "title": "Partner program: earn 30% recurring - Antwork",
+      "description": "Recommend Antwork to your audience and earn 30% of every payment the customers you bring make, for as long as they pay."
+    },
+    "hero": {
+      "label": "Partner program",
+      "title": "Earn 30% of every payment, for as long as they pay",
+      "description": "Recommend Antwork to the people who follow you. When someone signs up through your link and pays, you earn 30% of what they pay, every month they stay a customer.",
+      "cta": "Apply to become a partner"
+    },
+    "offer": {
+      "title": "The offer",
+      "items": [
+        "30% of every payment from a customer you brought, net of tax",
+        "Recurring, for as long as that customer pays",
+        "Paid out by hand, monthly, as cash: not account credit"
+      ]
+    },
+    "who": {
+      "title": "Who it's for",
+      "body": "Creators, newsletter writers, educators and consultants whose audience runs a brand on social media: founders, small teams and solo operators. You need an Antwork account to see your dashboard, not a paid plan."
+    },
+    "how": {
+      "title": "How it works",
+      "steps": [
+        {
+          "title": "Apply",
+          "body": "Tell us where your audience is. A person reads every application; nothing is approved automatically."
+        },
+        {
+          "title": "Share your link",
+          "body": "Once approved you get a link (antwork.io/?via=your-code) and a code people can type at checkout."
+        },
+        {
+          "title": "They sign up",
+          "body": "A sign-up within 90 days of their first click on your link is yours, and so is a customer who types your code at checkout."
+        },
+        {
+          "title": "You get paid",
+          "body": "Each payment is held 60 days in case of a refund, then becomes payable. Payouts go out monthly."
+        }
+      ]
+    },
+    "rules": {
+      "title": "The rules",
+      "items": [
+        "A sign-up belongs to the partner whose link they clicked first, within 90 days.",
+        "Someone who signed up through a customer's referral link stays with that referral.",
+        "No self-referrals: your own accounts never earn.",
+        "A refunded or disputed payment comes back off your earnings.",
+        "Your dashboard shows clicks, sign-ups, paying customers and earnings. Customers' details stay private."
+      ]
+    },
+    "form": {
+      "title": "Apply",
+      "intro": "We reply by email once we have read it.",
+      "name": "Your name",
+      "email": "Email",
+      "link": "Where your audience is",
+      "linkPlaceholder": "A channel, newsletter or site",
+      "audience": "Who you reach",
+      "audiencePlaceholder": "For example: founders on LinkedIn, a weekly newsletter for shop owners",
+      "message": "Anything else (optional)",
+      "submit": "Send application",
+      "sending": "Sending…",
+      "successTitle": "Application received",
+      "successBody": "Thank you. We read every application and reply by email.",
+      "rateLimited": "Too many attempts. Try again in a few minutes.",
+      "error": "Your application could not be sent. Try again in a moment.",
+      "errors": {
+        "name": "Add your name (up to {max} characters).",
+        "email": "That doesn't look like an email address.",
+        "link": "Add where your audience is (up to {max} characters).",
+        "audience": "Say who you reach (up to {max} characters).",
+        "message": "Keep it under {max} characters."
+      }
+    }
+  },
+  "partnerPage": {
+    "title": "Partner dashboard",
+    "goToApp": "Go to the app",
+    "intro": "You earn 30% of every payment from the customers who came through your link or code, for as long as they pay.",
+    "link": "Your link",
+    "code": "Your code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "stats": {
+      "clicks": "Clicks",
+      "signups": "Sign-ups",
+      "paying": "Paying customers"
+    },
+    "money": {
+      "title": "Earnings",
+      "currency": "Currency",
+      "earned": "Earned",
+      "pending": "Pending",
+      "payable": "Payable",
+      "paid": "Paid"
+    },
+    "moneyNote": "Each payment is held 60 days in case of a refund, then becomes payable. Payouts are made by hand, monthly.",
+    "nothingYet": "No earnings yet.",
+    "notPartner": "This page is for Antwork partners.",
+    "aboutProgram": "About the partner program",
+    "error": "Your partner figures could not be loaded. Reload to try again."
   },
   "referralTerms": {
     "title": "Referral program terms",

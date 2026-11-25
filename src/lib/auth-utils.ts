@@ -17,6 +17,8 @@ const AUTH_ONLY_ROUTE_PATTERNS = [
   // Gating it on billing would bounce exactly the people worth hearing from —
   // anyone whose paid accounts lapsed — to the billing page instead.
   '/testimonial',
+  // The partner dashboard (#3401): a partner earns without a paid plan.
+  '/partner',
 ] as const;
 
 /**

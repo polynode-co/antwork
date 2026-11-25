@@ -7,6 +7,13 @@
 import Stripe from 'stripe';
 import { creditXCredits, X_CREDITS_FLOW } from '@/lib/billing/x-credits';
 import { creditReferrerForInvoice } from '@/lib/referrals/referral-credit';
+import {
+  recordPartnerEarning,
+  reversePartnerEarningForDispute,
+  reversePartnerEarningForRefund,
+} from '@/lib/partners/ledger';
+import { attributePartnerAtCheckout } from '@/lib/partners/attribution';
+import { partnerCodeFromSession } from '@/lib/partners/partner-code';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
 import { SUBSCRIPTION_LIMITS } from './stripe-config';
 import { getPlanFromProductId } from '@/lib/stripe-price-ids';
@@ -75,7 +82,9 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
     event.type === 'checkout.session.completed' &&
     (event.data.object as Stripe.Checkout.Session).metadata?.flow === PRO_PLAN_FLOW
   ) {
-    // `customer.subscription.created` carries everything; nothing to do here.
+    // `customer.subscription.created` carries everything else; only a partner
+    // code typed at Checkout (#3401) is read here.
+    await attributeCheckoutPartner(stripe, event.data.object as Stripe.Checkout.Session);
     return;
   }
 
@@ -108,6 +117,24 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
       const paymentSucceeded = event.data.object as Stripe.Invoice;
       await handlePaymentSucceeded(stripe, paymentSucceeded);
       await creditReferrer(stripe, paymentSucceeded);
+      await creditPartner(stripe, paymentSucceeded);
+      break;
+
+    // The partner ledger's reversals (#3401). Only the partner program reads
+    // these; the endpoint must list them (the infrastructure repo). A
+    // failure throws to the route, which reports it and answers 500 so Stripe
+    // retries (`CRITICAL_WEBHOOK_EVENTS`); the entries are idempotent.
+    case 'charge.refunded':
+      await reversePartnerEarningForRefund(stripe, event.data.object as Stripe.Charge);
+      break;
+
+    case 'charge.dispute.created':
+    case 'charge.dispute.closed':
+      await reversePartnerEarningForDispute(
+        stripe,
+        event.data.object as Stripe.Dispute,
+        event.type === 'charge.dispute.created' ? 'created' : 'closed'
+      );
       break;
 
     case 'invoice.payment_failed':
@@ -866,6 +893,45 @@ async function creditReferrer(stripe: Stripe, invoice: Stripe.Invoice) {
     }
   } catch (error) {
     await reportServerError(error, 'stripe.referral_credit', { invoiceId: invoice.id });
+  }
+}
+
+/**
+ * The partner's earning on a paid invoice (`recordPartnerEarning`): its own
+ * handler, like the referral credit, so a failure here never undoes the
+ * payment's bookkeeping. Reported, and idempotent per invoice, so Stripe's
+ * retry can record it later.
+ */
+async function creditPartner(stripe: Stripe, invoice: Stripe.Invoice) {
+  try {
+    const outcome = await recordPartnerEarning(stripe, invoice);
+    if (outcome.recorded) {
+      console.log(`[Webhook] Partner earning ${outcome.amount} ${outcome.currency} to ${outcome.partnerUid} for invoice ${invoice.id}`);
+    }
+  } catch (error) {
+    await reportServerError(error, 'stripe.partner_earning', { invoiceId: invoice.id });
+  }
+}
+
+/**
+ * A partner code typed at Checkout attributes a customer nobody has yet, and
+ * the invoice that Checkout already paid is recorded at once: its
+ * `invoice.payment_succeeded` may have arrived before this event and found no
+ * partner. Reported and swallowed: the subscription itself is unaffected.
+ */
+async function attributeCheckoutPartner(stripe: Stripe, session: Stripe.Checkout.Session) {
+  const code = partnerCodeFromSession(session);
+  const userId = session.metadata?.firebase_uid || session.client_reference_id;
+  if (!code || !userId) return;
+  try {
+    const partner = await attributePartnerAtCheckout(userId, code);
+    const invoiceId = typeof session.invoice === 'string' ? session.invoice : session.invoice?.id;
+    if (partner && invoiceId) {
+      const invoice = await stripe.invoices.retrieve(invoiceId);
+      if (invoice.status === 'paid') await creditPartner(stripe, invoice);
+    }
+  } catch (error) {
+    await reportServerError(error, 'stripe.partner_checkout_code', { sessionId: session.id });
   }
 }
 

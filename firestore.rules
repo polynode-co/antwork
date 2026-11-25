@@ -39,6 +39,9 @@ service cloud.firestore {
           'compPlan', 'freeGraceEndsAt', 'foundingOfferEndsAt', 'personalOffer', 'xLinkCredits', 'xPostCredits',
           'proScheduledPlan', 'proScheduledInterval', 'currentPeriodStart',
           'referredBy', 'referredAt',
+          // The partner program (#3401): who is a partner, and whose customer
+          // this is. Either one written by a client is a claim on payouts.
+          'partner', 'partnerReferral',
           // The account's channel, written once by the server at signup.
           'acquisition']) &&
         (!('billingModel' in request.resource.data) ||
@@ -70,7 +73,7 @@ service cloud.firestore {
                    'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents',
                    'compPlan', 'freeGraceEndsAt', 'foundingOfferEndsAt', 'personalOffer', 'xLinkCredits', 'xPostCredits',
                    'proScheduledPlan', 'proScheduledInterval', 'currentPeriodStart',
-                   'referredBy', 'referredAt', 'acquisition']) &&
+                   'referredBy', 'referredAt', 'partner', 'partnerReferral', 'acquisition']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
       
@@ -262,6 +265,23 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /discovery_usage/{ownerWeek} {
+      allow read, write: if false;
+    }
+
+    // The partner program (#3401, `src/lib/partners/`): partners, their
+    // earnings ledger, the payouts recorded against it and the applications
+    // from /partners. Server-only, both ways: the partner page reads its
+    // counts through /api/user/partner.
+    match /partners/{slug} {
+      allow read, write: if false;
+    }
+    match /partner_earnings/{entryId} {
+      allow read, write: if false;
+    }
+    match /partner_payouts/{payoutId} {
+      allow read, write: if false;
+    }
+    match /partner_applications/{applicationId} {
       allow read, write: if false;
     }
 

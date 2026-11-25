@@ -94,6 +94,8 @@ export async function captureSignUpOnce(
     lastTouch?: SignupContext
     /** The AI client a consent-screen signup is for (`signupAiClientFromUrl`). Client-supplied. */
     aiClient?: unknown
+    /** The partner this signup was attributed to (`recordPartnerSignup`), already validated. */
+    partner?: string
   },
 ): Promise<boolean> {
   try {
@@ -194,6 +196,8 @@ export async function captureSignUpOnce(
         // The account's recorded channel (#3289), the same values as on
         // `users/{uid}.acquisition`.
         ...acquisitionProps.event,
+        // The partner program (#3401): the partner whose link brought them.
+        ...(options.partner ? { partner: options.partner } : {}),
       },
       {
         // Without these the person record has no email, which is exactly what
@@ -226,6 +230,7 @@ export async function captureSignUpOnce(
           locale,
           // The visit the signup happened in (#3289).
           ...acquisitionProps.set,
+          ...(options.partner ? { partner: options.partner } : {}),
         },
         // PostHog's own `$initial_*` are left to PostHog: the SDK stamps them
         // on the anonymous visitor and `identify` carries them over. Ours are

@@ -12,6 +12,7 @@ import {
   unpausedAccountBillingFields,
 } from '@/lib/socials/account-billing';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
+import { partnerCodeField, partnerProps } from '@/lib/partners/partner-code';
 import { getBillingModel } from './billing-model';
 import {
   PLANS,
@@ -413,6 +414,9 @@ export async function createProCheckoutSession(input: {
       : promotion
         ? { discounts: [{ promotion_code: promotion }] }
         : { allow_promotion_codes: true };
+  // The partner program's code (#3401), for a customer nobody has yet; read
+  // back on `checkout.session.completed` (`attributePartnerAtCheckout`).
+  const partnerField = partnerCodeField(user, user?.preferredLocale === 'es' ? 'es' : 'en');
   const session = await retryStripeCall(() =>
     stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -426,6 +430,7 @@ export async function createProCheckoutSession(input: {
       // on added accounts must behave like every live subscription.
       subscription_data: { billing_mode: { type: 'classic' }, metadata },
       ...discount,
+      ...(partnerField ? { custom_fields: [partnerField] } : {}),
       // Shows the price in the buyer's local currency, with a switch back to
       // USD; Stripe converts and settles in USD. Percent-off coupons convert
       // with it.
@@ -447,6 +452,7 @@ export async function createProCheckoutSession(input: {
     launch_offer: offer?.kind === 'launch',
     // Which email or ad sent them, when the visit carried one (#3289).
     ...(input.campaign ? { campaign: input.campaign } : {}),
+    ...partnerProps(user),
   });
   return { url: session.url, sessionId: session.id };
 }
@@ -1028,6 +1034,7 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
         during_trial: activeTrialEnd(user) !== null,
         // The plan they were trying when they paid, to read trial-to-paid by plan.
         trial_plan: activeTrialEnd(user) !== null ? trialPlanOf(user) : null,
+        ...partnerProps(user),
       },
       { set: { billing_model: 'plans', plan_tier: plan ?? 'business', is_paying: true } }
     );
