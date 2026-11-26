@@ -2,6 +2,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { uploadInChunks, gcsRangeSource, CHUNK_BYTES, ResumableUploadError, type RangeSource } from '@/lib/platforms/youtube/resumable-upload'
 
+// The upload speaks HTTP/1.1 through `http1Fetch` (#3461); here it answers
+// through whatever each test puts on `global.fetch`. `http1-fetch.test.ts`
+// covers the transport itself.
+jest.mock('@/lib/platforms/common/http1-fetch', () => ({
+  http1Fetch: (url: string, init: RequestInit) => global.fetch(url, init),
+}))
+
 /**
  * The publisher used to download the whole video into a Buffer, copy that
  * Buffer into an ArrayBuffer, and PUT the lot in one request — two full copies
@@ -132,6 +139,49 @@ describe('uploadInChunks', () => {
     expect(result.id).toBe('vid_recovered')
   })
 
+  it('retries an HTTP/2 stream reset on the status query in place, without a second session', async () => {
+    // #3461: the reset that followed a dropped chunk hit the status query too,
+    // which had no retry and failed an upload that still had attempts left.
+    const reset = () =>
+      Object.assign(new TypeError('fetch failed'), {
+        cause: Object.assign(new Error('Stream closed with error code NGHTTP2_ENHANCE_YOUR_CALM'), {
+          code: 'ERR_HTTP2_STREAM_ERROR',
+        }),
+      })
+    const size = CHUNK_BYTES * 2
+    const fetchMock = jest
+      .fn<Promise<Response>, [string, RequestInit]>()
+      .mockRejectedValueOnce(reset()) // chunk 1
+      .mockRejectedValueOnce(reset()) // status query
+      .mockResolvedValueOnce(incomplete(CHUNK_BYTES - 1)) // status query, again
+      .mockResolvedValueOnce(finished('vid_after_reset')) // chunk 2
+    global.fetch = fetchMock as unknown as typeof fetch
+
+    const source = fakeSource(size)
+    const result = await uploadInChunks('https://upload.example/session', source, 'video/mp4')
+
+    expect(result.id).toBe('vid_after_reset')
+    // Every request went to the one session: nothing opened a second upload.
+    expect(new Set(fetchMock.mock.calls.map(([url]) => url))).toEqual(new Set(['https://upload.example/session']))
+    expect(source.reads[1][0]).toBe(CHUNK_BYTES)
+  })
+
+  it('still gives up once resets on the status query spend the attempt budget', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new TypeError('fetch failed')) as unknown as typeof fetch
+
+    await expect(uploadInChunks('https://upload.example/session', fakeSource(500), 'video/mp4'))
+      .rejects.toThrow('fetch failed')
+    // One chunk try plus three status queries: four attempts, not unbounded.
+    expect(global.fetch).toHaveBeenCalledTimes(4)
+  })
+
+  it('uses the transport it is given', async () => {
+    const send = jest.fn().mockResolvedValue(finished('vid_sent'))
+    const result = await uploadInChunks('https://upload.example/session', fakeSource(10), 'video/mp4', send)
+    expect(result.id).toBe('vid_sent')
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
   it('gives up on a 4xx and carries the status through for classification', async () => {
     // The publish route classifies on the status code and body, so a refusal
     // must not be flattened into a generic message. A 403 here is how quota
@@ -215,6 +265,18 @@ describe('the publisher streams rather than buffers', () => {
   it('takes the byte count from object metadata, not from the bytes', () => {
     expect(publisher).toContain("videoSize = Number(metadata.size ?? 0)")
     expect(publisher).toContain("'X-Upload-Content-Length': String(videoSize)")
+  })
+
+  it('sends the chunks and status queries over HTTP/1.1 by default (#3461)', () => {
+    const upload = readFileSync(join(process.cwd(), 'src/lib/platforms/youtube/resumable-upload.ts'), 'utf8')
+    expect(upload).toContain('send: UploadSend = http1Fetch')
+    expect(upload).not.toMatch(/(?<![\w.])fetch\(/)
+  })
+
+  it('opens the session over HTTP/1.1, never through the HTTP/2 global fetch (#3461)', () => {
+    const openSession = publisher.slice(publisher.indexOf('const openSession'), publisher.indexOf('let initiateResponse'))
+    expect(openSession).toContain('http1Fetch(')
+    expect(openSession).not.toMatch(/(?<![\w.])fetch\(/)
   })
 
   it('opens the session in one place, so a token refresh cannot fork the logic', () => {

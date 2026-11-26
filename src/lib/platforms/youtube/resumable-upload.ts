@@ -16,8 +16,17 @@
  * interrupted upload asks the session how far it got and carries on instead of
  * starting over.
  *
+ * Every request goes over HTTP/1.1 (`http1Fetch`): on Node 26's HTTP/2
+ * `fetch`, parallel uploads shared one connection that Google reset with
+ * `NGHTTP2_ENHANCE_YOUR_CALM` (#3461).
+ *
  * Protocol: https://developers.google.com/youtube/v3/guides/using_resumable_upload_protocol
  */
+
+import { http1Fetch, type Http1RequestInit } from '../common/http1-fetch';
+
+/** The transport, injectable so tests can answer for YouTube. */
+export type UploadSend = (url: string, init: Http1RequestInit) => Promise<Response>;
 
 /**
  * Google requires every chunk except the last to be a multiple of 256 KiB.
@@ -94,8 +103,9 @@ const isRetryableStatus = (status: number) =>
 async function queryOffset(
   uploadUrl: string,
   total: number,
+  send: UploadSend,
 ): Promise<{ done: true; body: string } | { done: false; offset: number }> {
-  const res = await fetch(uploadUrl, {
+  const res = await send(uploadUrl, {
     method: 'PUT',
     headers: { 'Content-Range': `bytes */${total}`, 'Content-Length': '0' },
   });
@@ -123,6 +133,7 @@ export async function uploadInChunks(
   uploadUrl: string,
   source: RangeSource,
   contentType: string,
+  send: UploadSend = http1Fetch,
 ): Promise<Record<string, unknown>> {
   const total = source.size;
   if (total <= 0) {
@@ -132,13 +143,36 @@ export async function uploadInChunks(
   let offset = 0;
   let attempts = 0;
 
+  /**
+   * After a failed chunk, ask the session how far it got. The question spends
+   * the same attempt budget: a reset on the status query used to escape the
+   * loop at once, failing an upload that still had retries left.
+   * `giveUp` throws the failure that started this, once the budget is gone.
+   */
+  const resume = async (giveUp: () => never) => {
+    let fail = giveUp;
+    for (;;) {
+      if (++attempts >= MAX_CHUNK_ATTEMPTS) return fail();
+      try {
+        return await queryOffset(uploadUrl, total, send);
+      } catch (error) {
+        // error-reporting: log-only — a transport failure or 5xx on the status
+        // query is retried here and thrown once the attempt budget is spent
+        if (error instanceof ResumableUploadError && !isRetryableStatus(error.status)) throw error;
+        fail = () => {
+          throw error;
+        };
+      }
+    }
+  };
+
   while (offset < total) {
     const end = Math.min(offset + CHUNK_BYTES, total) - 1;
     const chunk = await source.readRange(offset, end);
 
     let res: Response;
     try {
-      res = await fetch(uploadUrl, {
+      res = await send(uploadUrl, {
         method: 'PUT',
         headers: {
           'Content-Type': contentType,
@@ -152,8 +186,9 @@ export async function uploadInChunks(
     } catch (networkError) {
       // error-reporting: log-only — a transport failure is retried below and
       // only escapes once the attempt budget is spent, which the throw carries
-      if (++attempts >= MAX_CHUNK_ATTEMPTS) throw networkError;
-      const resumed = await queryOffset(uploadUrl, total);
+      const resumed = await resume(() => {
+        throw networkError;
+      });
       if (resumed.done) return JSON.parse(resumed.body) as Record<string, unknown>;
       offset = resumed.offset;
       continue;
@@ -173,18 +208,21 @@ export async function uploadInChunks(
       continue;
     }
 
-    if (isRetryableStatus(res.status) && ++attempts < MAX_CHUNK_ATTEMPTS) {
-      const resumed = await queryOffset(uploadUrl, total);
+    const refusal = new ResumableUploadError(res.status, (await res.text()).slice(0, 500));
+    if (isRetryableStatus(res.status)) {
+      const resumed = await resume(() => {
+        throw refusal;
+      });
       if (resumed.done) return JSON.parse(resumed.body) as Record<string, unknown>;
       offset = resumed.offset;
       continue;
     }
 
-    throw new ResumableUploadError(res.status, (await res.text()).slice(0, 500));
+    throw refusal;
   }
 
   // Every byte was accepted but no chunk carried the final response. Ask.
-  const finished = await queryOffset(uploadUrl, total);
+  const finished = await queryOffset(uploadUrl, total, send);
   if (finished.done) return JSON.parse(finished.body) as Record<string, unknown>;
   throw new Error('YouTube accepted the whole video but never returned it.');
 }

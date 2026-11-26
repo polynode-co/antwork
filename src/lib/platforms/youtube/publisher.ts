@@ -9,6 +9,7 @@ import { readStoredVideoTrackInfo } from '../common/storage-stream';
 import { videoOrientation, type VideoTrackInfo } from '../common/video-metadata';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { uploadInChunks, gcsRangeSource, CHUNK_BYTES } from './resumable-upload';
+import { http1Fetch } from '../common/http1-fetch';
 import { readYouTubeConfig, youtubeVideoTags, type YouTubePostConfig } from './config';
 import { addYouTubeVideoToPlaylist, uploadYouTubeCaption } from './manage';
 import { youtubeForceSslRequestedFor } from '@/lib/socials/youtube-scopes';
@@ -19,6 +20,9 @@ import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-
 import { truncateChars } from '../common/truncate';
 
 const adminDb = getAdminDb();
+
+/** Tries at opening the upload session when the connection itself fails. */
+const OPEN_SESSION_ATTEMPTS = 3;
 
 /**
  * Publish a video to YouTube.
@@ -305,21 +309,34 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
    * carrying a second copy of the upload logic — the shape the 401 handler
    * used to have, where the same PUT existed twice and only one of them was
    * ever updated.
+   *
+   * HTTP/1.1 like the chunks (see `http1-fetch.ts`, #3461), and a reset is
+   * retried in place: a session holds no video until its bytes arrive, so
+   * opening a second one after a lost answer cannot publish twice.
    */
-  const openSession = async (): Promise<Response> =>
-    fetch(
-      `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${account.accessToken}`,
-          'Content-Type': 'application/json',
-          'X-Upload-Content-Type': videoContentType,
-          'X-Upload-Content-Length': String(videoSize),
-        },
-        body: JSON.stringify(videoMetadata),
+  const openSession = async (): Promise<Response> => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await http1Fetch(
+          `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`,
+          {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${account.accessToken}`,
+              'Content-Type': 'application/json',
+              'X-Upload-Content-Type': videoContentType,
+              'X-Upload-Content-Length': String(videoSize),
+            },
+            body: JSON.stringify(videoMetadata),
+          }
+        );
+      } catch (error) {
+        // error-reporting: log-only — a transport failure is retried; the last
+        // one is thrown to the publish route, which classifies and reports it
+        if (attempt >= OPEN_SESSION_ATTEMPTS) throw error;
       }
-    );
+    }
+  };
 
   let initiateResponse = await openSession();
 
