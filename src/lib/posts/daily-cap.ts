@@ -79,8 +79,13 @@ export class DailyCapRefusal extends Error {
    * account: `maxPostsPerDay` or `minGapMinutes`).
    */
   readonly kind: 'day' | 'queue' | 'account'
-  /** For `account`: which of the owner's limits this post breaks. */
+  /** For `account`: the first of the owner's limits this post breaks (`per_day` before `min_gap`). */
   readonly reason: 'per_day' | 'min_gap' | null
+  /**
+   * For `account`: every one of the owner's limits this post breaks, so the
+   * refusal names them all and the user is asked once (#3482). Empty otherwise.
+   */
+  readonly reasons: readonly ('per_day' | 'min_gap')[]
   /** For `account` / `min_gap`: the gap the owner set. */
   readonly minGapMinutes: number | null
   /**
@@ -98,6 +103,8 @@ export class DailyCapRefusal extends Error {
   constructor(opts: {
     kind?: 'day' | 'queue' | 'account'
     reason?: 'per_day' | 'min_gap'
+    /** For `account`, when more than one limit is broken; defaults to `[reason]`. */
+    reasons?: readonly ('per_day' | 'min_gap')[]
     minGapMinutes?: number
     side?: 'before' | 'after'
     nextFreeAt?: Date | null
@@ -109,7 +116,9 @@ export class DailyCapRefusal extends Error {
     super(opts.kind === 'queue' ? 'schedule_queue_full' : opts.kind === 'account' ? 'account_limit_reached' : 'daily_cap_reached')
     this.name = 'DailyCapRefusal'
     this.kind = opts.kind ?? 'day'
-    this.reason = opts.kind === 'account' ? (opts.reason ?? 'per_day') : null
+    const reasons = opts.kind === 'account' ? (opts.reasons?.length ? opts.reasons : [opts.reason ?? 'per_day']) : []
+    this.reasons = (['per_day', 'min_gap'] as const).filter((r) => reasons.includes(r))
+    this.reason = this.reasons[0] ?? null
     this.minGapMinutes = opts.minGapMinutes ?? null
     this.side = opts.side ?? 'before'
     this.nextFreeAt = opts.nextFreeAt ?? null
@@ -137,14 +146,19 @@ function utcLabel(at: Date): string {
 /** One sentence a person can act on. Compose shows it as-is. */
 export function dailyCapMessage(refusal: DailyCapRefusal): string {
   if (refusal.kind === 'account') {
-    const rule =
-      refusal.reason === 'min_gap'
-        ? `This ${refusal.platform} account's owner set at least ${refusal.minGapMinutes} minutes between its posts, and another post is closer than that to this time.`
-        : `This ${refusal.platform} account's owner set a limit of ${refusal.cap} posts in any 24 hours, and that is reached around this time.`
+    const perDay = `a limit of ${refusal.cap} posts in any 24 hours, and that is reached around this time`
+    const minGap = `at least ${refusal.minGapMinutes} minutes between its posts, and another post is closer than that to this time`
+    const both = refusal.reasons.length > 1
+    const rule = both
+      ? `This ${refusal.platform} account's owner set two limits this post breaks: ${perDay}; and ${minGap}.`
+      : `This ${refusal.platform} account's owner set ${refusal.reason === 'min_gap' ? minGap : perDay}.`
     const next = refusal.nextFreeAt
       ? ` The draft is saved. The earliest time it fits is ${utcLabel(refusal.nextFreeAt)}.`
       : ' The draft is saved. No time in the next two days fits; schedule it after the posts already queued.'
-    return `${rule}${next} The limit is the user's own setting for this account (\`posting\`), not the platform's, and can be raised or removed in the account's posting schedule.`
+    const whose = both
+      ? " Both limits are the user's own settings for this account (`posting`), not the platform's, and each can be raised or removed in the account's posting schedule."
+      : " The limit is the user's own setting for this account (`posting`), not the platform's, and can be raised or removed in the account's posting schedule."
+    return `${rule}${next}${whose}`
   }
   const upgrade =
     refusal.tier === 'free' && refusal.paidCap > refusal.cap
@@ -209,16 +223,18 @@ export function dailyCapRefusalPayload(refusal: DailyCapRefusal, workspaceId?: s
       : refusal.kind !== 'queue' && refusal.nextFreeAt
         ? `${dailyCapMessage(refusal)} The same time again gets this same answer; schedule this same post at \`nextFreeAt\`. ` +
           'Do not create the post again: that leaves a duplicate draft.' +
-          (refusal.kind === 'account' ? ` ${ownLimitHint(refusal.reason)}` : '')
+          (refusal.kind === 'account' ? ` ${ownLimitHint(refusal.reasons)}` : '')
         : refusal.kind === 'account'
-          ? `${dailyCapMessage(refusal)} ${ownLimitHint(refusal.reason)}`
+          ? `${dailyCapMessage(refusal)} ${ownLimitHint(refusal.reasons)}`
           : dailyCapMessage(refusal),
     platform: refusal.platform,
     dailyCap: refusal.cap,
     capTier: refusal.tier,
     ...(refusal.kind !== 'queue' ? { nextFreeAt: refusal.nextFreeAt?.toISOString() ?? null } : {}),
-    ...(refusal.kind === 'account' ? { reason: refusal.reason, ...(refusal.minGapMinutes ? { minGapMinutes: refusal.minGapMinutes } : {}) } : {}),
-    cadenceHint: refusal.kind === 'account' ? ownLimitHint(refusal.reason) : CADENCE_HINT,
+    ...(refusal.kind === 'account'
+      ? { reason: refusal.reason, reasons: refusal.reasons, ...(refusal.minGapMinutes ? { minGapMinutes: refusal.minGapMinutes } : {}) }
+      : {}),
+    cadenceHint: refusal.kind === 'account' ? ownLimitHint(refusal.reasons) : CADENCE_HINT,
     // A machine-readable stop: nothing about this account changes until a
     // queued post publishes (queue) or the 24-hour window moves on (day).
     retryable: false,
@@ -404,7 +420,8 @@ export function capRefusal(broken: CapRuleBroken, times: number[], at: number, r
   }
   return new DailyCapRefusal({
     kind: 'account',
-    reason: broken.ownSide ? 'per_day' : 'min_gap',
+    // Every owner limit this post breaks, not only the first (#3482).
+    reasons: [...(broken.ownSide ? (['per_day'] as const) : []), ...(broken.gapHit ? (['min_gap'] as const) : [])],
     ...(gapMs ? { minGapMinutes: posting?.minGapMinutes } : {}),
     side: broken.ownSide ?? 'before',
     nextFreeAt,

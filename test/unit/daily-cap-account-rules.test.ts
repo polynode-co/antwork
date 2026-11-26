@@ -62,6 +62,8 @@ jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(as
 import { DAILY_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 import {
   assertDailyCapRoom,
+  capRefusal,
+  capRuleBroken,
   dailyCapMessage,
   dailyCapRefusalPayload,
   findNextPostingSlot,
@@ -142,6 +144,57 @@ describe('minGapMinutes', () => {
     expect(gapConflict([t], t + 30 * MIN, 30 * MIN)).toBe(false)
     expect(gapConflict([t], t + 29 * MIN, 30 * MIN)).toBe(true)
     expect(nextFreeSlot([t], t, t + 2 * HOUR, 15, 30 * MIN)?.toISOString()).toBe(new Date(t + 30 * MIN).toISOString())
+  })
+})
+
+describe('#3482: both owner limits broken at once', () => {
+  // Owner limits: 3 a day and 240 minutes apart. Three posts in the 24 hours
+  // before, the last 20 minutes ago: this post breaks both.
+  const posting = { maxPostsPerDay: 3, minGapMinutes: 240 }
+  const both = () => [...hoursBefore(10, 15), { id: 'near', at: new Date(AT.getTime() - 20 * MIN) }]
+
+  it('names each limit in the message and lifts both in the hint', async () => {
+    committed = both()
+    const r = await refusal({ platform: 'facebook', posting })
+    expect(r).not.toBeNull()
+    expect(r!.reasons).toEqual(['per_day', 'min_gap'])
+    const body = dailyCapRefusalPayload(r!)
+    expect(body).toMatchObject({ error: 'account_limit_reached', reason: 'per_day', reasons: ['per_day', 'min_gap'], minGapMinutes: 240, dailyCap: 3 })
+    const message = dailyCapMessage(r!)
+    expect(message).toContain('a limit of 3 posts in any 24 hours')
+    expect(message).toContain('at least 240 minutes between its posts')
+    expect(body.cadenceHint).toContain('"maxPostsPerDay": null, "minGapMinutes": null')
+    expect(body.message).toContain('"maxPostsPerDay": null, "minGapMinutes": null')
+  })
+
+  it('the proposed-time warning names both too', async () => {
+    committed = both()
+    // `posting` passes through to assertDailyCapRoom; the mock cannot serve the account read.
+    const input = { ownerId: 'u1', workspaceId: 'ws1', accountId: 'acc-x', platform: 'facebook', at: AT, posting }
+    const warning = await proposedTimeConflict(input as Parameters<typeof proposedTimeConflict>[0])
+    expect(warning).toMatchObject({ code: 'account_limit_reached' })
+    expect(warning!.message).toContain('"maxPostsPerDay": null, "minGapMinutes": null')
+  })
+
+  it('the batch preflight refusal (capRefusal on a final layout) names both', () => {
+    const times = both().map((d) => d.at.getTime())
+    const rules = { platform: 'facebook', tier: 'paid' as const, posting }
+    const broken = capRuleBroken(times, AT.getTime(), rules)
+    expect(broken).toMatchObject({ platformSide: null, gapHit: true })
+    expect(capRefusal(broken!, times, AT.getTime(), rules).reasons).toEqual(['per_day', 'min_gap'])
+  })
+
+  it('one limit broken still names only that one', async () => {
+    committed = hoursBefore(5, 10, 15)
+    const perDay = await refusal({ posting })
+    expect(perDay!.reasons).toEqual(['per_day'])
+    expect(dailyCapRefusalPayload(perDay!).cadenceHint).toContain('{"maxPostsPerDay": null}')
+    expect(dailyCapMessage(perDay!)).not.toContain('minutes between')
+    committed = [{ id: 'near', at: new Date(AT.getTime() - 20 * MIN) }]
+    const gap = await refusal({ posting })
+    expect(gap!.reasons).toEqual(['min_gap'])
+    expect(dailyCapRefusalPayload(gap!).cadenceHint).toContain('{"minGapMinutes": null}')
+    expect(dailyCapMessage(gap!)).not.toContain('posts in any 24 hours')
   })
 })
 

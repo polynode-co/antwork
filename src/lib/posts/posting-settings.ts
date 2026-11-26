@@ -261,8 +261,21 @@ export const CADENCE_HINT =
 /**
  * For an owner's own limit (`account_limit_reached`): the next step. An assistant may
  * have written these limits for a cadence, so the refusal says how to lift them.
+ *
+ * `reasons` names every limit this send breaks. Naming only one left the
+ * assistant to lift it, send again and be refused by the other (#3482), so with both the call lifts both and the user is asked once.
  */
-export function ownLimitHint(reason: 'per_day' | 'min_gap' | null): string {
+export function ownLimitHint(reasons: 'per_day' | 'min_gap' | null | readonly ('per_day' | 'min_gap')[]): string {
+  const list = typeof reasons === 'string' || reasons === null ? [reasons] : reasons
+  if (list.includes('per_day') && list.includes('min_gap')) {
+    return (
+      'Both are limits the user set for this account: the daily one counts any rolling 24 hours, not a calendar day, and both hold every send, ' +
+      'publish-now included. This post breaks both, so ask the user once about both, then ' +
+      'update_workspace(account_posting={<accountId>: {"maxPostsPerDay": null, "minGapMinutes": null}}) removes them, or a higher ' +
+      'maxPostsPerDay and a lower minGapMinutes loosen them; lifting only one leaves this send refused by the other. A cadence belongs in `slots`, not in these limits.'
+    )
+  }
+  const reason = list[0] ?? null
   const field = reason === 'min_gap' ? 'minGapMinutes' : 'maxPostsPerDay'
   const rule =
     reason === 'min_gap'
