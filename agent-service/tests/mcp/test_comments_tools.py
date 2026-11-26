@@ -258,6 +258,14 @@ async def test_get_post_with_account_id_answers_a_refusal_as_the_answer(monkeypa
     assert (await server.get_post(post_ids=["a", "b"], account_id="acc1"))["error"] == "invalid_arguments"
 
 
+def test_get_post_says_account_id_takes_one_post_id_and_no_post_ids():
+    # An AI sent account_id with post_ids, was refused, then made one call per post (#3447).
+    desc = _description("get_post")
+    assert "`post_ids` does not combine with `account_id`" in desc
+    assert "Not with account_id." in desc
+    assert "One post_id per call." in desc
+
+
 async def test_reply_with_account_id_answers_an_outside_post(monkeypatch):
     calls = []
 

@@ -2161,7 +2161,8 @@ async def get_post(
     comments only, as include_comments gives them (`platformPostId`,
     `comments`, `commentReply`). It must be one of the account's 25 newest
     posts (100 on Instagram and TikTok); any other, another person's
-    included, answers `not_own_post`.
+    included, answers `not_own_post`. It reads one post per call:
+    `post_ids` does not combine with `account_id`.
 
     A published post (15 minutes or older) whose numbers are more than 15
     minutes old (LinkedIn: an hour) is read from its network before
@@ -2193,12 +2194,14 @@ async def get_post(
             answers `commentsUnavailable`, so skip them instead of asking
             post by post; `commentsNote` says the list misses older replies
             (X: 7 days).
-        post_ids: Several posts to read at once, instead of post_id.
-        account_id: The connected account whose own post `post_id` is, for its comments.
+        post_ids: Several Antwork posts to read at once, instead of post_id.
+            Not with account_id.
+        account_id: The connected account whose own post `post_id` is, for
+            its comments. One post_id per call.
     """
     if account_id:
         if post_ids is not None or not post_id:
-            return {"error": "invalid_arguments", "message": "With account_id, pass one post_id: the id fetch_platform_posts gave the post, or its link."}
+            return {"error": "invalid_arguments", "message": "With account_id, pass one post_id: the id fetch_platform_posts gave the post, or its link. post_ids does not apply with account_id, so read each of the account's posts in its own call."}
         return await _account_post_comments(account_id, post_id, workspace_id)
     if post_ids is not None:
         # Agents checked a queue or verified approved drafts one get_post per post: one call
