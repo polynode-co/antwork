@@ -13,7 +13,13 @@ import { ANTWORK_MCP_URL, CHATGPT_APP_URL, CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIE
 import { markSetupStarted } from '@/lib/automate-setup'
 import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
 
-export type ConnectCtaClient = 'claude-desktop' | 'chatgpt'
+/**
+ * Any client whose install is a link: Claude and ChatGPT first, and since the
+ * dot-field hero went to every /automate hub, the other deep-link clients
+ * (Cursor, VS Code, Grok, Gemini, Perplexity...). A plain `deeplink` only
+ * opens; a `deeplink-copy` also puts the server URL on the clipboard.
+ */
+export type ConnectCtaClient = string
 
 /** Each app's connect target, from the same entry the in-app install panel uses. */
 function dialogFor(client: ConnectCtaClient): string {
@@ -81,7 +87,10 @@ export function ConnectCta({
   const [copied, setCopied] = useState(false)
   const { phase, onTap } = useHandoff()
   const es = useLocale() === 'es'
-  const app = client === 'chatgpt' ? 'ChatGPT' : 'Claude'
+  const meta = MCP_CLIENTS.find((c) => c.id === client)
+  const app = client === 'chatgpt' ? 'ChatGPT' : client === 'claude-desktop' ? 'Claude' : meta?.name ?? 'Claude'
+  // Only a deeplink-copy client has a URL to paste on the other side.
+  const copies = client === 'claude-desktop' || meta?.install.kind === 'deeplink-copy'
   // On a phone ChatGPT's listing opens in this tab (#3034): there is nothing
   // on this page to come back and paste, and a same-tab link is the one
   // navigation no new-tab rule can swallow. Still a real anchor tap, so iOS
@@ -92,12 +101,15 @@ export function ConnectCta({
   useEffect(() => {
     setPhone(typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
   }, [])
-  const sameTab = client === 'chatgpt' && phone
+  const target = dialogFor(client)
+  // An app scheme (cursor://, vscode:) hands off to the desktop app, which a
+  // new tab would only leave behind empty.
+  const sameTab = (client === 'chatgpt' && phone) || !/^https?:/.test(target)
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     // Taps repeated while nothing happens are one attempt, not thirty.
     const counts = onTap(e)
-    if (client === 'chatgpt') {
+    if (!copies) {
       if (counts) trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink', surface })
       return
     }
@@ -120,7 +132,7 @@ export function ConnectCta({
   // The label itself says the URL is on the clipboard, so the reader turning
   // to the new tab knows what to paste. A line under the button would collide
   // with the free-tier note there.
-  const url = dialogFor(client)
+  const url = target
   // The tap is answered at once, so a slow handoff does not read as a dead button.
   const opening = phase === 'opening' && !copied ? (es ? `Abriendo ${app}…` : `Opening ${app}…`) : null
   return (

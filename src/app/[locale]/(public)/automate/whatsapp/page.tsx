@@ -1,4 +1,7 @@
 import React from 'react'
+import { DotFieldHero, SplitTitle } from '@/components/automate/dot-field-hero'
+import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
+import { networkAccent } from '@/lib/automate-accent'
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { ArrowRight, ArrowUpRight, Check, LayoutGrid, MessageCircle, ShieldCheck, TriangleAlert } from 'lucide-react'
@@ -8,7 +11,7 @@ import { generatePageMetadata, breadcrumbStructuredData, faqStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { AutomateHero, ContextBar, GUTTER, Mark } from '@/components/automate/automate-chrome'
+import { ContextBar, GUTTER, Mark } from '@/components/automate/automate-chrome'
 import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { CopyButton } from '@/components/docs/copy-button'
 import { FaqAccordion } from '@/components/marketing/faq-section'
@@ -120,23 +123,28 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
+      <DotFieldHero
+        accent={networkAccent('whatsapp')}
+        title={<SplitTitle text={t.h1} marks={[{ name: 'WhatsApp', mark: WHATSAPP_MARK }]} />}
+        lede={t.lede}
+        action={
+          <a href="#assistants" className={raisedButtonClass('primary', 'lg', HERO_BUTTON_EXTRA)}>
+            {t.pickAssistant}
+            <ArrowRight aria-hidden="true" className="w-[18px] h-[18px]" strokeWidth={2.5} />
+          </a>
+        }
+        caption={t.fine}
+        chips={t.dotFieldChips}
+      />
+
       <ContextBar crumbs={[{ label: t.crumb, href: '/automate' }, { label: 'WhatsApp' }]} note={t.contextNote} />
 
-      <AutomateHero
-        eyebrow={t.heroEyebrow}
-        title={t.h1}
-        lede={t.lede}
-        fine={t.fine}
-        mark={
-          <Mark mark={WHATSAPP_MARK} label="WhatsApp" size="lg" />
-        }
-        cta={{
-          href: '#assistants',
-          label: t.pickAssistant,
-          secondary: { href: '#compare', label: t.compareLink },
-        }}
-        aside={<WhatsAppProof t={t} />}
-      />
+      {/* The proof that sat beside the old hero, now right under it. */}
+      <Band eyebrow={t.proofEyebrow} title={t.proofTitle}>
+        <div className="w-full max-w-[640px]">
+          <WhatsAppProof t={t} />
+        </div>
+      </Band>
 
       {/* The extractable answer: it names the routes and the protocol,
           so it survives being lifted into an AI answer away from the page. */}
@@ -406,6 +414,9 @@ const LABELS = {
     contextNote: 'Four assistants, one account',
     heroEyebrow: 'Antwork in WhatsApp',
     h1: 'Post to social media from WhatsApp',
+    proofEyebrow: 'In WhatsApp',
+    proofTitle: 'What a message to your assistant does',
+    dotFieldChips: ['Four assistants in WhatsApp', 'No API key', 'You approve every post'],
     lede:
       'WhatsApp cannot post to Instagram or LinkedIn on its own. Four AI assistants that live in WhatsApp can, through Antwork: text one, and it drafts, schedules and publishes to your accounts.',
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
@@ -553,6 +564,9 @@ const LABELS = {
     contextNote: 'Cuatro asistentes, una cuenta',
     heroEyebrow: 'Antwork en WhatsApp',
     h1: 'Publica en redes sociales desde WhatsApp',
+    proofEyebrow: 'En WhatsApp',
+    proofTitle: 'Qué hace un mensaje a tu asistente',
+    dotFieldChips: ['Cuatro asistentes en WhatsApp', 'Sin clave de API', 'Apruebas cada publicación'],
     lede:
       'WhatsApp no puede publicar en Instagram ni en LinkedIn por sí solo. Cuatro asistentes de IA que viven en WhatsApp sí pueden, a través de Antwork: les escribes y redactan, programan y publican en tus cuentas.',
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,

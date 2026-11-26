@@ -1,4 +1,7 @@
 import React from 'react'
+import { DotFieldHero } from '@/components/automate/dot-field-hero'
+import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
+import { automateAccent } from '@/lib/automate-accent'
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
@@ -6,7 +9,6 @@ import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import {
-  AutomateHero,
   ContextBar,
   GUTTER,
   OnwardLinks,
@@ -30,8 +32,7 @@ import { StartLink } from '@/components/marketing/start-link'
 import { SourceGroups } from '@/components/automate/source-groups'
 import { AgentNetworkSwitchboard } from '@/components/automate/agent-network-switchboard'
 import { raisedButtonClass } from '@/components/ui/raised-button'
-import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
-import { networkHref, orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
+import { networkHref } from '@/components/landing/v5/constellation-marks'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 const PLATFORM_COUNT = PUBLIC_PLATFORMS.length
@@ -108,7 +109,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
     }
   )
 
-  const orbit = orbitCopy(locale)
 
   const clients = automationClients().map((id) => {
     const facts = getClientFacts(id)
@@ -135,40 +135,22 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
-      <ContextBar
-        crumbs={[{ label: 'Antwork', href: '/' }, { label: t.eyebrow }]}
-        note={t.counts(clients.length, platformCount)}
-      />
-
-      <AutomateHero
-        eyebrow={t.eyebrow}
+      <DotFieldHero
+        accent={automateAccent('antwork')}
         title={
           <>
-            {t.h1a} <span className="text-flame">{t.h1b}</span>
+            <span>{t.h1a}</span>
+            <span className="text-flame">{t.h1b}</span>
           </>
         }
         lede={t.lede(platformCount)}
-        chips={[
-          { label: t.chipClients, value: String(clients.length) },
-          { label: t.chipPlatforms, value: String(platformCount) },
-          { label: t.chipStart, value: t.chipStartValue, accent: true },
-        ]}
-        cta={{
-          href: '/login',
-          label: t.ctaButton,
-          secondary: { href: '#sources', label: t.heroSecondary },
-        }}
-        // The landing's orbit beside the headline: every agent and every
-        // network as one picture, each mark a link into its hub or platform
-        // page. The grids below keep the per-client and per-platform text.
-        aside={
-          <NetworkConstellation
-            inner={{ marks: orbitAgents(), label: orbit.agentsRing }}
-            outer={{ marks: orbitNetworks(locale), label: orbit.networksRing }}
-            compact
-            labelGround="bg-paper"
-          />
-        }
+        action={<StartLink label={t.ctaButton} className={raisedButtonClass('primary', 'lg', HERO_BUTTON_EXTRA)} />}
+        chips={t.dotFieldChips(clients.length, platformCount)}
+      />
+
+      <ContextBar
+        crumbs={[{ label: 'Antwork', href: '/' }, { label: t.eyebrow }]}
+        note={t.counts(clients.length, platformCount)}
       />
 
       {/* Every source, by kind: chat apps, coding agents, agents and bots,
@@ -259,6 +241,7 @@ const LABELS = {
     chipStartValue: 'free',
     heroSecondary: 'Pick your AI',
     h1a: 'Automate your socials from',
+    dotFieldChips: (c: number, p: number) => [`${c} AI agents and tools`, `${p} networks`, 'Free to start'],
     h1b: 'the AI you already use',
     lede: (p: number) =>
       `Drafting, scheduling and publishing happen in the tool you already work in. AI agents connect over MCP with one consent screen and no API key; automation tools like Make and Zapier use an Antwork API key. Every one reaches the same ${p} platforms.`,
@@ -322,6 +305,7 @@ const LABELS = {
     chipStartValue: 'gratis',
     heroSecondary: 'Elige tu IA',
     h1a: 'Automatiza tus redes desde',
+    dotFieldChips: (c: number, p: number) => [`${c} agentes y herramientas de IA`, `${p} redes`, 'Empieza gratis'],
     h1b: 'la IA que ya usas',
     lede: (p: number) =>
       `Redactar, programar y publicar ocurre en la herramienta en la que ya trabajas. Los agentes de IA se conectan por MCP con una pantalla de consentimiento y sin clave de API; herramientas de automatización como Make y Zapier usan una clave de API de Antwork. Todas llegan a las mismas ${p} plataformas.`,

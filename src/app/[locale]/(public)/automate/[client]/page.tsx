@@ -18,16 +18,17 @@ import { generatePageMetadata, breadcrumbStructuredData, faqStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { AutomateHero, ContextBar, GUTTER, HeroMark, InstallBlock, Mark } from '@/components/automate/automate-chrome'
+import { ContextBar, GUTTER, InstallBlock, Mark } from '@/components/automate/automate-chrome'
 import { CopyButton } from '@/components/docs/copy-button'
-import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
+import { isHeroConnectClient } from '@/components/automate/hero-connect'
+import { CopyCommandCta } from '@/components/automate/copy-command-cta'
+import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
 import { PromptShowcase } from '@/components/automate/prompt-showcase'
-import { HeroSetupCard } from '@/components/automate/hero-setup-card'
 import { ConnectCta } from '@/components/automate/connect-cta'
 import { PhoneStickyBar, PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
 import { DOT_FIELD_HERO_ID, DotFieldHero, InlineMark } from '@/components/automate/dot-field-hero'
 import { automateAccent } from '@/lib/automate-accent'
-import { automateHeroHref, phoneBarFor } from '@/lib/automate-setup'
+import { phoneBarFor } from '@/lib/automate-setup'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import {
   automationSlug,
@@ -149,18 +150,52 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   // setup band below would only repeat it: it keeps the walkthrough video, if
   // there is one, and otherwise goes.
   const cardInHero = !isWorkflowTool(client)
-  // Claude and ChatGPT open on the dot-field hero (H4, antwork.pen): one
-  // centred button and no setup card, so their setup band below carries the
-  // steps again for anyone who needs them.
-  const dotField = isHeroConnectClient(client)
-  const videoOnly = cardInHero && !dotField && !!clientAngle.video
-  // ChatGPT's official app: the hero card is the whole setup and there is no
-  // walkthrough video, so a setup band would only repeat it.
-  const setupInHeroOnly = cardInHero && !dotField && !clientAngle.video
+  // Every hub opens on the dot-field hero (H4, antwork.pen): one centred
+  // button and no setup card, so the setup band below always carries the
+  // steps, and the walkthrough video beside them where there is one.
+  const videoOnly = false
+  const setupInHeroOnly = false
   const install = MCP_CLIENTS.find((m) => m.id === client)?.install
-  // A step's copy is written around the walkthrough, which demos LinkedIn; the
-  // hub covers every platform.
-  const stepBody = (body: string) => body.replace(/\byour LinkedIn\b/g, t.yourAccounts).replace(/\btu LinkedIn\b/g, t.yourAccounts)
+  // The page's one action, from how the client installs: a link opens it
+  // (and copies the server URL where there is one to paste), a command or a
+  // URL is copied, and Make opens its own app listing.
+  const heroAction = (block: boolean) => {
+    if (install?.kind === 'deeplink' || install?.kind === 'deeplink-copy') {
+      return (
+        <ConnectCta
+          client={client}
+          label={t.dotFieldButton(client, c.name, install.kind)}
+          copiedLabel={t.urlCopied(c.name)}
+          surface="automate_hub"
+          {...(block ? { block: true } : { hero: true })}
+        />
+      )
+    }
+    if (catalogUrl) {
+      return (
+        <a
+          href={catalogUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={raisedButtonClass('primary', 'lg', block ? 'w-full justify-center' : HERO_BUTTON_EXTRA)}
+        >
+          {t.dotFieldCatalog(c.name)}
+          <ArrowRight aria-hidden="true" className="w-[18px] h-[18px]" strokeWidth={2.5} />
+        </a>
+      )
+    }
+    return (
+      <CopyCommandCta
+        client={client}
+        command={c.install}
+        label={c.installKind === 'command' ? t.copyCommand : t.copyUrl}
+        copiedLabel={c.installKind === 'command' ? t.commandCopied : t.urlCopiedShort}
+        surface="automate_hub"
+      />
+    )
+  }
+  const heroCaption =
+    c.installKind === 'command' ? `$ ${c.install}` : install?.kind === 'paste-url' && !catalogUrl ? c.install : t.fine
   // The hero's primary, pinned to the bottom of a phone's viewport.
   const phoneBar = phoneBarFor(client, 'hub')
 
@@ -186,144 +221,56 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
-      {dotField && isHeroConnectClient(client) ? (
-        <>
-          <DotFieldHero
-            accent={automateAccent(client)}
-            title={
-              <span className="inline-flex flex-wrap items-center justify-center gap-x-[0.22em]">
-                {t.dotFieldPrefix}
-                <span className="inline-flex items-center gap-[0.18em]">
-                  <InlineMark mark={clientMark} />
-                  {c.name}
-                </span>
-              </span>
-            }
-            lede={t.dotFieldLede(c.name)}
-            action={
-              <ConnectCta
-                client={client}
-                label={t.dotFieldButton(client)}
-                copiedLabel={t.urlCopied(c.name)}
-                surface="automate_hub"
-                hero
-              />
-            }
-            caption={t.fine}
-            chips={t.dotFieldChips(platformCount)}
-          />
-          <ContextBar
-            crumbs={[{ label: t.eyebrow, href: '/automate' }, { label: c.name }]}
-            note={t.contextNote(client)}
-          />
-          <PhoneStickyBar revealAfter={DOT_FIELD_HERO_ID}>
-            <ConnectCta
-              client={client}
-              label={t.dotFieldButton(client)}
-              copiedLabel={t.urlCopied(c.name)}
-              surface="automate_hub"
-              block
-            />
-          </PhoneStickyBar>
-        </>
-      ) : (
-        <>
-          <ContextBar
-            crumbs={[{ label: t.eyebrow, href: '/automate' }, { label: c.name }]}
-            note={t.contextNote(client)}
-          />
+      <DotFieldHero
+        accent={automateAccent(client)}
+        title={
+          <span className="inline-flex flex-wrap items-center justify-center gap-x-[0.22em]">
+            {t.dotFieldPrefix}
+            <span className="inline-flex items-center gap-[0.18em]">
+              <InlineMark mark={clientMark} />
+              {c.name}
+            </span>
+          </span>
+        }
+        lede={isWorkflowTool(client) ? t.dotFieldLedeWorkflow(c.name) : t.dotFieldLede(c.name)}
+        action={heroAction(false)}
+        caption={heroCaption}
+        chips={isWorkflowTool(client) ? t.dotFieldChipsWorkflow(platformCount) : t.dotFieldChips(platformCount)}
+      />
 
-          <AutomateHero
-            eyebrow={t.heroEyebrow(c.name, chatApp)}
-            title={title}
-            lede={t.subhead(client, c.name, platformList)}
-            fine={client === 'make' ? t.fineWithKey : t.fine}
-            mark={<HeroMark mark={clientMark} label={c.name} />}
-            cta={{
-              // A one-click client's install IS the primary action, so the button
-              // opens the app rather than jumping to the steps.
-              href: automateHeroHref(client, 'hub'),
-              label: c.installKind === 'deeplink' ? t.installButton(c.name) : t.connect(c.name),
-              secondary: { href: '#platforms', label: t.pickPlatform },
-              // Claude and ChatGPT keep a one-click action beside the card: the same
-              // dialog-plus-copied-URL handoff as the card's step 1, for the reader
-              // who does not need the steps.
-              action: isHeroConnectClient(client) ? (
-                <ConnectCta client={client} label={t.connect(c.name)} copiedLabel={t.urlCopied(c.name)} surface="automate_hub" />
-              ) : undefined,
-              stickyOnPhone: phoneBar !== null,
-              stickyAction:
-                phoneBar?.kind === 'connect' ? (
-                  <ConnectCta
-                    client={phoneBar.client}
-                    label={t.connect(c.name)}
-                    copiedLabel={t.urlCopied(c.name)}
-                    surface="automate_hub"
-                    block
-                  />
-                ) : undefined,
-            }}
-            install={!cardInHero && c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
-            // The setup card beside the headline: Claude's and ChatGPT's own, the
-            // client's steps for everyone else. A workflow tool keeps its workflow.
-            aside={
-              isHeroConnectClient(client) ? (
-                <HeroConnect client={client} locale={l} surface="automate_hub" />
-              ) : isWorkflowTool(client) ? (
-                <WorkflowProof t={t} appName={c.name} />
-              ) : (
-                <HeroSetupCard
-                  client={client}
-                  surface="automate_hub"
-                  install={{
-                    kind: c.installKind,
-                    value: c.install,
-                    deeplinkUrl: c.deeplinkUrl,
-                    openUrl: install?.kind === 'deeplink-copy' ? install.deeplinkUrl : undefined,
-                  }}
-                  // A command client's steps start after the command (they were written
-                  // with it shown above them), so it gets a step of its own.
-                  steps={[
-                    ...(c.installKind === 'command' ? [{ title: t.runCommandTitle, body: t.runCommandNote }] : []),
-                    ...steps.map((s) => ({ ...s, body: stepBody(s.body) })),
-                  ]}
-                  notes={[
-                    ...(clientAngle.prerequisite ? [clientAngle.prerequisite] : []),
-                    ...(t.mobileTip(client) ? [t.mobileTip(client)] : []),
-                    ...(clientAngle.seeAlso
-                      ? [
-                          <>
-                            {clientAngle.seeAlso.before}
-                            <Link
-                              href={`/automate/${automationSlug(clientAngle.seeAlso.client)}` as never}
-                              className="font-semibold underline decoration-flame underline-offset-4 hover:text-flame"
-                            >
-                              {clientAngle.seeAlso.label}
-                            </Link>
-                            {clientAngle.seeAlso.after}
-                          </>,
-                        ]
-                      : []),
-                  ]}
-                  labels={{
-                    head: t.setupTitle(c.name, steps.length + (c.installKind === 'command' ? 1 : 0)),
-                    copy: t.copy,
-                    copied: t.copied,
-                    installButton: t.installButton(c.name),
-                    openButton: t.connect(c.name),
-                    // Duet's setup is claude.ai's own dialog, so the link opens Claude.
-                    openNote: t.opensWithUrl(client === 'claude-duet' ? 'Claude' : c.name),
-                  }}
-                />
-              )
-            }
-          />
-        </>
-      )}
+      <ContextBar
+        crumbs={[{ label: t.eyebrow, href: '/automate' }, { label: c.name }]}
+        note={t.contextNote(client)}
+      />
+
+      {/* On a phone: the same action once the hero has scrolled away, or the
+          setup steps for a client that only installs on a computer. */}
+      {phoneBar ? (
+        <PhoneStickyBar revealAfter={DOT_FIELD_HERO_ID}>
+          {phoneBar.kind === 'connect' ? (
+            heroAction(true)
+          ) : (
+            <a href={phoneBar.href} className={raisedButtonClass('primary', 'md', 'w-full justify-center')}>
+              {t.connect(c.name)}
+              <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
+            </a>
+          )}
+        </PhoneStickyBar>
+      ) : null}
 
       {/* What it looks like once connected: a request, Antwork's steps and the
           result, in the client's own window. Not for a workflow tool, which
           runs unattended and only drafts. */}
+      {/* n8n and Make kept a drawn workflow run beside their old hero; it now
+          opens the page under the dot-field hero. */}
+      {isWorkflowTool(client) ? (
+        <Band id="prompts" eyebrow={t.workflowEyebrow(c.name)} title={t.workflowBandTitle(c.name)}>
+          <div className="w-full max-w-[640px]">
+            <WorkflowProof t={t} appName={c.name} />
+          </div>
+        </Band>
+      ) : null}
+
       {cardInHero ? (
         <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle(c.name)} sub={t.promptsSub} centered>
           <PromptShowcase
@@ -874,8 +821,22 @@ const LABELS = {
     // The dot-field hero (Claude and ChatGPT): "Antwork for [mark] Claude".
     dotFieldPrefix: 'Antwork for',
     dotFieldLede: (c: string) => `Draft, schedule and publish to every network you use, without leaving ${c}.`,
-    dotFieldButton: (client: string) => (client === 'chatgpt' ? 'Open Antwork in ChatGPT' : 'Open Claude with Antwork'),
+    dotFieldButton: (client: string, c: string, kind: string) =>
+      client === 'claude-desktop'
+        ? 'Open Claude with Antwork'
+        : client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
+          ? `Open Antwork in ${c}`
+          : `Add Antwork to ${c}`,
     dotFieldChips: (n: number) => [`${n} networks`, 'Drafts in your voice', 'You approve every post'],
+    dotFieldLedeWorkflow: (c: string) => `Add Antwork to a ${c} workflow and every run saves a draft for each account, in its voice. You publish from Antwork.`,
+    dotFieldChipsWorkflow: (n: number) => [`${n} networks`, 'Drafts in each account’s voice', 'You publish from Antwork'],
+    dotFieldCatalog: (c: string) => `Open Antwork in ${c}`,
+    copyCommand: 'Copy the install command',
+    commandCopied: 'Command copied',
+    copyUrl: 'Copy the server URL',
+    urlCopiedShort: 'URL copied',
+    workflowEyebrow: (c: string) => `In ${c}`,
+    workflowBandTitle: (c: string) => `What one ${c} run does`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) => {
       const updated = `Updated ${hubUpdated(client, 'en-GB')}`
@@ -1098,8 +1059,22 @@ const LABELS = {
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
     dotFieldPrefix: 'Antwork para',
     dotFieldLede: (c: string) => `Redacta, programa y publica en todas tus redes sin salir de ${c}.`,
-    dotFieldButton: (client: string) => (client === 'chatgpt' ? 'Abre Antwork en ChatGPT' : 'Abre Claude con Antwork'),
+    dotFieldButton: (client: string, c: string, kind: string) =>
+      client === 'claude-desktop'
+        ? 'Abre Claude con Antwork'
+        : client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
+          ? `Abre Antwork en ${c}`
+          : `Añade Antwork a ${c}`,
     dotFieldChips: (n: number) => [`${n} redes`, 'Borradores con tu voz', 'Apruebas cada publicación'],
+    dotFieldLedeWorkflow: (c: string) => `Añade Antwork a un flujo de ${c} y cada ejecución guarda un borrador para cada cuenta, con su voz. Publicas desde Antwork.`,
+    dotFieldChipsWorkflow: (n: number) => [`${n} redes`, 'Borradores con la voz de cada cuenta', 'Publicas desde Antwork'],
+    dotFieldCatalog: (c: string) => `Abre Antwork en ${c}`,
+    copyCommand: 'Copia el comando de instalación',
+    commandCopied: 'Comando copiado',
+    copyUrl: 'Copia la URL del servidor',
+    urlCopiedShort: 'URL copiada',
+    workflowEyebrow: (c: string) => `En ${c}`,
+    workflowBandTitle: (c: string) => `Qué hace una ejecución de ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) => {
       const updated = `Actualizado el ${hubUpdated(client, 'es-ES')}`

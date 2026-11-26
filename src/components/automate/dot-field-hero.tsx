@@ -140,3 +140,38 @@ export function DotFieldHero({
     </HeroMotionSection>
   )
 }
+
+/**
+ * An h1 for the dot-field hero from a page's own words: split before its last
+ * "from"/"desde" into two lines ("Post to social media / from [mark]
+ * Telegram"), with each named mark set before its name.
+ */
+export function SplitTitle({ text, marks }: { text: string; marks: { name: string; mark: MarkAsset | null }[] }) {
+  const split = text.match(/^(.*)\s+(from|desde)\s+(.+)$/)
+  const lines = split ? [split[1], `${split[2]} ${split[3]}`] : [text]
+  const lineClass = 'inline-flex flex-wrap items-center justify-center gap-x-[0.22em]'
+  return (
+    <>
+      {lines.map((line) => {
+        const hit = marks
+          .map((m) => ({ ...m, at: line.search(new RegExp(`(?<!\\w)${m.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`)) }))
+          .find((m) => m.at >= 0 && m.mark)
+        return (
+          <span key={line} className={lineClass}>
+            {hit ? (
+              <>
+                {hit.at > 0 ? line.slice(0, hit.at).trim() : null}
+                <span className="inline-flex items-center gap-[0.18em]">
+                  <InlineMark mark={hit.mark} />
+                  {line.slice(hit.at)}
+                </span>
+              </>
+            ) : (
+              line
+            )}
+          </span>
+        )
+      })}
+    </>
+  )
+}

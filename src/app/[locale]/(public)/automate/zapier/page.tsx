@@ -1,4 +1,7 @@
 import React from 'react'
+import { DotFieldHero, SplitTitle } from '@/components/automate/dot-field-hero'
+import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
+import { automateAccent } from '@/lib/automate-accent'
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { ArrowRight, FilePen, Send, ShieldCheck } from 'lucide-react'
@@ -8,7 +11,7 @@ import { generatePageMetadata, breadcrumbStructuredData, faqStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { AutomateHero, ContextBar, GUTTER, HeroMark, OnwardLinks } from '@/components/automate/automate-chrome'
+import { ContextBar, GUTTER, OnwardLinks } from '@/components/automate/automate-chrome'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
@@ -83,22 +86,21 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
-      <ContextBar crumbs={[{ label: t.crumb, href: '/automate' }, { label: 'Zapier' }]} note={t.contextNote} />
-
-      <AutomateHero
-        eyebrow={t.heroEyebrow}
-        title={t.h1}
+      <DotFieldHero
+        accent={automateAccent('zapier')}
+        title={<SplitTitle text={t.h1} marks={[{ name: 'Zapier', mark: ZAPIER_MARK }]} />}
         lede={t.lede}
-        fine={invite ? t.fineInvite : t.finePublic}
-        mark={<HeroMark mark={ZAPIER_MARK} label="Zapier" />}
-        chips={[
-          { label: t.chipStatus, value: invite ? t.statusInvite : t.statusPublic, accent: true },
-          { label: t.chipAuth, value: t.authValue },
-          { label: t.chipDefault, value: t.defaultValue },
-          { label: t.chipPlatforms, value: String(platforms.length) },
-        ]}
-        cta={{ href: primary.href, label: primary.label, secondary: { href: '#steps', label: t.stepsLink } }}
+        action={
+          <a href={primary.href} className={raisedButtonClass('primary', 'lg', HERO_BUTTON_EXTRA)}>
+            {primary.label}
+            <ArrowRight aria-hidden="true" className="w-[18px] h-[18px]" strokeWidth={2.5} />
+          </a>
+        }
+        caption={invite ? t.fineInvite : t.finePublic}
+        chips={[invite ? t.statusInvite : t.statusPublic, t.authValue, t.defaultValue]}
       />
+
+      <ContextBar crumbs={[{ label: t.crumb, href: '/automate' }, { label: 'Zapier' }]} note={t.contextNote} />
 
       <Band id="steps" eyebrow={t.stepsEyebrow} title={t.stepsTitle} sub={t.stepsSub}>
         <ol className={cn('grid grid-cols-1 gap-4', steps.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2')}>

@@ -1,4 +1,7 @@
 import React from 'react'
+import { DotFieldHero, SplitTitle } from '@/components/automate/dot-field-hero'
+import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
+import { networkAccent } from '@/lib/automate-accent'
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { ArrowRight, BadgeCheck, Check, LayoutGrid, MessageCircle, ShieldCheck } from 'lucide-react'
@@ -8,7 +11,7 @@ import { generatePageMetadata, breadcrumbStructuredData, faqStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { AutomateHero, ContextBar, GUTTER, HeroMark, Mark } from '@/components/automate/automate-chrome'
+import { ContextBar, GUTTER, Mark } from '@/components/automate/automate-chrome'
 import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { CopyButton } from '@/components/docs/copy-button'
 import { FaqAccordion } from '@/components/marketing/faq-section'
@@ -91,21 +94,28 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
+      <DotFieldHero
+        accent={networkAccent('telegram')}
+        title={<SplitTitle text={t.h1} marks={[{ name: 'Telegram', mark: TELEGRAM_MARK }]} />}
+        lede={t.lede}
+        action={
+          <a href="#assistants" className={raisedButtonClass('primary', 'lg', HERO_BUTTON_EXTRA)}>
+            {t.pickAssistant}
+            <ArrowRight aria-hidden="true" className="w-[18px] h-[18px]" strokeWidth={2.5} />
+          </a>
+        }
+        caption={t.fine}
+        chips={t.dotFieldChips}
+      />
+
       <ContextBar crumbs={[{ label: t.crumb, href: '/automate' }, { label: 'Telegram' }]} note={t.contextNote} />
 
-      <AutomateHero
-        eyebrow={t.heroEyebrow}
-        title={t.h1}
-        lede={t.lede}
-        fine={t.fine}
-        mark={<HeroMark mark={TELEGRAM_MARK} label="Telegram" />}
-        cta={{
-          href: '#assistants',
-          label: t.pickAssistant,
-          secondary: { href: '#bot', label: t.botLink },
-        }}
-        aside={<TelegramProof t={t} />}
-      />
+      {/* The proof that sat beside the old hero, now right under it. */}
+      <Band eyebrow={t.proofEyebrow} title={t.proofTitle}>
+        <div className="w-full max-w-[640px]">
+          <TelegramProof t={t} />
+        </div>
+      </Band>
 
       {/* The extractable answer: it names the two routes and the protocol, so
           it survives being lifted into an AI answer away from the page. */}
@@ -348,6 +358,9 @@ const LABELS = {
     contextNote: 'Your bot, your agent, one connector',
     heroEyebrow: 'Antwork in Telegram',
     h1: 'Post to social media from Telegram',
+    proofEyebrow: 'In Telegram',
+    proofTitle: 'What a message to your bot does',
+    dotFieldChips: ['OpenClaw or Hermes Agent', 'Your own Telegram bot', 'You approve every post'],
     lede:
       'Make a Telegram bot, put OpenClaw or Hermes Agent behind it, and connect the agent to Antwork. Then a message to your bot drafts, schedules and publishes to your social accounts.',
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
@@ -485,6 +498,9 @@ const LABELS = {
     contextNote: 'Tu bot, tu agente, un conector',
     heroEyebrow: 'Antwork en Telegram',
     h1: 'Publica en redes sociales desde Telegram',
+    proofEyebrow: 'En Telegram',
+    proofTitle: 'Qué hace un mensaje a tu bot',
+    dotFieldChips: ['OpenClaw o Hermes Agent', 'Tu propio bot de Telegram', 'Apruebas cada publicación'],
     lede:
       'Crea un bot de Telegram, pon OpenClaw o Hermes Agent detrás y conecta el agente a Antwork. A partir de ahí, un mensaje a tu bot redacta, programa y publica en tus cuentas sociales.',
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
