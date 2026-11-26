@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { BlogCard } from '@/components/blog/blog-card';
+import { CoverPlaceholder } from '@/components/blog/cover-placeholder';
 import { BlogPost } from '@/lib/blog-shared';
 import { readingMinutes } from '@/lib/article-content';
 import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
@@ -222,7 +223,7 @@ function FeaturedPost({ post }: { post: BlogPost }) {
   return (
     <article className={raisedCardClass('group flex flex-col overflow-hidden')}>
       <Link href={href} className="relative block h-[190px] sm:h-[300px] lg:h-[380px] bg-band border-b-[1.5px] border-ink">
-        {post.image && <Image src={post.image} alt={post.title} fill priority className="object-contain" sizes="(min-width: 1024px) 800px, 100vw" />}
+        {post.image ? <Image src={post.image} alt={post.title} fill priority className="object-contain" sizes="(min-width: 1024px) 800px, 100vw" /> : <CoverPlaceholder />}
       </Link>
       <div className="flex flex-col gap-2.5 px-4 sm:px-6 pt-4 sm:pt-5 pb-5 sm:pb-6">
         <div className="flex items-center gap-2.5">
@@ -254,7 +255,7 @@ function StartHere({ posts }: { posts: BlogPost[] }) {
           <li key={post.slug} className="pb-3.5 border-b border-rule last:border-b-0">
             <Link href={`/blog/${post.slug}`} className="group flex gap-3.5">
               <span className="relative shrink-0 w-[72px] h-[54px] lg:w-[88px] lg:h-[66px] overflow-hidden rounded-[3px] border border-rule-strong bg-shell">
-                {post.image && <Image src={post.image} alt="" fill className="object-cover" sizes="88px" />}
+                {post.image ? <Image src={post.image} alt="" fill className="object-cover" sizes="88px" /> : <CoverPlaceholder />}
               </span>
               <span className="flex flex-col gap-1">
                 <span className="font-mono text-[11px] font-bold text-flame">{String(i + 1).padStart(2, '0')}</span>
@@ -279,7 +280,7 @@ function PostRow({ post }: { post: BlogPost }) {
         <span className="font-mono text-[11px] text-ink-muted">{post.dateLabel}</span>
       </span>
       <span className="relative shrink-0 w-24 h-[72px] overflow-hidden rounded-[3px] border border-rule-strong bg-shell">
-        {post.image && <Image src={post.image} alt="" fill className="object-cover" sizes="96px" />}
+        {post.image ? <Image src={post.image} alt="" fill className="object-cover" sizes="96px" /> : <CoverPlaceholder />}
       </span>
     </Link>
   );

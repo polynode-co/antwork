@@ -31,6 +31,9 @@ export async function getAllPosts(locale: string = 'en'): Promise<BlogPost[]> {
     // Noindexed and merged posts stay out of the index, related posts and the
     // sitemap; see content/blog/retired.json.
     .filter(post => !isRetiredPost(post.slug, locale))
+    // Listing cards draw the cover, so a file that isn't there becomes the
+    // placeholder rather than a broken image (#3438).
+    .map(post => ({ ...post, image: drawableCover(post.image) }))
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   
   return posts;

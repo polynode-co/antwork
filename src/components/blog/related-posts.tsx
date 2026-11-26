@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 import { BlogPost } from '@/lib/blog-shared';
+import { CoverPlaceholder } from '@/components/blog/cover-placeholder';
 import { ARTICLE_CONTAINER } from '@/components/blog/article-chrome';
 import { cn } from '@/lib/utils';
 
@@ -39,7 +40,7 @@ export function RelatedPosts({ posts }: { posts: BlogPost[] }) {
                   className="group flex md:flex-col gap-3 md:gap-0 py-3.5 md:py-0 h-full md:bg-white md:border md:border-rule-strong md:rounded-[4px] md:overflow-hidden md:hover:border-ink transition-colors"
                 >
                   <span className="relative block shrink-0 w-24 h-[60px] md:w-full md:h-[200px] overflow-hidden rounded-[3px] md:rounded-none border border-rule md:border-0 md:border-b bg-band">
-                    {post.image && (
+                    {post.image ? (
                       <Image
                         src={post.image}
                         alt=""
@@ -47,6 +48,8 @@ export function RelatedPosts({ posts }: { posts: BlogPost[] }) {
                         sizes="(min-width: 768px) 384px, 96px"
                         className="object-cover md:group-hover:scale-[1.03] transition-transform duration-500"
                       />
+                    ) : (
+                      <CoverPlaceholder />
                     )}
                   </span>
                   <span className="flex flex-col gap-1 md:gap-2.5 md:px-5 md:pt-[18px] md:pb-5 min-w-0">

@@ -2,6 +2,7 @@ import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { BlogPost } from '@/lib/blog-shared';
+import { CoverPlaceholder } from '@/components/blog/cover-placeholder';
 import { readingMinutes } from '@/lib/article-content';
 import { raisedCardClass } from '@/components/ui/raised-button';
 
@@ -48,10 +49,7 @@ export function BlogCard({ post }: { post: BlogPost }) {
             className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
           />
         ) : (
-          <div
-            className="absolute inset-0"
-            style={{ background: 'linear-gradient(135deg, #F5D38B 0%, #FF6D1F 100%)' }}
-          />
+          <CoverPlaceholder />
         )}
       </Link>
 
