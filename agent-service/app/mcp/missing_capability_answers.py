@@ -208,6 +208,21 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "reads the next page. Other networks return their latest posts only.",
     ),
     (
+        # 2026-11-26 (#3477): an AI sizing up a custom dashboard asked for a
+        # public REST API "outside of MCP" and heard that none exists.
+        (
+            r"\b(rest(ful)? api|public api|http api|developer api|api[- ]?keys?|api access|api tokens?|"
+            r"outside (of )?(the )?(mcp|connector)|"
+            r"build\w* .{0,40}(own|custom|external) .{0,20}(apps?|application|dashboard|integration|script))\b",
+        ),
+        "Antwork has a public REST API for the user's own apps and scripts, outside MCP: "
+        "https://antwork.io/api/v1, authenticated with an Antwork API key sent as "
+        "\"Authorization: Bearer ak_...\". The user creates the key in the web app at "
+        "https://antwork.io/home?to=api-keys (API keys, in the sidebar); it is shown once. "
+        "It covers workspaces, accounts, posts (create, schedule, publish), media, comments "
+        "and analytics. Docs: https://antwork.io/docs/api.",
+    ),
+    (
         (r"\b(dropbox|github|project-management|jira|notion|google drive)\b",),
         "That is another app's job: use that app's own connector in this AI, if it has one. "
         "Antwork holds the posts, their media and the connected accounts.",

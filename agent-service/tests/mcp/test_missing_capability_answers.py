@@ -84,3 +84,25 @@ def test_no_answer_promises_a_feature():
 
     for _patterns, answer in _RULES:
         assert "planned" not in answer and "coming soon" not in answer
+
+
+# #3477: the REST API exists, so an ask for it hears where the key and docs are.
+REST_API_ASKS = [
+    "Is there a public REST API or an API key for my own app?",
+    "Does Antwork offer API access so a script can schedule posts?",
+    "I am building a custom dashboard for my social stats",
+]
+
+
+@pytest.mark.parametrize("ask", REST_API_ASKS)
+def test_rest_api_asks_hear_the_api_its_key_and_docs(ask):
+    text = answer_for(ask)
+    assert not text.startswith("No Antwork tool does this today"), text
+    assert "https://antwork.io/api/v1" in text
+    assert "https://antwork.io/home?to=api-keys" in text
+    assert "https://antwork.io/docs/api" in text
+
+
+def test_unrelated_asks_do_not_hear_about_the_rest_api():
+    for ask, _expected in [*CASES, *REAL_ASKS]:
+        assert "REST API" not in answer_for(ask), ask
