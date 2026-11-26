@@ -1020,6 +1020,22 @@
           "type": "string",
           "description": "With a permission firstCommentNote: the Connections page, where the account is reconnected.",
           "x-ms-summary": "Reconnect URL"
+        },
+        "youtubeExtrasNote": {
+          "type": "string",
+          "description": "YouTube posts whose options.youtube set a playlist or captions that this upload will go out without: adding them needs a YouTube permission Antwork's access does not hold. The video still publishes; the note says where to add them by hand in YouTube Studio once it is live. Absent when nothing will be skipped, and on a published post.",
+          "x-ms-summary": "Youtube extras note"
+        },
+        "youtubeExtrasSkipped": {
+          "type": "array",
+          "description": "With youtubeExtrasNote: what the upload will go out without.",
+          "items": {
+            "enum": [
+              "playlist",
+              "captions"
+            ]
+          },
+          "x-ms-summary": "Youtube extras skipped"
         }
       },
       "required": [
@@ -1418,6 +1434,22 @@
           "description": "The same, with its platform settings open.",
           "x-ms-summary": "Settings URL"
         },
+        "youtubeExtrasNote": {
+          "type": "string",
+          "description": "YouTube posts whose options.youtube set a playlist or captions that this upload will go out without: adding them needs a YouTube permission Antwork's access does not hold. The video still publishes; the note says where to add them by hand in YouTube Studio once it is live. Absent when nothing will be skipped, and on a published post.",
+          "x-ms-summary": "Youtube extras note"
+        },
+        "youtubeExtrasSkipped": {
+          "type": "array",
+          "description": "With youtubeExtrasNote: what the upload will go out without.",
+          "items": {
+            "enum": [
+              "playlist",
+              "captions"
+            ]
+          },
+          "x-ms-summary": "Youtube extras skipped"
+        },
         "retried": {
           "type": "boolean",
           "description": "The post had failed and was requeued (a retry) rather than sent fresh.",
@@ -1640,6 +1672,22 @@
           "type": "string",
           "description": "The same, with its platform settings open.",
           "x-ms-summary": "Settings URL"
+        },
+        "youtubeExtrasNote": {
+          "type": "string",
+          "description": "YouTube posts whose options.youtube set a playlist or captions that this upload will go out without: adding them needs a YouTube permission Antwork's access does not hold. The video still publishes; the note says where to add them by hand in YouTube Studio once it is live. Absent when nothing will be skipped, and on a published post.",
+          "x-ms-summary": "Youtube extras note"
+        },
+        "youtubeExtrasSkipped": {
+          "type": "array",
+          "description": "With youtubeExtrasNote: what the upload will go out without.",
+          "items": {
+            "enum": [
+              "playlist",
+              "captions"
+            ]
+          },
+          "x-ms-summary": "Youtube extras skipped"
         }
       },
       "required": [

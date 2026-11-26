@@ -642,6 +642,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('`options` `title`, `description`, `tags`, `defaultAudioLanguage`, `captions`, `playlist` on a published YouTube post; same refusals; the answer carries `youtubeChanges`.', 'PATCH /api/v1/posts/[postId]'),
   },
   {
+    id: 'youtube_upload_extras',
+    group: 'sending',
+    label: 'Add a new YouTube upload to a playlist and give it caption tracks',
+    web: missing('The composer has no playlist or caption fields. A post that carries them (from MCP or the API) shows a notice in the validation bar when the owner is not asked for `youtube.force-ssl`: the upload will go out without them (#3460).'),
+    mcp: okNote('`platform_options` `playlist` and `captions` on create_post and update_post, applied after the upload (`applyYouTubeExtras` in `youtube/publisher.ts`) only where the owner has `youtube.force-ssl` (`inScopeReview` owners while `YOUTUBE_REPLIES_LIVE` is off). Elsewhere the video publishes without them, and the create, update, schedule and publish results say so first in `youtubeExtrasNote` + `youtubeExtrasSkipped` (`youtube/extras-notice.ts`, #3460). Never refused.', 'create_post', 'update_post'),
+    api: okNote('`options` `playlist` and `captions`, same gate. The `post_result` of `POST /api/v1/posts` and of the batch publish and schedule, and every single-post answer (GET, PATCH, publish, schedule) of an unpublished post, carry `youtubeExtrasNote` + `youtubeExtrasSkipped` when the upload will go out without them (#3460).', 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+  },
+  {
     id: 'youtube_studio_only',
     group: 'sending',
     label: 'YouTube end screens, the Shorts related video, playlist order, channel homepage sections',

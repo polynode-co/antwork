@@ -147,6 +147,12 @@ jest.mock('@/lib/posts/daily-cap', () => ({
   proposedTimeConflict: jest.fn(async () => null),
 }))
 jest.mock('@/lib/platforms/linkedin/companies', () => ({ findLinkedInCompany: jest.fn() }))
+// Owners asked for youtube.force-ssl (the allow-listed accounts); nobody by default.
+const mockForceSslOwners = new Set<string>()
+jest.mock('@/lib/socials/youtube-scopes', () => ({
+  ...jest.requireActual('@/lib/socials/youtube-scopes'),
+  youtubeForceSslRequestedFor: (id: string | null | undefined) => !!id && mockForceSslOwners.has(id),
+}))
 
 // The soft warning beside each new draft answers from the store's `health`;
 // the check itself is held to the agent's in account-guard.test.ts.
@@ -489,5 +495,38 @@ describe('an identical unsent post is answered, not written again', () => {
     const again = await (await call(WID, req)).json()
     expect(again.posts[0]).toMatchObject({ status: 'created', postId: first.posts[0].postId })
     expect(created).toHaveLength(1)
+  })
+})
+
+describe('a YouTube playlist or captions the upload will go out without (#3460)', () => {
+  const youtubeDraft = (platformOptions: Doc) => ({
+    ownerId: 'u1',
+    requestId: `yt-extras-${Object.keys(platformOptions).join('-')}`,
+    drafts: [{ accountId: 'acc_yt', text: 'Episode 3 of the build series.', platformOptions }],
+  })
+  const captions = [{ language: 'en', srt: '1\n00:00:00,000 --> 00:00:02,000\nHello\n' }]
+
+  afterEach(() => mockForceSslOwners.clear())
+
+  it('a draft with a playlist and captions, on a channel without the permission, says so and is still written', async () => {
+    const answer = await (await call(WID, youtubeDraft({ playlist: 'Build series', captions }))).json()
+    expect(answer.posts[0]).toMatchObject({ status: 'created', youtubeExtrasSkipped: ['playlist', 'captions'] })
+    expect(answer.posts[0].youtubeExtrasNote).toMatch(/without its playlist and caption tracks/)
+    expect(answer.posts[0].youtubeExtrasNote).toMatch(/YouTube Studio: Content, the video/)
+    expect(created).toHaveLength(1)
+  })
+
+  it('names only what is set', async () => {
+    const answer = await (await call(WID, youtubeDraft({ playlist: 'Build series' }))).json()
+    expect(answer.posts[0].youtubeExtrasSkipped).toEqual(['playlist'])
+    expect(answer.posts[0].youtubeExtrasNote).toMatch(/without its playlist:/)
+  })
+
+  it('with the permission, the draft carries no warning', async () => {
+    mockForceSslOwners.add('u1')
+    const answer = await (await call(WID, youtubeDraft({ playlist: 'Build series', captions }))).json()
+    expect(answer.posts[0].status).toBe('created')
+    expect(answer.posts[0]).not.toHaveProperty('youtubeExtrasNote')
+    expect(answer.posts[0]).not.toHaveProperty('youtubeExtrasSkipped')
   })
 })

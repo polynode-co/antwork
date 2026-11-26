@@ -9,6 +9,7 @@ import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
 import { routineAgentRefusal } from '@/lib/routines/http';
+import { youtubeExtrasCheck } from '@/lib/platforms/youtube/extras-notice';
 
 const adminDb = getAdminDb();
 
@@ -97,6 +98,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       message: 'Post queued for immediate publishing',
       // At 80% of the X fair-use ceiling or past it (#2725).
       ...(platform === 'x' ? await xUsageNotice(postData.ownerId as string | undefined) : {}),
+      // A playlist or captions the publisher will skip (no youtube.force-ssl yet, #3460).
+      ...((await youtubeExtrasCheck(params.workspaceId)(platform, postData.platformMetadata, postAccountId(postData))) ?? {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.publish_post', {

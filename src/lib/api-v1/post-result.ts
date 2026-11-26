@@ -3,6 +3,7 @@ import { assessPost, checkTextForPublish, dispatchText, type MediaLookups } from
 import { publicRefusalCode } from './refusal-codes';
 import { serializePost, type PublicPost } from './serialize';
 import { clientLinkNames } from '@/lib/posts/approval-summary';
+import { youtubeExtrasCheck, type YouTubeExtrasNotice } from '@/lib/platforms/youtube/extras-notice';
 
 /**
  * What a created post still needs before it can publish, on each
@@ -95,7 +96,7 @@ export type PostDetail = PublicPost & {
   readiness: PostReadiness | null;
   editUrl: string | null;
   settingsUrl: string | null;
-};
+} & Partial<YouTubeExtrasNotice>;
 
 /**
  * A stored post as every endpoint that answers with one post returns it
@@ -123,5 +124,16 @@ export async function postDetail(postId: string, data: Record<string, unknown>, 
           lookups,
         })
       : null;
-  return { ...serializePost(postId, data, await clientLinkNames([data])), readiness, ...postResultLinks(workspaceId, postId) };
+  // A YouTube upload's playlist or captions the publisher will skip (#3460):
+  // said while the post can still be changed, never on a published one.
+  const extras =
+    data.status !== 'published' && workspaceId
+      ? await youtubeExtrasCheck(workspaceId)(platform, data.platformMetadata, accountId)
+      : null;
+  return {
+    ...serializePost(postId, data, await clientLinkNames([data])),
+    readiness,
+    ...postResultLinks(workspaceId, postId),
+    ...(extras ?? {}),
+  };
 }

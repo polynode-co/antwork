@@ -39,6 +39,7 @@ describe('publishVerdictView', () => {
       videoTooLong: null,
       x: null,
       xWarning: null,
+      youtubeExtrasSkipped: [],
       tiktokVideoChecked: false,
       dailyCap: null,
     })

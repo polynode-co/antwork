@@ -54,6 +54,12 @@ export interface PublishVerdictView {
     | null
   /** At 80% of the X fair-use ceiling or past it, with what comes next (#2725). Advisory. */
   xWarning: { level: 'near' | 'reached'; used: number; ceiling: number; creditsOnSale: boolean; postCredits: number; resetsAt: string } | null
+  /**
+   * A YouTube post's playlist or captions the upload will go out without:
+   * the account lacks the permission they need (#3460). Advisory; empty when
+   * nothing is skipped.
+   */
+  youtubeExtrasSkipped: Array<'playlist' | 'captions'>
   /** The server judged the TikTok video against this creator's cap. */
   tiktokVideoChecked: boolean
   /** The account's daily cap, as the limits route's figures are shown. */
@@ -69,6 +75,7 @@ const NOTHING: PublishVerdictView = {
   videoTooLong: null,
   x: null,
   xWarning: null,
+  youtubeExtrasSkipped: [],
   tiktokVideoChecked: false,
   dailyCap: null,
 }
@@ -124,6 +131,9 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
           resetsAt: verdict.xWarning.resetsAt,
         }
       : null,
+    youtubeExtrasSkipped: Array.isArray(verdict.youtubeExtrasSkipped)
+      ? verdict.youtubeExtrasSkipped.filter((extra) => extra === 'playlist' || extra === 'captions')
+      : [],
     tiktokVideoChecked: verdict.tiktokVideoChecked === true,
     dailyCap: dailyCapView(verdict.dailyCap),
   }

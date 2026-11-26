@@ -10,6 +10,22 @@ import type { JsonSchema } from './types'
 
 const isoDate = { type: ['string', 'null'], format: 'date-time' } as const
 
+/** A YouTube upload's playlist or captions the publisher will skip (#3460), on a post and on a `post_result`. */
+const youtubeExtrasProperties = {
+  youtubeExtrasNote: {
+    type: 'string',
+    description:
+      'YouTube posts whose `options.youtube` set a `playlist` or `captions` that this upload will go out without: adding them needs ' +
+      'a YouTube permission Antwork’s access does not hold. The video still publishes; the note says where to add them by hand ' +
+      'in YouTube Studio once it is live. Absent when nothing will be skipped, and on a published post.',
+  },
+  youtubeExtrasSkipped: {
+    type: 'array',
+    items: { enum: ['playlist', 'captions'] },
+    description: 'With `youtubeExtrasNote`: what the upload will go out without.',
+  },
+} as const
+
 export const schemas: { [name: string]: JsonSchema } = {
   Error: {
     type: 'object',
@@ -124,6 +140,7 @@ export const schemas: { [name: string]: JsonSchema } = {
           },
           editUrl: { type: ['string', 'null'], description: 'The post in the Antwork web composer.' },
           settingsUrl: { type: ['string', 'null'], description: 'The same, with its platform settings open.' },
+          ...youtubeExtrasProperties,
         },
       },
     ],
@@ -285,6 +302,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       },
       upgradeUrl: { type: 'string', description: 'With a Free `firstCommentNote`: the plan page.' },
       reconnectUrl: { type: 'string', description: 'With a permission `firstCommentNote`: the Connections page, where the account is reconnected.' },
+      ...youtubeExtrasProperties,
       tagChecks: {
         type: 'array',
         description:

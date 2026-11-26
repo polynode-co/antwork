@@ -137,4 +137,17 @@ describe('publishVerdict', () => {
     const verdict = await verdictFor({ accountId: 'acc-li', platform: 'linkedin', content: { text: 'Hello', mediaUrls: [] } })
     expect(verdict).toEqual({ blockers: [], dailyCap: null, tiktokVideoChecked: false })
   })
+
+  it("names a YouTube playlist and captions the upload will go out without, as a notice, not a blocker (#3460)", async () => {
+    const post = {
+      accountId: 'acc-yt',
+      platform: 'youtube',
+      content: { text: 'Episode 3', mediaUrls: [] },
+      platformMetadata: { 'acc-yt': { playlist: 'Series', captions: [{ language: 'en', srt: '1\n00:00:00,000 --> 00:00:01,000\nHi\n' }] } },
+    }
+    const verdict = await verdictFor(post)
+    expect(verdict?.youtubeExtrasSkipped).toEqual(['playlist', 'captions'])
+    expect(verdict?.blockers.map((b) => b.code)).not.toContain('youtube_extras')
+    expect((await verdictFor({ ...post, platformMetadata: { 'acc-yt': { title: 'T' } } }))?.youtubeExtrasSkipped).toBeUndefined()
+  })
 })

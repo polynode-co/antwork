@@ -14,6 +14,7 @@ import { routineAgentRefusal } from '@/lib/routines/http';
 import { isNextSlot, resolveNextSlot, type NextSlotFallback, type UsedSlot } from '@/lib/posts/next-slot';
 import { movingPostIdsFrom } from '@/lib/posts/posting-guards';
 import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
+import { youtubeExtrasCheck } from '@/lib/platforms/youtube/extras-notice';
 
 const adminDb = getAdminDb();
 
@@ -204,6 +205,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       ...((await firstCommentCheck(params.workspaceId, {
         actorId: typeof actorId === 'string' && actorId ? actorId : null,
       })(postData.platformMetadata, postAccountId(postData))) ?? {}),
+      // A playlist or captions the publisher will skip (no youtube.force-ssl yet, #3460).
+      ...((await youtubeExtrasCheck(params.workspaceId)(platform, postData.platformMetadata, postAccountId(postData))) ?? {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.schedule_post', {

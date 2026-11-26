@@ -678,6 +678,13 @@ export function useComposeValidation({
         // A notice, not an error: the figure is a floor, a post scheduled
         // later can still fit, and the commit check decides. The server's
         // reading, from the send verdict on this account's saved post.
+        // A playlist or captions the YouTube upload will go out without (#3460):
+        // a notice, the video still goes. Set from the API or an AI chat.
+        const extras = publishVerdictView(serverReadiness[validation.platformId]?.publish).youtubeExtrasSkipped
+        if (extras.length) {
+          const key = extras.length > 1 ? 'youtubeExtrasBoth' : extras[0] === 'playlist' ? 'youtubeExtrasPlaylist' : 'youtubeExtrasCaptions'
+          issues.push({ tone: 'notice', message: t(key) })
+        }
         const cap = publishVerdictView(serverReadiness[validation.platformId]?.publish).dailyCap
         if (cap?.level === 'full') {
           issues.push({ tone: 'notice', message: t('dailyCapFull', { limit: cap.limit }) })

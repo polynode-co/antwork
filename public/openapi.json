@@ -10540,6 +10540,20 @@
                   "null"
                 ],
                 "description": "The same, with its platform settings open."
+              },
+              "youtubeExtrasNote": {
+                "type": "string",
+                "description": "YouTube posts whose `options.youtube` set a `playlist` or `captions` that this upload will go out without: adding them needs a YouTube permission Antwork’s access does not hold. The video still publishes; the note says where to add them by hand in YouTube Studio once it is live. Absent when nothing will be skipped, and on a published post."
+              },
+              "youtubeExtrasSkipped": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "playlist",
+                    "captions"
+                  ]
+                },
+                "description": "With `youtubeExtrasNote`: what the upload will go out without."
               }
             }
           }
@@ -11086,6 +11100,20 @@
           "reconnectUrl": {
             "type": "string",
             "description": "With a permission `firstCommentNote`: the Connections page, where the account is reconnected."
+          },
+          "youtubeExtrasNote": {
+            "type": "string",
+            "description": "YouTube posts whose `options.youtube` set a `playlist` or `captions` that this upload will go out without: adding them needs a YouTube permission Antwork’s access does not hold. The video still publishes; the note says where to add them by hand in YouTube Studio once it is live. Absent when nothing will be skipped, and on a published post."
+          },
+          "youtubeExtrasSkipped": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "playlist",
+                "captions"
+              ]
+            },
+            "description": "With `youtubeExtrasNote`: what the upload will go out without."
           },
           "tagChecks": {
             "type": "array",

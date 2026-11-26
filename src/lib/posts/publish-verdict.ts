@@ -10,6 +10,7 @@ import { PINTEREST_BOARD_REQUIRED, pinterestBoardBlocker } from './pinterest-boa
 import { capTierFromUser } from './daily-cap-limits';
 import { threadHasLink, threadPartsFor } from '@/lib/platforms/common/thread-chain';
 import { checkXAllowance, creditsPassCeiling, xCeilingWarning, type XUsageWarning } from './x-allowance';
+import { youtubeExtrasSkipped, type YouTubeExtra } from '@/lib/platforms/youtube/extras-notice';
 
 /**
  * "If this draft were sent now, what would stop it?" The publish-phase half of
@@ -64,6 +65,12 @@ export interface PublishVerdict {
    * notice, not a blocker. Present only for an X post that can still go out.
    */
   xWarning?: XUsageWarning;
+  /**
+   * A YouTube post's playlist or captions the upload will go out without:
+   * the owner is not asked for `youtube.force-ssl` yet (#3460). A notice, not
+   * a blocker. Present only when something will be skipped.
+   */
+  youtubeExtrasSkipped?: YouTubeExtra[];
 }
 
 const isObject = (value: unknown): value is Json =>
@@ -216,10 +223,13 @@ export async function publishVerdict(input: {
   if (boardMessage) blockers.push({ code: PINTEREST_BOARD_REQUIRED });
   if (tiktok) blockers.push(...tiktok.blockers);
   if (x) blockers.push(...x.blockers);
+  // The billing owner is the workspace owner, whose grant the publisher checks.
+  const youtubeExtras = ownerId ? youtubeExtrasSkipped(platform, post.platformMetadata, accountId, ownerId) : [];
   return {
     blockers,
     dailyCap,
     tiktokVideoChecked: Boolean(tiktok?.videoChecked),
     ...(x?.warning && !blockers.length ? { xWarning: x.warning } : {}),
+    ...(youtubeExtras.length ? { youtubeExtrasSkipped: youtubeExtras } : {}),
   };
 }

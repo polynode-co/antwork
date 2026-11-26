@@ -1,5 +1,6 @@
 import type { PostReadiness } from './post-result';
 import type { InstagramTagCheck } from '@/lib/platforms/instagram/tag-lookup';
+import type { YouTubeExtra } from '@/lib/platforms/youtube/extras-notice';
 
 /**
  * The per-target answer of the endpoints that act on several posts at once:
@@ -41,6 +42,9 @@ export interface PostResultRow {
   firstCommentNote?: string;
   upgradeUrl?: string;
   reconnectUrl?: string;
+  /** YouTube: the playlist or caption tracks the upload will go out without, and where to add them (#3460). */
+  youtubeExtrasNote?: string;
+  youtubeExtrasSkipped?: YouTubeExtra[];
 }
 
 export const rejectedRow = (accountId: string | null, platform: string | null, reason: string, message: string): PostResultRow => ({

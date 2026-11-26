@@ -31,6 +31,7 @@ import {
 import { slackChannelContext } from '@/lib/posts/slack-channel-input';
 import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
 import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
+import { youtubeExtrasCheck } from '@/lib/platforms/youtube/extras-notice';
 import { routineAgentRefusal } from '@/lib/routines/http';
 
 type Json = Record<string, unknown>;
@@ -67,7 +68,8 @@ async function describeDraft(
   draft: PreparedDraft,
   postId: string,
   mediaUrls: string[],
-  firstCommentPlan: ReturnType<typeof firstCommentCheck>
+  firstCommentPlan: ReturnType<typeof firstCommentCheck>,
+  youtubeExtras: ReturnType<typeof youtubeExtrasCheck>
 ): Promise<Json> {
   const { account, platform, entry, platformMetadata, prefilled } = draft;
   const assessment = await assessPost(
@@ -129,6 +131,9 @@ async function describeDraft(
   // an account without the comment permission would fail it (#3371).
   const planNotice = await firstCommentPlan(platformMetadata, entry.ref, account);
   if (planNotice) Object.assign(row, planNotice);
+  // A playlist or captions the publisher will skip (no youtube.force-ssl yet, #3460).
+  const extras = await youtubeExtras(platform, platformMetadata, entry.ref, typeof account.ownerId === 'string' ? account.ownerId : null);
+  if (extras) Object.assign(row, extras);
   if (assessment.mentions) row.mentions = assessment.mentions;
   // A file the platform refuses (an Instagram feed image's ratio): the same
   // answer, and the same add_media(fit) way out, as attach_media and the send.
@@ -255,6 +260,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
 
     const ctx = createDraftContext(workspaceId);
     const firstCommentPlan = firstCommentCheck(workspaceId, { actorId: ownerId });
+    const youtubeExtras = youtubeExtrasCheck(workspaceId);
     const rows: Json[] = [];
     const prepared: PreparedDraft[] = [];
     for (const [index, spec] of drafts.entries()) {
@@ -322,7 +328,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         rows[draft.index] =
           post.status === 'queued' && post.postId
             ? {
-                ...(await describeDraft(ctx, draft, post.postId, mediaUrls, firstCommentPlan)),
+                ...(await describeDraft(ctx, draft, post.postId, mediaUrls, firstCommentPlan, youtubeExtras)),
                 ...(post.similarRecent ? { similarRecent: post.similarRecent } : {}),
                 ...(conflict ? { proposedTimeConflict: conflict } : {}),
               }

@@ -313,6 +313,10 @@ export async function sendRow(snap: DocumentSnapshot, mode: SendMode, ownerId: s
         settingsUrl: detail.settingsUrl,
         retried: sent.retried,
         ...(sent.pendingApproval ? { pendingApproval: true } : {}),
+        // A YouTube upload's playlist or captions the publisher will skip (#3460).
+        ...(detail.youtubeExtrasNote
+          ? { youtubeExtrasNote: detail.youtubeExtrasNote, youtubeExtrasSkipped: detail.youtubeExtrasSkipped }
+          : {}),
       }
     : {
         ...base,

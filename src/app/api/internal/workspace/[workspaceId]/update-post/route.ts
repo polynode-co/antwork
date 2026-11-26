@@ -36,6 +36,7 @@ import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedul
 import { PENDING_APPROVAL_MESSAGE } from '@/lib/posts/send-refusal-payload';
 import { isDocumentId } from '@/lib/firestore-ids';
 import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
+import { youtubeExtrasCheck } from '@/lib/platforms/youtube/extras-notice';
 
 type Json = Record<string, unknown>;
 
@@ -167,7 +168,8 @@ function mcpEditRefusal(kind: EditRefusalKind, refusal: Json, postId: string, wo
  * `movingPostIds`: posts of the same `update_post(updates)` call that move
  * after this one; their current times do not count against it (`commitPost`).
  * 200:  { success, postId, text, hashtags, pinterestBoardId, characterCount…, publishBlocker?,
- *         pinterestBoardCreated?, platformOptions?, derivedTitle?, mentions?, pinterestBoard? }
+ *         pinterestBoardCreated?, platformOptions?, derivedTitle?, mentions?, pinterestBoard?,
+ *         youtubeExtrasNote?, youtubeExtrasSkipped? }
  *     | { refused: <the tool's result>, guard? }
  * 500:  { error } — the sentence the tool returns.
  */
@@ -366,6 +368,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (body.platformOptions !== undefined || edit.account) {
       const planNotice = await firstCommentCheck(workspaceId, { actorId })(readiness.platformMetadata, readiness.accountId);
       if (planNotice) Object.assign(response, planNotice);
+      // A playlist or captions the publisher will skip (no youtube.force-ssl yet, #3460).
+      const extras = await youtubeExtrasCheck(workspaceId)(platform, readiness.platformMetadata, readiness.accountId);
+      if (extras) Object.assign(response, extras);
     }
     const title = derivedTitleNotice(platform, freshText, hasExplicitYoutubeTitle(readiness));
     if (title) response.derivedTitle = title;

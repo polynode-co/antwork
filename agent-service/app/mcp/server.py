@@ -2835,6 +2835,7 @@ _DRAFT_ROW_KEYS = (
     "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
     "pinterestBoard", "slackChannel", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
     "proposedTimeConflict", "note", "channelUrl", "firstCommentNote", "upgradeUrl", "reconnectUrl", "publishBlocker",
+    "youtubeExtrasNote", "youtubeExtrasSkipped",
 )
 
 
@@ -3543,6 +3544,7 @@ _UPDATE_NOTICE_KEYS = (
     "publishBlocker", "pinterestBoardCreated", "platformOptions", "derivedTitle", "mentions", "pinterestBoard",
     "similarRecent", "proposedTimeConflict", "editedLive", "editedAt", "publishedUrl",
     "firstCommentNote", "upgradeUrl", "reconnectUrl", "youtubeChanges", "note",
+    "youtubeExtrasNote", "youtubeExtrasSkipped",
 )
 
 
@@ -4848,6 +4850,14 @@ async def _retry_failed(post: dict, wid: str) -> dict[str, Any]:
     }
 
 
+def _copy_youtube_extras(answer: Any, entry: dict[str, Any]) -> None:
+    """A YouTube post's playlist or captions the publisher will skip (#3460): the route's note, onto `entry`."""
+    if isinstance(answer, dict) and answer.get("youtubeExtrasNote"):
+        for key in ("youtubeExtrasNote", "youtubeExtrasSkipped"):
+            if answer.get(key):
+                entry[key] = answer[key]
+
+
 async def _publish_single(
     post: dict, wid: str, tiktok_settings: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -4899,6 +4909,7 @@ async def _publish_single(
     if isinstance(queue_result.get("xUsage"), dict):
         # At 80% of the X fair-use ceiling or past it (#2725): tell the user once.
         response["xUsage"] = queue_result["xUsage"]
+    _copy_youtube_extras(queue_result, response)
     if per_platform.get(target_platform, {}).get("status") == "success":
         response = await _with_autopilot_offer(response, wid, [post_id])
     return await _stamp_connections(response, wid)
@@ -4994,10 +5005,14 @@ async def publish_post(
         if isinstance(answer, dict) and isinstance(answer.get("xUsage"), dict):
             x_usage.append(answer["xUsage"])
         held = _pending_approval_entry(post["id"], answer, post.get("platform"))
+        if not held and isinstance(answer, dict) and answer.get("youtubeExtrasNote"):
+            extras_by_post[post["id"]] = answer
         return held or {"postId": post["id"], "status": "queued"}
 
     # The owner's X ceiling warning (#2725), once for the call: it is per owner, not per post.
     x_usage: list[dict[str, Any]] = []
+    # A YouTube post's playlist or captions the publisher will skip (#3460), by post.
+    extras_by_post: dict[str, dict[str, Any]] = {}
     queued = list(await asyncio.gather(*[_queue(p) for p in dispatchable]))
     queued = _place_guard_refusals(results, early, queued)
     by_id = {p["id"]: p for p in dispatchable}
@@ -5023,7 +5038,9 @@ async def publish_post(
             detail["checkAfterSeconds"] = hint["checkAfterSeconds"]
             check_after = max(check_after, hint["checkAfterSeconds"])
         urls.extend(u for u in post_urls if u not in urls)
-        results.append({"postId": pid, "platform": platform, **detail})
+        published_entry = {"postId": pid, "platform": platform, **detail}
+        _copy_youtube_extras(extras_by_post.get(pid), published_entry)
+        results.append(published_entry)
 
     published = [r for r in results if r.get("status") == "success"]
     held = [r for r in results if r.get("status") == "pending_approval"]
@@ -5473,6 +5490,7 @@ async def schedule_post(
             for key in ("firstCommentNote", "upgradeUrl", "reconnectUrl"):
                 if answer.get(key):
                     entry[key] = answer[key]
+        _copy_youtube_extras(answer, entry)
         if isinstance(answer, dict) and isinstance(answer.get("xUsage"), dict):
             x_usage.append(answer["xUsage"])
         return entry
@@ -5690,7 +5708,9 @@ async def _run_batch(
 
 
 #: What a `schedules` row keeps of the one-post answer.
-_SCHEDULE_ROW_KEYS = ("platform", "scheduledFor", "slot", "requestedFor", "editUrl")
+_SCHEDULE_ROW_KEYS = (
+    "platform", "scheduledFor", "slot", "requestedFor", "editUrl", "youtubeExtrasNote", "youtubeExtrasSkipped",
+)
 
 
 def _with_default_time(entry: Any, scheduled_for: str) -> Any:
@@ -5845,6 +5865,7 @@ _POSTS_ROW_KEYS = (
     "prefilledSettings", "accountHealthWarnings", "similarRecent", "proposedTimeConflict",
     "duplicateOf", "created",
     "characterCount", "characterLimit", "overLimit", "note", "firstCommentNote", "upgradeUrl", "reconnectUrl",
+    "youtubeExtrasNote", "youtubeExtrasSkipped",
     "editUrl", "mediaUrl", "settingsUrl", "publishUrl", "scheduleUrl",
 )
 
