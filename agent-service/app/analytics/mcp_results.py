@@ -111,6 +111,12 @@ _EXPECTED_CODES = frozenset(
         # answer is the feature.
         "comments_unsupported",
         "reconnect_for_comments",
+        # A comment read or reply on a post that is not among the account's
+        # own newest posts (someone else's included), or on one not published
+        # yet: the comments engine's designed refusals (`src/lib/comments/
+        # service.ts`). `not_own_post` scored `unexpected` on 2026-11-25.
+        "not_own_post",
+        "not_published",
         # Routines (`src/lib/routines/`): the routine's own mode, accounts and
         # post limit holding a run to what the user set, or a paused routine.
         "routine_not_found",
