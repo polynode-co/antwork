@@ -161,9 +161,14 @@ function FirstAccountStep() {
   // finishing. One cause is an Instagram personal account, refused on Instagram's own
   // screen, so that one reopens the Professional-account
   // question with the fix under it.
+  //
+  // Not before the workspace is there: until then the step is a spinner, and
+  // the record is consumed as it is read, so a check made then is a notice
+  // nobody sees (#3486).
   const abandonCheckedRef = useRef(false)
+  const hasWorkspace = !!currentWorkspace
   useEffect(() => {
-    if (abandonCheckedRef.current) return
+    if (!hasWorkspace || abandonCheckedRef.current) return
     abandonCheckedRef.current = true
     if (connected || selectParam || searchParams.get('notice')) {
       // An outcome came back, so the pending connect is accounted for.
@@ -184,7 +189,7 @@ function FirstAccountStep() {
       forgetInstagramConfirmed()
       setInstagramCheckOpen(true)
     }
-  }, [connected, selectParam, searchParams])
+  }, [hasWorkspace, connected, selectParam, searchParams])
 
   // Straight from the consent page with an account already connected (the
   // consent page read "none" before the user connected one in another tab):
@@ -225,8 +230,10 @@ function FirstAccountStep() {
       : t('tabTitle.pick', { client })
   }, [client, connected, t])
 
+  // A view is the step on screen, not its loading spinner.
   const viewTracked = useRef<string | null>(null)
   useEffect(() => {
+    if (!hasWorkspace) return
     const key = connected ?? 'pick'
     if (viewTracked.current === key) return
     viewTracked.current = key
@@ -235,7 +242,7 @@ function FirstAccountStep() {
       state: connected ? 'connected' : 'pick',
       ...(connected ? { platform: connected } : {}),
     })
-  }, [client, connected])
+  }, [hasWorkspace, client, connected])
 
   // How many free accounts are left, owner-wide, for "N more free". Same rule
   // the picker prices with; the server is still the authority on the charge.

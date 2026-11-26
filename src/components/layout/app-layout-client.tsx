@@ -9,7 +9,7 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { BlackFridayAppStrip } from '@/components/promo/black-friday'
 
-function AppLayoutInner({ children }: { children: React.ReactNode }) {
+export function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const { currentWorkspace } = useWorkspace()
   const pathname = useSafePathname()
 
@@ -25,15 +25,18 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   // more, so nothing here blocks navigation.
   const showChrome =
     !!currentWorkspace && !isSelectPage && !isWorkspaceNew && !isHome
-  if (!showChrome) {
-    return <>{children}</>
-  }
 
+  // One tree shape with or without the chrome, so `children` stays at the same
+  // place when the workspace arrives. Returning a bare fragment until then made
+  // React remount the page on every full load (#3486): the first, invisible
+  // mount spent one-shot work (the abandoned-connect notice on
+  // /setup/first-account) and every view event fired twice. Without the chrome
+  // the wrappers are `display: contents`, so they add no box.
   return (
     <TooltipProvider delayDuration={0}>
-      <div className="flex flex-row h-svh w-full overflow-hidden bg-shell">
-        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          <BlackFridayAppStrip />
+      <div className={showChrome ? 'flex flex-row h-svh w-full overflow-hidden bg-shell' : 'contents'}>
+        <div className={showChrome ? 'flex-1 min-w-0 flex flex-col overflow-hidden' : 'contents'}>
+          {showChrome ? <BlackFridayAppStrip /> : null}
           {children}
         </div>
       </div>
