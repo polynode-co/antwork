@@ -14,6 +14,11 @@ name: promote
 # Pushing to main fires the prd Cloud Build triggers. Cloud Build is a GitHub App, so it gets
 # the push webhook even though the push comes from GITHUB_TOKEN.
 #
+# The optional `sha` input pins the release to one commit: main fast-forwards to exactly that
+# commit, never to the dev head, so a PR merged to dev after the release was approved waits for
+# the next one. The commit
+# must be on dev and a descendant of main. Without `sha`, promote ships whatever dev is when it runs.
+#
 # Every promote that ships something ends in a GitHub Release tagged prd-YYYY-MM-DD (Madrid
 # date; a later release the same day, approved or hotfix, gets .2, .3, ...), listing the commits it shipped. The tag is the
 # exact commit prd runs, so it is also the rollback point. Tags never deploy: the prd triggers
@@ -26,6 +31,10 @@ on:
         description: 'Type "promote" to deploy dev to production'
         required: true
         default: ''
+      sha:
+        description: 'Optional: the dev commit to ship (7-40 hex chars). Empty ships the dev head.'
+        required: false
+        default: ''
 
 concurrency:
   group: promote
@@ -33,7 +42,7 @@ concurrency:
 
 jobs:
   promote:
-    name: fast-forward main to dev
+    name: fast-forward main to dev (or to the pinned sha)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -50,20 +59,56 @@ jobs:
           fetch-depth: 0 # real history, to test ancestry
 
       - name: Verify main can fast-forward to dev
+        env:
+          # Through env, never ${{ }} inside the script: a dispatch input is untrusted text.
+          SHA_INPUT: ${{ inputs.sha }}
         run: |
           git fetch origin dev main
-          DEV=$(git rev-parse origin/dev)
+          DEV_HEAD=$(git rev-parse origin/dev)
           MAIN=$(git rev-parse origin/main)
 
+          # DEV is the commit this release ships: the dev head, or exactly the commit asked for.
+          SHA_INPUT=$(printf '%s' "$SHA_INPUT" | tr -d '[:space:]')
+          if [ -z "$SHA_INPUT" ]; then
+            DEV="$DEV_HEAD"
+          else
+            if ! printf '%s' "$SHA_INPUT" | grep -Eq '^[0-9a-fA-F]{7,40}$'; then
+              echo "::error::sha '$SHA_INPUT' is not a commit sha (7-40 hex characters)."
+              exit 1
+            fi
+            if ! DEV=$(git rev-parse -q --verify "${SHA_INPUT}^{commit}"); then
+              echo "::error::sha $SHA_INPUT is not a commit in this repository (or is an ambiguous short sha)."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$DEV" "$DEV_HEAD"; then
+              echo "::error::sha $DEV is not on dev, so it can't ship. Only commits merged to dev are released."
+              exit 1
+            fi
+            if [ "$DEV" != "$DEV_HEAD" ]; then
+              echo "::notice::Shipping $DEV, not the dev head $DEV_HEAD. These dev commits wait for a later release:"
+              git log --oneline --no-merges "$DEV..$DEV_HEAD"
+            fi
+          fi
+
           if [ "$DEV" = "$MAIN" ]; then
-            echo "::notice::main is already at dev ($DEV). Nothing to promote."
+            echo "::notice::main is already at $DEV. Nothing to promote."
             echo "ALREADY_LEVEL=true" >> "$GITHUB_ENV"
             exit 0
+          fi
+
+          # A pinned commit that main already contains would move main backwards.
+          if [ -n "$SHA_INPUT" ] && git merge-base --is-ancestor "$DEV" "$MAIN"; then
+            echo "::error::sha $DEV is already in production (main is at $MAIN). Nothing to promote."
+            exit 1
           fi
 
           # Only possible when main is an ancestor of dev. If it isn't, main has commits dev
           # doesn't, almost always a merge commit from a dev->main pull request.
           if ! git merge-base --is-ancestor "$MAIN" "$DEV"; then
+            if [ -n "$SHA_INPUT" ] && git merge-base --is-ancestor "$MAIN" "$DEV_HEAD"; then
+              echo "::error::sha $DEV is on dev but not a descendant of main ($MAIN), so main can't fast-forward to it."
+              exit 1
+            fi
             echo "::error::main has diverged from dev, so it can't fast-forward."
             echo "Commits on main that dev doesn't have:"
             git log --oneline "$DEV..$MAIN"
@@ -73,9 +118,11 @@ jobs:
             exit 1
           fi
 
-          echo "ALREADY_LEVEL=false" >> "$GITHUB_ENV"
-          echo "FROM=$MAIN" >> "$GITHUB_ENV"
-          echo "TO=$DEV" >> "$GITHUB_ENV"
+          {
+            echo "ALREADY_LEVEL=false"
+            echo "FROM=$MAIN"
+            echo "TO=$DEV"
+          } >> "$GITHUB_ENV"
           {
             echo "### Promoting to production"
             echo ""
@@ -89,8 +136,9 @@ jobs:
         run: |
           # A plain push is fast-forward only; git rejects anything else. Never --force: it would
           # rewrite production history.
-          git push origin "$(git rev-parse origin/dev):refs/heads/main"
-          echo "::notice::main is now at $(git rev-parse origin/dev). The prd Cloud Build triggers fire on this push."
+          # TO is the commit verified above, so a merge to dev since then can't ride along.
+          git push origin "$TO:refs/heads/main"
+          echo "::notice::main is now at $TO. The prd Cloud Build triggers fire on this push."
 
       - name: Record the release
         if: env.ALREADY_LEVEL == 'false'
