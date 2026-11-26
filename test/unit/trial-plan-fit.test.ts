@@ -4,6 +4,7 @@ import { PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
 import { proTrialEnding } from '@/lib/emails/lifecycle/pro-trial-ending'
 import { proTrialEndingUpdate } from '@/lib/emails/lifecycle/pro-trial-ending-update'
 import { proTrialEnded } from '@/lib/emails/lifecycle/pro-trial-ended'
+import { renderLiquid, visibleText } from '../utils/liquid'
 
 jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: () => ({}) }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: async () => {} }))
@@ -50,98 +51,7 @@ describe('smallestPlanHolding / trialPlanFit', () => {
   })
 })
 
-/**
- * Just enough Liquid to render these templates: `{{ a.b }}`, and
- * `{% if %}/{% elsif %}/{% else %}/{% endif %}` over `and`/`or` and the
- * comparisons they use. PostHog's renderer is the real one; this checks
- * the branches read as sentences.
- */
-function renderLiquid(template: string, props: Record<string, unknown>, locale: 'en' | 'es' = 'en'): string {
-  const vars: Record<string, unknown> = {}
-  const scope: Record<string, unknown> = { event: { properties: props }, person: { properties: { locale } } }
-  const value = (expr: string): unknown => {
-    const e = expr.split('|')[0].trim()
-    if (/^-?\d+(\.\d+)?$/.test(e)) return Number(e)
-    if (/^'.*'$|^".*"$/.test(e)) return e.slice(1, -1)
-    if (e === 'true' || e === 'false') return e === 'true'
-    if (e === 'blank' || e === 'nil') return undefined
-    if (e in vars) return vars[e]
-    // PostHog's own variables (`unsubscribe_url`), left as a marker.
-    if (/^\w+$/.test(e)) return `[${e}]`
-    if (!/^(event|person)\./.test(e)) throw new Error(`unknown expression ${e}`)
-    return e.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], scope)
-  }
-  const blank = (v: unknown) => v === undefined || v === null || v === ''
-  const truthy = (cond: string): boolean =>
-    cond.split(/\s+or\s+/).some((alt) =>
-      alt.split(/\s+and\s+/).every((part) => {
-        const m = part.match(/^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/)
-        if (!m) {
-          const v = value(part)
-          return v !== undefined && v !== null && v !== false
-        }
-        const [a, b] = [value(m[1]), value(m[3])]
-        const isBlank = m[3].trim() === 'blank'
-        switch (m[2]) {
-          case '==':
-            return isBlank ? blank(a) : a === b
-          case '!=':
-            return isBlank ? !blank(a) : a !== b
-          case '>=':
-            return (a as number) >= (b as number)
-          case '<=':
-            return (a as number) <= (b as number)
-          case '>':
-            return (a as number) > (b as number)
-          default:
-            return (a as number) < (b as number)
-        }
-      })
-    )
-  const tokens = template.split(/({%[\s\S]*?%})/)
-  let i = 0
-  const block = (): { out: string; end: string } => {
-    let out = ''
-    while (i < tokens.length) {
-      const t = tokens[i++]
-      const tag = t.match(/^{%\s*(\w+)\s*([\s\S]*?)\s*%}$/)
-      if (!tag) {
-        out += t.replace(/{{\s*(.*?)\s*}}/g, (_, e) => String(value(e) ?? ''))
-        continue
-      }
-      const [, name, arg] = tag
-      if (name === 'assign') {
-        // Only the greeting's first name, which these renders leave out.
-        vars[arg.split('=')[0].trim()] = undefined
-        continue
-      }
-      if (name === 'if') {
-        let chosen: string | null = null
-        let take = truthy(arg)
-        let r = block()
-        if (take) chosen = r.out
-        while (r.end !== 'endif') {
-          const kind = r.end.split(' ')[0]
-          take = chosen === null && (kind === 'else' || truthy(r.end.slice(kind.length + 1)))
-          r = block()
-          if (take) chosen = r.out
-        }
-        out += chosen ?? ''
-        continue
-      }
-      return { out, end: arg ? `${name} ${arg}` : name }
-    }
-    return { out, end: '' }
-  }
-  return block().out
-}
-
-/** What a reader sees: inline tags vanish, block tags break words apart. */
-const text = (html: string) =>
-  html
-    .replace(/<\/?(strong|a)\b[^>]*>/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
+const text = visibleText
 const base = {
   trial_plan: 'builder',
   trial_plan_id: 'pro',

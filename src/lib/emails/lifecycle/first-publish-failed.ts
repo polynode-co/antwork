@@ -30,6 +30,14 @@ const is = (...reasons: string[]) => reasons.map((r) => `${REASON} == '${r}'`).j
  * one, fails a post as `token_invalid`, and the email would tell its owner to
  * reconnect a working account. With `auto_retry` the cron is already retrying
  * it (`isRecoverableOnOurSide`), so the email says so instead of asking.
+ *
+ * Read before everything, `retry_after` (`ourSideRetryAfter`): the post is not
+ * failed but waiting for a reset at a known time, today only a YouTube upload
+ * refused by our project's daily allowance (#3065), retried after midnight
+ * Pacific for up to three days (`YOUTUBE_QUOTA_RETRY_WINDOW_MS`). Read as a
+ * failure, this email would say the video "did not go out" hours before it
+ * published on its own (#3425), so that case gets its own subject,
+ * line and tag, and says there is nothing to do.
  */
 interface ReasonCopy {
   ours: string
@@ -42,10 +50,19 @@ interface ReasonCopy {
   other: string
 }
 
+/** A post waiting for a reset (`retry_after`): not a failure, nothing to do. */
+interface WaitingCopy {
+  subject: string
+  preheader: string
+  line: string
+  tag: string
+}
+
 interface FailedCopy {
   eyebrow: string
   subject: string
   preheader: string
+  waiting: WaitingCopy
   lines: ReasonCopy
   /** The status tag on the panel, one per line above. */
   tags: ReasonCopy
@@ -63,6 +80,12 @@ const COPY: Record<Locale, FailedCopy> = {
     eyebrow: `Your post · ${P}`,
     subject: `Your ${P} post did not go out`,
     preheader: 'What happened, and how to get it out.',
+    waiting: {
+      subject: `Your ${P} video is waiting to go out`,
+      preheader: 'Nothing to do: it goes out on its own after the daily reset.',
+      line: `${P} limits how many videos Antwork can upload each day, and today's uploads are used up. Your video is waiting in line, and Antwork uploads it on its own once the limit resets, just after midnight Pacific time. There is nothing for you to do: publishing it again before then is refused for the same reason. If it still cannot go out within three days, it stays in your posts to reschedule.`,
+      tag: 'waiting for the daily reset',
+    },
     lines: {
       ours: `This one is on Antwork's side, not yours: your ${P} connection is fine, so there is nothing to reconnect. Open the post and publish it again in a little while.`,
       oursRetry: `This one is on Antwork's side, not yours: your ${P} connection is fine. We are fixing it, and Antwork will publish the post for you as soon as it works again. If it has not gone out within a day, it stays in your posts to reschedule.`,
@@ -95,6 +118,12 @@ const COPY: Record<Locale, FailedCopy> = {
     eyebrow: `Tu post · ${P}`,
     subject: `Tu post de ${P} no se ha publicado`,
     preheader: 'Qué ha pasado y cómo publicarlo.',
+    waiting: {
+      subject: `Tu vídeo de ${P} está en espera para publicarse`,
+      preheader: 'No tienes que hacer nada: sale solo tras el reinicio diario.',
+      line: `${P} limita cuántos vídeos puede subir Antwork cada día, y los de hoy ya se han agotado. Tu vídeo está en cola, y Antwork lo sube por sí solo en cuanto se reinicia el límite, poco después de la medianoche en la hora del Pacífico. No tienes que hacer nada: si lo publicas de nuevo antes, se rechaza por el mismo motivo. Si en tres días todavía no ha podido salir, se queda en tus posts para reprogramarlo.`,
+      tag: 'en espera del reinicio diario',
+    },
     lines: {
       ours: `Esta vez el fallo es de Antwork, no tuyo: tu conexión con ${P} funciona, así que no hay nada que reconectar. Abre el post y publícalo de nuevo dentro de un rato.`,
       oursRetry: `Esta vez el fallo es de Antwork, no tuyo: tu conexión con ${P} funciona. Lo estamos arreglando y Antwork publicará el post por ti en cuanto vuelva a funcionar. Si no ha salido en un día, se queda en tus posts para reprogramarlo.`,
@@ -139,6 +168,12 @@ function reasonBranch(lines: ReasonCopy): string {
 }
 
 const OURS = "event.properties.failure_kind == 'ours'"
+const WAITING = 'event.properties.retry_after'
+
+/** `{% if waiting %}…{% else %}…{% endif %}`: a post waiting for a reset reads as waiting, not failed. */
+function waitingBranch(waiting: string, otherwise: string): string {
+  return `{% if ${WAITING} %}${waiting}{% else %}${otherwise}{% endif %}`
+}
 
 /**
  * The button: a dead or unfinished connection gets the fix itself, with the
@@ -168,21 +203,26 @@ function render(locale: Locale): LocalizedEmail {
   const reconnect = [{ href: connectionsUrl, label: c.reconnectCta }, posts] as const
   const unpaid = [{ href: connectionsUrl, label: c.unpaidCta }, posts] as const
   const other = [posts, help] as const
+  const subject = waitingBranch(c.waiting.subject, c.subject)
+  const line = waitingBranch(c.waiting.line, reasonBranch(c.lines))
   return {
-    subject: c.subject,
-    preheader: c.preheader,
+    subject,
+    preheader: waitingBranch(c.waiting.preheader, c.preheader),
     reason: c.reason,
     body: [
       emailEyebrow(c.eyebrow),
-      emailHeading(c.subject),
-      emailText(reasonBranch(c.lines)),
-      noticePanel({ head: c.panelHead, tag: emailTag(reasonBranch(c.tags), 'danger') }),
+      emailHeading(subject),
+      emailText(line),
+      noticePanel({
+        head: c.panelHead,
+        tag: waitingBranch(emailTag(c.waiting.tag, 'neutral'), emailTag(reasonBranch(c.tags), 'danger')),
+      }),
       actionBranch(emailActions(...reconnect), emailActions(...unpaid), emailActions(...other)),
     ].join('\n'),
     text: [
-      c.subject,
+      subject,
       '',
-      reasonBranch(c.lines),
+      line,
       '',
       actionBranch(emailActionsText(...reconnect), emailActionsText(...unpaid), emailActionsText(...other)),
     ].join('\n'),
@@ -216,7 +256,8 @@ export const firstPublishFailed: LifecycleEmail = {
       campaign: CAMPAIGN,
       unsubscribe: false,
       kind: 'system',
-      hero: emailHero('publish-failed', 'A post that did not go out'),
+      // One alt for every branch, so it names no outcome: a waiting post has not failed.
+      hero: emailHero('publish-failed', 'An update on your post'),
       human: { en: COPY.en.human, es: COPY.es.human },
     }
   ),
