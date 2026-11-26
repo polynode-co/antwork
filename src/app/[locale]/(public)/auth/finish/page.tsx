@@ -201,6 +201,9 @@ function FinishContent() {
                   {t('enterEmailPrompt')}
                 </p>
               </div>
+              <p className="font-sans text-[13px] font-medium text-[#1A1A1A] leading-[1.55]">
+                {t('enterEmailDeviceNote')}
+              </p>
               <div className="space-y-1.5">
                 <Label htmlFor="confirmEmail" className="text-xs font-medium text-[#777777] font-sans">
                   {t('emailLabel')}
@@ -247,6 +250,9 @@ function FinishContent() {
               <p className="font-sans text-[14px] font-semibold text-[#1A1A1A]">{t('sentTitle')}</p>
               <p className="font-sans text-[13px] text-[#555555] leading-[1.55]">
                 {t('sentDescription', { email })}
+              </p>
+              <p className="font-sans text-[13px] font-medium text-[#1A1A1A] leading-[1.55]">
+                {t('sentDeviceNote')}
               </p>
             </div>
           ) : (

@@ -393,6 +393,9 @@ function AuthForm() {
                 <p className="font-sans text-[13px] text-[#555555] leading-[1.55]">
                   {tMagic('sentDescription', { email })}
                 </p>
+                <p className="font-sans text-[13px] font-medium text-[#1A1A1A] leading-[1.55]">
+                  {tMagic('sentDeviceNote')}
+                </p>
               </div>
               <div className="space-y-2">
                 <p className="font-sans text-[12px] text-[#777777] leading-[1.5]">{tMagic('sentHint')}</p>
