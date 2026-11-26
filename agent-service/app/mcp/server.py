@@ -3698,7 +3698,7 @@ async def update_post_tool(
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         post_ids: Several posts to change the same way, instead of post_id.
         repeat: Make a scheduled or published post again on a rhythm: {"every": 2, "unit": "week", "count"?: 5, "until"?: ISO}. "pause", "resume" or "stop" change an existing repeat or evergreen post. Paid plans; not TikTok. Each post made goes through every scheduling check; a refused one is skipped (`lastSkip`).
-        evergreen: true puts the post in its account's evergreen queue, re-sent into empty posting slots (`posting.slots`), least recently sent first; false takes it out.
+        evergreen: true puts the post in its account's evergreen queue, re-sent into empty posting slots (`posting.slots`), least recently sent first; false takes it out. On an account without slots it is kept but sends nothing until they are set (`recurrence.notice`).
         evergreen_per_week: Evergreen posts per week on that account (default 3).
         variants: Alternate texts rotated per repeat, so X and Threads' duplicate rule does not skip them.
         updates: One entry per post instead of post_id/post_ids: {post_id, text?, scheduled_for?, account_id?, hashtags?, goal?, status?, campaign_id?, pinterest_board_id?, slack_channel?, platform_options?}, each checked as a one-post call; no repeat or evergreen.

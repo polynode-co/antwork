@@ -105,6 +105,38 @@ describe('setRecurrence', () => {
     expect(db.read('recurrences', 'a')?.evergreenPerWeek).toBe(5)
   })
 
+  it('says at setup that an account with no posting slots sends nothing, and still keeps it (#3427)', async () => {
+    seedPost('p1')
+    db.seed('social_accounts', 'acc1', { posting: { maxPostsPerDay: 2 } })
+    const out = await setRecurrence({ postId: 'p1', actorId: 'u1', evergreen: true, surface: 'mcp', now: NOW })
+    expect(out).toMatchObject({
+      ok: true,
+      recurrence: {
+        kind: 'evergreen',
+        status: 'active',
+        notice: { code: 'no_posting_slots', nextStep: 'posting.slots', connectionsUrl: expect.stringMatching(/\/workspace\/ws1\/connections$/) },
+      },
+    })
+    // Allowed as before, and the notice is an answer, not stored.
+    expect(db.read('recurrences', 'p1')).toMatchObject({ kind: 'evergreen', status: 'active' })
+    expect(db.read('recurrences', 'p1')?.notice).toBeUndefined()
+    // The panel's read says it too, until the slots are set.
+    expect((await getRecurrence('p1'))?.notice?.code).toBe('no_posting_slots')
+    db.seed('social_accounts', 'acc1', { posting: { slots: [{ day: 1, time: '09:00' }] } })
+    expect((await getRecurrence('p1'))?.notice).toBeUndefined()
+  })
+
+  it('has no notice when the account has posting slots, or on a repeat', async () => {
+    seedPost('p1')
+    seedPost('p2')
+    db.seed('social_accounts', 'acc1', { posting: { slots: [{ day: 3, time: '10:30' }] } })
+    const evergreen = await setRecurrence({ postId: 'p1', actorId: 'u1', evergreen: true, surface: 'web', now: NOW })
+    expect(evergreen.ok && evergreen.recurrence?.notice).toBeFalsy()
+    db.data.delete('social_accounts')
+    const repeat = await setRecurrence({ postId: 'p2', actorId: 'u1', repeat: { every: 1, unit: 'week' }, surface: 'api', now: NOW })
+    expect(repeat.ok && repeat.recurrence?.notice).toBeFalsy()
+  })
+
   it('stops with repeat null or evergreen false', async () => {
     seedPost('p1')
     await setRecurrence({ postId: 'p1', actorId: 'u1', repeat: { every: 1, unit: 'day' }, surface: 'web', now: NOW })

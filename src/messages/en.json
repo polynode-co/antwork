@@ -4676,6 +4676,8 @@
         "evergreenSummary": "Re-sent into this account's empty posting slots, up to {perWeek} a week. {made, plural, =0 {Not sent again yet.} =1 {Sent again once.} other {Sent again # times.}}",
         "versionsCount": "{count} versions, rotated each time.",
         "lastSkip": "Last time one was skipped: {reason}",
+        "noSlots": "This account has no posting times yet, so nothing goes out: evergreen posts only fill its empty posting slots. The post stays in the queue.",
+        "noSlotsLink": "Set posting times in Connections",
         "skip": {
           "duplicate_post": "the network refuses the same text twice in 14 days. Add another version.",
           "posting_too_close": "another post on this account was within 10 minutes.",

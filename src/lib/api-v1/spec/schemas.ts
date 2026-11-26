@@ -1909,6 +1909,19 @@ export const schemas: { [name: string]: JsonSchema } = {
         properties: { reason: { type: 'string' }, message: { type: 'string' }, at: { type: 'string', format: 'date-time' } },
       },
       createdAt: { type: 'string', format: 'date-time' },
+      notice: {
+        type: 'object',
+        readOnly: true,
+        description:
+          'Present on an active evergreen queue whose account has no posting slots: it is kept, but sends nothing until the account has `posting.slots` (PATCH /api/v1/accounts/{id}).',
+        required: ['code', 'message', 'nextStep', 'connectionsUrl'],
+        properties: {
+          code: { const: 'no_posting_slots' },
+          message: { type: 'string' },
+          nextStep: { const: 'posting.slots', description: 'The account field that fixes it.' },
+          connectionsUrl: { type: 'string', format: 'uri', description: 'Where the user sets the account\'s posting schedule on the web.' },
+        },
+      },
     },
   },
   RepeatRule: {

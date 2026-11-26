@@ -4676,6 +4676,8 @@
         "evergreenSummary": "Se vuelve a publicar en los huecos libres de esta cuenta, hasta {perWeek} por semana. {made, plural, =0 {Aún no se ha vuelto a publicar.} =1 {Vuelto a publicar una vez.} other {Vuelto a publicar # veces.}}",
         "versionsCount": "{count} versiones, rotando cada vez.",
         "lastSkip": "La última vez que se saltó uno: {reason}",
+        "noSlots": "Esta cuenta aún no tiene horas de publicación, así que no sale nada: los posts evergreen solo ocupan sus huecos de publicación libres. El post sigue en la cola.",
+        "noSlotsLink": "Configura las horas de publicación en Conexiones",
         "skip": {
           "duplicate_post": "la red rechaza el mismo texto dos veces en 14 días. Añade otra versión.",
           "posting_too_close": "había otro post en esta cuenta a menos de 10 minutos.",

@@ -5,6 +5,7 @@ import { ownerHasRecurring } from '@/lib/billing/analytics-access';
 import { billingUrl } from '@/lib/billing/limit-reply';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
+import { parsePostingSettings } from '@/lib/posts/posting-settings';
 import {
   describeRepeat,
   firstOccurrence,
@@ -51,6 +52,20 @@ export interface RecurrenceView {
   lastPostId?: string;
   lastSkip?: { reason: string; message?: string; at: string };
   createdAt?: string;
+  /** Said at setup and on read, not stored: why an active evergreen queue will send nothing yet. */
+  notice?: RecurrenceNotice;
+}
+
+/**
+ * An evergreen queue on an account with no posting slots is allowed, but the
+ * fill only sends into those slots (`resolveNextSlot`, no fallback), so nothing
+ * goes out until they are set (#3427). `nextStep` names the field that fixes it.
+ */
+export interface RecurrenceNotice {
+  code: 'no_posting_slots';
+  message: string;
+  nextStep: 'posting.slots';
+  connectionsUrl: string;
 }
 
 export type RecurrenceRefusal =
@@ -241,7 +256,7 @@ export async function setRecurrence(input: SetRecurrenceInput): Promise<Recurren
       await applyPaceToAccount(String(existing.accountId ?? ''), workspaceId, pace.value, input.postId);
     }
     await ref.update(patch);
-    return { ok: true, recurrence: recurrenceView(input.postId, { ...existing, ...patch }) };
+    return { ok: true, recurrence: await withSlotsNotice(recurrenceView(input.postId, { ...existing, ...patch })) };
   }
 
   const accountId = typeof post.accountId === 'string' ? post.accountId : '';
@@ -309,7 +324,33 @@ export async function setRecurrence(input: SetRecurrenceInput): Promise<Recurren
     );
   }
   const stored = (await ref.get()).data() ?? doc;
-  return { ok: true, recurrence: recurrenceView(input.postId, stored) };
+  return { ok: true, recurrence: await withSlotsNotice(recurrenceView(input.postId, stored)) };
+}
+
+/** The account's weekly posting slots, as `findNextPostingSlot` reads them. */
+async function accountHasPostingSlots(accountId: string): Promise<boolean> {
+  const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
+  return Boolean(parsePostingSettings(snap.exists ? snap.data()?.posting : null)?.slots?.length);
+}
+
+/** An active evergreen view, with the `notice` when its account has no posting slots. */
+async function withSlotsNotice(view: RecurrenceView): Promise<RecurrenceView> {
+  if (view.kind !== 'evergreen' || view.status !== 'active' || !view.accountId) return view;
+  if (await accountHasPostingSlots(view.accountId)) return view;
+  const base = (process.env.APP_URL || 'https://antwork.io').replace(/\/+$/, '');
+  return {
+    ...view,
+    notice: {
+      code: 'no_posting_slots',
+      message:
+        'This account has no posting times, so its evergreen queue sends nothing yet: evergreen posts go only into ' +
+        "the account's empty posting slots. The post stays in the queue. Set the slots on the web under Connections " +
+        "(the account's posting schedule, `connectionsUrl`), through update_workspace(account_posting={...}) or " +
+        'PATCH /api/v1/accounts/{id} with `posting.slots`.',
+      nextStep: 'posting.slots',
+      connectionsUrl: `${base}/workspace/${view.workspaceId}/connections`,
+    },
+  };
 }
 
 /** Every evergreen post on one account shares one pace: the last one set. */
@@ -328,7 +369,7 @@ async function applyPaceToAccount(accountId: string, workspaceId: string, perWee
 
 export async function getRecurrence(postId: string): Promise<RecurrenceView | null> {
   const snap = await getAdminDb().collection(RECURRENCES).doc(postId).get();
-  return snap.exists ? recurrenceView(snap.id, snap.data() ?? {}) : null;
+  return snap.exists ? withSlotsNotice(recurrenceView(snap.id, snap.data() ?? {})) : null;
 }
 
 /** A workspace's recurrences, repeats first, then evergreen; ended ones last. */
@@ -373,7 +414,7 @@ export async function setRecurrenceStatus(input: {
     }
   }
   await ref.update(patch);
-  return { ok: true, recurrence: recurrenceView(input.id, { ...d, ...patch }) };
+  return { ok: true, recurrence: await withSlotsNotice(recurrenceView(input.id, { ...d, ...patch })) };
 }
 
 export async function deleteRecurrence(input: { id: string; actorId: string; workspaceId?: string }): Promise<RecurrenceOutcome> {

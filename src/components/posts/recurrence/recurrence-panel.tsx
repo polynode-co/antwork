@@ -178,7 +178,18 @@ export function RecurrencePanel({
         {recurrence.variants.length > 0 && (
           <p className="font-sans text-[12px] text-ink-muted">{t('versionsCount', { count: recurrence.variants.length + 1 })}</p>
         )}
-        {recurrence.lastSkip && (
+        {recurrence.notice?.code === 'no_posting_slots' && (
+          <p className="font-sans text-[12px] leading-[1.45] text-ink-soft">
+            {t('noSlots')}{' '}
+            <Link
+              href={`/workspace/${recurrence.workspaceId}/connections`}
+              className="font-medium text-ink underline underline-offset-2"
+            >
+              {t('noSlotsLink')}
+            </Link>
+          </p>
+        )}
+        {recurrence.lastSkip && recurrence.lastSkip.reason !== recurrence.notice?.code && (
           <p className="font-sans text-[12px] leading-[1.45] text-ink-muted">
             {t('lastSkip', {
               reason: SKIP_REASONS.has(recurrence.lastSkip.reason) ? t(`skip.${recurrence.lastSkip.reason}`) : t('skip.other'),
