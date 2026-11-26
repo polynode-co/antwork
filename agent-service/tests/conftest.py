@@ -97,3 +97,20 @@ def _no_active_account_read(monkeypatch):
     from app.mcp import server
 
     monkeypatch.setattr(server, "workspace_has_active_social_account", lambda _wid: True)
+
+
+@pytest.fixture(autouse=True)
+def _no_idea_lookup(monkeypatch):
+    """Answer the internal ideas route with "no such idea" unless a test opts in.
+
+    get_post asks it on every not-found (`_not_found_or_idea`, #3441) to tell
+    a saved idea's id from a missing post; unpatched, the call goes out over
+    the network and each not-found test waits on it. Tests of ideas patch
+    `nextjs_client.ideas` themselves.
+    """
+    from app.mcp import nextjs_client
+
+    def _no_idea(*_args, **_kwargs):
+        raise nextjs_client.InternalRefusal({"error": "idea_not_found"})
+
+    monkeypatch.setattr(nextjs_client, "ideas", _no_idea)

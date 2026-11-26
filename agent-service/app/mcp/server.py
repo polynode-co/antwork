@@ -2514,13 +2514,34 @@ async def _read_post_following(post_id: str, user_wid: str) -> dict[str, Any]:
     }
 
 
+async def _not_found_or_idea(post_id: str, workspace_id: str | None, out: dict[str, Any]) -> dict[str, Any]:
+    """get_post's not-found, answered as the saved idea *post_id* is, when it is one.
+
+    `list_posts(status="idea")` gives ideas an `id`, so an AI reads one back
+    with get_post and met "Deleted or never existed" for an idea it went on
+    editing with update_post(idea_id=…) (prd 2026-11, #3441). The answer
+    names the calls that read and change it; what is allowed is unchanged.
+    """
+    if out.get("error") != _NOT_FOUND["error"] or not await _is_idea(workspace_id, post_id):
+        return out
+    return {
+        "error": "is_an_idea",
+        "message": (
+            f"{post_id} is a saved idea, not a post. To read it: list_posts(status=\"idea\"); "
+            f"to change it: update_post(idea_id=\"{post_id}\", ...)."
+        ),
+        "ideaId": post_id,
+        "nextStep": "Call list_posts(status=\"idea\") and read the idea with this id.",
+    }
+
+
 async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str, Any]:
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid:
         return await _post_not_found(post_id, None)
     post = await _read_post_following(post_id, user_wid)
     if "error" in post:
-        return post
+        return await _not_found_or_idea(post_id, workspace_id, post)
     return await _stamp_connections(post, user_wid)
 
 
@@ -2551,7 +2572,10 @@ async def _get_posts_via_next(ids: list[str], workspace_id: str | None) -> dict[
     async def one(pid: str) -> dict[str, Any]:
         try:
             async with gate:
-                out = await _read_post_following(pid, user_wid) if user_wid else await _post_not_found(pid, None)
+                if user_wid:
+                    out = await _not_found_or_idea(pid, workspace_id, await _read_post_following(pid, user_wid))
+                else:
+                    out = await _post_not_found(pid, None)
         except Exception:
             logger.exception("[MCP get_post] batch read failed")
             out = {"error": "Failed to read the post."}

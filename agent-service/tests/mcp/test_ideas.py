@@ -275,3 +275,52 @@ def test_title_with_an_ideas_id_as_post_id_edits_the_idea(calls):
     assert out["success"] is True
     (call,) = calls
     assert call["ideaId"] == "idea-3" and call["title"] == "Renamed"
+
+
+# get_post on an idea's id (#3441): an AI read back an idea it kept editing
+# with update_post(idea_id=…) and met "Deleted or never existed".
+
+
+def _no_such_post(wid, *, actor_id, post_id):
+    raise nextjs_client.InternalRefusal({"error": "post_not_found"})
+
+
+@pytest.fixture
+def no_posts(monkeypatch):
+    async def resolve(_w=None, *_a):
+        return WID
+
+    monkeypatch.setattr(server, "resolve_workspace_id", resolve)
+    monkeypatch.setattr(server, "get_post_by_id", lambda pid: None)
+    monkeypatch.setattr(server, "get_posts_replacing", lambda pid, wid: [])
+    monkeypatch.setattr(server, "get_user_identity", lambda uid: {})
+    monkeypatch.setattr(nextjs_client, "read_post", _no_such_post)
+
+
+def test_get_post_on_an_ideas_id_names_the_idea_and_the_calls(calls, no_posts):
+    out = asyncio.run(server.get_post(post_id="idea-3"))
+    assert out["error"] == "is_an_idea" and out["ideaId"] == "idea-3"
+    assert 'list_posts(status="idea")' in out["message"]
+    assert 'update_post(idea_id="idea-3"' in out["message"]
+    assert "Deleted or never existed" not in str(out)
+    assert calls == [{"wid": WID, "actor": "user-1", "op": "get", "ideaId": "idea-3"}]
+
+
+def test_get_post_batch_names_an_ideas_id_in_its_row(calls, no_posts):
+    out = asyncio.run(server.get_post(post_ids=["idea-3"]))
+    (row,) = out["posts"]
+    assert row["error"] == "is_an_idea" and row["postId"] == "idea-3"
+
+
+def test_get_post_on_an_unknown_id_keeps_the_not_found(no_posts):
+    def no_idea(*_a, op, **_k):
+        raise nextjs_client.InternalRefusal({"error": "idea_not_found", "message": "No idea."})
+
+    with (
+        patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
+        patch.object(server, "get_user_id", return_value="user-1"),
+        patch.object(nextjs_client, "ideas", side_effect=no_idea),
+    ):
+        out = asyncio.run(server.get_post(post_id="aB3dE5fG7hJ9kL1mN3pQ"))
+    assert out["error"] == server._NOT_FOUND["error"]
+    assert out["hint"].startswith(server._NOT_FOUND["hint"])
