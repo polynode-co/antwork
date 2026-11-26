@@ -2964,19 +2964,42 @@ def _no_posts_created(rows: list[dict[str, Any]]) -> dict[str, Any]:
     shared machine code when they have one, so a refusal the product means to
     make is scored as one and a failure of ours (`Failed to create post.`)
     still is not.
+
+    An entry that timed out on the app (`_WRITE_TIMED_OUT`) is not a refusal:
+    the app can finish the write after the answer (prd 2026-11-26: the route
+    returned 200 after 28.6s, and some drafts landed after the tool had said none were created). Then the answer says they may have been saved,
+    and to check with list_posts before drafting them again.
     """
+    timed_out = sum(1 for row in rows if row.get("error") == _WRITE_TIMED_OUT["error"])
     reasons = []
     codes = set()
     for row in rows:
+        code = row.get("code") or row.get("error")
+        codes.add(code if isinstance(code, str) and _MACHINE_CODE_RE.match(code) else None)
+        if row.get("error") == _WRITE_TIMED_OUT["error"]:
+            continue
         reason = row.get("message") or row.get("error") or "refused"
         who = row.get("accountId")
         reasons.append(f"{who}: {reason}" if who else str(reason))
-        code = row.get("code") or row.get("error")
-        codes.add(code if isinstance(code, str) and _MACHINE_CODE_RE.match(code) else None)
-    out: dict[str, Any] = {
-        "error": "No posts were created. " + "; ".join(reasons),
-        "posts": rows,
-    }
+    if timed_out:
+        drafts = "this draft" if timed_out == 1 else f"these {timed_out} drafts"
+        error = (
+            f"Antwork took too long to answer, so {drafts} may or may not have been saved, "
+            "and the app can still be writing them. Wait a few seconds, then check with "
+            "list_posts before creating any again, so none is made twice."
+        )
+        if reasons:
+            error += " Refused: " + "; ".join(reasons)
+        out: dict[str, Any] = {
+            "error": error,
+            "posts": rows,
+            "nextStep": "Wait a few seconds, call list_posts, and create again only the drafts that are not there.",
+        }
+    else:
+        out = {
+            "error": "No posts were created. " + "; ".join(reasons),
+            "posts": rows,
+        }
     if len(codes) == 1 and None not in codes:
         out["code"] = codes.pop()
     return out
@@ -6047,7 +6070,7 @@ async def _create_story_set(
     for frame in frames:
         if frame.get("error"):
             row = {"accountId": account_id, "status": "rejected", "error": frame["error"]}
-            row.update({k: frame[k] for k in ("code", "message") if frame.get(k) is not None})
+            row.update({k: frame[k] for k in ("code", "message", "nextStep") if frame.get(k) is not None})
             rows.append(row)
         else:
             rows.append({k: frame[k] for k in (*_POSTS_ROW_KEYS, "scheduledFor", "mediaUrls") if k in frame})
@@ -6176,7 +6199,7 @@ async def _create_posts(
         for drafted in drafted_all.get(slot["input"], []):
             if drafted.get("error"):
                 rejected = {"accountId": account_id, "status": "rejected", "error": drafted["error"]}
-                for key in ("code", "message", "boards"):
+                for key in ("code", "message", "boards", "nextStep"):
                     if drafted.get(key) is not None:
                         rejected[key] = drafted[key]
                 rows.append(rejected)

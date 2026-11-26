@@ -315,6 +315,33 @@ async def test_a_5xx_from_the_route_is_logged_without_exc_info(switched_on, monk
     assert all(r.exc_info is None for r in records)
 
 
+async def test_a_batch_that_times_out_says_the_drafts_may_be_saved(switched_on, monkeypatch):
+    """#3476: the route can finish the write after the 20s timeout, so the
+    answer must not say none were created, and tells the AI to check first."""
+    monkeypatch.setattr(
+        nextjs_client, "create_drafts", _raising(nextjs_client.InternalServerError("timed out", 504))
+    )
+    campaign = await server.create_post(posts=[{"account_id": "acc_x", "text": "a"}, {"account_id": "acc_li", "text": "b"}])
+
+    assert "No posts were created" not in campaign["error"]
+    assert "these 2 drafts may or may not have been saved" in campaign["error"]
+    assert "list_posts" in campaign["error"] and "list_posts" in campaign["nextStep"]
+    assert campaign["code"] == "temporarily_unavailable"
+    assert [r["error"] for r in campaign["posts"]] == ["temporarily_unavailable"] * 2
+    assert all("list_posts" in r["nextStep"] for r in campaign["posts"])
+
+
+def test_a_timeout_beside_a_refusal_still_names_the_refusal():
+    rows = [
+        {"accountId": "a1", "status": "rejected", **server._WRITE_TIMED_OUT},
+        {"accountId": "a2", "status": "rejected", "error": "media_required", "message": "YouTube needs a video."},
+    ]
+    payload = server._no_posts_created(rows)
+    assert payload["error"].startswith("Antwork took too long to answer, so this draft may or may not have been saved")
+    assert payload["error"].endswith("Refused: a2: YouTube needs a video.")
+    assert "code" not in payload
+
+
 async def test_a_transport_failure_keeps_its_exception(switched_on, monkeypatch, caplog):
     monkeypatch.setattr(nextjs_client, "create_drafts", _raising(httpx.ConnectError("refused")))
     caplog.set_level(logging.ERROR)
