@@ -146,6 +146,41 @@ export async function listPinterestBoards(accessToken: string | undefined): Prom
   return boards.map(formatBoard);
 }
 
+/** How long the connect callback waits on its one boards lookup before connecting as before. */
+const CONNECT_PROBE_TIMEOUT_MS = 5_000;
+
+/**
+ * The boards lookup once, at connect: does Pinterest refuse Antwork's app
+ * access to this account? `refused` only for that (`isAppAccessRefused`);
+ * anything else (a dead token, a 5xx, a timeout, a network error) is
+ * `unknown`, and the connect goes on as if the lookup never ran (#3434).
+ *
+ * Pinterest connects such accounts without complaint, and they read as
+ * healthy until their first draft or publish is refused; reconnecting gives the
+ * same answer.
+ */
+export async function probePinterestAppAccess(
+  accessToken: string,
+  timeoutMs = CONNECT_PROBE_TIMEOUT_MS,
+): Promise<'ok' | 'refused' | 'unknown'> {
+  try {
+    const response = await fetch(`${getPinterestApiBaseUrl()}/v5/boards?privacy=ALL&page_size=1`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (response.ok) return 'ok';
+    const body = await response.text();
+    console.warn('[pinterest-boards] connect lookup refused:', response.status, body.slice(0, 300));
+    return new PinterestBoardsLookupError(response.status, body).isAppAccessRefused ? 'refused' : 'unknown';
+  } catch (error) {
+    // error-reporting: log-only — a best-effort lookup at connect; the
+    // connect goes on without it, and publish still classifies any refusal.
+    console.warn('[pinterest-boards] connect lookup failed:', error instanceof Error ? error.message : error);
+    return 'unknown';
+  }
+}
+
 /** Pinterest refused to create a board. `message` is Pinterest's own reason when it gave one. */
 export class PinterestBoardCreateError extends Error {
   readonly status: number;

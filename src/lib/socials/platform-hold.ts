@@ -1,4 +1,4 @@
-import { isInstagramActionBlocked, isInstagramCheckpoint, isXAccountRestricted } from '@/lib/platforms/common/error-parser';
+import { isInstagramActionBlocked, isInstagramCheckpoint, isPinterestAppAccessRefused, isXAccountRestricted } from '@/lib/platforms/common/error-parser';
 
 /**
  * A platform holding a connected account, with its token still good.
@@ -17,6 +17,14 @@ import { isInstagramActionBlocked, isInstagramCheckpoint, isXAccountRestricted }
  *   permitted to perform this action"). Like a checkpoint, the owner clears
  *   it in X and the next post goes out; 2026-11-07 one account failed scheduled posts all day
  * with nothing saying the account was why.
+ * - `pinterest_app_access`: Pinterest refuses Antwork's app access to the
+ *   account ("Your application does not have access to read pinner data",
+ *   `isPinterestAppAccessRefused`). Not the token, and not the owner's to
+ *   clear: a reconnect gets the same 403 (#3229). Marked at connect, by one
+ *   boards lookup in the Pinterest callback, and by a publish that meets it,
+ *   so the account reads as refused before its first draft fails (#3434).
+ *   Wording only: nothing is held or deactivated, and a reconnect whose
+ *   lookup answers clears it.
  *
  * This used to be visible only one failed post at a time: a workspace could lose scheduled
  * posts to a checkpoint over days, and nothing anywhere said the account was the problem. Now the account says
@@ -27,7 +35,12 @@ import { isInstagramActionBlocked, isInstagramCheckpoint, isXAccountRestricted }
  * `instagramActionBlockedAt`), set by a publish that met it and cleared by
  * the next publish that succeeds.
  */
-export type PlatformHoldKind = 'instagram_checkpoint' | 'threads_checkpoint' | 'instagram_action_blocked' | 'x_account_restricted';
+export type PlatformHoldKind =
+  | 'instagram_checkpoint'
+  | 'threads_checkpoint'
+  | 'instagram_action_blocked'
+  | 'x_account_restricted'
+  | 'pinterest_app_access';
 
 export interface PlatformHold {
   kind: PlatformHoldKind;
@@ -49,6 +62,7 @@ export const PLATFORM_HOLD_FIELDS = {
   threads_checkpoint: 'instagramCheckpointAt',
   instagram_action_blocked: 'instagramActionBlockedAt',
   x_account_restricted: 'xRestrictedAt',
+  pinterest_app_access: 'pinterestAppAccessRefusedAt',
 } as const satisfies Record<PlatformHoldKind, string>;
 
 function toDate(value: unknown): Date | null {
@@ -66,7 +80,16 @@ function toDate(value: unknown): Date | null {
 
 /** The hold on this account now, or null. An action block outranks a checkpoint. */
 export function platformHold(
-  account: { platform?: string; instagramCheckpointAt?: unknown; instagramActionBlockedAt?: unknown; xRestrictedAt?: unknown } | null | undefined,
+  account:
+    | {
+        platform?: string;
+        instagramCheckpointAt?: unknown;
+        instagramActionBlockedAt?: unknown;
+        xRestrictedAt?: unknown;
+        pinterestAppAccessRefusedAt?: unknown;
+      }
+    | null
+    | undefined,
   now = Date.now(),
 ): PlatformHold | null {
   if (!account) return null;
@@ -82,12 +105,17 @@ export function platformHold(
   if (restricted && now - restricted.getTime() < CHECKPOINT_SHOWN_MS) {
     return { kind: 'x_account_restricted', since: restricted };
   }
+  const appAccess = toDate(account.pinterestAppAccessRefusedAt);
+  if (appAccess && now - appAccess.getTime() < CHECKPOINT_SHOWN_MS) {
+    return { kind: 'pinterest_app_access', since: appAccess };
+  }
   return null;
 }
 
 /** Which hold a publish error is, if any. */
 export function platformHoldKindFor(platform: string, message: string): PlatformHoldKind | null {
   if ((platform === 'x' || platform === 'twitter') && isXAccountRestricted(message)) return 'x_account_restricted';
+  if (platform === 'pinterest') return isPinterestAppAccessRefused(message) ? 'pinterest_app_access' : null;
   if (platform === 'threads') return isInstagramCheckpoint(message) ? 'threads_checkpoint' : null;
   if (platform !== 'instagram') return null;
   if (isInstagramActionBlocked(message)) return 'instagram_action_blocked';
@@ -97,6 +125,14 @@ export function platformHoldKindFor(platform: string, message: string): Platform
 
 /** What the owner does about it, in one sentence (posts and MCP; the web banner has its own copy). */
 export function platformHoldAdvice(hold: PlatformHold): string {
+  if (hold.kind === 'pinterest_app_access') {
+    // The words of `pinterestBoardsLookupFailure` (#3230), said on the account.
+    return (
+      "Pinterest refuses Antwork's app access to this account, so publishing to it fails. " +
+      'This is on Antwork’s side, not the token: reconnecting will not help, so do not ask the user to. ' +
+      'Until it is resolved, the user can post the Pin directly on Pinterest.'
+    );
+  }
   if (hold.kind === 'x_account_restricted') {
     return (
       'X is restricting this account (locked, unverified or with features limited), so X refuses its posts. ' +

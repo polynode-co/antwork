@@ -848,7 +848,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'Reconnect an account whose token expired',
     web: ok('POST /api/socials/[accountId]/reauthenticate', 'src/components/workspace/socials-tab.tsx'),
-    mcp: okNote('`reauthUrl` per unhealthy account. `platformHold` names a hold reconnecting does not lift (Instagram checkpoint or action block, `platform-hold.ts`), as the web banner does (2026-11-02).', 'list_social_accounts', 'get_connection_urls'),
+    mcp: okNote('`reauthUrl` per unhealthy account. `platformHold` names a hold reconnecting does not lift (Instagram checkpoint or action block, `platform-hold.ts`; a Pinterest app-access refusal, seen at connect, since 2026-11-26), as the web banner does (2026-11-02).', 'list_social_accounts', 'get_connection_urls'),
     api: okNote('`tokenHealth` says which; the connect link for that platform reconnects it. No per-account `reauthUrl`. `platformHold` as on MCP.', 'GET /api/v1/workspaces/[workspaceId]/connect-urls'),
   },
   {

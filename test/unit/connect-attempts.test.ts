@@ -440,6 +440,16 @@ describe('connect attempts', () => {
       expect(yt.nextStep).toContain('Brand Account')
     })
 
+    it('says a Pinterest connect that Pinterest refuses app access to, without asking for a reconnect (#3434)', async () => {
+      state.docs = [
+        doc({ platform: 'pinterest', status: 'connected', connectedNote: 'pinterest_app_access', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+      ]
+      const [pin] = await recentConnectAttempts('w1', NOW)
+      expect(pin).toMatchObject({ platform: 'pinterest', outcome: 'connected', reason: 'pinterest_app_access' })
+      expect(pin.nextStep).toContain('reconnecting will not help')
+      expect(pin.nextStep).toContain('directly on Pinterest')
+    })
+
     it('answers nothing, never throws, when the read fails', async () => {
       const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
       state.failGet = true

@@ -114,11 +114,15 @@ function accountKind(account: SocialAccount): 'personal' | 'organization' | 'pag
 }
 
 /** Where a platform hold is cleared: the platform's own app, never a reconnect. */
-const HOLD_APP: Partial<Record<AttentionKind, { href: string; label: 'openInstagram' | 'openThreads' | 'openX' }>> = {
+const HOLD_APP: Partial<
+  Record<AttentionKind, { href: string; label: 'openInstagram' | 'openThreads' | 'openX' | 'openPinterest' }>
+> = {
   instagramCheckpoint: { href: 'https://www.instagram.com/', label: 'openInstagram' },
   threadsCheckpoint: { href: 'https://www.threads.net/', label: 'openThreads' },
   instagramBlocked: { href: 'https://www.instagram.com/', label: 'openInstagram' },
   xRestricted: { href: 'https://x.com/', label: 'openX' },
+  // Not a fix: where the Pin goes in the meantime, since a reconnect cannot help (#3434).
+  pinterestAppAccess: { href: 'https://www.pinterest.com/', label: 'openPinterest' },
 };
 
 /** Header and cell widths, shared so the columns line up at every breakpoint. */

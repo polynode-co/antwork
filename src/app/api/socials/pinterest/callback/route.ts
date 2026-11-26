@@ -4,8 +4,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getPinterestApiBaseUrl } from '@/lib/platforms';
+import { probePinterestAppAccess } from '@/lib/platforms/pinterest/boards';
+import { PLATFORM_HOLD_FIELDS } from '@/lib/socials/platform-hold';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
@@ -152,10 +154,13 @@ export async function GET(request: NextRequest) {
       userId_pinterest
     );
 
-    // Get user's boards to use the first board as default
-    // Docs: https://developers.pinterest.com/docs/api/v5/#operation/boards/list
-    // Note: We no longer store a default board ID during connection
-    // Users will select a board in the compose sidebar when creating posts
+    // No default board is stored: users pick one in the compose sidebar. The
+    // boards lookup runs once here only to learn whether Pinterest refuses
+    // Antwork's app access to this account (403, code 6410), which it
+    // otherwise only says at draft or publish (#3434). Wording only: a refusal
+    // is marked on the account (`platformHold`, `pinterest_app_access`), the
+    // account stays healthy and active, and any other answer connects as before.
+    const appAccess = await probePinterestAppAccess(access_token);
 
     // Check if account already exists
     const existingAccounts = await adminDb.collection('social_accounts')
@@ -211,6 +216,7 @@ export async function GET(request: NextRequest) {
         return ceiling ? Timestamp.fromDate(ceiling) : null;
       })(),
       tokenHealthStatus: 'healthy',
+      ...(appAccess === 'refused' ? { [PLATFORM_HOLD_FIELDS.pinterest_app_access]: Timestamp.now() } : {}),
     };
 
     // Always store refresh token if provided (Pinterest provides refresh tokens for token renewal)
@@ -263,6 +269,8 @@ export async function GET(request: NextRequest) {
         expiresAt: expiresAt, // Explicitly set to ensure correct value
         connectedAt: Timestamp.now(),
         ...reconnectedAccountBillingFields(),
+        // Pinterest answered the lookup this time: an old refusal is over.
+        ...(appAccess === 'ok' ? { [PLATFORM_HOLD_FIELDS.pinterest_app_access]: FieldValue.delete() } : {}),
       };
       
       await adminDb.collection('social_accounts').doc(accountDocId).update(updatePayload);
@@ -349,6 +357,8 @@ export async function GET(request: NextRequest) {
       platform: 'pinterest',
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
+      // The AI that handed out the link reads this in `connectAttempts`.
+      ...(appAccess === 'refused' ? { connectedNote: 'pinterest_app_access' as const } : {}),
     })
     await nameWorkspaceAfterAccount(workspaceId);
 

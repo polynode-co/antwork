@@ -573,6 +573,12 @@ export interface SocialAccount {
   /** X restricted the account (`platform-hold.ts`); cleared by the next successful publish. */
   xRestrictedAt?: Date;
   /**
+   * Pinterest refused Antwork's app access to the account (403, code 6410),
+   * seen at connect or publish (`platform-hold.ts`). Wording only: nothing is
+   * held. Cleared by a reconnect whose boards lookup answers, or a successful publish.
+   */
+  pinterestAppAccessRefusedAt?: Date;
+  /**
    * When Instagram last blocked this account's actions ("to protect our
    * community"). Its posts are held for a day after it without calling
    * Instagram, which could extend the block; cleared by the next publish that

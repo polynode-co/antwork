@@ -36,9 +36,18 @@ const HOLD_ATTENTION = {
   threads_checkpoint: 'threadsCheckpoint',
   instagram_action_blocked: 'instagramBlocked',
   x_account_restricted: 'xRestricted',
+  pinterest_app_access: 'pinterestAppAccess',
 } as const satisfies Record<import('@/lib/socials/platform-hold').PlatformHoldKind, string>
 
-export type AttentionKind = 'expiring' | 'expired' | 'needsReconnection' | 'instagramCheckpoint' | 'threadsCheckpoint' | 'instagramBlocked' | 'xRestricted';
+export type AttentionKind =
+  | 'expiring'
+  | 'expired'
+  | 'needsReconnection'
+  | 'instagramCheckpoint'
+  | 'threadsCheckpoint'
+  | 'instagramBlocked'
+  | 'xRestricted'
+  | 'pinterestAppAccess';
 
 export interface Attention {
   account: SocialAccount;

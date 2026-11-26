@@ -6570,12 +6570,14 @@
       "openInstagram": "Abrir Instagram",
       "openThreads": "Abrir Threads",
       "openX": "Abrir X",
+      "openPinterest": "Abrir Pinterest",
       "fix": {
         "reconnect": "{count, plural, =0 {Las publicaciones fallan hasta que reconectes. Son diez segundos.} one {# publicación programada falla hasta que reconectes. Son diez segundos.} other {# publicaciones programadas fallan hasta que reconectes. Son diez segundos.}}",
         "instagramCheckpoint": "Confirma el aviso en Instagram. Reconectar no lo soluciona.",
         "threadsCheckpoint": "Completa la verificación en Threads. Reconectar no lo soluciona.",
         "instagramBlocked": "Instagram está limitando esta cuenta, así que Antwork retiene sus publicaciones un día. Reconectar no lo soluciona.",
-        "xRestricted": "Resuelve el aviso en X con esta cuenta. Reconectar no lo soluciona."
+        "xRestricted": "Resuelve el aviso en X con esta cuenta. Reconectar no lo soluciona.",
+        "pinterestAppAccess": "Pinterest no deja a Antwork acceder a esta cuenta. Es cosa nuestra: reconectar no lo soluciona. Mientras tanto, publica directamente en Pinterest."
       },
       "state": {
         "healthy": "Saludable",
@@ -6587,6 +6589,7 @@
         "threadsCheckpoint": "Aviso de Threads",
         "instagramBlocked": "Bloqueada por Instagram",
         "xRestricted": "Restringida por X",
+        "pinterestAppAccess": "Rechazada por Pinterest",
         "unknown": "Desconocido"
       }
     },

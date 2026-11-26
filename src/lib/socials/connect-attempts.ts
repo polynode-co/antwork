@@ -5,6 +5,7 @@ import { EVENTS } from '@/lib/events'
 import { instagramLoginProps, type MetaLoginType } from '@/lib/socials/instagram-login-type'
 import { STATE_TTL_SECONDS } from '@/lib/socials/oauth-state'
 import { SOCIAL_CONNECT_TTL_SECONDS } from '@/lib/mcp-connect-token'
+import { platformHoldAdvice } from '@/lib/socials/platform-hold'
 
 /**
  * A server-side record of every social connect attempt.
@@ -267,8 +268,12 @@ const RECENT_LIMIT = 30
  * connected in this workspace. Google signs in to one identity at a time, and
  * a second channel lives on its Brand Account, so a connect meant for the second
  * channel can grant the first one again.
+ *
+ * `pinterest_app_access`: the account connected, but Pinterest refuses
+ * Antwork's app access to it (403 at the connect's boards lookup, #3434), so
+ * publishing to it fails. The account carries the same as a `platformHold`.
  */
-export type ConnectedNote = 'same_channel_again'
+export type ConnectedNote = 'same_channel_again' | 'pinterest_app_access'
 
 export interface ConnectAttemptSummary {
   platform: string
@@ -323,6 +328,9 @@ const nextStepForFailure = (platform: string, reason: string | undefined): strin
 const SAME_CHANNEL_AGAIN =
   'Google granted a channel this workspace already had, so nothing new was connected. To add the other channel, a fresh link from get_connection_urls; in Google\'s account chooser the user picks that channel\'s Brand Account (listed under their email), not their own name. Tell them which channel is connected (list_social_accounts `channelUrl`) before anything is posted.'
 
+/** The account's own `platformHold` advice, on the connect that met it. */
+const PINTEREST_APP_ACCESS = `Connected, with a catch. ${platformHoldAdvice({ kind: 'pinterest_app_access', since: new Date(0) })}`
+
 const GENERIC_FAILURE =
   'The connect failed. A fresh link from get_connection_urls; its `requirements` say what the account needs.'
 
@@ -373,6 +381,14 @@ export async function recentConnectAttempts(
           reason: 'same_channel_again',
           at: isoOf(data.resolvedAt),
           nextStep: SAME_CHANNEL_AGAIN,
+        })
+      } else if (status === 'connected' && data.connectedNote === 'pinterest_app_access') {
+        latest.set(platform, {
+          platform,
+          outcome: 'connected',
+          reason: 'pinterest_app_access',
+          at: isoOf(data.resolvedAt),
+          nextStep: PINTEREST_APP_ACCESS,
         })
       } else if (status === 'connected') {
         latest.set(platform, { platform, outcome: 'connected', at: isoOf(data.resolvedAt) })
