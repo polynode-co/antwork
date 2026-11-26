@@ -3,7 +3,7 @@ import { adminDb } from '@/lib/firebase-admin'
 import { reportServerError } from '@/lib/server-error-reporting'
 import type { SocialAccount } from '@/types/database'
 import { DAILY_POST_CAPS, LOWERED_DAILY_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits'
-import { CADENCE_HINT, OWN_LIMIT_HINT, parsePostingSettings, slotInstants, type PostingSettings, type PostingSlot } from '@/lib/posts/posting-settings'
+import { CADENCE_HINT, ownLimitHint, parsePostingSettings, slotInstants, type PostingSettings, type PostingSlot } from '@/lib/posts/posting-settings'
 import { limitReply } from '@/lib/billing/limit-reply'
 import { GUARDED_PLATFORMS, MIN_GAP_MS } from '@/lib/posts/posting-guards'
 
@@ -144,7 +144,7 @@ export function dailyCapMessage(refusal: DailyCapRefusal): string {
     const next = refusal.nextFreeAt
       ? ` The draft is saved. The earliest time it fits is ${utcLabel(refusal.nextFreeAt)}.`
       : ' The draft is saved. No time in the next two days fits; schedule it after the posts already queued.'
-    return `${rule}${next} The limit is the user's own setting for this account (\`posting\`), not the platform's.`
+    return `${rule}${next} The limit is the user's own setting for this account (\`posting\`), not the platform's, and can be raised or removed in the account's posting schedule.`
   }
   const upgrade =
     refusal.tier === 'free' && refusal.paidCap > refusal.cap
@@ -208,14 +208,17 @@ export function dailyCapRefusalPayload(refusal: DailyCapRefusal, workspaceId?: s
       ? `${upgrade.instruction} ${dailyCapMessage(refusal)}`
       : refusal.kind !== 'queue' && refusal.nextFreeAt
         ? `${dailyCapMessage(refusal)} The same time again gets this same answer; schedule this same post at \`nextFreeAt\`. ` +
-          'Do not create the post again: that leaves a duplicate draft.'
-        : dailyCapMessage(refusal),
+          'Do not create the post again: that leaves a duplicate draft.' +
+          (refusal.kind === 'account' ? ` ${ownLimitHint(refusal.reason)}` : '')
+        : refusal.kind === 'account'
+          ? `${dailyCapMessage(refusal)} ${ownLimitHint(refusal.reason)}`
+          : dailyCapMessage(refusal),
     platform: refusal.platform,
     dailyCap: refusal.cap,
     capTier: refusal.tier,
     ...(refusal.kind !== 'queue' ? { nextFreeAt: refusal.nextFreeAt?.toISOString() ?? null } : {}),
     ...(refusal.kind === 'account' ? { reason: refusal.reason, ...(refusal.minGapMinutes ? { minGapMinutes: refusal.minGapMinutes } : {}) } : {}),
-    cadenceHint: refusal.kind === 'account' ? OWN_LIMIT_HINT : CADENCE_HINT,
+    cadenceHint: refusal.kind === 'account' ? ownLimitHint(refusal.reason) : CADENCE_HINT,
     // A machine-readable stop: nothing about this account changes until a
     // queued post publishes (queue) or the 24-hour window moves on (day).
     retryable: false,

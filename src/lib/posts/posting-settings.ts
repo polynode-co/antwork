@@ -248,11 +248,28 @@ export function slotInstants(slots: PostingSlot[], timeZone: string, from: numbe
  * Where a posting cadence the user asked for is set, so the agent finds the
  * setting when the user asks for one in their own words. Agent-facing only: Compose and the
  * REST API word these refusals with `dailyCapMessage`, which has no tool names.
+ *
+ * A cadence is slots, not a limit (#3464): saved as `maxPostsPerDay`, it would
+ * refuse the user's own publish-now and any extra post they ask for.
  */
 export const CADENCE_HINT =
-  'If the user asked for a cadence (e.g. 3 posts a day), set it once as this account\'s own limit with ' +
-  'update_workspace(account_posting={<accountId>: {maxPostsPerDay, minGapMinutes}}); every send then holds it.'
+  'If the user asked for a cadence (e.g. 3 posts a day, or at 12:00 and 19:00), set it once as this account\'s posting slots with ' +
+  'update_workspace(account_posting={<accountId>: {slots: [{day, time}], timezone}}) and schedule with scheduled_for="next_slot". ' +
+  'maxPostsPerDay and minGapMinutes are only for a maximum or a minimum gap the user states: they count any rolling 24 hours ' +
+  'and refuse every send over them, publish-now included.'
 
-/** For an owner's own limit (`account_limit_reached`): where it is changed. */
-export const OWN_LIMIT_HINT =
-  'This limit is changed or removed with update_workspace(account_posting=...), only if the user asks.'
+/**
+ * For an owner's own limit (`account_limit_reached`): the next step. An assistant may
+ * have written these limits for a cadence, so the refusal says how to lift them.
+ */
+export function ownLimitHint(reason: 'per_day' | 'min_gap' | null): string {
+  const field = reason === 'min_gap' ? 'minGapMinutes' : 'maxPostsPerDay'
+  const rule =
+    reason === 'min_gap'
+      ? 'This is the minimum gap the user set for this account, held on every send, publish-now included.'
+      : 'This is the limit the user set for this account: it counts any rolling 24 hours, not a calendar day, and holds every send, publish-now included.'
+  return (
+    `${rule} If the user wants this post out now, ask them, then update_workspace(account_posting={<accountId>: {"${field}": null}}) ` +
+    'removes it, or a higher number raises it. A cadence belongs in `slots`, not in this limit.'
+  )
+}

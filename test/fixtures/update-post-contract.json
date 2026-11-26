@@ -2956,7 +2956,7 @@
             "dailyCap": 3,
             "capTier": "free",
             "nextFreeAt": "2026-11-06T10:00:00.000Z",
-            "cadenceHint": "If the user asked for a cadence (e.g. 3 posts a day), set it once as this account's own limit with update_workspace(account_posting={<accountId>: {maxPostsPerDay, minGapMinutes}}); every send then holds it.",
+            "cadenceHint": "If the user asked for a cadence (e.g. 3 posts a day, or at 12:00 and 19:00), set it once as this account's posting slots with update_workspace(account_posting={<accountId>: {slots: [{day, time}], timezone}}) and schedule with scheduled_for=\"next_slot\". maxPostsPerDay and minGapMinutes are only for a maximum or a minimum gap the user states: they count any rolling 24 hours and refuse every send over them, publish-now included.",
             "retryable": false,
             "postId": "p_li_draft"
           }

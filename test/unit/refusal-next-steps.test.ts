@@ -16,7 +16,7 @@ import {
   postingGuardRefusalPayload,
 } from '@/lib/posts/posting-guards'
 import { OVER_LIMIT_NEXT_STEP, agentSendRefusal } from '@/lib/posts/send-refusal-payload'
-import { CADENCE_HINT, OWN_LIMIT_HINT } from '@/lib/posts/posting-settings'
+import { CADENCE_HINT, ownLimitHint } from '@/lib/posts/posting-settings'
 
 const at = new Date('2026-11-08T10:00:00Z')
 
@@ -94,7 +94,30 @@ describe('cadence pointer (people asked for a cadence the setting already held)'
   })
 
   it("says where an owner's own limit is changed instead", () => {
-    expect(dailyCapRefusalPayload(cap('account')).cadenceHint).toBe(OWN_LIMIT_HINT)
+    expect(dailyCapRefusalPayload(cap('account')).cadenceHint).toBe(ownLimitHint('per_day'))
+  })
+
+  it('#3464: a cadence is slots; a limit is only a stated maximum, rolling and on every send', () => {
+    expect(CADENCE_HINT).toContain('slots')
+    expect(CADENCE_HINT).toContain('scheduled_for="next_slot"')
+    expect(CADENCE_HINT).toContain('only for a maximum or a minimum gap the user states')
+    expect(CADENCE_HINT).toContain('rolling 24 hours')
+    expect(CADENCE_HINT).toContain('publish-now included')
+  })
+
+  it("#3464: the MCP answer to an owner's limit names how to lift it, after asking the user", () => {
+    const perDay = dailyCapRefusalPayload(cap('account'))
+    for (const text of [perDay.message, perDay.cadenceHint]) {
+      expect(text).toContain('ask them')
+      expect(text).toContain('update_workspace(account_posting={<accountId>: {"maxPostsPerDay": null}})')
+      expect(text).toContain('a higher number')
+      expect(text).toContain('rolling 24 hours')
+      expect(text).toContain('publish-now included')
+    }
+    const gap = new DailyCapRefusal({ kind: 'account', reason: 'min_gap', minGapMinutes: 60, platform: 'x', cap: 4, tier: 'paid', paidCap: 4 })
+    expect(dailyCapRefusalPayload(gap).message).toContain('{"minGapMinutes": null}')
+    // Compose shows dailyCapMessage: where to change it, in words, no tool call.
+    expect(dailyCapMessage(cap('account'))).toContain("raised or removed in the account's posting schedule")
   })
 
   it('adds nothing to other guards, nor to the person-facing sentences', () => {

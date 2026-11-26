@@ -5392,8 +5392,9 @@ async def schedule_post(
     scheduled is reported on its own and the rest still go (at most 10 per
     call). `schedules` gives up to 25 posts each its own time in one call;
     `next_slot` gives each post its account's next free posting slot in turn. A
-    cadence the user asks for ("3 a day", "an hour apart") is set once with
-    update_workspace(account_posting=...), and every send then holds it.
+    cadence the user asks for ("3 a day", "at 12:00 and 19:00") is the
+    account's posting `slots`, set once with update_workspace(account_posting=...),
+    which `next_slot` then fills; it is not a limit.
 
     Args:
         scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future (Free: up to 30 days ahead; paid plans: any time); or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot` (no slots: the soonest allowed time, `slotFallback`).
@@ -8079,13 +8080,17 @@ async def update_workspace_tool(
             website when a post publishes, so clicks stop reading as "direct"
             traffic. Needs `website` set; no other site's links are touched.
         account_posting: Per account id, the user's own posting rules, only
-            when the user asks; a limit they state for posting ("at most 4 a
-            day", "30 minutes apart") lives here, held on every send rather
-            than counted by hand: {maxPostsPerDay, minGapMinutes, timezone, slots:
-            [{day: 1-7 (Monday=1), time: "HH:MM"}]}. A null field removes that
-            rule; null in place of the object removes all the account's rules. Enforced
-            like the platform caps (`account_limit_reached`); slots are what
-            schedule_post(scheduled_for="next_slot") fills.
+            when the user asks: {maxPostsPerDay, minGapMinutes, timezone, slots:
+            [{day: 1-7 (Monday=1), time: "HH:MM"}]}. A cadence ("3 a day",
+            "at 12:00 and 19:00") is `slots`, which
+            schedule_post(scheduled_for="next_slot") fills. maxPostsPerDay and
+            minGapMinutes only for a maximum or minimum gap the user states
+            ("at most 4 a day", "30 minutes apart"): maxPostsPerDay counts any
+            rolling 24 hours, not a calendar day, and both refuse every send
+            over them, publish-now included (`account_limit_reached`), so a
+            limit equal to the number of daily slots blocks a moved or extra
+            post. A null field removes that rule; null in place of the object
+            removes all the account's rules.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     # `account_posting` rides here rather than on a new tool: every tool's

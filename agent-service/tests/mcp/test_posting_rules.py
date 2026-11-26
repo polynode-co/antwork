@@ -102,6 +102,21 @@ async def test_next_slot_batch_goes_one_post_at_a_time_and_names_each_slot(monke
     assert result["scheduledCount"] == 2
 
 
+def test_a_cadence_is_slots_not_a_limit():
+    """#3464: assistants saved "three a day" as maxPostsPerDay, which then refused the user's own posts."""
+    tools = server.mcp._tool_manager
+    schedule = " ".join((tools.get_tool("schedule_post").description or "").split())
+    assert "is the account's posting `slots`" in schedule
+    assert "it is not a limit" in schedule
+
+    update = " ".join((tools.get_tool("update_workspace").description or "").split())
+    assert "A cadence (\"3 a day\", \"at 12:00 and 19:00\") is `slots`" in update
+    assert "maxPostsPerDay and minGapMinutes only for a maximum or minimum gap the user states" in update
+    assert "rolling 24 hours, not a calendar day" in update
+    assert "publish-now included" in update
+    assert "blocks a moved or extra post" in update
+
+
 async def test_no_posting_slots_is_an_expected_refusal():
     from app.analytics import mcp_results
 
