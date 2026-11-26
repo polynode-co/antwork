@@ -11498,6 +11498,7 @@
       "connected": "Connected",
       "notConnected": "Not connected",
       "connect": "Connect",
+      "setupSteps": "{name}: how to connect",
       "hints": {
         "claude-desktop": "Connector in claude.ai and the desktop app",
         "chatgpt": "The Antwork app in ChatGPT",

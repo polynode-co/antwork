@@ -61,6 +61,17 @@ const COL = {
 
 const HEAD_CELL = 'font-mono text-[10px] tracking-[0.12em] uppercase text-ink-soft'
 
+const ROW = 'flex items-center gap-[14px] min-h-[40px] px-4 py-2 border-t border-rule first:border-t-0 sm:first:border-t'
+
+/**
+ * A row that opens its client's install modal anywhere it is tapped (#3488).
+ * The row's one button stretches over it (`after:inset-0`), so a tap on the
+ * logo, the name or the status lands on that button, and the keyboard reaches
+ * it as one tab stop, without a button nested in a clickable row.
+ */
+const OPENABLE_ROW = 'relative cursor-pointer transition-colors hover:bg-band'
+const STRETCH = "after:absolute after:inset-0 after:content-['']"
+
 /**
  * "Your AI" on Connections (antwork.pen a9ILvN): the AI clients that can post
  * to this account, the common ones not yet connected with a Connect each, and
@@ -108,12 +119,31 @@ export function AiClientsTable({
             ? t(`hints.${r.key as (typeof COMMON_CLIENTS)[number]}`)
             : null
           const used = ago(r.lastActiveAt)
+          // A known client reopens its install modal: the walkthrough is how
+          // someone reconnects or adds a second workspace, and its footer says
+          // the client is connected. A custom host has no modal, so its row
+          // stays still and does not look tappable.
+          const openable = MCP_CLIENTS.some((c) => c.id === r.key)
           return (
-            <div key={r.key} className="flex items-center gap-[14px] min-h-[40px] px-4 py-2 border-t border-rule first:border-t-0 sm:first:border-t">
+            <div key={r.key} className={cn(ROW, openable && OPENABLE_ROW)}>
               <span className={cn(COL.client, 'flex items-center gap-2.5')}>
                 <ClientLogo src={r.logo} invert={r.invert} />
                 <span className="flex flex-col min-w-0">
-                  <span className="truncate font-sans text-[13.5px] font-medium text-ink">{r.name}</span>
+                  {openable ? (
+                    <button
+                      type="button"
+                      onClick={() => setOpen(r.key)}
+                      aria-label={t('setupSteps', { name: r.name })}
+                      className={cn(
+                        STRETCH,
+                        'truncate text-left font-sans text-[13.5px] font-medium text-ink rounded-[3px] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-flame/40',
+                      )}
+                    >
+                      {r.name}
+                    </button>
+                  ) : (
+                    <span className="truncate font-sans text-[13.5px] font-medium text-ink">{r.name}</span>
+                  )}
                   <span className="sm:hidden flex items-center gap-1.5 font-sans text-[12px] text-[#1F7A3D]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#2E9E52]" aria-hidden />
                     {[t('connected'), used].filter(Boolean).join(' · ')}
@@ -131,7 +161,7 @@ export function AiClientsTable({
         })}
 
         {offered.map((c) => (
-          <div key={c.id} className="flex items-center gap-[14px] min-h-[40px] px-4 py-2 border-t border-rule first:border-t-0 sm:first:border-t">
+          <div key={c.id} className={cn(ROW, OPENABLE_ROW)}>
             <span className={cn(COL.client, 'flex items-center gap-2.5')}>
               <ClientLogo src={c.logo} invert={c.invert} />
               <span className="flex flex-col min-w-0">
@@ -145,7 +175,7 @@ export function AiClientsTable({
             </span>
             <span className={cn(COL.used, 'font-mono text-[11.5px] text-ink-muted')}>—</span>
             <span className={cn(COL.how, 'font-sans text-[12.5px] text-ink-soft truncate')}>{t(`hints.${c.id}`)}</span>
-            <button type="button" onClick={() => setOpen(c.id)} className={flatButtonClass('neutral', 'xs', 'ml-auto shrink-0')}>
+            <button type="button" onClick={() => setOpen(c.id)} className={flatButtonClass('neutral', 'xs', cn('ml-auto shrink-0', STRETCH))}>
               {t('connect')}
             </button>
           </div>
