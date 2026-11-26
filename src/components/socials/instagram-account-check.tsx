@@ -8,6 +8,7 @@ import { RaisedButton } from '@/components/ui/raised-button';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
+import { surfaceColors } from '@/lib/colors';
 
 /**
  * "Is your Instagram a Professional account?", asked before we send anyone to
@@ -99,10 +100,51 @@ function rememberConfirmed() {
   }
 }
 
+/**
+ * Brings the check fully on screen and focuses it. It opens below the whole
+ * picker, which on a phone is a screen away from the Connect button that was
+ * just pressed. Same scroll as `FacebookPageRecovery`: `scrollTop` on the
+ * nearest scrolling ancestor, because the Connections scrollport sits under an
+ * `overflow-hidden` shell that stops `scrollIntoView`. Only when it is not
+ * already fully visible.
+ */
+export function revealInstagramCheck(node: HTMLElement) {
+  let scroller: HTMLElement | null = node.parentElement;
+  while (scroller) {
+    const overflowY = window.getComputedStyle(scroller).overflowY;
+    if ((overflowY === 'auto' || overflowY === 'scroll') && scroller.scrollHeight > scroller.clientHeight) break;
+    scroller = scroller.parentElement;
+  }
+  const container = scroller ?? document.scrollingElement;
+  if (container) {
+    const box = node.getBoundingClientRect();
+    const top = scroller ? scroller.getBoundingClientRect().top : 0;
+    const bottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
+    if (box.top < top || box.bottom > bottom) {
+      // 96, not a hairline: the mobile tab bar covers the bottom ~80px.
+      container.scrollTop += box.bottom - bottom + 96;
+    }
+  }
+  node.focus({ preventScroll: true });
+}
+
+/**
+ * A brief flame ring, like the Connect button's flash in `AddNetworkPanel`
+ * (#3380). Web Animations, so no state and no re-render.
+ */
+function flashInstagramCheck(node: HTMLElement) {
+  if (typeof node.animate !== 'function') return;
+  node.animate(
+    [{ boxShadow: `0 0 0 3px ${surfaceColors.flame}` }, { boxShadow: `0 0 0 3px ${surfaceColors.flame}`, offset: 0.6 }, { boxShadow: '0 0 0 0 transparent' }],
+    { duration: 900, easing: 'ease-out' }
+  );
+}
+
 export function InstagramAccountCheck({
   surface,
   returned = false,
   another = false,
+  nudge = 0,
   onContinue,
   onCancel,
 }: {
@@ -112,38 +154,29 @@ export function InstagramAccountCheck({
   returned?: boolean;
   /** The workspace already has an Instagram account: this adds a second one. */
   another?: boolean;
+  /**
+   * Bumped by a Connect press while the check is already open (#3451). Every
+   * other state the press sets already held, so without this it changed
+   * nothing on screen, and on a phone the check sits below the button, out of
+   * view: one person pressed Connect ten times and gave up on the page.
+   */
+  nudge?: number;
   onContinue: () => void;
   onCancel: () => void;
 }) {
   const t = useTranslations('socials.instagramCheck');
   const ref = useRef<HTMLDivElement | null>(null);
+  const openedAt = useRef(nudge);
 
-  // Opens below the whole picker, which on a phone is a screen away from the
-  // Instagram button that was just tapped. Same scroll as
-  // `FacebookPageRecovery`: `scrollTop` on the nearest scrolling ancestor,
-  // because the Connections scrollport sits under an `overflow-hidden` shell
-  // that stops `scrollIntoView`. Only when it is not already fully visible.
+  // On open, and again on every `nudge`: brought on screen and focused, and a
+  // nudge also flashes it, since a check already in view would otherwise not
+  // change at all.
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    let scroller: HTMLElement | null = node.parentElement;
-    while (scroller) {
-      const overflowY = getComputedStyle(scroller).overflowY;
-      if ((overflowY === 'auto' || overflowY === 'scroll') && scroller.scrollHeight > scroller.clientHeight) break;
-      scroller = scroller.parentElement;
-    }
-    const container = scroller ?? document.scrollingElement;
-    if (container) {
-      const box = node.getBoundingClientRect();
-      const top = scroller ? scroller.getBoundingClientRect().top : 0;
-      const bottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
-      if (box.top < top || box.bottom > bottom) {
-        // 96, not a hairline: the mobile tab bar covers the bottom ~80px.
-        container.scrollTop += box.bottom - bottom + 96;
-      }
-    }
-    node.focus({ preventScroll: true });
-  }, []);
+    revealInstagramCheck(node);
+    if (nudge !== openedAt.current) flashInstagramCheck(node);
+  }, [nudge]);
 
   const answer = (value: 'continue' | 'not_yet') => {
     trackEvent(EVENTS.SOCIAL_CONNECT_PREREQ_ANSWERED, { platform: 'instagram', answer: value, surface, returned, another });

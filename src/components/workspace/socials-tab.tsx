@@ -259,6 +259,9 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const [instagramDeclined, setInstagramDeclined] = useState(false);
   // The Professional-account question shown before an Instagram connect.
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false);
+  // One more on every Connect press that lands on the check, so a press while
+  // it is already open still brings it back on screen (#3451).
+  const [instagramCheckNudge, setInstagramCheckNudge] = useState(0);
   // Opened by a return from Instagram with no account, not by a click.
   const [instagramReturned, setInstagramReturned] = useState(false);
   const [releasingPendingId, setReleasingPendingId] = useState<string | null>(null);
@@ -1390,6 +1393,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const startConnect = (platform: SocialPlatform) => {
     if (platform === 'instagram' && (hasInstagram || instagramCheckNeeded(false))) {
       setInstagramCheckOpen(true);
+      setInstagramCheckNudge((n) => n + 1);
       setPickedPlatform('instagram');
       setPanelOpen(true);
       return;
@@ -1713,6 +1717,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
                     surface="connections"
                     returned={instagramReturned}
                     another={hasInstagram}
+                    nudge={instagramCheckNudge}
                     onContinue={() => {
                       setInstagramCheckOpen(false);
                       setInstagramReturned(false);
