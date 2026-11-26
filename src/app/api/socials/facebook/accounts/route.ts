@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { pickerConnectedIds } from '@/lib/socials/picker-connected-ids';
+import { pickerRoom } from '@/lib/socials/picker-room';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
 
@@ -102,13 +103,22 @@ export async function GET(request: NextRequest) {
       // The user can still select accounts even if we can't check existing ones
     }
     
+    // The plan's room, read now (#3452). The callback's `slotsLeft` is the
+    // fallback: it is set when a batch was sent here because only part of it
+    // fits, and is stale once anything else has connected since.
+    const room = await pickerRoom({
+      userId: sessionData.userId,
+      workspaceId: sessionData.workspaceId,
+      platform: 'facebook',
+      accounts: sessionData.accounts,
+    });
+
     return NextResponse.json({
       accounts: sessionData?.accounts || [],
       connectedAccountIds,
       onboarding: sessionData?.onboarding || false,
-      // Set when the callback sent a batch here because only part of it fits
-      // the plan; the picker ticks this many.
       ...(typeof sessionData?.slotsLeft === 'number' ? { slotsLeft: sessionData.slotsLeft } : {}),
+      ...room,
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.facebook.accounts', {

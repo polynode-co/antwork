@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { pickerConnectedIds } from '@/lib/socials/picker-connected-ids';
+import { pickerRoom } from '@/lib/socials/picker-room';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
 
@@ -113,6 +114,14 @@ export async function GET(request: NextRequest) {
       accounts: normalizedAccounts,
       connectedAccountIds,
       onboarding: sessionData?.onboarding || false,
+      // The plan's room, so the picker ticks only what fits (#3452): a profile
+      // and its pages used to open all ticked and meet a 403.
+      ...(await pickerRoom({
+        userId: sessionData.userId,
+        workspaceId: sessionData.workspaceId,
+        platform: 'linkedin',
+        accounts: normalizedAccounts,
+      })),
     });
   } catch (error) {
     // Reported. This is the route's outer catch: the account picker never

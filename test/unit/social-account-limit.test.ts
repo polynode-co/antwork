@@ -74,6 +74,7 @@ jest.mock('@/lib/server-analytics', () => ({
 }));
 
 import {
+  accountRoomBeforeRefusal,
   checkSocialAccountLimit,
   AccountPaymentRequiredError,
   OwnerMustApproveError,
@@ -419,5 +420,57 @@ describe('checkSocialAccountLimit', () => {
       await refusal();
       expect(capturedEvents.map((e) => e.event)).not.toContain('account_paywall_reached');
     });
+  });
+});
+
+/**
+ * The pickers' read of the same rule (#3452): `accountRoomBeforeRefusal` is
+ * the room the picker states and ticks up to, so it must be exactly the batch
+ * `checkSocialAccountLimit` takes before it refuses. Null only where crossing
+ * the line is not a refusal.
+ */
+describe('accountRoomBeforeRefusal agrees with checkSocialAccountLimit', () => {
+  const walls: Array<[string, Record<string, unknown> | undefined, number]> = [
+    ['plans Free', { billingModel: 'plans' }, 1],
+    ['plans Pro', { billingModel: 'plans', proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' }, 3],
+    ['plans trial', { billingModel: 'plans', proTrialEndsAt: new Date(Date.now() + 86_400_000) }, 2],
+    ['plans Business', { billingModel: 'plans', proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }, 7],
+    ['legacy free, subscribed', { plan: 'free', subscriptionStatus: 'active' }, 1],
+    ['legacy, before a subscription', { plan: 'free' }, 2],
+  ];
+
+  it.each(walls)('%s: the room is the batch that fits, and one more is refused', async (_name, doc, used) => {
+    userDoc = doc;
+    seed(used);
+    const room = await accountRoomBeforeRefusal(OWNER);
+    expect(room).not.toBeNull();
+    if (room! > 0) await expect(checkSocialAccountLimit(OWNER, room!)).resolves.toBeUndefined();
+    const error = await refusal(room! + 1);
+    expect(error).toBeInstanceOf(SocialAccountLimitReachedError);
+    expect(error).not.toBeInstanceOf(AccountPaymentRequiredError);
+    expect(error.available).toBe(room);
+  });
+
+  it('is zero at the limit, never negative', async () => {
+    userDoc = { billingModel: 'plans' };
+    seed(5);
+    expect(await accountRoomBeforeRefusal(OWNER)).toBe(0);
+  });
+
+  it.each([
+    ['plans Agency (billed extras)', { billingModel: 'plans', proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency' }],
+    ['per-account billing (a purchase, priced by the picker)', { plan: 'free', subscriptionStatus: 'active', billingModel: 'usage' }],
+    ['legacy pro (unlimited)', { plan: 'pro', subscriptionStatus: 'active' }],
+  ])('%s: no wall, so null', async (_name, doc) => {
+    userDoc = doc;
+    seed(2);
+    expect(await accountRoomBeforeRefusal(OWNER)).toBeNull();
+  });
+
+  it('records nothing: it is a read', async () => {
+    userDoc = { billingModel: 'plans' };
+    seed(2);
+    await accountRoomBeforeRefusal(OWNER);
+    expect(capturedEvents).toEqual([]);
   });
 });

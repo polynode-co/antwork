@@ -901,6 +901,41 @@ export async function checkSocialAccountLimit(
   throw new SocialAccountLimitReachedError(currentCount, limit, withSlots);
 }
 
+/**
+ * How many more accounts `checkSocialAccountLimit` takes before it REFUSES, or
+ * null when it has no wall to refuse at.
+ *
+ * The account pickers ask this so they tick only what fits and say how much
+ * room is left before "Connect selected", rather than learning it from a 403
+ * (#3452: a LinkedIn picker opened with more rows ticked than the plan had
+ * room for, and the user was refused twice before unticking enough).
+ *
+ * The same decision as `checkSocialAccountLimit`, read only: nothing recorded,
+ * no trial stamped. Null where crossing the line is not a refusal: per-account
+ * billing (a purchase, priced by the picker itself), Agency's billed extras, an
+ * unlimited plan. `social-account-limit.test.ts` holds the two to the same
+ * answer.
+ */
+export async function accountRoomBeforeRefusal(userId: string): Promise<number | null> {
+  const currentCount = await countBillableAccounts(userId);
+  const withinCeiling = (limit: number) =>
+    Math.max(0, Math.min(limit, SELF_SERVE_ACCOUNT_CEILING) - currentCount);
+
+  if ((await getBillingModel(userId)) === 'plans') {
+    const { data, createdAtMs } = await readUserDoc(userId);
+    const entitlements = resolvePlanEntitlements(data, Date.now(), createdAtMs);
+    if (billsExtraAccounts(entitlements.tier)) return null;
+    return entitlements.accountLimit === null ? null : withinCeiling(entitlements.accountLimit);
+  }
+
+  if (await isUsageBilledUser(userId)) return null;
+  const subscribed = await hasCompletedOnboarding(userId);
+  const limit = subscribed
+    ? getPlanLimits(await getEffectivePlan(userId)).socialAccounts
+    : ONBOARDING_ACCOUNT_LIMIT;
+  return limit === null ? null : withinCeiling(limit);
+}
+
 /** Whether this user is billed per connected account. */
 async function isUsageBilledUser(userId: string): Promise<boolean> {
   return isUsageBilled(await getBillingModel(userId));

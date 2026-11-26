@@ -20,6 +20,9 @@ import { activation, trackFlowFailure } from '@/lib/analytics'
 import { FIELD_LABEL, GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
 import { markPickerSessionSpent } from '@/lib/connections/pending-picker'
+import { accountLimitReason, billingHref, recommendedPlan } from '@/lib/billing/billing-link'
+import { additionsOverRoom, initialRoomSelection } from '@/lib/connections/picker-room-selection'
+import { Link } from '@/i18n/routing'
 
 /**
  * Which accounts to connect, asked where the accounts live.
@@ -175,11 +178,15 @@ export function AccountPickerModal({
   const [picked, setPicked] = useState<Set<string> | null>(null)
   const [saving, setSaving] = useState(false)
   /**
-   * Set when the callback sent a batch here because only part of it fits the
-   * plan: how many the plan still takes. Only that many start ticked, so the
-   * default selection does not walk straight into the same refusal.
+   * On a plan with a hard account limit, how many more accounts it takes
+   * (every picker platform's accounts route returns it, #3452). Only that many
+   * start ticked, the room is stated before Connect, and a selection past it is
+   * explained here instead of sent to a 403. Null: no wall (per-account
+   * billing, Agency, unlimited).
    */
   const [slotsLeft, setSlotsLeft] = useState<number | null>(null)
+  /** Accounts already paid for here: ticking one is a reconnect and takes no slot. */
+  const [paidIds, setPaidIds] = useState<ReadonlySet<string>>(new Set())
   const fetchedRef = useRef<string | null>(null)
 
   const isUsageBilled = subscription?.billingModel === 'usage'
@@ -267,7 +274,7 @@ export function AccountPickerModal({
     // accounts the footer then prices.
     if (subscriptionLoading || (isUsageBilled && !paidCountKnown)) return new Set<string>()
     const unconnected = accounts.filter((a) => !a.isConnected).map((a) => a.id)
-    if (!isUsageBilled) return new Set(slotsLeft === null ? unconnected : unconnected.slice(0, slotsLeft))
+    if (!isUsageBilled) return initialRoomSelection(unconnected, { slotsLeft, paidIds })
     // An account being reconnected is already paid for, so it is ticked
     // without spending a free slot.
     const reconnects = unconnected.filter((id) => billableIds.has(id))
@@ -278,6 +285,22 @@ export function AccountPickerModal({
   const billedCount = isUsageBilled ? newSeatsInSelection(selected, billableIds, remaining) : 0
   /** Stripe appears only when there is something to charge and nothing to charge it to. */
   const goesToCheckout = billedCount > 0 && !hasCardOnFile
+  /**
+   * How many ticked additions the plan has no room for. Past zero, Connect is
+   * off and the picker says why: sending it would only be refused.
+   */
+  const overLimit = isUsageBilled ? 0 : additionsOverRoom(selected, { slotsLeft, paidIds })
+  /**
+   * The way out of the limit: the plan page, on the smallest plan that holds
+   * everything ticked (plans users only; a legacy plan has nothing to link).
+   */
+  const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null
+  const upgradeHref = (() => {
+    if (!plans || overLimit === 0) return null
+    const reason = accountLimitReason(plans.tier, plans.trialPlan)
+    const wanted = plans.accountsUsed + plans.accountsPaused + (slotsLeft ?? 0) + overLimit
+    return billingHref({ plan: recommendedPlan(reason, wanted, plans.tier, plans.trialPlan), reason })
+  })()
 
   const accountLabelPlural = tPlatform('accountLabelPlural').toLowerCase()
 
@@ -308,6 +331,9 @@ export function AccountPickerModal({
       }))
 
       setSlotsLeft(typeof data.slotsLeft === 'number' ? data.slotsLeft : null)
+      setPaidIds(
+        new Set(Array.isArray(data.paidAccountIds) ? data.paidAccountIds.map((id: string | number) => String(id)) : [])
+      )
       setAccounts(rows)
     } catch (error) {
       // error-reporting: log-only — `trackFlowFailure` below is the product
@@ -345,7 +371,9 @@ export function AccountPickerModal({
   }
 
   const handleConnect = async () => {
-    if (selected.size === 0 || !user) return
+    // Past the plan's room the select route can only refuse; the notice above
+    // the footer already says what to do instead.
+    if (selected.size === 0 || overLimit > 0 || !user) return
 
     try {
       setSaving(true)
@@ -567,6 +595,26 @@ export function AccountPickerModal({
           )}
         </div>
 
+        {/* Ticked past the plan's room: said next to Connect, with the way
+            out, rather than as a refusal after it. Outside the scroll region
+            so a long list of pages cannot push it out of sight. */}
+        {overLimit > 0 && slotsLeft !== null && (
+          <p
+            role="status"
+            className="shrink-0 px-[22px] py-2.5 bg-paper border-t-[1.5px] border-flame font-sans text-[12px] leading-[17px] text-ink"
+          >
+            {t('overLimit', { room: slotsLeft, over: overLimit })}
+            {upgradeHref && (
+              <>
+                {' '}
+                <Link href={upgradeHref} className="font-semibold underline underline-offset-2">
+                  {t('seePlans')}
+                </Link>
+              </>
+            )}
+          </p>
+        )}
+
         {/* Footer. Priced HERE, where the quantity is chosen, rather than sprung
             on a Stripe card form afterwards — this is the only screen where the
             number is the user's to change. */}
@@ -613,7 +661,7 @@ export function AccountPickerModal({
             <RaisedButton
               variant="primary"
               onClick={handleConnect}
-              disabled={saving || selected.size === 0}
+              disabled={saving || selected.size === 0 || overLimit > 0}
               className="gap-2 px-[18px] py-[11px] rounded-[4px] font-sans text-[13px] font-semibold"
             >
               {saving ? t('connecting') : goesToCheckout ? t('continueToPayment') : t('connect')}

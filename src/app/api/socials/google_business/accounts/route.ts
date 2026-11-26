@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { pickerConnectedIds } from '@/lib/socials/picker-connected-ids';
+import { pickerRoom } from '@/lib/socials/picker-room';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
 import { canUsePlatformById } from '@/lib/platforms/gated-server';
@@ -122,6 +123,13 @@ export async function GET(request: NextRequest) {
       accounts: sessionData?.accounts || [],
       connectedAccountIds,
       onboarding: sessionData?.onboarding || false,
+      // The plan's room, so the picker ticks only what fits (#3452).
+      ...(await pickerRoom({
+        userId: sessionData.userId,
+        workspaceId: sessionData.workspaceId,
+        platform: 'google_business',
+        accounts: sessionData.accounts,
+      })),
     };
     
     // Cache the successful response
