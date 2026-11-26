@@ -6,6 +6,7 @@ import {
   onAuthStateChanged,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase-auth';
+import { resolveAuth } from '@/lib/resolve-auth';
 
 // Lite version of AuthContext for public pages
 // Only provides basic auth state without Firestore operations
@@ -35,7 +36,14 @@ export function AuthProviderLite({ children }: AuthProviderLiteProps) {
 
   // Monitor authentication state (lightweight - no Firestore calls)
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    // `resolveAuth`: the `auth` binding can read undefined after a client-side
+    // navigation (#3426); null means no Firebase app, so the page is signed out.
+    const instance = resolveAuth(auth);
+    if (!instance) {
+      setLoading(false);
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(instance, async (user) => {
       setUser(user);
       setLoading(false);
     });

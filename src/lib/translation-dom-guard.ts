@@ -12,11 +12,20 @@
  * Seen 2026-11-25 (#3315): one Chrome visitor with a non-English browser hit it
  * on `/` and `/home`, both caught by a boundary.
  *
- * The guard only acts when the page is marked translated (Chrome puts
- * `translated-ltr` / `translated-rtl` on `<html>`) AND the call would throw
- * because the node moved. Anywhere else the original method runs untouched, so
- * a genuine React or portal bug on an untranslated page still throws and still
- * reaches Error Tracking.
+ * The guard only acts when the call would throw because the node moved AND a
+ * translator moved it: the page is marked translated (Chrome puts
+ * `translated-ltr` / `translated-rtl` on `<html>`), or the node now sits inside
+ * a `<font>`, the wrapper translators put text in and that we never render.
+ * Anywhere else the original method runs untouched, so a genuine React or
+ * portal bug on an untranslated page still throws and still reaches Error
+ * Tracking.
+ *
+ * The `<font>` test exists because the class is not always there (#3426): on
+ * 2026-11-26 an Android Chrome visitor's sign-in button changed state in a page
+ * whose text sat in translator `<font>` wrappers, `<html>` carried no
+ * `translated-*` class, and `insertBefore` threw through this guard three
+ * times. The inline guard in `dom-mutation-guard.ts` was not in that call
+ * chain either, so this one cannot rely on it.
  *
  * Error tier: log line. We know what this is and skipping the stale removal
  * recovers it.
@@ -48,6 +57,12 @@ export function isTranslatedPage(rootClassName: string): boolean {
   return TRANSLATED_CLASS.test(rootClassName)
 }
 
+/** True when `node` now sits inside a translator's `<font>` wrapper. */
+export function isInTranslatorWrapper(node: GuardableNode): boolean {
+  const parent = node.parentNode as { nodeName?: unknown } | null | undefined
+  return typeof parent?.nodeName === 'string' && parent.nodeName.toUpperCase() === 'FONT'
+}
+
 /**
  * Patch `removeChild` and `insertBefore` on `proto`. Returns false when it was
  * already installed. The patch stays for the life of the page: an unpatch on
@@ -59,10 +74,11 @@ export function installTranslationDomGuard(deps: GuardDeps): boolean {
   if (proto[INSTALLED]) {
     return false
   }
+  const translatorMoved = (node: GuardableNode) => isTranslatedPage(rootClassName()) || isInTranslatorWrapper(node)
 
   const originalRemoveChild = proto.removeChild
   proto.removeChild = function (this: unknown, child: GuardableNode) {
-    if (child && child.parentNode !== this && isTranslatedPage(rootClassName())) {
+    if (child && child.parentNode !== this && translatorMoved(child)) {
       warn('[translation-dom-guard] skipped removeChild of a node the page translation moved')
       return child
     }
@@ -71,7 +87,7 @@ export function installTranslationDomGuard(deps: GuardDeps): boolean {
 
   const originalInsertBefore = proto.insertBefore
   proto.insertBefore = function (this: unknown, node: GuardableNode, reference: GuardableNode | null) {
-    if (reference && reference.parentNode !== this && isTranslatedPage(rootClassName())) {
+    if (reference && reference.parentNode !== this && translatorMoved(reference)) {
       warn('[translation-dom-guard] skipped insertBefore against a node the page translation moved')
       return node
     }

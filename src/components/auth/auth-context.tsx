@@ -15,6 +15,7 @@ import {
   signInWithEmailLink,
 } from 'firebase/auth';
 import { auth, googleProvider } from '@/lib/firebase-auth';
+import { resolveAuth } from '@/lib/resolve-auth';
 import { UserProfile } from '@/types/user';
 import { signupAiClientFromUrl, signupSurfaceFromUrl } from '@/lib/auth-method';
 import { readAnonymousDistinctId, readLastTouch, readSignupContext, signInLinkCarry } from '@/lib/signup-context';
@@ -666,7 +667,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // verified identities (magic link, Google, GitHub), so there's no
   // email-verification gate — any signed-in user gets a profile.
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    // `resolveAuth`: the `auth` binding can read undefined after a client-side
+    // navigation (#3426); null means no Firebase app, so the page is signed out.
+    const instance = resolveAuth(auth);
+    if (!instance) {
+      setLoading(false);
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(instance, async (firebaseUser) => {
       const startedAt = Date.now();
       let reloading = false;
       try {
@@ -675,7 +683,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // before a sign-in wrapper's own check.
         const accessFlags = firebaseUser ? fetchAccessFlags(firebaseUser) : null;
         if (accessFlags && getConfig().devAllowlist && !(await accessFlags).allowed) {
-          await signOut(auth);
+          await signOut(instance);
           return;
         }
 

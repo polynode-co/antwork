@@ -346,6 +346,30 @@ export function createBeforeSend() {
             })
         )
       if (isChromeIosInjectedScript) return null
+
+      // Drop the uncaught throw from a Safari extension. Safari hides the URL
+      // of every script an extension injects behind `webkit-masked-url://`, so
+      // a throw that lives entirely in one arrives with only those frames (and
+      // the engine's own `[native code]` ones between them). "Message did
+      // timeout" from `_removeTimedOutMessages` came that way twice from one
+      // Safari 26.6 visitor on /automate/grok-bot (2026-11-26, #3426): an
+      // extension's message bridge timing out, with no line of ours anywhere.
+      //
+      // Uncaught only, and every frame must be masked or native with at least
+      // one masked: a single frame from our bundle or a page URL means the
+      // stack passed through code we serve, and it still files.
+      const isSafariExtensionScript = list.some((e) => {
+        const stack = e?.stacktrace?.frames ?? []
+        return (
+          e?.mechanism?.handled !== true &&
+          stack.some((f) => (f?.filename ?? '').startsWith('webkit-masked-url://')) &&
+          stack.every((f) => {
+            const file = f?.filename ?? ''
+            return file.startsWith('webkit-masked-url://') || file === '[native code]'
+          })
+        )
+      })
+      if (isSafariExtensionScript) return null
     }
 
     // Tag automated traffic, do NOT drop it. See automation-detection.ts for

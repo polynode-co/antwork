@@ -128,6 +128,27 @@ describe('platform-posts route', () => {
     expect(reportServerError).toHaveBeenCalledWith(expect.any(Error), 'platform_posts.fetch', { workspaceId: 'ws-a', platform: 'instagram' })
   })
 
+  // #3426: undici's connect timeout to Meta filed an `$exception` per read.
+  it('logs a platform that never answered instead of reporting it, and says so in the entry', async () => {
+    const original = (fetchPlatformPosts as jest.Mock).getMockImplementation()
+    ;(fetchPlatformPosts as jest.Mock).mockImplementation(async ({ accountId }: { accountId: string }) => {
+      if (accountId === 'acc-ig-throws') {
+        throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } })
+      }
+      return { ok: true, posts: [], cached: false }
+    })
+    const { body } = await call({ actorId: 'u1', maxPosts: 10 })
+    const entry = (body.accounts as Doc[]).find((a) => a.accountId === 'acc-ig-throws')
+    expect(entry).toEqual(
+      expect.objectContaining({
+        posts: [],
+        fetchError: { reason: 'platform_error', message: expect.stringContaining('did not answer in time') },
+      }),
+    )
+    expect(reportServerError).not.toHaveBeenCalled()
+    ;(fetchPlatformPosts as jest.Mock).mockImplementation(original)
+  })
+
   it('says an X read the platform refused was not read, and when a kept read was made', async () => {
     const original = (fetchPlatformPosts as jest.Mock).getMockImplementation()
     ;(fetchPlatformPosts as jest.Mock).mockImplementation(async ({ accountId }: { accountId: string }) =>

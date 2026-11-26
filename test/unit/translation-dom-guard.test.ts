@@ -63,6 +63,23 @@ describe('installTranslationDomGuard', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
+  // #3426: an Android Chrome page whose text sat in translator <font> wrappers
+  // while <html> carried no translated-* class.
+  it('skips a call against a node a translator wrapped in <font>, with no class on <html>', () => {
+    const { proto, parent, warn } = setup('')
+    const font = { nodeName: 'FONT', parentNode: parent }
+    const wrapped = { parentNode: font }
+    expect(proto.insertBefore.call(parent, { parentNode: null }, wrapped)).toEqual({ parentNode: null })
+    expect(proto.removeChild.call(parent, wrapped)).toBe(wrapped)
+    expect(warn).toHaveBeenCalledTimes(2)
+  })
+
+  it('still throws for a node moved into anything but <font> on an untranslated page', () => {
+    const { proto, parent } = setup('')
+    const div = { nodeName: 'DIV', parentNode: parent }
+    expect(() => proto.insertBefore.call(parent, { parentNode: null }, { parentNode: div })).toThrow('NotFoundError')
+  })
+
   it('reads the class at call time, not install time', () => {
     const { proto, parent, elsewhere, setClass } = setup('')
     setClass('translated-ltr')

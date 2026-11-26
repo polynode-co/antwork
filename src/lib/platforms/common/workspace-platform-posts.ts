@@ -45,6 +45,24 @@ export type FetchError = {
 
 type Read = { posts: unknown[]; fetchError?: FetchError; cachedAt?: string; nextCursor?: string };
 
+/**
+ * A read that never got an HTTP answer: undici's `TypeError: fetch failed`
+ * (its `cause` names the connect timeout, reset or DNS failure) or a request
+ * that timed out. #3426: users' reads hit a 10 s
+ * connect timeout to Meta and each filed an `$exception`.
+ */
+function isPlatformUnreachable(error: unknown): boolean {
+  if (error instanceof TypeError && /fetch failed/i.test(error.message)) return true;
+  const name = (error as { name?: unknown } | null)?.name;
+  return name === 'TimeoutError' || name === 'AbortError';
+}
+
+function errorText(error: unknown): string {
+  const cause = (error as { cause?: { code?: unknown; message?: unknown } } | null)?.cause;
+  const base = error instanceof Error ? error.message : String(error);
+  return cause ? `${base} (${String(cause.code ?? cause.message ?? '')})` : base;
+}
+
 export type WorkspacePlatformPosts =
   /**
    * `refusal`: a platform with no account, the `no_connected_account` answer get_post_context gives.
@@ -136,6 +154,18 @@ export async function fetchWorkspacePlatformPosts(
       log.warn('[platform-posts] account not readable', { platform: account.platform, reason: outcome.reason });
       return { posts: [], fetchError: { reason: 'not_readable', message: `Not read: ${outcome.message}.` } };
     } catch (error) {
+      if (isPlatformUnreachable(error)) {
+        // error-reporting: log-only — the platform did not answer (connect
+        // timeout, reset, DNS); nothing of ours to change, and a retry reads it.
+        log.warn('[platform-posts] platform unreachable', { platform: account.platform, error: errorText(error) });
+        return {
+          posts: [],
+          fetchError: {
+            reason: 'platform_error',
+            message: `Not read: ${String(account.platform)} did not answer in time. This is not an empty account; try again in a minute.`,
+          },
+        };
+      }
       // A platform read that threw: reported, as the per-account route it
       // replaces reported it, and the other accounts still answer.
       await reportServerError(error, 'platform_posts.fetch', { workspaceId, platform: account.platform });

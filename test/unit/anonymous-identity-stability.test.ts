@@ -34,7 +34,7 @@ const AUTH_CONTEXT = readFileSync(
 
 /** The `onAuthStateChanged` callback, where the regression lived. */
 function authStateHandler(): string {
-  const start = AUTH_CONTEXT.indexOf('onAuthStateChanged(auth, async (firebaseUser)')
+  const start = AUTH_CONTEXT.indexOf('onAuthStateChanged(instance, async (firebaseUser)')
   expect(start).toBeGreaterThan(-1)
   const end = AUTH_CONTEXT.indexOf('return unsubscribe;', start)
   expect(end).toBeGreaterThan(start)

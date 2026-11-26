@@ -455,6 +455,32 @@ describe('createBeforeSend', () => {
     })
   })
 
+  describe('a Safari extension script (#3426)', () => {
+    // The prd event: "Message did timeout" from `_removeTimedOutMessages`.
+    const MASKED = 'webkit-masked-url://hidden/'
+    const masked = {
+      frames: [{ filename: MASKED }, { filename: MASKED }, { filename: '[native code]' }, { filename: MASKED }],
+    }
+    const timeout = (stacktrace: { frames: Array<{ filename?: string }> }, handled = false) =>
+      exception([{ type: 'Error', value: 'Message did timeout', mechanism: { handled }, stacktrace }])
+
+    it('drops an uncaught throw whose frames are all masked or native', () => {
+      expect(beforeSend(timeout(masked))).toBeNull()
+    })
+
+    it('keeps it when a frame is in our bundle or on a page we serve', () => {
+      for (const filename of ['https://antwork.io/_next/static/chunks/app.js', 'https://antwork.io/automate/grok-bot']) {
+        expect(beforeSend(timeout({ frames: [...masked.frames, { filename }] }))).not.toBeNull()
+      }
+    })
+
+    it('keeps native-only and frameless throws, and one our own catch reported', () => {
+      expect(beforeSend(timeout({ frames: [{ filename: '[native code]' }] }))).not.toBeNull()
+      expect(beforeSend(timeout({ frames: [] }))).not.toBeNull()
+      expect(beforeSend(timeout(masked, true))).not.toBeNull()
+    })
+  })
+
   it('lists only names that appear nowhere else in src/', () => {
     // The whole justification for dropping these is that no code of ours reads
     // them. Walk src/ so adding one we do use fails here, not silently in prd.
