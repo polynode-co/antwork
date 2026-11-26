@@ -1724,8 +1724,8 @@ async def fetch_platform_posts(
         max_posts: Own posts per account (1-25, default 10); with search/account, the same as `limit`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         source: "own" (default), "search" or "account".
-        query: Keywords or a #hashtag, with source="search".
-        handle: A creator's handle, with source="account" (on Mastodon user@server).
+        query: Keywords or a #hashtag; needs source="search" in the same call (own posts take none).
+        handle: A creator's handle (on Mastodon user@server); needs source="account" in the same call (own posts take none).
         since_days: How far back with search/account, 1-30 (default 7 for search, 30 for account; X search reaches 7).
         limit: Posts returned with search/account (1-25, default 10); with own, the same as `max_posts`.
         cursor: An entry's `nextCursor`, for that account's next older page (own only; it names the account).
@@ -1833,9 +1833,9 @@ def _discovery_args_error(
     if source not in _DISCOVERY_SOURCES:
         return 'source is "own", "search" or "account".'
     if source == "own":
-        if query is not None or handle is not None or since_days is not None:
-            return 'query, handle and since_days go with source="search" or "account".'
-        return None
+        if query is None and handle is None:
+            return 'since_days goes with source="search" or "account".' if since_days is not None else None
+        return _own_source_retry(platform, query, handle, since_days)
     if not platform:
         return f'platform is required with source="{source}" (x, youtube, bluesky, mastodon or instagram).'
     term, name = (query, "query") if source == "search" else (handle, "handle")
@@ -1846,6 +1846,26 @@ def _discovery_args_error(
     if since_days is not None and not 1 <= since_days <= 30:
         return "since_days is between 1 and 30."
     return None
+
+
+def _own_source_retry(platform: str | None, query: str | None, handle: str | None, since_days: int | None) -> str:
+    """The one retry for a `handle` or `query` sent without `source`, named for what was sent.
+
+    `source` defaults to "own", which takes neither: assistants sent a handle or
+    a query alone, and one then switched `source` and dropped the handle
+    (3 calls, 2026-11), so the refusal says which source and what to keep.
+    """
+    if query is not None and handle is not None:
+        return (
+            'query and handle are two reads: one call with source="search" and query, '
+            'another with source="account" and handle. Own posts (the default source) take neither.'
+        )
+    name, source = ("handle", "account") if handle is not None else ("query", "search")
+    keep = [name] + (["since_days"] if since_days is not None else [])
+    retry = f'add source="{source}" and keep {" and ".join(keep)}'
+    if not platform:
+        retry += ", plus platform (x, youtube, bluesky, mastodon or instagram)"
+    return f"{name} needs source=\"{source}\" in the same call: {retry}. Own posts (the default source) take no {name}."
 
 
 async def _discover_platform_posts(wid: str, **selection: Any) -> dict[str, Any]:

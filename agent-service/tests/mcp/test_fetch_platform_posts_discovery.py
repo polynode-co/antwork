@@ -91,6 +91,37 @@ def test_discovery_arguments_on_own_are_refused():
     assert calls["own"] == []
 
 
+def test_a_handle_without_source_names_the_retry():
+    # Sent without `source`, then retried with source="account" and no handle (2026-11).
+    result, calls = _call(platform="instagram", handle="example_geo", since_days=30, max_posts=10)
+    assert result == {
+        "error": "invalid_arguments",
+        "message": 'handle needs source="account" in the same call: add source="account" and keep handle'
+        " and since_days. Own posts (the default source) take no handle.",
+    }
+    assert calls["own"] == [] and calls["discovery"] == []
+
+
+def test_a_query_without_source_names_the_retry_and_the_missing_platform():
+    result, calls = _call(account_id="acc-1", query="day 1 reel", max_posts=10)
+    assert result["message"] == (
+        'query needs source="search" in the same call: add source="search" and keep query,'
+        " plus platform (x, youtube, bluesky, mastodon or instagram). Own posts (the default source) take no query."
+    )
+    assert calls["own"] == [] and calls["discovery"] == []
+
+
+def test_a_query_and_a_handle_without_source_are_two_reads():
+    result, _ = _call(platform="x", query="ai", handle="someone")
+    assert 'source="search" and query' in result["message"]
+    assert 'source="account" and handle' in result["message"]
+
+
+def test_the_named_retry_goes_through():
+    _, calls = _call(platform="instagram", handle="example_geo", source="account", since_days=30)
+    assert calls["discovery"][0]["handle"] == "example_geo"
+
+
 def test_search_reaches_the_discovery_route_with_its_arguments():
     result, calls = _call(platform="bluesky", source="search", query="#buildinpublic", limit=40, account_id="acc-1")
     assert calls["discovery"] == [
