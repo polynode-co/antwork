@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Median views per YouTube video by day published</title>
+  <desc id="d">Monday 119, Tuesday 137, Wednesday 122, Thursday 70, Friday 158, Saturday 367, Sunday 315. Median of each account's median, 104 accounts, 1,321 videos, 90 days to 26 November 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Median views per video, by day published</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">YouTube, typical channel</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="262.5" x2="780" y2="262.5"/>
+      <line x1="70" y1="195" x2="780" y2="195"/>
+      <line x1="70" y1="127.5" x2="780" y2="127.5"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="266.5">100</text>
+      <text x="60" y="199">200</text>
+      <text x="60" y="131.5">300</text>
+      <text x="60" y="64">400</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="90.71" y="249.67" width="60" height="80.33"/>
+      <rect x="192.14" y="237.52" width="60" height="92.48"/>
+      <rect x="293.57" y="247.65" width="60" height="82.35"/>
+      <rect x="395" y="282.75" width="60" height="47.25"/>
+      <rect x="496.43" y="223.35" width="60" height="106.65"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="597.86" y="82.27" width="60" height="247.73"/>
+      <rect x="699.29" y="117.37" width="60" height="212.63"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="120.71" y="241.7">119</text>
+      <text x="222.14" y="229.5">137</text>
+      <text x="323.57" y="239.6">122</text>
+      <text x="425" y="274.8">70</text>
+      <text x="526.43" y="215.4">158</text>
+      <text x="627.86" y="74.3">367</text>
+      <text x="729.29" y="109.4">315</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="120.71" y="352">Mon</text>
+      <text x="222.14" y="352">Tue</text>
+      <text x="323.57" y="352">Wed</text>
+      <text x="425" y="352">Thu</text>
+      <text x="526.43" y="352">Fri</text>
+      <text x="627.86" y="352" font-weight="700" fill="#1A1A1A">Sat</text>
+      <text x="729.29" y="352" font-weight="700" fill="#1A1A1A">Sun</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Antwork engagement benchmarks: 1,321 videos from 104 YouTube channels, 90 days to 26 Nov 2026.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Each channel's videos reduced to its own median first, then the median taken across channels.</text>
+  </g>
+</svg>
