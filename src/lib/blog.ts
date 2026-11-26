@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import readingTime from 'reading-time';
-import { BlogPost, formatPostDateShort } from './blog-shared';
+import { BlogPost, formatPostDateShort, parsePostFinding, parsePostType } from './blog-shared';
 import { isRetiredPost } from './blog-retired';
 
 // Re-exported so server callers keep a single import site. Client components must
@@ -63,6 +63,32 @@ export function drawableCover(image?: string): string | undefined {
   if (!image) return undefined;
   if (/^https?:\/\//.test(image)) return image;
   return fs.existsSync(path.join(process.cwd(), 'public', image)) ? image : undefined;
+}
+
+/**
+ * A cover's width / height, read from its PNG or WebP header under `public/`,
+ * so the post header can show it whole: several covers carry their title as
+ * text, and a fixed frame cut it. `undefined` when it cannot be read (remote,
+ * missing, another format), and the caller picks a frame.
+ */
+export function coverAspectRatio(image?: string): number | undefined {
+  if (!image || /^https?:\/\//.test(image)) return undefined;
+  try {
+    const buf = fs.readFileSync(path.join(process.cwd(), 'public', image));
+    if (buf.toString('ascii', 1, 4) === 'PNG') return buf.readUInt32BE(16) / buf.readUInt32BE(20);
+    if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+      const chunk = buf.toString('ascii', 12, 16);
+      if (chunk === 'VP8X') return (1 + buf.readUIntLE(24, 3)) / (1 + buf.readUIntLE(27, 3));
+      if (chunk === 'VP8 ') return (buf.readUInt16LE(26) & 0x3fff) / (buf.readUInt16LE(28) & 0x3fff);
+      if (chunk === 'VP8L') {
+        const bits = buf.readUInt32LE(21);
+        return ((bits & 0x3fff) + 1) / (((bits >> 14) & 0x3fff) + 1);
+      }
+    }
+  } catch {
+    // error-reporting: log-only — a cover we cannot measure just gets the default frame
+  }
+  return undefined;
 }
 
 // Get related posts by tag overlap, filling remaining slots with recent posts
@@ -128,6 +154,9 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
     tldr: data.tldr || [],
     faqs: data.faqs || [],
     faqTitle: data.faqTitle,
+    type: parsePostType(data.type),
+    finding: parsePostFinding(data.finding),
+    translation: typeof data.translation === 'string' ? data.translation : undefined,
     published: data.published ?? true,
     readingTime: stats.text,
     content,

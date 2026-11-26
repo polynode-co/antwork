@@ -241,6 +241,7 @@ export type StartCtaPlacement =
   | 'tool_result'
   | 'blog_inline'
   | 'blog_end'
+  | 'blog_guide_rail'
 
 export const activation = {
   socialAccountConnected: (platform: string, properties?: Record<string, unknown>) => {

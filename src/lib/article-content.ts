@@ -16,6 +16,33 @@ export function slugifyHeading(text: string): string {
     .replace(/\s/g, '-');
 }
 
+/**
+ * The `## ` and `### ` headings of an MDX body, outside fenced code, with the
+ * ids rehype-slug gives them. Link and emphasis markup is dropped from the
+ * text. The blog search indexes them; a guide's `## ` sections are its steps.
+ */
+export function postHeadings(content: string): { level: 2 | 3; text: string; id: string }[] {
+  const out: { level: 2 | 3; text: string; id: string }[] = [];
+  let inFence = false;
+  for (const line of content.split('\n')) {
+    if (line.startsWith('```')) inFence = !inFence;
+    if (inFence) continue;
+    const m = /^(##|###) (.+)$/.exec(line);
+    if (!m) continue;
+    const text = m[2]
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[*_`]/g, '')
+      .trim();
+    out.push({ level: m[1] === '##' ? 2 : 3, text, id: slugifyHeading(text) });
+  }
+  return out;
+}
+
+/** The anchor of one FAQ answer on a post page, so a question can link straight to it. */
+export function faqAnchor(question: string): string {
+  return `faq-${slugifyHeading(question)}`;
+}
+
 /** "Buffer MCP vs Antwork (2026): Posting From…" → "Buffer MCP vs Antwork".
  *  The breadcrumb and the related cards need a name, not the SEO headline. */
 export function shortTitleOf(post: { title: string; shortTitle?: string }): string {

@@ -35,6 +35,28 @@ keywordData:
     volume: 1300
     intent: "informational"
     type: "secondary"
+type: data
+translation: mejor-dia-y-hora-para-subir-videos-a-youtube
+finding:
+  big: "2–5x"
+  line: "the views, for videos published on Saturday and Sunday, against weekdays."
+  stats:
+    - value: "367"
+      label: "median views for videos published on Saturday, the best day"
+    - value: "70"
+      label: "median views on Thursday, the weakest day for the median channel"
+  chart:
+    title: "Median views per YouTube video, by day published"
+    note: "Each channel counted once, through its own median"
+    bars:
+      - { label: "Mon", value: 119 }
+      - { label: "Tue", value: 137 }
+      - { label: "Wed", value: 122 }
+      - { label: "Thu", value: 70 }
+      - { label: "Fri", value: 158 }
+      - { label: "Sat", value: 367, highlight: true }
+      - { label: "Sun", value: 315, highlight: true }
+  method: "1,321 videos that 104 channels published through Antwork in the 90 days to 26 November 2026, anonymised. Each channel counts once. A day is shown only when at least 30 channels posted on it."
 ---
 
 **The best time to post on YouTube, for the typical small or mid-size channel, is the weekend.** In our anonymised data from 104 YouTube channels, videos published on Saturday got a median of 367 views and videos published on Sunday 315, against 70 to 158 views for videos published Monday to Friday. That is 2 to 5x the views of a typical weekday video, and weekend videos also drew the most likes, comments and shares per view.

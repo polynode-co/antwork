@@ -654,7 +654,9 @@ export const EVENTS = {
   // `setup_page_prompt` are a copy of the setup prompt; `compare_inline` and
   // `compare_end` the compare pages' inline CTAs; `tool_result` the free
   // tools' block under the result, #3241; `blog_inline` and `blog_end` the
-  // blog posts' inline CTAs, #3242), `signed_in` whether it read
+  // blog posts' inline CTAs, #3242, and since the type-driven post template
+  // `blog_end` is the post's one end button, `blog_inline` is no longer sent,
+  // and `blog_guide_rail` is a guide's sticky button), `signed_in` whether it read
   // "Go to app" instead. Added 2026-11-04 because the v5 hero's button had no
   // event and autocapture could not tell it from the final CTA's.
   START_CTA_CLICKED: 'start_cta_clicked',

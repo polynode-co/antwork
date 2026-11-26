@@ -10526,16 +10526,28 @@
     "title": "Running social media from your AI, written down.",
     "subtitle": "Guides on MCP and AI agents, social strategy that holds up, and notes from building Antwork in public.",
     "noPosts": "No posts yet. Check back soon!",
-    "latestPosts": "Latest posts",
-    "postCount": "{count} posts",
-    "pageOf": "Page {page} of {totalPages}",
-    "previous": "Previous",
-    "next": "Next",
-    "goToPage": "Go to page {page}",
-    "paginationLabel": "Blog pagination",
-    "latestBadge": "Latest",
-    "startHere": "Start here",
-    "startHereHint": "New to AI-run social?"
+    "searchTitle": "What do you want your AI to do?",
+    "searchLabel": "Search the blog",
+    "searchPlaceholder": "Try “post to LinkedIn from Claude” or “best time to post”",
+    "clearSearch": "Clear search",
+    "chipsLabel": "Filter by assistant or network",
+    "typesLabel": "Filter by type",
+    "allPostsNewest": "All {count} posts, newest first",
+    "resultsFor": "{count, plural, one {# result} other {# results}} for “{query}”",
+    "resultsFiltered": "{count, plural, one {# post} other {# posts}}",
+    "noResults": "Nothing on that yet. Try a network name, or ask your AI directly.",
+    "showAll": "Show all posts",
+    "questionsTitle": "Questions people ask",
+    "types": {
+      "guide": "Guide",
+      "data": "Data study",
+      "article": "Article"
+    },
+    "typesPlural": {
+      "guide": "Guides",
+      "data": "Data studies",
+      "article": "Articles"
+    }
   },
   "blogPost": {
     "relatedPosts": "Keep reading",
@@ -10562,7 +10574,19 @@
     "tryItLabel": "Try it in your AI",
     "tryItHint": "Works in Claude and ChatGPT once Antwork is connected.",
     "faqTitle": "Frequently asked questions",
-    "faqToc": "FAQ"
+    "faqToc": "FAQ",
+    "keyTakeaways": "Key takeaways",
+    "shortAnswer": "The short answer",
+    "steps": "{count, plural, one {# step} other {# steps}}",
+    "yourProgress": "Your progress",
+    "stepOf": "Step {step} of {total}",
+    "howWeMeasured": "How we measured it",
+    "fullMethod": "Full method",
+    "sources": "Sources",
+    "readInOther": "Leer en español",
+    "onlyThisLanguage": "English only",
+    "updatedFirstPublished": "Updated {updated} · first published {published}",
+    "readTime": "{minutes} min read"
   },
   "comparePost": {
     "crumb": "Compare",

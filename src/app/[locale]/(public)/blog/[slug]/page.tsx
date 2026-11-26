@@ -1,8 +1,8 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale, formatPostDateShort, drawableCover } from '@/lib/blog';
-import { isNoindexPost } from '@/lib/blog-retired';
+import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale, formatPostDateShort, drawableCover, coverAspectRatio } from '@/lib/blog';
+import { isNoindexPost, isRetiredPost } from '@/lib/blog-retired';
 import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, faqStructuredData, markdownAlternate, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { createMdxComponents } from '@/components/blog/mdx-components';
@@ -10,21 +10,43 @@ import { MDXRemote } from 'next-mdx-remote/rsc';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import { remarkResponsiveIframes } from '@/lib/remark-responsive-iframes';
-import Image from 'next/image';
-import { RelatedPosts } from '@/components/blog/related-posts';
-import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
-import { BlogTableOfContents, ReadingProgressBar } from '@/components/blog/blog-table-of-contents';
-import { BlogTldr } from '@/components/blog/blog-tldr';
-import { CompareFaq } from '@/components/compare/compare-faq';
-import { ArticleByline, ArticleContextBar, AuthorCard, ARTICLE_CONTAINER, BYLINE_AUTHOR } from '@/components/blog/article-chrome';
+import { ReadingProgressBar } from '@/components/blog/blog-table-of-contents';
+import { PostTemplate } from '@/components/blog/post-template';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { rehypeCompareTables } from '@/lib/rehype-compare-tables';
-import { shortTitleOf, splitAfterFirstSection } from '@/lib/article-content';
+import { postHeadings } from '@/lib/article-content';
 import { automationTopicForTags } from '@/lib/automation-pages';
-import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
-import { InlineStartCta } from '@/components/marketing/inline-start-cta';
-import { cn } from '@/lib/utils';
+
+/** The live counterpart of a post in the other locale, when its front matter names one. */
+function translationOf(slug: string, locale: string): { locale: string; slug: string } | null {
+  const post = getPostBySlug(slug, locale);
+  const other = locale === 'es' ? 'en' : 'es';
+  if (!post.translation || !postExistsInLocale(post.translation, other) || isRetiredPost(post.translation, other)) return null;
+  return { locale: other, slug: post.translation };
+}
+
+const postUrl = (locale: string, slug: string) => `${siteConfig.url}${locale === 'en' ? '' : `/${locale}`}/blog/${slug}`;
+
+/** The external pages a post links to, in order: a data study's sources. */
+function externalSources(content: string): { label: string; href: string }[] {
+  const seen = new Set<string>();
+  const out: { label: string; href: string }[] = [];
+  for (const m of content.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) {
+    const href = m[2];
+    let host: string;
+    try {
+      host = new URL(href).hostname.replace(/^www\./, '');
+    } catch {
+      // error-reporting: log-only — a malformed link in a post is skipped from the sources list
+      continue;
+    }
+    if (seen.has(href) || host.endsWith('antwork.io')) continue;
+    seen.add(href);
+    out.push({ label: `${m[1]} (${host})`, href });
+  }
+  return out;
+}
 
 // Allow dynamic params so that non-existent locale+slug combos get a proper 404
 // instead of a hard crash (blog posts don't have 1:1 locale translations)
@@ -73,6 +95,7 @@ export async function generateMetadata({
   const post = getPostBySlug(slug, locale);
   // Retired from search (content/blog/retired.json): still readable, not indexed.
   const noIndex = isNoindexPost(slug, locale);
+  const pair = translationOf(slug, locale);
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const canonicalUrl = `${siteConfig.url}${localePath}/blog/${slug}`;
@@ -97,6 +120,17 @@ export async function generateMetadata({
     alternates: {
       canonical: canonicalUrl,
       types: markdownAlternate(`${localePath}/blog/${slug}`, noIndex),
+      // Only a post written in both languages (front matter `translation`)
+      // gets hreflang: the two blogs are otherwise separate sets of posts.
+      ...(pair && !noIndex
+        ? {
+            languages: {
+              [locale]: canonicalUrl,
+              [pair.locale]: postUrl(pair.locale, pair.slug),
+              'x-default': locale === 'en' ? canonicalUrl : postUrl(pair.locale, pair.slug),
+            },
+          }
+        : {}),
     },
     openGraph: {
       type: 'article',
@@ -140,13 +174,14 @@ export default async function BlogPostPage({
     notFound();
   }
 
-  const post = getPostBySlug(slug, locale);
+  const raw = getPostBySlug(slug, locale);
+  // A cover file that isn't there gets the placeholder, not a broken image (#3438).
+  const post = { ...raw, image: drawableCover(raw.image) };
   const relatedPosts = await getRelatedPosts(slug, locale, 3);
-  const t = await getTranslations('blogPost');
   const tc = await getTranslations('comparePost');
-  const cover = drawableCover(post.image);
   const published = post.dateLabel;
-  const updated = post.updated && post.updated !== post.date ? formatPostDateShort(post.updated, locale) : null;
+  const updated = post.updated && post.updated !== post.date ? formatPostDateShort(post.updated, locale) : undefined;
+  const pair = translationOf(slug, locale);
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const canonicalUrl = `${siteConfig.url}${localePath}/blog/${slug}`;
@@ -184,14 +219,11 @@ export default async function BlogPostPage({
     },
   };
 
-  // Inline CTAs (#3242): one after the first section, one at the end of the
-  // body. A post tagged with an `/automate` hub's client points there first.
-  const split = splitAfterFirstSection(post.content);
+  // One CTA per post, the button alone (a guide's rail repeats it). A post
+  // tagged with an `/automate` hub's client points there first (#3242).
   const topic = automationTopicForTags(post.tags);
   const tcta = await getTranslations('articleCta');
-  const ctaTitle = topic ? tcta('topicTitle', { name: topic.name }) : tcta('title');
   const ctaButton = topic ? tcta('topicButton', { name: topic.name }) : tcta('button');
-  const ctaBody = tcta('body', PLAN_COPY_VARS);
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -199,134 +231,24 @@ export default async function BlogPostPage({
       <LandingHeader />
       <ReadingProgressBar />
 
-      <ArticleContextBar
-        crumbs={[
-          { label: t('crumbBlog'), href: '/blog' },
-          ...(post.tags[0] ? [{ label: post.tags[0] }] : []),
-          { label: shortTitleOf(post) },
-        ]}
-        meta={t('published', { date: published })}
+      <PostTemplate
+        post={post}
+        locale={locale}
+        body={<MDXRemote source={post.content} components={components} options={mdxOptions} />}
+        related={relatedPosts}
+        steps={postHeadings(post.content)
+          .filter((h) => h.level === 2)
+          .map((h) => ({ id: h.id, text: h.text }))}
+        sources={externalSources(post.content)}
+        coverAspect={coverAspectRatio(post.image)}
+        translationHref={pair ? `${pair.locale === 'en' ? '' : `/${pair.locale}`}/blog/${pair.slug}` : undefined}
+        cta={{ label: ctaButton, href: topic?.href }}
+        publishedLabel={published}
+        updatedLabel={updated}
       />
-
-      <article>
-        {/* Hero (Pencil `zziZE`): copy left, the post's own cover right. No
-            cover, no frame: the copy takes the width. */}
-        <header className={cn(ARTICLE_CONTAINER, 'pt-5 pb-6 md:pt-16 md:pb-12')}>
-          <div className="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-14">
-            <div className={cn('flex flex-col gap-3.5 md:gap-5 min-w-0 flex-1', !cover && 'max-w-[860px]')}>
-              {post.tags.length > 0 && (
-                <ul className="flex flex-wrap gap-2">
-                  {post.tags.slice(0, 4).map((tag, i) => (
-                    <li
-                      key={tag}
-                      className={cn(
-                        'rounded-[3px] border px-2 py-1 font-mono text-[10.5px] font-semibold leading-none tracking-[1px] uppercase',
-                        i === 0 ? 'border-flame bg-flame-tint text-flame' : 'border-rule-strong bg-band text-ink-soft',
-                        i === 3 && 'hidden md:block'
-                      )}
-                    >
-                      {tag}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <h1 className="font-ibm-plex font-bold text-ink text-[32px] sm:text-[40px] lg:text-[50px] leading-[1.1] lg:leading-[1.08] tracking-[-0.6px] lg:tracking-[-1px] text-balance">
-                {post.title}
-              </h1>
-              {post.description && (
-                <p className="font-sans text-[16px] md:text-[19px] leading-[1.5] text-ink-soft">{post.description}</p>
-              )}
-              <ArticleByline
-                author={BYLINE_AUTHOR}
-                role={t('authorRole')}
-                dates={
-                  <>
-                    {/* Visible, not only in JSON-LD: a reader (or an answer
-                        engine quoting the page) should see how current it is. */}
-                    <time dateTime={post.date}>{published}</time>
-                    {updated && ` · ${t('updated', { date: updated })}`}
-                  </>
-                }
-                compactDates={<time dateTime={post.date}>{published}</time>}
-              />
-            </div>
-            {cover && (
-              <div className="relative w-full lg:w-[560px] shrink-0 aspect-[16/9] border-[1.5px] border-ink rounded-[4px] overflow-hidden bg-band shadow-[0_4px_0_0_theme(colors.lift)]">
-                <Image
-                  src={cover}
-                  alt={post.title}
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 560px, 100vw"
-                  className="object-cover"
-                />
-              </div>
-            )}
-          </div>
-        </header>
-
-        {/* Article (Pencil `cqnnu`): TOC with reading progress, the reading
-            column, the CTA rail. */}
-        <div className={cn(ARTICLE_CONTAINER, 'flex gap-14 pt-2 md:pt-10 pb-10 md:pb-[72px]')}>
-          <aside className="hidden xl:block w-[200px] shrink-0">
-            <div className="sticky top-28">
-              <BlogTableOfContents label={t('inThisGuide')} progress />
-            </div>
-          </aside>
-
-          <div className="flex-1 min-w-0" data-article-body>
-            {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
-            <div className="xl:hidden mb-6">
-              <BlogTableOfContents label={t('inThisGuide')} variant="dropdown" />
-            </div>
-
-            <div className="[&>*:first-child]:mt-0">
-              <MDXRemote source={split ? split.before : post.content} components={components} options={mdxOptions} />
-            </div>
-
-            {split && (
-              <>
-                <InlineStartCta
-                  title={ctaTitle}
-                  body={ctaBody}
-                  button={ctaButton}
-                  href={topic?.href}
-                  placement="blog_inline"
-                  className="my-10"
-                />
-                <MDXRemote source={split.after} components={components} options={mdxOptions} />
-              </>
-            )}
-
-            <InlineStartCta
-              title={tcta('endTitle')}
-              body={ctaBody}
-              button={ctaButton}
-              href={topic?.href}
-              placement="blog_end"
-              className="mt-10"
-            />
-
-            <AuthorCard title={t('writtenBy', { name: BYLINE_AUTHOR })} bio={t('authorBio')} />
-
-            <div className="lg:hidden mt-10">
-              <CtaSidebar />
-            </div>
-          </div>
-
-          <aside className="hidden lg:block w-[280px] shrink-0">
-            <div className="sticky top-28">
-              <CtaSidebar />
-            </div>
-          </aside>
-        </div>
-
-        <CompareFaq faqs={post.faqs || []} title={post.faqTitle ?? t('faqTitle')} tocLabel={t('faqToc')} />
-
-        <RelatedPosts posts={relatedPosts} />
-      </article>
 
       <LandingFooter />
     </div>
   );
 }
+

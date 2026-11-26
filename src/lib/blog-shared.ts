@@ -22,9 +22,48 @@ export interface BlogPost {
   /** Optional FAQ band under the article, also emitted as FAQPage JSON-LD. */
   faqs?: { question: string; answer: string }[];
   faqTitle?: string;
+  /** Which layout the post page uses; front matter `type`, `article` when missing. */
+  type: PostType;
+  /** A data study's headline numbers, shown first (front matter `finding`). */
+  finding?: PostFinding;
+  /** The slug of the same post in the other locale, when one was written (front matter `translation`). */
+  translation?: string;
   published: boolean;
   readingTime: string;
   content: string;
+}
+
+/**
+ * The post's kind, which picks its page layout (Pencil "Blog post: one
+ * template by type"):
+ * - `guide`: how-tos, setup, MCP and connector guides. Numbered steps, a
+ *   progress rail, a sticky try button.
+ * - `data`: a study built on Antwork's own numbers. The finding first.
+ * - `article`: essays, opinion, news, building in public, comparisons. The
+ *   classic long-read, and the default.
+ */
+export type PostType = 'guide' | 'data' | 'article';
+export const POST_TYPES: readonly PostType[] = ['guide', 'data', 'article'];
+
+export function parsePostType(value: unknown): PostType {
+  return typeof value === 'string' && (POST_TYPES as readonly string[]).includes(value) ? (value as PostType) : 'article';
+}
+
+/** A data study's opener: the big number, two supporting stats, a bar chart and the method in one line. */
+export interface PostFinding {
+  big: string;
+  line: string;
+  stats?: { value: string; label: string }[];
+  chart?: { title: string; note?: string; bars: { label: string; value: number; highlight?: boolean }[] };
+  method?: string;
+}
+
+/** Front matter `finding`, kept only when it has the two fields the opener cannot do without. */
+export function parsePostFinding(value: unknown): PostFinding | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const f = value as Partial<PostFinding>;
+  if (typeof f.big !== 'string' || typeof f.line !== 'string') return undefined;
+  return f as PostFinding;
 }
 
 // Manual month tables — bypassing Intl avoids Node-vs-browser ICU divergence

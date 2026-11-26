@@ -10526,16 +10526,28 @@
     "title": "Gestionar redes sociales desde tu IA, por escrito.",
     "subtitle": "Guías sobre MCP y agentes de IA, estrategia social que funciona y notas de construir Antwork en público.",
     "noPosts": "Aún no hay publicaciones. ¡Vuelve pronto!",
-    "latestPosts": "Últimos posts",
-    "postCount": "{count} posts",
-    "pageOf": "Página {page} de {totalPages}",
-    "previous": "Anterior",
-    "next": "Siguiente",
-    "goToPage": "Ir a la página {page}",
-    "paginationLabel": "Paginación del blog",
-    "latestBadge": "Lo último",
-    "startHere": "Empieza aquí",
-    "startHereHint": "¿Nuevo en redes gestionadas con IA?"
+    "searchTitle": "¿Qué quieres que haga tu IA?",
+    "searchLabel": "Buscar en el blog",
+    "searchPlaceholder": "Prueba «publicar en LinkedIn desde Claude» o «mejor hora para publicar»",
+    "clearSearch": "Borrar la búsqueda",
+    "chipsLabel": "Filtrar por asistente o red",
+    "typesLabel": "Filtrar por tipo",
+    "allPostsNewest": "Los {count} artículos, del más reciente al más antiguo",
+    "resultsFor": "{count, plural, one {# resultado} other {# resultados}} para «{query}»",
+    "resultsFiltered": "{count, plural, one {# artículo} other {# artículos}}",
+    "noResults": "Todavía no hay nada sobre eso. Prueba con el nombre de una red, o pregúntaselo directamente a tu IA.",
+    "showAll": "Ver todos los artículos",
+    "questionsTitle": "Preguntas frecuentes",
+    "types": {
+      "guide": "Guía",
+      "data": "Estudio con datos",
+      "article": "Artículo"
+    },
+    "typesPlural": {
+      "guide": "Guías",
+      "data": "Estudios con datos",
+      "article": "Artículos"
+    }
   },
   "blogPost": {
     "relatedPosts": "Sigue leyendo",
@@ -10562,7 +10574,19 @@
     "tryItLabel": "Pruébalo en tu IA",
     "tryItHint": "Funciona en Claude y ChatGPT una vez conectado Antwork.",
     "faqTitle": "Preguntas frecuentes",
-    "faqToc": "Preguntas frecuentes"
+    "faqToc": "Preguntas frecuentes",
+    "keyTakeaways": "Puntos clave",
+    "shortAnswer": "La respuesta corta",
+    "steps": "{count, plural, one {# paso} other {# pasos}}",
+    "yourProgress": "Tu progreso",
+    "stepOf": "Paso {step} de {total}",
+    "howWeMeasured": "Cómo lo medimos",
+    "fullMethod": "Método completo",
+    "sources": "Fuentes",
+    "readInOther": "Read in English",
+    "onlyThisLanguage": "Solo en español",
+    "updatedFirstPublished": "Actualizado el {updated} · publicado el {published}",
+    "readTime": "{minutes} min de lectura"
   },
   "comparePost": {
     "crumb": "Comparativas",
