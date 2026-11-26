@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { pickerConnectedIds } from '@/lib/socials/picker-connected-ids';
 import { pickerRoom } from '@/lib/socials/picker-room';
+import { pickerAccountsForBrowser } from '@/lib/socials/picker-accounts';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
 
@@ -104,11 +105,8 @@ export async function GET(request: NextRequest) {
       // The user can still select accounts even if we can't check existing ones
     }
 
-    // Normalize account IDs in session data to strings
-    const normalizedAccounts = (sessionData?.accounts || []).map((acc: { id: string | number; [key: string]: unknown }) => ({
-      ...acc,
-      id: String(acc.id), // Ensure ID is always a string
-    }));
+    // The picker's fields only, ids as strings.
+    const normalizedAccounts = pickerAccountsForBrowser(sessionData?.accounts);
 
     return NextResponse.json({
       accounts: normalizedAccounts,

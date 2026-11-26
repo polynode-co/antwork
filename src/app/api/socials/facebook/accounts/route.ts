@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { pickerConnectedIds } from '@/lib/socials/picker-connected-ids';
 import { pickerRoom } from '@/lib/socials/picker-room';
+import { pickerAccountsForBrowser } from '@/lib/socials/picker-accounts';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
 
@@ -114,7 +115,8 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json({
-      accounts: sessionData?.accounts || [],
+      // Each Page's access token stays in the session for `facebook/select`.
+      accounts: pickerAccountsForBrowser(sessionData?.accounts),
       connectedAccountIds,
       onboarding: sessionData?.onboarding || false,
       ...(typeof sessionData?.slotsLeft === 'number' ? { slotsLeft: sessionData.slotsLeft } : {}),
