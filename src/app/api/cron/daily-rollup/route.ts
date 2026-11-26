@@ -10,7 +10,13 @@ import { CUMULATIVE_METRIC_FIELDS } from '@/lib/platforms/common/metrics-fetch';
 import { takeFollowerSnapshots, type FollowerSnapshotRun } from '@/lib/metrics/follower-snapshots';
 import { runXSpendEstimate, type XSpendEstimate } from '@/lib/platforms/x/spend-estimate';
 import { dailyDelta, OPTIONAL_METRIC_FIELDS } from '@/lib/metrics/daily-delta';
-import { computeAndStoreBenchmark, type BenchmarkRun } from '@/lib/best-times/server';
+import {
+  computeAndStoreBenchmark,
+  loadBenchmarkPool,
+  type BenchmarkRun,
+  type PooledWorkspace,
+} from '@/lib/best-times/server';
+import { computeAndSendContentBenchmarks, type ContentBenchmarkRun } from '@/lib/content-benchmarks/server';
 
 /**
  * The single home for per-post engagement snapshots.
@@ -149,15 +155,26 @@ export async function GET(request: NextRequest) {
     let followers: FollowerSnapshotRun | { error: string } | undefined;
     if (!dateParam) followers = await runFollowerSnapshots();
 
-    // The pooled best-time benchmark rides here too, once a night.
+    // The pooled benchmarks ride here too, once a night, on one read of the
+    // posts: best times, and the anonymised content benchmarks.
     let bestTimes: BenchmarkRun | { error: string } | undefined;
-    if (!dateParam) bestTimes = await runBestTimeBenchmark();
+    let contentBenchmarks: ContentBenchmarkRun | { error: string } | undefined;
+    if (!dateParam) {
+      const pool = await runBenchmarkPool();
+      if ('error' in pool) {
+        bestTimes = pool;
+        contentBenchmarks = pool;
+      } else {
+        bestTimes = await runBestTimeBenchmark(pool.workspaces);
+        contentBenchmarks = await runContentBenchmarks(pool.workspaces);
+      }
+    }
 
     // And the X spend estimate, which warns before the X spend cap is hit.
     let xSpend: XSpendEstimate | { error: string } | undefined;
     if (!dateParam) xSpend = await runXSpend();
 
-    return NextResponse.json({ success: true, ...result, followers, bestTimes, xSpend });
+    return NextResponse.json({ success: true, ...result, followers, bestTimes, contentBenchmarks, xSpend });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.daily_rollup', {
       body: {
@@ -183,12 +200,34 @@ async function runFollowerSnapshots(): Promise<FollowerSnapshotRun | { error: st
 }
 
 /** Same contract as the follower snapshots: never fails the rollup. */
-async function runBestTimeBenchmark(): Promise<BenchmarkRun | { error: string }> {
+async function runBenchmarkPool(): Promise<{ workspaces: PooledWorkspace[] } | { error: string }> {
   try {
-    return await computeAndStoreBenchmark();
+    return { workspaces: await loadBenchmarkPool() };
+  } catch (error) {
+    await reportServerError(error, 'cron.benchmark_pool.failed', {});
+    return { error: 'benchmark pool failed to load' };
+  }
+}
+
+/** Same contract as the follower snapshots: never fails the rollup. */
+async function runBestTimeBenchmark(pool: PooledWorkspace[]): Promise<BenchmarkRun | { error: string }> {
+  try {
+    return await computeAndStoreBenchmark(pool);
   } catch (error) {
     await reportServerError(error, 'cron.best_time_benchmark.failed', {});
     return { error: 'best-time benchmark failed' };
+  }
+}
+
+/** Same contract as the follower snapshots: never fails the rollup. */
+async function runContentBenchmarks(pool: PooledWorkspace[]): Promise<ContentBenchmarkRun | { error: string }> {
+  try {
+    const run = await computeAndSendContentBenchmarks(pool);
+    log.info('content benchmarks computed', { job: 'content_benchmarks', ...run });
+    return run;
+  } catch (error) {
+    await reportServerError(error, 'cron.content_benchmarks.failed', {});
+    return { error: 'content benchmarks failed' };
   }
 }
 

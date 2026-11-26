@@ -178,6 +178,11 @@ export const EVENTS = {
   // testimonial). The PostHog workflow "Admin notices" emails it; see
   // `src/lib/admin-notice.ts`. Captured person-less, on one fixed id.
   ADMIN_NOTICE: 'admin_notice',
+  // One anonymised content benchmark group (platform x split: median and p75
+  // of views, reach, engagement rate), written nightly by the daily rollup.
+  // Person-less, on one fixed id, no account/workspace/post ids; see
+  // `src/lib/content-benchmarks/`.
+  CONTENT_BENCHMARK: 'content_benchmark',
   // An AI client reported what looks like an Antwork defect through MCP
   // `report_issue` (`src/lib/issue-reports.ts`). `group_key` is
   // `<tool>:<error code>`; `emailed` false means a throttle held the admin

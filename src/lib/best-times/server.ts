@@ -114,8 +114,21 @@ export interface BenchmarkRun {
   platforms: string[]
 }
 
-/** Rebuild `benchmarks/best_times` from every non-internal workspace's posts. */
-export async function computeAndStoreBenchmark(): Promise<BenchmarkRun> {
+/** One non-internal workspace's published posts, with the zone its times are read in. */
+export interface PooledWorkspace {
+  timezone: string
+  posts: ScheduledPost[]
+}
+
+/**
+ * Every non-internal workspace's published posts from the last `WINDOW_DAYS`,
+ * for the nightly pooled benchmarks (best times here, content benchmarks in
+ * `content-benchmarks/server.ts`). Loaded once a night and shared, so the two
+ * benchmarks cost one read of the posts, not two. A workspace whose owner is
+ * internal (`isInternalEmail`: our domain and our own accounts) or
+ * whose document is gone is left out.
+ */
+export async function loadBenchmarkPool(): Promise<PooledWorkspace[]> {
   const snapshot = await adminDb.collection('posts').where('publishedAt', '>=', since(WINDOW_DAYS)).get()
   const byWorkspace = new Map<string, ScheduledPost[]>()
   for (const doc of snapshot.docs) {
@@ -124,13 +137,9 @@ export async function computeAndStoreBenchmark(): Promise<BenchmarkRun> {
     byWorkspace.set(post.workspaceId, [...(byWorkspace.get(post.workspaceId) ?? []), post])
   }
 
-  // platform -> "h:9" / "d:2" -> account -> lifts
-  const cells = new Map<string, Map<string, Map<string, number[]>>>()
-  const accountsSeen = new Set<string>()
-  let posts = 0
+  const pool: PooledWorkspace[] = []
   const ownerEmails = new Map<string, string | undefined>()
-
-  for (const [workspaceId, workspacePosts] of byWorkspace) {
+  for (const [workspaceId, posts] of byWorkspace) {
     const ws = (await adminDb.collection('workspaces').doc(workspaceId).get()).data()
     if (!ws) continue
     const ownerId = typeof ws.ownerId === 'string' ? ws.ownerId : undefined
@@ -140,8 +149,19 @@ export async function computeAndStoreBenchmark(): Promise<BenchmarkRun> {
     }
     if (ownerId && isInternalEmail(ownerEmails.get(ownerId))) continue
     const tzRaw = ws.settings?.defaultPostingSchedule?.timezone
-    const tz = typeof tzRaw === 'string' && isValidTimezone(tzRaw) ? tzRaw : 'UTC'
+    pool.push({ timezone: typeof tzRaw === 'string' && isValidTimezone(tzRaw) ? tzRaw : 'UTC', posts })
+  }
+  return pool
+}
 
+/** Rebuild `benchmarks/best_times` from the pool (`loadBenchmarkPool`). */
+export async function computeAndStoreBenchmark(pool: PooledWorkspace[]): Promise<BenchmarkRun> {
+  // platform -> "h:9" / "d:2" -> account -> lifts
+  const cells = new Map<string, Map<string, Map<string, number[]>>>()
+  const accountsSeen = new Set<string>()
+  let posts = 0
+
+  for (const { timezone: tz, posts: workspacePosts } of pool) {
     for (const lift of postLifts(workspacePosts, tz)) {
       if (!lift.platform || !lift.accountId) continue
       posts++
