@@ -92,7 +92,7 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
         <Link
           href={`${base}/compose` as never}
           aria-label={t('compose')}
-          className="-mt-1 flex w-[52px] h-[52px] shrink-0 items-center justify-center rounded-full bg-flame border-[1.5px] border-ink shadow-[0_3px_0_0_theme(colors.lift)] text-white active:translate-y-[1px]"
+          className="-mt-1 flex w-[52px] h-[52px] shrink-0 items-center justify-center rounded-full bg-flame border-[1.5px] border-ink shadow-[0_3px_0_0_theme(colors.lift)] text-ink active:translate-y-[1px]"
         >
           <Plus className="w-6 h-6" strokeWidth={2.5} />
         </Link>

@@ -19,7 +19,7 @@ const STANDING_TONE: Record<string, string> = {
   below: 'bg-[#EDE9E1] text-[#555555]',
   around: 'bg-[#FFDCC6] text-[#555555]',
   above: 'bg-[#FFB98F] text-[#1A1A1A]',
-  wellAbove: 'bg-[#FF6D1F] text-[#FDFCF9]',
+  wellAbove: 'bg-[#FF6D1F] text-[#1A1A1A]',
 };
 
 function parseNumber(raw: string): number {

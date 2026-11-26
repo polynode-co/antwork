@@ -101,7 +101,7 @@ export default function InvitePage() {
             <button
               type="button"
               onClick={() => void logout()}
-              className="px-[18px] py-[11px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-white"
+              className="px-[18px] py-[11px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-ink"
             >
               {t('signOut')}
             </button>

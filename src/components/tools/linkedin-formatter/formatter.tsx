@@ -214,7 +214,7 @@ export default function LinkedInFormatter() {
                 type="button"
                 onClick={copy}
                 disabled={!text}
-                className="inline-flex items-center justify-center gap-2 bg-[#FF6D1F] text-white border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_2px_0px_0px_#1A1A1A] px-3.5 py-2 text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-105 transition"
+                className="inline-flex items-center justify-center gap-2 bg-[#FF6D1F] text-[#1A1A1A] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_2px_0px_0px_#1A1A1A] px-3.5 py-2 text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-105 transition"
               >
                 {copied ? <Check className="w-3.5 h-3.5" aria-hidden /> : <Copy className="w-3.5 h-3.5" aria-hidden />}
                 {copied ? t('copied') : t('copy')}

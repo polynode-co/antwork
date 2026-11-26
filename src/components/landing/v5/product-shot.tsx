@@ -205,7 +205,7 @@ function Session({ copy }: { copy: ShotCopy }) {
                 )}
                 aria-hidden
               >
-                <ArrowUp className="h-3.5 w-3.5 text-white" />
+                <ArrowUp className={cn('h-3.5 w-3.5', composer?.pressing ? 'text-white' : 'text-ink')} />
               </span>
             </div>
           </div>

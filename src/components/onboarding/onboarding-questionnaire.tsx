@@ -301,7 +301,7 @@ export function OnboardingQuestionnaire() {
           type="button"
           onClick={next}
           disabled={!answered || busy}
-          className="inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-ink bg-flame px-[22px] py-3 font-sans text-[15px] font-semibold text-white shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)] transition-[transform,box-shadow] duration-100 hover:-translate-y-[1px] hover:shadow-[0_4px_0_0_theme(colors.ink.DEFAULT)] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)]"
+          className="inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-ink bg-flame px-[22px] py-3 font-sans text-[15px] font-semibold text-ink shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)] transition-[transform,box-shadow] duration-100 hover:-translate-y-[1px] hover:shadow-[0_4px_0_0_theme(colors.ink.DEFAULT)] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)]"
         >
           {last ? t('finish') : t('ok')}
           {last ? (
@@ -372,7 +372,7 @@ function Option({
       <span
         className={cn(
           'flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[4px] border font-mono text-[11px]',
-          selected ? 'border-flame bg-flame text-white' : 'border-rule-strong bg-white text-ink-warm'
+          selected ? 'border-flame bg-flame text-ink' : 'border-rule-strong bg-white text-ink-warm'
         )}
         aria-hidden
       >

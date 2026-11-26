@@ -655,7 +655,7 @@ export default function InstagramGridPlanner() {
                       <button
                         type="button"
                         onClick={downloadTiles}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border-[1.5px] border-[#1A1A1A] bg-[#FF6D1F] text-white shadow-[0px_2px_0px_0px_#1A1A1A] text-[13px] font-semibold hover:brightness-105 transition"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border-[1.5px] border-[#1A1A1A] bg-[#FF6D1F] text-[#1A1A1A] shadow-[0px_2px_0px_0px_#1A1A1A] text-[13px] font-semibold hover:brightness-105 transition"
                       >
                         <Download className="w-3.5 h-3.5" aria-hidden />
                         {t('split.download', { count: tiles.length })}

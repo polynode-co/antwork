@@ -145,7 +145,7 @@ function AccountRow({
               : 'border-[#D8D3C9] bg-white group-hover:border-ink'
         )}
       >
-        {(connected || selected) && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
+        {(connected || selected) && <Check className={cn('h-2.5 w-2.5', connected ? 'text-white' : 'text-ink')} strokeWidth={3} />}
       </span>
     </button>
   )

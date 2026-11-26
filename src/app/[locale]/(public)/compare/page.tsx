@@ -406,7 +406,7 @@ export default async function ComparePage({
                       <span className="inline-flex items-center gap-2">
                         {row.name}
                         {row.ours && (
-                          <span className="px-1.5 py-0.5 rounded-[3px] bg-flame font-mono text-[9px] font-bold uppercase text-white">{copy.us}</span>
+                          <span className="px-1.5 py-0.5 rounded-[3px] bg-flame font-mono text-[9px] font-bold uppercase text-ink">{copy.us}</span>
                         )}
                       </span>
                     </th>

@@ -177,7 +177,7 @@ function Viral({
               <span
                 className={cn(
                   'flex shrink-0 items-center gap-1 px-2.5 py-1 rounded-full font-sans text-[12.5px] font-bold',
-                  i === 0 ? 'bg-flame text-white' : 'bg-flame-tint text-[#C2410C]'
+                  i === 0 ? 'bg-flame text-ink' : 'bg-flame-tint text-[#C2410C]'
                 )}
               >
                 <TrendingUp className="w-[13px] h-[13px]" strokeWidth={2.25} />

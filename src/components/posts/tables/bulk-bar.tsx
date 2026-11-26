@@ -192,7 +192,7 @@ export function BulkBar({
           title={tBulk('clearSelection')}
           className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-flame hover:opacity-80"
         >
-          <Check className="h-3 w-3 text-white" />
+          <Check className="h-3 w-3 text-ink" />
         </button>
         <span className="font-sans text-[13px] font-semibold">{tBulk('selected', { count: rows.length })}</span>
         <button type="button" onClick={onClear} className="font-sans text-[12px] text-paper/60 hover:text-paper">
@@ -200,7 +200,7 @@ export function BulkBar({
         </button>
         <span className="flex-1" />
         {drafts.length > 0 && (
-          <button type="button" disabled={busy !== null} onClick={startSchedule} className={`${action} bg-flame text-white`}>
+          <button type="button" disabled={busy !== null} onClick={startSchedule} className={`${action} bg-flame text-ink`}>
             <CalendarPlus className="h-3.5 w-3.5" />
             {busy === 'schedule' ? t('scheduling') : t('scheduleFree', { count: drafts.length })}
           </button>

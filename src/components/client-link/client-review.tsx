@@ -159,7 +159,7 @@ export function ClientReview({
                     type="button"
                     onClick={() => void decide(card.id, 'approve')}
                     disabled={!!busy}
-                    className="flex items-center justify-center gap-2 bg-flame px-4 py-[11px] font-sans text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                    className="flex items-center justify-center gap-2 bg-flame px-4 py-[11px] font-sans text-[14px] font-semibold text-ink transition-opacity hover:opacity-90 disabled:opacity-60"
                   >
                     {busy === `approve:${card.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                     {busy === `approve:${card.id}` ? t('approving') : t('approve')}

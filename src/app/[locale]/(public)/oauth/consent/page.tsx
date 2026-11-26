@@ -718,7 +718,7 @@ export default function OAuthConsentPage() {
                       {state === 'done' ? (
                         <Check className="w-[11px] h-[11px] text-white" strokeWidth={3} />
                       ) : (
-                        <span className={`font-mono text-[10px] font-bold ${state === 'active' ? 'text-white' : LABEL}`}>
+                        <span className={`font-mono text-[10px] font-bold ${state === 'active' ? 'text-ink' : LABEL}`}>
                           {i + 1}
                         </span>
                       )}

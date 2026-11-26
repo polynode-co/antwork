@@ -97,7 +97,7 @@ function PendingCard({
             <FileIcon className="h-7 w-7 text-[#8C857D]" />
           </div>
         )}
-        <span className="absolute left-2 top-2 z-[2] rounded-[3px] bg-flame px-[6px] py-[3px] font-mono text-[8px] font-semibold tracking-[0.075em] text-white">
+        <span className="absolute left-2 top-2 z-[2] rounded-[3px] bg-flame px-[6px] py-[3px] font-mono text-[8px] font-semibold tracking-[0.075em] text-ink">
           {newLabel}
         </span>
         <button

@@ -227,7 +227,7 @@ function FeaturedPost({ post }: { post: BlogPost }) {
       </Link>
       <div className="flex flex-col gap-2.5 px-4 sm:px-6 pt-4 sm:pt-5 pb-5 sm:pb-6">
         <div className="flex items-center gap-2.5">
-          <span className="px-1.5 py-0.5 rounded-[3px] bg-flame font-mono text-[9.5px] font-bold uppercase tracking-[0.08em] text-white">
+          <span className="px-1.5 py-0.5 rounded-[3px] bg-flame font-mono text-[9.5px] font-bold uppercase tracking-[0.08em] text-ink">
             {t('latestBadge')}
           </span>
           <Eyebrow post={post} />

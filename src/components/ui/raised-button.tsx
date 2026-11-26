@@ -14,8 +14,13 @@ const raisedSurface =
 
 const base = `inline-flex items-center ${raisedSurface} disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_theme(colors.lift)] disabled:active:translate-y-0 disabled:active:shadow-[0_3px_0_0_theme(colors.lift)]`
 
+/**
+ * `primary` carries an ink label: ink on flame is about 6.2:1, white on flame
+ * 2.8:1, which fails WCAG AA. `orange-label-contrast.test.ts` holds every
+ * orange fill in `src/` to that.
+ */
 const variants: Record<Variant, string> = {
-  primary: 'bg-flame text-white',
+  primary: 'bg-flame text-ink',
   neutral: 'bg-paper text-ink',
 }
 

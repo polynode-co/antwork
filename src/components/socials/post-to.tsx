@@ -35,7 +35,7 @@ export function PostTo({ t, accounts = HUB.fanout.accounts }: { t: (l: L) => str
             <span className="truncate text-[12.5px] text-ink-muted">{t(a.sub)}</span>
           </span>
           <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] ${a.on ? 'bg-flame' : 'border border-rule-strong bg-white'}`}>
-            {a.on ? <Check className="h-3.5 w-3.5 text-white" /> : null}
+            {a.on ? <Check className="h-3.5 w-3.5 text-ink" /> : null}
           </span>
         </div>
       ))}

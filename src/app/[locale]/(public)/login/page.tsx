@@ -453,7 +453,7 @@ function AuthForm() {
                       window.location.href = handoff;
                       window.setTimeout(() => { void fallBack(); }, 1500);
                     }}
-                    className="w-full inline-flex items-center justify-center gap-2 h-11 bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] font-sans text-[14px] font-semibold transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 h-11 bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] hover:text-[#1A1A1A] font-sans text-[14px] font-semibold transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" />
                     {t('openInBrowser', { browser: getDefaultBrowser() })}

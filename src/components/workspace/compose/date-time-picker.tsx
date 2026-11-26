@@ -156,7 +156,7 @@ export function ClockTimePicker({
                 'px-2 py-[3px] transition-colors',
                 eyebrowClass,
                 i === 0 && 'border-b-[1.5px] border-ink',
-                isPM === pm ? 'bg-flame text-white' : 'bg-paper text-ink-muted hover:bg-band'
+                isPM === pm ? 'bg-flame text-ink' : 'bg-paper text-ink-muted hover:bg-band'
               )}
             >
               {pm ? 'PM' : 'AM'}

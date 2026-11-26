@@ -127,7 +127,7 @@ export default async function LivePage({ params }: { params: Promise<{ locale: s
           <h2 className="font-ibm-plex text-[30px] font-light tracking-[-0.02em] text-ink md:text-[40px]">{t.cta}</h2>
           <Link
             href="/login"
-            className="inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-ink bg-flame px-[22px] py-[13px] text-[15px] font-semibold text-white shadow-[0_3px_0_0_#1A1A1A] hover:translate-y-[1px] hover:shadow-[0_2px_0_0_#1A1A1A]"
+            className="inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-ink bg-flame px-[22px] py-[13px] text-[15px] font-semibold text-ink shadow-[0_3px_0_0_#1A1A1A] hover:translate-y-[1px] hover:shadow-[0_2px_0_0_#1A1A1A]"
           >
             {t.start}
             <ArrowRight className="h-4 w-4" />

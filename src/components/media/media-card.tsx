@@ -236,7 +236,7 @@ function SelectBox({
       onClick={(event) => event.stopPropagation()}
     >
       <input type="checkbox" checked={selected} onChange={onToggle} aria-label={label} className="sr-only" />
-      {selected && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
+      {selected && <Check className="h-2.5 w-2.5 text-ink" strokeWidth={3} />}
     </label>
   )
 }

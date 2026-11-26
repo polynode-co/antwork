@@ -519,12 +519,12 @@ function WebAppPanel({ copy }: { copy: WhereCopy }) {
             <span className="flex-1" />
             <span
               className={cn(
-                'rounded-[4px] border-[1.5px] border-ink px-4 py-2 text-[13px] font-semibold text-white transition-all',
+                'rounded-[4px] border-[1.5px] border-ink px-4 py-2 text-[13px] font-semibold transition-all',
                 t >= WEB.pressed
-                  ? 'bg-ok shadow-none'
+                  ? 'bg-ok text-white shadow-none'
                   : t >= WEB.press
-                    ? 'translate-y-[3px] bg-flame shadow-none'
-                    : 'bg-flame shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)]'
+                    ? 'translate-y-[3px] bg-flame text-ink shadow-none'
+                    : 'bg-flame text-ink shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)]'
               )}
             >
               {t >= WEB.pressed ? `✓ ${w.scheduledBtn}` : w.schedule}

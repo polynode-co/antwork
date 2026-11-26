@@ -128,7 +128,7 @@ function VerifyEmailPageContent() {
             </Alert>
             <Button
               onClick={() => router.push('/login')}
-              className="w-full bg-palette-orange text-white hover:bg-palette-orange/90"
+              className="w-full bg-palette-orange text-ink hover:bg-palette-orange/90"
             >
               {t('backToLogin')}
             </Button>
@@ -153,7 +153,7 @@ function VerifyEmailPageContent() {
             </p>
             <Button
               onClick={() => router.push('/login')}
-              className="w-full bg-palette-orange text-white hover:bg-palette-orange/90"
+              className="w-full bg-palette-orange text-ink hover:bg-palette-orange/90"
             >
               {t('backToLogin')}
             </Button>

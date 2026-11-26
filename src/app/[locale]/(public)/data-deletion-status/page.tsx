@@ -76,7 +76,7 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
             </p>
             <Link
               href="/data-deletion-request"
-              className="mt-2 py-3 px-5 inline-flex items-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] transition-colors"
+              className="mt-2 py-3 px-5 inline-flex items-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] hover:text-[#1A1A1A] transition-colors"
             >
               {String(t('returnToAntwork'))}
               <ArrowRight className="w-3.5 h-3.5" />
@@ -137,7 +137,7 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
 
             <Link
               href="/"
-              className="self-start py-3 px-5 inline-flex items-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] transition-colors"
+              className="self-start py-3 px-5 inline-flex items-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] hover:text-[#1A1A1A] transition-colors"
             >
               {String(t('returnToAntwork'))}
               <ArrowRight className="w-3.5 h-3.5" />
@@ -358,7 +358,7 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
           {/* Return */}
           <Link
             href="/"
-            className="self-start py-3 px-5 inline-flex items-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] transition-colors"
+            className="self-start py-3 px-5 inline-flex items-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] hover:text-[#1A1A1A] transition-colors"
           >
             {String(t('returnToAntwork'))}
             <ArrowRight className="w-3.5 h-3.5" />

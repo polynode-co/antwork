@@ -748,7 +748,7 @@ function MediaCell({
           }}
           aria-label={label}
           title={label}
-          className="w-[26px] h-[26px] inline-flex items-center justify-center rounded-[4px] border border-flame bg-flame-tint text-flame hover:bg-flame hover:text-white transition-colors disabled:cursor-default"
+          className="w-[26px] h-[26px] inline-flex items-center justify-center rounded-[4px] border border-flame bg-flame-tint text-flame hover:bg-flame hover:text-ink transition-colors disabled:cursor-default"
         >
           <Video className="w-3.5 h-3.5" />
         </button>

@@ -168,7 +168,7 @@ export default function DataDeletionRequestPage() {
               </button>
               <Link
                 href="/"
-                className="flex-1 py-3 px-5 inline-flex items-center justify-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] transition-colors"
+                className="flex-1 py-3 px-5 inline-flex items-center justify-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] hover:text-[#1A1A1A] transition-colors"
               >
                 {t('returnToAntwork')}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -211,7 +211,7 @@ export default function DataDeletionRequestPage() {
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Link
                 href={`/data-deletion-status?id=${confirmationCode}`}
-                className="flex-1 py-3 px-5 inline-flex items-center justify-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] transition-colors"
+                className="flex-1 py-3 px-5 inline-flex items-center justify-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] hover:text-[#1A1A1A] transition-colors"
               >
                 {t('checkDeletionStatus')}
                 <ArrowRight className="w-3.5 h-3.5" />

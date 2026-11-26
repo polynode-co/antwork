@@ -90,7 +90,7 @@ function Stepper({ done }: { done: boolean }) {
                 className={`w-[18px] h-[18px] rounded-full flex items-center justify-center ${active ? 'bg-flame' : 'bg-ok'}`}
               >
                 {active ? (
-                  <span className="font-mono text-[10px] font-bold text-white">3</span>
+                  <span className="font-mono text-[10px] font-bold text-ink">3</span>
                 ) : (
                   <Check className="w-[11px] h-[11px] text-white" strokeWidth={3} />
                 )}

@@ -380,7 +380,7 @@ export function ContactForm() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 bg-flame text-white border-[1.5px] border-ink rounded-[4px] px-5 py-3 shadow-[0px_3px_0px_0px_theme(colors.lift)] font-sans text-[14px] font-semibold transition-[transform,box-shadow] hover:translate-y-[1px] hover:shadow-[0px_2px_0px_0px_theme(colors.lift)] disabled:opacity-60 disabled:cursor-not-allowed disabled:translate-y-0"
+                  className="inline-flex items-center gap-2 bg-flame text-ink border-[1.5px] border-ink rounded-[4px] px-5 py-3 shadow-[0px_3px_0px_0px_theme(colors.lift)] font-sans text-[14px] font-semibold transition-[transform,box-shadow] hover:translate-y-[1px] hover:shadow-[0px_2px_0px_0px_theme(colors.lift)] disabled:opacity-60 disabled:cursor-not-allowed disabled:translate-y-0"
                 >
                   {isSubmitting ? (
                     <>

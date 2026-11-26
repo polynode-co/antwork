@@ -371,7 +371,7 @@ export function CreateWorkspaceModal({
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="flex items-center gap-2 px-[18px] py-[11px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-white transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-[18px] py-[11px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-ink transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? t('creating') : t('submit')}
                 {submitting ? (

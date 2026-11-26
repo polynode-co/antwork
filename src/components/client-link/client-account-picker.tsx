@@ -181,7 +181,7 @@ export function ClientAccountPicker({
                       isConnected ? 'border-[#8C857D] bg-[#8C857D]' : isSelected ? 'border-flame bg-flame' : 'border-[#D8D3C9] bg-white'
                     )}
                   >
-                    {(isConnected || isSelected) && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
+                    {(isConnected || isSelected) && <Check className={cn('h-2.5 w-2.5', isConnected ? 'text-white' : 'text-ink')} strokeWidth={3} />}
                   </span>
                 </button>
               )
@@ -192,7 +192,7 @@ export function ClientAccountPicker({
               type="button"
               onClick={() => void connect()}
               disabled={saving || selected.size === 0}
-              className="flex items-center gap-2 bg-flame px-4 py-[10px] font-sans text-[14px] font-semibold text-white disabled:opacity-50"
+              className="flex items-center gap-2 bg-flame px-4 py-[10px] font-sans text-[14px] font-semibold text-ink disabled:opacity-50"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {saving ? t('connecting') : t('connect')}

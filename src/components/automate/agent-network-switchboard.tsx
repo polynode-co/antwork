@@ -168,7 +168,7 @@ export function AgentNetworkSwitchboard({
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href={primary.href as never}
-            className="inline-flex items-center gap-2 bg-flame px-4 py-[11px] font-sans text-[14px] font-semibold text-white transition-colors hover:bg-[#E85F14]"
+            className="inline-flex items-center gap-2 bg-flame px-4 py-[11px] font-sans text-[14px] font-semibold text-ink transition-colors hover:bg-[#E85F14]"
           >
             {primary.label}
             <ArrowRight aria-hidden className="h-4 w-4" />

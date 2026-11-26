@@ -344,7 +344,7 @@ export function ListRow({
 /** The orange date pill a month cell and a week column put on today. */
 export function TodayPill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center justify-center min-w-[22px] h-[18px] px-1.5 rounded-[4px] bg-flame font-mono text-[11px] font-medium text-white tabular-nums">
+    <span className="inline-flex items-center justify-center min-w-[22px] h-[18px] px-1.5 rounded-[4px] bg-flame font-mono text-[11px] font-medium text-ink tabular-nums">
       {children}
     </span>
   )

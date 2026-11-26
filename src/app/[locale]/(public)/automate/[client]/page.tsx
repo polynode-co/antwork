@@ -556,7 +556,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 ci === 0 ? 'border-ink bg-flame-tint' : 'border-[#D8D3C9] bg-paper'
               )}
             >
-              <span className={cn('px-4 py-3 font-sans text-[14px] font-bold text-white', ci === 0 ? 'bg-flame' : 'bg-ink')}>{col}</span>
+              <span className={cn('px-4 py-3 font-sans text-[14px] font-bold', ci === 0 ? 'bg-flame text-ink' : 'bg-ink text-white')}>{col}</span>
               <dl className="flex flex-col">
                 {t.optionsRows(c.name).map((row) => (
                   <div key={row[0]} className="flex flex-col gap-0.5 px-4 py-2.5 border-t border-rule first:border-t-0">
@@ -580,7 +580,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                   <th
                     key={col}
                     scope="col"
-                    className={cn('px-[18px] py-3.5 font-sans text-[13.5px] font-bold text-white', i === 0 ? 'bg-flame' : 'bg-ink')}
+                    className={cn('px-[18px] py-3.5 font-sans text-[13.5px] font-bold', i === 0 ? 'bg-flame text-ink' : 'bg-ink text-white')}
                   >
                     {col}
                   </th>

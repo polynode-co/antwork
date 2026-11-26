@@ -9,7 +9,7 @@ export function CheckBox({ flame }: { flame: boolean }) {
       aria-hidden
       className={cn(
         'mt-[2px] flex h-[15px] w-[15px] shrink-0 items-center justify-center',
-        flame ? 'bg-flame text-white' : 'bg-ink text-paper'
+        flame ? 'bg-flame text-ink' : 'bg-ink text-paper'
       )}
     >
       <Check className="h-[11px] w-[11px]" strokeWidth={3} />
@@ -23,7 +23,7 @@ export function PlanBadge({ children, tone, hidden }: { children: ReactNode; ton
     <span
       className={cn(
         'shrink-0 px-1.5 py-[3px] font-mono text-[9px] font-semibold uppercase tracking-[0.12em]',
-        tone === 'flame' ? 'bg-flame text-white' : 'bg-ink text-paper',
+        tone === 'flame' ? 'bg-flame text-ink' : 'bg-ink text-paper',
         hidden && 'invisible'
       )}
     >
@@ -43,7 +43,7 @@ export function planButtonClass(
 ) {
   return cn(
     'inline-flex w-full items-center justify-center gap-2 border-[1.5px] px-4 py-[11px] font-sans text-[14px] font-semibold transition-colors disabled:cursor-not-allowed',
-    variant === 'flame' && 'border-flame bg-flame text-white hover:bg-[#FF8A4C] hover:border-[#FF8A4C] disabled:opacity-60',
+    variant === 'flame' && 'border-flame bg-flame text-ink hover:bg-[#FF8A4C] hover:border-[#FF8A4C] disabled:opacity-60',
     variant === 'dark' && 'border-ink bg-ink text-paper hover:bg-[#333] disabled:opacity-60',
     variant === 'outline' && 'border-ink bg-white text-ink hover:bg-band disabled:opacity-60',
     variant === 'current' && 'cursor-default border-rule bg-white text-ink-soft',

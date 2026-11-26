@@ -46,7 +46,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           description: "!text-ink-soft !text-[12px] !leading-[1.55]",
           // The primary raised button, shrunk to fit.
           actionButton:
-            "!bg-flame !text-white !border-[1.5px] !border-ink !rounded-none " +
+            "!bg-flame !text-ink !border-[1.5px] !border-ink !rounded-none " +
             "!shadow-[0_2px_0_0_theme(colors.lift)] !font-sans !text-[12px] !font-semibold " +
             "!transition-[transform,box-shadow] !duration-100 active:!translate-y-[2px] active:!shadow-none",
           cancelButton:

@@ -98,7 +98,7 @@ export function HeroSetupCard({
           value={install.value}
           label={labels.copy}
           copiedLabel={labels.copied}
-          className="shrink-0 rounded-[4px] bg-flame px-2.5 py-1 text-[11.5px] font-semibold text-white hover:bg-[#FF8A4C]"
+          className="shrink-0 rounded-[4px] bg-flame px-2.5 py-1 text-[11.5px] font-semibold text-ink hover:bg-[#FF8A4C]"
         />
       </div>
     ) : null
