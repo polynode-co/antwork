@@ -11,6 +11,7 @@ import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { ANTWORK_MCP_URL, CHATGPT_APP_URL, CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
 import { markSetupStarted } from '@/lib/automate-setup'
+import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
 
 export type ConnectCtaClient = 'claude-desktop' | 'chatgpt'
 
@@ -62,6 +63,7 @@ export function ConnectCta({
   surface,
   size = 'md',
   block = false,
+  hero = false,
 }: {
   client: ConnectCtaClient
   label: string
@@ -70,6 +72,11 @@ export function ConnectCta({
   size?: 'sm' | 'md' | 'lg'
   /** Full width, centred: the phone's sticky bar. */
   block?: boolean
+  /**
+   * The centred dot-field hero's button (`DotFieldHero`): larger, full width
+   * on a phone, and an ink label, which is AA on flame where white is not.
+   */
+  hero?: boolean
 }) {
   const [copied, setCopied] = useState(false)
   const { phase, onTap } = useHandoff()
@@ -117,13 +124,17 @@ export function ConnectCta({
   // The tap is answered at once, so a slow handoff does not read as a dead button.
   const opening = phase === 'opening' && !copied ? (es ? `Abriendo ${app}…` : `Opening ${app}…`) : null
   return (
-    <span className={cn('flex flex-col gap-2', block ? 'w-full' : 'self-start items-start')}>
+    <span className={cn('flex flex-col gap-2', block ? 'w-full' : hero ? 'w-full md:w-auto items-center' : 'self-start items-start')}>
       <a
         href={url}
         {...(sameTab ? {} : { target: '_blank' })}
         rel="noopener noreferrer"
         onClick={onClick}
-        className={raisedButtonClass('primary', size, block ? 'w-full justify-center' : 'self-start')}
+        className={raisedButtonClass(
+          'primary',
+          hero ? 'lg' : size,
+          block ? 'w-full justify-center' : hero ? HERO_BUTTON_EXTRA : 'self-start'
+        )}
       >
         {copied ? copiedLabel : opening ?? label}
         {copied ? (
@@ -132,7 +143,7 @@ export function ConnectCta({
           <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
         )}
       </a>
-      {phase === 'stalled' && <HandoffFallback url={url} app={app} className={block ? 'text-center' : undefined} />}
+      {phase === 'stalled' && <HandoffFallback url={url} app={app} className={block || hero ? 'text-center' : undefined} />}
     </span>
   )
 }

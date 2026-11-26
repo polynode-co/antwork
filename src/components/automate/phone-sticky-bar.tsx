@@ -13,9 +13,26 @@ import { cn } from '@/lib/utils'
  * the way up. A paper strip floating on the footer read as a cut through it
  * (2026-10-24).
  */
-export function PhoneStickyBar({ children }: { children: React.ReactNode }) {
+export function PhoneStickyBar({ children, revealAfter }: { children: React.ReactNode; revealAfter?: string }) {
   const bar = useRef<HTMLDivElement>(null)
   const [onFooter, setOnFooter] = useState(false)
+  // With `revealAfter` (an element id), the bar stays out of sight while that
+  // element is on screen: the dot-field hero already shows the same button in
+  // the middle of the first viewport, and two of them would compete.
+  const [hidden, setHidden] = useState(Boolean(revealAfter))
+
+  useEffect(() => {
+    if (!revealAfter) return
+    const el = document.getElementById(revealAfter)
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      // Nothing to wait for: show the bar on the next frame.
+      const frame = requestAnimationFrame(() => setHidden(false))
+      return () => cancelAnimationFrame(frame)
+    }
+    const observer = new IntersectionObserver(([entry]) => setHidden(entry.isIntersecting))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [revealAfter])
 
   useEffect(() => {
     const footers = document.querySelectorAll('footer')
@@ -38,8 +55,9 @@ export function PhoneStickyBar({ children }: { children: React.ReactNode }) {
       // this to stay legible on the footer's colour.
       data-surface={onFooter ? 'dark' : 'light'}
       className={cn(
-        'group/bar md:hidden fixed inset-x-0 bottom-0 z-40 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t transition-colors duration-200',
-        onFooter ? 'bg-[#292824] border-white/10' : 'bg-paper/95 backdrop-blur border-rule'
+        'group/bar md:hidden fixed inset-x-0 bottom-0 z-40 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t transition-[colors,transform] duration-200',
+        onFooter ? 'bg-[#292824] border-white/10' : 'bg-paper/95 backdrop-blur border-rule',
+        hidden && 'translate-y-full pointer-events-none'
       )}
     >
       {children}

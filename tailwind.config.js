@@ -166,6 +166,13 @@ module.exports = {
 				'0%, 100%': { opacity: '0' },
 				'40%': { opacity: '1' }
 			},
+			// The /automate dot-field hero (DotFieldHero): a ring of accent dots
+			// spreading out from the button. Transform and opacity only.
+			'hero-ripple': {
+				'0%': { transform: 'translate(-50%,-50%) scale(.1)', opacity: '0' },
+				'18%': { opacity: '1' },
+				'100%': { transform: 'translate(-50%,-50%) scale(1)', opacity: '0' }
+			},
 			'data-flow-right': {
 				'0%': { left: '-12px', opacity: '0' },
 				'10%': { opacity: '1' },
@@ -190,6 +197,7 @@ module.exports = {
   			'accordion-up': 'accordion-up 0.2s ease-out',
   			'flash-gold': 'flash-gold 0.5s ease-in-out',
   			'send-cue': 'send-cue 0.55s ease-out 2 both',
+  			'hero-ripple': 'hero-ripple 8s cubic-bezier(.25,.6,.35,1) infinite',
   			'data-flow-right': 'data-flow-right 2s ease-in-out infinite',
   			'data-flow-right-delayed': 'data-flow-right 2s ease-in-out 1s infinite',
   			'data-flow-left': 'data-flow-left 2s ease-in-out infinite',

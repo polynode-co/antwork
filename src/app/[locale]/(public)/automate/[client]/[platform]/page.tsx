@@ -13,10 +13,8 @@ import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import {
-  AutomateHero,
   ContextBar,
   GUTTER,
-  HeroMarkPair,
 } from '@/components/automate/automate-chrome'
 import { cn } from '@/lib/utils'
 import { resolveClientAngle } from '@/lib/client-angle-server'
@@ -36,7 +34,7 @@ import {
   X,
 } from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
-import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
+import { isHeroConnectClient } from '@/components/automate/hero-connect'
 import { AskCards, type AskCardsLabels } from '@/components/automate/ask-cards'
 import { ASK_CARDS } from '@/lib/automate-ask-cards'
 import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
@@ -59,8 +57,11 @@ import {
 } from '@/lib/automation-pages'
 import { MAX_VIDEO_PDF_UPLOAD_BYTES } from '@/lib/media/upload-limits'
 import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-install'
-import { automateHeroHref, claudeAiSetupHref, phoneBarFor } from '@/lib/automate-setup'
-import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
+import { PhoneStickyBar, PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
+import { DOT_FIELD_HERO_ID, DotFieldHero, InlineMark } from '@/components/automate/dot-field-hero'
+import { CopyCommandCta } from '@/components/automate/copy-command-cta'
+import { automateAccent } from '@/lib/automate-accent'
+import type { MarkAsset } from '@/components/automate/automate-chrome'
 import {
   walkthroughVideoSrc,
   walkthroughVideoStructuredData,
@@ -183,18 +184,33 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const related = relatedLeaves(client, platform, l)
   const answerBody = leaf.answer.replace(/^(Yes|Sí)\.\s*/, '')
 
-  const videoOnly = isHeroConnectClient(client) && !!guide
-  // ChatGPT connects through its official app: the hero card already shows the
-  // whole setup (open the listing, click Connect, sign in), and there is no
-  // walkthrough video. A setup band would only repeat the card, and a "See the
-  // setup" button would only scroll to that repeat, so neither renders.
-  const setupInHeroOnly = isHeroConnectClient(client) && !guide
+  // The hero is the dot-field one (H4, antwork.pen): one centred button and no
+  // setup card, so the setup band below always carries the steps, and the
+  // walkthrough video beside them where there is one.
+  const videoOnly = false
+  const setupInHeroOnly = false
   // Official app listing instead of a pasted server URL.
   const viaAppDirectory = client === 'chatgpt'
-  // Claude's v3 setup card (phone steps, sticky bar, return tracker).
-  const claudeSetup = claudeAiSetupHref(client) !== null
-  // Everyone else's phone bar: the hero's own primary, pinned to the bottom.
-  const phoneBar = phoneBarFor(client, 'leaf')
+  // The one action: Claude and ChatGPT open the app, Claude Code copies its
+  // install command.
+  const heroAction = (block: boolean) =>
+    isHeroConnectClient(client) ? (
+      <ConnectCta
+        client={client}
+        label={t.dotFieldButton(client)}
+        copiedLabel={t.urlCopied(c.name)}
+        surface="automate_leaf"
+        {...(block ? { block: true } : { hero: true })}
+      />
+    ) : (
+      <CopyCommandCta
+        client={client}
+        command={c.install}
+        label={t.copyCommand}
+        copiedLabel={t.commandCopied}
+        surface="automate_leaf"
+      />
+    )
   const proof = (
     <ChatProof
       t={t}
@@ -216,6 +232,15 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
+      <DotFieldHero
+        accent={automateAccent(client, platform)}
+        title={<ComboTitle h1={leaf.h1} platformName={p.displayName} clientMark={clientMark} platformMark={platformMark} />}
+        lede={leaf.subhead}
+        action={heroAction(false)}
+        caption={isHeroConnectClient(client) ? t.fine : `$ ${c.install}`}
+        chips={t.dotFieldChips}
+      />
+
       <ContextBar
         crumbs={[
           { label: t.eyebrow, href: '/automate' },
@@ -225,74 +250,15 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         note={t.contextNote(client, formatUpdated(leaf.updated, l))}
       />
 
-      <AutomateHero
-        eyebrow={t.heroEyebrow(c.name, p.displayName)}
-        title={title}
-        lede={leaf.subhead}
-        fine={t.fine}
-        mark={
-          <HeroMarkPair
-            source={{ mark: clientMark, label: c.name }}
-            platform={{ mark: platformMark, label: p.displayName }}
-          />
-        }
-        cta={{
-          // Into the setup itself, never /login: the connector's OAuth step is
-          // where the account gets made. Claude opens its add-connector form
-          // with the URL copied; ChatGPT opens the official app's listing.
-          href: automateHeroHref(client, 'leaf'),
-          label: t.ctaButton(c.name, p.displayName),
-          secondary: setupInHeroOnly ? undefined : { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
-          // On a phone the setup card and its sticky bar carry the action.
-          hideOnPhone: claudeSetup,
-          stickyOnPhone: phoneBar !== null,
-          stickyAction:
-            phoneBar?.kind === 'connect' ? (
-              <ConnectCta
-                client={phoneBar.client}
-                label={t.ctaButton(c.name, p.displayName)}
-                copiedLabel={t.urlCopied(c.name)}
-                surface="automate_leaf"
-                block
-              />
-            ) : undefined,
-          action: isHeroConnectClient(client) ? (
-            <ConnectCta
-              client={client}
-              label={t.ctaButton(c.name, p.displayName)}
-              copiedLabel={t.urlCopied(c.name)}
-              surface="automate_leaf"
-            />
-          ) : undefined,
-        }}
-        // The setup sits beside the headline: it is the action, and everything
-        // it needs (dialog, name, URL, sign-in) fits in one card. The chat
-        // proof moves to the band below, where it shows what the connection
-        // gets you once it is made.
-        aside={
-          isHeroConnectClient(client) ? (
-            <HeroConnect
-              client={client}
-              locale={l}
-              surface="automate_leaf"
-              leaf={{
-                platform,
-                platformName: p.displayName,
-                prerequisite: platformAngle.prerequisite,
-                ctaLabel: t.ctaButton(c.name, p.displayName),
-                copiedLabel: t.urlCopied(c.name),
-              }}
-            />
-          ) : (
-            proof
-          )
-        }
-      />
+      <PhoneStickyBar revealAfter={DOT_FIELD_HERO_ID}>{heroAction(true)}</PhoneStickyBar>
 
       {/* What to say once it is connected, one card per moment: attach and
           ask, the voice, when it goes out, what came back, a failed post.
           Replaced "In the chat" and "Things to ask" (2026-10-23). */}
-      <Band2 id="prompts" eyebrow={t.inChatEyebrow} title={t.askTitle} sub={t.askSub(c.name)} alt>
+      <Band2 id="prompts" eyebrow={t.inChatEyebrow(c.name)} title={t.askTitle(c.name, p.displayName)} sub={t.askSub(c.name)} alt>
+        {/* Claude Code's pages kept a chat proof beside the old hero; it now
+            opens this band. */}
+        {isHeroConnectClient(client) ? null : <div className="w-full max-w-[640px]">{proof}</div>}
         <AskCards
           cards={ASK_CARDS[platform][l]}
           clientName={c.name}
@@ -654,7 +620,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
       <LandingFooter
         cta={{
-          title: t.ctaTitle(p.displayName),
+          title: t.ctaTitle(p.displayName, c.name),
           description: t.ctaBody(client),
           // The page's own action, signed in or not: the connector's OAuth
           // step is where an account gets made, so /login is never the way in.
@@ -676,7 +642,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       />
 
       {/* Room for the phone's sticky Connect bar, so it never covers the footer. */}
-      {claudeSetup || phoneBar ? <PhoneStickyBarSpacer /> : null}
+      <PhoneStickyBarSpacer />
 
       <StructuredData
         data={[
@@ -726,6 +692,56 @@ type Labels = (typeof LABELS)['en'] | (typeof LABELS)['es']
  * display title and an optional line under it. The design alternates paper and
  * band so each question reads as its own block.
  */
+/**
+ * The combo page's h1 in the dot-field hero: the leaf's own words ("Post to
+ * LinkedIn from Claude"), split before "from"/"desde" into two lines, each
+ * name led by its mark.
+ */
+function ComboTitle({
+  h1,
+  platformName,
+  clientMark,
+  platformMark,
+}: {
+  h1: readonly string[]
+  platformName: string
+  clientMark: MarkAsset | null
+  platformMark: MarkAsset | null
+}) {
+  const [pre = '', name = '', post = ''] = h1
+  const split = pre.match(/^(.*?)\s+(from|desde)$/)
+  const first = split ? split[1] : pre
+  const joiner = split ? split[2] : ''
+  // Lookarounds, not word boundaries: "X (Twitter)" ends in a bracket.
+  const at = first.search(new RegExp(`(?<!\\w)${platformName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`))
+  const line = 'inline-flex flex-wrap items-center justify-center gap-x-[0.22em]'
+  return (
+    <>
+      <span className={line}>
+        {at > 0 ? (
+          <>
+            {first.slice(0, at).trim()}
+            <span className="inline-flex items-center gap-[0.18em]">
+              <InlineMark mark={platformMark} />
+              {first.slice(at)}
+            </span>
+          </>
+        ) : (
+          first
+        )}
+      </span>
+      <span className={line}>
+        {joiner}
+        <span className="inline-flex items-center gap-[0.18em]">
+          <InlineMark mark={clientMark} />
+          {name}
+        </span>
+        {post ? ` ${post}` : null}
+      </span>
+    </>
+  )
+}
+
 function Band2({
   id,
   eyebrow,
@@ -816,7 +832,7 @@ function ChatProof({
   const reads = platform === 'instagram' || platform === 'facebook' || platform === 'x' || platform === 'youtube'
   const media = requiredMedia(platform)
   return (
-    <ChatWindow host={client === 'chatgpt' ? 'chatgpt.com' : 'claude.ai'}>
+    <ChatWindow host={client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-code' ? 'Claude Code' : 'claude.ai'}>
       <UserTurn>{prompt}</UserTurn>
       <ToolChip>{reads ? t.toolRead(platformName) : t.toolCheck(platformName)}</ToolChip>
       <ReplyText>{reads ? t.replyVoice : t.replyPlain}</ReplyText>
@@ -950,8 +966,8 @@ const LABELS = {
           : `Write a ${p} post announcing our autumn menu, in our usual voice.`,
     heroEyebrow: (c: string, p: string) => `${p} connector for ${c}`,
     watchSetup: 'Watch the setup',
-    inChatEyebrow: 'In the chat',
-    askTitle: 'Then ask for anything',
+    inChatEyebrow: (c: string) => `In ${c}`,
+    askTitle: (c: string, p: string) => `Run your ${p} from ${c}`,
     askSub: (c: string) => `Ask ${c} things like these. It shows you the post before anything is scheduled or published.`,
     askCards: {
       kicker: {
@@ -1019,12 +1035,12 @@ const LABELS = {
         'Only what you wire in',
         'Only what you build',
       ],
-      ['Schedules and publishes', 'Yes, from the chat', "On the workflow's trigger", 'If you build it'],
+      ['Schedules and publishes', `Yes, from ${c}`, "On the workflow's trigger", 'If you build it'],
       ['Shows the post first', 'Every time', 'Depends on the workflow', 'Depends on your build'],
       ['Code needed', 'None', 'None', 'Yes'],
     ],
     optionsNote: (c: string) =>
-      `An automation tool is the better fit when a post should be triggered by something outside the chat, like a new row in a spreadsheet. If you want to ask ${c} and see the post, the connector is the shortest path.`,
+      `An automation tool is the better fit when a post should be triggered by something outside ${c}, like a new row in a spreadsheet. If you want to ask ${c} and see the post, the connector is the shortest path.`,
     doesTitle: (c: string, p: string) => `What ${c} can and cannot do on ${p}`,
     canTitle: 'Can',
     cantTitle: 'Cannot',
@@ -1060,12 +1076,17 @@ const LABELS = {
     sampleDraft: () =>
       `Our autumn menu is in. Three new dishes, one returning favourite, and the pumpkin soup we have been testing since August.\n\nTables for Friday are open now.`,
     keepGoing: 'Keep going',
-    ctaTitle: (p: string) => `Your next ${p} post, from the chat.`,
+    ctaTitle: (p: string, c: string) => `Your next ${p} post, from ${c}.`,
     ctaBody: (client: string) =>
       client === 'chatgpt'
         ? `Free for ${PLANS.free.accounts} social accounts. Set up in a few minutes.`
         : `Free for ${PLANS.free.accounts} social accounts. Set up in about two minutes.`,
     ctaButton: (c: string, p: string) => `Connect ${c} to ${p}`,
+    // The dot-field hero's one button, and its chips.
+    dotFieldButton: (client: string) => (client === 'chatgpt' ? 'Open Antwork in ChatGPT' : 'Open Claude with Antwork'),
+    dotFieldChips: ['Drafts in your voice', 'Schedule or publish', 'You approve every post'],
+    copyCommand: 'Copy the install command',
+    commandCopied: 'Command copied',
     /* The "native" block. This exists because of what the SERP for "<client>
        <platform> connector" actually contains: the top results are general
        integration toolkits and workflow builders, and one of them ranks with a
@@ -1135,8 +1156,8 @@ const LABELS = {
           : `Escribe una publicación de ${p} anunciando nuestra carta de otoño, con nuestra voz de siempre.`,
     heroEyebrow: (c: string, p: string) => `Conector de ${p} para ${c}`,
     watchSetup: 'Ver la configuración',
-    inChatEyebrow: 'En el chat',
-    askTitle: 'Y luego, pide lo que quieras',
+    inChatEyebrow: (c: string) => `En ${c}`,
+    askTitle: (c: string, p: string) => `Gestiona tu ${p} desde ${c}`,
     askSub: (c: string) => `Pídele a ${c} cosas como estas. Te enseña la publicación antes de programar o publicar nada.`,
     askCards: {
       kicker: {
@@ -1204,12 +1225,12 @@ const LABELS = {
         'Solo lo que conectes',
         'Solo lo que construyas',
       ],
-      ['Programa y publica', 'Sí, desde el chat', 'Cuando se dispara el flujo', 'Si lo construyes'],
+      ['Programa y publica', `Sí, desde ${c}`, 'Cuando se dispara el flujo', 'Si lo construyes'],
       ['Te enseña la publicación antes', 'Siempre', 'Depende del flujo', 'Depende de lo que construyas'],
       ['Código necesario', 'Ninguno', 'Ninguno', 'Sí'],
     ],
     optionsNote: (c: string) =>
-      `Una herramienta de automatización encaja mejor cuando la publicación debe dispararse por algo fuera del chat, como una fila nueva en una hoja de cálculo. Si quieres pedírselo a ${c} y ver la publicación, el conector es el camino más corto.`,
+      `Una herramienta de automatización encaja mejor cuando la publicación debe dispararse por algo fuera de ${c}, como una fila nueva en una hoja de cálculo. Si quieres pedírselo a ${c} y ver la publicación, el conector es el camino más corto.`,
     doesTitle: (c: string, p: string) => `Qué puede y qué no puede hacer ${c} en ${p}`,
     canTitle: 'Puede',
     cantTitle: 'No puede',
@@ -1241,12 +1262,16 @@ const LABELS = {
     sampleDraft: () =>
       `Ya está aquí la carta de otoño. Tres platos nuevos, un clásico que vuelve y la crema de calabaza que llevamos probando desde agosto.\n\nYa puedes reservar mesa para el viernes.`,
     keepGoing: 'Sigue',
-    ctaTitle: (p: string) => `Tu próxima publicación de ${p}, desde el chat.`,
+    ctaTitle: (p: string, c: string) => `Tu próxima publicación de ${p}, desde ${c}.`,
     ctaBody: (client: string) =>
       client === 'chatgpt'
         ? `Gratis para ${PLANS.free.accounts} cuentas sociales. Se configura en unos minutos.`
         : `Gratis para ${PLANS.free.accounts} cuentas sociales. Se configura en unos dos minutos.`,
     ctaButton: (c: string, p: string) => `Conecta ${c} con ${p}`,
+    dotFieldButton: (client: string) => (client === 'chatgpt' ? 'Abre Antwork en ChatGPT' : 'Abre Claude con Antwork'),
+    dotFieldChips: ['Borradores con tu voz', 'Programa o publica', 'Apruebas cada publicación'],
+    copyCommand: 'Copia el comando de instalación',
+    commandCopied: 'Comando copiado',
     updated: (d: string) => `Comprobado con el producto el ${d}`,
     faqTitle: (c: string, p: string) => `${c} y ${p}, respondido`,
     linkIndex: 'Todos los agentes',

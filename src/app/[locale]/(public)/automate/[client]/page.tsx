@@ -24,7 +24,9 @@ import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-con
 import { PromptShowcase } from '@/components/automate/prompt-showcase'
 import { HeroSetupCard } from '@/components/automate/hero-setup-card'
 import { ConnectCta } from '@/components/automate/connect-cta'
-import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
+import { PhoneStickyBar, PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
+import { DOT_FIELD_HERO_ID, DotFieldHero, InlineMark } from '@/components/automate/dot-field-hero'
+import { automateAccent } from '@/lib/automate-accent'
 import { automateHeroHref, phoneBarFor } from '@/lib/automate-setup'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import {
@@ -147,10 +149,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   // setup band below would only repeat it: it keeps the walkthrough video, if
   // there is one, and otherwise goes.
   const cardInHero = !isWorkflowTool(client)
-  const videoOnly = cardInHero && !!clientAngle.video
+  // Claude and ChatGPT open on the dot-field hero (H4, antwork.pen): one
+  // centred button and no setup card, so their setup band below carries the
+  // steps again for anyone who needs them.
+  const dotField = isHeroConnectClient(client)
+  const videoOnly = cardInHero && !dotField && !!clientAngle.video
   // ChatGPT's official app: the hero card is the whole setup and there is no
   // walkthrough video, so a setup band would only repeat it.
-  const setupInHeroOnly = cardInHero && !clientAngle.video
+  const setupInHeroOnly = cardInHero && !dotField && !clientAngle.video
   const install = MCP_CLIENTS.find((m) => m.id === client)?.install
   // A step's copy is written around the walkthrough, which demos LinkedIn; the
   // hub covers every platform.
@@ -180,102 +186,146 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
-      <ContextBar
-        crumbs={[{ label: t.eyebrow, href: '/automate' }, { label: c.name }]}
-        note={t.contextNote(client)}
-      />
-
-      <AutomateHero
-        eyebrow={t.heroEyebrow(c.name, chatApp)}
-        title={title}
-        lede={t.subhead(client, c.name, platformList)}
-        fine={client === 'make' ? t.fineWithKey : t.fine}
-        mark={<HeroMark mark={clientMark} label={c.name} />}
-        cta={{
-          // A one-click client's install IS the primary action, so the button
-          // opens the app rather than jumping to the steps.
-          href: automateHeroHref(client, 'hub'),
-          label: c.installKind === 'deeplink' ? t.installButton(c.name) : t.connect(c.name),
-          secondary: { href: '#platforms', label: t.pickPlatform },
-          // Claude and ChatGPT keep a one-click action beside the card: the same
-          // dialog-plus-copied-URL handoff as the card's step 1, for the reader
-          // who does not need the steps.
-          action: isHeroConnectClient(client) ? (
-            <ConnectCta client={client} label={t.connect(c.name)} copiedLabel={t.urlCopied(c.name)} surface="automate_hub" />
-          ) : undefined,
-          stickyOnPhone: phoneBar !== null,
-          stickyAction:
-            phoneBar?.kind === 'connect' ? (
+      {dotField && isHeroConnectClient(client) ? (
+        <>
+          <DotFieldHero
+            accent={automateAccent(client)}
+            title={
+              <span className="inline-flex flex-wrap items-center justify-center gap-x-[0.22em]">
+                {t.dotFieldPrefix}
+                <span className="inline-flex items-center gap-[0.18em]">
+                  <InlineMark mark={clientMark} />
+                  {c.name}
+                </span>
+              </span>
+            }
+            lede={t.dotFieldLede(c.name)}
+            action={
               <ConnectCta
-                client={phoneBar.client}
-                label={t.connect(c.name)}
+                client={client}
+                label={t.dotFieldButton(client)}
                 copiedLabel={t.urlCopied(c.name)}
                 surface="automate_hub"
-                block
+                hero
               />
-            ) : undefined,
-        }}
-        install={!cardInHero && c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
-        // The setup card beside the headline: Claude's and ChatGPT's own, the
-        // client's steps for everyone else. A workflow tool keeps its workflow.
-        aside={
-          isHeroConnectClient(client) ? (
-            <HeroConnect client={client} locale={l} surface="automate_hub" />
-          ) : isWorkflowTool(client) ? (
-            <WorkflowProof t={t} appName={c.name} />
-          ) : (
-            <HeroSetupCard
+            }
+            caption={t.fine}
+            chips={t.dotFieldChips(platformCount)}
+          />
+          <ContextBar
+            crumbs={[{ label: t.eyebrow, href: '/automate' }, { label: c.name }]}
+            note={t.contextNote(client)}
+          />
+          <PhoneStickyBar revealAfter={DOT_FIELD_HERO_ID}>
+            <ConnectCta
               client={client}
+              label={t.dotFieldButton(client)}
+              copiedLabel={t.urlCopied(c.name)}
               surface="automate_hub"
-              install={{
-                kind: c.installKind,
-                value: c.install,
-                deeplinkUrl: c.deeplinkUrl,
-                openUrl: install?.kind === 'deeplink-copy' ? install.deeplinkUrl : undefined,
-              }}
-              // A command client's steps start after the command (they were written
-              // with it shown above them), so it gets a step of its own.
-              steps={[
-                ...(c.installKind === 'command' ? [{ title: t.runCommandTitle, body: t.runCommandNote }] : []),
-                ...steps.map((s) => ({ ...s, body: stepBody(s.body) })),
-              ]}
-              notes={[
-                ...(clientAngle.prerequisite ? [clientAngle.prerequisite] : []),
-                ...(t.mobileTip(client) ? [t.mobileTip(client)] : []),
-                ...(clientAngle.seeAlso
-                  ? [
-                      <>
-                        {clientAngle.seeAlso.before}
-                        <Link
-                          href={`/automate/${automationSlug(clientAngle.seeAlso.client)}` as never}
-                          className="font-semibold underline decoration-flame underline-offset-4 hover:text-flame"
-                        >
-                          {clientAngle.seeAlso.label}
-                        </Link>
-                        {clientAngle.seeAlso.after}
-                      </>,
-                    ]
-                  : []),
-              ]}
-              labels={{
-                head: t.setupTitle(c.name, steps.length + (c.installKind === 'command' ? 1 : 0)),
-                copy: t.copy,
-                copied: t.copied,
-                installButton: t.installButton(c.name),
-                openButton: t.connect(c.name),
-                // Duet's setup is claude.ai's own dialog, so the link opens Claude.
-                openNote: t.opensWithUrl(client === 'claude-duet' ? 'Claude' : c.name),
-              }}
+              block
             />
-          )
-        }
-      />
+          </PhoneStickyBar>
+        </>
+      ) : (
+        <>
+          <ContextBar
+            crumbs={[{ label: t.eyebrow, href: '/automate' }, { label: c.name }]}
+            note={t.contextNote(client)}
+          />
+
+          <AutomateHero
+            eyebrow={t.heroEyebrow(c.name, chatApp)}
+            title={title}
+            lede={t.subhead(client, c.name, platformList)}
+            fine={client === 'make' ? t.fineWithKey : t.fine}
+            mark={<HeroMark mark={clientMark} label={c.name} />}
+            cta={{
+              // A one-click client's install IS the primary action, so the button
+              // opens the app rather than jumping to the steps.
+              href: automateHeroHref(client, 'hub'),
+              label: c.installKind === 'deeplink' ? t.installButton(c.name) : t.connect(c.name),
+              secondary: { href: '#platforms', label: t.pickPlatform },
+              // Claude and ChatGPT keep a one-click action beside the card: the same
+              // dialog-plus-copied-URL handoff as the card's step 1, for the reader
+              // who does not need the steps.
+              action: isHeroConnectClient(client) ? (
+                <ConnectCta client={client} label={t.connect(c.name)} copiedLabel={t.urlCopied(c.name)} surface="automate_hub" />
+              ) : undefined,
+              stickyOnPhone: phoneBar !== null,
+              stickyAction:
+                phoneBar?.kind === 'connect' ? (
+                  <ConnectCta
+                    client={phoneBar.client}
+                    label={t.connect(c.name)}
+                    copiedLabel={t.urlCopied(c.name)}
+                    surface="automate_hub"
+                    block
+                  />
+                ) : undefined,
+            }}
+            install={!cardInHero && c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
+            // The setup card beside the headline: Claude's and ChatGPT's own, the
+            // client's steps for everyone else. A workflow tool keeps its workflow.
+            aside={
+              isHeroConnectClient(client) ? (
+                <HeroConnect client={client} locale={l} surface="automate_hub" />
+              ) : isWorkflowTool(client) ? (
+                <WorkflowProof t={t} appName={c.name} />
+              ) : (
+                <HeroSetupCard
+                  client={client}
+                  surface="automate_hub"
+                  install={{
+                    kind: c.installKind,
+                    value: c.install,
+                    deeplinkUrl: c.deeplinkUrl,
+                    openUrl: install?.kind === 'deeplink-copy' ? install.deeplinkUrl : undefined,
+                  }}
+                  // A command client's steps start after the command (they were written
+                  // with it shown above them), so it gets a step of its own.
+                  steps={[
+                    ...(c.installKind === 'command' ? [{ title: t.runCommandTitle, body: t.runCommandNote }] : []),
+                    ...steps.map((s) => ({ ...s, body: stepBody(s.body) })),
+                  ]}
+                  notes={[
+                    ...(clientAngle.prerequisite ? [clientAngle.prerequisite] : []),
+                    ...(t.mobileTip(client) ? [t.mobileTip(client)] : []),
+                    ...(clientAngle.seeAlso
+                      ? [
+                          <>
+                            {clientAngle.seeAlso.before}
+                            <Link
+                              href={`/automate/${automationSlug(clientAngle.seeAlso.client)}` as never}
+                              className="font-semibold underline decoration-flame underline-offset-4 hover:text-flame"
+                            >
+                              {clientAngle.seeAlso.label}
+                            </Link>
+                            {clientAngle.seeAlso.after}
+                          </>,
+                        ]
+                      : []),
+                  ]}
+                  labels={{
+                    head: t.setupTitle(c.name, steps.length + (c.installKind === 'command' ? 1 : 0)),
+                    copy: t.copy,
+                    copied: t.copied,
+                    installButton: t.installButton(c.name),
+                    openButton: t.connect(c.name),
+                    // Duet's setup is claude.ai's own dialog, so the link opens Claude.
+                    openNote: t.opensWithUrl(client === 'claude-duet' ? 'Claude' : c.name),
+                  }}
+                />
+              )
+            }
+          />
+        </>
+      )}
 
       {/* What it looks like once connected: a request, Antwork's steps and the
           result, in the client's own window. Not for a workflow tool, which
           runs unattended and only drafts. */}
       {cardInHero ? (
-        <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle} sub={t.promptsSub} centered>
+        <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle(c.name)} sub={t.promptsSub} centered>
           <PromptShowcase
             variant={promptVariant(client)}
             locale={l}
@@ -311,7 +361,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             ) : null}
           </div>
           <ul className="lg:w-[380px] shrink-0 flex flex-col gap-4 lg:pl-8 lg:border-l border-rule">
-            {t.facts(platformCount).map((fact, i) => {
+            {t.facts(platformCount, c.name).map((fact, i) => {
               const Icon = [LayoutGrid, Files, ShieldCheck][i] ?? Check
               return (
                 <li key={fact.title} className="flex gap-3">
@@ -821,6 +871,11 @@ const LABELS = {
         ? `Draft social posts from ${c} workflows with Antwork's MCP server: Instagram, LinkedIn, X, Facebook, TikTok and ${PUBLIC_PLATFORMS.length - 5} more networks. Workflows save drafts; you publish. Free for ${PLANS.free.accounts} accounts.`
         : `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok and ${PUBLIC_PLATFORMS.length - 5} more networks once, then draft, schedule and publish from ${c}. No API key; free for ${PLANS.free.accounts} accounts.`,
     h1: (c: string) => `Post to social media from ${c}`,
+    // The dot-field hero (Claude and ChatGPT): "Antwork for [mark] Claude".
+    dotFieldPrefix: 'Antwork for',
+    dotFieldLede: (c: string) => `Draft, schedule and publish to every network you use, without leaving ${c}.`,
+    dotFieldButton: (client: string) => (client === 'chatgpt' ? 'Open Antwork in ChatGPT' : 'Open Claude with Antwork'),
+    dotFieldChips: (n: number) => [`${n} networks`, 'Drafts in your voice', 'You approve every post'],
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) => {
       const updated = `Updated ${hubUpdated(client, 'en-GB')}`
@@ -892,8 +947,8 @@ const LABELS = {
           ? `each ${c} run saves drafts for ${list}, and you publish them from Antwork through each platform's official API.`
           : `${c} drafts, schedules and publishes to ${list} from ${chatApp ? 'the conversation' : 'where you already work'}, through each platform's official API.`
       }`,
-    facts: (n: number) => [
-      { title: `${n} platforms, one connector`, body: 'Every account you connect is there in the same chat.' },
+    facts: (n: number, c: string) => [
+      { title: `${n} platforms, one connector`, body: `Every account you connect is there in the same ${c} chat.` },
       { title: 'One idea, a post per account', body: "Each version is written for its platform and that account's voice." },
       { title: 'You approve every post', body: 'Drafting and publishing are separate steps. Nothing goes out until you say so.' },
     ],
@@ -952,7 +1007,7 @@ const LABELS = {
         : null,
     videoTitle: (s: number) => `Prefer to watch? The whole setup in ${s} seconds.`,
     promptsEyebrow: 'What you can ask',
-    promptsTitle: 'Run every account from one chat',
+    promptsTitle: (c: string) => `Run every account from ${c}`,
     promptsSub: 'One request, a draft for every account. Nothing is scheduled or published until you say so.',
     showcase: {
       groups: { plan: 'Plan', publish: 'Publish', learn: 'Learn' },
@@ -1041,6 +1096,10 @@ const LABELS = {
         ? `Redacta publicaciones desde flujos de ${c} con el servidor MCP de Antwork: Instagram, LinkedIn, X, Facebook, TikTok y ${PUBLIC_PLATFORMS.length - 5} redes más. Los flujos guardan borradores; tú publicas. Gratis para ${PLANS.free.accounts} cuentas.`
         : `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok y ${PUBLIC_PLATFORMS.length - 5} redes más una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para ${PLANS.free.accounts} cuentas.`,
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
+    dotFieldPrefix: 'Antwork para',
+    dotFieldLede: (c: string) => `Redacta, programa y publica en todas tus redes sin salir de ${c}.`,
+    dotFieldButton: (client: string) => (client === 'chatgpt' ? 'Abre Antwork en ChatGPT' : 'Abre Claude con Antwork'),
+    dotFieldChips: (n: number) => [`${n} redes`, 'Borradores con tu voz', 'Apruebas cada publicación'],
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) => {
       const updated = `Actualizado el ${hubUpdated(client, 'es-ES')}`
@@ -1112,8 +1171,8 @@ const LABELS = {
           ? `cada ejecución de ${c} guarda borradores para ${list}, y tú los publicas desde Antwork a través de la API oficial de cada plataforma.`
           : `${c} redacta, programa y publica en ${list} desde ${chatApp ? 'la conversación' : 'donde ya trabajas'}, a través de la API oficial de cada plataforma.`
       }`,
-    facts: (n: number) => [
-      { title: `${n} plataformas, un conector`, body: 'Todas las cuentas que conectas están en el mismo chat.' },
+    facts: (n: number, c: string) => [
+      { title: `${n} plataformas, un conector`, body: `Todas las cuentas que conectas están en el mismo chat de ${c}.` },
       { title: 'Una idea, una publicación por cuenta', body: 'Cada versión se escribe para su plataforma y con la voz de esa cuenta.' },
       { title: 'Apruebas cada publicación', body: 'Redactar y publicar son pasos separados. Nada sale hasta que lo dices.' },
     ],
@@ -1172,7 +1231,7 @@ const LABELS = {
         : null,
     videoTitle: (s: number) => `¿Prefieres verlo? Toda la configuración en ${s} segundos.`,
     promptsEyebrow: 'Qué puedes pedir',
-    promptsTitle: 'Gestiona todas tus cuentas desde un chat',
+    promptsTitle: (c: string) => `Gestiona todas tus cuentas desde ${c}`,
     promptsSub: 'Una petición, un borrador para cada cuenta. No se programa ni se publica nada hasta que lo digas.',
     showcase: {
       groups: { plan: 'Planificar', publish: 'Publicar', learn: 'Aprender' },
