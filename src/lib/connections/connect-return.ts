@@ -37,7 +37,35 @@ interface Listenable {
   removeEventListener(type: string, listener: (event?: unknown) => void): void
 }
 
-export type AbandonedConnect = { platform: string; secondsAway: number }
+export type AbandonedConnect = { platform: string; secondsAway: number; startedAt: number }
+
+/**
+ * How far before the press a server-side `connectedAt` still counts as that
+ * press's account: the browser's clock and ours disagree by a little.
+ */
+export const CONNECT_CLOCK_SKEW_MS = 2 * 60 * 1000
+
+/**
+ * Whether an account on the abandoned connect's platform was connected after
+ * it started (#3474). The pending record lives in this tab's sessionStorage,
+ * and a connect can finish in another tab: on 2026-11-26 an Android Chrome
+ * user's Instagram callback opened a new tab, the account connected, and the
+ * first tab, visible again, reported `social_connect_abandoned` and reopened
+ * the Instagram check. `connectedAt` is rewritten on every connect, so a
+ * reconnect of an account already in the list counts too. Pending accounts
+ * (waiting on a checkout) count: the connect itself finished.
+ */
+export function arrivedSince(
+  accounts: ReadonlyArray<{ platform?: string; connectedAt?: Date | string | null }>,
+  abandoned: Pick<AbandonedConnect, 'platform' | 'startedAt'>,
+): boolean {
+  const since = abandoned.startedAt - CONNECT_CLOCK_SKEW_MS
+  return accounts.some((account) => {
+    if (account.platform !== abandoned.platform || !account.connectedAt) return false
+    const at = new Date(account.connectedAt).getTime()
+    return Number.isFinite(at) && at >= since
+  })
+}
 
 /**
  * Watch for the page coming back while a connect started here is pending.

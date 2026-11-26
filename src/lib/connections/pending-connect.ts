@@ -16,7 +16,9 @@
  * sessionStorage, not a module variable: the round trip is a full navigation
  * to another origin and back, which a module variable does not survive. Per
  * tab, which is also right — a connect started in one tab says nothing about
- * another.
+ * another. The flip side: a connect started here can finish in another tab
+ * (a phone opening the callback in a new one), which cannot clear this
+ * record, so the reporter asks the server first (`arrivedSince`, #3474).
  */
 
 const STORAGE_KEY = 'antwork:pending-social-connect'
@@ -91,7 +93,7 @@ export function hasPendingConnect(now = Date.now()): boolean {
  */
 export function takeAbandonedConnect(
   now = Date.now()
-): { platform: string; secondsAway: number } | null {
+): { platform: string; secondsAway: number; startedAt: number } | null {
   const store = storage()
   if (!store) return null
   let raw: string | null
@@ -114,5 +116,5 @@ export function takeAbandonedConnect(
   if (typeof parsed?.platform !== 'string' || typeof parsed?.startedAt !== 'number') return null
   const elapsed = now - parsed.startedAt
   if (elapsed < 0 || elapsed > PENDING_CONNECT_TTL_MS) return null
-  return { platform: parsed.platform, secondsAway: Math.round(elapsed / 1000) }
+  return { platform: parsed.platform, secondsAway: Math.round(elapsed / 1000), startedAt: parsed.startedAt }
 }

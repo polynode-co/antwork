@@ -78,7 +78,7 @@ import {
   markConnectStarted,
   takeAbandonedConnect,
 } from '@/lib/connections/pending-connect';
-import { hasConnectOutcome, watchConnectReturn, type AbandonedConnect } from '@/lib/connections/connect-return';
+import { arrivedSince, hasConnectOutcome, watchConnectReturn, type AbandonedConnect } from '@/lib/connections/connect-return';
 import {
   canForceLogin,
   recentlyDisconnected,
@@ -306,6 +306,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       // Firestore the same question twice is how they drifted apart. Only
       // after a change: on the first load the hook has just read it itself.
       if (fresh) refreshOwnerAccountCount();
+      return [...accountsData, ...pending];
     } catch (error) {
       // A 404 is the workspace deleted under this open page (2026-11-05): the
       // server's verdict, counted as `client_flow_failed`, and the redirect
@@ -328,8 +329,16 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
    * A connect started here came back with no outcome. Run by the mount check
    * below and, for a page that never unloaded (the network's own app opened
    * instead of a page in this tab), by `watchConnectReturn` (#3336).
+   *
+   * The record is this tab's, but the connect may have finished in another
+   * one (#3474: a phone opened the callback in a new tab). So the accounts are
+   * read fresh first, which also puts a newly connected one in the list, and
+   * an account on that platform connected since the press means there is
+   * nothing to report. If the read fails, the abandon is reported as before.
    */
-  const showAbandonedConnect = (abandoned: AbandonedConnect) => {
+  const showAbandonedConnect = async (abandoned: AbandonedConnect) => {
+    const latest = await loadSocialAccounts();
+    if (latest && arrivedSince(latest, abandoned)) return;
     trackEvent(EVENTS.SOCIAL_CONNECT_ABANDONED, {
       platform: abandoned.platform,
       seconds_away: abandoned.secondsAway,
@@ -364,7 +373,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     () =>
       watchConnectReturn(
         { doc: document, win: window, search: () => window.location.search },
-        (abandoned) => showAbandonedConnectRef.current(abandoned),
+        (abandoned) => void showAbandonedConnectRef.current(abandoned),
       ),
     [],
   );
@@ -428,14 +437,16 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     if (hasConnectOutcome(searchParams)) {
       // An outcome came back, so whatever connect was pending is accounted for.
       clearPendingConnect();
-    } else if (!abandonCheckedRef.current) {
+    } else if (!abandonCheckedRef.current && user?.uid && currentWorkspace?.id) {
       // Once per mount: arrived with no outcome at all. If a connect was started
       // from here in the last few minutes, the provider never called us back —
       // the user left its screen another way. Nothing server-side can see that,
-      // so say it here rather than let them land on an unchanged page.
+      // so say it here rather than let them land on an unchanged page. Only once
+      // the user and workspace are known, since the report first reads the
+      // accounts (#3474); this effect runs again when they arrive.
       abandonCheckedRef.current = true;
       const abandoned = takeAbandonedConnect();
-      if (abandoned) showAbandonedConnect(abandoned);
+      if (abandoned) void showAbandonedConnect(abandoned);
     }
 
     if (paramsKey === processedParamsRef.current || (!success && !error && !notice)) {

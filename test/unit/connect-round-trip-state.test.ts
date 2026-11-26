@@ -76,7 +76,7 @@ describe('pending connect', () => {
     installWindow()
     const { markConnectStarted, takeAbandonedConnect } = await import('@/lib/connections/pending-connect')
     markConnectStarted('linkedin', 10_000)
-    expect(takeAbandonedConnect(29_000)).toEqual({ platform: 'linkedin', secondsAway: 19 })
+    expect(takeAbandonedConnect(29_000)).toEqual({ platform: 'linkedin', secondsAway: 19, startedAt: 10_000 })
     expect(takeAbandonedConnect(30_000)).toBeNull()
   })
 
