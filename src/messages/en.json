@@ -4612,6 +4612,7 @@
       "spanNote": "Covers {days} days: this post wasn't read in between.",
       "noReading": "No reading this day",
       "retryQuota": "You've used every post in this billing cycle, so this one wasn't retried.",
+      "postLimitUpgrade": "See plans",
       "supportPlaceholder": "What were you trying to do? (optional)",
       "supportSend": "Send",
       "supportSending": "Sending…",

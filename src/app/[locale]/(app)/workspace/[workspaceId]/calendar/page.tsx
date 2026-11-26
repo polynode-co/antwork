@@ -17,6 +17,7 @@ import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useTranslations, useLocale } from 'next-intl'
 import { heldForApproval } from '@/components/posts/shared/approval'
+import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
 import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
 import {
   calendarPosts,
@@ -108,6 +109,7 @@ export default function WorkspaceCalendar() {
   const workspaceId = params.workspaceId as string
   const t = useTranslations('calendarPage')
   const tApproval = useTranslations('posts.approval')
+  const tDetails = useTranslations('posts.details')
   const locale = useLocale()
   const { user } = useAuth()
   // Every account, the ones that need reconnecting included: their scheduled
@@ -466,6 +468,15 @@ export default function WorkspaceCalendar() {
         // error-reporting: log-only — the body of a non-OK response may not be
         // JSON; the empty object feeds the message fallback below
         const data = await res.json().catch(() => ({}))
+        // The monthly post limit is an outcome, answered with the composer's billing link.
+        if (isPostLimitRefusal(data)) {
+          offerPostLimitUpgrade({
+            message: (data as { error?: string }).error || t('toasts.failedToReschedule'),
+            workspaceId: post.workspaceId,
+            label: tDetails('postLimitUpgrade'),
+          })
+          return
+        }
         throw new Error((data as { error?: string })?.error || 'Failed to update')
       }
       // A workspace with approvals on holds the moved post for a yes again.

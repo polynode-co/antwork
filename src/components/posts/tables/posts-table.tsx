@@ -45,6 +45,7 @@ import { rowMenu } from '../shared/quick-actions'
 import { SchedulePostModal } from '../dialogs/schedule-post-modal'
 import { ReconnectBadge } from '../shared/reconnect-badge'
 import { heldForApproval } from '../shared/approval'
+import { isPostLimitRefusal, offerPostLimitUpgrade } from '../shared/post-limit-offer'
 import { ApprovalPanel, useApproveAction, type ApprovalPanelMode } from '../shared/approval-panel'
 import {
   getPlatformDisplayName,
@@ -820,6 +821,7 @@ function RowActions({
   const tList = useTranslations('posts.list')
   const tToasts = useTranslations('toasts.common')
   const tApproval = useTranslations('posts.approval')
+  const tDetails = useTranslations('posts.details')
   const { user } = useAuth()
   const { post, platformAccounts } = row
   const [busy, setBusy] = React.useState<'postNow' | 'unschedule' | null>(null)
@@ -895,6 +897,12 @@ function RowActions({
           toast.success(tToasts('postScheduledForNow'))
         }
         onRefresh?.()
+      } else if (isPostLimitRefusal(data)) {
+        offerPostLimitUpgrade({
+          message: data.error || tToasts('failedPostNow'),
+          workspaceId: post.workspaceId,
+          label: tDetails('postLimitUpgrade'),
+        })
       } else {
         toast.error(data.error || tToasts('failedPostNow'))
       }

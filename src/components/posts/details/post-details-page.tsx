@@ -34,6 +34,7 @@ import { cn, canDeletePost, canEditOrDeletePost } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
 import { offerUploadLimitSchedule, uploadLimitEarliest } from '@/components/posts/shared/upload-limit-offer'
+import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
 import { reportHandledError } from '@/lib/error-reporting'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -474,8 +475,8 @@ function PostDetails({
           userId: user.uid,
           onScheduled: reload,
         })
-      } else if (response.status === 429) {
-        toast.error(t('retryQuota'))
+      } else if (isPostLimitRefusal(data)) {
+        offerPostLimitUpgrade({ message: t('retryQuota'), workspaceId: post.workspaceId, label: t('postLimitUpgrade') })
       } else {
         toast.error(data.message || data.error || t('retryFailed'))
       }
@@ -526,17 +527,21 @@ function PostDetails({
         }
         if (answer.refused.length > 0) {
           // Each refused version with its own reason; the others still went.
-          toast.error(tp('versionsNotPublished', { count: answer.refused.length }), {
-            description: (
-              <>
-                {answer.refused.map((r) => (
-                  <span key={r.label} className="block">
-                    {tp('versionRefused', { network: r.label, reason: r.reason || data.error || tToasts('failedPostNow') })}
-                  </span>
-                ))}
-              </>
-            ),
-          })
+          const message = tp('versionsNotPublished', { count: answer.refused.length })
+          const description = (
+            <>
+              {answer.refused.map((r) => (
+                <span key={r.label} className="block">
+                  {tp('versionRefused', { network: r.label, reason: r.reason || data.error || tToasts('failedPostNow') })}
+                </span>
+              ))}
+            </>
+          )
+          if (isPostLimitRefusal(data)) {
+            offerPostLimitUpgrade({ message, description, workspaceId: post.workspaceId, label: t('postLimitUpgrade') })
+          } else {
+            toast.error(message, { description })
+          }
         }
         await reload()
       } else if (response.ok && data.success) {
@@ -546,6 +551,12 @@ function PostDetails({
           toast.success(tToasts('postScheduledForNow'))
         }
         await reload()
+      } else if (isPostLimitRefusal(data)) {
+        offerPostLimitUpgrade({
+          message: data.error || tToasts('failedPostNow'),
+          workspaceId: post.workspaceId,
+          label: t('postLimitUpgrade'),
+        })
       } else {
         toast.error(data.error || tToasts('failedPostNow'))
       }

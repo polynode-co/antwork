@@ -4612,6 +4612,7 @@
       "spanNote": "Cubre {days} días: esta publicación no se leyó entre medias.",
       "noReading": "Sin lectura este día",
       "retryQuota": "Has usado todas las publicaciones de este ciclo de facturación, así que esta no se ha reintentado.",
+      "postLimitUpgrade": "Ver planes",
       "supportPlaceholder": "¿Qué intentabas hacer? (opcional)",
       "supportSend": "Enviar",
       "supportSending": "Enviando…",

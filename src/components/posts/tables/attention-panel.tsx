@@ -10,6 +10,7 @@ import { flatButtonClass } from '@/components/ui/flat-button'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportHandledError } from '@/lib/error-reporting'
 import { offerUploadLimitSchedule, uploadLimitEarliest } from '../shared/upload-limit-offer'
+import { isPostLimitRefusal, offerPostLimitUpgrade } from '../shared/post-limit-offer'
 import { accountLabel, displayHandle } from '@/lib/platforms/display-handle'
 import { getPlatformDisplayName } from '../shared/table-utils'
 import { PlatformAvatar } from './platform-avatar'
@@ -86,15 +87,20 @@ export function AttentionPanel({
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ postId: id }),
         })
-        if (res.ok) ok++
-        else if (res.status === 429) {
+        if (res.ok) {
+          ok++
+          continue
+        }
+        // error-reporting: log-only — a body that will not parse is counted as a failed retry.
+        const data = await res.json().catch(() => null)
+        // The plan's monthly limit stops the rest too; an account's daily cap
+        // (also a 429) stops only that post.
+        if (isPostLimitRefusal(data)) {
           quota = true
           break
-        } else {
-          // error-reporting: log-only — a body that will not parse is counted as a failed retry.
-          const at = uploadLimitEarliest(await res.json().catch(() => null))
-          if (at) limited.push({ id, at })
         }
+        const at = uploadLimitEarliest(data)
+        if (at) limited.push({ id, at })
       }
     } catch (error) {
       reportHandledError(error, 'posts_attention.retry')
@@ -117,7 +123,7 @@ export function AttentionPanel({
         onScheduled: onRefresh,
       })
     }
-    if (quota) toast.error(t('quota'))
+    if (quota) offerPostLimitUpgrade({ message: t('quota'), workspaceId: targets[0]?.post.workspaceId, label: tDetails('postLimitUpgrade') })
     else if (ok + limited.length < ids.length) toast.error(t('retryFailed', { count: ids.length - ok - limited.length }))
     await onRefresh()
   }

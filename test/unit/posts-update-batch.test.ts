@@ -97,6 +97,19 @@ describe('PUT /api/posts/update with postIds', () => {
     expect(body.results).toHaveLength(2)
   })
 
+  it("keeps the first refusal's code when none moved, so the browser can offer the upgrade (#3484)", async () => {
+    edit.mockResolvedValue({
+      ok: false,
+      refusal: { kind: 'quota', error: { quota: { limit: 10, used: 10, plan: 'Free', cycle: { end: new Date('2026-12-01T00:00:00Z') } } } },
+    })
+    const res = await send({ postIds: ['a', 'b'], scheduledFor: AT, status: 'scheduled' })
+    expect(res.status).toBe(429)
+    const body = await res.json()
+    expect(body).toMatchObject({ success: false, code: 'post_quota_exceeded' })
+    expect(body.error).toContain('Upgrade')
+    expect(body.results.map((r: { code?: string }) => r.code)).toEqual(['post_quota_exceeded', 'post_quota_exceeded'])
+  })
+
   it('keeps going past a post that throws', async () => {
     edit.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({ ok: true, cloudTaskName: 'tasks/3' })
     const res = await send({ postIds: ['a', 'b'], scheduledFor: AT, status: 'scheduled' })

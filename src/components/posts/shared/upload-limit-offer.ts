@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { reportClientFailure } from '@/lib/client-failure'
 import { uploadLimitScheduleTime } from '@/lib/posts/youtube-upload-limit'
+import { isPostLimitRefusal, offerPostLimitUpgrade } from './post-limit-offer'
 
 type Translate = (key: string, values?: Record<string, string>) => string
 
@@ -27,7 +28,7 @@ export async function schedulePostsAt(opts: {
   at: Date
   getToken: () => Promise<string>
   userId: string
-}): Promise<Array<{ ok: boolean; error?: string }>> {
+}): Promise<Array<{ ok: boolean; error?: string; postLimit?: boolean }>> {
   const token = await opts.getToken()
   return Promise.all(
     opts.postIds.map((postId) =>
@@ -38,7 +39,8 @@ export async function schedulePostsAt(opts: {
       }).then(async (res) => {
         // error-reporting: log-only — a body that will not parse only loses the route's message.
         const data = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string }
-        return { ok: res.ok && data.success !== false, error: data.error }
+        const ok = res.ok && data.success !== false
+        return { ok, error: data.error, ...(!ok && isPostLimitRefusal(data) ? { postLimit: true } : {}) }
       }),
     ),
   )
@@ -71,7 +73,8 @@ export function offerUploadLimitSchedule(opts: {
     try {
       const results = await schedulePostsAt({ postIds, at, getToken, userId })
       const refused = results.find((r) => !r.ok)
-      if (refused) toast.error(refused.error || t('retryFailed'))
+      if (refused?.postLimit) offerPostLimitUpgrade({ message: refused.error || t('retryFailed'), label: t('postLimitUpgrade') })
+      else if (refused) toast.error(refused.error || t('retryFailed'))
       if (results.some((r) => r.ok)) toast.success(t('uploadLimitScheduled', { time }))
       await onScheduled?.()
     } catch (error) {

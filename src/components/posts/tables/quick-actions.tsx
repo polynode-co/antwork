@@ -21,6 +21,7 @@ import { useRouter } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import { reportClientFailure } from '@/lib/client-failure'
 import { offerUploadLimitSchedule, uploadLimitEarliest } from '@/components/posts/shared/upload-limit-offer'
+import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
@@ -69,7 +70,16 @@ type Item = {
 }
 
 /** `uploadLimit`: a retry refused by the YouTube channel's daily upload limit, with the earliest time to schedule for. */
-type Outcome = { ok: boolean; message?: string; status: number; held: boolean; postId?: string; uploadLimit?: Date | null }
+type Outcome = {
+  ok: boolean
+  message?: string
+  status: number
+  held: boolean
+  postId?: string
+  uploadLimit?: Date | null
+  /** Refused for the owner's monthly post limit (`post_quota_exceeded`). */
+  postLimit?: boolean
+}
 
 /**
  * The quick actions of one row, worked out by `rowQuickActions` and wired to
@@ -124,6 +134,7 @@ function useQuickActions({
           message: ok ? undefined : data.error || data.message,
           postId: id,
           uploadLimit: ok ? null : uploadLimitEarliest(data),
+          postLimit: !ok && isPostLimitRefusal(data),
         }
       }),
     )
@@ -137,7 +148,15 @@ function useQuickActions({
     } else if (sent.length > 0) {
       toast.success(done)
     }
-    if (failed.length > 0) toast.error(failed.find((o) => o.message)?.message || fallback)
+    if (failed.length === 0) return
+    const message = failed.find((o) => o.message)?.message || fallback
+    if (failed.some((o) => o.postLimit)) offerPostLimit(message)
+    else toast.error(message)
+  }
+
+  /** The monthly post limit's toast, with the composer's billing link. */
+  function offerPostLimit(message: string) {
+    offerPostLimitUpgrade({ message, workspaceId: lead?.workspaceId, label: tDetails('postLimitUpgrade') })
   }
 
   async function run(key: QuickActionKey, ids: string[], work: () => Promise<void>, fallback: string, scope: string) {
@@ -220,8 +239,9 @@ function useQuickActions({
           body: JSON.stringify({ postId: post.id }),
         }),
       )
-      if (outcomes.some((o) => o.status === 429)) {
-        toast.error(tDetails('retryQuota'))
+      // The retry route answers the limit as a bare `post_quota_exceeded`, so it is worded here.
+      if (outcomes.some((o) => o.postLimit)) {
+        offerPostLimit(tDetails('retryQuota'))
         return
       }
       // Versions held by the YouTube channel's upload limit get the offer to

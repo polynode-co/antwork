@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { FIELD_LABEL } from '@/components/ui/text-styles'
 import { heldForApproval } from '@/components/posts/shared/approval'
 import { readBatchAnswer } from '@/components/posts/details/version-set'
+import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
 
 interface SchedulePostModalProps {
   post: ScheduledPost | null
@@ -43,6 +44,7 @@ export function SchedulePostModal({
   const t = useTranslations('posts.schedule')
   const tApproval = useTranslations('posts.approval')
   const locale = useLocale()
+  const tDetails = useTranslations('posts.details')
   // Date stored as 'YYYY-MM-DD' to match DateTimePicker contract
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [selectedTime, setSelectedTime] = useState<string>('12:00')
@@ -102,6 +104,11 @@ export function SchedulePostModal({
       })
 
       const data = await response.json()
+      // The monthly post limit's refusal carries the upgrade link, as the composer's does.
+      const refuse = (message: string) =>
+        isPostLimitRefusal(data)
+          ? offerPostLimitUpgrade({ message, workspaceId: post.workspaceId, label: tDetails('postLimitUpgrade') })
+          : toast.error(message)
 
       if (many) {
         const answer = readBatchAnswer(data)
@@ -111,9 +118,9 @@ export function SchedulePostModal({
           toast.success(t('successVersions', { count: answer.done }))
         }
         if (answer.failed > 0) {
-          toast.error(t('someVersionsFailed', { count: answer.failed, reason: answer.reason || data.error || t('failed') }))
+          refuse(t('someVersionsFailed', { count: answer.failed, reason: answer.reason || data.error || t('failed') }))
         } else if (answer.done + answer.held === 0) {
-          toast.error(data.error || t('failed'))
+          refuse(data.error || t('failed'))
         }
         if (answer.done + answer.held > 0) {
           onOpenChange(false)
@@ -134,7 +141,7 @@ export function SchedulePostModal({
           await onScheduleComplete()
         }
       } else {
-        toast.error(data.error || t('failed'))
+        refuse(data.error || t('failed'))
       }
     } catch (error) {
       reportClientFailure(error, 'schedule_post_modal.schedule')

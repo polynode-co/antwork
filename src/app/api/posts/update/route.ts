@@ -111,8 +111,13 @@ async function updateMany(body: Json, actorId: string): Promise<NextResponse> {
   }
 
   if (results.some((r) => r.success)) return NextResponse.json({ success: true, results });
+  // The first refusal's `code` too, as a one-post answer carries it: the
+  // browser reads `post_quota_exceeded` from it to offer the upgrade (#3484).
   const first = results[0];
-  return NextResponse.json({ success: false, error: first?.error ?? 'Failed to update post', results }, { status: statuses[0] ?? 400 });
+  return NextResponse.json(
+    { success: false, error: first?.error ?? 'Failed to update post', ...(first?.code ? { code: first.code } : {}), results },
+    { status: statuses[0] ?? 400 }
+  );
 }
 
 /** One post's edit: the body `PUT` has always taken. */
