@@ -157,6 +157,15 @@ const nextConfig = {
     // regenerated ones live in Next's in-memory LRU (`cacheMaxMemorySize`,
     // 50 MB). Also keeps the `/_next/image` cache off disk.
     isrFlushToDisk: false,
+    // Load each route's modules on its first request, not all of them at start
+    // (#3478). With this on (Next's default), the server opens its port and then
+    // requires every one of the ~440 routes in the background, which blocks
+    // the event loop. On a 1-vCPU instance with `cpu_idle` that work only gets
+    // CPU while a request is in flight, so every request in a new instance's
+    // first seconds waited for it, static files included, and all finished
+    // together. Locally, a static file right after start went from ~775 ms to
+    // ~58 ms. Also keeps unused routes out of memory.
+    preloadEntriesOnStart: false,
     // NOTE: `instrumentationHook` was removed from here. From 15 onward
     // src/instrumentation.ts is picked up automatically and the flag is no
     // longer recognised — leaving it in produces an unknown-option warning.
