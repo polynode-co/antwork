@@ -325,7 +325,7 @@ async function loadAccountPostTarget(
   }
   if (!own.ok) {
     const { outcome } = own;
-    if (outcome.reason === 'inactive' || (outcome.reason === 'platform_error' && outcome.status === 401)) {
+    if (outcome.reason === 'inactive' || outcome.reason === 'reconnect_required' || (outcome.reason === 'platform_error' && outcome.status === 401)) {
       return refuse('reconnect_for_comments', 'This account needs to be reconnected before its comments can be read or answered.');
     }
     if (outcome.reason === 'account_not_found' || outcome.reason === 'wrong_workspace') return notFound;

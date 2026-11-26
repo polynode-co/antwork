@@ -4,6 +4,7 @@ import type { SocialAccount } from '@/types/database'
 import { getFetcher, getRefreshFn } from '@/lib/platforms/common/post-fetchers'
 import { ensureValidToken } from '@/lib/platforms/common/token-utils'
 import { isPlatformReadError } from '@/lib/platforms/common/platform-read-error'
+import { getPlatformDisplayName } from '@/lib/platform-utils'
 
 /**
  * An account's recent posts, read back from the platform itself (not only the
@@ -85,6 +86,25 @@ export const INVALID_CURSOR_MESSAGE =
   "cursor is not one this account's read returned: pass an account entry's nextCursor unchanged, with that entry's account."
 
 /**
+ * A read that died on the account's sign-in: a token refresh the platform
+ * refused for good. Every platform's token code throws a sentence asking to
+ * reconnect (`X account needs to be reconnected…`, `…Please reconnect your
+ * account.`), and X's also marks the account `needs_reconnection`; a refresh
+ * that failed for another reason (`Failed to refresh X token: …`) does not
+ * say it, and still throws. The same test as discovery's and X comments'.
+ * prd 2026-11-26 (#3433): a revoked X sign-in answered "failed on our side,
+ * try again later" and filed an `$exception`, when only a reconnect fixes it.
+ */
+function reconnectRequired(error: unknown, platform: string): FetchPlatformPostsOutcome | null {
+  if (!(error instanceof Error) || !/reconnect/i.test(error.message)) return null
+  return {
+    ok: false,
+    reason: 'reconnect_required',
+    message: `Not read: ${getPlatformDisplayName(platform)} no longer accepts this account's sign-in. This is not an empty account; reconnect it in Antwork, then read its posts again.`,
+  }
+}
+
+/**
  * The account's kept read while it is fresh, whatever it holds. A read kept
  * before rows carried the network's id (2026-11-25) is a miss: a post in it
  * could not be addressed for its comments.
@@ -146,7 +166,8 @@ export type FetchPlatformPostsOutcome =
     }
   | {
       ok: false
-      reason: 'account_not_found' | 'wrong_workspace' | 'inactive' | 'unsupported_platform' | 'invalid_cursor'
+      /** `reconnect_required`: the platform refused the account's sign-in for good (`reconnectRequired`). */
+      reason: 'account_not_found' | 'wrong_workspace' | 'inactive' | 'unsupported_platform' | 'invalid_cursor' | 'reconnect_required'
       message: string
     }
   | {
@@ -166,7 +187,8 @@ export type FetchPlatformPostsOutcome =
  *
  * The order of checks is the route's: the account, its workspace, the X
  * cache (a cached read needs no live token), the token, then the platform.
- * A platform or token failure throws, for the caller to report.
+ * A sign-in the platform refused for good answers `reconnect_required`; any
+ * other platform or token failure throws, for the caller to report.
  */
 export async function fetchPlatformPosts(input: {
   workspaceId: string
@@ -203,7 +225,15 @@ export async function fetchPlatformPosts(input: {
   }
 
   const refreshFn = await getRefreshFn(platform)
-  await ensureValidToken(account, platform, refreshFn)
+  try {
+    await ensureValidToken(account, platform, refreshFn)
+  } catch (error) {
+    // error-reporting: log-only — an expired token with no refresh token is a
+    // reconnect, answered as one; anything else is rethrown for the caller.
+    const reconnect = reconnectRequired(error, platform)
+    if (reconnect) return reconnect
+    throw error
+  }
 
   // Re-read: the refresh may have written a new token.
   const refreshedDoc = await db.collection('social_accounts').doc(accountId).get()
@@ -224,9 +254,14 @@ export async function fetchPlatformPosts(input: {
     }
   } catch (error) {
     // error-reporting: log-only — the platform said no (a lock, a limit, its
-    // outage); the caller tells the user it could not read, rather than "no
-    // posts". Anything else is rethrown for the caller to report.
-    if (!isPlatformReadError(error)) throw error
+    // outage) or refused the account's sign-in; the caller tells the user it
+    // could not read, rather than "no posts". Anything else is rethrown for
+    // the caller to report.
+    if (!isPlatformReadError(error)) {
+      const reconnect = reconnectRequired(error, platform)
+      if (reconnect) return reconnect
+      throw error
+    }
     return {
       ok: false,
       reason: 'platform_error',

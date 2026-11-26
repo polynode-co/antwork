@@ -149,6 +149,12 @@ export async function fetchWorkspacePlatformPosts(
         log.warn('[platform-posts] platform refused the read', { platform: account.platform, status: outcome.status });
         return { posts: [], fetchError: { reason: 'platform_error', message: outcome.message } };
       }
+      if (outcome.reason === 'reconnect_required') {
+        // error-reporting: log-only — the platform refused the account's
+        // sign-in for good (#3433); only a reconnect fixes it, and the entry says so.
+        log.warn('[platform-posts] account needs reconnecting', { platform: account.platform });
+        return { posts: [], fetchError: { reason: 'reconnect_required', message: outcome.message } };
+      }
       // error-reporting: log-only — the account changed between the two reads
       // (disconnected, moved); its entry comes back empty.
       log.warn('[platform-posts] account not readable', { platform: account.platform, reason: outcome.reason });

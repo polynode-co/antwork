@@ -201,6 +201,11 @@ async function handlePost(
       // so, where an empty 200 would read as an account with no posts.
       return apiError(502, 'api_error', 'platform_error', outcome.message, undefined, headers);
     }
+    if (!outcome.ok && outcome.reason === 'reconnect_required') {
+      // error-reporting: log-only — the platform refused the account's sign-in
+      // during the read (#3433); answered as the stored-token check above.
+      return apiError(409, 'invalid_request_error', 'token_invalid', outcome.message, undefined, headers);
+    }
     if (!outcome.ok) {
       // error-reporting: log-only — the account changed between the two reads
       // (disconnected, moved); answered like the checks above.
