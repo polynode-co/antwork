@@ -6376,9 +6376,14 @@
       "cannotDeleteSome": "{count, plural, =1 {1 file is used in a post and was not deleted} other {# files are used in posts and were not deleted}}",
       "attachSuccess": "{count, plural, =1 {1 file attached} other {# files attached}}",
       "attachError": "Could not attach to that post",
-      "attachAlreadyThere": "Already attached to that post"
+      "attachAlreadyThere": "Already attached to that post",
+      "uploadProgress": "{percent}% uploaded.",
+      "keepPageOpen": "Keep this page open until it finishes.",
+      "uploadTimedOut": "{count, plural, one {An upload stopped responding, so the file wasn't added.} other {# uploads stopped responding, so those files weren't added.}}",
+      "uploadPartial": "{count, plural, one {A file couldn't be uploaded. The others were added.} other {# files couldn't be uploaded. The others were added.}}"
     },
     "uploadingShort": "Uploading…",
+    "uploadingPercent": "Uploading {percent}%",
     "groupCount": "{count, plural, =1 {1 file} other {# files}}",
     "unused": "Unused",
     "showMore": "Show {count} more",

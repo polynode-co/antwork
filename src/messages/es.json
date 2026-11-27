@@ -6376,9 +6376,14 @@
       "cannotDeleteSome": "{count, plural, =1 {1 archivo se usa en una publicación y no se eliminó} other {# archivos se usan en publicaciones y no se eliminaron}}",
       "attachSuccess": "{count, plural, =1 {1 archivo adjuntado} other {# archivos adjuntados}}",
       "attachError": "No se pudo adjuntar a esa publicación",
-      "attachAlreadyThere": "Ya está adjunto a esa publicación"
+      "attachAlreadyThere": "Ya está adjunto a esa publicación",
+      "uploadProgress": "{percent}% subido.",
+      "keepPageOpen": "Mantén esta página abierta hasta que termine.",
+      "uploadTimedOut": "{count, plural, one {Una subida dejó de responder y el archivo no se añadió.} other {# subidas dejaron de responder y esos archivos no se añadieron.}}",
+      "uploadPartial": "{count, plural, one {Un archivo no se pudo subir. Los demás se añadieron.} other {# archivos no se pudieron subir. Los demás se añadieron.}}"
     },
     "uploadingShort": "Subiendo…",
+    "uploadingPercent": "Subiendo {percent}%",
     "groupCount": "{count, plural, =1 {1 archivo} other {# archivos}}",
     "unused": "Sin usar",
     "showMore": "Ver {count} más",

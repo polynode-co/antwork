@@ -43,8 +43,13 @@ import {
   formatBytes,
   groupMediaByDate,
   resolveMediaKind,
-  type MediaKind,
 } from '@/lib/media/media-display'
+import {
+  composeMediaTypeFor,
+  uploadAndRegisterComposeMedia,
+  uploadFailureDetail,
+  type ComposeUploadStage,
+} from '@/lib/media/compose-upload'
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
 import { formatUploadCap, uploadCapForFile } from '@/lib/media/upload-limits'
 import { cn } from '@/lib/utils'
@@ -84,7 +89,23 @@ export default function MediaPage() {
   const { user } = useAuth()
 
   const [uploading, setUploading] = useState(false)
+  /** Across every file of the running upload; null when none runs. */
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Reloading or closing the tab mid-upload loses the upload and starts it
+  // from nothing (the resumable session lives in memory), so the browser asks
+  // first. Without a sign that an upload is moving, a reload minutes in
+  // throws it away (#3515).
+  useEffect(() => {
+    if (!uploading) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [uploading])
 
   const [query, setQuery] = useState('')
   const [typeTab, setTypeTab] = useState<MediaTypeTab>('all')
@@ -257,67 +278,111 @@ export default function MediaPage() {
       return
     }
 
+    // The same upload Compose runs (#3515): bytes sent are shown, an upload
+    // that stops sending for a minute is given up with a message, and leaving
+    // the page asks first (`uploadPercent` arms the beforeunload guard). This
+    // page used to show "Uploading…" and nothing else, so a long video looked
+    // stuck and could be reloaded away minutes in.
+    const uid = user.uid
+    const toastId = toast.loading(tToasts('uploading', { count: validFiles.length }), {
+      description: tToasts('keepPageOpen'),
+    })
+    const sentBytes = validFiles.map(() => 0)
+    const totalBytes = validFiles.reduce((sum, file) => sum + file.size, 0)
+    let shownPercent = 0
+    const showProgress = (index: number, loaded: number) => {
+      sentBytes[index] = loaded
+      if (totalBytes <= 0) return
+      const percent = Math.min(100, Math.floor((sentBytes.reduce((a, b) => a + b, 0) / totalBytes) * 100))
+      if (percent === shownPercent) return
+      shownPercent = percent
+      setUploadPercent(percent)
+      toast.loading(tToasts('uploading', { count: validFiles.length }), {
+        id: toastId,
+        description: `${tToasts('uploadProgress', { percent })} ${tToasts('keepPageOpen')}`,
+      })
+    }
+
     setUploading(true)
+    setUploadPercent(0)
+    const stages: ComposeUploadStage[] = validFiles.map(() => 'prepare')
     try {
-      toast.info(tToasts('uploading', { count: validFiles.length }))
-
-      await Promise.all(
-        validFiles.map(async (file) => {
-          const url = await StorageService.uploadWorkspaceMedia(workspaceId, file)
-
-          let fileType: MediaKind = 'other'
-          if (file.type.startsWith('image/')) fileType = 'image'
-          else if (file.type.startsWith('video/')) fileType = 'video'
-          else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))
-            fileType = 'document'
-
+      // Nothing inside rejects outside `allSettled`: one file failing no
+      // longer hides that the others landed.
+      const results = await Promise.allSettled(
+        validFiles.map(async (file, index) => {
           // Measured here rather than at publish time: a video's length is the
           // one platform limit nothing enforced until the Cloud Task had
           // already downloaded the file and the user had left.
           const durationSeconds = await resolveVideoDurationForUpload(file)
-
-          const token = await user.getIdToken()
-          const registered = await fetch(`/api/workspace/${workspaceId}/media`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({
-              url,
-              name: file.name,
-              type: fileType,
-              size: file.size,
-              userId: user.uid,
-              tags: [],
-              durationSeconds,
-            }),
-          })
-          if (!registered.ok) {
+          return uploadAndRegisterComposeMedia({
+            workspaceId,
+            file,
+            userId: uid,
+            authToken: undefined,
+            getAuthToken: () => user.getIdToken(),
+            tags: [],
+            durationSeconds,
+            upload: (id, f, signal, onProgress) =>
+              StorageService.uploadWorkspaceMedia(id, f, { signal, onProgress }),
             // Refused after the bytes were stored (the storage limit, when
             // several files passed the pre-upload check together): the file
             // is not in the library, so it does not stay in the bucket either.
-            const refusal = await apiResponseError(registered, 'Failed to save media to the library')
-            await StorageService.deleteFile(url)
-            throw refusal
-          }
+            discard: (url) => {
+              StorageService.forgetResumableUpload(file)
+              return StorageService.deleteFile(url)
+            },
+            onStage: (stage) => {
+              stages[index] = stage
+            },
+            onProgress: (loaded) => showProgress(index, loaded),
+          })
         })
       )
 
-      toast.success(tToasts('uploadSuccess'))
-      await loadMediaFiles()
-    } catch (error) {
-      // Through the classifier: a dropped connection or a server refusal is a
-      // counted outcome, not an issue (both filed as `$exception` before).
-      reportClientFailure(error, 'media_page.file_select')
-      if (isStorageLimitError(error)) {
-        showStorageLimitToast(error, tStorage)
-        await loadMediaFiles()
+      let uploaded = 0
+      let timedOut = 0
+      let storageRefusal: unknown = null
+      results.forEach((result, index) => {
+        const file = validFiles[index]
+        if (result.status === 'fulfilled') {
+          uploaded += 1
+          // In the library now: the next upload of this file is a new object.
+          StorageService.forgetResumableUpload(file)
+          return
+        }
+        if ((result.reason as { name?: unknown } | null)?.name === 'TimeoutError') timedOut += 1
+        if (!storageRefusal && isStorageLimitError(result.reason)) storageRefusal = result.reason
+        // Through the classifier: a dropped connection or a server refusal is
+        // a counted outcome, not an issue. Size and step say how far a failed
+        // upload got, which `reason` alone could not (#3515).
+        reportClientFailure(result.reason, 'media_page.file_select', {
+          mediaType: composeMediaTypeFor(file),
+          sizeBytes: file.size,
+          fileCount: validFiles.length,
+          ...uploadFailureDetail(stages[index], result.reason),
+        })
+      })
+
+      const failed = validFiles.length - uploaded
+      if (failed === 0) {
+        toast.success(tToasts('uploadSuccess'), { id: toastId, description: undefined })
+      } else if (storageRefusal && isStorageLimitError(storageRefusal)) {
+        showStorageLimitToast(storageRefusal, tStorage, { id: toastId })
       } else {
-        toast.error(tToasts('uploadError'))
+        toast.error(
+          timedOut === failed
+            ? tToasts('uploadTimedOut', { count: failed })
+            : uploaded > 0
+              ? tToasts('uploadPartial', { count: failed })
+              : tToasts('uploadError'),
+          { id: toastId, description: undefined }
+        )
       }
+      if (uploaded > 0 || storageRefusal) await loadMediaFiles()
     } finally {
       setUploading(false)
+      setUploadPercent(null)
       void loadStorage()
     }
   }
@@ -621,7 +686,11 @@ export default function MediaPage() {
                 className={flatButtonClass('primary', 'sm', 'ml-auto sm:ml-0')}
               >
                 <Upload className="h-3.5 w-3.5" />
-                {uploading ? t('uploadingShort') : t('uploadMedia')}
+                {uploading
+                  ? uploadPercent !== null && uploadPercent > 0
+                    ? t('uploadingPercent', { percent: uploadPercent })
+                    : t('uploadingShort')
+                  : t('uploadMedia')}
               </button>
             )}
           </div>

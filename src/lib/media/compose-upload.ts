@@ -113,6 +113,14 @@ type ComposeUploadArgs = {
   file: File
   userId: string
   authToken: string | undefined
+  /**
+   * Read just before the library write, in place of `authToken`. An upload
+   * can outlast the hour an ID token lives, so a token taken before the bytes
+   * went out can have expired by the time they land.
+   */
+  getAuthToken?: () => Promise<string | undefined>
+  /** The library record's tags. Default `['compose']`. */
+  tags?: string[]
   durationSeconds?: number | null
   /**
    * The storage upload. Takes the signal so the watchdog can actually stop
@@ -183,12 +191,13 @@ async function uploadThenRegister(
   args.onStage?.('register')
   watchdog.alive()
 
+  const token = args.getAuthToken ? await args.getAuthToken() : authToken
   const res = await fetchImpl(`/api/workspace/${workspaceId}/media`, {
     method: 'POST',
     signal,
     headers: {
       'Content-Type': 'application/json',
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({
       url,
@@ -196,7 +205,7 @@ async function uploadThenRegister(
       type: composeMediaTypeFor(file),
       size: file.size,
       userId,
-      tags: ['compose'],
+      tags: args.tags ?? ['compose'],
       ...(durationSeconds !== undefined ? { durationSeconds } : {}),
     }),
   })
