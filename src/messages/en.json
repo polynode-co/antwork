@@ -8149,6 +8149,15 @@
             "Break long content into several posts or a thread."
           ]
         },
+        "spanishText": {
+          "title": "With and without spaces, and accented letters",
+          "items": [
+            "Characters is the total with spaces. The figure under it is without spaces: it leaves out spaces, tabs and line breaks. Word and Google Docs give both in their word count, and a form or an editor usually asks for one of them.",
+            "Social networks count with spaces: X's {x} and Instagram's {instagram} include every space and every line break.",
+            "An accented letter such as é, ñ or ü counts as one character on every network. On X it weighs 1, not {heavy} like an emoji.",
+            "Spanish opening marks ¿ and ¡ count too, so a question or an exclamation in Spanish costs one more character than in English."
+          ]
+        },
         "whyItMatters": {
           "title": "Why Character Count Matters",
           "paragraph1": "Each social media platform has specific character limits designed to encourage concise, engaging content. Staying within these limits ensures your message is displayed properly and reaches your audience as intended.",
@@ -8160,6 +8169,7 @@
         "placeholder": "Paste or type a caption…",
         "stats": {
           "characters": "Characters",
+          "noSpaces": "{n} without spaces",
           "weighted": "Weighted (X)",
           "words": "Words",
           "lines": "Lines",
@@ -8416,7 +8426,7 @@
             "Photo Editing Software: Adobe Photoshop, GIMP, or Affinity Photo for professional editing",
             "Online Tools: Canva, Adobe Express, or dedicated image resizers",
             "Mobile Apps: Snapseed, VSCO, or platform-specific apps",
-            "Social Media Management Tools: Tools like Antwork automatically optimize images for each platform"
+            "Antwork, when you ask: it crops or pads an image to the ratio Instagram's feed accepts and keeps the original in your library"
           ]
         },
         "faq": {

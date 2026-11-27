@@ -56,9 +56,12 @@ export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
 
   const stats = useMemo(() => {
     const chars = [...text].length;
+    // "Con y sin espacios" is how Word and Google Docs report it, and what an
+    // editor or a form usually asks for (#3508).
+    const noSpaces = [...text.replace(/\s/g, '')].length;
     const words = text.trim() ? text.trim().split(/\s+/).length : 0;
     const lines = text ? text.split('\n').length : 0;
-    return { chars, words, lines, weighted: weightedLength('x', text), hashtags: countHashtags(text) };
+    return { chars, noSpaces, words, lines, weighted: weightedLength('x', text), hashtags: countHashtags(text) };
   }, [text]);
 
   const rows = useMemo(
@@ -134,11 +137,16 @@ export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
             />
             <dl className="grid grid-cols-4 border-t border-[#E5E2DC]">
               {[
-                { k: t('stats.characters'), v: stats.chars.toLocaleString(locale), over: false },
+                {
+                  k: t('stats.characters'),
+                  v: stats.chars.toLocaleString(locale),
+                  over: false,
+                  sub: t('stats.noSpaces', { n: stats.noSpaces.toLocaleString(locale) }),
+                },
                 secondStat,
                 { k: t('stats.words'), v: stats.words.toLocaleString(locale), over: false },
                 { k: t('stats.lines'), v: stats.lines.toLocaleString(locale), over: false },
-              ].map((stat, i) => (
+              ].map((stat: { k: string; v: string; over: boolean; sub?: string }, i) => (
                 <div key={stat.k} className={`px-4 py-3.5 ${i > 0 ? 'border-l border-[#E5E2DC]' : ''}`}>
                   <dt className="font-mono text-[9px] font-semibold tracking-[1px] text-[#8C857D] uppercase">
                     {stat.k}
@@ -148,6 +156,7 @@ export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
                   >
                     {stat.v}
                   </dd>
+                  {stat.sub && <dd className="font-mono text-[10px] text-[#8C857D] mt-0.5">{stat.sub}</dd>}
                 </div>
               ))}
             </dl>

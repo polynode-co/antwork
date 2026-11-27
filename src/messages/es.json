@@ -8102,8 +8102,8 @@
       "title": "Contador de caracteres",
       "description": "Comprueba un texto contra el límite de cada red a la vez, con X contado como lo cuenta X.",
       "meta": {
-        "title": "Contador de caracteres para X, Instagram, LinkedIn y todas las redes | Antwork",
-        "description": "Pega un texto y mira dónde cabe: X ({x}), Instagram ({instagram}), LinkedIn ({linkedin}) y el resto de redes, contado como cuenta cada una. Divide hilos. Gratis, sin registro."
+        "title": "Contador de caracteres con y sin espacios para X, Instagram y LinkedIn | Antwork",
+        "description": "Cuenta caracteres con y sin espacios y mira dónde cabe tu texto: X ({x}), Instagram ({instagram}), LinkedIn ({linkedin}) y el resto de redes, contado como cuenta cada una. Gratis, sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
@@ -8149,6 +8149,15 @@
             "Divide el contenido largo en varias publicaciones o en un hilo."
           ]
         },
+        "spanishText": {
+          "title": "Contar caracteres con y sin espacios, en español",
+          "items": [
+            "Caracteres es el total con espacios. La cifra de debajo es sin espacios: descuenta espacios, tabuladores y saltos de línea. Word y Google Docs dan las dos en su recuento de palabras, y un formulario o una editorial suele pedir una de ellas.",
+            "Las redes cuentan con espacios: los {x} de X y los {instagram} de Instagram incluyen cada espacio y cada salto de línea.",
+            "Una vocal con tilde, la ñ o la ü cuentan como un solo carácter en todas las redes. En X pesan 1, no {heavy} como un emoji.",
+            "Los signos de apertura ¿ y ¡ también cuentan: una pregunta o una exclamación en español ocupa un carácter más que en inglés."
+          ]
+        },
         "whyItMatters": {
           "title": "Por qué importa el conteo de caracteres",
           "paragraph1": "Cada plataforma de redes sociales tiene límites específicos de caracteres diseñados para fomentar contenido conciso y atractivo. Mantenerse dentro de estos límites asegura que tu mensaje se muestre correctamente y llegue a tu audiencia como se pretende.",
@@ -8160,6 +8169,7 @@
         "placeholder": "Pega o escribe un texto…",
         "stats": {
           "characters": "Caracteres",
+          "noSpaces": "{n} sin espacios",
           "weighted": "Ponderado (X)",
           "words": "Palabras",
           "lines": "Líneas",
@@ -8333,8 +8343,8 @@
       "title": "Guía de Tamaños de Imágenes para Redes Sociales",
       "description": "Referencia completa y redimensionador para todas las dimensiones de imágenes de plataformas. Incluye Instagram, LinkedIn, X, Facebook, TikTok.",
       "meta": {
-        "title": "Tamaños de Imagen para Redes Sociales 2026: Instagram, YouTube, Facebook, LinkedIn | Antwork",
-        "description": "Todos los tamaños de imagen para redes sociales en 2026 en una tabla. Post de Instagram {instagram}, miniatura de YouTube {youtube}, portada de Facebook {facebook}, banner de LinkedIn {linkedin}, cabecera de X {x}. Gratis, sin registro."
+        "title": "Medidas de imágenes para redes sociales 2026: Instagram, YouTube, Facebook, LinkedIn | Antwork",
+        "description": "Todas las medidas y tamaños de imagen para redes sociales en 2026, en una tabla: post de Instagram {instagram}, miniatura de YouTube {youtube}, portada de Facebook {facebook}, banner de LinkedIn {linkedin}, cabecera de X {x}. Gratis, sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
@@ -8358,20 +8368,20 @@
       },
       "about": {
         "whyDimensionsMatter": {
-          "title": "Por qué importan las dimensiones de imagen",
-          "paragraph1": "Usar las dimensiones de imagen correctas para cada plataforma de redes sociales asegura que tu contenido se vea profesional y se muestre correctamente en todos los dispositivos. Las imágenes con tamaño incorrecto pueden aparecer recortadas, pixeladas o estiradas, lo que puede impactar negativamente el engagement y la percepción de la marca.",
-          "paragraph2": "Cada plataforma tiene requisitos específicos para diferentes tipos de contenido - desde fotos de perfil hasta fotos de portada, posts, historias y anuncios. Usar nuestra guía asegura que siempre subas imágenes con las dimensiones óptimas."
+          "title": "Por qué importan las medidas de cada imagen",
+          "paragraph1": "Cada red recorta, encoge o rellena la imagen que no tiene la medida que espera. Un post de Instagram en horizontal se ve más pequeño en el feed que uno vertical, una portada de Facebook pierde los bordes en el móvil y una miniatura de YouTube demasiado pequeña sale pixelada.",
+          "paragraph2": "Las medidas cambian según el formato, no solo según la red: la foto de perfil, la portada, el post, la historia y el Reel tienen cada uno la suya. Por eso la guía las dibuja a escala, para que veas la forma antes de exportar."
         },
         "bestPractices": {
-          "title": "Mejores Prácticas para Imágenes en Redes Sociales",
+          "title": "Buenas prácticas para imágenes en redes sociales",
           "items": [
-            "Usa Alta Resolución: Siempre sube las imágenes de mayor calidad posible dentro de los límites de tamaño de archivo",
-            "Mantén Proporciones: Mantén proporciones consistentes para una estética de feed cohesiva",
-            "Optimiza el Tamaño del Archivo: Comprime imágenes sin perder calidad para asegurar carga rápida",
-            "Considera Móvil: La mayoría de los usuarios ven redes sociales en dispositivos móviles - diseña en consecuencia",
-            "Prueba Antes de Publicar: Previsualiza cómo se verán las imágenes en diferentes dispositivos",
-            "Incluye Texto Cuidadosamente: Asegura que el texto en las imágenes sea legible en tamaños más pequeños",
-            "Usa Zonas Seguras: Mantén el contenido importante alejado de los bordes para evitar recortes"
+            "Exporta a la medida exacta de la tabla, o al doble si tu herramienta lo permite, sin pasarte del peso máximo de cada red.",
+            "Usa la misma proporción en todo un carrusel y en tu cuadrícula, para que el perfil se vea como una sola pieza.",
+            "Comprime antes de subir: un JPEG bien exportado pesa mucho menos que el original y se ve igual.",
+            "Diseña para el móvil, que es donde se ve casi todo lo que publicas.",
+            "Comprueba cómo queda en la app antes de programarlo.",
+            "Si la imagen lleva texto, que se lea en la pantalla de un teléfono.",
+            "Deja un margen libre en los bordes, donde cada red pone sus botones o recorta."
           ]
         },
         "imageFormats": {
@@ -8398,25 +8408,25 @@
           }
         },
         "commonMistakes": {
-          "title": "Errores Comunes de Tamaño de Imagen a Evitar",
+          "title": "Errores comunes con las medidas de imagen",
           "items": [
-            "Subir imágenes que son demasiado pequeñas, resultando en pixelación",
-            "Usar proporciones inconsistentes en tu contenido",
-            "No optimizar tamaños de archivo, llevando a tiempos de carga lentos",
-            "Ignorar requisitos específicos de plataforma para anuncios y contenido promocionado",
-            "Olvidar probar cómo aparecen las imágenes en dispositivos móviles",
-            "Usar el mismo tamaño de imagen para todas las plataformas",
-            "No dejar espacio seguro alrededor del contenido importante"
+            "Subir una imagen más pequeña que la medida de la red, que luego sale pixelada.",
+            "Mezclar proporciones en el mismo perfil o en el mismo carrusel.",
+            "Subir el archivo sin comprimir, que tarda en cargar o supera el peso máximo.",
+            "Usar las medidas de un post orgánico para un anuncio, que tiene las suyas.",
+            "No mirar cómo queda en el móvil antes de publicar.",
+            "Usar la misma imagen para todas las redes.",
+            "Poner el logo o el texto pegado al borde, justo donde la red recorta."
           ]
         },
         "howToResize": {
-          "title": "Cómo Redimensionar Imágenes",
-          "intro": "Hay varias formas de redimensionar imágenes para redes sociales:",
+          "title": "Cómo cambiar el tamaño de una imagen",
+          "intro": "Hay varias formas de llevar una imagen a la medida de cada red:",
           "items": [
-            "Software de Edición de Fotos: Adobe Photoshop, GIMP o Affinity Photo para edición profesional",
-            "Herramientas Online: Canva, Adobe Express o redimensionadores de imágenes dedicados",
-            "Apps Móviles: Snapseed, VSCO o apps específicas de plataforma",
-            "Herramientas de Gestión de Redes Sociales: Herramientas como Antwork optimizan automáticamente imágenes para cada plataforma"
+            "Un editor de fotos: Adobe Photoshop, GIMP o Affinity Photo, para un recorte preciso.",
+            "Una herramienta online: Canva, Adobe Express o cualquier redimensionador de imágenes.",
+            "Una app en el móvil: Snapseed, VSCO o el editor de la propia red.",
+            "Antwork, cuando se lo pides: recorta o rellena una imagen a la proporción que acepta el feed de Instagram y deja el original en tu biblioteca."
           ]
         },
         "faq": {

@@ -80,6 +80,7 @@ export default async function CharacterCounterPage({
     { title: tAbout('whyItMatters.title'), paragraphs: [tAbout('whyItMatters.paragraph1'), tAbout('whyItMatters.paragraph2')] },
     { title: tAbout('threadTips.title'), items: withParams('threadTips.items') },
     { title: tAbout('characterCountTips.title'), items: withParams('characterCountTips.items') },
+    { title: tAbout('spanishText.title'), items: withParams('spanishText.items') },
   ];
 
   return (
