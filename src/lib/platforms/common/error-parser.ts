@@ -133,10 +133,14 @@ const GOOGLE_RATE_LIMIT_REASONS = /\b(ratelimitexceeded|userratelimitexceeded)\b
  * and then fail for good (#3065). Not the
  * then failed for good (#3065). Not the
  * channel's own limit (`isYouTubeUploadLimit`), which the owner has to wait out.
+ *
+ * Also Antwork's own hold on the same allowance (`youtubeAllowanceWait`, #3493):
+ * an upload kept back for the paid reserve reads as the same wait everywhere.
  */
 export function isYouTubeProjectUploadQuota(errorMessage: string): boolean {
   const lower = errorMessage.toLowerCase();
-  return lower.includes('video uploads per day') || lower.includes("quota metric 'video uploads'");
+  return lower.includes('video uploads per day') || lower.includes("quota metric 'video uploads'") ||
+    lower.includes("youtube's daily upload allowance for antwork");
 }
 
 /**

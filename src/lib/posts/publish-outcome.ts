@@ -2,6 +2,7 @@ import type { PlatformError, PlatformSuccess } from '@/types/database';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
 import { failureKind, usefulAdvice, type FailureKind } from './failure-kind';
 import { youtubeUploadLimitHold } from './youtube-upload-limit';
+import { waitingUntil } from './our-side-failure';
 
 /**
  * What a queued post's document says about its publish, for the toast that
@@ -17,6 +18,8 @@ import { youtubeUploadLimitHold } from './youtube-upload-limit';
 export type PublishOutcome =
   | { state: 'pending' }
   | { state: 'live'; url: string | null }
+  /** Stored failed, but waiting for YouTube's daily upload reset; it goes out on its own after `until` (`waitingUntil`). */
+  | { state: 'waiting'; until: Date }
   | {
       state: 'failed';
       kind: FailureKind;
@@ -35,6 +38,7 @@ interface PostDocLike {
   errorMessage?: string;
   platformStatus?: Record<string, unknown>;
   updatedAt?: unknown;
+  ourSideFailure?: unknown;
 }
 
 export function readPublishOutcome(post: PostDocLike, now: Date = new Date()): PublishOutcome {
@@ -46,6 +50,8 @@ export function readPublishOutcome(post: PostDocLike, now: Date = new Date()): P
     return { state: 'live', url };
   }
   if (post.status === 'failed') {
+    const until = waitingUntil(post, now.getTime());
+    if (until) return { state: 'waiting', until };
     const error: Pick<PlatformError, 'statusCode' | 'errorMessage' | 'actionableAdvice'> =
       entry && typeof entry === 'object' && (entry as PlatformError).status === 'failed'
         ? (entry as PlatformError)

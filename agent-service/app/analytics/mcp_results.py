@@ -656,6 +656,7 @@ _SUMMARY_PRESENCE_KEYS = frozenset(
         "settingsRequired",
         "advice",
         "autoRetrying",
+        "waitingUntil",
         "stale",
     }
 )

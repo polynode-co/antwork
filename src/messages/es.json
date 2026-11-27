@@ -4439,6 +4439,13 @@
       "statusScheduled": "Programado",
       "statusPublished": "Publicado",
       "statusFailed": "Fallido",
+      "statusWaiting": "En espera",
+      "waiting": {
+        "label": "En espera",
+        "title": "Esperando al reinicio diario de subidas de YouTube",
+        "body": "YouTube da a Antwork un número fijo de subidas de vídeo al día, compartido por todos los que publican con Antwork, y las de hoy están en uso. Tu canal y tu conexión están bien, y no tienes que hacer nada: este vídeo sale solo después de {time}."
+      },
+      "timelineWaiting": "Esperando al reinicio diario de subidas de YouTube",
       "performance": "Rendimiento",
       "metricsLikes": "Me gusta",
       "metricsComments": "Comentarios",
@@ -4750,6 +4757,7 @@
         "whenPublished": "Publicada {when}",
         "whenScheduled": "Sale {when}",
         "whenFailed": "Falló {when}",
+        "whenWaiting": "Sale después de {when}",
         "whenDraft": "Borrador, creado {when}",
         "draftedWithAi": "Redactada con tu IA",
         "madeWithApi": "Creada con la API",
@@ -5194,7 +5202,9 @@
         "unknown": "Desconocido",
         "disconnected": "cuenta desconectada",
         "proposed": "hora propuesta",
-        "proposalPassed": "la hora propuesta ya pasó"
+        "proposalPassed": "la hora propuesta ya pasó",
+        "waiting": "En espera",
+        "waitingUntil": "sale tras el reinicio diario de YouTube, {time}"
       },
       "today": "Hoy",
       "noTime": "Aún sin hora",
@@ -5515,6 +5525,8 @@
         "stillSending": "Aún enviando a {platform}",
         "stillSendingMany": "Aún enviando",
         "stillSendingDescription": "El resultado aparecerá en Publicaciones.",
+        "waiting": "Esperando al reinicio diario de subidas de YouTube",
+        "waitingDescription": "Las subidas que YouTube da hoy a Antwork están en uso. Tu canal está bien y no tienes que hacer nada: el vídeo sale solo después de {time}.",
         "notSentTo": "No se envió a {accounts}. Cada una tiene su motivo en Publicaciones.",
         "viewPost": "Ver publicación",
         "viewProfile": "Abrir perfil",

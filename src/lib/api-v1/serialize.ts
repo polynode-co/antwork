@@ -4,6 +4,7 @@ import type { UserTag } from '@/types/database';
 import { withTagUrls } from '@/lib/posts/tagged-mentions';
 import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
 import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
+import { waitingUntil } from '@/lib/posts/our-side-failure';
 
 /**
  * Internal documents to public JSON.
@@ -57,8 +58,11 @@ export interface PublicPost {
    * Populated only on a failure, and only with sentences — never a stack.
    * `advice` is the platform-specific next step ("reconnect this account"),
    * which is the difference between a caller retrying and a caller guessing.
+   * `waitingUntil`: the post is not failed but waiting for YouTube's daily
+   * upload allowance to reset, and Antwork sends it on its own after then
+   * (`waitingUntil` in our-side-failure.ts).
    */
-  error: { message: string; advice: string | null } | null;
+  error: { message: string; advice: string | null; waitingUntil?: string } | null;
   /**
    * Its approval, when the workspace requires one: a draft with
    * `changes_requested` carries the reviewer's `note` (`approval-summary.ts`).
@@ -123,6 +127,7 @@ export function serializePost(
 
   const errorMessage =
     outcome.error ?? (typeof data.errorMessage === 'string' ? data.errorMessage : null);
+  const waiting = waitingUntil(data);
 
   return {
     object: 'post',
@@ -140,7 +145,9 @@ export function serializePost(
     publishedAt: toIso(data.publishedAt),
     publishedUrl: outcome.publishedUrl,
     platformPostId: outcome.platformPostId,
-    error: errorMessage ? { message: errorMessage, advice: outcome.advice } : null,
+    error: errorMessage
+      ? { message: errorMessage, advice: outcome.advice, ...(waiting ? { waitingUntil: waiting.toISOString() } : {}) }
+      : null,
     approval: approvalSummary(data.approval, clientNames, toIso),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),

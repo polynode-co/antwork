@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarClock, ChevronDown, Link2, Pencil, RotateCw, TriangleAlert } from 'lucide-react'
+import { CalendarClock, ChevronDown, Hourglass, Link2, Pencil, RotateCw, TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
@@ -18,6 +18,7 @@ import type { FailureKind } from '@/lib/posts/failure-kind'
  */
 export function FailureCard({
   kind,
+  waitingUntil,
   platformName,
   advice,
   canEdit,
@@ -29,6 +30,12 @@ export function FailureCard({
   technical,
 }: {
   kind: FailureKind
+  /**
+   * When the post goes out, written for the reader, if it is not failed but
+   * waiting for YouTube's daily upload reset (`waitingUntil`): it then reads
+   * as waiting, with nothing to do and no Retry, which the reset makes moot.
+   */
+  waitingUntil?: string | null
   platformName: string
   advice: string | null
   canEdit: boolean
@@ -87,28 +94,34 @@ export function FailureCard({
   // refuse it (`youtubeUploadLimitHold`). Only someone who cannot edit, and so
   // cannot reschedule, keeps it.
   const actions =
-    kind === 'reconnect' ? [reconnect, edit, retry]
+    waitingUntil ? [edit]
+    : kind === 'reconnect' ? [reconnect, edit, retry]
     : kind === 'wait' ? (canEdit ? [reschedule, edit] : [retry])
     : kind === 'fix' ? [edit, retry, reschedule]
     : [retry, edit, reschedule]
 
+  const waiting = !!waitingUntil
   return (
-    <div className="flex flex-col bg-[#FBEDEA]/60 border border-[#F0CFC9] rounded-[6px] overflow-hidden">
+    <div className={cn('flex flex-col border rounded-[6px] overflow-hidden', waiting ? 'bg-band border-rule' : 'bg-[#FBEDEA]/60 border-[#F0CFC9]')}>
       <div className="flex gap-3.5 px-4 sm:px-5 py-4 sm:py-[18px]">
-        <span className="w-8 h-8 shrink-0 flex items-center justify-center bg-[#FBEDEA] border border-[#F0CFC9] rounded-[6px]">
-          <TriangleAlert className="w-4 h-4 text-danger" />
+        <span className={cn('w-8 h-8 shrink-0 flex items-center justify-center border rounded-[6px]', waiting ? 'bg-white border-rule' : 'bg-[#FBEDEA] border-[#F0CFC9]')}>
+          {waiting ? <Hourglass className="w-4 h-4 text-ink-soft" /> : <TriangleAlert className="w-4 h-4 text-danger" />}
         </span>
         <div className="flex-1 min-w-0 flex flex-col gap-2">
-          <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-danger">{t('failureLabel')}</span>
+          <span className={cn('font-mono text-[10.5px] font-medium uppercase tracking-[0.12em]', waiting ? 'text-ink-soft' : 'text-danger')}>
+            {waiting ? t('waiting.label') : t('failureLabel')}
+          </span>
           <p className="font-ibm-plex font-light text-[22px] leading-[1.2] text-ink">
-            {t(`failure.${kind}.title`, { platform: platformName })}
+            {waiting ? t('waiting.title') : t(`failure.${kind}.title`, { platform: platformName })}
           </p>
-          <p className="font-sans text-[13px] leading-[1.55] text-ink-soft">{body}</p>
-          <div className="flex flex-wrap items-center gap-2 pt-1.5">{actions}</div>
+          <p className="font-sans text-[13px] leading-[1.55] text-ink-soft">
+            {waiting ? t('waiting.body', { time: waitingUntil }) : body}
+          </p>
+          {actions.some(Boolean) && <div className="flex flex-wrap items-center gap-2 pt-1.5">{actions}</div>}
         </div>
       </div>
       {technical.length > 0 && (
-        <div className="flex flex-col border-t border-[#F0CFC9]">
+        <div className={cn('flex flex-col border-t', waiting ? 'border-rule' : 'border-[#F0CFC9]')}>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}

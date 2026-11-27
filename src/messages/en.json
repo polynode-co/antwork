@@ -4439,6 +4439,13 @@
       "statusScheduled": "Scheduled",
       "statusPublished": "Published",
       "statusFailed": "Failed",
+      "statusWaiting": "Waiting",
+      "waiting": {
+        "label": "Waiting",
+        "title": "Waiting for YouTube's daily upload reset",
+        "body": "YouTube gives Antwork a set number of video uploads a day, shared by everyone who posts with Antwork, and today's are in use. Your channel and connection are fine, and there is nothing to do: this video goes out on its own after {time}."
+      },
+      "timelineWaiting": "Waiting for YouTube's daily upload reset",
       "performance": "Performance",
       "metricsLikes": "Likes",
       "metricsComments": "Comments",
@@ -4750,6 +4757,7 @@
         "whenPublished": "Published {when}",
         "whenScheduled": "Goes out {when}",
         "whenFailed": "Failed {when}",
+        "whenWaiting": "Goes out after {when}",
         "whenDraft": "Draft, created {when}",
         "draftedWithAi": "Drafted with your AI",
         "madeWithApi": "Made through the API",
@@ -5194,7 +5202,9 @@
         "unknown": "Unknown",
         "disconnected": "account disconnected",
         "proposed": "proposed time",
-        "proposalPassed": "proposed time passed"
+        "proposalPassed": "proposed time passed",
+        "waiting": "Waiting",
+        "waitingUntil": "goes out after YouTube's daily reset, {time}"
       },
       "today": "Today",
       "noTime": "No time yet",
@@ -5515,6 +5525,8 @@
         "stillSending": "Still sending to {platform}",
         "stillSendingMany": "Still sending",
         "stillSendingDescription": "The result will show in Posts.",
+        "waiting": "Waiting for YouTube's daily upload reset",
+        "waitingDescription": "Today's uploads YouTube gives Antwork are in use. Your channel is fine and there is nothing to do: the video goes out on its own after {time}.",
         "notSentTo": "Not sent to {accounts}. Each has its reason in Posts.",
         "viewPost": "View post",
         "viewProfile": "Open profile",

@@ -3,6 +3,7 @@ import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/m
 import { tokenCanPublish } from '@/lib/socials/account-attention'
 import { firstCommentSkippedPosts, xTooLongPosts } from '@/lib/support/broken-accounts'
 import { draftProposal, type DraftProposal } from '@/lib/posts/draft-proposal'
+import { waitingUntil } from '@/lib/posts/our-side-failure'
 import { daysUntil } from './post-groups'
 import { getPostOverallStatus } from './table-utils'
 
@@ -257,6 +258,8 @@ export function needsYou(
   opts: { firstCommentLocked?: boolean } = {},
 ): boolean {
   const status = getPostOverallStatus(post)
+  // Waiting for YouTube's daily upload reset: it goes out on its own (`waitingUntil`).
+  if (status === 'failed' && waitingUntil(post as { status?: unknown; ourSideFailure?: unknown })) return false
   if (status === 'failed' || status === 'pending_approval' || status === 'unknown') return true
   if (needsReconnect(post, account)) return true
   if (xTooLong(post, account)) return true

@@ -62,7 +62,8 @@ import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
 import { failureKind } from '@/lib/posts/failure-kind';
 import { retrySurfaceOf } from '@/lib/posts/retry-surface';
-import { isRecoverableOnOurSide, ourSideFailureKind, ourSideRetryAfter } from '@/lib/posts/our-side-failure';
+import { isRecoverableOnOurSide, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure';
+import { returnYouTubeUploadSlot, takeYouTubeUploadSlot, workspaceHasPaidPlan, youtubeAllowanceGaveUp, youtubeAllowanceWait } from '@/lib/posts/youtube-upload-allowance';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
@@ -190,6 +191,9 @@ type PublishFailureReason =
   // Instagram blocked the account's actions within the last day
   // (`platform-hold.ts`): held without calling Instagram, which could extend it.
   | 'platform_hold'
+  // A YouTube upload kept back for the paid reserve of our project's daily
+  // allowance (`takeYouTubeUploadSlot`, #3493): not sent, it waits for the reset.
+  | 'youtube_upload_reserve'
   | 'platform_rejected'
   | 'transient'
   // Reached its slot already marked failed — dead on arrival, usually because
@@ -232,7 +236,8 @@ async function capturePublishFailure(
     // `capped` is a refusal we chose, not a publish that broke, so it stays
     // out of the publish-failure metric and its alert. One account hitting its cap again and
     // again would page as an X outage. The YouTube reserve's
-    outcome: reason === 'daily_cap' ? 'capped' : 'failed',
+    // holds are chosen the same way.
+    outcome: reason === 'daily_cap' || reason === 'youtube_upload_reserve' ? 'capped' : 'failed',
     platform,
     reason,
     postId,
@@ -816,10 +821,57 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       console.warn(`[publish] link tagging skipped for ${postId}:`, error);
     }
 
+    // YouTube: one of today's uploads from our project's shared allowance,
+    // decided now, when it is sent, not when it was scheduled. Past
+    // `limit - reserve`, a workspace without a paid plan waits for the reset
+    // like an upload YouTube refused for the allowance (#3065), and the hourly
+    // cron sends it then, paid workspaces first (#3493). An unreadable plan or
+    // count sends it. Before the publish claim, so a held upload has none to
+    // give back; a delivery that then finds the claim taken returns its slot.
+    let youtubeSlotDay: string | null = null;
+    if (platform === 'youtube') {
+      const paid = (await workspaceHasPaidPlan(adminDb, workspaceId, workspaceOwnerId)) ?? true;
+      const slot = await takeYouTubeUploadSlot(adminDb, paid);
+      if (!slot.send) {
+        const firstAt = (post.ourSideFailure?.firstAt as unknown as Timestamp | undefined) ?? Timestamp.now();
+        // Past its window the cron would not send it, so it stops waiting.
+        const waits = withinOurSideWindow('youtube_upload_quota', firstAt.toMillis(), slot.retryAfter.getTime());
+        const platformError = waits ? youtubeAllowanceWait(slot.retryAfter) : youtubeAllowanceGaveUp();
+        await postRef.update({
+          [`platformStatus.${platform}`]: { ...platformError, failedAt: Timestamp.now() },
+          status: 'failed',
+          errorMessage: platformError.errorMessage,
+          ourSideFailure: waits
+            ? {
+                firstAt,
+                attempts: post.ourSideFailure?.attempts ?? 0,
+                kind: 'youtube_upload_quota',
+                retryAfter: Timestamp.fromDate(slot.retryAfter),
+              }
+            : FieldValue.delete(),
+          updatedAt: Timestamp.now(),
+        });
+        // `retry_after` makes the failure email read as waiting (#3425).
+        await capturePublishFailure(post, platform, postId, 'youtube_upload_reserve', {
+          retryable: false,
+          failure_kind: 'ours',
+          auto_retry: waits,
+          retry_after: waits ? slot.retryAfter.toISOString() : null,
+        });
+        return NextResponse.json({
+          message: platformError.errorMessage, postId, platform,
+          status: 'failed', error: platformError,
+        }, { status: RECORDED_REFUSAL });
+      }
+      youtubeSlotDay = slot.day;
+    }
+
     // One delivery at a time on the platform (`publish-claim.ts`): another
     // one is already posting this, so this one stops without calling it.
     const claim = await claimPublish(postId, platform, taskRetryCount(request));
     if (!claim) {
+      // This delivery sends nothing, so its upload slot goes back.
+      await returnYouTubeUploadSlot(adminDb, youtubeSlotDay);
       if (heldClaimOutcome(taskRetryCount(request), MAX_TASK_ATTEMPTS) === 'retry') {
         // Not 200: a 200 ends the task, and if the holder was killed mid-call
         // nothing would ever run again (#2924). The retry finds the post done,
@@ -858,6 +910,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     } catch (rawErr) {
       // Nothing went out: a retry may take the platform call again.
       await releasePublishClaim(postId, platform);
+      // Our own pre-flight refused it before YouTube was called: the upload
+      // used none of the allowance.
+      if (isPreflightRejection(rawErr)) await returnYouTubeUploadSlot(adminDb, youtubeSlotDay);
       const publishError = rawErr instanceof Error ? rawErr : new Error(String(rawErr));
       console.error(`Publish error for ${platform} on post ${postId}:`, publishError);
 
@@ -985,6 +1040,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // midnight Pacific, when the allowance is back (#3065).
       const ourSideKind = autoRetry ? ourSideFailureKind(platform, parsed) : null;
       const retryAfter = ourSideRetryAfter(ourSideKind, new Date());
+      // The same words, with the time it goes out, as an upload held for the
+      // paid reserve; YouTube's own message stays as the technical detail.
+      if (ourSideKind === 'youtube_upload_quota' && retryAfter) {
+        cleaned.actionableAdvice = youtubeAllowanceWait(retryAfter).actionableAdvice;
+      }
 
       await postRef.update({
         // `failedAt`: when, for the retry hold on a YouTube channel's upload
@@ -1224,6 +1284,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       status: 'published',
       publishedAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
+      // Done waiting on us. A mark left behind kept its place in the hourly
+      // retry's oldest-first batch for days, so a day of uploads held for the
+      // YouTube reserve could crowd out the ones still waiting (#3493).
+      ...(post.ourSideFailure ? { ourSideFailure: FieldValue.delete() } : {}),
     });
 
     // It published, so whatever held the account is over.

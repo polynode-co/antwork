@@ -2,6 +2,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { connectionExpiry, daysUntil } from '@/lib/socials/account-attention'
 import { getPlatformSpecs, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { brokenAccounts, firstCommentSkippedPosts, reconnectBlockedPosts, xTooLongPosts } from '@/lib/support/broken-accounts'
+import { waitingUntil } from '@/lib/posts/our-side-failure'
 
 /**
  * What the workspace Home shows, computed from data the app already holds:
@@ -97,7 +98,8 @@ export function buildNeeds(
   if (accounts.length === 0) needs.push({ kind: 'connectAccount', count: 0, names: [], days: null })
   if (options.aiSettled === false) needs.push({ kind: 'connectAi', count: 0, names: [], days: null })
 
-  const failed = posts.filter(p => p.status === 'failed' && !p.deletedAt)
+  // A post waiting for YouTube's daily upload reset needs nobody (`waitingUntil`).
+  const failed = posts.filter(p => p.status === 'failed' && !p.deletedAt && !waitingUntil(p))
   if (failed.length > 0) needs.push({ kind: 'failed', count: failed.length, names: [], days: null })
 
   // Scheduled posts on an account that needs reconnecting (#3274): failures
@@ -277,7 +279,7 @@ export function accountRows(
     else if (status === 'expiring_soon') {
       state = 'expiring'
       days = daysUntil(account.expiresAt ? new Date(account.expiresAt) : undefined, now)
-    } else if (mine.some(p => p.status === 'failed')) state = 'failed'
+    } else if (mine.some(p => p.status === 'failed' && !waitingUntil(p))) state = 'failed'
     else if (!lastPublishedAt) state = 'never'
     else {
       const idle = Math.floor((now - lastPublishedAt.getTime()) / DAY)

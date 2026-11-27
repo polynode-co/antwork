@@ -7,6 +7,7 @@ import { log } from '@/lib/log';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { MAX_OUR_SIDE_RETRY_WINDOW_MS, withinOurSideWindow, type OurSideFailureKind } from '@/lib/posts/our-side-failure';
 import { isPostingGuardRefusal } from '@/lib/posts/posting-guards';
+import { UNPAID_RELEASE_DELAY_MS, releaseOrder, workspaceHasPaidPlan } from '@/lib/posts/youtube-upload-allowance';
 import { mintDueDeferredTasks, type DeferredMintRun } from '@/lib/posts/deferred-tasks';
 import { markMissedRoutineRuns } from '@/lib/routines/routines';
 import { runRecurrences, type RecurrenceRun } from '@/lib/posts/recurrence/run';
@@ -33,7 +34,8 @@ const MAX_SLOT_HOPS = 12;
  * its window has passed since its first such failure (`withinOurSideWindow`).
  * While the cause stands each retry fails again at once, which X does not bill.
  * A post with `retryAfter` (a YouTube upload waiting on our project's daily
- * allowance, #3065) is left alone until then.
+ * allowance, #3065, or held for its paid reserve, #3493) is left alone until
+ * then, and paid workspaces' uploads are released first (`releaseOrder`).
  *
  * Reads only marked posts (single-field index on `ourSideFailure.firstAt`), so
  * a normal hour costs one empty query.
@@ -55,8 +57,8 @@ const MAX_SLOT_HOPS = 12;
  * out. Each refusal reads the
  * window around the new time, so following it a few hops finds a real gap.
  */
-async function requeueSpaced(doc: QueryDocumentSnapshot, workspaceId: string) {
-  let at: Date | undefined;
+async function requeueSpaced(doc: QueryDocumentSnapshot, workspaceId: string, notBefore?: Date) {
+  let at: Date | undefined = notBefore;
   for (let hop = 0; ; hop++) {
     try {
       await requeueFailedPost(doc, workspaceId, 'internal_retry', 'internal_retry', at);
@@ -90,8 +92,7 @@ export async function GET() {
       .limit(BATCH)
       .get();
 
-    let requeued = 0;
-    let skipped = 0;
+    const due: { doc: QueryDocumentSnapshot; youtube: boolean }[] = [];
     for (const doc of snap.docs) {
       const data = doc.data();
       // Published since, or already requeued and waiting on its task.
@@ -101,8 +102,27 @@ export async function GET() {
       if (mark?.firstAt && !withinOurSideWindow(mark.kind, mark.firstAt.toMillis(), now)) continue;
       // Waiting for a reset, e.g. midnight Pacific for YouTube uploads.
       if (mark?.retryAfter && mark.retryAfter.toMillis() > now) continue;
+      due.push({ doc, youtube: mark?.kind === 'youtube_upload_quota' });
+    }
+
+    // Uploads that waited for YouTube's reset compete for the new allowance:
+    // paid workspaces' go now, the rest a few minutes later, so the paid ones
+    // reach YouTube first (#3493). An unreadable plan goes now.
+    const paidByWorkspace = new Map<string, Promise<boolean>>();
+    const paid = (workspaceId: string) => {
+      if (!paidByWorkspace.has(workspaceId)) {
+        paidByWorkspace.set(workspaceId, workspaceHasPaidPlan(db, workspaceId).then((p) => p ?? true));
+      }
+      return paidByWorkspace.get(workspaceId)!;
+    };
+    const ordered = await releaseOrder(due, (d) => paid(d.doc.data().workspaceId as string));
+
+    let requeued = 0;
+    let skipped = 0;
+    for (const { item: { doc }, later } of ordered) {
+      const data = doc.data();
       try {
-        await requeueSpaced(doc, data.workspaceId as string);
+        await requeueSpaced(doc, data.workspaceId as string, later ? new Date(now + UNPAID_RELEASE_DELAY_MS) : undefined);
         await doc.ref.update({ 'ourSideFailure.attempts': ((data.ourSideFailure?.attempts as number) ?? 0) + 1 });
         requeued++;
       } catch (error) {

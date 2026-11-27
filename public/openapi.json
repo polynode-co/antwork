@@ -8132,6 +8132,11 @@
             "type": "boolean",
             "description": "`failed`: the failure was ours and Antwork is already retrying it."
           },
+          "waitingUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "`failed`: not failed but waiting for YouTube's daily upload allowance to reset; Antwork sends it on its own within an hour after this time."
+          },
           "stale": {
             "type": "boolean",
             "description": "`drafts`: created at least 7 days ago, or its proposed time has passed."
@@ -10230,6 +10235,11 @@
                   "string",
                   "null"
                 ]
+              },
+              "waitingUntil": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do."
               }
             }
           },

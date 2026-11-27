@@ -87,7 +87,16 @@ export const schemas: { [name: string]: JsonSchema } = {
       platformPostId: { type: ['string', 'null'] },
       error: {
         type: ['object', 'null'],
-        properties: { message: { type: 'string' }, advice: { type: ['string', 'null'] } },
+        properties: {
+          message: { type: 'string' },
+          advice: { type: ['string', 'null'] },
+          waitingUntil: {
+            type: 'string',
+            format: 'date-time',
+            description:
+              "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do.",
+          },
+        },
       },
       approval: {
         oneOf: [{ $ref: 'PostApproval' }, { type: 'null' }],
@@ -214,6 +223,11 @@ export const schemas: { [name: string]: JsonSchema } = {
       text: { type: 'string', description: 'The first 80 characters.' },
       advice: { type: 'string', description: '`failed`: what the platform error means and what to do.' },
       autoRetrying: { type: 'boolean', description: '`failed`: the failure was ours and Antwork is already retrying it.' },
+      waitingUntil: {
+        type: 'string',
+        format: 'date-time',
+        description: "`failed`: not failed but waiting for YouTube's daily upload allowance to reset; Antwork sends it on its own within an hour after this time.",
+      },
       stale: { type: 'boolean', description: '`drafts`: created at least 7 days ago, or its proposed time has passed.' },
       mediaRequired: { type: 'boolean', description: '`drafts`: the platform refuses it without media, and it has none.' },
       accountName: { type: ['string', 'null'], description: '`willFail` and `firstCommentSkipped`: the account that needs reconnecting. `xTooLong`: the X account held to 280.' },

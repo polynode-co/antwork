@@ -19,6 +19,7 @@ import type { ScheduledPost } from '@/types/database';
 import { liveReadNow, wantsLiveRead } from '@/lib/services/metrics-refresh-service';
 import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 import { onCalendar } from '@/lib/posts/draft-proposal';
+import { waitingUntil } from '@/lib/posts/our-side-failure';
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
@@ -855,6 +856,9 @@ export async function agentAttention(input: {
     const status = isDict(data.platformStatus) ? data.platformStatus[platform] : undefined;
     if (isDict(status) && truthy(status.actionableAdvice)) item.advice = status.actionableAdvice;
     if (truthy(data.ourSideFailure)) item.autoRetrying = true;
+    // Not failed: waiting for YouTube's daily upload reset, sent on its own after it.
+    const waiting = waitingUntil(data);
+    if (waiting) item.waitingUntil = pythonIsoformat(waiting);
     return item;
   });
 

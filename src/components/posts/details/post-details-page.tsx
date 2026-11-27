@@ -54,6 +54,7 @@ import { firstCommentFor } from '@/lib/platforms/common/first-comment'
 import { replyControlFor } from '@/lib/platforms/threads/reply-control'
 import { draftProposal } from '@/lib/posts/draft-proposal'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
+import { waitingUntil } from '@/lib/posts/our-side-failure'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured'
 import { capabilityVariantFor } from '@/lib/metrics/capabilities'
@@ -218,6 +219,9 @@ const STATUS_CHIP: Record<DetailsStatus, { cls: string; icon: LucideIcon; key: s
   unknown: { cls: 'bg-band text-ink-soft border border-rule', icon: CircleDashed, key: 'statusUnknown' },
 }
 
+/** A failed post that is really waiting for YouTube's daily upload reset (`waitingUntil`). */
+const WAITING_CHIP = { cls: 'bg-band text-ink border border-rule', icon: Hourglass, key: 'statusWaiting' }
+
 interface Action {
   key: string
   label: string
@@ -363,6 +367,8 @@ function PostDetails({
   // ── State-specific reads ──────────────────────────────────────────────────
   const rawError = platform ? platformError(post, platform) : null
   const failKind = rawError ? failureKind(platform, rawError) : null
+  // Stored failed, but waiting for YouTube's daily upload reset: it goes out on its own.
+  const waitingAt = waitingUntil(post as { status?: unknown; ourSideFailure?: unknown }, now.getTime())
   const errorDetails = rawError ? translatePlatformError(rawError, tErrors) : null
   const firstComment = isBoundPlatform ? firstCommentFor(post.platformMetadata, post.accountId) : undefined
   const firstCommentState = post.firstCommentStatus
@@ -747,10 +753,11 @@ function PostDetails({
 
   // ── Header line ───────────────────────────────────────────────────────────
   const title = postTitle(text) || t('untitled')
-  const chip = STATUS_CHIP[status]
+  const chip = waitingAt ? WAITING_CHIP : STATUS_CHIP[status]
   const whenLine =
     status === 'published' ? tp('whenPublished', { when: when(post.publishedAt || post.scheduledFor) ?? '' })
     : status === 'scheduled' ? tp('whenScheduled', { when: when(post.scheduledFor) ?? '' })
+    : waitingAt ? tp('whenWaiting', { when: when(waitingAt) ?? '' })
     : status === 'failed' ? tp('whenFailed', { when: when(post.scheduledFor) ?? '' })
     : status === 'pending_approval' ? (askedNow ? t('whenPendingApprovalNow') : t('whenPendingApproval', { datetime: when(post.scheduledFor) ?? '' }))
     : status === 'draft' ? tp('whenDraft', { when: when(post.createdAt) ?? '' })
@@ -818,7 +825,10 @@ function PostDetails({
     }
     if (synced) events.push({ key: 'synced', label: t('timelineSynced'), at: railStamp(synced) })
   }
-  if (status === 'failed') {
+  if (waitingAt) {
+    events.push({ key: 'waiting', label: t('timelineWaiting'), at: railStamp(post.updatedAt), tone: 'done' })
+    events.push({ key: 'goesOut', label: tp('timelineGoesOut', { platform: platformName }), at: railStamp(waitingAt), tone: 'future' })
+  } else if (status === 'failed') {
     events.push({
       key: 'failed',
       label: t('timelineFailed', { platform: platformName }),
@@ -939,7 +949,7 @@ function PostDetails({
                   {whenLine && (
                     <>
                       <span className="text-ink-muted">·</span>
-                      <span className={cn(status === 'failed' && 'text-danger')}>{whenLine}</span>
+                      <span className={cn(status === 'failed' && !waitingAt && 'text-danger')}>{whenLine}</span>
                     </>
                   )}
                   {madeWith && (
@@ -996,6 +1006,7 @@ function PostDetails({
                 <div className="order-1 lg:order-none">
                   <FailureCard
                     kind={failKind}
+                    waitingUntil={waitingAt ? when(waitingAt) : null}
                     platformName={platformName}
                     advice={usefulAdvice(rawError)}
                     canEdit={canEdit && isBoundPlatform}
@@ -1200,7 +1211,7 @@ function PostDetails({
 
               <Fold
                 className="order-7 lg:order-none"
-                title={status === 'failed' ? t('whatHappened') : t('timeline')}
+                title={status === 'failed' && !waitingAt ? t('whatHappened') : t('timeline')}
                 summary={whenLine}
               >
                 <Timeline events={events} />

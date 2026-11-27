@@ -1323,6 +1323,11 @@
               "x-nullable": true,
               "type": "string",
               "x-ms-summary": "Advice"
+            },
+            "waitingUntil": {
+              "type": "string",
+              "description": "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do.",
+              "x-ms-summary": "Waiting until"
             }
           },
           "x-ms-summary": "Error"
@@ -1562,6 +1567,11 @@
               "x-nullable": true,
               "type": "string",
               "x-ms-summary": "Advice"
+            },
+            "waitingUntil": {
+              "type": "string",
+              "description": "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do.",
+              "x-ms-summary": "Waiting until"
             }
           },
           "x-ms-summary": "Error"
@@ -1795,6 +1805,11 @@
               "x-nullable": true,
               "type": "string",
               "x-ms-summary": "Advice"
+            },
+            "waitingUntil": {
+              "type": "string",
+              "description": "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do.",
+              "x-ms-summary": "Waiting until"
             }
           },
           "x-ms-summary": "Error"

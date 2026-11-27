@@ -379,8 +379,10 @@ export interface ScheduledPost {
    * monthly spend cap). The hourly retry-our-side-failures cron requeues it
    * for `OUR_SIDE_RETRY_WINDOW_MS` after `firstAt` (`kind` can widen it).
    * `retryAfter` holds it back until then: a YouTube upload waiting on our
-   * project's daily allowance retries after the next midnight Pacific. Deleted
-   * on any other failure, so only an our-side failure is ever retried.
+   * project's daily allowance, or held back for its paid reserve
+   * (`takeYouTubeUploadSlot`, #3493), retries after the next midnight Pacific,
+   * and reads as waiting, not failed (`waitingUntil`). Deleted on any other
+   * failure and on publishing, so only an our-side failure is ever retried.
    */
   ourSideFailure?: { firstAt: Date; attempts: number; kind?: 'youtube_upload_quota'; retryAfter?: Date };
   createdAt: Date;

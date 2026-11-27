@@ -84,6 +84,43 @@ export function ourSideRetryAfter(kind: OurSideFailureKind | null, now: Date): D
   return kind === 'youtube_upload_quota' ? nextPacificMidnight(now) : null;
 }
 
+/** A Firestore Timestamp (admin or web), a Date or an ISO string, in milliseconds. */
+function toMillis(value: unknown): number | null {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === 'string') {
+    const ms = Date.parse(value);
+    return Number.isNaN(ms) ? null : ms;
+  }
+  if (value && typeof (value as { toMillis?: unknown }).toMillis === 'function') {
+    return (value as { toMillis: () => number }).toMillis();
+  }
+  if (value && typeof (value as { seconds?: unknown }).seconds === 'number') {
+    return (value as { seconds: number }).seconds * 1000;
+  }
+  return null;
+}
+
+/**
+ * When a post that waits for a reset goes out: a YouTube upload waiting on our
+ * project's daily allowance (#3065) or held for its paid reserve (#3493). Such
+ * a post is stored `failed`, but it is waiting, and every surface says so with
+ * this time. Null for any other post, and once its retry window has passed.
+ */
+export function waitingUntil(
+  post: { status?: unknown; ourSideFailure?: unknown },
+  now: number = Date.now(),
+): Date | null {
+  if (post.status !== 'failed') return null;
+  const mark = post.ourSideFailure as { kind?: unknown; retryAfter?: unknown; firstAt?: unknown } | null | undefined;
+  if (!mark || mark.kind !== 'youtube_upload_quota') return null;
+  const at = toMillis(mark.retryAfter);
+  if (at === null) return null;
+  const first = toMillis(mark.firstAt);
+  // The hourly retry stops at the window's end, so a reset past it never comes.
+  if (first !== null && !withinOurSideWindow('youtube_upload_quota', first, Math.max(now, at))) return null;
+  return new Date(at);
+}
+
 /** Whether a marked post is still inside its retry window. */
 export function withinOurSideWindow(kind: OurSideFailureKind | null | undefined, firstAtMs: number, nowMs: number): boolean {
   const window = kind === 'youtube_upload_quota' ? YOUTUBE_QUOTA_RETRY_WINDOW_MS : OUR_SIDE_RETRY_WINDOW_MS;

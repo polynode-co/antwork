@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import type { PlatformError, ScheduledPost, SocialAccount } from '@/types/database'
 import { canDeletePost, cn } from '@/lib/utils'
+import { waitingUntil } from '@/lib/posts/our-side-failure'
 import { accountLabel } from '@/lib/platforms/display-handle'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
@@ -590,7 +591,7 @@ function MobileRow({ entry, place, ...handlers }: RowHandlers & { entry: ListEnt
 /* -------------------------------------------------------------------------- */
 
 type RowState = {
-  kind: 'published' | 'failed' | 'unknown' | 'needsVideo' | 'needsMedia' | 'pendingApproval' | 'scheduled' | 'draft'
+  kind: 'published' | 'failed' | 'waiting' | 'unknown' | 'needsVideo' | 'needsMedia' | 'pendingApproval' | 'scheduled' | 'draft'
   label: string
   reason?: string
 }
@@ -598,6 +599,8 @@ type RowState = {
 const STATE_LOOK: Record<RowState['kind'], { icon: LucideIcon; className: string; text: string }> = {
   published: { icon: CircleCheck, className: 'text-ok', text: 'text-ink' },
   failed: { icon: TriangleAlert, className: 'text-danger', text: 'text-danger' },
+  // Stored failed, but waiting for YouTube's daily upload reset (`waitingUntil`).
+  waiting: { icon: Hourglass, className: 'text-ink', text: 'text-ink' },
   unknown: { icon: TriangleAlert, className: 'text-ink-muted', text: 'text-ink' },
   needsVideo: { icon: CircleDashed, className: 'text-flame', text: 'text-ink' },
   needsMedia: { icon: CircleDashed, className: 'text-flame', text: 'text-ink' },
@@ -643,8 +646,14 @@ function WhenLabel({ post, now, compact, className }: { post: ScheduledPost; now
 
 function useRowState(row: PostRow, now: Date): RowState {
   const t = useTranslations('posts.list.state')
+  const tList = useTranslations('posts.list')
+  const locale = useLocale()
   const status = getPostOverallStatus(row.post)
   if (status === 'success') return { kind: 'published', label: t('published') }
+  const waitingAt = status === 'failed' ? waitingUntil(row.post as { status?: unknown; ourSideFailure?: unknown }, now.getTime()) : null
+  if (waitingAt) {
+    return { kind: 'waiting', label: t('waiting'), reason: t('waitingUntil', { time: formatWhen(waitingAt, now, locale, tList('today')) }) }
+  }
   if (status === 'failed') return { kind: 'failed', label: t('failed'), reason: failureReason(row, t('disconnected')) }
   if (status === 'unknown') return { kind: 'unknown', label: t('unknown') }
   const missing = missingMedia(row.post)

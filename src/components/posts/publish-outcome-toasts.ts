@@ -100,7 +100,7 @@ export function watchPublishOutcomes(targets: PublishTarget[], options: WatchOpt
       return
     }
 
-    if (outcome.state === 'failed') showOutcome(target, outcome, `publish-${target.postId}`, options)
+    if (outcome.state === 'failed' || outcome.state === 'waiting') showOutcome(target, outcome, `publish-${target.postId}`, options)
     if (settled.size < targets.length) return
 
     const live = [...settled.values()].filter((o) => o.state === 'live').length
@@ -164,6 +164,17 @@ function showOutcome(target: PublishTarget, outcome: PublishOutcome, id: string,
       // No permalink is no "View post": that button used to open the posts
       // list, which reads as a broken link to the post.
       action: liveAction(outcome.url, target.profileUrl, t),
+    })
+    return
+  }
+  // Not a failure: YouTube's daily upload allowance for Antwork resets and it goes out on its own.
+  if (outcome.state === 'waiting') {
+    const time = outcome.until.toLocaleString(options.locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+    toast.info(t('waiting'), {
+      id,
+      description: t('waitingDescription', { time }),
+      duration: 12000,
+      action: { label: t('openPosts'), onClick: () => navigate(`/workspace/${workspaceId}/posts`) },
     })
     return
   }

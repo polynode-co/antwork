@@ -344,8 +344,39 @@ def get_recent_failed_posts(workspace_id: str) -> list[dict[str, Any]]:
             item["advice"] = advice
         if data.get("ourSideFailure"):
             item["autoRetrying"] = True
+        waiting = _waiting_until(data)
+        if waiting:
+            item["waitingUntil"] = waiting
         out.append(item)
     return out
+
+
+YOUTUBE_QUOTA_RETRY_WINDOW_S = 3 * 24 * 3600
+
+
+def _waiting_until(data: dict[str, Any]) -> str | None:
+    """When a post waiting for YouTube's daily upload reset goes out, as ISO.
+
+    The Python twin of `waitingUntil` (src/lib/posts/our-side-failure.ts): a
+    YouTube upload refused by, or held back for the paid reserve of, our
+    project's daily allowance is stored `failed` but is waiting, and the
+    hourly retry sends it after `retryAfter` while inside its three-day window.
+    """
+    if data.get("status") != "failed":
+        return None
+    mark = data.get("ourSideFailure")
+    if not isinstance(mark, dict) or mark.get("kind") != "youtube_upload_quota":
+        return None
+    retry_after = mark.get("retryAfter")
+    if not hasattr(retry_after, "timestamp"):
+        return None
+    import time as _time
+
+    at = retry_after.timestamp()
+    first_at = mark.get("firstAt")
+    if hasattr(first_at, "timestamp") and max(_time.time(), at) - first_at.timestamp() > YOUTUBE_QUOTA_RETRY_WINDOW_S:
+        return None
+    return _timestamp_to_iso(retry_after)
 
 
 def get_media_by_id(media_id: str) -> dict[str, Any] | None:
