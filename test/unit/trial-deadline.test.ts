@@ -33,6 +33,22 @@ it('prints the minute in the user\'s zone, named, in en and es', () => {
   expect(localMomentFacts('trial_end', END, 'America/New_York').trial_end_at_en).toBe('November 12 at 07:46 (New York time)')
 })
 
+it('adds the year only for a moment in a later year than the send, on the reader\'s clock (#3491)', () => {
+  const later = Date.parse('2027-11-23T09:00:00Z')
+  expect(localMomentFacts('end', later, 'Europe/Madrid', END)).toMatchObject({
+    end_at_en: 'November 23, 2027 at 10:00 (Madrid time)',
+    end_at_es: '23 de noviembre de 2027 a las 10:00 (hora de Madrid)',
+  })
+  // Same year: month and day, as before; and no year without a send time.
+  expect(localMomentFacts('end', END + 86_400_000, 'Europe/Madrid', END).end_at_en).toBe('November 13 at 13:46 (Madrid time)')
+  expect(localMomentFacts('end', later, 'Europe/Madrid').end_at_en).toBe('November 23 at 10:00 (Madrid time)')
+  // New Year's Eve in New York is already next year in UTC: the reader's clock decides.
+  const nye = Date.parse('2027-01-01T03:00:00Z')
+  expect(localMomentFacts('end', nye, 'America/New_York', Date.parse('2026-12-30T12:00:00Z')).end_at_en).toBe(
+    'December 31 at 22:00 (New York time)'
+  )
+})
+
 it('falls back to UTC, and says UTC', () => {
   expect(localMomentFacts('trial_end', END, 'Not/AZone').trial_end_at_en).toBe('November 12 at 12:46 (UTC)')
   expect(localMomentFacts('trial_end', END, 'UTC').trial_end_at_es).toBe('12 de noviembre a las 12:46 (UTC)')

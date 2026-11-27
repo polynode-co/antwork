@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { laterYear } from '@/lib/emails/email-dates';
 
 /**
  * The trial's end as the reader's clock shows it: "November 12 at 17:46
@@ -58,14 +59,17 @@ function zoneCity(tz: string): string {
  * Event properties for a moment in the reader's zone:
  * `<prefix>_at_en` "November 12 at 17:46 (Tashkent time)",
  * `<prefix>_at_es` "12 de noviembre a las 17:46 (hora de Tashkent)".
+ * With `sentMs`, a moment in a later year (on that clock) carries it:
+ * "November 23, 2027 at 10:00 (Madrid time)".
  */
-export function localMomentFacts(prefix: string, ms: number, tz: string): Record<string, string> {
+export function localMomentFacts(prefix: string, ms: number, tz: string, sentMs?: number): Record<string, string> {
   const zone = isValidTimeZone(tz) ? tz : 'UTC';
   const city = zoneCity(zone);
   const part = (locale: string, opts: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(locale, { ...opts, timeZone: zone }).format(ms);
   const time = part('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  const en = `${part('en-US', { month: 'long', day: 'numeric' })} at ${time} (${city === 'UTC' ? 'UTC' : `${city} time`})`;
-  const es = `${part('es-ES', { month: 'long', day: 'numeric' })} a las ${time} (${city === 'UTC' ? 'UTC' : `hora de ${city}`})`;
+  const day: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', ...(laterYear(ms, sentMs, zone) ? { year: 'numeric' } : {}) };
+  const en = `${part('en-US', day)} at ${time} (${city === 'UTC' ? 'UTC' : `${city} time`})`;
+  const es = `${part('es-ES', day)} a las ${time} (${city === 'UTC' ? 'UTC' : `hora de ${city}`})`;
   return { [`${prefix}_at_en`]: en, [`${prefix}_at_es`]: es, [`${prefix}_time_zone`]: zone };
 }

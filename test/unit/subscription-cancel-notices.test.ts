@@ -90,7 +90,7 @@ jest.mock('@/lib/billing/trial-end-posts', () => ({
 jest.mock('@/lib/billing/pro-trial-sweep', () => ({ countScheduledAfter: async () => scheduledAfterEnd }))
 jest.mock('@/lib/billing/trial-deadline', () => ({
   userTimeZone: async () => 'Europe/Madrid',
-  localMomentFacts: (prefix: string) => ({ [`${prefix}_at_en`]: 'December 2 at 14:05 (Madrid time)' }),
+  localMomentFacts: jest.requireActual('@/lib/billing/trial-deadline').localMomentFacts,
 }))
 
 import {
@@ -151,7 +151,8 @@ describe('notifyCancelScheduled', () => {
         ends_at: new Date(end).toISOString(),
         ends_on_en: 'December 15',
         ends_on_es: '15 de diciembre',
-        end_at_en: 'December 2 at 14:05 (Madrid time)',
+        end_at_en: 'December 15 at 10:00 (Madrid time)',
+        end_at_es: '15 de diciembre a las 10:00 (hora de Madrid)',
         days_left: 20,
         accounts: 4,
         accounts_over_free: 2,
@@ -204,6 +205,22 @@ describe('notifyCancelScheduled', () => {
       posts_to_drafts: 0,
       scheduled_on_paused: 0,
       scheduled_kept_after_end: 9,
+    })
+  })
+
+  it('gives the year of an end in a later year, so a yearly plan does not read as already ended (#3491)', async () => {
+    const yearOut = Date.parse('2027-11-23T09:00:00Z')
+    await notifyCancelScheduled(
+      'u1',
+      {},
+      { subscriptionId: 'sub_1', plan: 'builder', interval: 'year', endMs: yearOut },
+      NOW
+    )
+    expect(events[0].props).toMatchObject({
+      ends_on_en: 'November 23, 2027',
+      ends_on_es: '23 de noviembre de 2027',
+      end_at_en: 'November 23, 2027 at 10:00 (Madrid time)',
+      end_at_es: '23 de noviembre de 2027 a las 10:00 (hora de Madrid)',
     })
   })
 

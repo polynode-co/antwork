@@ -67,9 +67,12 @@ async function endingFacts(
   return {
     ends_at: new Date(endMs).toISOString(),
     days_left: Math.max(0, Math.ceil((endMs - nowMs) / DAY)),
-    ...emailDates('ends_on', endMs),
+    // With the year when the end is in a later one than today (#3491): a
+    // yearly plan cancelled a few days after the date would otherwise read
+    // as already ended.
+    ...emailDates('ends_on', endMs, nowMs),
     // The end on the reader's clock: "December 2 at 14:05 (Madrid time)".
-    ...localMomentFacts('end', endMs, timeZone),
+    ...localMomentFacts('end', endMs, timeZone, nowMs),
     accounts,
     free_accounts: PLANS.free.accounts,
     accounts_over_free: overFree,
