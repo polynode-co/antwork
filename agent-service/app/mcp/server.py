@@ -51,6 +51,7 @@ from app.firestore.workspace import (
     get_connections_modified_at,
 )
 from app.mcp import (
+    confirm,
     nextjs_client,
     platform_rules,
     publish_timing,
@@ -1027,8 +1028,12 @@ mcp = MCPServer(
     # Antwork's workflow skills (app/mcp/skills.py), only for 2026-07-28
     # clients that speak the skills extension; nothing changes for the rest.
     extensions=_skill_extensions,
+    # The confirmation form's round-trip (app/mcp/confirm.py) may come back to
+    # another instance, so every instance seals `requestState` with one key.
+    request_state_security=confirm.request_state_security(),
 )
 skills.install(mcp, _skill_extensions)
+mcp.middleware.append(confirm.round_middleware)
 
 
 # ---------------------------------------------------------------------------
@@ -4767,6 +4772,69 @@ def _dispatch_ids(post_ids: list[str] | None, post_id: str | None) -> list[str]:
     return ids
 
 
+def _schedule_entry_field(entry: Any, snake: str) -> Any:
+    """One field of a `schedules` entry, snake_case or camelCase."""
+    if not isinstance(entry, dict):
+        return None
+    for key, value in entry.items():
+        if _camel_to_snake(str(key)) == snake:
+            return value
+    return None
+
+
+async def _confirm_send(
+    action: str,
+    *,
+    ids: list[str],
+    campaign_id: str | None,
+    workspace_id: str | None,
+    scheduled_for: str | None = None,
+    schedules: Any = None,
+) -> Any:
+    """The confirmation form before a send, where the client can show one (app/mcp/confirm.py).
+
+    None: go ahead (no form here, or the user approved it). Otherwise the
+    answer to return as is: the form itself (`input_required`), or the
+    user's decline. Posts it cannot find are left to the send, which reports
+    them as it always has.
+    """
+    if not confirm.form_available() or nextjs_client.routine_scope.get():
+        return None
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return None
+    if isinstance(schedules, list):
+        targets = [
+            (str(_schedule_entry_field(e, "post_id") or ""), _schedule_entry_field(e, "scheduled_for") or scheduled_for)
+            for e in schedules[:_MAX_SCHEDULES]
+        ]
+    else:
+        target_ids = list(ids)
+        if campaign_id and not target_ids:
+            listed = await asyncio.to_thread(
+                get_workspace_posts, wid, limit=_MAX_CAMPAIGN_LISTED, campaign_id=campaign_id
+            )
+            target_ids = [p["id"] for p in listed]
+        targets = [(pid, scheduled_for) for pid in target_ids[:_MAX_CAMPAIGN_POSTS]]
+    targets = [(pid, when) for pid, when in targets if pid]
+    fetched = await asyncio.gather(*[asyncio.to_thread(get_post_by_id, pid) for pid, _ in targets])
+    items: list[confirm.Item] = []
+    for (pid, when), post in zip(targets, fetched):
+        if not post or post.get("workspaceId") != wid:
+            continue
+        platform = str(post.get("platform") or "")
+        rules = platform_rules.PLATFORM_MEDIA_RULES.get(platform) or {}
+        items.append(
+            confirm.Item(
+                post_id=pid,
+                platform=rules.get("displayName") or platform or "a network",
+                text=str(post.get("text") or ""),
+                when=None if action == "publish" else (str(when) if when else None),
+            )
+        )
+    return confirm.ask(action, items)
+
+
 async def _single_target(
     post_id: str, workspace_id: str | None, preloaded: dict | None = None
 ) -> tuple[dict, str] | dict[str, Any]:
@@ -5004,6 +5072,9 @@ async def publish_post(
     """
     _enter_routine(routine_id)
     ids = _dispatch_ids(post_ids, post_id)
+    asked = await _confirm_send("publish", ids=ids, campaign_id=campaign_id, workspace_id=workspace_id)
+    if asked is not None:
+        return asked
     if len(ids) == 1 and not campaign_id:
         target = await _single_target(ids[0], workspace_id)
         if isinstance(target, dict):
@@ -5475,10 +5546,21 @@ async def schedule_post(
         # as invalid_arguments (#2934, 2026-11-15).
         if scheduled_for and isinstance(schedules, list):
             schedules = [_with_default_time(entry, scheduled_for) for entry in schedules]
+        if isinstance(schedules, list) and 0 < len(schedules) <= _MAX_SCHEDULES:
+            asked = await _confirm_send(
+                "schedule", ids=[], campaign_id=None, workspace_id=workspace_id, schedules=schedules
+            )
+            if asked is not None:
+                return asked
         return await _schedule_each(schedules, workspace_id, default_tiktok=tiktok_settings)
     if not scheduled_for:
         return {"error": "invalid_arguments", "message": "scheduled_for is required (or schedules, one time per post)."}
     ids = _dispatch_ids(post_ids, post_id)
+    asked = await _confirm_send(
+        "schedule", ids=ids, campaign_id=campaign_id, workspace_id=workspace_id, scheduled_for=scheduled_for
+    )
+    if asked is not None:
+        return asked
     if len(ids) == 1 and not campaign_id:
         target = await _single_target(ids[0], workspace_id)
         if isinstance(target, dict):
