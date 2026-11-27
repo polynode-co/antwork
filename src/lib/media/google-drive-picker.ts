@@ -91,23 +91,45 @@ interface GoogleGlobals {
 }
 const globals = () => window as unknown as GoogleGlobals;
 
+/**
+ * How long to wait on a `<script>` someone else added (One Tap's GSI tag) whose
+ * library is not on `window` yet. It may still be loading, or it may have failed
+ * before we listened, and then it never fires again.
+ */
+const FOREIGN_SCRIPT_WAIT_MS = 15_000;
+
+const libraryPresent = (src: string): boolean =>
+  src === GSI_SRC ? Boolean(globals().google?.accounts?.oauth2) : Boolean(globals().gapi);
+
 const scripts = new Map<string, Promise<void>>();
 function loadScript(src: string): Promise<void> {
   const pending = scripts.get(src);
   if (pending) return pending;
   const loaded = new Promise<void>((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
+    if (existing && libraryPresent(src)) {
+      resolve(); // One Tap (or an earlier pick) loaded it already.
+      return;
+    }
     const script = existing ?? document.createElement('script');
-    script.addEventListener('load', () => resolve());
-    script.addEventListener('error', () => reject(new Error(`Could not load ${src}`)));
-    if (!existing) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const fail = () => {
+      clearTimeout(timer);
+      // A failed element never fires again: take it out so the next try appends a fresh one.
+      script.remove();
+      reject(new Error(`Could not load ${src}`));
+    };
+    script.addEventListener('load', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    script.addEventListener('error', fail);
+    if (existing) {
+      timer = setTimeout(fail, FOREIGN_SCRIPT_WAIT_MS);
+    } else {
       script.src = src;
       script.async = true;
       document.head.appendChild(script);
-    } else if (src === GSI_SRC && globals().google?.accounts?.oauth2) {
-      resolve(); // One Tap loaded it already.
-    } else if (src === GAPI_SRC && globals().gapi) {
-      resolve();
     }
   });
   // A failed load can be tried again on the next click.
