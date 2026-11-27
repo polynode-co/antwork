@@ -5,8 +5,12 @@ import { respondToBadConnectState } from '@/lib/socials/bad-connect-state'
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin'
-import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target'
-import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
+import { isReconnectTarget, reconnectWrongAccountUrl, resolveReauthTargetDoc } from '@/lib/socials/reauth-target'
+import {
+  captureSocialConnected,
+  captureSocialConnectFailed,
+  redirectWithConnectFailure,
+} from '@/lib/social-connect-analytics'
 import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
@@ -112,6 +116,31 @@ export async function GET(request: NextRequest) {
     }
     const me = await meResp.json() as { data: { id: string; name: string; username: string; profile_image_url?: string; subscription_type?: string } }
 
+    // Re-auth target: the exact doc being reconnected, so posts bound to it
+    // don't orphan.
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: stateData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'x',
+    });
+
+    // X signed in as someone else (#3523): X authorizes whichever account is
+    // logged in to x.com. Another account connected here was refreshed while
+    // the one being reconnected stayed broken, or the target took the other
+    // account's id and token and its posts went out there. Nothing is
+    // written; Connections names both.
+    if (reauthTarget && !isReconnectTarget(reauthTarget, { id: me.data.id, handle: me.data.username })) {
+      console.warn(`[x] reconnect of ${reauthTarget.id} came back signed in as another account; nothing written`)
+      return redirectWithConnectFailure({
+        userId,
+        workspaceId,
+        platform: 'x',
+        reason: 'reconnect_wrong_account',
+        redirectUrl: reconnectWrongAccountUrl({ workspaceId, platform: 'x', target: reauthTarget, signedInAs: [me.data.username] }),
+      })
+    }
+
     // Query existing account using Admin SDK
     const accountsRef = adminDb.collection('social_accounts')
     const existingQuery = await accountsRef
@@ -178,19 +207,11 @@ export async function GET(request: NextRequest) {
       payload.profileImageUrl = storedProfileImageUrl || highQualityUrl
     }
 
-    // Re-auth target: update the exact doc being reconnected even if X returns a
-    // different account id, so posts bound to it don't orphan.
-    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
-      reauthAccountId: stateData.reauthAccountId,
-      workspaceId,
-      userId,
-      platform: 'x',
-    });
-
     let accountId: string;
     if (!existingQuery.empty || reauthTarget) {
-      // Update existing account (reconnection - update connectedAt)
-      accountId = !existingQuery.empty ? existingQuery.docs[0].id : reauthTarget!.id;
+      // Update existing account (reconnection - update connectedAt). A
+      // reconnect lands on its target, checked above to be this account.
+      accountId = reauthTarget?.id ?? existingQuery.docs[0].id;
       // A reconnect is free only when the account is ALREADY being paid for.
       // This branch used to skip the allowance entirely, so a document the user
       // had disconnected, abandoned a checkout on, or never paid for came back

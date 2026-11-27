@@ -6905,7 +6905,9 @@
       "alreadyConnectedDescription": "Instagram ha iniciado sesión con la cuenta que ya tienes. Para añadir otra, cierra sesión en Instagram en este navegador y usa otra cuenta para iniciar sesión.",
       "reconnectWrongAccount": "{platform} ha iniciado sesión como {signedInAs}, así que @{needs} aún no está reconectada",
       "reconnectWrongAccountDescription": "No hemos cambiado nada. Inicia sesión con @{needs} en la siguiente pantalla para reconectarla.",
-      "reconnectWithLogin": "Iniciar sesión como @{needs}"
+      "reconnectWithLogin": "Iniciar sesión como @{needs}",
+      "reconnectWrongAccountSwitchFirst": "No hemos cambiado nada. Cambia a @{needs} en {platform} en este navegador y luego reconéctala.",
+      "reconnectAgain": "Reconectar @{needs}"
     },
     "youtubeConnect": {
       "connectAnother": "Conectar otro canal",

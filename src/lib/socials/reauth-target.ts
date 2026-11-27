@@ -58,6 +58,28 @@ export function reauthTargetHandle(target: Pick<ReauthTargetDoc, 'accountHandle'
 }
 
 /**
+ * Whether the account a provider answered a reconnect with is the one being
+ * reconnected (#3523): the same provider id, or the same handle (case and `@`
+ * ignored) for a provider whose id can change for the same account. Pass no
+ * `handle` where the provider's name is not unique (TikTok's display name), so
+ * only the id counts.
+ *
+ * The callbacks used to update whichever doc matched the returned id, else the
+ * target. A reconnect answered as another account then refreshed that one and
+ * said "connected", or wrote the other account's id and token onto the target,
+ * so the target's posts went out on it.
+ */
+export function isReconnectTarget(
+  target: Pick<ReauthTargetDoc, 'accountId' | 'accountHandle'>,
+  returned: { id: string; handle?: string | null },
+): boolean {
+  if (target.accountId && target.accountId === String(returned.id)) return true;
+  const bare = (h: string | null | undefined) => (h ?? '').replace(/^@/, '').trim().toLowerCase();
+  const handle = bare(returned.handle);
+  return !!handle && bare(target.accountHandle) === handle;
+}
+
+/**
  * Connections, when a reconnect came back signed in as someone else (#3520).
  *
  * Session-bound providers (Instagram above all) hand back whichever account

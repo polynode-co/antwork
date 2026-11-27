@@ -170,8 +170,10 @@ describe('youtube callback, one channel', () => {
     expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ connectedNote: 'same_channel_again' }))
   })
 
-  it('updates the reauth target even when Google returns another channel id', async () => {
-    accounts.target = { workspaceId: 'ws1', ownerId: 'u1', platform: 'youtube', accountId: 'UC-old', isActive: false }
+  // Another id behind another handle is another channel, refused (#3523,
+  // reconnect-wrong-account-callbacks.test.ts).
+  it('updates the reauth target when Google returns another channel id for the same handle', async () => {
+    accounts.target = { workspaceId: 'ws1', ownerId: 'u1', platform: 'youtube', accountId: 'UC-old', accountHandle: '@mine', isActive: false }
     const to = landing(await run({ reauthAccountId: 'target' }))
     expect(to.searchParams.get('success')).toBe('youtube_connected')
     expect(to.searchParams.has('sameChannel')).toBe(false)

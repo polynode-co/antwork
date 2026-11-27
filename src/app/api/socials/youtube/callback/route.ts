@@ -6,14 +6,14 @@ import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
-import { captureSocialConnected } from '@/lib/social-connect-analytics'
+import { captureSocialConnected, redirectWithConnectFailure } from '@/lib/social-connect-analytics'
 import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { markConnectAttemptsAtPicker } from '@/lib/socials/connect-attempts';
 import { checkSocialAccountLimit } from '@/lib/quota-helpers';
 import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { reconnectRequiresPayment } from '@/lib/socials/provision-over-allowance';
-import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import { isReconnectTarget, reconnectWrongAccountUrl, resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { youtubeConnectedPath } from '@/lib/socials/youtube-direct-connect';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
@@ -188,16 +188,29 @@ export async function GET(request: NextRequest) {
       const existingDoc = existingAccounts.empty ? null : existingAccounts.docs[0];
 
       // Re-auth target: when reconnecting a specific channel, update that exact
-      // doc even if YouTube returns a different channel id (so posts don't orphan).
-      const reauthTarget = existingDoc
-        ? null
-        : await resolveReauthTargetDoc(adminDb, {
-            reauthAccountId,
-            workspaceId,
-            userId,
-            platform: 'youtube',
-          });
-      const updateDocId = existingDoc?.id ?? reauthTarget?.id ?? null;
+      // doc (so posts don't orphan).
+      const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+        reauthAccountId,
+        workspaceId,
+        userId,
+        platform: 'youtube',
+      });
+
+      // Google's chooser picked another channel (#3523). Another channel
+      // connected here was refreshed while the one being reconnected stayed
+      // broken, or the target took the other channel's id and token and its
+      // videos went out there. Nothing is written; Connections names both.
+      if (reauthTarget && !isReconnectTarget(reauthTarget, { id: channel.id, handle: channel.handle })) {
+        console.warn(`[youtube] reconnect of ${reauthTarget.id} came back as another channel; nothing written`);
+        return redirectWithConnectFailure({
+          userId,
+          workspaceId,
+          platform: 'youtube',
+          reason: 'reconnect_wrong_account',
+          redirectUrl: reconnectWrongAccountUrl({ workspaceId, platform: 'youtube', target: reauthTarget, signedInAs: [channel.handle || channel.name] }),
+        });
+      }
+      const updateDocId = reauthTarget?.id ?? existingDoc?.id ?? null;
 
       // Does it fit? A document already paid for is free to reconnect; any
       // other connect needs a slot inside the allowance.

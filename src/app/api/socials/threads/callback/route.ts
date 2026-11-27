@@ -5,7 +5,12 @@ import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
-import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import {
+  type ReauthTargetDoc,
+  isReconnectTarget,
+  reconnectWrongAccountUrl,
+  resolveReauthTargetDoc,
+} from '@/lib/socials/reauth-target';
 import {
   captureSocialConnected,
   captureSocialConnectFailed,
@@ -148,6 +153,36 @@ export async function GET(request: NextRequest) {
       return respondToConnectFailure({ platform: 'threads', workspaceId, userId, code: 'threads_auth_failed' });
     }
 
+    // Re-auth target: the exact doc being reconnected, so posts bound to it
+    // don't orphan.
+    const reauthTarget = await resolveReauthTargetDoc(getAdminDb(), {
+      reauthAccountId: stateData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'threads',
+    });
+
+    // Threads signed in as someone else (#3523). It has no forced login and
+    // hands back whichever account is logged in at threads.net, so another
+    // account connected here was refreshed while the one being reconnected
+    // stayed broken, or the target took the other account's id and token and
+    // its posts went out there. Nothing is written; Connections names both.
+    if (reauthTarget && !isReconnectTarget(reauthTarget, { id: profileResponse.id, handle: profileResponse.username })) {
+      console.warn(`[threads] reconnect of ${reauthTarget.id} came back signed in as another account; nothing written`);
+      return redirectWithConnectFailure({
+        userId,
+        workspaceId,
+        platform: 'threads',
+        reason: 'reconnect_wrong_account',
+        redirectUrl: reconnectWrongAccountUrl({
+          workspaceId,
+          platform: 'threads',
+          target: reauthTarget,
+          signedInAs: [profileResponse.username || profileResponse.id],
+        }),
+      });
+    }
+
     // Get app-scoped user ID for data deletion matching
     // Meta sends this ID in deletion requests, not the Threads user ID
     // For Threads, the 'id' field from /me is the app-scoped user ID (what Meta sends in deletion requests)
@@ -162,7 +197,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Save Threads account to database
-    await saveThreadsAccount(userId, actorId, workspaceId, profileResponse, tokenResponse, appScopedUserId, stateData.reauthAccountId);
+    await saveThreadsAccount(userId, actorId, workspaceId, profileResponse, tokenResponse, appScopedUserId, reauthTarget);
 
 
     await captureSocialConnected({
@@ -388,7 +423,7 @@ async function saveThreadsAccount(
   profile: ThreadsProfile,
   tokenResponse: ThreadsTokenResponse,
   appScopedUserId?: string | null,
-  reauthAccountId?: string | null
+  reauthTarget?: ReauthTargetDoc | null
 ) {
   const db = getAdminDb();
   
@@ -450,16 +485,9 @@ async function saveThreadsAccount(
     .limit(1)
     .get();
 
-  // Re-auth target: update the exact doc being reconnected even if Threads
-  // returns a different user id, so posts bound to it don't orphan.
-  const reauthTarget = await resolveReauthTargetDoc(db, {
-    reauthAccountId,
-    workspaceId,
-    userId,
-    platform: 'threads',
-  });
-
-  const updateDocId = !existingQuery.empty ? existingQuery.docs[0].id : reauthTarget?.id ?? null;
+  // A reconnect lands on its target, which the caller checked is this
+  // account (same id or username), also when Threads answers another id.
+  const updateDocId = reauthTarget?.id ?? (!existingQuery.empty ? existingQuery.docs[0].id : null);
 
   if (!updateDocId) {
     // Check social account limit before creating new account.

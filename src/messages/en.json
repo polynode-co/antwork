@@ -6905,7 +6905,9 @@
       "alreadyConnectedDescription": "Instagram signed you in as the account you already have. To add another, log out of Instagram in this browser, then use a different account and log in with it.",
       "reconnectWrongAccount": "{platform} signed you in as {signedInAs}, so @{needs} is not reconnected yet",
       "reconnectWrongAccountDescription": "Nothing was changed. Log in with @{needs} on the next screen to reconnect it.",
-      "reconnectWithLogin": "Log in as @{needs}"
+      "reconnectWithLogin": "Log in as @{needs}",
+      "reconnectWrongAccountSwitchFirst": "Nothing was changed. Switch to @{needs} on {platform} in this browser, then reconnect it.",
+      "reconnectAgain": "Reconnect @{needs}"
     },
     "youtubeConnect": {
       "connectAnother": "Connect another channel",

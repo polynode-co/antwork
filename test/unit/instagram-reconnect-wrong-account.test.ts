@@ -187,9 +187,14 @@ describe('Connections answers it', () => {
 
   it('warns with both accounts and reconnects the same doc with the login screen', () => {
     const tab = read('src/components/workspace/socials-tab.tsx')
-    const branch = tab.slice(tab.indexOf("case 'reconnect_wrong_account':"))
-    expect(branch.slice(0, 1200)).toContain("tSwitch('reconnectWrongAccount'")
-    expect(branch.slice(0, 1200)).toContain('reconnectWithLoginRef.current(targetId, needs, platform)')
+    const start = tab.slice(tab.indexOf("case 'reconnect_wrong_account':"))
+    const branch = start.slice(0, start.indexOf('break;'))
+    expect(branch).toContain("tSwitch('reconnectWrongAccount'")
+    expect(branch).toContain('reconnectWithLoginRef.current(targetId, needs, platform)')
+    // Instagram and Facebook get the login screen; the others switch on the
+    // provider's site first (#3523).
+    expect(branch).toContain('canForceLogin(platform) && !switchAccountHint(platform)')
+    expect(branch).toContain("tSwitch('reconnectWrongAccountSwitchFirst'")
     expect(tab).toContain('{ switchAccount: true }')
     expect(tab).toContain('switchAccount: opts.switchAccount')
   })
@@ -200,5 +205,7 @@ describe('Connections answers it', () => {
     expect(copy.reconnectWrongAccount).toEqual(expect.stringContaining('{needs}'))
     expect(copy.reconnectWrongAccountDescription).toEqual(expect.stringContaining('{needs}'))
     expect(copy.reconnectWithLogin).toEqual(expect.stringContaining('{needs}'))
+    expect(copy.reconnectWrongAccountSwitchFirst).toEqual(expect.stringContaining('{platform}'))
+    expect(copy.reconnectAgain).toEqual(expect.stringContaining('{needs}'))
   })
 })

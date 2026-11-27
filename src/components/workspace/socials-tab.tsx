@@ -812,13 +812,20 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             const signedInAs = searchParams.get('signedInAs') || '';
             const targetId = searchParams.get('accountId');
             const platform = searchParams.get('platform') || 'instagram';
+            // A real login screen only on Instagram and Facebook. Threads has
+            // none, TikTok shows its page for whoever is logged in, and X,
+            // Pinterest and YouTube take the browser's session (#3523): there
+            // the switch happens on the provider's site first.
+            const loginScreen = canForceLogin(platform) && !switchAccountHint(platform);
             toast.warning(tSwitch('reconnectWrongAccount', { platform: platformName ?? 'Instagram', signedInAs, needs }), {
               duration: 30000,
-              description: tSwitch('reconnectWrongAccountDescription', { needs }),
-              ...(targetId && canForceLogin(platform)
+              description: loginScreen
+                ? tSwitch('reconnectWrongAccountDescription', { needs })
+                : tSwitch('reconnectWrongAccountSwitchFirst', { needs, platform: platformName ?? platform }),
+              ...(targetId
                 ? {
                     action: {
-                      label: tSwitch('reconnectWithLogin', { needs }),
+                      label: loginScreen ? tSwitch('reconnectWithLogin', { needs }) : tSwitch('reconnectAgain', { needs }),
                       onClick: () => reconnectWithLoginRef.current(targetId, needs, platform),
                     },
                   }

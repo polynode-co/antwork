@@ -9,8 +9,12 @@ import { getPinterestApiBaseUrl } from '@/lib/platforms';
 import { probePinterestAppAccess } from '@/lib/platforms/pinterest/boards';
 import { PLATFORM_HOLD_FIELDS } from '@/lib/socials/platform-hold';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
-import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
-import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
+import { isReconnectTarget, reconnectWrongAccountUrl, resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import {
+  captureSocialConnected,
+  captureSocialConnectFailed,
+  redirectWithConnectFailure,
+} from '@/lib/social-connect-analytics'
 import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
@@ -145,6 +149,31 @@ export async function GET(request: NextRequest) {
     const username = userData.username || 'Pinterest User';
     const originalProfileImageUrl = userData.profile_image;
 
+    // Re-auth target: the exact doc being reconnected, so posts bound to it
+    // don't orphan.
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: stateData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'pinterest',
+    });
+
+    // Pinterest signed in as someone else (#3523): it authorizes whichever
+    // account is logged in to pinterest.com. Another account connected here
+    // was refreshed while the one being reconnected stayed broken, or the
+    // target took the other account's id and token and its pins went out
+    // there. Nothing is written; Connections names both.
+    if (reauthTarget && !isReconnectTarget(reauthTarget, { id: String(userId_pinterest), handle: userData.username })) {
+      console.warn(`[pinterest] reconnect of ${reauthTarget.id} came back signed in as another account; nothing written`);
+      return redirectWithConnectFailure({
+        userId,
+        workspaceId,
+        platform: 'pinterest',
+        reason: 'reconnect_wrong_account',
+        redirectUrl: reconnectWrongAccountUrl({ workspaceId, platform: 'pinterest', target: reauthTarget, signedInAs: [username] }),
+      });
+    }
+
     // Download and store the profile image in Firebase Storage
     // This prevents 403 errors when the original CDN URL expires
     const profileImageUrl = await storeSocialProfileImage(
@@ -233,20 +262,12 @@ export async function GET(request: NextRequest) {
     // Note: We no longer store a default board ID during connection
     // Users will select a board in the compose sidebar when creating posts
 
-    // Re-auth target: update the exact doc being reconnected even if Pinterest
-    // returns a different user id, so posts bound to it don't orphan.
-    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
-      reauthAccountId: stateData.reauthAccountId,
-      workspaceId,
-      userId,
-      platform: 'pinterest',
-    });
-
     let accountDocId: string;
 
     if (!existingAccounts.empty || reauthTarget) {
-      // Update existing account (reconnection - update connectedAt)
-      accountDocId = !existingAccounts.empty ? existingAccounts.docs[0].id : reauthTarget!.id;
+      // Update existing account (reconnection - update connectedAt). A
+      // reconnect lands on its target, checked above to be this account.
+      accountDocId = reauthTarget?.id ?? existingAccounts.docs[0].id;
 
       // A reconnect is free only when the account is ALREADY being paid for.
       // This branch used to skip the allowance entirely, so a document the user
