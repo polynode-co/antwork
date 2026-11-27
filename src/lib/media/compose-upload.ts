@@ -1,4 +1,5 @@
 import { apiResponseError } from '@/lib/client-failure'
+import type { UploadPauseGate } from '@/lib/media/upload-pause'
 
 /**
  * Upload a file from Compose and register it in the media library, with a
@@ -60,6 +61,10 @@ function uploadWatchdog(stallMs: number, ceilingMs: number) {
   const ceiling = setTimeout(expire(`upload still running after ${Math.round(ceilingMs / 1000)}s`), ceilingMs)
   return {
     signal: controller.signal,
+    /** Let the request go for a reason that is not a failure (a pause). */
+    abort(reason: unknown) {
+      if (!controller.signal.aborted) controller.abort(reason)
+    },
     alive() {
       clearTimeout(stall)
       if (!controller.signal.aborted) stall = setTimeout(onStall, stallMs)
@@ -148,48 +153,92 @@ type ComposeUploadArgs = {
    * file does not stay in the bucket. Best-effort.
    */
   discard?: (url: string) => Promise<void>
+  /**
+   * Stops the upload for a while without failing it: offline, or a phone
+   * hiding the page (`upload-pause.ts`). While paused the watchdog does not
+   * count, nothing is reported, and the upload carries on from its resumable
+   * session's bytes once the gate opens (#3517).
+   */
+  pause?: UploadPauseGate
 }
 
 export async function uploadAndRegisterComposeMedia(args: ComposeUploadArgs): Promise<string> {
-  const { file } = args
   const fetchImpl = args.fetchImpl ?? fetch
-  // One watchdog for the whole attach — upload AND register — because the user
-  // waits on both, and a register that hangs is the same stuck toast.
-  const watchdog = uploadWatchdog(
-    args.stallTimeoutMs ?? STALL_TIMEOUT_MS,
-    args.ceilingMs ?? uploadCeilingMs(file.size)
-  )
+  const url = await uploadUnlessPaused(args)
+  // The library write waits for the gate too: a request a hidden page drops
+  // would fail a file whose bytes are already stored.
+  await args.pause?.whenResumed()
+  // A fresh watchdog for the write, which gets the same stall window.
+  const watchdog = startWatchdog(args)
   try {
-    return await uploadThenRegister(args, fetchImpl, watchdog)
+    return await register(args, fetchImpl, watchdog.signal, url)
   } finally {
     watchdog.stop()
   }
 }
 
-async function uploadThenRegister(
-  args: ComposeUploadArgs,
-  fetchImpl: typeof fetch,
-  watchdog: ReturnType<typeof uploadWatchdog>
-): Promise<string> {
-  const { workspaceId, file, userId, authToken, durationSeconds, upload } = args
-  const { signal } = watchdog
+function startWatchdog(args: ComposeUploadArgs) {
+  return uploadWatchdog(args.stallTimeoutMs ?? STALL_TIMEOUT_MS, args.ceilingMs ?? uploadCeilingMs(args.file.size))
+}
 
+/** Why a paused upload's request was let go; never reported. */
+const PAUSED = 'upload paused: offline or page hidden'
+
+/**
+ * The storage upload, waiting out every pause. Each attempt gets its own
+ * watchdog, so the time spent paused never counts as a stall, and each one
+ * after the first resumes the file's session where the bucket says it stopped.
+ */
+async function uploadUnlessPaused(args: ComposeUploadArgs): Promise<string> {
+  const gate = args.pause
+  while (true) {
+    await gate?.whenResumed()
+    const watchdog = startWatchdog(args)
+    let paused = false
+    const stopListening = gate?.onPause(() => {
+      paused = true
+      watchdog.abort(new DOMException(PAUSED, 'AbortError'))
+    })
+    try {
+      return await uploadOnce(args, watchdog)
+    } catch (error) {
+      // error-reporting: log-only — a pause waits and carries on; anything
+      // else is rethrown for the caller to report.
+      // A request that failed as the page hid or the connection went is the
+      // pause too: the event can land a moment after the error.
+      if (gate && (paused || gate.isPaused())) continue
+      throw error
+    } finally {
+      stopListening?.()
+      watchdog.stop()
+    }
+  }
+}
+
+async function uploadOnce(args: ComposeUploadArgs, watchdog: ReturnType<typeof uploadWatchdog>): Promise<string> {
   args.onStage?.('upload')
   // Only a count that changes keeps it alive: an engine repeating the same
   // count is not an upload that is moving. A resumable upload's count can step
   // back, to the last byte the bucket confirmed, when it re-sends a chunk a
   // dropped connection cut short (#3498); those bytes are moving too.
   let sent = 0
-  const url = await upload(workspaceId, file, signal, (loaded, total) => {
+  return args.upload(args.workspaceId, args.file, watchdog.signal, (loaded, total) => {
     if (loaded !== sent) {
       sent = loaded
       watchdog.alive()
     }
     args.onProgress?.(loaded, total)
   })
+}
 
+async function register(
+  args: ComposeUploadArgs,
+  fetchImpl: typeof fetch,
+  signal: AbortSignal,
+  url: string
+): Promise<string> {
+  const { workspaceId, file, userId, authToken, durationSeconds } = args
   args.onStage?.('register')
-  watchdog.alive()
 
   const token = args.getAuthToken ? await args.getAuthToken() : authToken
   const res = await fetchImpl(`/api/workspace/${workspaceId}/media`, {

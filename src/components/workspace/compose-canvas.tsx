@@ -47,6 +47,8 @@ import {
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail, type ComposeUploadStage } from '@/lib/media/compose-upload'
+import { placeInPickOrder, settleInTurns } from '@/lib/media/upload-queue'
+import { browserUploadPauseGate, hiddenPagesSuspendUploads, untilPageVisible } from '@/lib/media/upload-pause'
 import { attachedMediaTypes } from '@/lib/media/attached-media'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
 import { isUnreadableFileError } from '@/lib/media/readable-file'
@@ -638,16 +640,13 @@ export function ComposeCanvas({
   onDraftUpdateRef.current = onDraftUpdate
 
   /**
-   * Add already-hosted media to the post, skipping anything it already has.
+   * Replace the post's media list and persist it to the draft.
    *
    * Computed and persisted OUTSIDE a state updater. React may run an updater
    * during render, so a side effect inside one calls setState on ComposePage
    * mid-render — the same defect the platform handlers had.
    */
-  const attachMediaUrls = React.useCallback((urls: string[]) => {
-    const fresh = urls.filter((url) => !keptMediaUrlsRef.current.includes(url))
-    if (fresh.length === 0) return
-    const updated = [...keptMediaUrlsRef.current, ...fresh]
+  const setPostMedia = React.useCallback((updated: string[]) => {
     // Two uploads finishing back to back must not each append to the same
     // stale list, so the ref moves now rather than on the next render.
     keptMediaUrlsRef.current = updated
@@ -662,6 +661,13 @@ export function ComposeCanvas({
       })
     }
   }, [mode])
+
+  /** Add already-hosted media to the post, skipping anything it already has. */
+  const attachMediaUrls = React.useCallback((urls: string[]) => {
+    const fresh = urls.filter((url) => !keptMediaUrlsRef.current.includes(url))
+    if (fresh.length === 0) return
+    setPostMedia([...keptMediaUrlsRef.current, ...fresh])
+  }, [setPostMedia])
 
   /**
    * "Crop to fit" / "Fit with background" from the validation bar, for an
@@ -763,17 +769,24 @@ export function ComposeCanvas({
     const sentBytes = files.map(() => 0)
     const totalBytes = files.reduce((sum, mediaFile) => sum + mediaFile.file.size, 0)
     let shownPercent = -1
+    // Offline, or a phone hiding the page: uploads pause and carry on by
+    // themselves, and a paused file is not a failure (#3517).
+    const pause = browserUploadPauseGate({ pauseWhenHidden: hiddenPagesSuspendUploads() })
+    const showStatus = () => {
+      const progress = shownPercent >= 0 ? tMedia('uploadProgress', { percent: shownPercent }) : ''
+      const description = pause.isPaused()
+        ? `${progress} ${tMedia('uploadPaused')}`.trim()
+        : isMobileDevice ? `${progress} ${tMedia('keepScreenOpen')}`.trim() : progress || undefined
+      toast.loading(tMedia('uploading', { count: files.length }), { id: toastId, description })
+    }
+    const stopPauseNotice = pause.onChange(showStatus)
     const showProgress = (index: number, loaded: number) => {
       sentBytes[index] = loaded
       if (totalBytes <= 0) return
       const percent = Math.min(100, Math.floor((sentBytes.reduce((a, b) => a + b, 0) / totalBytes) * 100))
       if (percent === shownPercent) return
       shownPercent = percent
-      const progress = tMedia('uploadProgress', { percent })
-      toast.loading(tMedia('uploading', { count: files.length }), {
-        id: toastId,
-        description: isMobileDevice ? `${progress} ${tMedia('keepScreenOpen')}` : progress,
-      })
+      showStatus()
     }
     let hiddenDuringUpload = document.visibilityState === 'hidden'
     const noteHidden = () => { if (document.visibilityState === 'hidden') hiddenDuringUpload = true }
@@ -781,10 +794,19 @@ export function ComposeCanvas({
     files.forEach((mediaFile) => uploadingFilesRef.current.add(mediaFile.file))
 
     const stages: ComposeUploadStage[] = files.map(() => 'prepare')
-    // Nothing here rejects outside `allSettled`, so every file is released
+    let attachedCount = 0
+    // Each file's URL once it lands, by pick position: files attach as they
+    // land but sit on the post in the order they were picked (a carousel's).
+    const landed: (string | undefined)[] = files.map(() => undefined)
+    // A few at a time, each attached or reported the moment it settles (#3517):
+    // twenty videos started at once split a phone's uplink twenty ways and all
+    // failed, and the ones that did land waited on the slowest before they
+    // appeared on the post. Each file's watchdog starts with its own upload.
+    // Nothing here rejects outside `settleInTurns`, so every file is released
     // from `uploadingFilesRef` below whatever happens.
-    const results = await Promise.allSettled(
-      files.map(async (mediaFile, index) => {
+    const results = await settleInTurns(
+      files,
+      async (mediaFile, index) => {
         const { getAuth: getAuthForUpload } = await import('firebase/auth')
         const authToken = await getAuthForUpload().currentUser?.getIdToken()
         // The picker measured video length when the file was chosen, so the
@@ -807,40 +829,49 @@ export function ComposeCanvas({
           },
           onStage: (stage) => { stages[index] = stage },
           onProgress: (loaded) => showProgress(index, loaded),
+          pause,
         })
-      })
+      },
+      {
+        // A queued file waits out a pause rather than starting only to die.
+        beforeEach: pause.whenResumed,
+        onSettled: (result, index) => {
+          const mediaFile = files[index]
+          // The file is done either way: a Retry may send it again now.
+          uploadingFilesRef.current.delete(mediaFile.file)
+          if (result.status === 'fulfilled') {
+            attachedCount += 1
+            landed[index] = result.value
+            setPostMedia(placeInPickOrder(keptMediaUrlsRef.current, landed, result.value))
+            URL.revokeObjectURL(mediaFile.preview)
+            // In the library now: the next upload of this file is a new object.
+            StorageService.forgetResumableUpload(mediaFile.file)
+            return
+          }
+          // Tiered by `reportClientFailure`: a deadline or a refusal from our
+          // own route is counted as `client_flow_failed`; only a failure
+          // nothing else explains — the storage PUT, our own code — files an
+          // `$exception`.
+          reportClientFailure(result.reason, 'compose_canvas.media_upload', {
+            mediaType: composeMediaTypeFor(mediaFile.file),
+            sizeBytes: mediaFile.file.size,
+            fileCount: files.length,
+            ...uploadFailureDetail(stages[index], result.reason),
+          })
+        },
+      }
     )
     document.removeEventListener('visibilitychange', noteHidden)
+    stopPauseNotice()
     files.forEach((mediaFile) => uploadingFilesRef.current.delete(mediaFile.file))
 
-    const uploaded: string[] = []
-    const failed: MediaFile[] = []
-    let timedOut = false
-    results.forEach((result, index) => {
-      const mediaFile = files[index]
-      if (result.status === 'fulfilled') {
-        uploaded.push(result.value)
-        URL.revokeObjectURL(mediaFile.preview)
-        // In the library now: the next upload of this file is a new object.
-        StorageService.forgetResumableUpload(mediaFile.file)
-        return
-      }
-      failed.push(mediaFile)
-      if ((result.reason as { name?: unknown } | null)?.name === 'TimeoutError') timedOut = true
-      // Tiered by `reportClientFailure`: a deadline or a refusal from our own
-      // route is counted as `client_flow_failed`; only a failure nothing else
-      // explains — the storage PUT, our own code — files an `$exception`.
-      reportClientFailure(result.reason, 'compose_canvas.media_upload', {
-        mediaType: composeMediaTypeFor(mediaFile.file),
-        sizeBytes: mediaFile.file.size,
-        ...uploadFailureDetail(stages[index], result.reason),
-      })
-    })
-
-    attachMediaUrls(uploaded)
+    const failed = files.filter((_, index) => results[index].status === 'rejected')
+    const timedOut = results.some(
+      (result) => result.status === 'rejected' && (result.reason as { name?: unknown } | null)?.name === 'TimeoutError'
+    )
 
     if (failed.length === 0) {
-      toast.success(tMedia('uploaded', { count: uploaded.length }), { id: toastId, description: undefined })
+      toast.success(tMedia('uploaded', { count: attachedCount }), { id: toastId, description: undefined })
       return
     }
 
@@ -854,19 +885,13 @@ export function ComposeCanvas({
       return
     }
 
-    // Interrupted by the page being hidden: try once more by itself as soon
-    // as the user is back, instead of leaving a Retry button they have to find.
+    // Interrupted by the page being hidden where the gate did not pause (a
+    // browser that suspended a hidden page we took for a desktop one): try
+    // once more by itself as soon as the user is back, instead of leaving a
+    // Retry button they have to find.
     if (hiddenDuringUpload && !options?.resumed) {
       toast.loading(tMedia('uploadResuming'), { id: toastId, description: undefined })
-      await new Promise<void>((resolve) => {
-        if (document.visibilityState === 'visible') return resolve()
-        const onVisible = () => {
-          if (document.visibilityState !== 'visible') return
-          document.removeEventListener('visibilitychange', onVisible)
-          resolve()
-        }
-        document.addEventListener('visibilitychange', onVisible)
-      })
+      await untilPageVisible()
       toast.dismiss(toastId)
       await uploadAndAttachRef.current(failed, { resumed: true })
       return
@@ -885,14 +910,14 @@ export function ComposeCanvas({
         // Stays until dismissed or retried: an error that fades on its own is
         // the silent failure this replaces, just slower.
         duration: Infinity,
-        description: uploaded.length > 0 ? tMedia('uploadPartial', { count: uploaded.length }) : undefined,
+        description: attachedCount > 0 ? tMedia('uploadPartial', { count: attachedCount }) : undefined,
         action: {
           label: tMedia('retryUpload'),
           onClick: () => { void uploadAndAttachRef.current(failed) },
         },
       }
     )
-  }, [user?.uid, workspaceId, attachMediaUrls, tMedia, tStorage, isMobileDevice])
+  }, [user?.uid, workspaceId, setPostMedia, tMedia, tStorage, isMobileDevice])
   uploadAndAttachRef.current = uploadAndAttach
 
   // Paste (anywhere on the page) and drop (on the editor card), through the

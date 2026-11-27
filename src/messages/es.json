@@ -6029,6 +6029,7 @@
         "keepScreenOpen": "Mantén esta pantalla abierta hasta que termine.",
         "uploadProgress": "{percent}% subido.",
         "uploadResuming": "La subida se pausó con la pantalla oculta. Reintentando…",
+        "uploadPaused": "En pausa hasta que vuelvas a tener conexión. Seguirá sola.",
         "fitCropped": "Imagen recortada para ajustarse. La original sigue en tu biblioteca.",
         "fitPadded": "Imagen ajustada sobre un fondo. La original sigue en tu biblioteca.",
         "fitNothing": "No se pudo ajustar esta imagen. Prueba con otra o recórtala tú.",

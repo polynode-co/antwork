@@ -50,6 +50,8 @@ import {
   uploadFailureDetail,
   type ComposeUploadStage,
 } from '@/lib/media/compose-upload'
+import { settleInTurns } from '@/lib/media/upload-queue'
+import { browserUploadPauseGate, hiddenPagesSuspendUploads } from '@/lib/media/upload-pause'
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
 import { formatUploadCap, uploadCapForFile } from '@/lib/media/upload-limits'
 import { cn } from '@/lib/utils'
@@ -306,11 +308,16 @@ export default function MediaPage() {
     setUploading(true)
     setUploadPercent(0)
     const stages: ComposeUploadStage[] = validFiles.map(() => 'prepare')
+    // Offline, or a phone hiding the page: uploads pause and carry on by
+    // themselves, as Compose's do (#3517).
+    const pause = browserUploadPauseGate({ pauseWhenHidden: hiddenPagesSuspendUploads() })
     try {
-      // Nothing inside rejects outside `allSettled`: one file failing no
-      // longer hides that the others landed.
-      const results = await Promise.allSettled(
-        validFiles.map(async (file, index) => {
+      // A few at a time, as Compose sends them (#3517): every file at once
+      // split a slow uplink between them all. Nothing inside rejects outside
+      // `settleInTurns`: one file failing no longer hides that the others landed.
+      const results = await settleInTurns(
+        validFiles,
+        async (file, index) => {
           // Measured here rather than at publish time: a video's length is the
           // one platform limit nothing enforced until the Cloud Task had
           // already downloaded the file and the user had left.
@@ -336,8 +343,10 @@ export default function MediaPage() {
               stages[index] = stage
             },
             onProgress: (loaded) => showProgress(index, loaded),
+            pause,
           })
-        })
+        },
+        { beforeEach: pause.whenResumed }
       )
 
       let uploaded = 0

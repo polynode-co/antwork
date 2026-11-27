@@ -6013,6 +6013,7 @@
         "keepScreenOpen": "Keep this screen open until it finishes.",
         "uploadProgress": "{percent}% uploaded.",
         "uploadResuming": "Upload paused while the screen was hidden. Retrying…",
+        "uploadPaused": "Paused until you're back online. It carries on by itself.",
         "fitCropped": "Image cropped to fit. The original is still in your library.",
         "fitPadded": "Image fitted on a background. The original is still in your library.",
         "fitNothing": "This image couldn't be fitted. Try another image or crop it yourself.",

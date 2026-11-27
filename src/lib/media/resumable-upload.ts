@@ -15,10 +15,12 @@ import { sendWithProgress } from '@/lib/media/send-with-progress'
  * the dev bucket, 2026-11-27). Where a reply lacks it, `queryOffset` asks our
  * server, which reads the session without CORS in the way, and a resume
  * always starts there.
+ *
+ * Every media file goes this way, whatever its size (#3517): a file under
+ * 8 MiB used to be one PUT with no second try, so a phone that hid the page or
+ * switched networks lost every small file in flight, and a paused upload could
+ * not pick up where it stopped.
  */
-
-/** Files this size and up go through a resumable session. */
-export const RESUMABLE_MIN_BYTES = 8 * 1024 * 1024
 
 /** Bytes per request. A multiple of 256 KiB, as Cloud Storage requires. */
 export const RESUMABLE_CHUNK_BYTES = 8 * 1024 * 1024

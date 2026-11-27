@@ -3,7 +3,7 @@ import { storage, auth } from '@/lib/firebase';
 import { apiResponseError } from '@/lib/client-failure';
 import { settledFileSize } from '@/lib/media/readable-file';
 import { sendWithProgress } from '@/lib/media/send-with-progress';
-import { RESUMABLE_MIN_BYTES, UploadSessionGoneError, sendResumable } from '@/lib/media/resumable-upload';
+import { UploadSessionGoneError, sendResumable } from '@/lib/media/resumable-upload';
 
 /** A large file's Cloud Storage upload session, kept so a Retry resumes it (#3498). */
 type ResumableSession = {
@@ -80,7 +80,10 @@ export class StorageService {
     // read, and a file still being written reads 0 (#3061). Throws
     // `UnreadableFileError` for a file that stays empty.
     const size = await settledFileSize(file, { signal });
-    const resumable = kind === 'media' && size >= RESUMABLE_MIN_BYTES;
+    // Every media file, whatever its size, so a dropped connection or a
+    // paused upload carries on from the bytes the bucket holds (#3517). A logo
+    // is small, set from Settings, and stays one PUT.
+    const resumable = kind === 'media';
 
     // A Retry of a file whose session already took bytes carries on from the
     // last one the bucket holds (#3498).

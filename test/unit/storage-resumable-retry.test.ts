@@ -47,7 +47,7 @@ jest.mock('@/lib/media/send-with-progress', () => ({
 
 import { StorageService } from '@/services/storage-service'
 import { POST as uploadUrl } from '@/app/api/media/upload-url/route'
-import { RESUMABLE_CHUNK_BYTES, RESUMABLE_MIN_BYTES } from '@/lib/media/resumable-upload'
+import { RESUMABLE_CHUNK_BYTES } from '@/lib/media/resumable-upload'
 
 const authorize = (body: unknown, origin = 'https://app.example') =>
   uploadUrl({
@@ -166,12 +166,21 @@ describe('StorageService resumes a large upload on Retry', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ resumable: true })
   })
 
-  it('sends a small file as one signed PUT, as before', async () => {
-    const small = Object.assign(new Blob([new Uint8Array(RESUMABLE_MIN_BYTES - 1)], { type: 'video/mp4' }), { name: 'a.mp4' }) as File
-    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ mode: 'signed', uploadUrl: 'https://signed.example/put', publicUrl: 'https://cdn.example/a.mp4' }), { status: 200 }))
-    send.mockImplementation(async () => new Response(null, { status: 200 }))
-    await expect(StorageService.uploadWorkspaceMedia('ws-1', small, { onProgress: () => {} })).resolves.toBe('https://cdn.example/a.mp4')
+  it('sends a small file through a session too, so it can resume (#3517)', async () => {
+    const small = Object.assign(new Blob([new Uint8Array(300 * 1024)], { type: 'image/jpeg' }), { name: 'a.jpg' }) as File
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ mode: 'resumable', sessionUrl: SESSION, publicUrl: 'https://cdn.example/a.jpg' }), { status: 200 }))
+    send.mockImplementation(async () => new Response('{}', { status: 200 }))
+    await expect(StorageService.uploadWorkspaceMedia('ws-1', small, { onProgress: () => {} })).resolves.toBe('https://cdn.example/a.jpg')
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ resumable: true })
+    // One chunk: the whole file.
+    expect(send).toHaveBeenCalledWith(SESSION, expect.objectContaining({ headers: { 'Content-Range': `bytes 0-${small.size - 1}/${small.size}` } }))
+    StorageService.forgetResumableUpload(small)
+  })
+
+  it('keeps a logo as one signed PUT', async () => {
+    const logo = Object.assign(new Blob([new Uint8Array(2048)], { type: 'image/png' }), { name: 'logo.png' }) as File
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ mode: 'signed', uploadUrl: 'https://signed.example/put', publicUrl: 'https://cdn.example/logo.png' }), { status: 200 }))
+    await expect(StorageService.uploadWorkspaceLogo('ws-1', logo)).resolves.toBe('https://cdn.example/logo.png')
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).resumable).toBeUndefined()
-    expect(send).toHaveBeenCalledWith('https://signed.example/put', expect.objectContaining({ method: 'PUT' }))
   })
 })
