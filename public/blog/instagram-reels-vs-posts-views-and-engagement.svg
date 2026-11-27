@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Instagram Reels vs posts: median views and engagement rate by format</title>
+  <desc id="d">Median views per post: Reels 120, carousels 49, single images 26. Median engagement rate: Reels 1.91%, carousels 4.51%, single images 1.39%. Median of each account's median, 195 accounts, 3,464 posts, 90 days to 27 November 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="30" font-size="15" font-weight="700" fill="#1A1A1A">Instagram posts by format: views vs engagement</text>
+    <text x="776" y="30" font-size="12" fill="#777777" text-anchor="end">Typical account</text>
+
+    <text x="70" y="62" font-size="13" font-weight="700" fill="#1A1A1A">Median views per post</text>
+    <text x="452" y="62" font-size="13" font-weight="700" fill="#1A1A1A">Median engagement rate</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="226.67" x2="380" y2="226.67"/>
+      <line x1="70" y1="153.33" x2="380" y2="153.33"/>
+      <line x1="70" y1="80" x2="380" y2="80"/>
+      <line x1="452" y1="256" x2="776" y2="256"/>
+      <line x1="452" y1="212" x2="776" y2="212"/>
+      <line x1="452" y1="168" x2="776" y2="168"/>
+      <line x1="452" y1="124" x2="776" y2="124"/>
+      <line x1="452" y1="80" x2="776" y2="80"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="304">0</text>
+      <text x="60" y="230.67">50</text>
+      <text x="60" y="157.33">100</text>
+      <text x="60" y="84">150</text>
+      <text x="444" y="304">0%</text>
+      <text x="444" y="260">1%</text>
+      <text x="444" y="216">2%</text>
+      <text x="444" y="172">3%</text>
+      <text x="444" y="128">4%</text>
+      <text x="444" y="84">5%</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="190" y="228.13" width="70" height="71.87"/>
+      <rect x="293.33" y="261.87" width="70" height="38.13"/>
+      <rect x="471" y="215.96" width="70" height="84.04"/>
+      <rect x="687" y="238.84" width="70" height="61.16"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="86.67" y="124" width="70" height="176"/>
+      <rect x="579" y="101.56" width="70" height="198.44"/>
+    </g>
+    <line x1="70" y1="300" x2="380" y2="300" stroke="#1A1A1A" stroke-width="1.5"/>
+    <line x1="452" y1="300" x2="776" y2="300" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="121.67" y="116">120</text>
+      <text x="225" y="220.1">49</text>
+      <text x="328.33" y="253.9">26</text>
+      <text x="506" y="208">1.91%</text>
+      <text x="614" y="93.6">4.51%</text>
+      <text x="722" y="230.8">1.39%</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="121.67" y="322" font-weight="700" fill="#1A1A1A">Reels</text>
+      <text x="225" y="322">Carousel</text>
+      <text x="328.33" y="322">Single image</text>
+      <text x="506" y="322">Reels</text>
+      <text x="614" y="322" font-weight="700" fill="#1A1A1A">Carousel</text>
+      <text x="722" y="322">Single image</text>
+    </g>
+    <text x="24" y="362" font-size="11" fill="#777777">Antwork engagement benchmarks: 3,464 Instagram posts from 195 accounts, 90 days to 27 Nov 2026.</text>
+    <text x="24" y="377" font-size="11" fill="#777777">Each account's posts reduced to its own median first, then the median taken across accounts.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Engagement rate: likes, comments and shares divided by views.</text>
+  </g>
+</svg>

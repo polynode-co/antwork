@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Reels vs publicaciones de Instagram: visualizaciones medianas y tasa de interacción según el formato</title>
+  <desc id="d">Visualizaciones medianas por publicación: Reels 120, carruseles 49, imágenes solas 26. Tasa de interacción mediana: Reels 1,91 %, carruseles 4,51 %, imágenes solas 1,39 %. Mediana de la mediana de cada cuenta, 195 cuentas, 3.464 publicaciones, 90 días hasta el 27 de noviembre de 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="30" font-size="15" font-weight="700" fill="#1A1A1A">Publicaciones de Instagram por formato: visualizaciones e interacción</text>
+    <text x="776" y="30" font-size="12" fill="#777777" text-anchor="end">Cuenta típica</text>
+
+    <text x="70" y="62" font-size="13" font-weight="700" fill="#1A1A1A">Visualizaciones medianas</text>
+    <text x="452" y="62" font-size="13" font-weight="700" fill="#1A1A1A">Tasa de interacción mediana</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="226.67" x2="380" y2="226.67"/>
+      <line x1="70" y1="153.33" x2="380" y2="153.33"/>
+      <line x1="70" y1="80" x2="380" y2="80"/>
+      <line x1="452" y1="256" x2="776" y2="256"/>
+      <line x1="452" y1="212" x2="776" y2="212"/>
+      <line x1="452" y1="168" x2="776" y2="168"/>
+      <line x1="452" y1="124" x2="776" y2="124"/>
+      <line x1="452" y1="80" x2="776" y2="80"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="304">0</text>
+      <text x="60" y="230.67">50</text>
+      <text x="60" y="157.33">100</text>
+      <text x="60" y="84">150</text>
+      <text x="444" y="304">0 %</text>
+      <text x="444" y="260">1 %</text>
+      <text x="444" y="216">2 %</text>
+      <text x="444" y="172">3 %</text>
+      <text x="444" y="128">4 %</text>
+      <text x="444" y="84">5 %</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="190" y="228.13" width="70" height="71.87"/>
+      <rect x="293.33" y="261.87" width="70" height="38.13"/>
+      <rect x="471" y="215.96" width="70" height="84.04"/>
+      <rect x="687" y="238.84" width="70" height="61.16"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="86.67" y="124" width="70" height="176"/>
+      <rect x="579" y="101.56" width="70" height="198.44"/>
+    </g>
+    <line x1="70" y1="300" x2="380" y2="300" stroke="#1A1A1A" stroke-width="1.5"/>
+    <line x1="452" y1="300" x2="776" y2="300" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="121.67" y="116">120</text>
+      <text x="225" y="220.1">49</text>
+      <text x="328.33" y="253.9">26</text>
+      <text x="506" y="208">1,91 %</text>
+      <text x="614" y="93.6">4,51 %</text>
+      <text x="722" y="230.8">1,39 %</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="121.67" y="322" font-weight="700" fill="#1A1A1A">Reels</text>
+      <text x="225" y="322">Carrusel</text>
+      <text x="328.33" y="322">Imagen sola</text>
+      <text x="506" y="322">Reels</text>
+      <text x="614" y="322" font-weight="700" fill="#1A1A1A">Carrusel</text>
+      <text x="722" y="322">Imagen sola</text>
+    </g>
+    <text x="24" y="362" font-size="11" fill="#777777">Benchmarks de interacción de Antwork: 3.464 publicaciones de Instagram de 195 cuentas, 90 días hasta el 27 nov 2026.</text>
+    <text x="24" y="377" font-size="11" fill="#777777">Las publicaciones de cada cuenta se reducen primero a su mediana; después, la mediana entre cuentas.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Tasa de interacción: me gusta, comentarios y compartidos divididos entre visualizaciones.</text>
+  </g>
+</svg>
