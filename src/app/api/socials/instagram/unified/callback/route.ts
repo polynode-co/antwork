@@ -5,7 +5,7 @@ import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
-import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import { reconnectWrongAccountUrl, resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import {
   captureSocialConnected,
   captureSocialConnectFailed,
@@ -27,6 +27,7 @@ import {
   type UnifiedInstagramProfile,
   UnifiedGraphError,
   fetchUnifiedInstagramProfile,
+  isSameInstagramAccount,
   listAssignedInstagramAccountsWithRetry,
   pickUnifiedTargetDoc,
   readUnifiedTokenGrant,
@@ -191,11 +192,6 @@ export async function GET(request: NextRequest) {
     });
     const existing = ownerSnap.docs.filter((d) => d.get('workspaceId') === workspaceId).map(toExisting);
     const elsewhere = ownerSnap.docs.filter((d) => d.get('workspaceId') !== workspaceId).map(toExisting);
-    const { connect: chosen, skipped } = selectUnifiedProfilesToConnect(profiles, { here: existing, elsewhere });
-    if (skipped.length > 0) {
-      // Meta returns earlier shares on every connect (#2960); leaving them out is intended.
-      console.log(`[instagram unified] left out ${skipped.length} account(s) shared earlier and connected in other workspaces`);
-    }
     const reauthTarget = await resolveReauthTargetDoc(adminDb, {
       reauthAccountId: stateData.reauthAccountId,
       workspaceId,
@@ -203,10 +199,43 @@ export async function GET(request: NextRequest) {
       platform: 'instagram',
     });
 
+    // A reconnect of one account that Meta answered with others only (#3520):
+    // the person is signed in to Facebook with access to different accounts,
+    // or left the one being reconnected unticked. Writing what came back and
+    // saying "connected" left that account broken while Connections said it
+    // had worked, three times in a row for one person. So nothing is written,
+    // and Connections names both sides and offers the login screen.
+    if (reauthTarget && !profiles.some((p) => isSameInstagramAccount(reauthTarget, p))) {
+      console.warn(`[instagram unified] reconnect of ${reauthTarget.id} came back with ${profiles.length} other account(s); nothing written`);
+      return redirectWithConnectFailure({
+        userId: actorId,
+        workspaceId,
+        platform: 'instagram',
+        loginType: LOGIN_TYPE,
+        reason: 'reconnect_wrong_account',
+        redirectUrl: reconnectWrongAccountUrl({
+          workspaceId,
+          platform: 'instagram',
+          target: reauthTarget,
+          signedInAs: profiles.map((p) => p.username),
+        }),
+      });
+    }
+
+    // The reconnect target is this workspace's even when another member's
+    // `ownerId` keeps it out of `existing`, so its account is never dropped
+    // as an earlier share from elsewhere.
+    const here = reauthTarget && !existing.some((d) => d.id === reauthTarget.id) ? [...existing, reauthTarget] : existing;
+    const { connect: chosen, skipped } = selectUnifiedProfilesToConnect(profiles, { here, elsewhere });
+    if (skipped.length > 0) {
+      // Meta returns earlier shares on every connect (#2960); leaving them out is intended.
+      console.log(`[instagram unified] left out ${skipped.length} account(s) shared earlier and connected in other workspaces`);
+    }
+
     // Plan every account first, then write reconnections before additions.
     const taken = new Set<string>();
     const plan = chosen.map((profile) => {
-      const target = pickUnifiedTargetDoc(existing, profile, { reauthTargetId: reauthTarget?.id ?? null, taken });
+      const target = pickUnifiedTargetDoc(existing, profile, { reauthTarget, taken });
       if (target.docId) taken.add(target.docId);
       return { profile, ...target };
     });

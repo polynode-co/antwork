@@ -333,15 +333,15 @@ describe('GET /api/socials/instagram/unified/callback', () => {
     expect(added).toHaveLength(0)
   })
 
-  it('upgrades the reconnected Instagram Login doc in place when Meta answers another id and username', async () => {
+  it('upgrades the reconnected Instagram Login doc in place, even one another member owns', async () => {
     shared = ['999']
     docs.push({
       id: 'igl',
       workspaceId: 'ws1',
       ownerId: 'billing-owner',
       platform: 'instagram',
-      accountId: '555',
-      accountHandle: '@renamed',
+      accountId: '999',
+      accountHandle: '@user999',
       isActive: true,
       loginType: 'instagram_business_login',
     })
@@ -353,6 +353,56 @@ describe('GET /api/socials/instagram/unified/callback', () => {
     expect(written).toMatchObject({ accountId: '999', accessToken: 'sys-token', loginType: 'unified_login', facebookPageId: '', isActive: true })
     expect(added).toHaveLength(0)
     expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ isReconnect: true, loginType: 'unified' }))
+  })
+
+  it('lands a reconnect on its Unified Login target by username when Meta answers another id', async () => {
+    shared = ['999']
+    docs.push({ id: 'uni', workspaceId: 'ws1', ownerId: TESTER, platform: 'instagram', accountId: '555', accountHandle: '@user999', isActive: true, loginType: 'unified_login' })
+    await callbackWith('good', { reauthAccountId: 'uni' })
+    expect(updates.map(([id, d]) => [id, d.accountId])).toEqual([['uni', '999']])
+    expect(added).toHaveLength(0)
+  })
+
+  // #3520: three "connected" redirects in a row, and the account stayed broken.
+  describe('a reconnect Meta answered with other accounts only', () => {
+    const target = { id: 'docA', workspaceId: 'ws1', ownerId: TESTER, platform: 'instagram', accountId: '111', accountHandle: '@shop_a', isActive: true, loginType: 'unified_login', tokenHealthStatus: 'needs_reconnection' }
+
+    it('does not refresh the other account connected here, and says which one came back', async () => {
+      shared = ['222']
+      docs.push(target, { id: 'docB', workspaceId: 'ws1', ownerId: TESTER, platform: 'instagram', accountId: '222', isActive: true, loginType: 'unified_login' })
+      const res = await callbackWith('good', { reauthAccountId: 'docA' })
+      const location = new URL(res.headers.get('location')!)
+      expect(location.pathname).toBe('/workspace/ws1/connections')
+      expect(Object.fromEntries(location.searchParams)).toEqual({
+        error: 'reconnect_wrong_account',
+        platform: 'instagram',
+        accountId: 'docA',
+        needs: 'shop_a',
+        signedInAs: '@user222',
+      })
+      expect(updates).toHaveLength(0)
+      expect(added).toHaveLength(0)
+      expect(captureConnected).not.toHaveBeenCalled()
+      expect(captureFailed).toHaveBeenCalledWith(expect.objectContaining({ reason: 'reconnect_wrong_account', loginType: 'unified' }))
+    })
+
+    it('does not turn the target into an account that is not connected, nor add one', async () => {
+      shared = ['333', '444']
+      docs.push(target)
+      const res = await callbackWith('good', { reauthAccountId: 'docA' })
+      expect(new URL(res.headers.get('location')!).searchParams.get('signedInAs')).toBe('@user333, @user444')
+      expect(updates).toHaveLength(0)
+      expect(added).toHaveLength(0)
+    })
+
+    it('still reconnects the target when it is among the accounts shared', async () => {
+      shared = ['222', '111']
+      docs.push(target, { id: 'docB', workspaceId: 'ws1', ownerId: TESTER, platform: 'instagram', accountId: '222', isActive: true, loginType: 'unified_login' })
+      const res = await callbackWith('good', { reauthAccountId: 'docA' })
+      expect(res.headers.get('location')).toContain('success=instagram_connected')
+      expect(updates.map(([id]) => id).sort()).toEqual(['docA', 'docB'])
+      expect(updates.find(([id]) => id === 'docA')![1]).toMatchObject({ tokenHealthStatus: 'healthy', accessToken: 'sys-token' })
+    })
   })
 
   it('says "already connected" when the one account shared is already live on Unified Login', async () => {

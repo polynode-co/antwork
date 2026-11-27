@@ -52,11 +52,16 @@ export async function fetchConnectTicket(
 export function reauthConnectUrl(
   redirectUrl: string,
   ticket: string,
-  opts: { loginVia?: 'unified' } = {},
+  /**
+   * `switchAccount`: the provider's login screen, for a reconnect that came
+   * back signed in as another account (#3520; `switch-account.ts`).
+   */
+  opts: { loginVia?: 'unified'; switchAccount?: boolean } = {},
 ): URL {
   const url = new URL(redirectUrl)
   url.searchParams.delete('token')
   url.searchParams.set('ticket', ticket)
   if (opts.loginVia) url.searchParams.set('loginVia', opts.loginVia)
+  if (opts.switchAccount) url.searchParams.set('switchAccount', 'true')
   return url
 }

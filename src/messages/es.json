@@ -6902,7 +6902,10 @@
       "tiktokHint": "TikTok conecta la cuenta que tenga la sesión iniciada en TikTok en este navegador. Para conectar otra, cambia de cuenta en tiktok.com y vuelve a conectar.",
       "connectAgain": "Volver a conectar",
       "alreadyConnected": "@{handle} ya está conectada",
-      "alreadyConnectedDescription": "Instagram ha iniciado sesión con la cuenta que ya tienes. Para añadir otra, cierra sesión en Instagram en este navegador y usa otra cuenta para iniciar sesión."
+      "alreadyConnectedDescription": "Instagram ha iniciado sesión con la cuenta que ya tienes. Para añadir otra, cierra sesión en Instagram en este navegador y usa otra cuenta para iniciar sesión.",
+      "reconnectWrongAccount": "{platform} ha iniciado sesión como {signedInAs}, así que @{needs} aún no está reconectada",
+      "reconnectWrongAccountDescription": "No hemos cambiado nada. Inicia sesión con @{needs} en la siguiente pantalla para reconectarla.",
+      "reconnectWithLogin": "Iniciar sesión como @{needs}"
     },
     "youtubeConnect": {
       "connectAnother": "Conectar otro canal",

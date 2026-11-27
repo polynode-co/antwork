@@ -157,9 +157,19 @@ describe('Shared accounts and their docs', () => {
     const taken = new Set<string>()
     expect(pickUnifiedTargetDoc(docs, { id: '1', username: 'one' }, { taken })).toEqual({ docId: 'a', match: 'account_id' })
     expect(pickUnifiedTargetDoc(docs, { id: '2', username: 'Two' }, { taken })).toEqual({ docId: 'b', match: 'username' })
-    // A Unified Login doc is matched by id only.
-    expect(pickUnifiedTargetDoc(docs, { id: '3', username: 'three' }, { reauthTargetId: 'r', taken })).toEqual({ docId: 'r', match: 'reauth' })
+    // A Unified Login doc is matched by id only, unless it is the reconnect target.
+    expect(pickUnifiedTargetDoc(docs, { id: '3', username: 'three' }, { taken })).toEqual({ docId: null, match: null })
+    expect(pickUnifiedTargetDoc(docs, { id: '3', username: 'three' }, { reauthTarget: docs[2], taken })).toEqual({ docId: 'c', match: 'reauth' })
     expect(pickUnifiedTargetDoc(docs, { id: '1', username: 'one' }, { taken: new Set(['a']) })).toEqual({ docId: null, match: null })
+  })
+
+  // #3520: it used to take whichever account came back, turning the account
+  // being reconnected into another one.
+  it('never lands another account on the reconnect target', () => {
+    const target = { id: 'r', accountId: '5', accountHandle: '@shop_a' }
+    expect(pickUnifiedTargetDoc([], { id: '6', username: 'shop_b' }, { reauthTarget: target, taken: new Set() })).toEqual({ docId: null, match: null })
+    expect(pickUnifiedTargetDoc([], { id: '7', username: 'Shop_A' }, { reauthTarget: target, taken: new Set() })).toEqual({ docId: 'r', match: 'reauth' })
+    expect(pickUnifiedTargetDoc([], { id: '5', username: 'x' }, { reauthTarget: target, taken: new Set(['r']) })).toEqual({ docId: null, match: null })
   })
 })
 

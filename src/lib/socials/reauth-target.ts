@@ -17,10 +17,19 @@ import type { Firestore } from 'firebase-admin/firestore';
  * after `resolveConnectPrincipal` confirmed it, and any member may reconnect an
  * account the workspace owner pays for. `userId` is kept for the signature.
  */
+export interface ReauthTargetDoc {
+  id: string;
+  accountType: string | null;
+  /** The platform's id, handle and name as stored: who the reconnect is for. */
+  accountId?: string;
+  accountHandle?: string;
+  accountName?: string;
+}
+
 export async function resolveReauthTargetDoc(
   db: Firestore,
   opts: { reauthAccountId?: string | null; workspaceId: string; userId: string; platform: string }
-): Promise<{ id: string; accountType: string | null } | null> {
+): Promise<ReauthTargetDoc | null> {
   const { reauthAccountId, workspaceId, platform } = opts;
   if (!reauthAccountId) return null;
 
@@ -31,7 +40,48 @@ export async function resolveReauthTargetDoc(
     data.workspaceId === workspaceId &&
     data.platform === platform
   ) {
-    return { id: snap.id, accountType: (data.accountType as string) ?? null };
+    const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : undefined);
+    return {
+      id: snap.id,
+      accountType: (data.accountType as string) ?? null,
+      accountId: text(data.accountId),
+      accountHandle: text(data.accountHandle),
+      accountName: text(data.accountName),
+    };
   }
   return null;
+}
+
+/** The stored handle without its `@`, or the account name. */
+export function reauthTargetHandle(target: Pick<ReauthTargetDoc, 'accountHandle' | 'accountName'>): string {
+  return (target.accountHandle || target.accountName || '').replace(/^@/, '').trim();
+}
+
+/**
+ * Connections, when a reconnect came back signed in as someone else (#3520).
+ *
+ * Session-bound providers (Instagram above all) hand back whichever account
+ * the browser is logged into. Writing that account and saying "connected"
+ * left the one being reconnected broken while the page reported success, so
+ * the person pressed Reconnect again and again. Nothing is written; the page
+ * names both accounts and offers the same reconnect with the login screen
+ * shown (`accountId` is the doc to reconnect).
+ */
+export function reconnectWrongAccountUrl(input: {
+  workspaceId: string;
+  platform: string;
+  target: ReauthTargetDoc;
+  signedInAs: readonly string[];
+}): string {
+  const params = new URLSearchParams({
+    error: 'reconnect_wrong_account',
+    platform: input.platform,
+    accountId: input.target.id,
+    needs: reauthTargetHandle(input.target),
+    signedInAs: input.signedInAs
+      .slice(0, 3)
+      .map((h) => `@${h.replace(/^@/, '')}`)
+      .join(', '),
+  });
+  return `${process.env.APP_URL}/workspace/${input.workspaceId}/connections?${params}`;
 }

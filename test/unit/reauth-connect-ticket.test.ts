@@ -36,6 +36,15 @@ describe('reauthConnectUrl', () => {
     expect(reauthConnectUrl(REDIRECT, 't', { loginVia: 'unified' }).searchParams.get('loginVia')).toBe('unified')
   })
 
+  // #3520: "Log in as @handle" after a reconnect came back as another account.
+  it('asks for the login screen only when asked, keeping the reconnect', () => {
+    expect(reauthConnectUrl(REDIRECT, 't').searchParams.has('switchAccount')).toBe(false)
+    const url = reauthConnectUrl(REDIRECT, 't', { switchAccount: true })
+    expect(url.searchParams.get('switchAccount')).toBe('true')
+    expect(url.searchParams.get('reauthenticate')).toBe('true')
+    expect(url.searchParams.get('accountId')).toBe('doc-gbp')
+  })
+
   it('is accepted by the connect route principal, not refused with the 401 that restarts a plain connect', async () => {
     process.env.MCP_CONNECT_SECRET = 'test-secret-value'
     const { mintConnectTicket } = await import('@/lib/socials/connect-ticket')

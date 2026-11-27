@@ -5,7 +5,8 @@ import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
-import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import { reconnectWrongAccountUrl, resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import { isSameInstagramAccount } from '@/lib/socials/instagram-unified-login';
 import {
   captureSocialConnected,
   captureSocialConnectFailed,
@@ -278,14 +279,41 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Re-auth target: when reconnecting a specific account, update that exact doc
-    // even if Instagram returns a different account id (so posts don't orphan).
+    // Re-auth target: when reconnecting a specific account, update that exact
+    // doc, also when Instagram answers another id for it (same username), so
+    // its posts don't orphan.
     const reauthTarget = await resolveReauthTargetDoc(adminDb, {
       reauthAccountId: stateData.reauthAccountId,
       workspaceId,
       userId,
       platform: 'instagram',
     });
+
+    // Instagram signed in as someone else (#3520). With no forced login it
+    // hands back whichever account the browser is logged into. When that was
+    // another account connected here, its doc won the id match below, the
+    // account being reconnected was never touched, and the redirect still
+    // said "connected": one person reconnected three times and stayed broken.
+    // When it was an account not connected here, the target took its id and
+    // token, so the target's posts would have gone out on that account. So
+    // nothing is written, and Connections names both and offers the login
+    // screen.
+    if (reauthTarget && !isSameInstagramAccount(reauthTarget, { id: String(instagramUserId), username: String(instagramAccountData.username) })) {
+      console.warn(`[instagram] reconnect of ${reauthTarget.id} came back signed in as another account; nothing written`);
+      return redirectWithConnectFailure({
+        userId: actorId,
+        workspaceId,
+        platform: 'instagram',
+        loginType: LOGIN_TYPE,
+        reason: 'reconnect_wrong_account',
+        redirectUrl: reconnectWrongAccountUrl({
+          workspaceId,
+          platform: 'instagram',
+          target: reauthTarget,
+          signedInAs: [instagramAccountData.username],
+        }),
+      });
+    }
     let reauthConsumed = false;
     // Instagram handed back an account that was already live here, unasked:
     // the user wanted another one and Instagram's session decided for them.

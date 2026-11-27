@@ -263,8 +263,13 @@ const bare = (handle: string | undefined) => (handle ?? '').replace(/^@/, '').tr
  *    account id, the same id graph.facebook.com serves);
  * 2. failing that, an Instagram Login doc with the same username, in case
  *    Meta answers a different id for the same account;
- * 3. failing that, the reconnect target, at most once per callback (the
+ * 3. failing that, the reconnect target when it is this account (same id or
+ *    username, whatever its login type), at most once per callback (the
  *    caller tracks `taken`).
+ *
+ * Never the reconnect target for another account. It used to take whichever
+ * account came back first, so a reconnect where Meta shared someone else
+ * turned the account being reconnected into that one (#3520).
  *
  * `taken` holds doc ids already written in this callback, so two shared
  * accounts never land on one doc.
@@ -272,7 +277,11 @@ const bare = (handle: string | undefined) => (handle ?? '').replace(/^@/, '').tr
 export function pickUnifiedTargetDoc(
   docs: readonly ExistingInstagramDoc[],
   profile: Pick<UnifiedInstagramProfile, 'id' | 'username'>,
-  options: { reauthTargetId?: string | null; taken: ReadonlySet<string> },
+  options: {
+    /** The doc a reconnect is for, with what it stores (`resolveReauthTargetDoc`). */
+    reauthTarget?: Pick<ExistingInstagramDoc, 'id' | 'accountId' | 'accountHandle' | 'accountName'> | null;
+    taken: ReadonlySet<string>;
+  },
 ): { docId: string | null; match: 'account_id' | 'username' | 'reauth' | null } {
   const free = docs.filter((d) => !options.taken.has(d.id));
   const byId = free.find((d) => d.accountId === profile.id);
@@ -282,14 +291,21 @@ export function pickUnifiedTargetDoc(
     (d) => d.loginType !== 'unified_login' && username && (bare(d.accountHandle) === username || bare(d.accountName) === username),
   );
   if (byName) return { docId: byName.id, match: 'username' };
-  if (options.reauthTargetId && !options.taken.has(options.reauthTargetId)) {
-    return { docId: options.reauthTargetId, match: 'reauth' };
+  const target = options.reauthTarget;
+  if (target && !options.taken.has(target.id) && isSameInstagramAccount(target, profile)) {
+    return { docId: target.id, match: 'reauth' };
   }
   return { docId: null, match: null };
 }
 
-/** Whether a doc is this IG account: same IG user id, or the same username. */
-function isSameAccount(doc: ExistingInstagramDoc, profile: Pick<UnifiedInstagramProfile, 'id' | 'username'>): boolean {
+/**
+ * Whether a doc is this IG account: same IG user id, or the same username.
+ * Both Instagram callbacks ask it of the reconnect target (#3520).
+ */
+export function isSameInstagramAccount(
+  doc: Pick<ExistingInstagramDoc, 'accountId' | 'accountHandle' | 'accountName'>,
+  profile: Pick<UnifiedInstagramProfile, 'id' | 'username'>,
+): boolean {
   if (doc.accountId === profile.id) return true;
   const username = bare(profile.username);
   return !!username && (bare(doc.accountHandle) === username || bare(doc.accountName) === username);
@@ -316,8 +332,8 @@ export function selectUnifiedProfilesToConnect<P extends Pick<UnifiedInstagramPr
   profiles: readonly P[],
   docs: { here: readonly ExistingInstagramDoc[]; elsewhere: readonly ExistingInstagramDoc[] },
 ): { connect: P[]; skipped: P[] } {
-  const isHere = (p: P) => docs.here.some((d) => isSameAccount(d, p));
-  const isElsewhere = (p: P) => docs.elsewhere.some((d) => d.isActive !== false && isSameAccount(d, p));
+  const isHere = (p: P) => docs.here.some((d) => isSameInstagramAccount(d, p));
+  const isElsewhere = (p: P) => docs.elsewhere.some((d) => d.isActive !== false && isSameInstagramAccount(d, p));
   const leftovers = profiles.filter((p) => !isHere(p) && isElsewhere(p));
   if (leftovers.length === profiles.length) return { connect: [...profiles], skipped: [] };
   return {

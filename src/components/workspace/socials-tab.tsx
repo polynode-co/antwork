@@ -324,6 +324,9 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const useDifferentAccountRef = useRef<(platform: string, options?: { hinted?: boolean }) => void>(() => {});
   // The same, for the "Connect again" button on a refused sign-in.
   const connectAgainRef = useRef<(platform: string) => void>(() => {});
+  // The same, for "Log in as @handle" after a reconnect came back signed in as
+  // another account: that reconnect again, with the provider's login screen.
+  const reconnectWithLoginRef = useRef<(accountId: string, handle: string, platform: string) => void>(() => {});
 
   /**
    * A connect started here came back with no outcome. Run by the mount check
@@ -801,6 +804,29 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           case 'instagram_insufficient_role':
             toast.error(tErrorToasts('instagramInsufficientRole'), { duration: 8000 });
             break;
+          // A reconnect came back signed in as another account (#3520), and
+          // nothing was written: the account still needs reconnecting. Name
+          // both, and offer the same reconnect with the login screen shown.
+          case 'reconnect_wrong_account': {
+            const needs = searchParams.get('needs') || '';
+            const signedInAs = searchParams.get('signedInAs') || '';
+            const targetId = searchParams.get('accountId');
+            const platform = searchParams.get('platform') || 'instagram';
+            toast.warning(tSwitch('reconnectWrongAccount', { platform: platformName ?? 'Instagram', signedInAs, needs }), {
+              duration: 30000,
+              description: tSwitch('reconnectWrongAccountDescription', { needs }),
+              ...(targetId && canForceLogin(platform)
+                ? {
+                    action: {
+                      label: tSwitch('reconnectWithLogin', { needs }),
+                      onClick: () => reconnectWithLoginRef.current(targetId, needs, platform),
+                    },
+                  }
+                : {}),
+            });
+            loadSocialAccounts();
+            break;
+          }
           // A Personal account: Instagram's API serves only Professional ones.
           // The fix is a two-minute switch in the Instagram app, so say that
           // and link the guide rather than offer a retry that cannot work.
@@ -891,6 +917,9 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       cleanParams.delete('platform');
       cleanParams.delete('details');
       cleanParams.delete(INSTAGRAM_DECLINED_VIA_PARAM);
+      cleanParams.delete('needs');
+      cleanParams.delete('signedInAs');
+      cleanParams.delete('accountId');
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
     }
@@ -1031,11 +1060,12 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   };
 
   // `loginVia=unified`: Instagram's opt-in move to Unified Login (`instagram-login-variant.ts`).
+  // `switchAccount`: with the provider's login screen (`reconnect_wrong_account`).
   const handleReauthenticateAccount = async (
     accountId: string,
     accountName: string,
     platform: string,
-    opts: { loginVia?: 'unified' } = {},
+    opts: { loginVia?: 'unified'; switchAccount?: boolean } = {},
   ) => {
     if (!user?.uid || !currentWorkspace?.id) {
       toast.error(tToasts('mustBeLoggedInReauth'));
@@ -1071,7 +1101,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         const reauthUrl = reauthConnectUrl(
           data.redirectUrl,
           await fetchConnectTicket(user, currentWorkspace.id),
-          { loginVia: opts.loginVia },
+          { loginVia: opts.loginVia, switchAccount: opts.switchAccount },
         );
         markConnectStarted(platform);
         window.location.href = reauthUrl.toString();
@@ -1227,6 +1257,8 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   };
   useEffect(() => {
     useDifferentAccountRef.current = handleUseDifferentAccount;
+    reconnectWithLoginRef.current = (accountId, handle, platform) =>
+      void handleReauthenticateAccount(accountId, handle ? `@${handle}` : platform, platform, { switchAccount: true });
   });
 
   // `?connect=<platform>` (see `connect-intent.ts`): start that connect once,
