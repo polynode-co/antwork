@@ -63,6 +63,39 @@ describe('sitemap output (prd)', () => {
     }
   });
 
+  // The build-manifest half of the sitemap is filtered by `exclude`, not by
+  // additionalPaths. Four signed-in pages reached it as `/es/...` noindexed URLs
+  // because the exclusion list was hand-written (#3503).
+  it('excludes every signed-in (app) page and the web manifest', () => {
+    const previous = process.env.NEXT_PUBLIC_ENV;
+    process.env.NEXT_PUBLIC_ENV = 'prd';
+    let exclude: string[] = [];
+    try {
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        exclude = require('../../next-sitemap.config.js').exclude;
+      });
+    } finally {
+      process.env.NEXT_PUBLIC_ENV = previous;
+    }
+    const appDir = path.join(process.cwd(), 'src', 'app', '[locale]', '(app)');
+    const pages = (fs.readdirSync(appDir, { recursive: true }) as string[])
+      .filter((f) => f.endsWith('page.tsx'))
+      .map((f) => `/${path.dirname(f)}`.replace(/\\/g, '/'));
+    expect(pages.length).toBeGreaterThan(5);
+    for (const page of pages) {
+      const dynamic = page.indexOf('/[');
+      const pattern = dynamic === -1 ? page : `${page.slice(0, dynamic)}/*`;
+      for (const loc of [pattern, `/es${pattern}`]) {
+        expect({ loc, excluded: exclude.includes(loc) }).toEqual({ loc, excluded: true });
+      }
+    }
+    expect(exclude).toEqual(expect.arrayContaining(['/es/agency', '/es/testimonial', '/manifest.webmanifest']));
+    // /setup is public; only its signed-in child is excluded.
+    expect(exclude).not.toContain('/es/setup');
+    expect(exclude).not.toContain('/setup/*');
+  });
+
   it('includes kept blog posts and excludes retired ones', () => {
     const retired = JSON.parse(
       fs.readFileSync(path.join(process.cwd(), 'content', 'blog', 'retired.json'), 'utf8')

@@ -45,6 +45,43 @@ function mdxLastmod(fs, path, contentType, locale, slug) {
   }
 }
 
+/**
+ * Every signed-in page, as sitemap exclusion patterns in all three spellings
+ * (`/x`, `/en/x`, `/es/x`).
+ *
+ * The (app) layout serves `noindex, nofollow`, so none of these belong in the
+ * sitemap. The hand-written list below only named the routes someone
+ * remembered, and four that were added later (/agency, /partner,
+ * /setup/first-account, /testimonial) reached the sitemap from the build
+ * manifest as `/es/...` noindexed URLs (#3503). Deriving the list from the
+ * directory means a new signed-in page is excluded the day it is created.
+ * A dynamic segment cuts the route there and excludes everything below it.
+ */
+function appRouteExcludes() {
+  const fs = require('fs');
+  const path = require('path');
+  const appDir = path.join(process.cwd(), 'src', 'app', '[locale]', '(app)');
+  const routes = new Set();
+  function walk(dir, segments) {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        if (entry.name.startsWith('[')) {
+          routes.add(`/${segments.join('/')}/*`);
+          continue;
+        }
+        // Route groups and private folders add no URL segment.
+        const segment = entry.name.startsWith('(') || entry.name.startsWith('_') ? null : entry.name;
+        walk(path.join(dir, entry.name), segment ? [...segments, segment] : segments);
+      } else if (entry.name === 'page.tsx' && segments.length > 0) {
+        routes.add(`/${segments.join('/')}`);
+      }
+    }
+  }
+  walk(appDir, []);
+  return [...routes].flatMap((route) => [route, `/en${route}`, `/es${route}`]);
+}
+
 /** @type {import('next-sitemap').IConfig} */
 module.exports = {
   siteUrl: process.env.SITE_URL || 'https://antwork.io',
@@ -128,6 +165,10 @@ module.exports = {
     '/client/*',
     '/en/client/*',
     '/es/client/*',
+    // src/app/manifest.ts is a metadata route, not a page: the build manifest
+    // lists it like one, so it is excluded by name (#3503).
+    '/manifest.webmanifest',
+    ...appRouteExcludes(),
   ],
   robotsTxtOptions: {
     policies: [

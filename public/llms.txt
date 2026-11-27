@@ -42,7 +42,7 @@ Every page in the [sitemap](https://antwork.io/sitemap.xml) is also served as Ma
 - [Automate with OpenClaw](https://antwork.io/automate/openclaw): One command and browser OAuth, no API key
 - [Automate with Cursor](https://antwork.io/automate/cursor): One-click install, the shortest setup here
 - [Automate with VS Code](https://antwork.io/automate/vscode): One-click install into Copilot chat's MCP servers
-- [Automate with Windsurf](https://antwork.io/automate/windsurf): A config snippet pasted into the raw MCP settings
+- [Connect Windsurf](https://antwork.io/docs/mcp): A config snippet pasted into the raw MCP settings
 - [Automate with Antigravity CLI](https://antwork.io/automate/antigravity): Personal Google accounts (moved from Gemini CLI on 2026-06-18) and Workspace accounts: agy mcp add antwork https://api.antwork.io/mcp, then Authenticate in /mcp, where "Unauthorized [Auth Needed]" is expected before the first sign-in
 - [Automate with Gemini CLI](https://antwork.io/automate/gemini-cli): For Gemini CLI with a Gemini API key, Vertex AI or Code Assist Standard/Enterprise: gemini mcp add --scope user --transport http antwork https://api.antwork.io/mcp --skip-trust, trust the folder, then /mcp auth antwork
 - [Automate with n8n](https://antwork.io/automate/n8n): MCP Client Tool on an AI Agent node, MCP OAuth2 with dynamic client registration (or Bearer Auth with an Antwork API key); workflows save drafts, publishing stays a human step. Importable template (blog article to one draft per account, scheduled after a Slack approval): https://antwork.io/templates/n8n/rss-to-antwork-drafts.json
