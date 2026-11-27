@@ -10,7 +10,10 @@
  */
 export function getInAppBrowser(): string | null {
   if (typeof navigator === 'undefined') return null;
-  const ua = navigator.userAgent || '';
+  return inAppBrowserFor(navigator.userAgent || '');
+}
+
+function inAppBrowserFor(ua: string): string | null {
   if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'Facebook';
   if (/Instagram/i.test(ua)) return 'Instagram';
   if (/Threads/i.test(ua)) return 'Threads';
@@ -77,7 +80,12 @@ export function withBrowserHandoffFlag(url: string, marked: boolean): string {
  *    hosts refuse custom schemes, so the caller still needs a fallback.
  *  - Android: an `intent://` URL with no package, so Android offers the user's
  *    default browser rather than forcing Chrome. `S.browser_fallback_url` keeps
- *    the page loading if no app claims the intent.
+ *    the page loading if no app claims the intent. Only from a WebView we can
+ *    recognise: in Chrome, and in a Chrome tab an app opens (a Custom Tab,
+ *    which sends Chrome's own user agent), Chrome keeps an intent only browsers
+ *    can answer and loads it in the same tab, so the tap reloaded the page in
+ *    place (#3535). Such a tab already shares the browser's logins; leaving it
+ *    is the app menu's job, which the caller says instead.
  */
 export function externalBrowserUrl(url: string, userAgent?: string): string | null {
   const ua = userAgent ?? (typeof navigator === 'undefined' ? '' : navigator.userAgent || '');
@@ -95,6 +103,7 @@ export function externalBrowserUrl(url: string, userAgent?: string): string | nu
     return `x-safari-${parsed.href}`;
   }
   if (/Android/i.test(ua)) {
+    if (inAppBrowserFor(ua) === null) return null;
     const scheme = parsed.protocol.replace(':', '');
     const target = `${parsed.host}${parsed.pathname}${parsed.search}`;
     return (

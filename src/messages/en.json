@@ -14828,6 +14828,7 @@
     "continue": "Continue to {platform}",
     "openInBrowser": "Open in my browser",
     "inBrowser": "You're in your browser. Tap Continue to {platform}.",
+    "androidMenu": "Opened inside another app? Use that app's menu (⋮) to open this page in your browser, or copy the link and paste it there.",
     "copyLink": "Copy link",
     "copied": "Link copied. Paste it in your browser.",
     "inAppMeta": "{platform}'s login can't finish inside this app's browser. Copy the link and paste it into Safari or Chrome.",

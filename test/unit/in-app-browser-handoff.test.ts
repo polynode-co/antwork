@@ -19,6 +19,10 @@ const IOS_INSTAGRAM =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 340.0.0.0'
 const ANDROID_LINKEDIN =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0 Mobile Safari/537.36 LinkedInApp'
+const ANDROID_CHROME =
+  'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+const ANDROID_WEBVIEW =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36'
 const DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15'
 
 const LOGIN = 'https://antwork.io/es/login?website=example.com'
@@ -38,6 +42,13 @@ describe('externalBrowserUrl', () => {
     // No package: the user's own default browser, not a forced Chrome.
     expect(url).not.toContain('package=')
     expect(url).toContain(`S.browser_fallback_url=${encodeURIComponent(LOGIN)};end`)
+  })
+
+  // #3535: in Chrome, and in a Chrome tab an AI chat app opens (same user
+  // agent), Chrome loads a browser-only intent in the same tab.
+  it('has no Android handoff outside a WebView it can recognise', () => {
+    expect(externalBrowserUrl(LOGIN, ANDROID_CHROME)).toBeNull()
+    expect(externalBrowserUrl(LOGIN, ANDROID_WEBVIEW)!.startsWith('intent://')).toBe(true)
   })
 
   it('has no handoff where there is no scheme to use', () => {
@@ -90,6 +101,11 @@ describe('the connect page', () => {
     expect(page).toContain('externalBrowserUrl(withBrowserHandoffFlag(pageUrl, true))')
     expect(page).toMatch(/const handoff = pageUrl && !handedOff \?/)
     expect(page).toContain("t('inBrowser'")
+  })
+
+  it('says where the way out is on Android when there is no button (#3535)', () => {
+    expect(page).toMatch(/const browserMenuHint = android && !handoff/)
+    expect(page).toContain("t('androidMenu')")
   })
 
   it('keeps the flag out of the connect route and the copied link', () => {

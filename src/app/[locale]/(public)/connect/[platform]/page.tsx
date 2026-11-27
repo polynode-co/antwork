@@ -160,6 +160,10 @@ export default function ConnectHandoffPage() {
   const handoff = pageUrl && !handedOff ? externalBrowserUrl(withBrowserHandoffFlag(pageUrl, true)) : null;
   const inApp = getInAppBrowser() !== null;
   const metaInApp = mobile === true && META_PLATFORMS.has(platform) && inApp;
+  // Android has no handoff out of Chrome or a Chrome tab an app opened (#3535):
+  // there the way out is the app's menu, or pasting the link.
+  const android = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+  const browserMenuHint = android && !handoff && !metaInApp && !(handedOff && !inApp);
 
   const openInBrowser = () => {
     if (!handoff) return;
@@ -256,6 +260,9 @@ export default function ConnectHandoffPage() {
         <p className="font-sans text-[15px] leading-[1.5] text-ink-soft">
           {handedOff && !inApp ? t('inBrowser', { platform: name }) : t('body', { platform: name })}
         </p>
+        {browserMenuHint && (
+          <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">{t('androidMenu')}</p>
+        )}
         {/* Instagram's "Is this you?" check can stall and never return to
             our callback (#3205); say how to clear it before the user taps. */}
         {platform === 'instagram' && (

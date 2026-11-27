@@ -14828,6 +14828,7 @@
     "continue": "Continuar a {platform}",
     "openInBrowser": "Abrir en mi navegador",
     "inBrowser": "Ya estás en tu navegador. Toca Continuar a {platform}.",
+    "androidMenu": "¿Se abrió dentro de otra app? Usa el menú de esa app (⋮) para abrir esta página en tu navegador, o copia el enlace y pégalo allí.",
     "copyLink": "Copiar enlace",
     "copied": "Enlace copiado. Pégalo en tu navegador.",
     "inAppMeta": "El inicio de sesión de {platform} no puede terminar dentro del navegador de esta app. Copia el enlace y pégalo en Safari o Chrome.",
