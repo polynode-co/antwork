@@ -1676,6 +1676,7 @@
       "enterEmailPrompt": "Confirm the email address this link was sent to.",
       "enterEmailDeviceNote": "Confirming signs you in on this browser only. To sign in on another device instead, open the email there. If this link is already used, ask for a new one from that device.",
       "confirmEmail": "Confirm & sign in",
+      "emailMismatch": "That isn't the address this link was sent to. Check it and try again, or we can email a new link to the address above.",
       "backToLogin": "Back to sign in",
       "oneTapFailed": "Google sign-in didn't complete. Try the email link instead.",
       "oneTapRestricted": "That Google account isn't allowed on this environment.",

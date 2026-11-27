@@ -183,11 +183,17 @@ const SPENT_LINK_REASONS = new Set([
  * An allowlist rejection (dev only) is `not_allowed`: a fresh link would be
  * refused the same way, so the page says the address can't sign in here and
  * offers no resend (#3269).
+ *
+ * `auth/invalid-email` is `email_mismatch`: the address given (typed on the
+ * confirm step, or remembered by this browser from another request) is not the
+ * one the link was sent to. The link is not spent: Firebase compares the
+ * address before it consumes the code, so the page asks again (#3532).
  */
 export function spentLinkOutcome(
   reason: string,
   signedIn: boolean,
-): 'continue' | 'offer_new_link' | 'not_allowed' {
+): 'continue' | 'offer_new_link' | 'not_allowed' | 'email_mismatch' {
   if (reason === 'allowlist_rejected') return 'not_allowed';
+  if (reason === 'auth/invalid-email') return 'email_mismatch';
   return signedIn && SPENT_LINK_REASONS.has(reason) ? 'continue' : 'offer_new_link';
 }

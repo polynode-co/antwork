@@ -133,4 +133,10 @@ describe('spentLinkOutcome', () => {
   it.each([true, false])('says an allowlist rejection is not allowed here (signed in: %s)', (signedIn) => {
     expect(spentLinkOutcome('allowlist_rejected', signedIn)).toBe('not_allowed')
   })
+
+  // Firebase checks the address before it consumes the code, so the link still
+  // works with the right one: ask again, never "expired or already used" (#3532).
+  it.each([true, false])('asks for the address again when it does not match the link (signed in: %s)', (signedIn) => {
+    expect(spentLinkOutcome('auth/invalid-email', signedIn)).toBe('email_mismatch')
+  })
 })

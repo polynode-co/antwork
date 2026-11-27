@@ -47,6 +47,8 @@ function FinishContent() {
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [resendError, setResendError] = useState(false);
+  // The address given is not the one the link was sent to; the link still works.
+  const [emailMismatch, setEmailMismatch] = useState(false);
   const [linkFailure, setLinkFailure] = useState<LinkFailure | null>(null);
   const attempted = useRef(false);
   const linkId = searchParams.get(SIGN_IN_LINK_ID_PARAM);
@@ -118,6 +120,11 @@ function FinishContent() {
     }
     if (outcome === 'not_allowed') {
       setPhase('notAllowed');
+    } else if (outcome === 'email_mismatch') {
+      // Back to the confirm step with the address kept, so it can be corrected.
+      setEmail((current) => current || rememberedEmail());
+      setEmailMismatch(true);
+      setPhase('needEmail');
     } else {
       showError();
     }
@@ -144,12 +151,14 @@ function FinishContent() {
     e.preventDefault();
     if (!email) return;
     setSubmitting(true);
+    setEmailMismatch(false);
+    setResendError(false);
     await finish(email);
     setSubmitting(false);
   };
 
-  const handleResend = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleResend = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!email) return;
     setSubmitting(true);
     setResendError(false);
@@ -219,6 +228,16 @@ function FinishContent() {
                   className="h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] font-sans !text-sm"
                 />
               </div>
+              {emailMismatch && (
+                <p role="alert" className="font-sans text-[13px] text-[#B42318]">
+                  {t('emailMismatch')}
+                </p>
+              )}
+              {resendError && (
+                <p role="alert" className="font-sans text-[13px] text-[#B42318]">
+                  {t('resendFailed')}
+                </p>
+              )}
               <Button
                 type="submit"
                 disabled={submitting || !email}
@@ -227,6 +246,16 @@ function FinishContent() {
                 {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ArrowRight className="w-[18px] h-[18px] mr-2" />}
                 {t('confirmEmail')}
               </Button>
+              {emailMismatch && (
+                <button
+                  type="button"
+                  onClick={() => handleResend()}
+                  disabled={submitting || !email}
+                  className="w-full font-sans text-[13px] text-[#777777] underline underline-offset-2 hover:text-[#1A1A1A] disabled:opacity-50"
+                >
+                  {t('sendNewLink')}
+                </button>
+              )}
             </form>
           ) : phase === 'notAllowed' ? (
             <div className="space-y-4">

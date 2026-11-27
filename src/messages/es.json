@@ -1676,6 +1676,7 @@
       "enterEmailPrompt": "Confirma la dirección de correo a la que se envió este enlace.",
       "enterEmailDeviceNote": "Al confirmar, inicias sesión solo en este navegador. Para iniciarla en otro dispositivo, abre el correo allí. Si este enlace ya se usó, pide uno nuevo desde ese dispositivo.",
       "confirmEmail": "Confirmar e iniciar sesión",
+      "emailMismatch": "Esa no es la dirección a la que se envió este enlace. Revísala e inténtalo de nuevo, o te enviamos un enlace nuevo a la dirección de arriba.",
       "backToLogin": "Volver a iniciar sesión",
       "oneTapFailed": "El inicio de sesión con Google no se completó. Prueba con el enlace por correo.",
       "oneTapRestricted": "Esa cuenta de Google no está permitida en este entorno.",
