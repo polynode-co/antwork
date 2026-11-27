@@ -24,10 +24,11 @@ import {
  * Updates run first, so a failure part-way leaves every surviving target with
  * the new copy. Throws an `ApiResponseError` on the first refusal.
  *
- * "Post now" on a scheduled post is this same save with `wanted` a minute out
- * (`publishNowTime`): the edit and the new time land in one request per
- * document, which moves its Cloud Task, so the very documents that were
- * scheduled are the ones that publish, under their own ids.
+ * "Post now" on a scheduled post is this same save with `publishNow`: each
+ * update says so and the server sets the time, a minute out on its own clock
+ * (`wanted`, from `publishNowTime`, only shapes the body). The edit and the new
+ * time land in one request per document, which moves its Cloud Task, so the
+ * very documents that were scheduled are the ones that publish, under their own ids.
  *
  * `draftSend`: Schedule or Post now on a saved draft (2026-11-20). The same
  * save, planned by `planDraftSend`: each draft is scheduled in place through
@@ -60,6 +61,11 @@ export interface ScheduledEditInput {
   mintCampaignId: () => string
   /** Sending saved drafts: targets fail alone, removed accounts keep their drafts (`planDraftSend`). */
   draftSend?: boolean
+  /**
+   * Post now: every request says `publishNow`, so the server picks the time on
+   * its own clock and a device running slow is not refused as past (#3526).
+   */
+  publishNow?: boolean
 }
 
 export interface ScheduledEditResult {
@@ -107,6 +113,7 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
         ...(payload.platformMetadata ? { platformMetadata: payload.platformMetadata } : {}),
         campaignId: plan.campaignId,
         ...scheduledEditTiming(input.stored[target.postId] ?? { status: 'scheduled' }, input.wanted, input.fallback),
+        ...(input.publishNow ? { publishNow: true } : {}),
       }),
     })
     if (!response.ok) {
@@ -164,6 +171,8 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
         texts: added.texts,
         scheduledFor: at.toISOString(),
         status: 'scheduled',
+        // Post now: queued at once, not refused for a device clock running slow.
+        ...(input.publishNow ? { publishNow: true } : {}),
         ...(Object.keys(added.platformMetadata).length > 0 && { platformMetadata: added.platformMetadata }),
       }),
     })

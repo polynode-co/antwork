@@ -2426,7 +2426,8 @@ export default function ComposePage() {
    * on the post afterwards.
    *
    * `publishNow`: "Post now" on a scheduled post. The same in-place save, at a
-   * minute out (`publishNowTime`, as the post's page publishes), so the edit
+   * minute out on the server's clock (each request says `publishNow`, as the
+   * post's page publishes, so a slow device clock is not refused as past), so the edit
    * and the new time go in one request per document and the documents that
    * were scheduled are the ones that publish, under their own ids. Until
    * 2026-11-19 it created fresh copies and deleted the scheduled ones.
@@ -2504,6 +2505,7 @@ export default function ComposePage() {
         fetch: (input, init) => fetch(input, init),
         mintCampaignId: () => crypto.randomUUID(),
         draftSend: sendDraft,
+        publishNow,
       })
 
       if (sendDraft) {

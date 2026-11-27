@@ -332,9 +332,10 @@ export function loadedSetIsScheduled(
 }
 
 /**
- * The time an in-place "Post now" sends: a minute out, as the post's own page
- * and the Posts list's Publish now do. Every publish is a Cloud Task, and
- * `PUT /api/posts/update` refuses a time already past.
+ * The device's guess at an in-place "Post now" time: a minute out. It only
+ * shapes the request (`scheduledEditTiming`); the request also says
+ * `publishNow`, and `PUT /api/posts/update` then sets the time on the
+ * server's clock, so a device running slow is not refused as past (#3526).
  */
 export function publishNowTime(now: Date = new Date()): Date {
   return new Date(now.getTime() + MINUTE_MS)

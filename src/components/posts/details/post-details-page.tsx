@@ -503,20 +503,18 @@ function PostDetails({
     const ids = publishSet.length ? publishSet.map((v) => v.id) : [post.id]
     const many = ids.length > 1
     try {
-      // A minute out rather than now: the publish path is a Cloud Task, and a
-      // time already in the past races the scheduler that is meant to pick it up.
-      const at = new Date()
-      at.setMinutes(at.getMinutes() + 1)
+      // The server picks the time (a minute out on its clock), so a device
+      // whose clock runs slow is not refused as scheduling in the past (#3526).
       const token = await user.getIdToken()
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(
           many
-            ? { postIds: ids, scheduledFor: at.toISOString(), status: 'scheduled', userId: user.uid }
+            ? { postIds: ids, publishNow: true, status: 'scheduled', userId: user.uid }
             : {
                 postId: post.id,
-                scheduledFor: at.toISOString(),
+                publishNow: true,
                 status: post.status === 'draft' ? 'scheduled' : undefined,
                 userId: user.uid,
               },

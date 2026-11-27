@@ -241,6 +241,70 @@ describe('Post now on a scheduled post: the same documents, in place', () => {
       { accountId: 'li1', postId: 'pli', pendingApproval: true },
     ])
   })
+
+  it('says publishNow on every request, so the server sets the time and a slow device clock is not refused (#3526)', async () => {
+    const at = new Date('2026-12-01T10:00:00Z')
+    // A device an hour behind: its "a minute out" is already past on the server.
+    const slow = publishNowTime(new Date(Date.now() - 3_600_000))
+    const calls: { url: string; body: Record<string, unknown> }[] = []
+    const fetchMock = jest.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}'))
+      calls.push({ url: String(url), body })
+      if (String(url) === '/api/posts/create') {
+        return { ok: true, status: 200, json: async () => ({ success: true, posts: [{ accountId: 'bsky1', postId: 'new-bsky1', status: 'queued' }] }) } as unknown as Response
+      }
+      return { ok: true, status: 200, json: async () => ({ success: true }) } as unknown as Response
+    })
+    await saveScheduledEdit({
+      edit: campaign,
+      accountIds: ['x1', 'li1', 'bsky1'],
+      text: 'Now',
+      texts: {},
+      mediaUrls: [],
+      platformMetadata: {},
+      userTags: [],
+      socialAccounts: [{ id: 'x1', platform: 'x' }, { id: 'li1', platform: 'linkedin' }, { id: 'bsky1', platform: 'bluesky' }],
+      stored: { px: { status: 'scheduled', scheduledFor: at }, pli: { status: 'scheduled', scheduledFor: at } },
+      wanted: slow,
+      fallback: at,
+      userId: 'u1',
+      workspaceId: 'ws1',
+      token: 't',
+      fetch: fetchMock as unknown as typeof fetch,
+      mintCampaignId: mint,
+      publishNow: true,
+    })
+    expect(calls.map(c => c.url)).toEqual(['/api/posts/update', '/api/posts/update', '/api/posts/create'])
+    expect(calls.every(c => c.body.publishNow === true)).toBe(true)
+  })
+
+  it('a plain save never says publishNow', async () => {
+    const calls: Record<string, unknown>[] = []
+    const fetchMock = jest.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(JSON.parse(String(init?.body ?? '{}')))
+      return { ok: true, status: 200, json: async () => ({ success: true }) } as unknown as Response
+    })
+    const at = new Date('2026-12-01T10:00:00Z')
+    await saveScheduledEdit({
+      edit: campaign,
+      accountIds: ['x1', 'li1'],
+      text: 'Later',
+      texts: {},
+      mediaUrls: [],
+      platformMetadata: {},
+      userTags: [],
+      socialAccounts: [{ id: 'x1', platform: 'x' }, { id: 'li1', platform: 'linkedin' }],
+      stored: { px: { status: 'scheduled', scheduledFor: at }, pli: { status: 'scheduled', scheduledFor: at } },
+      wanted: new Date('2026-12-02T10:00:00Z'),
+      fallback: at,
+      userId: 'u1',
+      workspaceId: 'ws1',
+      token: 't',
+      fetch: fetchMock as unknown as typeof fetch,
+      mintCampaignId: mint,
+    })
+    expect(calls.some(c => 'publishNow' in c)).toBe(false)
+  })
 })
 
 describe('loadedSetIsScheduled', () => {

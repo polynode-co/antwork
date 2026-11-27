@@ -185,15 +185,10 @@ function useQuickActions({
 
   const publishNow = (ids: string[]) =>
     run('publishNow', ids, async () => {
-      // A minute out rather than now, as on the post's page: the publish path is
-      // a Cloud Task, and a time already past races the scheduler.
-      const at = new Date()
-      at.setMinutes(at.getMinutes() + 1)
+      // The server picks the time (a minute out on its clock), so a device
+      // whose clock runs slow is not refused as scheduling in the past (#3526).
       const outcomes = await each(ids, (post, token) =>
-        update(
-          { postId: post.id, scheduledFor: at.toISOString(), status: post.status === 'draft' ? 'scheduled' : undefined },
-          token,
-        ),
+        update({ postId: post.id, publishNow: true, status: post.status === 'draft' ? 'scheduled' : undefined }, token),
       )
       report(outcomes, t('published', { count: outcomes.filter((o) => o.ok).length }), tToasts('failedPostNow'))
     }, tToasts('failedPostNow'), 'publish_now')

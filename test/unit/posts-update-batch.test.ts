@@ -94,7 +94,22 @@ describe('PUT /api/posts/update with postIds', () => {
     const body = await res.json()
     expect(body.success).toBe(false)
     expect(body.error).toBe('Scheduled time must be in the future')
+    expect(body.code).toBe('schedule_in_past')
     expect(body.results).toHaveLength(2)
+  })
+
+  it('Publish now on a device an hour slow: the server picks one time, a minute out on its own clock (#3526)', async () => {
+    edit.mockResolvedValue({ ok: true, cloudTaskName: 'tasks/1' })
+    const deviceTime = new Date(Date.now() - 3_600_000 + 60_000).toISOString()
+    const before = Date.now()
+    const res = await send({ postIds: ['a', 'b'], publishNow: true, scheduledFor: deviceTime, status: 'scheduled' })
+    const after = Date.now()
+    expect(res.status).toBe(200)
+    const [first, second] = edit.mock.calls.map((call) => call[0].scheduledFor as Date)
+    expect(first.getTime()).toBeGreaterThanOrEqual(before + 60_000)
+    expect(first.getTime()).toBeLessThanOrEqual(after + 60_000)
+    // Every version at the same time, not each its own.
+    expect(second.getTime()).toBe(first.getTime())
   })
 
   it("keeps the first refusal's code when none moved, so the browser can offer the upgrade (#3484)", async () => {
@@ -115,6 +130,23 @@ describe('PUT /api/posts/update with postIds', () => {
     const res = await send({ postIds: ['a', 'b'], scheduledFor: AT, status: 'scheduled' })
     expect(res.status).toBe(200)
     expect((await res.json()).results.map((r: { success: boolean }) => r.success)).toEqual([false, true])
+  })
+
+  it('Publish now on one post takes the server time, never the device one (#3526)', async () => {
+    edit.mockResolvedValue({ ok: true, cloudTaskName: 'tasks/1' })
+    const before = Date.now()
+    const res = await send({ postId: 'a', publishNow: true, status: 'scheduled' })
+    expect(res.status).toBe(200)
+    const at = edit.mock.calls[0][0].scheduledFor as Date
+    expect(at.getTime()).toBeGreaterThanOrEqual(before + 60_000)
+    expect(at.getTime()).toBeLessThanOrEqual(Date.now() + 60_000)
+  })
+
+  it('a past time on one post is refused with a code', async () => {
+    edit.mockResolvedValue({ ok: false, refusal: { kind: 'schedule_in_past', at: new Date() } })
+    const res = await send({ postId: 'a', scheduledFor: new Date(Date.now() - 60_000).toISOString(), status: 'scheduled' })
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Scheduled time must be in the future', code: 'schedule_in_past' })
   })
 
   it('refuses edits that are not a move in time', async () => {

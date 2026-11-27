@@ -18,6 +18,14 @@ type Json = Record<string, unknown>;
 /** Posts one `postIds` call moves, as one campaign send on MCP and the API (`MAX_CAMPAIGN_POSTS`). */
 const MAX_BATCH_POSTS = 10;
 
+/**
+ * Publish now's lead: a minute out on the server's clock, not the device's. The
+ * publish path is a Cloud Task, and a time already past races the scheduler.
+ * The browser used to send its own clock plus a minute, which a device running
+ * more than a minute slow made a past time, refused as `schedule_in_past` (#3526).
+ */
+const PUBLISH_NOW_LEAD_MS = 60_000;
+
 /** Fields the `postIds` form refuses: it moves posts in time, it does not edit them. */
 const SINGLE_POST_FIELDS = ['postId', 'content', 'platformMetadata', 'accountId', 'platforms', 'campaignId'] as const;
 
@@ -32,9 +40,12 @@ const SINGLE_POST_FIELDS = ['postId', 'content', 'platformMetadata', 'accountId'
  * `scheduledFor` (every version of one post, from its details page), as MCP
  * `schedule_post(post_ids=…)` does: each post through the same one-post edit
  * and answered alone, so a version refused for its own reason does not stop
- * the others. Only `scheduledFor` and `status` go with `postIds`. The answer is
+ * the others. Only `scheduledFor`, `publishNow` and `status` go with `postIds`. The answer is
  * `{success, results: [{postId, success, error?, code?, status?}]}`: 200 when
  * any post moved, otherwise the first refusal's HTTP status and `error`.
+ *
+ * `publishNow: true` (either form) is Publish now: the server picks the time,
+ * a minute out on its own clock, and any `scheduledFor` sent with it is ignored.
  */
 export async function PUT(request: NextRequest) {
   // Hoisted above the try so the catch can attribute the failure to a
@@ -80,9 +91,11 @@ async function updateMany(body: Json, actorId: string): Promise<NextResponse> {
   }
   const extra = SINGLE_POST_FIELDS.filter((key) => body[key] !== undefined);
   if (extra.length) {
-    return NextResponse.json({ error: `postIds takes only scheduledFor and status, not ${extra.join(', ')}` }, { status: 400 });
+    return NextResponse.json({ error: `postIds takes only scheduledFor, publishNow and status, not ${extra.join(', ')}` }, { status: 400 });
   }
 
+  // Publish now: one server time for every version, picked once.
+  const scheduledFor = body.publishNow === true ? publishNowAt() : body.scheduledFor;
   const results: BatchRow[] = [];
   // Each post's HTTP status, for the answer when none moved.
   const statuses: number[] = [];
@@ -90,7 +103,7 @@ async function updateMany(body: Json, actorId: string): Promise<NextResponse> {
     try {
       // The posts still to move after this one: their current times do not
       // count against its gap and cap checks (`movingPostIds`, as MCP batches).
-      const res = await updateOne({ postId, scheduledFor: body.scheduledFor, status: body.status }, actorId, ids.slice(i + 1));
+      const res = await updateOne({ postId, scheduledFor, status: body.status }, actorId, ids.slice(i + 1));
       const data = (await res.json()) as Json;
       const ok = res.ok && data.success === true;
       statuses.push(res.status);
@@ -120,9 +133,15 @@ async function updateMany(body: Json, actorId: string): Promise<NextResponse> {
   );
 }
 
+/** Publish now's time, on this server's clock (`PUBLISH_NOW_LEAD_MS`). */
+function publishNowAt(): string {
+  return new Date(Date.now() + PUBLISH_NOW_LEAD_MS).toISOString();
+}
+
 /** One post's edit: the body `PUT` has always taken. */
 async function updateOne(body: Json, authenticatedUserId: string, movingPostIds?: readonly string[]): Promise<NextResponse> {
-  const { postId, content, scheduledFor, platformMetadata, status, campaignId } = body;
+  const { postId, content, platformMetadata, status, campaignId } = body;
+  const scheduledFor = body.publishNow === true ? publishNowAt() : body.scheduledFor;
 
   if (!postId || typeof postId !== 'string') {
     return NextResponse.json({ error: 'Post ID is required' }, { status: 400 });
@@ -236,7 +255,10 @@ function webRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
         { status: 400 }
       );
     case 'schedule_in_past':
-      return NextResponse.json({ error: 'Scheduled time must be in the future' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Scheduled time must be in the future', code: 'schedule_in_past' },
+        { status: 400 }
+      );
     case 'schedule_too_far': {
       // Free's window; every paid plan schedules any time.
       const tooFar = scheduleTooFarDetails(new Date(), workspaceId);
