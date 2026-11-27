@@ -55,6 +55,7 @@ export default async function BestTimeToPostPage({
 
   const faqs = tAbout.raw('faq.items') as { question: string; answer: string }[];
   const tips = tAbout.raw('tips.items') as { title: string; body: string }[];
+  const steps = tAbout.raw('test.steps') as { title: string; body: string }[];
 
   return (
     <ToolLayout
@@ -125,8 +126,40 @@ export default async function BestTimeToPostPage({
         </div>
       </section>
 
-      {/* FAQ */}
+      {/* How to test your own time. It used to sit on every network page,
+          word for word, which is most of what made those eight pages
+          near-duplicates; it answers the same way for every network, so it
+          lives here once (#3507). */}
       <section className="py-16 px-4 bg-[#FDFCF9]">
+        <div className="container mx-auto">
+          <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+            {tAbout('test.eyebrow')}
+          </p>
+          <h2 className="font-ibm-plex text-[26px] sm:text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-3">
+            {tAbout('test.title')}
+          </h2>
+          <p className="text-[14.5px] leading-[23px] text-[#555555] max-w-3xl mb-7">{tAbout('test.sub')}</p>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {steps.map((step, idx) => (
+              <li
+                key={step.title}
+                className="bg-[#FAF7F1] border border-[#D8D3C9] rounded px-5 py-5 flex gap-3 lg:flex-col lg:gap-2.5"
+              >
+                <span className="font-mono text-[10.5px] font-semibold tracking-[0.6px] text-[#FF6D1F] pt-1 lg:pt-0">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-ibm-plex text-[17px] font-semibold text-[#1A1A1A] mb-1.5">{step.title}</p>
+                  <p className="text-[13.5px] leading-[21px] text-[#555555]">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="py-16 px-4 bg-[#FAF7F1] border-t border-[#E5E2DC]">
         <div className="container mx-auto">
           <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
             {tAbout('faq.eyebrow')}

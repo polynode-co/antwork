@@ -9001,6 +9001,29 @@
             }
           ]
         },
+        "test": {
+          "eyebrow": "Your own numbers",
+          "title": "How to find your own best time, on any network",
+          "sub": "A published study is a starting point, not your audience. Four steps turn it into your own answer, and each network's page says where its own analytics keep the numbers.",
+          "steps": [
+            {
+              "title": "Start at the benchmark",
+              "body": "Put your next few posts inside the peak window that network's page names."
+            },
+            {
+              "title": "Change one thing",
+              "body": "Move the time, not the format. Same kind of post, a different window from that network's grid."
+            },
+            {
+              "title": "Compare like with like",
+              "body": "Judge each post on engagement relative to the reach it got, and only against posts of the same format."
+            },
+            {
+              "title": "Keep what wins",
+              "body": "When one window keeps beating the others, schedule against it. Your own results outrank any study."
+            }
+          ]
+        },
         "faq": {
           "eyebrow": "FAQ",
           "title": "Questions people actually ask",
@@ -9191,40 +9214,355 @@
         }
       },
       "depth": {
-        "test": {
-          "eyebrow": "Your own numbers",
-          "title": "How to find your own best time on {platform}",
-          "sub": "A published study is a starting point, not your audience. Four steps turn it into your own answer.",
-          "steps": [
-            {
-              "title": "Start at the benchmark",
-              "body": "Put your next few {platform} posts inside the peak window: {day}, {hours}."
-            },
-            {
-              "title": "Change one thing",
-              "body": "Move the time, not the format. Same kind of post, a different window from the grid above."
-            },
-            {
-              "title": "Compare like with like",
-              "body": "Judge each post on engagement relative to the reach it got, and only against posts of the same format."
-            },
-            {
-              "title": "Keep what wins",
-              "body": "When one window keeps beating the others, schedule against it. Your own results outrank any study."
-            }
-          ]
+        "network": {
+          "eyebrow": "How {platform} decides",
+          "formatsLabel": "Timing by format",
+          "exampleEyebrow": "Worked example"
         },
-        "native": {
-          "instagram": "Instagram Insights, on a Professional account, also shows when your own followers are most active.",
-          "tiktok": "TikTok Analytics also shows when your own followers are active, under the Followers tab.",
-          "youtube": "YouTube Studio's \"When your viewers are on YouTube\" report also shows it for your own channel."
+        "platforms": {
+          "instagram": {
+            "title": "Instagram ranks Feed, Stories and Reels separately",
+            "paragraphs": [
+              "Instagram does not run one algorithm. Its head, Adam Mosseri, has explained that Feed, Stories, Explore and Reels each have their own ranking, tuned to how people use that part of the app. Feed and Stories are mostly accounts you already follow, ranked by how likely you are to interact with each one. Reels and Explore are mostly accounts you do not follow, ranked by how likely you are to watch, like or share.",
+              "That split decides how much the clock matters. A Feed post or a Story competes for the attention of followers who are online right now, so landing in the peak window counts. A Reel keeps being shown to new people for as long as it earns watches, so the hour mostly decides who sees it first. Sprout Social's windows cover every format together: use them as the starting slot for all of them, and expect the Feed to be the most sensitive."
+            ],
+            "formats": [
+              {
+                "name": "Feed posts and carousels",
+                "body": "Shown first to your followers, and their early likes, comments, saves and shares tell Instagram whether to keep showing the post. This is the format the peak window helps most."
+              },
+              {
+                "name": "Reels",
+                "body": "Recommended mostly to people who do not follow you yet, and they can keep travelling long after posting. Post in the window for a strong start, then judge a Reel over several days, not one hour."
+              },
+              {
+                "name": "Stories",
+                "body": "They disappear after 24 hours and sit at the top of your followers' app. Post them while followers are actually opening Instagram, and spread several across the window instead of all at once."
+              },
+              {
+                "name": "Live",
+                "body": "Instagram can notify followers when you go live, but only the ones online can join. The exact time decides the size of the audience here, so announce it in advance and start inside the window."
+              }
+            ],
+            "example": {
+              "title": "Launching a product with a Reel and a Story",
+              "body": "A ceramics studio in {posterCity} sells mostly to followers in {audienceCity} and has a launch Reel ready. Instagram's peak for that audience is {day} at {time} in {audienceCity}, which is {posterDay} at {posterTime} on the studio's clock, so the Reel is scheduled for that slot. A Story with a link sticker goes up in the same window, because Stories reach the followers most likely to buy, while the Reel does the work of reaching people who have never seen the studio. For the next hour the owner stays on to answer comments, the engagement both Feed and Reels read."
+            },
+            "faq": [
+              {
+                "question": "Does Instagram show posts in chronological order?",
+                "answer": "Not by default. The home feed is ranked, but Instagram also has a Following view and a Favorites view that show posts newest first. People who browse that way see your post by recency alone, which is one more reason to publish while your followers are online."
+              },
+              {
+                "question": "How do I find my own best time on Instagram?",
+                "answer": "Switch to a Professional account (creator or business, both free), open your professional dashboard, go to Total followers and check Most active times, which breaks down by hour and by day when your followers use Instagram. Start inside Sprout Social's window, move one post at a time toward your own busiest hours, and only compare posts of the same format."
+              },
+              {
+                "question": "Should I post a Story at the same time as a feed post?",
+                "answer": "Yes, it helps. A Story pointing to a new post reaches followers at the top of their app, including the ones who scroll past it in the feed. Because a Story lasts 24 hours, a second one later in the window catches followers who open Instagram later in the day."
+              }
+            ]
+          },
+          "tiktok": {
+            "title": "TikTok's For You feed is built from interest, not follows",
+            "paragraphs": [
+              "Most of what people watch on TikTok comes from the For You feed, which TikTok says it builds from what each viewer does: the videos they finish, like, share, comment on or skip, plus details such as captions, sounds and hashtags. TikTok also says follower count and past hits are not direct factors in what it recommends, so a new account can reach as many people as an established one.",
+              "That changes what the posting time is for. A new video is first shown to a limited set of viewers, and the audience widens when they watch it through, so the hour you post decides who is in that first group and how fast it fills. Posting in Sprout Social's afternoon window gives that first test a busy start; after that, let the video run, because it can keep being recommended for days."
+            ],
+            "formats": [
+              {
+                "name": "Videos",
+                "body": "The format the window is for. Watch time and completion in the first hours set how far a video travels, so post while your audience is scrolling and keep the opening seconds tight."
+              },
+              {
+                "name": "Photo posts",
+                "body": "Swipeable images that also appear in For You. The same window applies, but people swipe instead of watch, so compare them with your other photo posts, not with your videos."
+              },
+              {
+                "name": "LIVE",
+                "body": "Only people online at that moment can watch, so the clock matters more here than anywhere else on TikTok. Set up a LIVE event in advance so followers get a reminder, then start inside the window."
+              }
+            ],
+            "example": {
+              "title": "Testing a how-to video against the afternoon peak",
+              "body": "A skincare brand in {posterCity} with most of its viewers in {audienceCity} films a short how-to video. TikTok's peak for that audience is {day} at {time} in {audienceCity}, which is {posterDay} at {posterTime} in {posterCity}, so the video goes out then and the first comments get answered on the spot. Because For You keeps recommending a video while people watch it through, the brand reads the result after three days rather than three hours, and posts its next video in a different window from the grid to compare."
+            },
+            "faq": [
+              {
+                "question": "Do I need a lot of followers for posting time to matter on TikTok?",
+                "answer": "No. TikTok says follower count is not a direct factor in For You recommendations, so timing matters for a brand new account too: it decides who sees the video first. What followers add is the Following feed, where your video shows up for them as soon as it is posted."
+              },
+              {
+                "question": "How do I find my own best time on TikTok?",
+                "answer": "Open your analytics in TikTok Studio, go to the Followers tab and check follower activity, which shows the hours and days your followers were most active. It needs some posting history before it fills in. Compare it with Sprout Social's window above and test the hours where the two overlap first."
+              },
+              {
+                "question": "Can I schedule a TikTok for the best time instead of posting it live?",
+                "answer": "Yes. TikTok Studio on the web lets you schedule a video ahead of time, and a scheduler such as Antwork can publish it in the window for you. That matters most when the afternoon peak for your audience falls in your evening or night."
+              }
+            ]
+          },
+          "linkedin": {
+            "title": "LinkedIn shows a post to your network first, then further",
+            "paragraphs": [
+              "LinkedIn's feed favours posts from people you are connected to or follow, and LinkedIn has said it prioritises posts that share knowledge and advice and start real conversations in the comments. Its engineering team has also written about using dwell time, how long people stay on a post, as a ranking signal alongside reactions and comments. A post that holds attention and gets thoughtful replies keeps being shown; one that only collects quick reactions fades.",
+              "Because the first audience is your own network, timing works through that network's working day. Sprout Social's window covers the hours professionals are at their desks between meetings, and the post needs to be in front of them while they still have time to read and comment. LinkedIn can keep surfacing a post for several days, so a slow first hour is not the end of it, but a strong one decides how far it travels beyond your connections."
+            ],
+            "formats": [
+              {
+                "name": "Text and image posts",
+                "body": "The everyday format. Comments weigh the most here, so post when you can stay for the first replies and answer them properly rather than with a thank-you."
+              },
+              {
+                "name": "Document posts",
+                "body": "PDFs people page through inside the feed, which adds dwell time. Post them with the working afternoon still ahead, so readers have time to get to the last page."
+              },
+              {
+                "name": "Polls",
+                "body": "You choose how long a poll runs, from one day to two weeks, so its duration matters more than its start time. Open it early in the week so it runs across several peak days."
+              },
+              {
+                "name": "Newsletters and articles",
+                "body": "Subscribers are notified when an edition goes out, and articles can be found through search long afterwards, so a steady weekly slot inside the window matters more than the exact hour."
+              }
+            ],
+            "example": {
+              "title": "Sharing a case study as a document post",
+              "body": "A consultant in {posterCity} whose clients are mostly in {audienceCity} turns a project write-up into a document post. LinkedIn's peak for that audience is {day} at {time} in {audienceCity}, which is {posterDay} at {posterTime} in {posterCity}, so that is when it goes out, with the rest of the working afternoon ahead for people to page through it. The post ends on a specific question, and the consultant answers every comment while it is still the working day in {audienceCity}."
+            },
+            "faq": [
+              {
+                "question": "Should I post on LinkedIn from my profile or my company Page?",
+                "answer": "Both can work, and the timing advice is the same for each, because the windows describe when the professional audience is online. Posts from a personal profile usually reach your network directly, while a Page reaches its followers, so many small businesses post from the founder's profile and reshare from the Page."
+              },
+              {
+                "question": "How do I find my own best time on LinkedIn?",
+                "answer": "LinkedIn's analytics report impressions, reactions and comments for each post, not the hours your followers are online. Post inside Sprout Social's window for a few weeks, move one post at a time to another hour while keeping the format the same, and compare impressions and comments by when each post went out."
+              },
+              {
+                "question": "When should I publish a LinkedIn newsletter?",
+                "answer": "Pick one weekday slot inside the window and keep it. Subscribers are notified each time an edition goes out, and a regular slot teaches them when to expect it. Tuesday to Thursday carry Sprout Social's widest windows, so a slot there gives each edition the most working hours to be read."
+              }
+            ]
+          },
+          "facebook": {
+            "title": "Facebook's Feed mixes friends, Pages and recommendations",
+            "paragraphs": [
+              "Facebook's Feed ranks everything a person could see, from friends, Groups, Pages they follow and accounts Facebook recommends, by predicting how likely they are to engage with each post and how worthwhile they would find it. Meta publishes how this works in its Transparency Center, with a system card for each surface, and the signals include who posted, how the person has interacted with that account before and how other people are reacting to the post.",
+              "Since the Feed is rebuilt every time someone opens the app, a post published while your audience is scrolling gets judged on its early reactions by the people most likely to care. That is the job of Sprout Social's midday window. Reels are the exception: Facebook recommends them to people who do not follow you, so they keep finding viewers well after the window has closed."
+            ],
+            "formats": [
+              {
+                "name": "Feed posts",
+                "body": "Text, photos and links, shown first to people who follow your Page or profile. Comments and shares in the first hours widen the audience, so post when you can reply to them."
+              },
+              {
+                "name": "Reels",
+                "body": "Recommended across Facebook to people who do not follow you yet. Post in the window for a good start, then judge a Reel over several days, against your other Reels."
+              },
+              {
+                "name": "Stories",
+                "body": "They last 24 hours at the top of the app, so post them inside the window, while people are opening Facebook, rather than late in the day when they will expire unseen."
+              },
+              {
+                "name": "Groups",
+                "body": "A Group has its own rhythm, set by its members. If you run one, notice when members post and comment most and publish there, which may not match your Page."
+              }
+            ],
+            "example": {
+              "title": "Filling a class from a Page",
+              "body": "A yoga studio in {posterCity} runs online classes for followers mostly in {audienceCity} and wants to fill its weekend session. Facebook's peak for that audience is {day} at {time} in {audienceCity}, which is {posterDay} at {posterTime} in {posterCity}, so the event post goes out then, with a question people can answer in the comments. The same day the studio shares a short Reel from last week's class for people who do not follow the Page yet, and on the morning of the class a Story reminds the people who signed up."
+            },
+            "faq": [
+              {
+                "question": "Does posting time matter for Facebook Reels?",
+                "answer": "Less than for Feed posts. Reels are recommended to people who do not follow you and can keep being shown for days, so the hour mostly decides how strong the start is. The study behind this page does not split Reels from other posts, so use the same window as a starting point and compare Reels only with Reels."
+              },
+              {
+                "question": "How do I find my own best time on Facebook?",
+                "answer": "Open Meta Business Suite: Insights shows how each post performed, and the Planner can suggest times to schedule based on when your audience tends to be online. Start inside Sprout Social's window, then compare your own posts by the hour they went out, keeping the format the same."
+              },
+              {
+                "question": "Should I post in a Facebook Group or on my Page?",
+                "answer": "They reach different people. A Page post goes to your followers and, through recommendations, beyond them; a Group post goes to members who joined for that topic. Use both, each at its own best hour: the Page at Sprout Social's window, the Group when its members are most active."
+              }
+            ]
+          },
+          "twitter": {
+            "title": "X ranks For You, while Following runs in order",
+            "paragraphs": [
+              "X has two main timelines. Following shows posts from the accounts you follow, newest first, and For You mixes those with posts from accounts you do not follow, ranked by a model that predicts whether you will like, reply, repost or stop to read. X published the code behind For You in 2023, and it weighs replies, above all conversations the author joins, far more heavily than likes.",
+              "Recency counts on both timelines. In Following, a post sinks as soon as newer ones arrive, so it is seen mostly by people online in the hours after it goes up. For You keeps a post in circulation while it collects replies, which is why Sprout Social's afternoon band is a place to post and then stay: answer the replies as they come, because each conversation you join helps the post travel."
+            ],
+            "formats": [
+              {
+                "name": "Single posts",
+                "body": "Short-lived in the timeline. Post inside the window and reply during the first hour, since an early conversation is what keeps a post circulating."
+              },
+              {
+                "name": "Threads",
+                "body": "Publish the whole chain at once so readers can follow it, and put the strongest point in the first post, the one most people see in their timeline."
+              },
+              {
+                "name": "Polls",
+                "body": "You set how long a poll runs, up to seven days. Start it early in the window so it collects votes across the whole afternoon peak, and longer if it needs more."
+              },
+              {
+                "name": "Spaces",
+                "body": "Live audio, so only people online can join. Schedule the Space in advance so followers can set a reminder, then start it inside the window."
+              }
+            ],
+            "example": {
+              "title": "Announcing a feature as a thread",
+              "body": "A software founder in {posterCity} with most of their users in {audienceCity} writes a short thread about a new feature. X's peak for that audience is {day} at {time} in {audienceCity}, which is {posterDay} at {posterTime} in {posterCity}, so the whole thread goes up then, in one go. The founder spends the next hour answering every reply, because replies the author takes part in count for far more than likes in For You, and the next day quotes the best question to start a second conversation."
+            },
+            "faq": [
+              {
+                "question": "Does posting time matter more on X than on other networks?",
+                "answer": "Usually, yes. Posts move through the Following timeline quickly, and in For You a post keeps circulating only while people reply and repost, so being published while your audience is online, and staying to reply, matters more on X than on slower feeds such as Pinterest or YouTube."
+              },
+              {
+                "question": "How do I find my own best time on X?",
+                "answer": "X's analytics focus on how each post performed, its impressions, replies and reposts, rather than on when your followers are online. Group your posts by the hour they went out and compare the same kind of post across hours, starting inside Sprout Social's Tuesday to Thursday band."
+              },
+              {
+                "question": "Should I post the same idea more than once on X?",
+                "answer": "Often, yes. The Following timeline moves so fast that a post is missed by followers who were offline when it went up. Rewrite the idea for a second slot a few hours later inside the afternoon band, rather than copying it word for word."
+              }
+            ]
+          },
+          "youtube": {
+            "title": "YouTube serves long-form videos and Shorts from different places",
+            "paragraphs": [
+              "Long-form videos are found on the Home page, in the suggested videos beside whatever people are watching, and in Search. YouTube says its recommendations follow viewers rather than videos: what they watch, how long they keep watching, what they skip and what they say in satisfaction surveys. Shorts are served in a separate, swipeable feed, much closer to TikTok, where each viewer decides in seconds whether to keep watching.",
+              "That is why SocialPilot publishes two clocks. A long-form video gathers views over days and weeks, so its upload time mostly shapes the first day, when YouTube learns who clicks and who keeps watching; going public in the weekday afternoon window gives that learning a full audience. Shorts behave like a feed and peak at other hours entirely, so they get their own schedule, shown with the Shorts switch above the grid."
+            ],
+            "formats": [
+              {
+                "name": "Long-form uploads",
+                "body": "Upload as private well ahead, so processing is finished and the video plays in full quality, then schedule it to go public inside the window."
+              },
+              {
+                "name": "Shorts",
+                "body": "A separate feed with its own peaks, spread across mornings, middays and evenings in SocialPilot's data. Post them on that clock, not the long-form one."
+              },
+              {
+                "name": "Premieres",
+                "body": "A Premiere gives the video a watch page and a countdown before it starts, so subscribers can set a reminder and watch together in the live chat. Set it to start inside the window."
+              },
+              {
+                "name": "Live streams",
+                "body": "Viewers have to be there at that moment, so this is where the clock matters most on YouTube. Schedule the stream ahead so it shows up for subscribers, then go live inside the window."
+              }
+            ],
+            "example": {
+              "title": "Publishing a weekly video and the Short that points to it",
+              "body": "A cooking channel run from {posterCity} has most of its viewers in {audienceCity} and publishes a recipe video every week. YouTube's long-form peak for that audience is {day} at {time} in {audienceCity}, which is {posterDay} at {posterTime} in {posterCity}, so the video is uploaded as private that morning and scheduled to go public then. A Short cut from the same recipe goes out on another day, in one of the Shorts windows, and links to the full video, so each format reaches people on its own clock."
+            },
+            "faq": [
+              {
+                "question": "Should I publish a YouTube video as soon as it is uploaded, or schedule it?",
+                "answer": "Schedule it. Upload it as private, let processing finish, then set it to go public inside the window, or run it as a Premiere so subscribers can set a reminder. That way the release time is a decision, not whenever the edit happened to finish."
+              },
+              {
+                "question": "How do I find my own best time on YouTube?",
+                "answer": "Open YouTube Studio, go to Analytics, then the Audience tab, and look at the When your viewers are on YouTube report. It shows the days and hours your own viewers were watching, once the channel has enough data. Read it separately for long-form and Shorts, and keep SocialPilot's windows as the fallback until it fills in."
+              },
+              {
+                "question": "How far ahead should I upload a video before it goes public?",
+                "answer": "Far enough for processing to finish at full resolution. Longer and higher-resolution videos take longer to process, so upload a long video the morning of release or the day before, keep it private, and let the schedule make it public inside the window."
+              }
+            ]
+          },
+          "threads": {
+            "title": "Threads rewards conversation, and its audience is up early",
+            "paragraphs": [
+              "Threads has a For You feed, which mixes accounts you follow with recommended posts, and a Following feed in chronological order. Meta's published system card for the Threads feed describes ranking posts by predicting how likely each person is to engage with them, and on a text-first network that mostly means replying. A post that starts a conversation is shown to more people; a post that only collects likes travels less.",
+              "That makes a new post a conversation to start rather than an announcement to make. Buffer's data puts the best slot on Thursday morning, with weekday mornings ahead of the rest of the day, earlier than Instagram on the same audience. Post a question or an opinion people can answer, inside the morning window, and reply to the first responses while they are still arriving."
+            ],
+            "formats": [
+              {
+                "name": "Text posts",
+                "body": "The core of Threads, up to 500 characters. Ask something people can answer and reply to their replies; that back and forth is what keeps a post in For You."
+              },
+              {
+                "name": "Images and video",
+                "body": "They work, but Threads leans text-first. Pair media with a line that invites an answer instead of letting the picture carry the post on its own."
+              },
+              {
+                "name": "Polls",
+                "body": "A poll stays open for 24 hours, so starting one in the morning window means it covers a full day of your audience's activity."
+              },
+              {
+                "name": "Topics",
+                "body": "A topic tag places the post in that topic's feed, where people who follow it can find you. Threads allows one per post, so pick the most specific one."
+              }
+            ],
+            "example": {
+              "title": "Starting a morning conversation",
+              "body": "A newsletter writer in {posterCity} with readers mostly in {audienceCity} posts a question about this week's issue. Threads' peak for that audience is {day} at {time} in {audienceCity}, which is {posterDay} at {posterTime} in {posterCity}, so the question goes up then, hours earlier in the day than the writer's Instagram post for the same readers. The writer answers the first replies as they arrive and puts the newsletter link in a reply rather than in the post, so the post stays about the conversation."
+            },
+            "faq": [
+              {
+                "question": "Does Threads show posts in chronological order?",
+                "answer": "Only in the Following feed. The default For You feed is ranked and mixes accounts people follow with recommended ones, so a post can keep reaching new readers after the morning window if it is getting replies."
+              },
+              {
+                "question": "How do I find my own best time on Threads?",
+                "answer": "Threads Insights show views, interactions and follower growth for your account and each post, not an hourly activity chart. Post at different morning and midday times for a few weeks, keep the format the same, and compare views and replies by the hour each post went out."
+              },
+              {
+                "question": "Should I share my Instagram posts to Threads?",
+                "answer": "You can, but the two audiences run on different clocks and reward different things: Instagram afternoons and visuals, Threads mornings and replies. Rewrite the idea as something people can answer and post it in Threads' own morning window."
+              }
+            ]
+          },
+          "pinterest": {
+            "title": "Pinterest works like a search engine for ideas, not a news feed",
+            "paragraphs": [
+              "People come to Pinterest to look for ideas and plan things: recipes, outfits, a room, a trip. Pins are found through search, the home feed and related Pins, and Pinterest matches them to what people search for and save, using the image, title, description and the board each Pin is saved to. That is why a Pin can keep being found for months after it goes up, long after a post on a feed-based network has stopped being shown.",
+              "So on Pinterest the posting hour does less of the work. Sprout Social's late-morning window gives a new Pin a stronger first day with the people who follow you, but what keeps it working is how well it matches what people search for. Pinterest also advises publishing fresh Pins rather than saving the same one again, so a steady stream of new Pins over weeks beats a big batch on one morning."
+            ],
+            "formats": [
+              {
+                "name": "Image Pins",
+                "body": "The default. A vertical 2:3 image, a title and description that use the words people search for, and a link to the page the idea comes from."
+              },
+              {
+                "name": "Video Pins",
+                "body": "They play as people scroll and are found the same way as image Pins, so the same window and the same keywords apply."
+              },
+              {
+                "name": "Seasonal Pins",
+                "body": "People start searching for seasonal ideas well before the date, so publish them weeks ahead rather than in the week itself."
+              },
+              {
+                "name": "Boards",
+                "body": "A Pin's board tells Pinterest what it is about. Save to a specific, clearly named board rather than a catch-all one."
+              }
+            ],
+            "example": {
+              "title": "Getting ahead of a seasonal search",
+              "body": "A home-decor shop in {posterCity} selling mostly to customers in {audienceCity} starts its winter-holiday Pins weeks before people begin shopping. Pinterest's peak for that audience is {day} at {time} in {audienceCity}, which is {posterDay} at {posterTime} in {posterCity}, so the shop schedules one new Pin per window across several weeks instead of a batch on a single day, each with its own image, a description written around what people search for, and a link to the product page."
+            },
+            "faq": [
+              {
+                "question": "Should I save the same Pin again to get more views?",
+                "answer": "Not as a habit. Pinterest advises publishing fresh Pins, meaning new images or videos, rather than saving the same Pin over and over. To give a popular idea more reach, make a new Pin for it with a different image and link it to the same page."
+              },
+              {
+                "question": "How do I find my own best time on Pinterest?",
+                "answer": "Pinterest Analytics reports impressions, saves and outbound clicks for each Pin rather than the hours your audience is online, and Pins keep collecting them for months. Compare Pins published at different times after a few weeks, not a few hours, and weigh saves above first-day impressions."
+              },
+              {
+                "question": "Do I need a business account to see Pinterest Analytics?",
+                "answer": "Yes. Analytics come with a Pinterest business account, which is free, and a personal account can be converted into one. It also lets you claim your website, so Pins saved from your site are credited to you."
+              }
+            ]
+          }
         },
         "timezone": {
-          "eyebrow": "The time zone",
-          "title": "How the time zone works",
-          "p1": "Every hour on this page is in your audience's local time, because that is how {publisher} measures it. {day} at {time} means {time} wherever your followers are, so for them the numbers need no converting.",
-          "p2": "The only conversion is to your own clock, when you post from somewhere else. Choose the zone where most of your followers live in the selector at the top, and the answer card tells you when to press publish.",
-          "example": "Worked example",
+          "example": "The two clocks",
           "audience": "Your audience · {city}",
           "you": "You · {city}",
           "audienceTime": "{day}, {time}",
@@ -9239,14 +9577,6 @@
           "worst": {
             "question": "What is the worst time to post on {platform}?",
             "answer": "{days}. {publisher} names no recommended window on those days, and nothing before {hour} on any day of the week."
-          },
-          "timezone": {
-            "question": "Do I need to convert these times to my time zone?",
-            "answer": "Not for your audience. {publisher} publishes them in the audience's local time, so {time} means {time} wherever your followers are. Convert only if you post from another zone: choose theirs in the selector at the top and the answer card shows the hour on your own clock."
-          },
-          "own": {
-            "question": "How do I find the best time to post for my own {platform} account?",
-            "answer": "Start inside the published peak, {day} {hours}, then move one post at a time to another window from the grid while keeping the format the same. Compare engagement against reach and keep the window that keeps winning."
           }
         }
       }
@@ -9279,7 +9609,7 @@
         "whatIs": {
           "title": "When is the best time to post on Instagram?",
           "paragraph1": "Sprout Social measures Instagram's strongest windows at Tuesday 1 to 7 PM and Wednesday 12 to 9 PM, with narrower slots on Monday (2 to 4 PM) and Thursday (12 to 2 PM). Wednesday carries the widest window of the week. Monday through Thursday are the best days and weekends are the worst, so the old advice to post first thing in the morning does not hold up.",
-          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time. That means 1 PM is 1 PM wherever your followers are, with no conversion needed. Use the tool above to check the window, then confirm against your Instagram Insights after a few weeks."
+          "paragraph2": "Sprout Social does not break Reels, Stories or carousels out on their own, so these windows describe Instagram as a whole. Use them as the opening slot for every format, then check them against your Insights after a few weeks."
         },
         "tips": {
           "title": "Tips for posting on Instagram",
@@ -9340,7 +9670,7 @@
         "whatIs": {
           "title": "When is the best time to post on TikTok?",
           "paragraph1": "Sprout Social puts TikTok's best window at Tuesday to Friday, 2 to 6 PM, with Wednesday the widest at 1 to 8 PM and Monday narrower at 3 to 5 PM. Afternoon, not late night: the common advice to post at 9 or 10 PM does not match what the data shows. Monday to Friday all work, weekends are the worst.",
-          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time, so no timezone conversion is applied. Because the For You feed keeps resurfacing videos for days, treat the window as a head start rather than a deadline."
+          "paragraph2": "Because the For You feed keeps resurfacing videos for days, treat the window as a head start rather than a deadline: it decides who sees a video first, not whether it is ever seen."
         },
         "tips": {
           "title": "Tips for posting on TikTok",
@@ -9401,7 +9731,7 @@
         "whatIs": {
           "title": "When is the best time to post on LinkedIn?",
           "paragraph1": "LinkedIn is a middle-of-the-day network, not an early-morning one. Sprout Social measures its best window at Tuesday to Thursday, 11 AM to 5 PM, with Tuesday carrying the full range and Monday down to a single hour at 1 to 2 PM. Weekends and early mornings are the worst times, which is worth knowing if you have been scheduling posts for 7 AM.",
-          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time. If your followers are in another country, use the control above to work out when to publish on your clock."
+          "paragraph2": "The window tracks the working day, so it moves with your network: connections concentrated in one country share its office hours. If most of them are abroad, set the control above to their zone to see when to publish on your own clock."
         },
         "tips": {
           "title": "Tips for posting on LinkedIn",
@@ -9462,7 +9792,7 @@
         "whatIs": {
           "title": "When is the best time to post on Facebook?",
           "paragraph1": "Sprout Social measures Facebook's best window at Tuesday and Wednesday, 12 to 8 PM, with Monday down to 12 to 1 PM and Thursday at 12 to 2 PM plus a late slot at 8 PM. Midday is where every day starts, and nothing before noon is recommended at all. Monday through Thursday are the best days, weekends the worst.",
-          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time, so the hours read correctly wherever your followers are. Confirm against your Page insights after a few weeks."
+          "paragraph2": "On the two strongest days the window opens at lunch and runs into the evening, which fits a feed people check in their breaks rather than one they work in. Check it against your own Page after a few weeks."
         },
         "tips": {
           "title": "Tips for posting on Facebook",
@@ -9523,7 +9853,7 @@
         "whatIs": {
           "title": "When is the best time to post on Twitter (X)?",
           "paragraph1": "Sprout Social measures X's best window at Tuesday to Thursday, 12 to 6 PM, with Monday narrowing to 2 to 3 PM plus a slot at 5 PM. It is a working-hours network: weekends and early mornings are both listed among its worst times, so the picture is tighter than X's reputation for round-the-clock activity suggests.",
-          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time. Posting several times a day is still normal on X, so spread posts across that afternoon band rather than clustering them on one hour."
+          "paragraph2": "Posting several times a day is still normal on X, so spread posts across that afternoon band rather than clustering them on one hour."
         },
         "tips": {
           "title": "Tips for posting on X (Twitter)",
@@ -9533,7 +9863,7 @@
             "The first 30 minutes decide reach on X more sharply than on slower feeds. Be around to respond.",
             "Sprout Social names no weekend window for X, so keep weekends for posts that do not depend on a strong first day.",
             "Posting several times a day is normal on X and rarely penalized, unlike on Instagram or LinkedIn.",
-            "Check your X analytics for your own followers' active hours, then schedule against those."
+            "Compare your X post analytics by the hour each post went out, then schedule against the hours that win."
           ]
         },
         "faq": {
@@ -9653,7 +9983,7 @@
         "whatIs": {
           "title": "When is the best time to post on Pinterest?",
           "paragraph1": "Pinterest is a late-morning network, not an evening one. Sprout Social measures its best window at Tuesday to Thursday, 10 AM to 1 PM, with Wednesday the widest at 8 AM to 1 PM and smaller afternoon slots on Monday and Thursday. Monday through Friday all work; weekends are the worst.",
-          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time. Pinterest also has the longest content half-life of any network here, so a Pin keeps working for months and consistency matters more than the exact hour."
+          "paragraph2": "Pinterest also has the longest content half-life of any network here, so a Pin keeps working for months and consistency matters more than the exact hour."
         },
         "tips": {
           "title": "Tips for posting on Pinterest",
@@ -9663,7 +9993,7 @@
             "Vertical 2:3 Pins at 1000x1500 take up more feed space and get saved more often.",
             "Seasonal content needs a head start of weeks, not days. Pinterest surfaces planning content early.",
             "Spread Pins through the day rather than posting a batch at once.",
-            "Check Pinterest Analytics for when your own audience is active, then schedule against that."
+            "Read Pinterest Analytics after a few weeks, not a few hours: a Pin's saves keep arriving long after its first day."
           ]
         },
         "faq": {

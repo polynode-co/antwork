@@ -9001,6 +9001,29 @@
             }
           ]
         },
+        "test": {
+          "eyebrow": "Tus propios números",
+          "title": "Cómo encontrar tu mejor hora, en cualquier red",
+          "sub": "Un estudio publicado es un punto de partida, no tu audiencia. Cuatro pasos lo convierten en tu propia respuesta, y la página de cada red explica dónde guardan sus analíticas esos números.",
+          "steps": [
+            {
+              "title": "Empieza por la referencia",
+              "body": "Publica tus próximos posts dentro de la franja pico que indica la página de esa red."
+            },
+            {
+              "title": "Cambia una sola cosa",
+              "body": "Mueve la hora, no el formato. El mismo tipo de post, en otra franja de la cuadrícula de esa red."
+            },
+            {
+              "title": "Compara lo comparable",
+              "body": "Mide cada post por su interacción respecto al alcance que tuvo, y solo frente a posts del mismo formato."
+            },
+            {
+              "title": "Quédate con lo que gana",
+              "body": "Cuando una franja gane a las demás una y otra vez, programa según ella. Tus propios resultados pesan más que cualquier estudio."
+            }
+          ]
+        },
         "faq": {
           "eyebrow": "FAQ",
           "title": "Preguntas que la gente hace de verdad",
@@ -9191,40 +9214,355 @@
         }
       },
       "depth": {
-        "test": {
-          "eyebrow": "Tus propios números",
-          "title": "Cómo encontrar tu mejor hora en {platform}",
-          "sub": "Un estudio publicado es un punto de partida, no tu audiencia. Cuatro pasos lo convierten en tu propia respuesta.",
-          "steps": [
-            {
-              "title": "Empieza por la referencia",
-              "body": "Publica tus próximos posts de {platform} dentro de la franja pico: el {day}, {hours}."
-            },
-            {
-              "title": "Cambia una sola cosa",
-              "body": "Mueve la hora, no el formato. El mismo tipo de post, en otra franja de la cuadrícula de arriba."
-            },
-            {
-              "title": "Compara lo comparable",
-              "body": "Mide cada post por su interacción respecto al alcance que tuvo, y solo frente a posts del mismo formato."
-            },
-            {
-              "title": "Quédate con lo que gana",
-              "body": "Cuando una franja gane a las demás una y otra vez, programa según ella. Tus propios resultados pesan más que cualquier estudio."
-            }
-          ]
+        "network": {
+          "eyebrow": "Cómo decide {platform}",
+          "formatsLabel": "La hora según el formato",
+          "exampleEyebrow": "Ejemplo práctico"
         },
-        "native": {
-          "instagram": "Las estadísticas de Instagram, en una cuenta profesional, también muestran cuándo están más activos tus seguidores.",
-          "tiktok": "Las analíticas de TikTok también muestran cuándo están activos tus seguidores, en la pestaña Seguidores.",
-          "youtube": "El informe «Cuándo están tus espectadores en YouTube» de YouTube Studio también lo muestra para tu propio canal."
+        "platforms": {
+          "instagram": {
+            "title": "Instagram ordena el feed, las historias y los Reels por separado",
+            "paragraphs": [
+              "Instagram no tiene un solo algoritmo. Su responsable, Adam Mosseri, ha explicado que el feed, las historias, Explorar y los Reels tienen cada uno su propia clasificación, ajustada a cómo se usa esa parte de la app. El feed y las historias son sobre todo cuentas que ya sigues, ordenadas según la probabilidad de que interactúes con cada una. Los Reels y Explorar son sobre todo cuentas que no sigues, ordenadas según la probabilidad de que veas, des me gusta o compartas.",
+              "Esa división decide cuánto importa el reloj. Una publicación del feed o una historia compite por la atención de los seguidores que están conectados en ese momento, así que caer en la franja pico cuenta. Un Reel se sigue mostrando a gente nueva mientras consiga reproducciones, así que la hora decide sobre todo quién lo ve primero. Las franjas de Sprout Social cubren todos los formatos juntos: úsalas como punto de partida para todos y cuenta con que el feed es el más sensible a ellas."
+            ],
+            "formats": [
+              {
+                "name": "Publicaciones y carruseles",
+                "body": "Se muestran primero a tus seguidores, y sus primeros me gusta, comentarios, guardados y envíos le dicen a Instagram si debe seguir mostrándolos. Es el formato al que más ayuda la franja pico."
+              },
+              {
+                "name": "Reels",
+                "body": "Se recomiendan sobre todo a gente que aún no te sigue y pueden seguir moviéndose mucho después de publicarlos. Publica en la franja para arrancar fuerte y juzga cada Reel a lo largo de varios días, no de una hora."
+              },
+              {
+                "name": "Historias",
+                "body": "Desaparecen a las 24 horas y aparecen arriba en la app de tus seguidores. Publícalas mientras tus seguidores abren Instagram de verdad, y reparte varias por la franja en lugar de subirlas todas a la vez."
+              },
+              {
+                "name": "En directo",
+                "body": "Instagram puede avisar a tus seguidores cuando empiezas un directo, pero solo pueden entrar los que están conectados. Aquí la hora exacta decide el tamaño del público, así que anúncialo antes y empieza dentro de la franja."
+              }
+            ],
+            "example": {
+              "title": "Lanzar un producto con un Reel y una historia",
+              "body": "Un taller de cerámica de {posterCity} vende sobre todo a seguidores de {audienceCity} y tiene listo el Reel del lanzamiento. El pico de Instagram para esa audiencia es el {day} a las {time} en {audienceCity}, que en el reloj del taller es el {posterDay} a las {posterTime}, así que el Reel se programa para esa hora. En la misma franja sube una historia con un sticker de enlace, porque las historias llegan a los seguidores con más probabilidad de comprar, mientras el Reel se encarga de llegar a gente que nunca ha visto el taller. Durante la hora siguiente la dueña se queda respondiendo comentarios, la interacción que leen tanto el feed como los Reels."
+            },
+            "faq": [
+              {
+                "question": "¿Instagram muestra las publicaciones en orden cronológico?",
+                "answer": "No por defecto. El feed principal está ordenado por el algoritmo, pero Instagram también tiene las vistas Siguiendo y Favoritos, que muestran primero lo más reciente. Quien navega así ve tu publicación solo por lo reciente que es, otro motivo para publicar cuando tus seguidores están conectados."
+              },
+              {
+                "question": "¿Cómo encuentro mi propia mejor hora en Instagram?",
+                "answer": "Pasa a una cuenta profesional (de creador o de empresa, las dos gratis), abre tu panel profesional, entra en el total de seguidores y mira las horas de mayor actividad, que muestran por horas y por días cuándo usan Instagram tus seguidores. Empieza dentro de la franja de Sprout Social, mueve las publicaciones de una en una hacia tus propias horas más activas y compara solo publicaciones del mismo formato."
+              },
+              {
+                "question": "¿Subo una historia a la vez que una publicación del feed?",
+                "answer": "Sí, ayuda. Una historia que apunta a una publicación nueva llega a tus seguidores arriba en la app, también a los que pasan de largo en el feed. Como una historia dura 24 horas, una segunda más tarde dentro de la franja alcanza a quien abre Instagram más avanzado el día."
+              }
+            ]
+          },
+          "tiktok": {
+            "title": "El feed Para ti de TikTok se construye con intereses, no con seguidores",
+            "paragraphs": [
+              "Casi todo lo que la gente ve en TikTok sale del feed Para ti, que según TikTok se construye con lo que hace cada espectador: los vídeos que termina, a los que da me gusta, que comparte, comenta o salta, además de detalles como los textos, los sonidos y los hashtags. TikTok también dice que el número de seguidores y los éxitos anteriores no son factores directos de lo que recomienda, así que una cuenta nueva puede llegar a tanta gente como una consolidada.",
+              "Eso cambia para qué sirve la hora de publicación. Un vídeo nuevo se enseña primero a un grupo limitado de espectadores, y el público se amplía cuando lo ven hasta el final, así que la hora a la que publicas decide quién está en ese primer grupo y lo rápido que se llena. Publicar en la franja de tarde de Sprout Social le da a esa primera prueba un arranque con mucha gente; después, deja correr el vídeo, porque se puede seguir recomendando durante días."
+            ],
+            "formats": [
+              {
+                "name": "Vídeos",
+                "body": "El formato para el que existe la franja. El tiempo de visualización y las reproducciones completas de las primeras horas marcan hasta dónde llega, así que publica cuando tu audiencia está deslizando y cuida los primeros segundos."
+              },
+              {
+                "name": "Publicaciones de fotos",
+                "body": "Imágenes que se deslizan y que también salen en Para ti. Sirve la misma franja, pero aquí la gente desliza en lugar de mirar, así que compáralas con tus otras publicaciones de fotos, no con tus vídeos."
+              },
+              {
+                "name": "LIVE",
+                "body": "Solo puede verlo quien está conectado en ese momento, así que aquí el reloj importa más que en ningún otro sitio de TikTok. Crea un evento LIVE con antelación para que tus seguidores reciban un recordatorio y empieza dentro de la franja."
+              }
+            ],
+            "example": {
+              "title": "Probar un vídeo tutorial contra el pico de la tarde",
+              "body": "Una marca de cosmética de {posterCity} con la mayoría de sus espectadores en {audienceCity} graba un tutorial corto. El pico de TikTok para esa audiencia es el {day} a las {time} en {audienceCity}, que en {posterCity} es el {posterDay} a las {posterTime}, así que el vídeo sale a esa hora y los primeros comentarios se responden al momento. Como Para ti sigue recomendando un vídeo mientras la gente lo ve entero, la marca mira el resultado a los tres días y no a las tres horas, y publica el siguiente vídeo en otra franja de la cuadrícula para comparar."
+            },
+            "faq": [
+              {
+                "question": "¿Necesito muchos seguidores para que la hora importe en TikTok?",
+                "answer": "No. TikTok dice que el número de seguidores no es un factor directo en las recomendaciones de Para ti, así que la hora también cuenta para una cuenta recién creada: decide quién ve el vídeo primero. Lo que añaden los seguidores es el feed Siguiendo, donde tu vídeo les aparece nada más publicarlo."
+              },
+              {
+                "question": "¿Cómo encuentro mi propia mejor hora en TikTok?",
+                "answer": "Abre tus analíticas en TikTok Studio, ve a la pestaña Seguidores y mira la actividad de tus seguidores, que muestra las horas y los días en que estuvieron más activos. Necesita algo de historial de publicaciones antes de llenarse. Compárala con la franja de Sprout Social de arriba y prueba primero las horas en las que coinciden."
+              },
+              {
+                "question": "¿Puedo programar un TikTok para la mejor hora en vez de publicarlo en el momento?",
+                "answer": "Sí. TikTok Studio en la web permite programar un vídeo con antelación, y un programador como Antwork puede publicarlo en la franja por ti. Importa sobre todo cuando el pico de tarde de tu audiencia cae en tu noche."
+              }
+            ]
+          },
+          "linkedin": {
+            "title": "LinkedIn enseña una publicación primero a tu red y después más allá",
+            "paragraphs": [
+              "El feed de LinkedIn favorece las publicaciones de las personas con las que estás conectado o a las que sigues, y LinkedIn ha dicho que prioriza las que comparten conocimiento y consejos y abren conversaciones de verdad en los comentarios. Su equipo de ingeniería también ha escrito sobre el uso del tiempo de permanencia, cuánto se queda la gente en una publicación, como señal junto a las reacciones y los comentarios. Una publicación que retiene la atención y recibe respuestas pensadas se sigue mostrando; una que solo acumula reacciones rápidas se apaga.",
+              "Como el primer público es tu propia red, la hora funciona a través de la jornada laboral de esa red. La franja de Sprout Social cubre las horas en que los profesionales están en su mesa entre reuniones, y la publicación tiene que estar delante de ellos cuando aún tienen tiempo de leer y comentar. LinkedIn puede seguir mostrando una publicación durante varios días, así que una primera hora floja no lo decide todo, pero una buena decide hasta dónde llega más allá de tus contactos."
+            ],
+            "formats": [
+              {
+                "name": "Publicaciones de texto e imagen",
+                "body": "El formato de todos los días. Aquí los comentarios son lo que más pesa, así que publica cuando puedas quedarte para las primeras respuestas y contestarlas en serio, no con un simple gracias."
+              },
+              {
+                "name": "Documentos",
+                "body": "PDF que la gente pasa página a página dentro del feed, lo que suma tiempo de permanencia. Publícalos con la tarde laboral todavía por delante, para que dé tiempo a llegar a la última página."
+              },
+              {
+                "name": "Encuestas",
+                "body": "Tú eliges cuánto dura una encuesta, de un día a dos semanas, así que su duración importa más que la hora de inicio. Ábrela al principio de la semana para que recorra varios días pico."
+              },
+              {
+                "name": "Newsletters y artículos",
+                "body": "Los suscriptores reciben un aviso cuando sale cada edición, y los artículos se encuentran por búsqueda mucho después, así que un hueco semanal fijo dentro de la franja importa más que la hora exacta."
+              }
+            ],
+            "example": {
+              "title": "Compartir un caso de éxito como documento",
+              "body": "Una consultora de {posterCity} con la mayoría de sus clientes en {audienceCity} convierte el resumen de un proyecto en una publicación de documento. El pico de LinkedIn para esa audiencia es el {day} a las {time} en {audienceCity}, que en {posterCity} es el {posterDay} a las {posterTime}, así que sale a esa hora, con el resto de la tarde laboral por delante para que la gente lo lea. La publicación termina con una pregunta concreta, y la consultora responde a cada comentario mientras sigue siendo horario de oficina en {audienceCity}."
+            },
+            "faq": [
+              {
+                "question": "¿Publico en LinkedIn desde mi perfil o desde la página de empresa?",
+                "answer": "Los dos funcionan, y el consejo de horario es el mismo para ambos, porque las franjas describen cuándo está conectado el público profesional. Lo que publicas desde un perfil personal suele llegar directamente a tu red, mientras que una página llega a sus seguidores, así que muchos negocios pequeños publican desde el perfil de quien lo fundó y lo comparten desde la página."
+              },
+              {
+                "question": "¿Cómo encuentro mi propia mejor hora en LinkedIn?",
+                "answer": "Las analíticas de LinkedIn muestran impresiones, reacciones y comentarios de cada publicación, no las horas en que tus seguidores están conectados. Publica dentro de la franja de Sprout Social durante unas semanas, mueve una publicación cada vez a otra hora sin cambiar el formato y compara impresiones y comentarios según cuándo salió cada una."
+              },
+              {
+                "question": "¿Cuándo publico una newsletter de LinkedIn?",
+                "answer": "Elige un hueco fijo entre semana dentro de la franja y mantenlo. Los suscriptores reciben un aviso con cada edición, y un hueco regular les enseña cuándo esperarla. De martes a jueves están las franjas más amplias de Sprout Social, así que un hueco ahí le da a cada edición más horas de trabajo para leerse."
+              }
+            ]
+          },
+          "facebook": {
+            "title": "El feed de Facebook mezcla amigos, páginas y recomendaciones",
+            "paragraphs": [
+              "El feed de Facebook ordena todo lo que una persona podría ver, de amigos, grupos, páginas que sigue y cuentas que Facebook le recomienda, prediciendo la probabilidad de que interactúe con cada publicación y lo valiosa que le resultaría. Meta publica cómo funciona en su Centro de transparencia, con una tarjeta de sistema para cada sección, y entre las señales están quién publicó, cómo ha interactuado esa persona con la cuenta antes y cómo está reaccionando el resto de la gente.",
+              "Como el feed se vuelve a construir cada vez que alguien abre la app, una publicación que sale mientras tu audiencia está mirando se juzga por las primeras reacciones de la gente a la que más le puede interesar. Ese es el trabajo de la franja del mediodía de Sprout Social. Los Reels son la excepción: Facebook los recomienda a gente que no te sigue, así que siguen encontrando espectadores mucho después de que se cierre la franja."
+            ],
+            "formats": [
+              {
+                "name": "Publicaciones del feed",
+                "body": "Texto, fotos y enlaces, que se enseñan primero a quien sigue tu página o tu perfil. Los comentarios y las veces que se comparte en las primeras horas amplían el público, así que publica cuando puedas responder."
+              },
+              {
+                "name": "Reels",
+                "body": "Se recomiendan por todo Facebook a gente que aún no te sigue. Publica en la franja para arrancar bien y juzga cada Reel a lo largo de varios días, frente a tus otros Reels."
+              },
+              {
+                "name": "Historias",
+                "body": "Duran 24 horas en la parte de arriba de la app, así que publícalas dentro de la franja, mientras la gente abre Facebook, y no al final del día, cuando caducarán sin que nadie las vea."
+              },
+              {
+                "name": "Grupos",
+                "body": "Un grupo tiene su propio ritmo, el de sus miembros. Si llevas uno, fíjate en cuándo publican y comentan más y publica entonces, aunque no coincida con tu página."
+              }
+            ],
+            "example": {
+              "title": "Llenar una clase desde una página",
+              "body": "Un estudio de yoga de {posterCity} da clases en línea a seguidores que están sobre todo en {audienceCity} y quiere llenar la sesión del fin de semana. El pico de Facebook para esa audiencia es el {day} a las {time} en {audienceCity}, que en {posterCity} es el {posterDay} a las {posterTime}, así que la publicación del evento sale a esa hora, con una pregunta que se pueda responder en los comentarios. Ese mismo día el estudio comparte un Reel corto de la clase anterior para quien aún no sigue la página, y la mañana de la clase una historia se lo recuerda a quien se apuntó."
+            },
+            "faq": [
+              {
+                "question": "¿Importa la hora de publicación para los Reels de Facebook?",
+                "answer": "Menos que para las publicaciones del feed. Los Reels se recomiendan a gente que no te sigue y se pueden seguir mostrando durante días, así que la hora decide sobre todo lo fuerte que es el arranque. El estudio que hay detrás de esta página no separa los Reels del resto, así que usa la misma franja como punto de partida y compara Reels solo con Reels."
+              },
+              {
+                "question": "¿Cómo encuentro mi propia mejor hora en Facebook?",
+                "answer": "Abre Meta Business Suite: Estadísticas muestra cómo funcionó cada publicación, y el Planificador puede sugerir horas para programar según cuándo suele estar conectada tu audiencia. Empieza dentro de la franja de Sprout Social y luego compara tus publicaciones por la hora a la que salieron, sin cambiar el formato."
+              },
+              {
+                "question": "¿Publico en un grupo de Facebook o en mi página?",
+                "answer": "Llegan a gente distinta. Una publicación de la página va a tus seguidores y, con las recomendaciones, más allá; una de un grupo va a los miembros que se unieron por ese tema. Usa los dos, cada uno a su mejor hora: la página en la franja de Sprout Social, el grupo cuando más activos estén sus miembros."
+              }
+            ]
+          },
+          "twitter": {
+            "title": "X ordena Para ti, mientras Siguiendo va por orden",
+            "paragraphs": [
+              "X tiene dos cronologías principales. Siguiendo muestra los posts de las cuentas que sigues, del más nuevo al más antiguo, y Para ti los mezcla con posts de cuentas que no sigues, ordenados por un modelo que predice si vas a dar me gusta, responder, repostear o pararte a leer. X publicó en 2023 el código que hay detrás de Para ti, y da mucho más peso a las respuestas, sobre todo a las conversaciones en las que participa el autor, que a los me gusta.",
+              "Lo reciente cuenta en las dos. En Siguiendo, un post se hunde en cuanto llegan otros más nuevos, así que lo ve sobre todo quien está conectado en las horas siguientes. Para ti mantiene un post en circulación mientras recibe respuestas, y por eso la banda de tarde de Sprout Social es un sitio para publicar y quedarse: responde a lo que vaya llegando, porque cada conversación en la que entras ayuda a que el post viaje."
+            ],
+            "formats": [
+              {
+                "name": "Posts sueltos",
+                "body": "Viven poco en la cronología. Publica dentro de la franja y responde durante la primera hora, porque una conversación temprana es lo que mantiene un post en circulación."
+              },
+              {
+                "name": "Hilos",
+                "body": "Publica la cadena entera de una vez para que se pueda seguir, y pon la idea más fuerte en el primer post, el que la mayoría ve en su cronología."
+              },
+              {
+                "name": "Encuestas",
+                "body": "Tú decides cuánto dura una encuesta, hasta siete días. Ábrela al principio de la franja para que reciba votos durante todo el pico de la tarde, y más tiempo si lo necesita."
+              },
+              {
+                "name": "Spaces",
+                "body": "Audio en directo, así que solo puede entrar quien está conectado. Programa el Space con antelación para que tus seguidores puedan activar un recordatorio y empiézalo dentro de la franja."
+              }
+            ],
+            "example": {
+              "title": "Anunciar una función nueva con un hilo",
+              "body": "La fundadora de una empresa de software de {posterCity}, con la mayoría de sus usuarios en {audienceCity}, escribe un hilo corto sobre una función nueva. El pico de X para esa audiencia es el {day} a las {time} en {audienceCity}, que en {posterCity} es el {posterDay} a las {posterTime}, así que el hilo entero sale a esa hora, de una vez. Durante la hora siguiente responde a cada respuesta, porque las conversaciones en las que participa el autor cuentan mucho más que los me gusta en Para ti, y al día siguiente cita la mejor pregunta para abrir una segunda conversación."
+            },
+            "faq": [
+              {
+                "question": "¿La hora de publicación importa más en X que en otras redes?",
+                "answer": "Normalmente, sí. Los posts pasan rápido por la cronología Siguiendo, y en Para ti un post solo sigue circulando mientras la gente responde y lo repostea, así que publicar cuando tu audiencia está conectada, y quedarte a responder, importa más en X que en feeds más lentos como Pinterest o YouTube."
+              },
+              {
+                "question": "¿Cómo encuentro mi propia mejor hora en X?",
+                "answer": "Las analíticas de X se centran en cómo funcionó cada post, sus impresiones, respuestas y reposts, más que en cuándo están conectados tus seguidores. Agrupa tus posts por la hora a la que salieron y compara el mismo tipo de post entre horas, empezando dentro de la banda de martes a jueves de Sprout Social."
+              },
+              {
+                "question": "¿Publico la misma idea más de una vez en X?",
+                "answer": "A menudo, sí. La cronología Siguiendo va tan rápido que un post se lo pierden los seguidores que no estaban conectados cuando salió. Reescribe la idea para un segundo hueco unas horas después dentro de la banda de tarde, en lugar de copiarla palabra por palabra."
+              }
+            ]
+          },
+          "youtube": {
+            "title": "YouTube sirve los vídeos largos y los Shorts desde sitios distintos",
+            "paragraphs": [
+              "Los vídeos largos se encuentran en la página de inicio, en los vídeos sugeridos junto a lo que la gente está viendo y en la búsqueda. YouTube dice que sus recomendaciones siguen a los espectadores y no a los vídeos: qué ven, cuánto tiempo siguen viendo, qué se saltan y qué responden en sus encuestas de satisfacción. Los Shorts se sirven en un feed aparte, que se desliza, mucho más parecido a TikTok, donde cada espectador decide en segundos si sigue mirando.",
+              "Por eso SocialPilot publica dos relojes. Un vídeo largo acumula visualizaciones durante días y semanas, así que su hora de subida marca sobre todo el primer día, cuando YouTube aprende quién hace clic y quién sigue viendo; hacerlo público en la franja de tarde entre semana le da a ese aprendizaje un público completo. Los Shorts se comportan como un feed y tienen sus picos a otras horas, así que llevan su propio calendario, el que muestra el selector de Shorts encima de la cuadrícula."
+            ],
+            "formats": [
+              {
+                "name": "Vídeos largos",
+                "body": "Súbelos como privados con tiempo, para que el procesamiento termine y el vídeo se vea con toda su calidad, y prográmalos para que se hagan públicos dentro de la franja."
+              },
+              {
+                "name": "Shorts",
+                "body": "Un feed aparte con sus propios picos, repartidos entre mañanas, mediodías y noches en los datos de SocialPilot. Publícalos con ese reloj, no con el de los vídeos largos."
+              },
+              {
+                "name": "Estrenos",
+                "body": "Un estreno le da al vídeo una página de reproducción y una cuenta atrás antes de empezar, así que los suscriptores pueden activar un recordatorio y verlo juntos en el chat en directo. Haz que empiece dentro de la franja."
+              },
+              {
+                "name": "Emisiones en directo",
+                "body": "Los espectadores tienen que estar ahí en ese momento, así que es donde más importa el reloj en YouTube. Programa la emisión con antelación para que les aparezca a tus suscriptores y empieza dentro de la franja."
+              }
+            ],
+            "example": {
+              "title": "Publicar el vídeo de la semana y el Short que lleva a él",
+              "body": "Un canal de cocina que se lleva desde {posterCity} tiene la mayoría de sus espectadores en {audienceCity} y publica una receta cada semana. El pico de los vídeos largos de YouTube para esa audiencia es el {day} a las {time} en {audienceCity}, que en {posterCity} es el {posterDay} a las {posterTime}, así que el vídeo se sube como privado esa mañana y se programa para hacerse público a esa hora. Un Short sacado de la misma receta sale otro día, en una de las franjas de Shorts, y enlaza al vídeo completo, así que cada formato llega a la gente con su propio reloj."
+            },
+            "faq": [
+              {
+                "question": "¿Publico un vídeo de YouTube en cuanto lo subo o lo programo?",
+                "answer": "Prográmalo. Súbelo como privado, deja que termine el procesamiento y haz que se publique dentro de la franja, o lánzalo como estreno para que los suscriptores puedan activar un recordatorio. Así la hora de salida es una decisión y no el momento en que acabó la edición."
+              },
+              {
+                "question": "¿Cómo encuentro mi propia mejor hora en YouTube?",
+                "answer": "Abre YouTube Studio, entra en Estadísticas, luego en la pestaña Audiencia, y mira el informe «Cuándo están tus espectadores en YouTube». Muestra los días y las horas en que tus propios espectadores estaban viendo, cuando el canal tiene datos suficientes. Léelo por separado para vídeos largos y Shorts, y usa las franjas de SocialPilot como respaldo hasta que se llene."
+              },
+              {
+                "question": "¿Con cuánta antelación subo un vídeo antes de que se haga público?",
+                "answer": "La suficiente para que el procesamiento termine con la resolución completa. Los vídeos más largos y de mayor resolución tardan más en procesarse, así que sube un vídeo largo la mañana del estreno o el día antes, déjalo privado y que la programación lo haga público dentro de la franja."
+              }
+            ]
+          },
+          "threads": {
+            "title": "Threads premia la conversación, y su público madruga",
+            "paragraphs": [
+              "Threads tiene un feed Para ti, que mezcla cuentas que sigues con publicaciones recomendadas, y un feed Siguiendo en orden cronológico. La tarjeta de sistema que Meta publica para el feed de Threads describe que ordena las publicaciones prediciendo la probabilidad de que cada persona interactúe con ellas, y en una red centrada en el texto eso significa sobre todo responder. Una publicación que abre una conversación se enseña a más gente; una que solo suma me gusta llega menos lejos.",
+              "Eso convierte cada publicación nueva en una conversación que empezar más que en un anuncio que hacer. Los datos de Buffer sitúan la mejor hora el jueves por la mañana, con las mañanas entre semana por delante del resto del día, antes que Instagram con la misma audiencia. Publica una pregunta o una opinión que se pueda contestar, dentro de la franja de la mañana, y responde a las primeras respuestas mientras siguen llegando."
+            ],
+            "formats": [
+              {
+                "name": "Publicaciones de texto",
+                "body": "El núcleo de Threads, hasta 500 caracteres. Pregunta algo que se pueda contestar y responde a las respuestas; ese ir y venir es lo que mantiene una publicación en Para ti."
+              },
+              {
+                "name": "Imágenes y vídeo",
+                "body": "Funcionan, pero Threads se inclina por el texto. Acompaña lo visual con una frase que invite a responder, en lugar de dejar que la imagen cargue sola con la publicación."
+              },
+              {
+                "name": "Encuestas",
+                "body": "Una encuesta está abierta 24 horas, así que si la empiezas en la franja de la mañana cubre un día completo de actividad de tu audiencia."
+              },
+              {
+                "name": "Temas",
+                "body": "Una etiqueta de tema coloca la publicación en el feed de ese tema, donde te puede encontrar quien lo sigue. Threads permite una por publicación, así que elige la más concreta."
+              }
+            ],
+            "example": {
+              "title": "Abrir una conversación por la mañana",
+              "body": "Una autora de newsletter de {posterCity} con la mayoría de sus lectores en {audienceCity} publica una pregunta sobre el número de esta semana. El pico de Threads para esa audiencia es el {day} a las {time} en {audienceCity}, que en {posterCity} es el {posterDay} a las {posterTime}, así que la pregunta sale a esa hora, varias horas antes en el día que su publicación de Instagram para los mismos lectores. Responde a las primeras respuestas según llegan y pone el enlace a la newsletter en una respuesta y no en la publicación, para que la publicación siga siendo la conversación."
+            },
+            "faq": [
+              {
+                "question": "¿Threads muestra las publicaciones en orden cronológico?",
+                "answer": "Solo en el feed Siguiendo. El feed Para ti, que es el predeterminado, está ordenado por el algoritmo y mezcla cuentas que la gente sigue con otras recomendadas, así que una publicación puede seguir llegando a lectores nuevos después de la franja de la mañana si está recibiendo respuestas."
+              },
+              {
+                "question": "¿Cómo encuentro mi propia mejor hora en Threads?",
+                "answer": "Las estadísticas de Threads muestran visualizaciones, interacciones y crecimiento de seguidores de tu cuenta y de cada publicación, no un gráfico de actividad por horas. Publica a distintas horas de la mañana y del mediodía durante unas semanas, sin cambiar el formato, y compara visualizaciones y respuestas según la hora a la que salió cada publicación."
+              },
+              {
+                "question": "¿Comparto mis publicaciones de Instagram en Threads?",
+                "answer": "Puedes, pero las dos audiencias van con relojes distintos y premian cosas distintas: Instagram, las tardes y lo visual; Threads, las mañanas y las respuestas. Reescribe la idea como algo que se pueda contestar y publícala en la franja de mañana propia de Threads."
+              }
+            ]
+          },
+          "pinterest": {
+            "title": "Pinterest funciona como un buscador de ideas, no como un feed de noticias",
+            "paragraphs": [
+              "La gente entra en Pinterest a buscar ideas y planear cosas: recetas, ropa, una habitación, un viaje. Los Pines se encuentran en la búsqueda, en el feed de inicio y en los Pines relacionados, y Pinterest los empareja con lo que la gente busca y guarda usando la imagen, el título, la descripción y el tablero en el que se guarda cada Pin. Por eso un Pin se puede seguir encontrando meses después de publicarlo, mucho después de que una publicación en una red de feed haya dejado de mostrarse.",
+              "Así que en Pinterest la hora de publicación hace menos parte del trabajo. La franja de media mañana de Sprout Social le da a un Pin nuevo un primer día más fuerte con quien te sigue, pero lo que lo mantiene funcionando es lo bien que encaja con lo que la gente busca. Pinterest también aconseja publicar Pines nuevos en lugar de volver a guardar el mismo, así que un goteo constante de Pines nuevos durante semanas gana a una tanda grande en una sola mañana."
+            ],
+            "formats": [
+              {
+                "name": "Pines de imagen",
+                "body": "Lo habitual. Una imagen vertical 2:3, un título y una descripción con las palabras que la gente busca, y un enlace a la página de la que sale la idea."
+              },
+              {
+                "name": "Pines de vídeo",
+                "body": "Se reproducen mientras la gente se desplaza y se encuentran igual que los Pines de imagen, así que sirven la misma franja y las mismas palabras clave."
+              },
+              {
+                "name": "Pines de temporada",
+                "body": "La gente empieza a buscar ideas de temporada mucho antes de la fecha, así que publícalos con semanas de antelación y no la misma semana."
+              },
+              {
+                "name": "Tableros",
+                "body": "El tablero de un Pin le dice a Pinterest de qué trata. Guárdalo en un tablero concreto y con un nombre claro, no en uno donde cabe de todo."
+              }
+            ],
+            "example": {
+              "title": "Adelantarse a una búsqueda de temporada",
+              "body": "Una tienda de decoración de {posterCity} que vende sobre todo a clientes de {audienceCity} empieza sus Pines de las fiestas de invierno semanas antes de que la gente se ponga a comprar. El pico de Pinterest para esa audiencia es el {day} a las {time} en {audienceCity}, que en {posterCity} es el {posterDay} a las {posterTime}, así que la tienda programa un Pin nuevo por franja durante varias semanas en lugar de una tanda en un solo día, cada uno con su propia imagen, una descripción escrita en torno a lo que la gente busca y un enlace a la página del producto."
+            },
+            "faq": [
+              {
+                "question": "¿Vuelvo a guardar el mismo Pin para conseguir más visualizaciones?",
+                "answer": "No como costumbre. Pinterest aconseja publicar Pines nuevos, es decir, imágenes o vídeos nuevos, en lugar de guardar el mismo Pin una y otra vez. Para dar más alcance a una idea que funciona, crea un Pin nuevo con otra imagen y enlázalo a la misma página."
+              },
+              {
+                "question": "¿Cómo encuentro mi propia mejor hora en Pinterest?",
+                "answer": "Pinterest Analytics muestra impresiones, guardados y clics salientes de cada Pin, no las horas en que tu audiencia está conectada, y los Pines los siguen acumulando durante meses. Compara Pines publicados a distintas horas al cabo de unas semanas, no de unas horas, y da más peso a los guardados que a las impresiones del primer día."
+              },
+              {
+                "question": "¿Necesito una cuenta de empresa para ver Pinterest Analytics?",
+                "answer": "Sí. Las analíticas vienen con una cuenta de empresa de Pinterest, que es gratis, y una cuenta personal se puede convertir en una. También te permite reclamar tu web, para que los Pines guardados desde tu sitio se te atribuyan."
+              }
+            ]
+          }
         },
         "timezone": {
-          "eyebrow": "La zona horaria",
-          "title": "Cómo funciona la zona horaria",
-          "p1": "Cada hora de esta página está en la hora local de tu audiencia, porque así es como mide {publisher}. El {day} a las {time} significa las {time} allí donde estén tus seguidores, así que para ellos no hay nada que convertir.",
-          "p2": "La única conversión es a tu propio reloj, cuando publicas desde otro sitio. Elige arriba la zona donde vive la mayoría de tus seguidores y la tarjeta de la respuesta te dice cuándo darle a publicar.",
-          "example": "Ejemplo práctico",
+          "example": "Los dos relojes",
           "audience": "Tu audiencia · {city}",
           "you": "Tú · {city}",
           "audienceTime": "El {day}, {time}",
@@ -9239,14 +9577,6 @@
           "worst": {
             "question": "¿Cuál es la peor hora para publicar en {platform}?",
             "answer": "{days}. {publisher} no recomienda ninguna franja esos días, y ningún día de la semana nada antes de las {hour}."
-          },
-          "timezone": {
-            "question": "¿Tengo que convertir estas horas a mi zona horaria?",
-            "answer": "Para tu audiencia, no. {publisher} las publica en la hora local de la audiencia, así que las {time} son las {time} allí donde estén tus seguidores. Convierte solo si publicas desde otra zona: elige la suya en el selector de arriba y la tarjeta de la respuesta te da la hora en tu propio reloj."
-          },
-          "own": {
-            "question": "¿Cómo encuentro la mejor hora para mi propia cuenta de {platform}?",
-            "answer": "Empieza dentro de la franja pico publicada, el {day} {hours}, y luego mueve un post cada vez a otra franja de la cuadrícula sin cambiar el formato. Compara la interacción con el alcance y quédate con la franja que gane una y otra vez."
           }
         }
       }
@@ -9279,7 +9609,7 @@
         "whatIs": {
           "title": "¿Cuándo es la mejor hora para publicar en Instagram?",
           "paragraph1": "Sprout Social sitúa las franjas más fuertes de Instagram el martes de 13 a 19 h y el miércoles de 12 a 21 h, con huecos más estrechos el lunes (14 a 16 h) y el jueves (12 a 14 h). El miércoles es la franja más amplia de la semana. De lunes a jueves son los mejores días y el fin de semana el peor, así que el consejo clásico de publicar a primera hora de la mañana no se sostiene.",
-          "paragraph2": "Los datos vienen de el estudio de Sprout Social de 2026 sobre casi 2.000 millones de interacciones en unos 307.000 perfiles, medidos en la hora local de la propia audiencia. Eso significa que las 13 h son las 13 h estén donde estén tus seguidores, sin conversión. Usa la herramienta de arriba y contrástalo con tus estadísticas de Instagram al cabo de unas semanas."
+          "paragraph2": "Sprout Social no separa los Reels, las historias ni los carruseles, así que estas franjas describen Instagram en conjunto. Úsalas como hueco de partida para todos los formatos y contrástalas con tus estadísticas al cabo de unas semanas."
         },
         "tips": {
           "title": "Consejos para publicar en Instagram",
@@ -9340,7 +9670,7 @@
         "whatIs": {
           "title": "¿Cuándo es la mejor hora para publicar en TikTok?",
           "paragraph1": "Sprout Social sitúa la mejor franja de TikTok de martes a viernes, de 14 a 18 h, con el miércoles como la más amplia (de 13 a 20 h) y el lunes más estrecho (de 15 a 17 h). Por la tarde, no de madrugada: el consejo habitual de publicar a las 21 o 22 h no encaja con los datos. De lunes a viernes funcionan todos; el fin de semana es lo peor.",
-          "paragraph2": "Los datos vienen de el estudio de Sprout Social de 2026 sobre casi 2.000 millones de interacciones en unos 307.000 perfiles, medidos en la hora local de la audiencia, así que no se aplica ninguna conversión. Como el feed Para ti sigue resacando vídeos durante días, tómate la franja como una ventaja de salida y no como una fecha límite."
+          "paragraph2": "Como el feed Para ti sigue rescatando vídeos durante días, tómate la franja como una ventaja de salida y no como una fecha límite: decide quién ve primero un vídeo, no si llega a verse."
         },
         "tips": {
           "title": "Consejos para publicar en TikTok",
@@ -9401,7 +9731,7 @@
         "whatIs": {
           "title": "¿Cuándo es la mejor hora para publicar en LinkedIn?",
           "paragraph1": "LinkedIn es una red de mitad del día, no de primera hora. Sprout Social sitúa su mejor franja de martes a jueves, de 11 a 17 h, con el martes cubriendo el rango completo y el lunes reducido a una sola hora, de 13 a 14 h. El fin de semana y las primeras horas de la mañana son lo peor, algo que conviene saber si llevas tiempo programando publicaciones a las 7 de la mañana.",
-          "paragraph2": "Los datos vienen de el estudio de Sprout Social de 2026 sobre casi 2.000 millones de interacciones en unos 307.000 perfiles, medidos en la hora local de la audiencia. Si tus seguidores están en otro país, usa el control de arriba para saber cuándo publicar según tu reloj."
+          "paragraph2": "La franja sigue la jornada laboral, así que se mueve con tu red: los contactos concentrados en un país comparten su horario de oficina. Si la mayoría están fuera, pon su zona en el control de arriba para ver cuándo publicar según tu propio reloj."
         },
         "tips": {
           "title": "Consejos para publicar en LinkedIn",
@@ -9462,7 +9792,7 @@
         "whatIs": {
           "title": "¿Cuándo es la mejor hora para publicar en Facebook?",
           "paragraph1": "Sprout Social sitúa la mejor franja de Facebook el martes y el miércoles, de 12 a 20 h, con el lunes reducido a 12-13 h y el jueves de 12 a 14 h más un hueco tardío a las 20 h. El mediodía es donde arranca cada día, y no se recomienda nada antes de las 12. De lunes a jueves son los mejores días y el fin de semana el peor.",
-          "paragraph2": "Los datos vienen de el estudio de Sprout Social de 2026 sobre casi 2.000 millones de interacciones en unos 307.000 perfiles, medidos en la hora local de la audiencia, así que las horas valen estén donde estén tus seguidores. Contrástalo con las estadísticas de tu página al cabo de unas semanas."
+          "paragraph2": "En los dos días más fuertes la franja empieza a la hora de comer y llega hasta la noche, algo que encaja con un feed que la gente mira en sus ratos libres y no uno en el que trabaja. Contrástalo con tu propia página al cabo de unas semanas."
         },
         "tips": {
           "title": "Consejos para publicar en Facebook",
@@ -9523,7 +9853,7 @@
         "whatIs": {
           "title": "¿Cuál es la mejor hora para publicar en Twitter (X)?",
           "paragraph1": "Sprout Social sitúa la mejor franja de X de martes a jueves, de 12 a 18 h, con el lunes reducido a 14-15 h más un hueco a las 17 h. Es una red de jornada laboral: el fin de semana y las primeras horas de la mañana aparecen entre sus peores momentos, así que el panorama es más estrecho de lo que sugiere su fama de actividad las 24 horas.",
-          "paragraph2": "Los datos vienen de el estudio de Sprout Social de 2026 sobre casi 2.000 millones de interacciones en unos 307.000 perfiles, medidos en la hora local de la audiencia. Publicar varias veces al día sigue siendo normal en X, así que reparte las publicaciones por esa banda de tarde en lugar de agruparlas en una sola hora."
+          "paragraph2": "Publicar varias veces al día sigue siendo normal en X, así que reparte las publicaciones por esa banda de tarde en lugar de agruparlas en una sola hora."
         },
         "tips": {
           "title": "Consejos para publicar en X (Twitter)",
@@ -9533,7 +9863,7 @@
             "Los primeros 30 minutos deciden el alcance en X de forma más marcada que en feeds más lentos. Quédate cerca para responder.",
             "Sprout Social no nombra ninguna franja de fin de semana para X, así que guárdalo para posts que no dependan de un primer día fuerte.",
             "Publicar varias veces al día es normal en X y rara vez penaliza, a diferencia de Instagram o LinkedIn.",
-            "Consulta tus analíticas de X para ver las horas activas de tus seguidores y programa según eso."
+            "Compara las analíticas de tus posts de X según la hora a la que salió cada uno y programa según las horas que ganan."
           ]
         },
         "faq": {
@@ -9653,7 +9983,7 @@
         "whatIs": {
           "title": "¿Cuál es la mejor hora para publicar en Pinterest?",
           "paragraph1": "Pinterest es una red de media mañana, no de tarde. Sprout Social sitúa su mejor franja de martes a jueves, de 10 a 13 h, con el miércoles como la más amplia (de 8 a 13 h) y huecos menores por la tarde el lunes y el jueves. De lunes a viernes funcionan todos; el fin de semana es lo peor.",
-          "paragraph2": "Los datos vienen de el estudio de Sprout Social de 2026 sobre casi 2.000 millones de interacciones en unos 307.000 perfiles, medidos en la hora local de la audiencia. Pinterest además tiene la vida útil más larga de todas las redes de esta página: un Pin sigue funcionando durante meses, así que la constancia importa más que la hora exacta."
+          "paragraph2": "Pinterest además tiene la vida útil más larga de todas las redes de esta página: un Pin sigue funcionando durante meses, así que la constancia importa más que la hora exacta."
         },
         "tips": {
           "title": "Consejos para publicar en Pinterest",
@@ -9663,7 +9993,7 @@
             "Los Pines verticales 2:3 a 1000x1500 ocupan más espacio en el feed y se guardan más.",
             "El contenido de temporada necesita semanas de antelación, no días. Pinterest saca el contenido de planificación pronto.",
             "Reparte los Pines a lo largo del día en lugar de publicarlos todos de golpe.",
-            "Consulta Pinterest Analytics para ver cuándo está activa tu audiencia y programa según eso."
+            "Mira Pinterest Analytics al cabo de unas semanas, no de unas horas: los guardados de un Pin siguen llegando mucho después de su primer día."
           ]
         },
         "faq": {

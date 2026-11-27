@@ -192,3 +192,41 @@ describe('the per-leaf depth sections', () => {
     expect(PLATFORM_DATA.youtube.widthRanksDays).toBe(false)
   })
 })
+
+describe("each network page's own substance (#3507)", () => {
+  // The eight leaves were one template with the network swapped in, which a
+  // search engine reads as duplicates. What keeps them apart is this per-network block; a network without it falls back to the
+  // shared template, so its absence fails here rather than on Search Console.
+  type Depth = {
+    title: string
+    paragraphs: string[]
+    formats: { name: string; body: string }[]
+    example: { title: string; body: string }
+    faq: { question: string; answer: string }[]
+  }
+  const locales = { en, es } as const
+
+  it.each(Object.keys(locales) as (keyof typeof locales)[])('%s: every network has its own ranking, formats, example and FAQ', (locale) => {
+    const platforms = locales[locale].tools.bestTimeToPost.depth.platforms as Record<string, Depth>
+    expect(Object.keys(platforms).sort()).toEqual([...PLATFORM_ORDER].sort())
+    for (const p of PLATFORM_ORDER) {
+      const d = platforms[p]
+      expect(d.title).toBeTruthy()
+      expect(d.paragraphs.length).toBeGreaterThanOrEqual(2)
+      expect(d.formats.length).toBeGreaterThanOrEqual(3)
+      expect(d.faq.length).toBeGreaterThanOrEqual(2)
+      // The example's hours come from the data, never typed into the copy.
+      for (const slot of ['{day}', '{time}', '{posterDay}', '{posterTime}', '{audienceCity}', '{posterCity}']) {
+        expect(d.example.body).toContain(slot)
+      }
+    }
+  })
+
+  it('no network reuses another network\'s questions', () => {
+    for (const locale of Object.values(locales)) {
+      const platforms = locale.tools.bestTimeToPost.depth.platforms as Record<string, Depth>
+      const questions = PLATFORM_ORDER.flatMap((p) => platforms[p].faq.map((f) => f.question))
+      expect(new Set(questions).size).toBe(questions.length)
+    }
+  })
+})
