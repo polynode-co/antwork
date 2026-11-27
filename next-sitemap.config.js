@@ -160,7 +160,16 @@ module.exports = {
         // Default-deny: only NEXT_PUBLIC_ENV=prd opens the door. Anything else
         // (dev, stg, undefined, local builds) blocks all crawling.
         ...(process.env.NEXT_PUBLIC_ENV === 'prd' ? {
-          allow: ['/'],
+          // The build assets and the image optimizer are what Googlebot needs
+          // to render a page: with them blocked it saw unstyled HTML with no
+          // client JS (#3502). They are longer than `/_next/*`, so Google's
+          // longest-match rule lets them through while the rest of `/_next/`
+          // stays blocked. They stay out of the index through the
+          // `X-Robots-Tag: noindex` next.config.mjs sends on them, which a
+          // crawler only reads on a URL it may fetch. `/api/og` is the share
+          // image every page's og:image names, and is noindex the same way;
+          // the rest of `/api/` stays blocked.
+          allow: ['/', '/_next/static/', '/_next/image', '/api/og'],
           disallow: [
             '/api/*',
             '/admin/*',

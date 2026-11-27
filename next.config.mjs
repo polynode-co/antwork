@@ -270,6 +270,24 @@ const nextConfig = {
         ],
       },
       {
+        // Build assets and optimized images are crawlable (robots.txt lets
+        // Googlebot fetch them to render pages) but are not pages to index.
+        // A crawlable URL with no noindex can be listed on its own, old
+        // `?dpl=` chunk URLs included (#3502).
+        source: '/_next/static/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+      {
+        source: '/_next/image',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+      {
+        // The share images (og:image). Crawlable for the same reason, and
+        // for link-preview bots; an image, not a page.
+        source: '/api/og',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+      {
         source: '/_next/static/:path*',
         headers: [
           {
