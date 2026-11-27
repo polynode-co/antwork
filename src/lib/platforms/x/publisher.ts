@@ -8,7 +8,8 @@ import { adaptImageForPlatform } from '../common/image-processor';
 import { checkDurationSeconds } from '../common/video-duration-check';
 import { readStoredVideoDurationSeconds } from '../common/storage-stream';
 import { readVideoDurationSeconds } from '../common/video-metadata';
-import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, PreflightRejectionError, xHeldTo280Message } from '../common/error-parser';
+import { accountTextLimit, validateTextForPlatform } from '../common/text-validations';
 import { reportServerError } from '@/lib/server-error-reporting';
 import {
   postReplyChain,
@@ -321,6 +322,15 @@ async function uploadImageToX(
  */
 export async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<PublishResult | undefined> {
   const startedAt = Date.now();
+  // Over 280 on an account held to 280, before any X call (#3492). The guards
+  // check the limit at draft, schedule and retry, but a post queued while the
+  // account read as a subscriber is never checked again: X refused it at its
+  // slot, a day after refusing another one had already held the account.
+  // `account` is read at dispatch, so this is its current limit.
+  if (accountTextLimit('x', account) === undefined) {
+    const length = validateTextForPlatform('x', post.content?.text);
+    if (!length.valid) throw new PreflightRejectionError(xHeldTo280Message(length.characterCount));
+  }
   // Proactively refresh token if expired or about to expire
   if (isXTokenExpired(account) && account.refreshToken) {
     console.log(`X access token expired or expiring soon for account ${account.accountName}, refreshing...`);

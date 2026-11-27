@@ -12849,7 +12849,7 @@
           "from": "Programadas en este momento ISO 8601 o después. Requiere `workspaceId` o `accountId`.",
           "to": "Programadas en este momento ISO 8601 o antes. Requiere `workspaceId` o `accountId`.",
           "updatedSince": "Modificadas en este momento ISO 8601 o después: el feed que lee un disparador por sondeo, como `status=published&updatedSince=<último sondeo>`. Requiere `status`, solo se combina con `workspaceId` y se ordena por `updatedAt`. Una publicación editada vuelve a aparecer, así que deduplica por su id.",
-          "attention": "`true` responde en una sola llamada lo que necesita tu atención en lugar de una página: `failed` (los últimos tres días, cada una con el `advice` de la plataforma), `willFail` (programadas en una cuenta que necesita reconectarse, con su `accountName`), `firstCommentSkipped` (programadas con un primer comentario que la red rechazará hasta que se reconecte la cuenta, con `accountName` y `reconnectUrl`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) y `upcoming`, `limit` por grupo (5 por defecto, como mucho 10), con `attentionCounts` para los totales. La misma vista que `list_posts(attention=true)` en MCP. Solo admite `workspaceId` y `limit`.",
+          "attention": "`true` responde en una sola llamada lo que necesita tu atención en lugar de una página: `failed` (los últimos tres días, cada una con el `advice` de la plataforma), `willFail` (programadas en una cuenta que necesita reconectarse, con su `accountName`), `xTooLong` (posts de X programados de más de 280 caracteres en una cuenta que X limita a 280, con `accountName`, `characterCount` y `characterLimit`), `firstCommentSkipped` (programadas con un primer comentario que la red rechazará hasta que se reconecte la cuenta, con `accountName` y `reconnectUrl`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) y `upcoming`, `limit` por grupo (5 por defecto, como mucho 10), con `attentionCounts` para los totales. La misma vista que `list_posts(attention=true)` en MCP. Solo admite `workspaceId` y `limit`.",
           "orderBody": "Las listas sin filtro y las de campaña se ordenan por `createdAt`; las de espacio y de cuenta, por `scheduledFor`, que con `from` y `to` da un calendario. Un espacio o una cuenta que no son tuyos responden `404`."
         }
       },
@@ -13983,6 +13983,11 @@
         "title": "Fallará: la cuenta necesita reconectarse · {count}",
         "detail": "{count, plural, one {# post programado} other {# posts programados}} en {names} {count, plural, one {fallará} other {fallarán}} a su hora si no reconectas antes.",
         "cta": "Reconectar"
+      },
+      "xTooLong": {
+        "title": "Fallará: más de 280 caracteres para X · {count}",
+        "detail": "X ahora limita {names} a 280 caracteres, así que {count, plural, one {# post programado más largo} other {# posts programados más largos}} {count, plural, one {fallará} other {fallarán}} a su hora. {count, plural, one {Recórtalo} other {Recórtalos}} a 280 o {count, plural, one {divídelo} other {divídelos}} en un hilo antes.",
+        "cta": "Editar"
       },
       "reconnect": {
         "title": "{count, plural, one {# cuenta no puede publicar} other {# cuentas no pueden publicar}}",

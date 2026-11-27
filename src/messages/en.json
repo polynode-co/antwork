@@ -12849,7 +12849,7 @@
           "from": "Scheduled at or after this ISO 8601 time. Needs `workspaceId` or `accountId`.",
           "to": "Scheduled at or before this ISO 8601 time. Needs `workspaceId` or `accountId`.",
           "updatedSince": "Changed at or after this ISO 8601 time: the feed a polling trigger reads, as in `status=published&updatedSince=<last poll>`. Needs `status`, combines only with `workspaceId`, ordered by `updatedAt`. An edited post comes back, so dedupe on its id.",
-          "attention": "`true` answers what needs you in one call instead of a page: `failed` (the last three days, each with the platform's `advice`), `willFail` (scheduled on an account that needs reconnecting, with its `accountName`), `firstCommentSkipped` (scheduled with a first comment the network will refuse until the account is reconnected, with `accountName` and `reconnectUrl`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, `limit` per bucket (default 5, at most 10), with `attentionCounts` for the totals. The same view as the MCP `list_posts(attention=true)`. Takes only `workspaceId` and `limit`.",
+          "attention": "`true` answers what needs you in one call instead of a page: `failed` (the last three days, each with the platform's `advice`), `willFail` (scheduled on an account that needs reconnecting, with its `accountName`), `xTooLong` (scheduled X posts over 280 characters on an account X holds to 280, with `accountName`, `characterCount` and `characterLimit`), `firstCommentSkipped` (scheduled with a first comment the network will refuse until the account is reconnected, with `accountName` and `reconnectUrl`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, `limit` per bucket (default 5, at most 10), with `attentionCounts` for the totals. The same view as the MCP `list_posts(attention=true)`. Takes only `workspaceId` and `limit`.",
           "orderBody": "Unfiltered and campaign lists are ordered by `createdAt`; workspace and account lists by `scheduledFor`, which with `from` and `to` makes a calendar. A workspace or account that is not yours answers `404`."
         }
       },
@@ -13983,6 +13983,11 @@
         "title": "Will fail: account needs reconnecting · {count}",
         "detail": "{count, plural, one {# scheduled post} other {# scheduled posts}} to {names} {count, plural, one {fails} other {fail}} when {count, plural, one {its} other {their}} time comes unless you reconnect first.",
         "cta": "Reconnect"
+      },
+      "xTooLong": {
+        "title": "Will fail: over 280 characters for X · {count}",
+        "detail": "X now holds {names} to 280 characters, so {count, plural, one {# scheduled post} other {# scheduled posts}} longer than that {count, plural, one {fails} other {fail}} when {count, plural, one {its} other {their}} time comes. Trim {count, plural, one {it} other {them}} to 280 or split {count, plural, one {it} other {them}} into a thread first.",
+        "cta": "Edit"
       },
       "reconnect": {
         "title": "{count, plural, one {# account can't publish} other {# accounts can't publish}}",

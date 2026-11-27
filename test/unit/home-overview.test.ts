@@ -73,6 +73,35 @@ describe('buildNeeds', () => {
     })
   })
 
+  describe('scheduled X posts over 280 on an account X holds to 280 (#3492)', () => {
+    const LONG = 'word '.repeat(80).trim()
+    const held = account('x1', {
+      platform: 'x',
+      accountName: 'Acme X',
+      tokenHealthStatus: 'healthy',
+      xSubscriptionType: 'Premium',
+      xLongPostRefusedAt: new Date(NOW - DAY).toISOString(),
+    } as Partial<SocialAccount>)
+    const queued = (id: string, text: string, extra: Partial<ScheduledPost> = {}) =>
+      post(id, { status: 'scheduled', accountId: 'x1', platform: 'x', scheduledFor: new Date(NOW + DAY), content: { text }, ...extra })
+
+    it('counts them as "Will fail" right under failed posts, and opens the one post', () => {
+      const one = buildNeeds([held], [post('f', { status: 'failed' }), queued('l1', LONG), queued('s', 'Fits.')], NOW, { emptyWeek: false })
+      expect(one.map(n => n.kind)).toEqual(['failed', 'xTooLong'])
+      expect(one[1]).toMatchObject({ count: 1, names: ['Acme X'], path: '/compose?postId=l1' })
+
+      const two = buildNeeds([held], [queued('l1', LONG), queued('l2', LONG)], NOW, { emptyWeek: false })
+      expect(two[0]).toMatchObject({ kind: 'xTooLong', count: 2 })
+      expect(two[0].path).toBeUndefined()
+    })
+
+    it('says nothing for a subscriber X has not refused, nor a draft', () => {
+      const free = { ...held, xLongPostRefusedAt: undefined } as SocialAccount
+      expect(buildNeeds([free], [queued('l1', LONG)], NOW, { emptyWeek: false })).toEqual([])
+      expect(buildNeeds([held], [queued('d', LONG, { status: 'draft' })], NOW, { emptyWeek: false }).map(n => n.kind)).not.toContain('xTooLong')
+    })
+  })
+
   describe('scheduled posts on an account that needs reconnecting (#3274)', () => {
     const broken = account('li', { accountName: 'Pizza LinkedIn', tokenHealthStatus: 'needs_reconnection' } as Partial<SocialAccount>)
     const expired = account('ig', { accountName: 'Pizza IG', tokenHealthStatus: 'expired' } as Partial<SocialAccount>)

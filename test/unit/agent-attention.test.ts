@@ -138,8 +138,9 @@ describe('list-posts route, attention', () => {
   it('answers the four buckets, compact, with counts', async () => {
     const { status, body } = await call({ actorId: 'u1', limit: 5, attention: true, status: 'published' })
     expect(status).toBe(200)
-    expect(body.attentionCounts).toEqual({ failed: 1, willFail: 0, firstCommentSkipped: 0, pendingApproval: 1, drafts: 3, upcoming: 2 })
+    expect(body.attentionCounts).toEqual({ failed: 1, willFail: 0, xTooLong: 0, firstCommentSkipped: 0, pendingApproval: 1, drafts: 3, upcoming: 2 })
     expect(body.willFail).toEqual([])
+    expect(body.xTooLong).toEqual([])
     expect(body.firstCommentSkipped).toEqual([])
 
     expect(body.failed).toEqual([
@@ -170,9 +171,9 @@ describe('list-posts route, attention', () => {
     await call({ actorId: 'u1', limit: 1, attention: true })
     expect(reads.filter((r) => r.kind === 'get')).toEqual(Array(4).fill({ kind: 'get', limit: 1 }))
     expect(reads.filter((r) => r.kind === 'count')).toHaveLength(4)
-    // No account needs reconnecting: one account query each for `willFail` and
-    // `firstCommentSkipped`, and no post read for either.
-    expect(reads.filter((r) => r.kind === 'accounts')).toHaveLength(2)
+    // No account needs reconnecting or is held to 280: one account query each
+    // for `willFail`, `xTooLong` and `firstCommentSkipped`, and no post read.
+    expect(reads.filter((r) => r.kind === 'accounts')).toHaveLength(3)
   })
 
   it('still counts a bucket past the rows it lists', async () => {
@@ -273,6 +274,55 @@ describe('firstCommentSkipped: queued with a first comment the network will refu
     expect(await empty()).toEqual([[], 0])
     accounts = { ig: igAccount() }
     ownerOnFree = true
+    expect(await empty()).toEqual([[], 0])
+  })
+})
+
+describe('xTooLong: queued X posts over 280 on an account X holds to 280 (#3492)', () => {
+  const LONG = 'word '.repeat(80).trim() // 399 characters
+  const xAccount = (over: Doc = {}): Doc => ({
+    workspaceId: 'ws1',
+    isActive: true,
+    platform: 'x',
+    accountName: 'Acme X',
+    tokenHealthStatus: 'healthy',
+    xSubscriptionType: 'Premium',
+    xLongPostRefusedAt: ts(NOW - DAY),
+    ...over,
+  })
+  const xPost = (text: string, over: Doc = {}): Doc =>
+    post({ accountId: 'x1', platform: 'x', status: 'scheduled', content: { text }, scheduledFor: ts(NOW + DAY), ...over })
+
+  it('lists them soonest first with the account and the count X makes', async () => {
+    accounts = { x1: xAccount() }
+    store = {
+      later: xPost(LONG, { scheduledFor: ts(NOW + 2 * DAY) }),
+      sooner: xPost(LONG),
+      tagged: xPost('', { content: { text: 'word '.repeat(55).trim(), hashtags: ['launchday'] } }),
+      short: xPost('Fits in one post.'),
+      draft: xPost(LONG, { status: 'draft' }),
+      gone: xPost(LONG, { deletedAt: ts(NOW) }),
+    }
+    const { body } = await call({ actorId: 'u1', limit: 5, attention: true })
+    const rows = body.xTooLong as Doc[]
+    // `tagged` is 274 characters, over 280 once its hashtag is folded in as the publish sends it.
+    expect(rows.map((r) => r.id)).toEqual(['sooner', 'tagged', 'later'])
+    expect(rows[0]).toMatchObject({ accountId: 'x1', accountName: 'Acme X', platform: 'x', characterCount: 399, characterLimit: 280 })
+    expect((body.attentionCounts as Doc).xTooLong).toBe(3)
+  })
+
+  it('says nothing for a subscriber with no hold, a hold past 30 days or a broken account', async () => {
+    store = { s: xPost(LONG) }
+    const empty = async () => {
+      const { body } = await call({ actorId: 'u1', limit: 5, attention: true })
+      return [body.xTooLong, (body.attentionCounts as Doc).xTooLong]
+    }
+    accounts = { x1: xAccount({ xLongPostRefusedAt: undefined }) }
+    expect(await empty()).toEqual([[], 0])
+    accounts = { x1: xAccount({ xLongPostRefusedAt: ts(NOW - 31 * DAY) }) }
+    expect(await empty()).toEqual([[], 0])
+    // A broken account's posts fail whole: they are `willFail`.
+    accounts = { x1: xAccount({ tokenHealthStatus: 'needs_reconnection' }) }
     expect(await empty()).toEqual([[], 0])
   })
 })

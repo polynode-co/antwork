@@ -368,6 +368,21 @@ export function isXLongPostRefused(message: string): boolean {
   return /cannot create posts longer than/.test(message.toLowerCase());
 }
 
+/** What to do about an X post over 280 on an account held to 280: X's refusal and our own say the same. */
+export const X_LONG_POST_FIX =
+  'Trim it to 280, split it into a thread (Add to thread), or post it from an account with an X subscription, then publish again.';
+
+/**
+ * The X publisher's own refusal of a post over the account's current limit
+ * (`accountTextLimit`), before any X call (#3492): a post queued while the
+ * account read as a subscriber, then held to 280 by X's refusal of another.
+ * A preflight, so it is a content fix. Kept under the 200 characters
+ * `parsePlatformError` stores whole.
+ */
+export function xHeldTo280Message(characterCount: number): string {
+  return `X holds this account to 280 characters, and this post is ${characterCount}. ${X_LONG_POST_FIX}`;
+}
+
 /**
  * X restricting the user's own account, not the token: 403, "Your account is
  * not permitted to access this feature." or "You are not permitted to perform
@@ -516,7 +531,7 @@ export function parsePlatformError(
   }
   // Before the 403 auth branch and the cashtag one, for the reason on `isXLongPostRefused`.
   else if ((platform === 'x' || platform === 'twitter') && isXLongPostRefused(errorMessage)) {
-    actionableAdvice = "X holds this account to 280 characters, and this post is longer. Your connection is fine, so reconnecting will not help. Trim it to 280, split it into a thread (Add to thread), or post it from an account with an X subscription, then publish again.";
+    actionableAdvice = `X holds this account to 280 characters, and this post is longer. Your connection is fine, so reconnecting will not help. ${X_LONG_POST_FIX}`;
   }
   // Before the 403 auth branch, for the reason on `isXContentRefusal`.
   else if ((platform === 'x' || platform === 'twitter') && isXContentRefusal(errorMessage)) {

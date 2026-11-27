@@ -307,6 +307,15 @@ describe('needs you', () => {
     expect(firstCommentSkipped(queued, null)).toBe(false)
   })
 
+  it('takes a queued X post over 280 on an account X holds to 280 (#3492)', () => {
+    const held = { id: 'acc', platform: 'x' as const, tokenHealthStatus: 'healthy' as const, xLongPostRefusedAt: new Date().toISOString() }
+    const long = post({ id: 'l', platform: 'x', content: { text: 'word '.repeat(80).trim() } })
+    expect(needsYou(long, held)).toBe(true)
+    expect(needsYou(post({ id: 's', platform: 'x', content: { text: 'Fits.' } }), held)).toBe(false)
+    expect(needsYou(long, { ...held, xLongPostRefusedAt: undefined })).toBe(false)
+    expect(needsYou({ ...long, status: 'draft' }, held)).toBe(false)
+  })
+
   it('takes a scheduled post whose account needs reconnecting, and only that (#3274)', () => {
     const broken = { tokenHealthStatus: 'needs_reconnection' as const }
     const expired = { tokenHealthStatus: 'expired' as const }

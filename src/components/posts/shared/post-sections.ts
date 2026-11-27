@@ -1,7 +1,7 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { tokenCanPublish } from '@/lib/socials/account-attention'
-import { firstCommentSkippedPosts } from '@/lib/support/broken-accounts'
+import { firstCommentSkippedPosts, xTooLongPosts } from '@/lib/support/broken-accounts'
 import { draftProposal, type DraftProposal } from '@/lib/posts/draft-proposal'
 import { daysUntil } from './post-groups'
 import { getPostOverallStatus } from './table-utils'
@@ -233,20 +233,33 @@ export function firstCommentSkipped(post: ScheduledPost, account: Partial<Commen
   return firstCommentSkippedPosts([post], [account as CommentAccount], { locked }).length > 0
 }
 
+type XLimitAccount = Pick<SocialAccount, 'id' | 'platform' | 'tokenHealthStatus' | 'xLongPostRefusedAt'>
+
+/**
+ * A scheduled X post over 280 on an account X holds to 280 (#3492), the same
+ * rule as `xTooLongPosts`: it fails at its time unless trimmed or split.
+ */
+function xTooLong(post: ScheduledPost, account: Partial<XLimitAccount> | null | undefined): boolean {
+  if (!account?.id || account.platform !== 'x') return false
+  return xTooLongPosts([post], [account as XLimitAccount]).length > 0
+}
+
 /**
  * The "Needs you" tab: a failure, a send held for approval, a status the app
  * cannot place, a post its network will refuse for missing media, one that
- * will fail because its account needs reconnecting, or one whose first
- * comment will be skipped until it is.
+ * will fail because its account needs reconnecting or because X holds the
+ * account to 280 and it is longer, or one whose first comment will be
+ * skipped until it is reconnected.
  */
 export function needsYou(
   post: ScheduledPost,
-  account?: (Pick<SocialAccount, 'tokenHealthStatus'> & Partial<CommentAccount>) | null,
+  account?: (Pick<SocialAccount, 'tokenHealthStatus'> & Partial<CommentAccount> & Partial<XLimitAccount>) | null,
   opts: { firstCommentLocked?: boolean } = {},
 ): boolean {
   const status = getPostOverallStatus(post)
   if (status === 'failed' || status === 'pending_approval' || status === 'unknown') return true
   if (needsReconnect(post, account)) return true
+  if (xTooLong(post, account)) return true
   if (firstCommentSkipped(post, account, opts.firstCommentLocked)) return true
   return missingMedia(post) !== null
 }

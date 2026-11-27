@@ -8145,7 +8145,15 @@
               "string",
               "null"
             ],
-            "description": "`willFail` and `firstCommentSkipped`: the account that needs reconnecting."
+            "description": "`willFail` and `firstCommentSkipped`: the account that needs reconnecting. `xTooLong`: the X account held to 280."
+          },
+          "characterCount": {
+            "type": "integer",
+            "description": "`xTooLong`: the post's length as X counts it."
+          },
+          "characterLimit": {
+            "type": "integer",
+            "description": "`xTooLong`: the limit X holds the account to, 280."
           },
           "reconnectUrl": {
             "type": "string",
@@ -10297,6 +10305,7 @@
           "attentionCounts",
           "failed",
           "willFail",
+          "xTooLong",
           "firstCommentSkipped",
           "pendingApproval",
           "drafts",
@@ -10317,6 +10326,10 @@
               },
               "willFail": {
                 "type": "integer"
+              },
+              "xTooLong": {
+                "type": "integer",
+                "description": "Counted over the first 50 scheduled posts on the accounts concerned."
               },
               "firstCommentSkipped": {
                 "type": "integer",
@@ -10343,6 +10356,13 @@
           "willFail": {
             "type": "array",
             "description": "Scheduled on an account that needs reconnecting, soonest first: each fails at its time unless the account is reconnected first.",
+            "items": {
+              "$ref": "#/components/schemas/AttentionItem"
+            }
+          },
+          "xTooLong": {
+            "type": "array",
+            "description": "Scheduled X posts over 280 characters on an account X now holds to 280 (it refused a long post from it), soonest first: each fails at its time unless trimmed to 280 or split into a thread first.",
             "items": {
               "$ref": "#/components/schemas/AttentionItem"
             }

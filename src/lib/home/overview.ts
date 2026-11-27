@@ -1,7 +1,7 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { connectionExpiry, daysUntil } from '@/lib/socials/account-attention'
 import { getPlatformSpecs, isMediaRequired } from '@/lib/platforms/common/media-specs'
-import { brokenAccounts, firstCommentSkippedPosts, reconnectBlockedPosts } from '@/lib/support/broken-accounts'
+import { brokenAccounts, firstCommentSkippedPosts, reconnectBlockedPosts, xTooLongPosts } from '@/lib/support/broken-accounts'
 
 /**
  * What the workspace Home shows, computed from data the app already holds:
@@ -23,6 +23,7 @@ export type NeedKind =
   | 'connectAccount'
   | 'failed'
   | 'willFail'
+  | 'xTooLong'
   | 'routineNotListening'
   | 'reconnect'
   | 'firstCommentSkipped'
@@ -61,7 +62,8 @@ const accountName = (a: SocialAccount) => a.accountName || a.accountHandle || a.
  * Ordered by what it costs to ignore. Setup comes first while it is missing
  * (nothing else can happen without an account or an AI), then posts that
  * already failed (something the user expected did not happen), scheduled posts
- * that will fail because their account needs reconnecting, other accounts that
+ * that will fail because their account needs reconnecting or because X holds
+ * the account to 280 and they are longer, other accounts that
  * cannot publish, scheduled posts whose first comment will be refused, accounts
  * that will stop, the empty week, drafts that cannot publish without media, then other
  * drafts.
@@ -109,6 +111,20 @@ export function buildNeeds(
       count: doomed.length,
       names: accounts.filter(a => doomedAccounts.has(a.id)).map(accountName),
       days: null,
+    })
+  }
+
+  // Scheduled X posts over 280 on an account X holds to 280 (#3492): refused
+  // at their slot like the ones above, unless trimmed or split first.
+  const tooLong = xTooLongPosts(posts, accounts, now)
+  if (tooLong.length > 0) {
+    const ids = new Set(tooLong.map(p => p.accountId))
+    needs.push({
+      kind: 'xTooLong',
+      count: tooLong.length,
+      names: accounts.filter(a => ids.has(a.id)).map(accountName),
+      days: null,
+      ...(tooLong.length === 1 ? { path: `/compose?postId=${tooLong[0].id}` } : {}),
     })
   }
 

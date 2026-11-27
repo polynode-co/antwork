@@ -18,6 +18,7 @@ import {
   Plug,
   PlugZap,
   RotateCcw,
+  Scissors,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react'
@@ -212,6 +213,7 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   failed: { icon: RotateCcw, tone: 'bg-[#FBEDEA] text-danger', href: '/posts' },
   routineNotListening: { icon: BellOff, tone: 'bg-flame-tint text-flame', href: '/routines' },
   willFail: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
+  xTooLong: { icon: Scissors, tone: 'bg-[#FBEDEA] text-danger', href: '/posts?status=needs_you' },
   reconnect: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
   firstCommentSkipped: { icon: MessageSquareOff, tone: 'bg-flame-tint text-flame', href: '/connections' },
   expiring: { icon: PlugZap, tone: 'bg-flame-tint text-flame', href: '/connections' },

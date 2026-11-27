@@ -12,6 +12,10 @@ import { firstCommentFor } from '@/lib/platforms/common/first-comment';
 import { firstCommentNeedsReconnect } from '@/lib/comments/first-comment';
 import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
+import { isXLongPostHeld, validateTextForPlatform } from '@/lib/platforms/common/text-validations';
+import { xTooLongPosts } from '@/lib/support/broken-accounts';
+import { foldHashtags } from '@/lib/posts/fold-hashtags';
+import type { ScheduledPost } from '@/types/database';
 import { liveReadNow, wantsLiveRead } from '@/lib/services/metrics-refresh-service';
 import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 import { onCalendar } from '@/lib/posts/draft-proposal';
@@ -719,6 +723,7 @@ export interface AttentionView {
   attentionCounts: {
     failed: number;
     willFail: number;
+    xTooLong: number;
     firstCommentSkipped: number;
     pendingApproval: number;
     drafts: number;
@@ -726,6 +731,7 @@ export interface AttentionView {
   };
   failed: Doc[];
   willFail: Doc[];
+  xTooLong: Doc[];
   firstCommentSkipped: Doc[];
   pendingApproval: Doc[];
   drafts: Doc[];
@@ -774,6 +780,11 @@ const millisOf = (value: unknown): number | null => {
  *   `needs_reconnection`), soonest first, each with its `accountName`: they
  *   fail at their time unless the account is reconnected (#3274, Home's
  *   `willFail` need, `reconnectBlockedPosts`);
+ * - `xTooLong`: scheduled X posts over 280 on an account X holds to 280
+ *   (`xLongPostRefusedAt`), soonest first, each with its `accountName`,
+ *   `characterCount` and `characterLimit`: they fail at their time unless
+ *   trimmed or split into a thread (#3492, Home's `xTooLong` need,
+ *   `xTooLongPosts`);
  * - `firstCommentSkipped`: scheduled with a first comment on a working
  *   account whose grant lacks the comment permission, soonest first, each
  *   with its `accountName` and `reconnectUrl`: the post goes out, the comment
@@ -828,13 +839,14 @@ export async function agentAttention(input: {
       .filter((d) => !truthy(d.data.deletedAt));
     return { docs, count: count.data().count };
   };
-  const [failed, pending, drafts, upcoming, willFail, commentSkipped] = await Promise.all([
+  const [failed, pending, drafts, upcoming, willFail, commentSkipped, tooLong] = await Promise.all([
     bucket(failedQ),
     bucket(pendingQ, byStatus('pending_approval')),
     bucket(draftsQ, byStatus('draft')),
     bucket(upcomingQ),
     willFailBucket(input.workspaceId, perBucket),
     firstCommentSkippedBucket(input.workspaceId, perBucket, input.actorId ?? null),
+    xTooLongBucket(input.workspaceId, perBucket, now),
   ]);
 
   const failedRows = failed.docs.map(({ id, data }) => {
@@ -874,6 +886,7 @@ export async function agentAttention(input: {
     attentionCounts: {
       failed: failed.count,
       willFail: willFail.count,
+      xTooLong: tooLong.count,
       firstCommentSkipped: commentSkipped.count,
       pendingApproval: pending.count,
       drafts: drafts.count,
@@ -881,6 +894,7 @@ export async function agentAttention(input: {
     },
     failed: failedRows,
     willFail: willFailRows,
+    xTooLong: tooLong.rows,
     firstCommentSkipped: commentSkipped.rows,
     pendingApproval: pendingRows,
     drafts: draftRows,
@@ -932,6 +946,64 @@ async function willFailBucket(
     .sort((a, b) => at(a.data) - at(b.data))
     .slice(0, perBucket);
   return { docs, count: count.data().count, accounts };
+}
+
+/**
+ * `xTooLong`: the workspace's scheduled X posts over 280 on an active,
+ * working X account X holds to 280 (`xTooLongPosts`), soonest first. Whether
+ * a post is over 280 is its text, which no query can filter on, so the count
+ * covers the `WILL_FAIL_SCAN` scheduled posts read. No held account, no post read.
+ */
+async function xTooLongBucket(
+  workspaceId: string,
+  perBucket: number,
+  now: number,
+): Promise<{ rows: Doc[]; count: number }> {
+  const db = getAdminDb();
+  const accountsSnap = await db
+    .collection('social_accounts')
+    .where('workspaceId', '==', workspaceId)
+    .where('isActive', '==', true)
+    .where('platform', '==', 'x')
+    .get();
+  const accounts = new Map<string, Doc>();
+  for (const d of accountsSnap.docs) {
+    const a = (d.data() ?? {}) as Doc;
+    if (tokenCanPublish(a.tokenHealthStatus as string | undefined) && isXLongPostHeld(a.xLongPostRefusedAt, now)) {
+      accounts.set(d.id, a);
+    }
+  }
+  if (accounts.size === 0) return { rows: [], count: 0 };
+
+  const snap = await (db
+    .collection('posts')
+    .where('workspaceId', '==', workspaceId)
+    .where('status', '==', 'scheduled')
+    .where('accountId', 'in', [...accounts.keys()].slice(0, IN_LIMIT)) as FirebaseFirestore.Query)
+    .limit(WILL_FAIL_SCAN)
+    .get();
+  const heldAccounts = [...accounts.entries()].map(([id, a]) => ({
+    id,
+    platform: 'x',
+    tokenHealthStatus: a.tokenHealthStatus as string | undefined,
+    xLongPostRefusedAt: a.xLongPostRefusedAt,
+  }));
+  const docs = snap.docs.map((d) => ({ id: d.id, ...((d.data() ?? {}) as Doc) }) as Doc & { id: string });
+  const at = (d: Doc) => millisOf(d.scheduledFor) ?? Number.POSITIVE_INFINITY;
+  const tooLong = xTooLongPosts(docs as unknown as ScheduledPost[], heldAccounts as Parameters<typeof xTooLongPosts>[1], now)
+    .map((p) => p as unknown as Doc & { id: string })
+    .sort((a, b) => at(a) - at(b));
+  const rows = tooLong.slice(0, perBucket).map((data) => {
+    const account = accounts.get(String(data.accountId)) ?? {};
+    const item = attentionItem(data.id, data, data.scheduledFor);
+    item.platform = 'x';
+    item.accountName = String(account.accountName || account.accountHandle || 'X') || null;
+    const content = contentOf(data);
+    item.characterCount = validateTextForPlatform('x', foldHashtags(String(content.text ?? ''), content.hashtags)).characterCount;
+    item.characterLimit = 280;
+    return item;
+  });
+  return { rows, count: tooLong.length };
 }
 
 /**

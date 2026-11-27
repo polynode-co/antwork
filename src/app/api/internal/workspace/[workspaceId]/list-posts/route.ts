@@ -20,7 +20,7 @@ const STRING_FIELDS = ['status', 'query', 'platform', 'campaignId', 'dateFrom', 
  *
  * Body: { actorId, limit (1-50), status?, query?, platform?, campaignId?, dateFrom?, dateTo?, cursor?, groupByDay?, attention? }
  * 200:  { posts, totalCount, hasMore, nextCursor, query? } or, with groupByDay, { calendar, dateRange, totalPosts }, or,
- *       with attention, { attentionCounts, failed, willFail, firstCommentSkipped, pendingApproval, drafts, upcoming }
+ *       with attention, { attentionCounts, failed, willFail, xTooLong, firstCommentSkipped, pendingApproval, drafts, upcoming }
  *       (`agentAttention`, `limit` per bucket, the other filters ignored)
  * 400:  { error: 'invalid_date_from' | 'invalid_cursor', message }
  */
