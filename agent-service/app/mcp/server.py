@@ -55,6 +55,7 @@ from app.mcp import (
     platform_rules,
     publish_timing,
     recent_calls,
+    skills,
     text_repair,
 )
 from app.mcp import platform_options as platform_settings
@@ -898,6 +899,8 @@ async def _pending_payment_accounts(wid: str) -> list[dict[str, Any]]:
 # Mirrors `version` in server.json (the MCP registry entry).
 _SERVER_VERSION = "1.0.4"
 
+_skill_extensions = skills.extensions()
+
 mcp = MCPServer(
     "Antwork",
     title="Antwork",
@@ -1021,7 +1024,11 @@ mcp = MCPServer(
         "a yearly discount to mention once, with `checkoutUrl`, only at a "
         "limit or a plans question."
     ),
+    # Antwork's workflow skills (app/mcp/skills.py), only for 2026-07-28
+    # clients that speak the skills extension; nothing changes for the rest.
+    extensions=_skill_extensions,
 )
+skills.install(mcp, _skill_extensions)
 
 
 # ---------------------------------------------------------------------------

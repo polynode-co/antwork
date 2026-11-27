@@ -46,6 +46,10 @@ dependencies = [
     # run tests/analytics/test_mcp_sdk.py when you bump it.
     "posthog>=7.87.2,<8",
     "hypercorn>=0.17",
+    # SKILL.md frontmatter (app/mcp/skills.py). The skills extension has the
+    # host compare its own YAML parse with ours, field by field, so a
+    # hand-rolled parser that read one scalar differently would fail it.
+    "pyyaml>=6.0.2",
 ]
 
 [project.optional-dependencies]
