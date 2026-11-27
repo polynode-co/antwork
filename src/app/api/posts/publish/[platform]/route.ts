@@ -1,4 +1,4 @@
-import { recordUntaggableUsername, refusedUsername } from '@/lib/platforms/instagram/untaggable-users';
+import { recordUntaggableUsernames, refusedUsernames } from '@/lib/platforms/instagram/untaggable-users';
 import { pinLink, recordBlockedLink } from '@/lib/platforms/pinterest/blocked-links';
 import { recordXLongPostRefused } from '@/lib/platforms/x/subscription';
 import { NextRequest, NextResponse } from 'next/server';
@@ -1103,8 +1103,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // the account, so the next post tagging them is refused at draft and
       // schedule time instead of failing here again.
       if (platform === 'instagram' && isInstagramUntaggableUser(publishError.message)) {
-        const username = refusedUsername(post.content?.userTags);
-        if (username) await recordUntaggableUsername(account.id, username);
+        await recordUntaggableUsernames(account.id, refusedUsernames(post.content?.userTags, publishError.message));
       }
 
       // A link Pinterest blocked as spam (`isPinterestLinkBlocked`): held on the

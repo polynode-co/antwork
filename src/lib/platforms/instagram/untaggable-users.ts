@@ -19,8 +19,12 @@ import { instagramMediaTags, normalizeInstagramUsername } from './user-tags';
  *
  * Stored on the social account as `{ [username]: ISO time refused }`. A handle
  * is held for `HOLD_MS` only, because the fix is often on Instagram (the
- * account goes public again), and recorded only when the failed post tagged
- * exactly one handle: with several, Instagram's message does not say which.
+ * account goes public again). Which handle is recorded: the post's own tagged
+ * handles that Instagram's `error_user_msg` names ("...: handle"), or, with no
+ * message to read, the post's handle when it tagged exactly one. A post
+ * tagging several handles was never held before (prd 2026-11-26..27: a
+ * carousel tagging several failed, and two later posts tagging the named one
+ * were accepted and failed the same way).
  */
 
 export const UNTAGGABLE_FIELD = 'instagramUntaggableUsernames';
@@ -29,14 +33,55 @@ export const INSTAGRAM_TAG_UNAVAILABLE = 'instagram_tag_unavailable';
 
 export type UntaggableUsernames = Record<string, string>;
 
-/** The handle to record from a post whose tags Instagram refused, or null when it cannot be told. */
-export function refusedUsername(tags: readonly UserTag[] | undefined): string | null {
-  const usernames = new Set(
-    instagramMediaTags(tags ? [...tags] : [])
-      .map((tag) => normalizeInstagramUsername(tag.username))
-      .filter((u): u is string => u !== null),
-  );
-  return usernames.size === 1 ? [...usernames][0] : null;
+/** Instagram's `error_user_msg` from a publish error, decoded, or null. */
+function errorUserMessage(errorMessage: string): string | null {
+  const match = errorMessage.match(/"error_user_msg"\s*:\s*("(?:[^"\\]|\\.)*")/);
+  if (!match) return null;
+  try {
+    const decoded: unknown = JSON.parse(match[1]);
+    return typeof decoded === 'string' ? decoded : null;
+  } catch {
+    // error-reporting: log-only — a malformed message names no handle; the caller falls back to the post's own tags
+    return null;
+  }
+}
+
+/** Whether `text` holds `username` as a whole handle, not inside a longer one. */
+function namesHandle(text: string, username: string): boolean {
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(username, from);
+    if (at < 0) return false;
+    const before = at > 0 ? text[at - 1] : '';
+    const after = text[at + username.length] ?? '';
+    if (!/[a-z0-9._]/.test(before) && !/[a-z0-9._]/.test(after)) return true;
+    from = at + 1;
+  }
+}
+
+/**
+ * The handles to record from a post whose tags Instagram refused: the post's
+ * tagged handles that `error_user_msg` names (it lists the refused ones after
+ * a localised "...:"), else the post's handle when it tagged exactly one.
+ * Empty when it cannot be told.
+ */
+export function refusedUsernames(tags: readonly UserTag[] | undefined, errorMessage = ''): string[] {
+  const usernames = [
+    ...new Set(
+      instagramMediaTags(tags ? [...tags] : [])
+        .map((tag) => normalizeInstagramUsername(tag.username))
+        .filter((u): u is string => u !== null),
+    ),
+  ];
+  const userMessage = errorUserMessage(errorMessage)?.toLowerCase();
+  if (userMessage) {
+    // The handles follow the localised lead-in ("No se puede acceder a los siguientes usuarios: x").
+    const colon = userMessage.indexOf(':');
+    const list = colon >= 0 ? userMessage.slice(colon + 1) : userMessage;
+    const named = usernames.filter((u) => namesHandle(list, u));
+    if (named.length) return named;
+  }
+  return usernames.length === 1 ? usernames : [];
 }
 
 /** The handles still held at `now`. */
@@ -91,16 +136,19 @@ export async function readHeldUsernames(accountId: string): Promise<Set<string>>
   }
 }
 
-/** Record a handle Instagram refused to tag for this account. Best-effort. */
-export async function recordUntaggableUsername(accountId: string, username: string): Promise<void> {
+/** Record the handles Instagram refused to tag for this account, in one write. Best-effort. */
+export async function recordUntaggableUsernames(accountId: string, usernames: readonly string[]): Promise<void> {
+  if (!usernames.length) return;
+  const at = new Date().toISOString();
+  // FieldPaths, not dotted strings: Instagram usernames contain dots.
+  const [first, ...rest] = usernames.map((u) => new FieldPath(UNTAGGABLE_FIELD, u));
   try {
     await getAdminDb()
       .collection('social_accounts')
       .doc(accountId)
-      // A FieldPath, not a dotted string: Instagram usernames contain dots.
-      .update(new FieldPath(UNTAGGABLE_FIELD, username), new Date().toISOString());
+      .update(first, at, ...rest.flatMap((path) => [path, at]));
   } catch (error) {
     // error-reporting: log-only — a courtesy for the next post; this post's failure is recorded by the caller
-    console.warn('[instagram untaggable] could not record', username, error instanceof Error ? error.message : error);
+    console.warn('[instagram untaggable] could not record', usernames.join(', '), error instanceof Error ? error.message : error);
   }
 }
