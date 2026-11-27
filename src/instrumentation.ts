@@ -15,11 +15,12 @@ export async function register() {
     return
   }
 
-  const { registerProcessErrorHandlers, registerRequestGuard } = await import(
+  const { registerProcessErrorHandlers, registerRequestGuard, prepareConnections } = await import(
     './instrumentation-node'
   )
   registerRequestGuard()
   await registerProcessErrorHandlers()
+  await prepareConnections()
 }
 
 /**
