@@ -264,7 +264,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Read the comments on a published post',
     web: okNote(COMMENTS_NETWORKS, 'GET /api/posts/[postId]/comments', COMMENTS_PANEL),
-    mcp: okNote('`get_post(include_comments=True)`: the latest 20, through the internal post-comments route; with `post_ids`, for up to 5 published posts in one call (daily reply routines opened posts one at a time, 2026-11-09).', 'get_post'),
+    mcp: okNote('`get_post(include_comments=True)`: the latest 20, through the internal post-comments route; with `post_ids`, for up to 5 published posts in one call, so a reply routine does not open posts one at a time. A `reconnect_for_comments` (here, on replies and on hiding) carries the account\'s signed `reconnectUrl` and a `nextStep` to give it once (`mcpCommentsRefusalBody`, src/lib/comments/reconnect-link.ts, #3543); the web panel shows its reconnect prompt, the API says to reconnect in Antwork.', 'get_post'),
     api: okNote('`limit` 1-50, `cursor` where the network pages. `GET /api/v1/posts/comments?ids=` reads up to 5 posts (`MAX_BATCH_COMMENTS`) in one request, each answered alone, no cursor (#3096).', 'GET /api/v1/posts/[postId]/comments', 'GET /api/v1/posts/comments'),
   },
   {

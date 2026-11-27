@@ -14,6 +14,7 @@ import { GET as v1AccountList, POST as v1AccountReply } from '@/app/api/v1/accou
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
 import { withIdempotency } from '@/lib/api-v1/idempotency'
 import { listPostComments, replyToPostComment } from '@/lib/comments/service'
+import { RECONNECT_FOR_COMMENTS_NEXT_STEP } from '@/lib/comments/reconnect-link'
 import { verifyAuthAndSubscription } from '@/lib/api-auth'
 
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
@@ -176,6 +177,40 @@ describe('internal (MCP)', () => {
     const res = await internalList(req({ actorId: 'user-1', postId: 'p1' }), byWorkspace('ws-1'))
     expect(res.status).toBe(409)
     expect(await res.json()).toEqual({ error: 'comments_unsupported', message: UNSUPPORTED.message, reason: 'no_comments_api' })
+  })
+
+  it("hands a reconnect refusal the account's signed reconnect link, once for the account (#3543)", async () => {
+    const RECONNECT = {
+      ok: false, code: 'reconnect_for_comments', status: 409,
+      message: "The network refused this account's permission to read or reply to comments. Reconnect the account and try again.",
+      reconnect: { platform: 'facebook', accountId: 'fb1' },
+    }
+    const secret = process.env.MCP_CONNECT_SECRET
+    process.env.MCP_CONNECT_SECRET = 'test-secret'
+    try {
+      list.mockResolvedValue(RECONNECT)
+      reply.mockResolvedValue(RECONNECT)
+      for (const res of [
+        await internalList(req({ actorId: 'user-1', postId: 'p1' }), byWorkspace('ws-1')),
+        await internalReply(req({ actorId: 'user-1', postId: 'p1', text: 'hi' }), byWorkspace('ws-1')),
+      ]) {
+        expect(res.status).toBe(409)
+        const body = await res.json()
+        expect(body).toMatchObject({ error: 'reconnect_for_comments', message: RECONNECT.message, accountId: 'fb1', nextStep: RECONNECT_FOR_COMMENTS_NEXT_STEP })
+        const url = new URL(body.reconnectUrl)
+        expect(url.pathname).toBe('/connect/facebook')
+        expect(Object.fromEntries(url.searchParams)).toMatchObject({ workspaceId: 'ws-1', userId: 'user-1', reauthenticate: 'true', accountId: 'fb1' })
+        expect(url.searchParams.get('mcpToken')).toBeTruthy()
+        expect(body).not.toHaveProperty('reconnect')
+      }
+      // No signing secret: the link is the Connections page, never none.
+      delete process.env.MCP_CONNECT_SECRET
+      const body = await (await internalList(req({ actorId: 'user-1', postId: 'p1' }), byWorkspace('ws-1'))).json()
+      expect(new URL(body.reconnectUrl).pathname).toBe('/workspace/ws-1/connections')
+    } finally {
+      if (secret === undefined) delete process.env.MCP_CONNECT_SECRET
+      else process.env.MCP_CONNECT_SECRET = secret
+    }
   })
 
   it('refuses a non-member and a malformed body', async () => {

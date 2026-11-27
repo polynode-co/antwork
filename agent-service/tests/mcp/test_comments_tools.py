@@ -101,6 +101,29 @@ async def test_get_post_carries_a_comments_refusal_without_failing(monkeypatch):
     assert out["commentsUnavailable"] == refusal
 
 
+RECONNECT = {
+    "error": "reconnect_for_comments",
+    "message": "The network refused this account's permission to read or reply to comments. Reconnect the account and try again.",
+    "accountId": "fb1",
+    "reconnectUrl": "https://antwork.io/connect/facebook?reauthenticate=true&accountId=fb1",
+    "nextStep": "Give the user reconnectUrl once.",
+}
+
+
+async def test_a_reconnect_refusal_reaches_the_model_with_its_link(monkeypatch):
+    # The refusal named no link, and one AI asked the same post 13 times over four days (#3543).
+    _stub_post(monkeypatch)
+
+    def refuse(*_a, **_k):
+        raise nextjs_client.InternalRefusal(dict(RECONNECT))
+
+    monkeypatch.setattr(nextjs_client, "post_comments", refuse)
+    monkeypatch.setattr(nextjs_client, "reply_comment", refuse)
+    out = await server.get_post("p1", include_comments=True)
+    assert out["commentsUnavailable"] == RECONNECT
+    assert await server.reply_to_comment("p1", text="thanks", comment_id="c1") == RECONNECT
+
+
 NEVER_SHARE = ("TikTok", "Pinterest", "Google Business Profile", "Slack", "Discord", "Telegram", "LinkedIn personal profiles")
 
 

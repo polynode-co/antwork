@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { setPostCommentHidden } from '@/lib/comments/service';
+import { mcpCommentsRefusalBody } from '@/lib/comments/reconnect-link';
 
 /**
  * POST /api/internal/workspace/[workspaceId]/hide-comment
@@ -13,7 +14,7 @@ import { setPostCommentHidden } from '@/lib/comments/service';
  *
  * Body: { actorId, postId, commentId, hidden }
  * 200:  { ok, postId, platform, commentId, hidden }
- * 4xx:  { error: <code>, message, reason?, scopes? } — `post_not_found`, 402 `comments_requires_upgrade`,
+ * 4xx:  { error: <code>, message, reason?, scopes?, nextStep?, reconnectUrl? } (`mcpCommentsRefusalBody`) — `post_not_found`, 402 `comments_requires_upgrade`,
  *       `not_published`, `comments_unsupported`, `reconnect_for_comments`,
  *       `account_inactive`; 502 `platform_error`.
  */
@@ -50,18 +51,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     });
     if (!result.ok) {
       // error-reporting: log-only — the comments engine refused; reply_to_comment returns the code to the model.
-      const { code, message, reason, scopes, userMessage, upgradeUrl, nextStep, status } = result;
-      return NextResponse.json(
-        {
-          error: code,
-          message,
-          ...(reason ? { reason } : {}),
-          ...(scopes ? { scopes } : {}),
-          ...(userMessage ? { userMessage, upgradeUrl } : {}),
-          ...(nextStep ? { nextStep } : {}),
-        },
-        { status },
-      );
+      return NextResponse.json(await mcpCommentsRefusalBody(result, body.actorId, workspaceId), { status: result.status });
     }
     return NextResponse.json(result);
   } catch (error) {

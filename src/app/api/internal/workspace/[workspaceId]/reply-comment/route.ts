@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { replyToPostComment } from '@/lib/comments/service';
+import { mcpCommentsRefusalBody } from '@/lib/comments/reconnect-link';
 import { commentsPostRefFrom } from '@/lib/comments/post-ref';
 
 /**
@@ -17,7 +18,7 @@ import { commentsPostRefFrom } from '@/lib/comments/post-ref';
  *       { accountId, platformPostId }: an account's own post on its network,
  *       Antwork's or not, by the id fetch_platform_posts gave (#3367).
  * 200:  { ok, postId, platformPostId?, platform, comment }
- * 4xx:  { error: <code>, message, reason?, scopes? } — `post_not_found`, `not_own_post`, 402 `comments_requires_upgrade`,
+ * 4xx:  { error: <code>, message, reason?, scopes?, nextStep?, reconnectUrl? } (`mcpCommentsRefusalBody`) — `post_not_found`, `not_own_post`, 402 `comments_requires_upgrade`,
  *       `not_published`, `comments_unsupported`, `reconnect_for_comments`,
  *       `account_inactive`, `invalid_text`; 502 `platform_error`.
  */
@@ -54,18 +55,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     );
     if (!result.ok) {
       // error-reporting: log-only — the comments engine refused the reply; reply_to_comment returns the code to the model.
-      const { code, message, reason, scopes, userMessage, upgradeUrl, nextStep, status } = result;
-      return NextResponse.json(
-        {
-          error: code,
-          message,
-          ...(reason ? { reason } : {}),
-          ...(scopes ? { scopes } : {}),
-          ...(userMessage ? { userMessage, upgradeUrl } : {}),
-          ...(nextStep ? { nextStep } : {}),
-        },
-        { status },
-      );
+      return NextResponse.json(await mcpCommentsRefusalBody(result, body.actorId, workspaceId), { status: result.status });
     }
     return NextResponse.json(result);
   } catch (error) {

@@ -200,14 +200,21 @@ describe('listPostComments', () => {
 
   it('answers reconnect_for_comments for an account marked for reconnection, account_inactive for a removed one', async () => {
     seed({}, { isActive: false })
-    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'reconnect_for_comments' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({
+      code: 'reconnect_for_comments',
+      reconnect: { platform: 'mastodon', accountId: 'acc1' },
+    })
     docs.social_accounts = {}
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'account_inactive' })
   })
 
   it("turns the network's refusal into a code and a product event, never a throw", async () => {
     mockMastodon.listComments.mockRejectedValue(new CommentsPlatformError('mastodon', 'auth', 401, 'revoked'))
-    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'reconnect_for_comments' })
+    // It names the account, so the MCP routes can sign its reconnect link (#3543).
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({
+      code: 'reconnect_for_comments',
+      reconnect: { platform: 'mastodon', accountId: 'acc1' },
+    })
     mockMastodon.listComments.mockRejectedValue(new CommentsPlatformError('mastodon', 'unavailable', 503, 'down'))
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'platform_error', status: 502 })
     expect(captured.map((c) => c.event)).toEqual(['comments_platform_refused', 'comments_refused', 'comments_platform_refused', 'comments_refused'])

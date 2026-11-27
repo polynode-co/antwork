@@ -81,8 +81,13 @@ export interface CommentsRefusal {
   readOnly?: true;
   /** `comments_requires_upgrade` only: the yearly offer the owner can take now (`refusal-offer.ts`). */
   offer?: OfferFacts;
-  /** `coming_soon` / `meta_reply_permission` / `meta_comments_permission` only: for the AI, not the user (agents re-polled it every few hours). */
+  /** `coming_soon` / `meta_reply_permission` / `meta_comments_permission` / `reconnect_for_comments`: for the AI, not the user, so it does not re-poll. */
   nextStep?: string;
+  /**
+   * `reconnect_for_comments` only: the account to reconnect, so a surface can
+   * hand over its reconnect link (`reconnect-link.ts`, #3543).
+   */
+  reconnect?: { platform: string; accountId: string };
 }
 
 export interface CommentsActor {
@@ -211,6 +216,8 @@ function platformPostIdOf(post: Record<string, unknown>, platform: string): stri
 interface RefusalContext {
   platform?: string;
   workspaceId?: string;
+  /** The account the post went out from, once read: a reconnect refusal names it. */
+  accountId?: string;
   /** Addressed as an account's post on its network (`AccountPostRef`). */
   accountPost?: boolean;
 }
@@ -304,6 +311,7 @@ async function loadAccountPostTarget(
   const platform = typeof account.platform === 'string' ? account.platform : '';
   ctx.platform = platform;
   ctx.workspaceId = workspaceId;
+  ctx.accountId = accountId;
 
   const support = commentSupportFor(platform, account);
   const plan = await planRefusal(workspaceId, action, platform, account, support);
@@ -384,6 +392,7 @@ async function loadPostTarget(
   const accountId = typeof post.accountId === 'string' ? post.accountId : '';
   const accountSnap = accountId ? await db.collection('social_accounts').doc(accountId).get() : null;
   const account = accountSnap?.exists ? ({ id: accountSnap.id, ...accountSnap.data() } as SocialAccount) : null;
+  if (account) ctx.accountId = account.id;
   // A story refuses as unsupported whatever the plan, before any network call (#3387).
   const support = platform && account
     ? commentSupportForPost(platform, account, publishTypeFor(post.platformMetadata, accountId))
@@ -514,6 +523,16 @@ function countRefusal(
 }
 
 /**
+ * A `reconnect_for_comments` names the account it is about, so the MCP routes
+ * can hand over that account's reconnect link: the bare refusal sent one AI
+ * back to the same post 13 times over four days (#3543).
+ */
+function withReconnectTarget<T extends { ok: true }>(result: T | CommentsRefusal, ctx: RefusalContext): T | CommentsRefusal {
+  if (result.ok || result.code !== 'reconnect_for_comments' || !ctx.platform || !ctx.accountId) return result;
+  return { ...result, reconnect: { platform: ctx.platform, accountId: ctx.accountId } };
+}
+
+/**
  * The comments on an Antwork post (`postId`), or on an account's own post on
  * its network, Antwork's or not (`{ accountId, platformPostId }`, #3367).
  */
@@ -525,7 +544,7 @@ export async function listPostComments(
   const ctx: RefusalContext = {};
   const result = await readPostComments(post, actor, opts, ctx);
   if (!result.ok) countRefusal(result, 'read', ctx, actor);
-  return result;
+  return withReconnectTarget(result, ctx);
 }
 
 async function readPostComments(
@@ -612,7 +631,7 @@ export async function replyToPostComment(
   const ctx: RefusalContext = {};
   const result = await sendCommentReply(post, commentId, text, actor, ctx);
   if (!result.ok) countRefusal(result, 'reply', ctx, actor);
-  return result;
+  return withReconnectTarget(result, ctx);
 }
 
 async function sendCommentReply(
@@ -692,7 +711,7 @@ export async function setPostCommentHidden(
   const ctx: RefusalContext = {};
   const result = await sendCommentHidden(postId, commentId, hidden, actor, ctx);
   if (!result.ok) countRefusal(result, 'hide', ctx, actor);
-  return result;
+  return withReconnectTarget(result, ctx);
 }
 
 async function sendCommentHidden(
