@@ -408,27 +408,25 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
       const itemData = await itemResponse.json();
       carouselItemIds.push(itemData.id);
       console.log(`Created carousel item ${carouselItemIds.length}/${mediaItems.length}: ${itemData.id}`);
-
-      // Wait for container to be ready before creating next one
-      // Threads API needs significant time to process each container
-      // Videos need more time, images need less
-      // Per Threads API docs: "It is recommended to wait on average 30 seconds before publishing"
-      // For carousel items, we need to wait for each to be processed before creating the carousel
-      if (mediaItem.type === 'video') {
-        console.log(`Waiting 15 seconds for video carousel item to be processed...`);
-        await new Promise(resolve => setTimeout(resolve, 15000));
-      } else {
-        console.log(`Waiting 10 seconds for image carousel item to be processed...`);
-        await new Promise(resolve => setTimeout(resolve, 10000));
-      }
     }
 
-    // Additional wait before creating carousel container to ensure all items are fully ready
-    // Per Threads API docs, containers need time to be processed before they can be used in carousel
-    const hasVideoInCarousel = mediaItems.some(m => m.type === 'video');
-    const finalWaitTime = hasVideoInCarousel ? 20000 : 15000; // Longer wait if carousel has videos
-    console.log(`Waiting ${finalWaitTime / 1000} seconds before creating carousel container to ensure all ${mediaItems.length} items are ready...`);
-    await new Promise(resolve => setTimeout(resolve, finalWaitTime));
+    // Wait until Threads says every item is ready, all at once (#3490). This
+    // used to be a fixed 10 s per image (15 s per video) one after another,
+    // then another 15 s (20 s), so an 8-image carousel spent 95 s asleep.
+    // The ceilings are no shorter than that old pause, so a slow item is
+    // still waited for. An item that ends ERROR or EXPIRED is named here;
+    // the carousel create below then reports Threads' own refusal.
+    const token = account.accessToken;
+    const itemStatuses = await Promise.all(
+      carouselItemIds.map((id, i) => waitForThreadsContainer(id, token, CAROUSEL_ITEM_WAIT_MS[mediaItems[i].type])),
+    );
+    itemStatuses.forEach((status, i) => {
+      if (status === 'ERROR' || status === 'EXPIRED') {
+        console.warn(`[threads] carousel item ${i + 1}/${carouselItemIds.length} (${mediaItems[i].type}) is ${status}`, {
+          containerId: carouselItemIds[i],
+        });
+      }
+    });
 
     // Step 1b: Create carousel container
     const carouselPayload: Record<string, string> = {
@@ -613,21 +611,30 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 }
 
 /**
+ * Longest wait for one carousel item to be ready, by kind. Never shorter than
+ * the fixed pause it replaced (#3490): an image item had at least 10 s + 15 s
+ * before the carousel was created, a video 15 s + 20 s; a lone video post
+ * already gets 60 s.
+ */
+const CAROUSEL_ITEM_WAIT_MS = { image: 25000, video: 60000 } as const;
+
+/**
  * Poll a Threads container until it can be published.
  *
  * `FINISHED` is ready. `ERROR` and `EXPIRED` will never be, so they return
  * immediately and the publish call reports the real error. Anything else
  * (`IN_PROGRESS`, a failed status read) waits and tries again until
  * `maxWaitMs`, then the publish is attempted anyway: a status endpoint
- * hiccup must not be what fails a post.
+ * hiccup must not be what fails a post. Returns the last status read, if any.
  */
 export async function waitForThreadsContainer(
   creationId: string,
   accessToken: string,
   maxWaitMs: number,
-): Promise<void> {
+): Promise<string | undefined> {
   const deadline = Date.now() + maxWaitMs;
   let delay = 1000;
+  let last: string | undefined;
   while (Date.now() < deadline) {
     try {
       const res = await fetch(
@@ -635,7 +642,8 @@ export async function waitForThreadsContainer(
       );
       if (res.ok) {
         const { status } = (await res.json()) as { status?: string };
-        if (status === 'FINISHED' || status === 'ERROR' || status === 'EXPIRED' || status === 'PUBLISHED') return;
+        last = status;
+        if (status === 'FINISHED' || status === 'ERROR' || status === 'EXPIRED' || status === 'PUBLISHED') return status;
       }
     } catch {
       // error-reporting: log-only — a failed status read just means we wait
@@ -644,5 +652,6 @@ export async function waitForThreadsContainer(
     await new Promise(resolve => setTimeout(resolve, Math.min(delay, Math.max(0, deadline - Date.now()))));
     delay = Math.min(delay * 2, 5000);
   }
+  return last;
 }
 

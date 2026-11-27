@@ -150,7 +150,8 @@ async def test_list_posts_shows_a_row_still_going_out_as_publishing(monkeypatch)
     out = await server._list_posts_via_next(WID)
     going, later = out["posts"]
     assert going["status"] == "publishing" and going["publishingStartedAt"] == started
-    assert going["checkAfterSeconds"] >= 100
+    # 60 s + 5 s per extra image, less the 33 s gone (#3490: items are polled, not slept on).
+    assert going["checkAfterSeconds"] == pytest.approx(62, abs=2)
     assert "nextStep" not in going
     assert later["status"] == "scheduled" and "publishing" not in later
     assert "not stuck" in out["nextStep"] and str(going["checkAfterSeconds"]) in out["nextStep"]

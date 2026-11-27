@@ -31,6 +31,11 @@ _DEFAULT_SECONDS = (30, 45, 120)
 #: Extra per image past the first: carousels publish item by item.
 _PER_EXTRA_IMAGE = 15
 
+#: Threads checks its carousel items' status together instead of sleeping a
+#: fixed 10 s on each (#3490), so an extra image costs little more than its
+#: container create.
+_PER_EXTRA_IMAGE_BY_PLATFORM = {"threads": 5}
+
 #: Never ask for a check sooner than this; the platform has not answered yet.
 _MIN_CHECK_SECONDS = 30
 
@@ -60,7 +65,8 @@ def typical_publish_seconds(post: dict[str, Any]) -> int:
     if any(_is_video(u) for u in media) or platform in ("youtube", "tiktok"):
         return video_s
     if media:
-        return image_s + _PER_EXTRA_IMAGE * (len(media) - 1)
+        per_extra = _PER_EXTRA_IMAGE_BY_PLATFORM.get(platform, _PER_EXTRA_IMAGE)
+        return image_s + per_extra * (len(media) - 1)
     return text_s
 
 
