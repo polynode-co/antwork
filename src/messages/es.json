@@ -5904,6 +5904,8 @@
       "photosAndVideo": "Las publicaciones de {platform} llevan fotos o un vídeo, no ambos. Quita el vídeo o las fotos.",
       "multipleVideos": "Las publicaciones de {platform} llevan fotos o un vídeo, y esta tiene {count} vídeos. Deja solo uno.",
       "documentAndMedia": "Las publicaciones de {platform} llevan un PDF solo, sin fotos ni vídeo. Quita el PDF o el resto de archivos.",
+      "tooManyFiles": "Las publicaciones de {platform} llevan hasta {max} archivos, y esta tiene {count}. Quita {remove}.",
+      "tooManyFilesOne": "Las publicaciones de {platform} llevan un solo archivo, y esta tiene {count}. Deja uno.",
       "requiresImageOrVideo": "Adjunta una imagen o un vídeo. {platform} no publica solo texto.",
       "requiresMediaWrongMedia": "{platform} no puede publicar el archivo adjunto. Adjunta una imagen o un vídeo.",
       "unsupportedMedia": "{platform} no puede publicar este tipo de archivo. Quítalo o adjunta uno que {platform} acepte.",

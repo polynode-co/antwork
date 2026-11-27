@@ -10,6 +10,8 @@ import {
   publishTypeFor,
   findUnsupportedMediaForPlatform,
   findMediaMixProblemForUrls,
+  findMediaCountProblem,
+  mediaCountMessage,
   mediaMixMessage,
 } from '@/lib/platforms/common/media-specs';
 import {
@@ -655,6 +657,16 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         const mix = findMediaMixProblemForUrls(platform, mediaUrls);
         if (mix) {
           const message = mediaMixMessage(platform, mix);
+          diagnostics.unsupportedMediaErrors.push(message);
+          reject(target, 'unsupported_media', message);
+          continue;
+        }
+
+        // More files than the platform's publisher sends (a Telegram album
+        // takes 10). Only that target fails; the others keep every file.
+        const tooMany = findMediaCountProblem(platform, mediaUrls.length);
+        if (tooMany) {
+          const message = mediaCountMessage(platform, tooMany);
           diagnostics.unsupportedMediaErrors.push(message);
           reject(target, 'unsupported_media', message);
           continue;

@@ -28,6 +28,11 @@ export const MEDIA_MIX_FIX_HINT =
   'or split it into separate posts: one with the photos, one with the ' +
   'video. Do NOT retry publishing as-is.';
 
+export const MEDIA_COUNT_FIX_HINT =
+  'Keep at most the number of files the message names with `attach_media` ' +
+  '(pass the URLs to keep), or split the rest into another post. Do NOT ' +
+  'retry publishing as-is.';
+
 export const MEDIA_FILE_FIX_HINT =
   'Ask the user for the file changed as the message says (cropped, smaller, ' +
   'or exported again), attach it, then send again. Do NOT retry publishing ' +

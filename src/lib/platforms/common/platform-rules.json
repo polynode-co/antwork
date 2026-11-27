@@ -843,6 +843,14 @@
     "bluesky",
     "mastodon"
   ],
+  "maxTotalItemsEnforced": [
+    "telegram",
+    "discord",
+    "slack",
+    "google_business",
+    "bluesky",
+    "mastodon"
+  ],
   "uploadLimits": {
     "imageBytes": 10485760,
     "videoPdfBytes": 1073741824,

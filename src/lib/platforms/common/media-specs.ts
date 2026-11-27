@@ -21,6 +21,11 @@
  *  - `photosOrOneVideo` lists the platforms where that mix rule (and the
  *    one-video cap) is a pre-publish blocker everywhere: see
  *    `findMediaMixProblem`. Facebook only so far.
+ *  - `maxTotalItemsEnforced` lists the platforms whose `maxTotalItems` is a
+ *    pre-publish blocker: see `findMediaCountProblem`. Only platforms whose
+ *    publisher refuses past that count are listed; elsewhere the number is
+ *    informational (Instagram's 10 is Meta's documented carousel cap, yet
+ *    20-file carousels have published through the API, #3539).
  *  - Pinterest is the only platform with a `minResolution` — small images are
  *    upscaled to it by `adaptImageForPlatform`, not rejected.
  *  - YouTube's `maxDurationSeconds` of 180 is the Shorts cutoff, not YouTube's:
@@ -795,6 +800,38 @@ export function mediaMixMessage(platform: string, problem: MediaMixProblem): str
     return `${name} posts take photos or one video, not both. Remove the video or the photos.`;
   }
   return `${name} posts take photos or one video, and this one has ${problem.videoCount} videos. Keep one video.`;
+}
+
+/** A post carrying more files than its platform publishes in one post. */
+export interface MediaCountProblem {
+  count: number;
+  max: number;
+}
+
+/**
+ * More files than a `maxTotalItemsEnforced` platform takes, or null.
+ *
+ * Each listed platform's publisher refuses the same count (Telegram albums,
+ * Discord and Slack attachments, Bluesky and Mastodon images, Google Business
+ * Profile's one photo), but only at publish: the composer, posts/create and
+ * dispatch let a 20-file Telegram post through until then (#3539).
+ */
+export function findMediaCountProblem(platform: string, count: number): MediaCountProblem | null {
+  const key = platform.toLowerCase();
+  if (!(rules.maxTotalItemsEnforced as string[]).includes(key)) return null;
+  const max = getPlatformSpecs(key)?.maxTotalItems;
+  if (!max || count <= max) return null;
+  return { count, max };
+}
+
+/**
+ * The English refusal for a count problem. The composer has its translated
+ * copy under `compose.validation.tooManyFiles` / `tooManyFilesOne`.
+ */
+export function mediaCountMessage(platform: string, problem: MediaCountProblem): string {
+  const name = getPlatformSpecs(platform)?.displayName ?? platform;
+  if (problem.max === 1) return `${name} posts take one file, and this one has ${problem.count}. Keep one.`;
+  return `${name} posts take up to ${problem.max} files, and this one has ${problem.count}. Remove ${problem.count - problem.max}.`;
 }
 
 /**

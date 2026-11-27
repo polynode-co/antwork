@@ -29,9 +29,11 @@
 import { threadPartsFor, threadPartsProblem, threadPartsProblemMessage } from '@/lib/platforms/common/thread-chain';
 import rules from '@/lib/platforms/common/platform-rules.json';
 import {
+  findMediaCountProblem,
   findMediaMixProblem,
   getPlatformSpecs,
   isTextRequired,
+  mediaCountMessage,
   mediaMixMessage,
   publishTypeFor,
   type MediaType,
@@ -81,6 +83,7 @@ import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib
 import { readXTextLimit } from '@/lib/platforms/x/subscription';
 import { HASHTAG_FIELD_PLATFORMS, foldHashtags } from './fold-hashtags';
 import {
+  MEDIA_COUNT_FIX_HINT,
   MEDIA_FIX_HINT,
   MEDIA_MIX_FIX_HINT,
   TIKTOK_PRIVACY_DRAFT_FIX_HINT,
@@ -637,9 +640,9 @@ export function dispatchText(post: ReadinessPost): string {
 /**
  * The post's media against its platform. Null means OK. In order: required
  * media missing, a kind the platform cannot take, a combination it cannot
- * take (Facebook photos with a video, a LinkedIn PDF with photos), a video
- * longer or shorter than it takes. Counts, sizes and dimensions are not checked: the web
- * app does not enforce them either.
+ * take (Facebook photos with a video, a LinkedIn PDF with photos), more
+ * files than a `maxTotalItemsEnforced` platform takes, a video longer or
+ * shorter than it takes. Sizes and dimensions are not checked here.
  */
 export function checkMediaForPublish(
   platform: string,
@@ -695,6 +698,20 @@ export function checkMediaForPublish(
       videoCount: mix.videoCount,
       photoCount: mix.photoCount,
       howToFix: MEDIA_MIX_FIX_HINT,
+    };
+  }
+
+  // More files than the platform's publisher sends (Telegram albums of 10):
+  // refused here, not after dispatch (#3539).
+  const tooMany = findMediaCountProblem(platform, urls.length);
+  if (tooMany) {
+    return {
+      error: 'unsupported_media',
+      message: mediaCountMessage(platform, tooMany),
+      platform,
+      mediaCount: tooMany.count,
+      maxMediaItems: tooMany.max,
+      howToFix: MEDIA_COUNT_FIX_HINT,
     };
   }
 

@@ -32,6 +32,7 @@ export {
   isExtensionSupported,
   resolvePlatformContentType,
   findMediaMixProblemForUrls,
+  findMediaCountProblem,
 } from './common/media-specs';
 
 // Common utilities (client-safe)

@@ -14,7 +14,8 @@ import {
   isMediaRequired,
   getRequiredMediaTypes,
   detectMediaTypeFromPath,
-  findMediaMixProblemForUrls
+  findMediaMixProblemForUrls,
+  findMediaCountProblem
 } from '@/lib/platforms/client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { tiktokConfigProblems } from '@/lib/platforms/tiktok/post-settings'
@@ -400,6 +401,19 @@ export function useComposeValidation({
         mediaError = mixError
       }
 
+      // More files than the platform's publisher sends (a Telegram album
+      // takes 10), which it used to refuse only after the send (#3539).
+      const tooMany = findMediaCountProblem(platformName, mediaUrls.length)
+      const countError = tooMany
+        ? tooMany.max === 1
+          ? t('tooManyFilesOne', { platform: displayName, count: tooMany.count })
+          : t('tooManyFiles', { platform: displayName, max: tooMany.max, count: tooMany.count, remove: tooMany.count - tooMany.max })
+        : undefined
+      if (mediaValid && countError) {
+        mediaValid = false
+        mediaError = countError
+      }
+
       // The server's media verdict replaces all of the above: it classifies an
       // extension-less URL from the library, as dispatch does.
       if (server) {
@@ -411,7 +425,7 @@ export function useComposeValidation({
             ? t(hasAnyMedia ? 'requiresVideoWrongMedia' : 'requiresVideo', { platform: displayName })
             : requirement === 'media'
               ? t(hasAnyMedia ? 'requiresMediaWrongMedia' : 'requiresImageOrVideo', { platform: displayName })
-              : mixError ?? t('unsupportedMedia', { platform: displayName })
+              : mixError ?? countError ?? t('unsupportedMedia', { platform: displayName })
       }
 
       // Validate platform-specific configuration
