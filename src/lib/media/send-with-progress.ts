@@ -16,6 +16,13 @@
 /** Statuses a `Response` may not carry a body with. */
 const NULL_BODY_STATUSES = new Set([101, 204, 205, 304])
 
+/**
+ * Response headers a caller reads. `Range` is how a resumable upload session
+ * says how many bytes it holds (`resumable-upload.ts`); Cloud Storage's
+ * upload endpoint exposes it cross-origin.
+ */
+const PASSED_HEADERS = ['Content-Type', 'Range'] as const
+
 export function sendWithProgress(
   url: string,
   init: {
@@ -50,11 +57,15 @@ export function sendWithProgress(
     }
     xhr.onload = () => {
       settle()
-      const contentType = xhr.getResponseHeader('Content-Type')
+      const headers: Record<string, string> = {}
+      for (const name of PASSED_HEADERS) {
+        const value = xhr.getResponseHeader(name)
+        if (value) headers[name] = value
+      }
       resolve(
         new Response(NULL_BODY_STATUSES.has(xhr.status) ? null : xhr.responseText, {
           status: xhr.status,
-          headers: contentType ? { 'Content-Type': contentType } : undefined,
+          headers,
         })
       )
     }

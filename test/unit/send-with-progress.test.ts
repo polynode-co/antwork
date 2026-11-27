@@ -105,6 +105,16 @@ describe('sendWithProgress', () => {
     expect((await sent).status).toBe(204)
   })
 
+  it("passes a resumable session's 308 and its Range through (#3498)", async () => {
+    const sent = sendWithProgress('https://x', { method: 'PUT', headers: {}, body, onProgress: () => {} })
+    const xhr = FakeXhr.last!
+    ;(xhr as unknown as { responseHeaders: Record<string, string> }).responseHeaders.range = 'bytes=0-262143'
+    xhr.respond(308, '')
+    const res = await sent
+    expect(res.status).toBe(308)
+    expect(res.headers.get('Range')).toBe('bytes=0-262143')
+  })
+
   it('fails a dropped connection the way fetch does', async () => {
     const sent = sendWithProgress('https://x', { method: 'PUT', headers: {}, body, onProgress: () => {} })
     FakeXhr.last!.onerror?.()

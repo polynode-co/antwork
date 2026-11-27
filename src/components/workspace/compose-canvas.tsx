@@ -728,6 +728,8 @@ export function ComposeCanvas({
   )
 
   const uploadAndAttachRef = React.useRef<(files: MediaFile[], options?: { resumed?: boolean }) => Promise<void>>(async () => {})
+  /** Files with an upload running, so a Retry pressed twice sends each once. */
+  const uploadingFilesRef = React.useRef(new WeakSet<File>())
 
   /**
    * Upload local files, attach whatever landed, and offer a retry for the rest.
@@ -741,8 +743,12 @@ export function ComposeCanvas({
    * The loading toast stays until the last file settles, then becomes the
    * outcome, so there is always something on screen saying where it stands.
    */
-  const uploadAndAttach = React.useCallback(async (files: MediaFile[], options?: { resumed?: boolean }) => {
+  const uploadAndAttach = React.useCallback(async (requested: MediaFile[], options?: { resumed?: boolean }) => {
     const uid = user?.uid
+    // A file already going up is not sent a second time beside itself: a
+    // second Retry press a second after the first used to start two uploads
+    // of one file, which then failed separately (#3498).
+    const files = requested.filter((mediaFile) => !uploadingFilesRef.current.has(mediaFile.file))
     if (!uid || !workspaceId || files.length === 0) return
 
     // A phone suspends the request when the page is hidden (switching apps,
@@ -772,11 +778,14 @@ export function ComposeCanvas({
     let hiddenDuringUpload = document.visibilityState === 'hidden'
     const noteHidden = () => { if (document.visibilityState === 'hidden') hiddenDuringUpload = true }
     document.addEventListener('visibilitychange', noteHidden)
-    const { getAuth: getAuthForUpload } = await import('firebase/auth')
+    files.forEach((mediaFile) => uploadingFilesRef.current.add(mediaFile.file))
 
     const stages: ComposeUploadStage[] = files.map(() => 'prepare')
+    // Nothing here rejects outside `allSettled`, so every file is released
+    // from `uploadingFilesRef` below whatever happens.
     const results = await Promise.allSettled(
       files.map(async (mediaFile, index) => {
+        const { getAuth: getAuthForUpload } = await import('firebase/auth')
         const authToken = await getAuthForUpload().currentUser?.getIdToken()
         // The picker measured video length when the file was chosen, so the
         // platform duration cap is enforceable from the doc alone afterwards —
@@ -792,13 +801,17 @@ export function ComposeCanvas({
           authToken,
           durationSeconds,
           upload: (id, file, signal, onProgress) => StorageService.uploadWorkspaceMedia(id, file, { signal, onProgress }),
-          discard: (url) => StorageService.deleteFile(url),
+          discard: (url) => {
+            StorageService.forgetResumableUpload(mediaFile.file)
+            return StorageService.deleteFile(url)
+          },
           onStage: (stage) => { stages[index] = stage },
           onProgress: (loaded) => showProgress(index, loaded),
         })
       })
     )
     document.removeEventListener('visibilitychange', noteHidden)
+    files.forEach((mediaFile) => uploadingFilesRef.current.delete(mediaFile.file))
 
     const uploaded: string[] = []
     const failed: MediaFile[] = []
@@ -808,6 +821,8 @@ export function ComposeCanvas({
       if (result.status === 'fulfilled') {
         uploaded.push(result.value)
         URL.revokeObjectURL(mediaFile.preview)
+        // In the library now: the next upload of this file is a new object.
+        StorageService.forgetResumableUpload(mediaFile.file)
         return
       }
       failed.push(mediaFile)

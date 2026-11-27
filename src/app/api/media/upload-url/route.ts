@@ -46,12 +46,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid JSON body', code: 'invalid_body' }, { status: 400 });
     }
 
-    const { workspaceId, fileName, contentType, size, kind } = body as {
+    const { workspaceId, fileName, contentType, size, kind, resumable } = body as {
       workspaceId?: string;
       fileName?: string;
       contentType?: string;
       size?: number;
       kind?: UploadKind;
+      /** Ask for a resumable session rather than one signed PUT (#3498). */
+      resumable?: boolean;
     };
 
     const uploadKind: UploadKind = kind === 'logo' ? 'logo' : 'media';
@@ -144,6 +146,27 @@ export async function POST(request: NextRequest) {
     const path = storageObjectPath(workspaceId, uploadKind, fileName);
     const bucket = getAdminStorage().bucket();
     const file = bucket.file(path);
+
+    // A large media file goes into a resumable session instead, so a dropped
+    // connection or a Retry carries on from the last byte the bucket holds
+    // rather than from the first (#3498). The session URL is the credential
+    // (valid a week) and is bound to this object, this content type and this
+    // size: the bucket refuses an upload that ends at any other length.
+    // `origin` lets the browser's chunk PUTs through the bucket's CORS.
+    if (uploadKind === 'media' && resumable === true) {
+      const origin = request.headers.get('origin') || process.env.APP_URL || request.nextUrl.origin;
+      const [sessionUrl] = await file.createResumableUpload({
+        origin,
+        metadata: { contentType, contentLength: size },
+      });
+      return NextResponse.json({
+        mode: 'resumable',
+        sessionUrl,
+        publicUrl: publicMediaUrl(bucket.name, path),
+        path,
+        contentType,
+      });
+    }
 
     // v4 signed PUT. `contentType` is bound into the signature, so the browser
     // must send exactly this header or GCS rejects the upload.

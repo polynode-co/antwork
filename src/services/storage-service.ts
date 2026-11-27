@@ -3,6 +3,22 @@ import { storage, auth } from '@/lib/firebase';
 import { apiResponseError } from '@/lib/client-failure';
 import { settledFileSize } from '@/lib/media/readable-file';
 import { sendWithProgress } from '@/lib/media/send-with-progress';
+import { RESUMABLE_MIN_BYTES, UploadSessionGoneError, sendResumable } from '@/lib/media/resumable-upload';
+
+/** A large file's Cloud Storage upload session, kept so a Retry resumes it (#3498). */
+type ResumableSession = {
+  workspaceId: string;
+  size: number;
+  sessionUrl: string;
+  publicUrl: string;
+};
+
+/**
+ * Sessions by the file being sent. A Retry passes the same `File` back, so it
+ * finds its session here; a page reload starts over. Weak, so a file nobody
+ * holds any more takes its session with it.
+ */
+const resumableSessions = new WeakMap<File, ResumableSession>();
 
 /**
  * Client-side storage access.
@@ -64,6 +80,22 @@ export class StorageService {
     // read, and a file still being written reads 0 (#3061). Throws
     // `UnreadableFileError` for a file that stays empty.
     const size = await settledFileSize(file, { signal });
+    const resumable = kind === 'media' && size >= RESUMABLE_MIN_BYTES;
+
+    // A Retry of a file whose session already took bytes carries on from the
+    // last one the bucket holds (#3498).
+    const held = resumable ? resumableSessions.get(file) : undefined;
+    if (held && held.workspaceId === workspaceId && held.size === size) {
+      try {
+        await this.sendIntoSession(held, file, true, signal, onProgress);
+        return held.publicUrl;
+      } catch (error) {
+        // error-reporting: log-only — a session that is gone starts over below;
+        // anything else is rethrown for the caller to report.
+        if ((error as { name?: unknown } | null)?.name !== 'UploadSessionGoneError') throw error;
+        resumableSessions.delete(file);
+      }
+    }
 
     const res = await fetch('/api/media/upload-url', {
       method: 'POST',
@@ -75,6 +107,7 @@ export class StorageService {
         contentType,
         size,
         kind,
+        ...(resumable ? { resumable: true } : {}),
       }),
     });
 
@@ -86,6 +119,21 @@ export class StorageService {
     }
 
     const authorization = await res.json();
+
+    if (authorization.mode === 'resumable') {
+      const session: ResumableSession = {
+        workspaceId,
+        size,
+        sessionUrl: authorization.sessionUrl,
+        publicUrl: authorization.publicUrl,
+      };
+      // Kept past a failure, so Retry resumes it; and past success, so a
+      // Retry after the library write failed finds the file complete and
+      // sends nothing (`forgetResumableUpload` drops it once registered).
+      resumableSessions.set(file, session);
+      await this.sendIntoSession(session, file, false, signal, onProgress);
+      return session.publicUrl;
+    }
 
     // A server that cannot sign — a developer on a plain
     // `gcloud auth application-default login` credential, which is a user and
@@ -117,6 +165,44 @@ export class StorageService {
     }
 
     return authorization.publicUrl;
+  }
+
+  /** Send a file into its resumable session, asking our server where it stands when the bucket's reply hides it. */
+  private static async sendIntoSession(
+    session: ResumableSession,
+    file: File,
+    resumed: boolean,
+    signal: AbortSignal | undefined,
+    onProgress?: (loaded: number, total: number) => void
+  ): Promise<void> {
+    await sendResumable({
+      sessionUrl: session.sessionUrl,
+      file,
+      resumed,
+      signal: signal ?? new AbortController().signal,
+      onProgress,
+      queryOffset: async () => {
+        const res = await fetch('/api/media/upload-session', {
+          method: 'POST',
+          signal,
+          headers: { 'Content-Type': 'application/json', ...(await this.authHeader()) },
+          body: JSON.stringify({ workspaceId: session.workspaceId, sessionUrl: session.sessionUrl, size: session.size }),
+        });
+        if (!res.ok) throw await apiResponseError(res, `Failed to read the upload session (${res.status})`);
+        const status = await res.json();
+        if (status.gone) throw new UploadSessionGoneError(410);
+        return status.complete ? { complete: true } : { complete: false, offset: Number(status.offset) || 0 };
+      },
+    });
+  }
+
+  /**
+   * Drop a file's resumable session once the file is in the library, so a
+   * later upload of the same file makes a new object rather than pointing at
+   * this one (which the library may since have deleted).
+   */
+  static forgetResumableUpload(file: File): void {
+    resumableSessions.delete(file);
   }
 
   /**

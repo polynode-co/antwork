@@ -167,11 +167,13 @@ async function uploadThenRegister(
   const { signal } = watchdog
 
   args.onStage?.('upload')
-  // Only bytes that are new keep it alive: an engine repeating the same count
-  // is not an upload that is moving.
+  // Only a count that changes keeps it alive: an engine repeating the same
+  // count is not an upload that is moving. A resumable upload's count can step
+  // back, to the last byte the bucket confirmed, when it re-sends a chunk a
+  // dropped connection cut short (#3498); those bytes are moving too.
   let sent = 0
   const url = await upload(workspaceId, file, signal, (loaded, total) => {
-    if (loaded > sent) {
+    if (loaded !== sent) {
       sent = loaded
       watchdog.alive()
     }
