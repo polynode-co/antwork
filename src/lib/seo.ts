@@ -569,11 +569,13 @@ export const blogPostingStructuredData = (options: {
   url: string
   datePublished: string
   authorName: string
+  /** The author's photo, site-relative or absolute; written as `author.image`. */
+  authorImage?: string
   image?: string
   dateModified?: string
   locale?: string
 }) => {
-  const { title, description, url, datePublished, authorName, image, dateModified, locale = 'en' } = options
+  const { title, description, url, datePublished, authorName, authorImage, image, dateModified, locale = 'en' } = options
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -584,7 +586,7 @@ export const blogPostingStructuredData = (options: {
     "datePublished": datePublished,
     "dateModified": dateModified || datePublished,
     "inLanguage": locale === 'es' ? 'es' : 'en',
-    "author": { "@type": "Person", "name": authorName },
+    "author": { "@type": "Person", "name": authorName, ...(authorImage ? { "image": absoluteUrl(authorImage) } : {}) },
     "publisher": {
       "@type": "Organization",
       "name": siteConfig.name,

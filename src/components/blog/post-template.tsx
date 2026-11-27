@@ -7,7 +7,7 @@ import { Anty } from '@/components/brand/anty';
 import { StartLink } from '@/components/marketing/start-link';
 import { raisedButtonClass } from '@/components/ui/raised-button';
 import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
-import { AuthorCard, BYLINE_AUTHOR } from '@/components/blog/article-chrome';
+import { AuthorAvatar, AuthorCard, BYLINE_AUTHOR } from '@/components/blog/article-chrome';
 import { GuideRail } from '@/components/blog/guide-rail';
 import { FaqHashOpener } from '@/components/blog/faq-hash-opener';
 import { BlogCover, TypeBadge, blogEyebrow } from '@/components/blog/post-type';
@@ -193,11 +193,9 @@ async function PostHeader({ post, locale, steps, coverAspect, translationHref, p
           {post.description && <p className="max-w-[760px] text-[16px] leading-[1.5] text-ink-soft md:text-[19px] md:leading-[1.55]">{post.description}</p>}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule-strong pt-4 md:justify-start md:gap-8">
             <span className="flex items-center gap-3">
-              <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-ink bg-flame-tint font-ibm-plex text-[12px] font-bold">
-                IG
-              </span>
+              <AuthorAvatar name={BYLINE_AUTHOR} size={36} className="h-9 w-9 border-[1.5px] border-ink bg-flame-tint" />
               <span className="flex flex-col gap-0.5">
-                <span className="text-[14px] font-semibold text-ink">{post.author || BYLINE_AUTHOR}</span>
+                <span className="text-[14px] font-semibold text-ink">{BYLINE_AUTHOR}</span>
                 <span className="font-mono text-[9.5px] uppercase tracking-[1.4px] text-ink-warm">
                   {/* Visible, not only in JSON-LD: a reader (or an answer engine quoting the page) should see how current it is. */}
                   {updatedLabel ? (
@@ -340,7 +338,7 @@ function PostEnd({ post, t }: { post: BlogPost; t: T }) {
           </div>
         </section>
       )}
-      <AuthorCard title={t('writtenBy', { name: post.author || BYLINE_AUTHOR })} bio={t('authorBio')} />
+      <AuthorCard author={BYLINE_AUTHOR} title={t('writtenBy', { name: BYLINE_AUTHOR })} bio={t('authorBio')} />
     </>
   );
 }

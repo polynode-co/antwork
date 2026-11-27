@@ -10,7 +10,7 @@ import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
 import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
-import { ArticleByline, ArticleContextBar, ARTICLE_CONTAINER, BYLINE_AUTHOR } from '@/components/blog/article-chrome';
+import { ArticleByline, ArticleContextBar, ARTICLE_CONTAINER, BYLINE_AUTHOR, authorPhoto } from '@/components/blog/article-chrome';
 import { RelatedComparisons } from '@/components/compare/related-comparisons';
 import { compareKind } from '@/components/compare/compare-card';
 import { CompareFaq } from '@/components/compare/compare-faq';
@@ -152,6 +152,7 @@ export default async function ComparePostPage({
       datePublished: post.date,
       dateModified: post.updated,
       authorName: post.author,
+      authorImage: authorPhoto(post.author),
       image: post.image,
       locale,
     }),

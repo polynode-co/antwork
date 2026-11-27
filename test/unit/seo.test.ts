@@ -223,6 +223,18 @@ describe('seo structured-data builders', () => {
       expect(post.image).toBe('https://antwork.io/img.png');
       expect(post['inLanguage']).toBe('es');
     });
+
+    it("writes the author's photo as an absolute author.image", () => {
+      const post = blogPostingStructuredData({
+        title: 'Hello',
+        description: 'World',
+        url: 'https://antwork.io/blog/hello',
+        datePublished: '2026-01-01',
+        authorName: 'Iker G.',
+        authorImage: '/iker-avatar.png',
+      });
+      expect(post.author).toEqual({ '@type': 'Person', name: 'Iker G.', image: 'https://antwork.io/iker-avatar.png' });
+    });
   });
 });
 

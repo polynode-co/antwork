@@ -16,6 +16,58 @@ import { cn } from '@/lib/utils';
  */
 export const BYLINE_AUTHOR = 'Iker G.';
 
+/** Authors with a photo, by the name the byline or front matter gives. */
+const AUTHOR_PHOTOS: Record<string, string> = {
+  [BYLINE_AUTHOR]: '/iker-avatar.png',
+};
+
+/** The author's photo path under /public, or undefined when there is none. */
+export function authorPhoto(name: string | undefined): string | undefined {
+  return name ? AUTHOR_PHOTOS[name] : undefined;
+}
+
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((word) => word.replace(/[^\p{L}\p{N}]/gu, '')[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+/**
+ * The author's round photo; their initials only when no photo is on file.
+ * `alt` empty marks it decorative (the name is printed beside it).
+ */
+export function AuthorAvatar({
+  name,
+  size,
+  alt = '',
+  className,
+}: {
+  name: string;
+  /** Rendered pixel size the image is fetched at (the largest breakpoint). */
+  size: number;
+  alt?: string;
+  className?: string;
+}) {
+  const photo = authorPhoto(name);
+  if (photo) {
+    return <Image src={photo} alt={alt} width={size} height={size} className={cn('shrink-0 rounded-full object-cover', className)} />;
+  }
+  return (
+    <span
+      aria-hidden={alt ? undefined : true}
+      aria-label={alt || undefined}
+      role={alt ? 'img' : undefined}
+      className={cn('flex shrink-0 items-center justify-center rounded-full font-ibm-plex text-[12px] font-bold', className)}
+    >
+      {initialsOf(name)}
+    </span>
+  );
+}
+
 /** One content width for both templates: 1200px, 120px gutters at 1440. */
 export const ARTICLE_CONTAINER = 'mx-auto w-full max-w-[calc(1200px+5rem)] px-4 md:px-10';
 
@@ -84,12 +136,11 @@ export function ArticleByline({
 }) {
   return (
     <div className="flex items-center gap-2.5 md:gap-3 pt-1.5">
-      <Image
-        src="/iker-avatar.png"
+      <AuthorAvatar
+        name={author}
         alt={author}
-        width={36}
-        height={36}
-        className="w-7 h-7 md:w-9 md:h-9 rounded-full object-cover md:border md:border-rule-strong"
+        size={36}
+        className="w-7 h-7 md:w-9 md:h-9 md:border md:border-rule-strong bg-flame-tint"
       />
       <div className="hidden md:flex flex-col gap-0.5">
         <span className="font-sans text-[14px] font-semibold text-ink">
@@ -113,16 +164,10 @@ export function ArticleByline({
   );
 }
 
-export function AuthorCard({ title, bio }: { title: string; bio: string }) {
+export function AuthorCard({ author, title, bio }: { author: string; title: string; bio: string }) {
   return (
     <div className="mt-10 flex items-start gap-4 border-t border-rule pt-[22px]">
-      <Image
-        src="/iker-avatar.png"
-        alt=""
-        width={56}
-        height={56}
-        className="w-14 h-14 shrink-0 rounded-full object-cover border border-rule-strong"
-      />
+      <AuthorAvatar name={author} size={56} className="w-14 h-14 border border-rule-strong bg-flame-tint" />
       <div className="flex flex-col gap-1">
         <span className="font-ibm-plex text-[16px] font-semibold text-ink">{title}</span>
         <p className="font-sans text-[14px] leading-[1.5] text-ink-soft">{bio}</p>

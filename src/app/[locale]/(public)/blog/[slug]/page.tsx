@@ -12,6 +12,7 @@ import remarkGfm from 'remark-gfm';
 import { remarkResponsiveIframes } from '@/lib/remark-responsive-iframes';
 import { ReadingProgressBar } from '@/components/blog/blog-table-of-contents';
 import { PostTemplate } from '@/components/blog/post-template';
+import { authorPhoto } from '@/components/blog/article-chrome';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { rehypeCompareTables } from '@/lib/rehype-compare-tables';
@@ -193,6 +194,7 @@ export default async function BlogPostPage({
       datePublished: post.date,
       dateModified: post.updated,
       authorName: post.author,
+      authorImage: authorPhoto(post.author),
       image: post.image,
       locale,
     }),
