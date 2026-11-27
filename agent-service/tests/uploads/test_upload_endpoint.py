@@ -11,6 +11,7 @@ listed with the reason it did not.
 from __future__ import annotations
 
 import asyncio
+import json
 from unittest.mock import patch
 
 import pytest
@@ -378,6 +379,10 @@ class TestStreaming:
         (upload,) = FakeUpload.instances
         assert upload.aborted and not upload.finished
         assert env["spent"] == set() and env["registered"] == []
+        # The same address works only inside its start window (#3537).
+        message = json.loads(res.body)["message"]
+        assert "Retry the same command within 10 minutes" in message
+        assert "`add_media` with `upload` for a new address" in message
 
     def test_a_disconnect_before_any_bytes(self, env):
         res = _stream(disconnect_after=True)

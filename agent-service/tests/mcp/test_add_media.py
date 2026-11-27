@@ -384,6 +384,18 @@ async def test_upload_returns_an_address_on_our_host(env):
     assert "storage.googleapis.com" not in str(result)
 
 
+async def test_upload_says_to_send_several_large_files_a_few_at_a_time(env):
+    # 17 videos PUT at once on 2026-11-27: 9 were cut at the 15-minute request
+    # timeout with a 408 (#3537). Each address names both clocks and the batch.
+    result = await server.add_media(upload=server.UploadRequest(mime_type="video/mp4"))
+    assert "`severalFiles`" in result["instruction"]
+    several = result["severalFiles"]
+    assert "start within 10 minutes" in several and "finish within 15 minutes" in several
+    assert "right before its own upload" in several and "one to three at a time" in several
+    assert "408" in several and "add_media(upload=...) again" in several
+    assert tickets.UPLOAD_REQUEST_TIMEOUT == 900
+
+
 async def test_upload_accepts_a_plain_dict_through_the_tool(env):
     tool = _tools()["add_media"]
     args = tool.fn_metadata.arg_model.model_validate({"upload": {}})

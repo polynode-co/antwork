@@ -37,6 +37,11 @@ from app.firestore.client import get_db
 logger = logging.getLogger(__name__)
 
 UPLOAD_TICKET_TTL = 600
+# How long one PUT may take, start to stored: the agent service's Cloud Run
+# request timeout (`timeout = "900s"`, the infrastructure
+# repo). A PUT still arriving then is cut by the
+# platform with a bare 408, so the route's own JSON never reaches the client.
+UPLOAD_REQUEST_TIMEOUT = 900
 # Posts one upload may attach to: the versions of one post, one per account.
 MAX_TICKET_POSTS = 20
 
@@ -49,6 +54,7 @@ __all__ = [
     "ExpiredTicket",
     "InvalidTicket",
     "MAX_TICKET_POSTS",
+    "UPLOAD_REQUEST_TIMEOUT",
     "UPLOAD_TICKET_TTL",
     "UploadTicket",
     "UsedTicket",

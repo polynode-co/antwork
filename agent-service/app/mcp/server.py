@@ -82,7 +82,7 @@ from app.storage.firebase_storage import (
     probe_video_duration_seconds,
     upload_size_cap_for_mime,
 )
-from app.uploads.tickets import MAX_TICKET_POSTS, UPLOAD_TICKET_TTL
+from app.uploads.tickets import MAX_TICKET_POSTS, UPLOAD_REQUEST_TIMEOUT, UPLOAD_TICKET_TTL
 
 logger = logging.getLogger(__name__)
 
@@ -7120,7 +7120,8 @@ def _no_file_received(wid: str, post_ids: list[str]) -> dict[str, Any]:
                 else (
                     "Call add_media(upload={}, attach_to_post_ids=[...]): it returns a one-time "
                     "`uploadUrl`, and `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'` "
-                    "stores the file and attaches it."
+                    "stores the file and attaches it. For several large files, ask for "
+                    "each address right before its upload and send one to three at a time."
                 )
             ),
             link_key: link,
@@ -7189,7 +7190,7 @@ async def add_media(
             order; `results` has one entry per link. If any fails, none is
             attached (stored ones are in `results`).
         upload: A file in a shell or code-execution sandbox: `{}` returns a
-            one-time `uploadUrl` (10 minutes), and
+            one-time `uploadUrl` (10 minutes; videos 1-3 at a time), and
             `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'` stores and
             attaches it; that response is the result. `mime_type` and
             `byte_size` are optional.
@@ -7892,7 +7893,23 @@ async def _add_upload_address(
             f"curl -sS -X PUT --data-binary @<local_path> '{upload_url}'. "
             "The JSON it prints is the result: the stored file's mediaId and url, "
             "and which posts it was attached to (attached / notAttached). No "
-            "further Antwork call is needed. The address works once."
+            "further Antwork call is needed. The address works once. For several "
+            "files, read `severalFiles` first."
+        ),
+        # 17 videos PUT at once over one connection (2026-11-27, #3537): 9 were
+        # still arriving at the 900 s request timeout and got a bare 408, with
+        # nothing stored. All addresses asked for up front and sent one by one
+        # would meet the other limit, the 10-minute start window.
+        "severalFiles": (
+            f"Each upload must start within {UPLOAD_TICKET_TTL // 60} minutes of "
+            f"this address and finish within {UPLOAD_REQUEST_TIMEOUT // 60} minutes. "
+            "With more than a few large files (videos), ask for each address right "
+            "before its own upload and send one to three at a time: uploads sent "
+            "all at once share the connection, and one still arriving after "
+            f"{UPLOAD_REQUEST_TIMEOUT // 60} minutes is cut (HTTP 408) and nothing "
+            "is stored. After a 408 or an interrupted upload, call "
+            "add_media(upload=...) again for a new address; files already stored "
+            "stay attached."
         ),
         # A sandbox with a network allowlist (Claude's code execution) refuses
         # the PUT until the user allows our host. Seen 2026-10-15 with the old

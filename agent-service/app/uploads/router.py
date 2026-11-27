@@ -24,6 +24,15 @@ that goes over its cap, or a client that disconnects, cancels the session and
 leaves nothing in the bucket. Requests over 32 MiB need HTTP/2 end to end,
 because Cloud Run caps HTTP/1 request bodies at 32 MiB.
 
+Two clocks bound one upload: the address must be used within
+`UPLOAD_TICKET_TTL` (10 minutes, checked when the PUT arrives), and the PUT
+must finish within `UPLOAD_REQUEST_TIMEOUT` (Cloud Run's 15 minutes). A PUT
+past the second is cut by the platform with a bare 408, so nothing below
+answers it. Many large PUTs at once share the client's connection and meet it
+together (#3537), so `add_media(upload=...)` tells the
+client to ask for each address right before its upload and send one to three
+at a time.
+
 The owner's media storage (`checkMediaStorage` in Next.js, through the
 internal `storage-check` route) is asked before the storage upload opens, with
 the declared length, and again with the bytes actually received before the
@@ -60,6 +69,7 @@ from app.storage.firebase_storage import (
     upload_size_cap_for_mime,
 )
 from app.uploads.tickets import (
+    UPLOAD_TICKET_TTL,
     ExpiredTicket,
     InvalidTicket,
     UploadTicket,
@@ -313,7 +323,12 @@ async def _stream_and_store(
         # upload is cancelled and the address stays usable.
         await asyncio.to_thread(upload.abort)
         logger.info("[uploads] client went away after %d bytes", total)
-        return _refuse(400, "client_disconnected", "The upload was interrupted. Retry the same command.")
+        return _refuse(
+            400,
+            "client_disconnected",
+            f"The upload was interrupted. Retry the same command within {UPLOAD_TICKET_TTL // 60} "
+            f"minutes of asking for this address. After that: {_NEW_URL}",
+        )
     except Exception:
         await asyncio.to_thread(upload.abort)
         logger.exception("[uploads] writing to storage failed")
