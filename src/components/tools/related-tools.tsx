@@ -3,6 +3,7 @@ import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight, Bold, Grid3x3, Lightbulb, ListOrdered, Tags } from 'lucide-react';
 import { RelatedToolLink } from '@/components/tools/related-tool-link';
+import { RELATED, type ToolSlug } from '@/components/tools/related-tools-map';
 
 // A server component on purpose. It reads the title and description of every
 // tool, so as a client component it pulled all nine `tools.<tool>` subtrees into
@@ -17,12 +18,11 @@ interface Tool {
 }
 
 interface RelatedToolsProps {
-  currentTool: string;
-  maxTools?: number;
+  currentTool: ToolSlug;
 }
 
 interface ToolConfig {
-  slug: string;
+  slug: ToolSlug;
   translationKey: string;
   icon: React.ElementType;
 }
@@ -80,7 +80,7 @@ const toolConfigs: ToolConfig[] = [
   },
 ];
 
-export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedToolsProps) {
+export default function RelatedTools({ currentTool }: RelatedToolsProps) {
   const t = useTranslations('tools.index.moreFreeTools');
   const tBest = useTranslations('tools.bestTimeToPost');
   const tEngagement = useTranslations('tools.engagementCalculator');
@@ -119,9 +119,9 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
     };
   });
 
-  const relatedTools = allTools
-    .filter(tool => tool.slug !== currentTool)
-    .slice(0, maxTools);
+  const relatedTools = RELATED[currentTool].map(
+    (slug) => allTools.find((tool) => tool.slug === slug)!,
+  );
 
   return (
     <section className="bg-[#FAF7F1] border-t border-[#E5E2DC] px-4 py-16 md:py-20">

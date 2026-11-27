@@ -78,6 +78,7 @@ export default async function ToolsPage({
 
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.index');
+  const tJobs = createTranslator(messages, 'tools.index.jobs');
   const tWhyUse = createTranslator(messages, 'tools.index.whyUse');
   const tFeatures = createTranslator(messages, 'tools.index.whyUse.features');
 
@@ -176,6 +177,43 @@ export default async function ToolsPage({
               );
             })}
           </div>
+        </div>
+      </section>
+
+      {/* --------------------------------------------------------------- jobs
+          One problem and one answer per tool (#3509). The cards alone left the
+          hub the thinnest page in the cluster, and a sentence about the job is
+          what a searcher with that problem recognises. */}
+      <section className="pb-16 px-4">
+        <div className="container mx-auto">
+          <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+            {tJobs('eyebrow')}
+          </p>
+          <h2 className="font-ibm-plex text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-2">
+            {tJobs('title')}
+          </h2>
+          <p className="text-[15px] leading-[25px] text-[#555555] max-w-2xl mb-7">
+            {tJobs('subtitle')}
+          </p>
+
+          <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-12 border-t border-[#D8D3C9]">
+            {tools.map((tool) => (
+              <div key={tool.slug} className="py-5 border-b border-[#D8D3C9]">
+                <dt className="font-ibm-plex text-[17px] font-semibold tracking-[-0.2px] text-[#1A1A1A] mb-1.5">
+                  {tJobs(`items.${tool.translationKey}.problem`)}
+                </dt>
+                <dd className="text-[14px] leading-[22px] text-[#555555]">
+                  {tJobs(`items.${tool.translationKey}.answer`)}{' '}
+                  <Link
+                    href={`/tools/${tool.slug}`}
+                    className="font-semibold text-[#1A1A1A] underline underline-offset-4 decoration-[#FF6D1F] hover:text-[#FF6D1F]"
+                  >
+                    {tJobs('open', { tool: tool.title })}
+                  </Link>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

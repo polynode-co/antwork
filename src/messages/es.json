@@ -7723,7 +7723,7 @@
   "tools": {
     "meta": {
       "title": "Herramientas Gratis para Redes Sociales | Antwork",
-      "description": "Herramientas gratis para redes sociales: calculadora de engagement, generador de captions, contador de caracteres, fuentes y tamaños de imagen."
+      "description": "Herramientas gratis para redes sociales: mejor hora para publicar, calculadora de engagement, contador de caracteres, letras para Instagram, hashtags y más. Sin registro."
     },
     "breadcrumb": {
       "root": "Herramientas gratis",
@@ -7747,6 +7747,54 @@
         "updated": "Actualizada",
         "mostUsed": "Destacada",
         "new": "Nuevo"
+      },
+      "jobs": {
+        "eyebrow": "Según la tarea",
+        "title": "Qué herramienta para cada tarea",
+        "subtitle": "Cada herramienta responde a una pregunta que surge al preparar una publicación. Busca la tuya y abre la herramienta.",
+        "open": "Abrir {tool}",
+        "items": {
+          "bestTimeToPost": {
+            "problem": "No sabes cuándo publicar.",
+            "answer": "Reúne las franjas de mayor interacción de estudios publicados, red por red, y te las muestra en la hora local de tu audiencia."
+          },
+          "engagementCalculator": {
+            "problem": "No sabes si tu engagement es bueno.",
+            "answer": "Introduce tus interacciones y tus seguidores, alcance o impresiones y obtén tu tasa de engagement, comparada con la mediana publicada de tu plataforma."
+          },
+          "linkedinFormatter": {
+            "problem": "LinkedIn no tiene botón de negrita.",
+            "answer": "Pon en negrita o cursiva una parte del post, añade listas y comprueba dónde lo corta el feed tras “ver más” antes de copiarlo."
+          },
+          "postIdeas": {
+            "problem": "Necesitas algo que publicar.",
+            "answer": "Ideas ordenadas por red y objetivo (lanzamiento, confianza, interacción, contratación), cada una con un ejemplo y un prompt para que tu IA la redacte."
+          },
+          "hashtagGenerator": {
+            "problem": "Necesitas hashtags que encajen en cada red.",
+            "answer": "Escribe un tema y obtén hashtags ajustados a la regla de cada plataforma, calculados en tu navegador y sin IA."
+          },
+          "instagramGridPlanner": {
+            "problem": "Quieres ver tu feed de Instagram antes de publicar.",
+            "answer": "Ordena tus próximas publicaciones, previsualiza la cuadrícula del perfil en 3:4 y divide una imagen en 3 o 9 partes. No se sube nada."
+          },
+          "threadMaker": {
+            "problem": "Tu texto es demasiado largo para un post de X.",
+            "answer": "Lo divide en publicaciones numeradas que caben en el límite de X, contado como lo cuenta X, con un botón de copiar en cada una."
+          },
+          "fontGenerator": {
+            "problem": "Quieres letras en negrita o script en tu bio de Instagram.",
+            "answer": "Escribe una vez y copia la misma línea en negrita, cursiva, script y otros estilos, lista para pegar en tu bio, un texto o un comentario."
+          },
+          "characterCounter": {
+            "problem": "No sabes si tu texto cabe.",
+            "answer": "Pégalo una vez y compáralo con el límite de cada red, con X contado como X cuenta los enlaces y los emojis."
+          },
+          "imageSizeGuide": {
+            "problem": "Tu imagen sale recortada.",
+            "answer": "Las dimensiones de imagen de cada plataforma en una tabla, desde los posts de Instagram hasta las miniaturas de YouTube, para que exportes al tamaño que muestra cada una."
+          }
+        }
       },
       "whyEyebrow": "Por qué usarlas",
       "whyUse": {

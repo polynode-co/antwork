@@ -7723,7 +7723,7 @@
   "tools": {
     "meta": {
       "title": "Free Social Media Tools | Antwork",
-      "description": "Free tools for social media managers: engagement calculator, caption generator, character counter, font generator, and image size guide."
+      "description": "Free social media tools: best time to post, engagement calculator, character counter, Instagram fonts, hashtag generator, image size guide and more. No signup."
     },
     "breadcrumb": {
       "root": "Free tools",
@@ -7747,6 +7747,54 @@
         "updated": "Updated",
         "mostUsed": "Featured",
         "new": "New"
+      },
+      "jobs": {
+        "eyebrow": "By the job",
+        "title": "Which tool for which job",
+        "subtitle": "Each tool answers one question you hit while making a post. Find yours, then open the tool.",
+        "open": "Open {tool}",
+        "items": {
+          "bestTimeToPost": {
+            "problem": "You don't know when to post.",
+            "answer": "It lines up the peak posting windows from published studies, network by network, and shows them in your audience's local time."
+          },
+          "engagementCalculator": {
+            "problem": "You can't tell if your engagement is good.",
+            "answer": "Enter your engagements and your followers, reach or impressions to get your engagement rate, scored against the published median for your platform."
+          },
+          "linkedinFormatter": {
+            "problem": "LinkedIn has no bold button.",
+            "answer": "Style part of a post in bold or italic, add lists, and preview where the feed folds it behind “see more” before you copy it."
+          },
+          "postIdeas": {
+            "problem": "You need something to post.",
+            "answer": "Ideas sorted by platform and goal (launch, trust, engagement, hiring), each with an example and a prompt your AI can draft from."
+          },
+          "hashtagGenerator": {
+            "problem": "You need hashtags that fit each platform.",
+            "answer": "Type a topic and get hashtags sized to each platform's own rule, worked out in your browser without AI."
+          },
+          "instagramGridPlanner": {
+            "problem": "You want to see your Instagram grid before you post.",
+            "answer": "Drag the next posts into order, preview the profile grid in 3:4, and split one image into 3 or 9 tiles. Nothing is uploaded."
+          },
+          "threadMaker": {
+            "problem": "Your text is too long for one X post.",
+            "answer": "It splits the text into numbered posts that each fit X's limit, counted the way X counts, with a copy button on each."
+          },
+          "fontGenerator": {
+            "problem": "You want bold or script letters in your Instagram bio.",
+            "answer": "Type once and copy the same line in bold, italic, script and other styles, ready to paste into a bio, caption or comment."
+          },
+          "characterCounter": {
+            "problem": "You're not sure your caption fits.",
+            "answer": "Paste it once and see it against every network's limit, with X counted the way X counts links and emoji."
+          },
+          "imageSizeGuide": {
+            "problem": "Your image keeps getting cropped.",
+            "answer": "Every platform's image dimensions in one table, from Instagram posts to YouTube thumbnails, so you can export at the size each one shows."
+          }
+        }
       },
       "whyEyebrow": "Why use them",
       "whyUse": {
