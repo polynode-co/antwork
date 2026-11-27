@@ -205,6 +205,18 @@ export function isInstagramActionBlocked(message: string): boolean {
 }
 
 /**
+ * Instagram restricting the account itself: 400, `OAuthException`, code 25,
+ * subcode 2207050, "User access is restricted" (#3521). Meta's error reference
+ * says the Professional account is inactive, checkpointed or restricted, and
+ * the fix is for its owner to sign in to Instagram and complete what the app
+ * asks; nothing about the post or the token. As a 400 it read as bad content
+ * and sent the person to edit a post that was fine.
+ */
+export function isInstagramAccountRestricted(message: string): boolean {
+  return message.includes('2207050') || message.toLowerCase().includes('user access is restricted')
+}
+
+/**
  * Facebook refusing to act as the Page because the connection lacks a Page
  * permission: 400, "Any of the pages_read_engagement, pages_manage_metadata,
  * pages_read_user_content, pages_manage_ads, pages_show_list or
@@ -552,6 +564,10 @@ export function parsePlatformError(
   // Before the 403 auth branch, for the reason on `isInstagramActionBlocked`.
   else if (platform === 'instagram' && isInstagramActionBlocked(errorMessage)) {
     actionableAdvice = 'Instagram is limiting what this account can do right now (it says the action is blocked to protect its community). Your connection is fine, so reconnecting will not help. Open Instagram to check for a notice, and try again in a few hours: posting again while blocked can extend it.';
+  }
+  // Before the 400 branch, for the reason on `isInstagramAccountRestricted`.
+  else if (platform === 'instagram' && isInstagramAccountRestricted(errorMessage)) {
+    actionableAdvice = "Instagram has restricted this account, so it refused the post. Nothing is wrong with the post, and your connection is fine, so reconnecting will not help. Open the Instagram app, clear the notice or restriction it shows on the account, then publish again.";
   }
   // Before the 400 branch, which would call either one bad content.
   else if (platform === 'instagram' && isInstagramCheckpoint(errorMessage)) {
