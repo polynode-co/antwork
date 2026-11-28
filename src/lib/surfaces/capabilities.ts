@@ -636,10 +636,10 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'youtube_live_video_changes',
     group: 'sending',
-    label: "Change a published YouTube video: title, description, tags, spoken language, caption tracks, playlist",
-    web: okNote('"Edit video on YouTube" on the post details page, shown when `GET /api/posts/[postId]/live-edit` says the channel\'s owner has `youtube.force-ssl` (review accounts until `YOUTUBE_REPLIES_LIVE`; #2766).', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/details/youtube-live-edit.tsx'),
-    mcp: okNote('`update_post(post_id, platform_options={title, description, tags, defaultAudioLanguage, captions, playlist})` on a published YouTube post, through `editPublishedPost` → `edit-published-youtube.ts`. Refused `youtube_manage_unavailable` (scope not asked yet) or `reconnect_required` (token without it). Taught through the published-post refusal, not the docstring, while the ChatGPT review is pending.', 'update_post'),
-    api: okNote('`options` `title`, `description`, `tags`, `defaultAudioLanguage`, `captions`, `playlist` on a published YouTube post; same refusals; the answer carries `youtubeChanges`.', 'PATCH /api/v1/posts/[postId]'),
+    label: "Change a published YouTube video: thumbnail, title, description, tags, spoken language, caption tracks, playlist",
+    web: okNote('"Edit video on YouTube" on the post details page, shown when `GET /api/posts/[postId]/live-edit` says the channel\'s owner has `youtube.force-ssl` (`inScopeReview` owners while `YOUTUBE_REPLIES_LIVE` is off; #2766). Everyone else gets "Change thumbnail on YouTube", the one change `youtube.upload` covers (#3568).', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/details/youtube-live-edit.tsx'),
+    mcp: okNote('`update_post(post_id, platform_options={title, description, tags, defaultAudioLanguage, captions, playlist, thumbnailUrl})` on a published YouTube post, through `editPublishedPost` → `edit-published-youtube.ts`. `thumbnailUrl` alone needs only `youtube.upload` (every channel, Shorts too; #3568) and is in the docstring; the rest is refused `youtube_manage_unavailable` (scope not asked yet) or `reconnect_required` (token without it), and taught through the published-post refusal. A thumbnail YouTube refuses answers `youtube_thumbnail_unverified_channel` (403, no verified phone) or `youtube_thumbnail_rate_limited` (429).', 'update_post'),
+    api: okNote('`options` `title`, `description`, `tags`, `defaultAudioLanguage`, `captions`, `playlist`, `thumbnailUrl` on a published YouTube post; same gate and refusals; the answer carries `youtubeChanges`.', 'PATCH /api/v1/posts/[postId]'),
   },
   {
     id: 'youtube_upload_extras',

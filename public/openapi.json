@@ -2985,7 +2985,7 @@
       "patch": {
         "operationId": "updatePost",
         "summary": "Change a draft, scheduled or failed post, or the text of a live one where the platform allows it.",
-        "description": "A published post takes `text` alone, and changes the live post on LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack (it needs `publish`); on YouTube it also takes `options` `title`, `description`, `tags` (a list, replacing the video tags), `defaultAudioLanguage` (a language code), `captions` (`[{language, name?, srt}]`, the SRT or WebVTT text) and `playlist` (an id, or a name created when missing), where the channel has the permission Google is still verifying for Antwork (`youtube_manage_unavailable` until then, `reconnect_required` on a channel connected before it was asked); the answer then carries `youtubeChanges`. The other platforms answer `edit_not_supported_on_platform`. Text and hashtags are set (media and tags stay); `options` are merged one key at a time, `null` removes a key and `options: null` removes them all. `scheduledFor` on a scheduled post reschedules it; on a draft it only proposes a time. Nothing is written when an argument or a platform rule refuses; when the plan or the account has no room at the new time, the edit is saved, the old time kept, and the answer carries `post`.\n\nScope: `write`. Moving a scheduled post to a new time, or changing a published post, also needs `publish`.\n\nDocs: https://antwork.io/docs/api/update-post",
+        "description": "A published post takes `text` alone, and changes the live post on LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack (it needs `publish`); on YouTube it also takes `options` `title`, `description`, `tags` (a list, replacing the video tags), `defaultAudioLanguage` (a language code), `captions` (`[{language, name?, srt}]`, the SRT or WebVTT text) and `playlist` (an id, or a name created when missing), where Antwork’s access holds the YouTube permission this needs (`youtube_manage_unavailable` otherwise, `reconnect_required` on a channel connected before it was asked); and on every channel `options` `thumbnailUrl`, a new custom thumbnail (an https link to a JPEG or PNG of at most 2 MB; Shorts too), which needs no such permission when sent alone (`youtube_thumbnail_unverified_channel` on a channel without a verified phone number, `youtube_thumbnail_rate_limited` after too many recent changes); the answer then carries `youtubeChanges`. The other platforms answer `edit_not_supported_on_platform`. Text and hashtags are set (media and tags stay); `options` are merged one key at a time, `null` removes a key and `options: null` removes them all. `scheduledFor` on a scheduled post reschedules it; on a draft it only proposes a time. Nothing is written when an argument or a platform rule refuses; when the plan or the account has no room at the new time, the edit is saved, the old time kept, and the answer carries `post`.\n\nScope: `write`. Moving a scheduled post to a new time, or changing a published post, also needs `publish`.\n\nDocs: https://antwork.io/docs/api/update-post",
         "x-antwork-scope": "write",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/update-post"
@@ -3119,13 +3119,14 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`, `edit_not_supported_on_platform`, `live_post_not_found`, `youtube_manage_unavailable`, `reconnect_required`, `account_unavailable`, `app_access_refused`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `account_limit_reached`, `duplicate_post`, `posting_too_close`, `x_fair_use_reached`, `x_link_credits_needed`, `idempotency_in_flight`.",
+            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`, `edit_not_supported_on_platform`, `live_post_not_found`, `youtube_manage_unavailable`, `youtube_thumbnail_unverified_channel`, `reconnect_required`, `account_unavailable`, `app_access_refused`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `account_limit_reached`, `duplicate_post`, `posting_too_close`, `x_fair_use_reached`, `x_link_credits_needed`, `idempotency_in_flight`.",
             "x-error-codes": [
               "post_already_published",
               "post_not_editable",
               "edit_not_supported_on_platform",
               "live_post_not_found",
               "youtube_manage_unavailable",
+              "youtube_thumbnail_unverified_channel",
               "reconnect_required",
               "account_unavailable",
               "app_access_refused",
@@ -3163,8 +3164,9 @@
             }
           },
           "429": {
-            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `youtube_thumbnail_rate_limited`, `rate_limit_burst`, `rate_limit_daily`.",
             "x-error-codes": [
+              "youtube_thumbnail_rate_limited",
               "rate_limit_burst",
               "rate_limit_daily"
             ],

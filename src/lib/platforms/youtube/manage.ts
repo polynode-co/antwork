@@ -17,7 +17,10 @@ import type { YouTubeCaptionInput } from './captions';
  *   playlist           playlists.list?mine=true (or ?id=), playlists.insert when
  *                      a named one is missing, then playlistItems.insert
  *
- * Every one of them needs `youtube.force-ssl` (or `youtube`), the SENSITIVE
+ *   thumbnail          POST upload/youtube/v3/thumbnails/set (youtube.upload only)
+ *
+ * Every one of them but the thumbnail needs `youtube.force-ssl` (or `youtube`), a SENSITIVE
+ * scope asked only where `youtube-scopes.ts` says so (`YOUTUBE_REPLIES_LIVE`). A token without it
  * answers 403 `insufficientPermissions`, thrown as `YouTubeScopeMissingError`
  * so callers answer "reconnect YouTube", never a raw 403.
  *
@@ -175,6 +178,28 @@ export async function updateYouTubeVideoSnippet(
     fetchImpl,
   );
   return { title, description, tags, ...(defaultAudioLanguage ? { defaultAudioLanguage } : {}) };
+}
+
+/**
+ * Replace a video's custom thumbnail (`thumbnails.set`), with an image already
+ * checked by `readThumbnailImage`. Unlike everything else here it needs only
+ * `youtube.upload`, which every connection holds, so it is not behind the
+ * `youtube.force-ssl` gate (#3568). Shorts take it too, once processed
+ * (Data API revision history, 2026-11-03). Throws `YouTubeManageError`; a 403
+ * is a channel without a verified phone number, a 429 too many recent changes.
+ */
+export async function setYouTubeVideoThumbnail(
+  account: SocialAccount,
+  videoId: string,
+  image: { body: Buffer; contentType: string },
+  fetchImpl: FetchImpl = fetch,
+): Promise<void> {
+  await ytCall(
+    account,
+    `${UPLOAD_API}/thumbnails/set?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
+    { method: 'POST', headers: { 'Content-Type': image.contentType }, body: new Uint8Array(image.body) },
+    fetchImpl,
+  );
 }
 
 /** Upload one caption track to a video. Returns YouTube's caption id. */

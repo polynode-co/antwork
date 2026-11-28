@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { CAPTION_MAX_BYTES, CAPTIONS_MAX_TRACKS, captionProblem, isLanguageCode, type YouTubeCaptionInput } from '@/lib/platforms/youtube/captions'
 import { flatButtonClass } from '@/components/ui/flat-button'
+import { CoverImageField } from '@/components/workspace/compose/cover-image-field'
 
 const inputClass =
   'w-full px-2.5 py-2 bg-paper border-[1.5px] border-rule rounded-[4px] font-sans text-[14px] leading-[1.5] text-ink focus:outline-none focus:border-ink'
@@ -24,24 +25,29 @@ interface Track extends YouTubeCaptionInput {
 /**
  * "Edit video" on a published YouTube post (#2766): title, description, tags
  * and spoken language (#2947), caption tracks and the playlist, changed on YouTube itself through
- * `POST /api/posts/[postId]/live-edit`. Shown only when the server says the
+ * `POST /api/posts/[postId]/live-edit`. The full form only when the server says the
  * channel's owner has the YouTube permission it needs (`GET` on the same
  * route): `youtube.force-ssl`, asked only of allowlisted accounts while
  * `YOUTUBE_REPLIES_LIVE` is off. Everyone else gets "Change thumbnail", the one change
+ * `youtube.upload` covers (#3568).
  */
 export function YouTubeLiveEditPanel({
   postId,
+  workspaceId,
   description: published,
   user,
   onSaved,
 }: {
   postId: string
+  workspaceId: string
   description: string
   user: User | null
   onSaved: () => void | Promise<void>
 }) {
   const t = useTranslations('posts.details.liveEdit')
   const [available, setAvailable] = useState(false)
+  const [thumbnailAllowed, setThumbnailAllowed] = useState(false)
+  const [thumbnailUrl, setThumbnailUrl] = useState('')
   const [savedTitle, setSavedTitle] = useState('')
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
@@ -61,9 +67,10 @@ export function YouTubeLiveEditPanel({
       try {
         const res = await fetch(`/api/posts/${postId}/live-edit`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } })
         if (!res.ok) return
-        const data = (await res.json()) as { youtube?: { available?: boolean; title?: string } }
+        const data = (await res.json()) as { youtube?: { available?: boolean; thumbnail?: boolean; title?: string } }
         if (cancelled) return
         setAvailable(Boolean(data.youtube?.available))
+        setThumbnailAllowed(Boolean(data.youtube?.thumbnail))
         setSavedTitle(data.youtube?.title ?? '')
       } catch (error) {
         // error-reporting: log-only — without the answer the panel stays hidden, which is the safe default
@@ -75,7 +82,7 @@ export function YouTubeLiveEditPanel({
     }
   }, [postId, user])
 
-  if (!available) return null
+  if (!available && !thumbnailAllowed) return null
 
   if (!open) {
     return (
@@ -88,12 +95,13 @@ export function YouTubeLiveEditPanel({
           setTags('')
           setVideoLanguage('')
           setTracks([])
+          setThumbnailUrl('')
           setOpen(true)
         }}
         className="self-start flex items-center gap-1.5 font-sans text-[12.5px] font-medium text-ink-soft hover:text-ink hover:underline underline-offset-2"
       >
         <Pencil className="w-[12px] h-[12px]" />
-        {t('youtube.open')}
+        {available ? t('youtube.open') : t('youtube.openThumbnail')}
       </button>
     )
   }
@@ -118,25 +126,28 @@ export function YouTubeLiveEditPanel({
   const titleChanged = title.trim() !== (savedTitle || published.slice(0, TITLE_MAX)).trim()
   const descriptionChanged = description.trim() !== published.trim()
   const tagList = tags.split(',').map((tag) => tag.trim()).filter(Boolean)
-  const nothing = !titleChanged && !descriptionChanged && !tracks.length && !playlist.trim() && !tagList.length && !videoLanguage.trim()
+  const fullChange = available && (titleChanged || descriptionChanged || tracks.length > 0 || Boolean(playlist.trim()) || tagList.length > 0 || Boolean(videoLanguage.trim()))
+  const nothing = !fullChange && !thumbnailUrl
   const invalid =
-    !title.trim() ||
-    [...title].length > TITLE_MAX ||
-    !description.trim() ||
-    [...description].length > DESCRIPTION_MAX ||
-    (Boolean(videoLanguage.trim()) && !isLanguageCode(videoLanguage))
+    available &&
+    (!title.trim() ||
+      [...title].length > TITLE_MAX ||
+      !description.trim() ||
+      [...description].length > DESCRIPTION_MAX ||
+      (Boolean(videoLanguage.trim()) && !isLanguageCode(videoLanguage)))
 
   const save = async () => {
     if (!user || nothing || invalid || saving) return
     setSaving(true)
     try {
       const youtube = {
-        ...(titleChanged ? { title: title.trim() } : {}),
-        ...(descriptionChanged ? { description: description.trim() } : {}),
-        ...(tagList.length ? { tags: tagList } : {}),
-        ...(videoLanguage.trim() ? { defaultAudioLanguage: videoLanguage.trim() } : {}),
-        ...(tracks.length ? { captions: tracks.map(({ language: l, srt }) => ({ language: l, srt })) } : {}),
-        ...(playlist.trim() ? { playlist: playlist.trim() } : {}),
+        ...(available && titleChanged ? { title: title.trim() } : {}),
+        ...(available && descriptionChanged ? { description: description.trim() } : {}),
+        ...(available && tagList.length ? { tags: tagList } : {}),
+        ...(available && videoLanguage.trim() ? { defaultAudioLanguage: videoLanguage.trim() } : {}),
+        ...(available && tracks.length ? { captions: tracks.map(({ language: l, srt }) => ({ language: l, srt })) } : {}),
+        ...(available && playlist.trim() ? { playlist: playlist.trim() } : {}),
+        ...(thumbnailUrl ? { thumbnailUrl } : {}),
       }
       const res = await fetch(`/api/posts/${postId}/live-edit`, {
         method: 'POST',
@@ -148,7 +159,7 @@ export function YouTubeLiveEditPanel({
       const missed = data.youtube?.notApplied ?? []
       if (missed.length) toast.warning(t('youtube.partly', { list: missed.map((m) => m.change).join(', ') }))
       else toast.success(t('saved', { platform: 'YouTube' }))
-      if (titleChanged) setSavedTitle(title.trim())
+      if (available && titleChanged) setSavedTitle(title.trim())
       setOpen(false)
       await onSaved()
     } catch (error) {
@@ -159,9 +170,22 @@ export function YouTubeLiveEditPanel({
     }
   }
 
+  const thumbnailField = (
+    <CoverImageField
+      workspaceId={workspaceId}
+      label={t('youtube.thumbnail')}
+      hint={t('youtube.thumbnailHint')}
+      value={thumbnailUrl || undefined}
+      disabled={saving}
+      onChange={setThumbnailUrl}
+    />
+  )
+
   return (
     <div className="flex flex-col gap-2">
-      <p className="font-sans text-[12px] leading-[1.45] text-ink-soft">{t('youtube.note')}</p>
+      <p className="font-sans text-[12px] leading-[1.45] text-ink-soft">{available ? t('youtube.note') : t('youtube.thumbnailNote')}</p>
+      {available ? (
+      <>
       <label className="flex flex-col gap-1">
         <span className={labelClass}>{t('youtube.title')}</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} maxLength={TITLE_MAX} />
@@ -234,6 +258,9 @@ export function YouTubeLiveEditPanel({
           </span>
         )}
       </div>
+      </>
+      ) : null}
+      {thumbnailField}
       <div className="flex items-center justify-end gap-2">
         <button
           type="button"

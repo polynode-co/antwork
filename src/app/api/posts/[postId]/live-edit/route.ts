@@ -13,8 +13,10 @@ import { readYouTubeConfig } from '@/lib/platforms/youtube/config';
  * on a published YouTube video (#2766), decided here so the browser never
  * learns which accounts the scope gate lets through.
  *
- * 200: { youtube: { available: boolean, title?: string } }; `available` false
- * until the channel's owner is asked for `youtube.force-ssl`.
+ * 200: { youtube: { available: boolean, thumbnail: boolean, title?: string } };
+ * `available` false until the channel's owner is asked for `youtube.force-ssl`;
+ * `thumbnail` true on every YouTube post, since `thumbnails.set` needs only
+ * `youtube.upload` (#3568).
  */
 export async function GET(request: NextRequest, props: { params: Promise<{ postId: string }> }) {
   const { postId } = await props.params;
@@ -32,11 +34,11 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
     if (!post || post.deletedAt || !(await isWorkspaceMember(userId, post.workspaceId))) {
       return NextResponse.json({ error: 'Post not found.', code: 'post_not_found' }, { status: 404 });
     }
-    if (post.platform !== 'youtube') return NextResponse.json({ youtube: { available: false } });
+    if (post.platform !== 'youtube') return NextResponse.json({ youtube: { available: false, thumbnail: false } });
     const workspace = (await db.collection('workspaces').doc(String(post.workspaceId)).get()).data() ?? {};
     const available = youtubeForceSslRequestedFor(typeof workspace.ownerId === 'string' ? workspace.ownerId : null);
     const config = readYouTubeConfig(post.platformMetadata, String(post.accountId ?? ''));
-    return NextResponse.json({ youtube: { available, ...(config.title ? { title: config.title } : {}) } });
+    return NextResponse.json({ youtube: { available, thumbnail: true, ...(config.title ? { title: config.title } : {}) } });
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.live_edit_options', { body: { error: 'Failed to read the post.' }, postId });
   }
@@ -46,7 +48,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
  * POST /api/posts/[postId]/live-edit — change a published post's text on the
  * platform itself, from the post details dialog (`editPublishedPost`).
  *
- * Body: { text?: string, youtube?: { title?, description?, tags?, defaultAudioLanguage?, captions?, playlist? } }:
+ * Body: { text?: string, youtube?: { title?, description?, tags?, defaultAudioLanguage?, captions?, playlist?, thumbnailUrl? } }:
  * `text` everywhere, `youtube` on a YouTube video (#2766), at least one.
  * 200: { success, postId, platform, editedAt, publishedUrl?, youtube? }.
  * Refusals carry a `code` (`live-edit-refusals.ts`): 400 `invalid_body` /

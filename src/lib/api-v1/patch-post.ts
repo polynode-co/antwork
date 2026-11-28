@@ -160,7 +160,8 @@ export async function planPatch(input: {
   if (notEditable?.kind === 'published') {
     // A live post: only its text changes, on the platform itself, where the
     // platform allows it (`editPublishedPost`). On YouTube also `options`
-    // title, description, tags, spoken language, captions and playlist (#2766, #2947).
+    // title, description, tags, spoken language, captions and playlist (#2766, #2947), and the
+    // custom thumbnail on any channel (#3568).
     const youtubeLive = youtubeLiveChangeFrom(post, body.options);
     const liveKeys = youtubeLive ? ['text', 'options'] : ['text'];
     const onlyText =
@@ -174,7 +175,7 @@ export async function planPatch(input: {
           'post_already_published',
           `This post is already published. ${publishedEditGuidance(post).message} ` +
             `Only \`text\` can change through this API, sent alone, and only on ${liveEditPlatformNames()}; ` +
-            'on YouTube, also `options` title, description, tags, defaultAudioLanguage, captions and playlist where the channel allows it.',
+            'on YouTube, also `options` thumbnailUrl on any channel, and title, description, tags, defaultAudioLanguage, captions and playlist where the channel allows it.',
         ),
       );
     }
@@ -219,6 +220,12 @@ export async function planPatch(input: {
           return answer(refuse(400, 'invalid_request_error', 'invalid_option', message, 'options'));
         case 'youtube_manage_unavailable':
           return answer(refuse(409, 'invalid_request_error', 'youtube_manage_unavailable', message));
+        case 'youtube_thumbnail_refused':
+          return answer(
+            edited.refusal.reason === 'rate_limited'
+              ? refuse(429, 'rate_limit_error', 'youtube_thumbnail_rate_limited', message, 'options')
+              : refuse(409, 'invalid_request_error', 'youtube_thumbnail_unverified_channel', message, 'options'),
+          );
         case 'reconnect_required':
           return answer(refuse(409, 'invalid_request_error', 'reconnect_required', message));
         default:

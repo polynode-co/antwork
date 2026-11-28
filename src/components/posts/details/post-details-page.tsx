@@ -1045,7 +1045,7 @@ function PostDetails({
                     <LiveEditPanel postId={post.id} platform={platform} platformName={platformName} text={text} user={user} onSaved={reload} />
                   )}
                   {isPublished && isBoundPlatform && platform === 'youtube' && (
-                    <YouTubeLiveEditPanel postId={post.id} description={text} user={user} onSaved={reload} />
+                    <YouTubeLiveEditPanel postId={post.id} workspaceId={workspaceId} description={text} user={user} onSaved={reload} />
                   )}
                   {firstComment && (
                     <div className="lg:hidden flex flex-col gap-1.5 pt-3 border-t border-rule">

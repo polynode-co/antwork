@@ -64,9 +64,26 @@ export function liveEditRefusalAnswer(refusal: LiveEditRefusal): LiveEditRefusal
         status: 409,
         code: 'youtube_manage_unavailable',
         message:
-          'Changing a published YouTube video from Antwork needs a YouTube permission this channel has not granted. ' +
-          `Until then, change it in YouTube Studio${refusal.studioUrl ? ` (${refusal.studioUrl})` : ''}: the video's Details hold its title, description, playlists and subtitles.`,
+          'Changing a published YouTube video\'s title, description, tags, language, captions or playlist from Antwork needs a YouTube permission Antwork does not request for this channel. ' +
+          `Change it in YouTube Studio${refusal.studioUrl ? ` (${refusal.studioUrl})` : ''}: the video's Details hold its title, description, playlists and subtitles.` +
+          (refusal.thumbnailAlone
+            ? ' Nothing was changed. The thumbnail can change from Antwork on its own: send thumbnailUrl by itself.'
+            : ''),
       };
+    case 'youtube_thumbnail_refused':
+      return refusal.reason === 'unverified_channel'
+        ? {
+            status: 409,
+            code: 'youtube_thumbnail_unverified_channel',
+            message:
+              'YouTube refused the custom thumbnail: it allows them only on channels with a verified phone number. ' +
+              'Verify the channel at https://www.youtube.com/verify (signed in as the channel), then send the thumbnail again. Nothing was changed on the video.',
+          }
+        : {
+            status: 429,
+            code: 'youtube_thumbnail_rate_limited',
+            message: 'YouTube refused the thumbnail because the channel changed too many thumbnails recently. Try again later. Nothing was changed on the video.',
+          };
     case 'reconnect_required':
       return {
         status: 409,

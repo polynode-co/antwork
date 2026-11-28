@@ -173,11 +173,12 @@ def published_edit_guidance(platform: str, platform_post_id: str | None = None, 
     manual = {"where": rule["where"], "how": rule["how"]}
     if link:
         manual["url"] = link
-    antwork = (
-        f"On {name} Antwork can change only the live post's text, sent alone."
-        if rule["antwork"]
-        else f"Antwork cannot change anything on a live {name} post."
-    )
+    if "text" in rule["antwork"]:
+        antwork = f"On {name} Antwork can change only the live post's text, sent alone."
+    elif rule["antwork"]:
+        antwork = f"On {name} Antwork can change the live post's {' and '.join(rule['antwork'])}."
+    else:
+        antwork = f"Antwork cannot change anything on a live {name} post."
     where = f"{rule['where']} ({link})" if link else rule["where"]
     return {
         "canChangeInAntwork": list(rule["antwork"]),

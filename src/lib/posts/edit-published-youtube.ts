@@ -10,9 +10,17 @@
  * `youtube_manage_unavailable`, naming YouTube Studio; a token without it
  * (connected before the owner was asked) answers `reconnect_required`.
  *
+ * The custom thumbnail (`thumbnailUrl`, #3568) is the exception: `thumbnails.set`
+ * needs only `youtube.upload`, which every channel granted, so a
+ * thumbnail-only change skips the gate. Sent with anything that needs the
+ * gate, the gate still decides the whole change. Same image rules as at
+ * upload (`readThumbnailImage`: JPEG or PNG, at most 2 MB), checked before
+ * YouTube is called. Shorts take it too (`thumbnails.set` on Shorts, Data API
+ * revision history 2026-11-03).
+ *
  * YouTube is changed first. The snippet change (title, description, tags,
  * language) goes first and alone
- * decides a refusal; captions and the playlist after it, each reported in
+ * decides a refusal; the thumbnail, captions and the playlist after it, each reported in
  * `notApplied` when YouTube refused it and something else already changed.
  * When nothing changed, the first refusal is the answer.
  */
@@ -25,13 +33,16 @@ import { readYouTubeConfig } from '@/lib/platforms/youtube/config';
 import { normalizeTagList, YOUTUBE_TAGS_MAX_LENGTH, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
 import {
   addYouTubeVideoToPlaylist,
+  setYouTubeVideoThumbnail,
   updateYouTubeVideoSnippet,
   uploadYouTubeCaption,
   YOUTUBE_TITLE_MAX,
   PLAYLIST_NAME_MAX,
+  YouTubeManageError,
   YouTubeScopeMissingError,
 } from '@/lib/platforms/youtube/manage';
-import { YOUTUBE_REPLY_SCOPES, youtubeForceSslRequestedFor } from '@/lib/socials/youtube-scopes';
+import { readThumbnailImage } from '@/lib/platforms/youtube/thumbnail';
+import { YOUTUBE_REPLY_SCOPES, YOUTUBE_SCOPES, youtubeForceSslRequestedFor } from '@/lib/socials/youtube-scopes';
 import type { LiveEditRefusal } from './edit-published-post';
 
 type Json = Record<string, unknown>;
@@ -46,10 +57,12 @@ export interface YouTubeLiveChange {
   defaultAudioLanguage?: string;
   captions?: unknown;
   playlist?: string;
+  /** A new custom thumbnail, an https link to a JPEG or PNG of at most 2 MB. Needs no `youtube.force-ssl`. */
+  thumbnailUrl?: string;
 }
 
 /** The keys of `YouTubeLiveChange`, for the routes that take them from `platformOptions`. */
-export const YOUTUBE_LIVE_KEYS = ['title', 'description', 'tags', 'defaultAudioLanguage', 'captions', 'playlist'] as const;
+export const YOUTUBE_LIVE_KEYS = ['title', 'description', 'tags', 'defaultAudioLanguage', 'captions', 'playlist', 'thumbnailUrl'] as const;
 
 /**
  * A published YouTube post's `platformOptions`, when every key is one that can
@@ -66,7 +79,7 @@ export function youtubeLiveChangeFrom(post: Record<string, unknown>, options: un
 }
 
 export interface YouTubeLiveResult {
-  /** What changed: `title`, `description`, `tags`, `defaultAudioLanguage`, `captions`, `playlist`. */
+  /** What changed: `title`, `description`, `tags`, `defaultAudioLanguage`, `thumbnail`, `captions`, `playlist`. */
   changed: string[];
   title?: string;
   tags?: string[];
@@ -84,6 +97,27 @@ function refusalFor(error: unknown): LiveEditRefusal {
     return { kind: 'reconnect_required', platform: 'youtube', scopes: [...YOUTUBE_REPLY_SCOPES] };
   }
   return { kind: 'platform_error', platform: 'youtube', message: (error instanceof Error ? error.message : String(error)).slice(0, 500) };
+}
+
+/** `thumbnails.set` refused: a 403 is a channel without a verified phone number, a 429 too many recent thumbnails. */
+function thumbnailRefusalFor(error: unknown): LiveEditRefusal {
+  if (error instanceof YouTubeScopeMissingError) {
+    return { kind: 'reconnect_required', platform: 'youtube', scopes: [YOUTUBE_SCOPES[0]] };
+  }
+  if (error instanceof YouTubeManageError && error.status === 403) return { kind: 'youtube_thumbnail_refused', reason: 'unverified_channel' };
+  if (error instanceof YouTubeManageError && error.status === 429) return { kind: 'youtube_thumbnail_refused', reason: 'rate_limited' };
+  return refusalFor(error);
+}
+
+/** An http(s) link, the only kind `readThumbnailImage` fetches. */
+function isWebLink(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:';
+  } catch {
+    // error-reporting: log-only — not a URL, refused as such by the caller
+    return false;
+  }
 }
 
 export async function editPublishedYouTube(input: {
@@ -139,16 +173,39 @@ export async function editPublishedYouTube(input: {
   if (language !== undefined && !isLanguageCode(language)) {
     return { ok: false, refusal: { kind: 'invalid_change', message: 'defaultAudioLanguage must be a language code such as "en", "es" or "pt-BR".' } };
   }
+  const thumbnailUrl = typeof change.thumbnailUrl === 'string' ? change.thumbnailUrl.trim() : undefined;
+  if (change.thumbnailUrl !== undefined && change.thumbnailUrl !== null && (!thumbnailUrl || !isWebLink(thumbnailUrl))) {
+    return { ok: false, refusal: { kind: 'invalid_change', message: 'thumbnailUrl must be a full https link to a JPEG or PNG image.' } };
+  }
   const snippetChange = title !== undefined || description !== undefined || tags !== undefined || language !== undefined;
-  if (!snippetChange && !captions.length && playlist === undefined) {
+  const gatedChange = snippetChange || captions.length > 0 || playlist !== undefined;
+  if (!gatedChange && thumbnailUrl === undefined) {
     return {
       ok: false,
-      refusal: { kind: 'invalid_change', message: 'Nothing to change: give a title, a description, tags, defaultAudioLanguage, captions or a playlist.' },
+      refusal: {
+        kind: 'invalid_change',
+        message: 'Nothing to change: give a title, a description, tags, defaultAudioLanguage, captions, a playlist or a thumbnailUrl.',
+      },
     };
   }
 
-  if (!youtubeForceSslRequestedFor(input.ownerId)) {
-    return { ok: false, refusal: { kind: 'youtube_manage_unavailable', studioUrl: studioUrl(videoId) } };
+  // Everything but the thumbnail needs youtube.force-ssl; sent together, the gate decides the whole change.
+  if (gatedChange && !youtubeForceSslRequestedFor(input.ownerId)) {
+    return {
+      ok: false,
+      refusal: { kind: 'youtube_manage_unavailable', studioUrl: studioUrl(videoId), ...(thumbnailUrl !== undefined ? { thumbnailAlone: true } : {}) },
+    };
+  }
+
+  // The image, checked before YouTube is called: the same rules as at upload.
+  let thumbnail: { body: Buffer; contentType: string } | undefined;
+  if (thumbnailUrl !== undefined) {
+    const image = await readThumbnailImage(thumbnailUrl);
+    if (!image.ok) {
+      const reason = image.reason.charAt(0).toUpperCase() + image.reason.slice(1);
+      return { ok: false, refusal: { kind: 'invalid_change', message: `${reason}. A custom thumbnail must be a JPEG or PNG of at most 2 MB, at an https link.` } };
+    }
+    thumbnail = image;
   }
 
   const result: YouTubeLiveResult = { changed: [] };
@@ -191,6 +248,19 @@ export async function editPublishedYouTube(input: {
       // returned with YouTube's words, and nothing else is tried.
       console.warn('[live-edit] YouTube refused the snippet change:', error instanceof Error ? error.message : error);
       return { ok: false, refusal: refusalFor(error) };
+    }
+  }
+
+  if (thumbnail && thumbnailUrl !== undefined) {
+    try {
+      await setYouTubeVideoThumbnail(account, videoId, thumbnail);
+      result.changed.push('thumbnail');
+      docUpdates.push([new FieldPath('platformMetadata', accountId, 'thumbnailUrl'), thumbnailUrl]);
+    } catch (error) {
+      // error-reporting: log-only — YouTube refused the thumbnail (unverified channel, rate limit, its own image check); reported in the answer
+      console.warn('[live-edit] YouTube refused the thumbnail:', error instanceof Error ? error.message : error);
+      firstRefusal ??= thumbnailRefusalFor(error);
+      notApplied.push({ change: 'thumbnail', message: error instanceof Error ? error.message.slice(0, 300) : String(error) });
     }
   }
 

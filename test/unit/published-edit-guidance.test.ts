@@ -16,9 +16,10 @@ const live = (platform: string, postId: string, publishedUrl?: string) => ({
 })
 
 describe('publishedEditGuidance', () => {
-  it('YouTube: nothing in Antwork, YouTube Studio for the video, by its id', () => {
+  it('YouTube: the thumbnail in Antwork (#3568), YouTube Studio for the rest, by its id', () => {
     const g = publishedEditGuidance(live('youtube', 'AbCdEfGhIjK', 'https://youtu.be/AbCdEfGhIjK'))
-    expect(g.canChangeInAntwork).toEqual([])
+    expect(g.canChangeInAntwork).toEqual(['thumbnail'])
+    expect(g.message).toMatch(/^On YouTube Antwork can change the live post's thumbnail\. Anything else is changed in YouTube Studio/)
     expect(g.manualEdit.where).toBe('YouTube Studio')
     expect(g.manualEdit.url).toBe('https://studio.youtube.com/video/AbCdEfGhIjK/edit')
     expect(g.message).toContain('visibility (private, unlisted or public)')

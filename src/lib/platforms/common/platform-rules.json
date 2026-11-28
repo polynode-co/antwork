@@ -902,7 +902,7 @@
     "slack": "Slack connects one Slack workspace, posting as the person who connects it (not as a bot): the connect link opens Slack's own consent screen, where the user allows Antwork to post messages and files as them and to list their channels. Each post then goes to one channel that person is a member of, public or private: pass it as slack_channel (a channel id or #name from slackChannels in get_post_context); without one the post goes to the account's last used channel, and with neither it cannot publish. A post is one message: text up to 4,000 characters and up to 10 images or videos, each at most 1 GB."
   },
   "publishedEdits": {
-    "_doc": "What can change on a post once it is live. `name`: the platform as the answer names it; `antwork`: what Antwork can change there itself (only text, on the platforms in src/lib/posts/live-edit-platforms.ts); `where` and `how`: the manual path in the platform's own app; `url`: where to open it ({postId} is the platform's id for the post), else the post's own link.",
+    "_doc": "What can change on a post once it is live. `name`: the platform as the answer names it; `antwork`: what Antwork can change there itself (text, on the platforms in src/lib/posts/live-edit-platforms.ts; YouTube's thumbnail on every channel, its other changes behind youtube.force-ssl); `where` and `how`: the manual path in the platform's own app; `url`: where to open it ({postId} is the platform's id for the post), else the post's own link.",
     "linkedin": {
       "name": "LinkedIn",
       "antwork": [
@@ -993,9 +993,11 @@
     },
     "youtube": {
       "name": "YouTube",
-      "antwork": [],
+      "antwork": [
+        "thumbnail"
+      ],
       "where": "YouTube Studio",
-      "how": "Open the video's Details to change its tags, visibility (private, unlisted or public), thumbnail, end screen and Shorts related video. Where Antwork's YouTube connection has the manage permission (youtube.force-ssl), Antwork itself changes the title and description, adds caption tracks and adds the video to a playlist; elsewhere those are changed in Studio too.",
+      "how": "Open the video's Details to change its visibility (private, unlisted or public), end screen and Shorts related video. Antwork itself changes the custom thumbnail on any channel with a verified phone number, Shorts included (a JPEG or PNG under 2 MB). Where Antwork's YouTube connection has the manage permission (youtube.force-ssl), Antwork also changes the title, description, tags and spoken language, adds caption tracks and adds the video to a playlist; elsewhere those are changed in Studio too.",
       "url": "https://studio.youtube.com/video/{postId}/edit"
     },
     "bluesky": {

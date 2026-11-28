@@ -62,9 +62,11 @@ export function publishedEditGuidance(post: Json): PublishedEditGuidance {
   }
   const url = rule.url && live.postId ? rule.url.replace('{postId}', encodeURIComponent(live.postId)) : live.url;
   const manualEdit = { where: rule.where, how: rule.how, ...(url ? { url } : {}) };
-  const antwork = rule.antwork.length
+  const antwork = rule.antwork.includes('text')
     ? `On ${name} Antwork can change only the live post's text, sent alone.`
-    : `Antwork cannot change anything on a live ${name} post.`;
+    : rule.antwork.length
+      ? `On ${name} Antwork can change the live post's ${rule.antwork.join(' and ')}.`
+      : `Antwork cannot change anything on a live ${name} post.`;
   const manual = `${rule.antwork.length ? 'Anything else is changed in' : 'To change it, use'} ${rule.where}${url ? ` (${url})` : ''}: ${rule.how}`;
   return { canChangeInAntwork: [...rule.antwork], manualEdit, message: `${antwork} ${manual} ${DUPLICATE_NOTE}` };
 }
@@ -79,6 +81,14 @@ const REPLACE_STEP =
   'Only if they want it replaced: create a new post with the revised version and send it, then ' +
   'delete_post with delete_from_platforms=true removes this one from the network (not TikTok).';
 
+/** A live YouTube video, as the agent's own `_published_post_refusal` words it (#2766, #3568). */
+const YOUTUBE_STEP =
+  'On any channel, update_post with post_id and platform_options {thumbnailUrl} alone replaces the live video\'s custom ' +
+  'thumbnail, Shorts included (an https JPEG or PNG under 2 MB). Where the channel allows it, platform_options ' +
+  '{title, description, tags, defaultAudioLanguage, captions: [{language, name?, srt}], playlist} changes the live video ' +
+  '(text alone is its description); show the user the change first. If it answers youtube_manage_unavailable or ' +
+  'reconnect_required, give the user its message. For anything else, tell the user where to change it (manualEdit). ';
+
 export function publishedPostRefusal(post: Json, postId: string, code: string): Json {
   const guidance = publishedEditGuidance(post);
   return {
@@ -87,10 +97,12 @@ export function publishedPostRefusal(post: Json, postId: string, code: string): 
     canChangeInAntwork: guidance.canChangeInAntwork,
     manualEdit: guidance.manualEdit,
     nextStep:
-      (guidance.canChangeInAntwork.length
-        ? 'For a text change, update_post with post_id and text alone, after showing the user the new text: ' +
-          'it changes what people already see. For anything else, tell the user where to change it (manualEdit). '
-        : 'Tell the user what cannot change here and give them manualEdit (where, how, url). ') + REPLACE_STEP,
+      (post.platform === 'youtube'
+        ? YOUTUBE_STEP
+        : guidance.canChangeInAntwork.length
+          ? 'For a text change, update_post with post_id and text alone, after showing the user the new text: ' +
+            'it changes what people already see. For anything else, tell the user where to change it (manualEdit). '
+          : 'Tell the user what cannot change here and give them manualEdit (where, how, url). ') + REPLACE_STEP,
     postId,
   };
 }

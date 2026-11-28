@@ -12,6 +12,7 @@ import {
 } from '@/lib/platforms/youtube/manage'
 import { normalizeCaptions } from '@/lib/platforms/youtube/captions'
 import { editPublishedYouTube, youtubeLiveChangeFrom } from '@/lib/posts/edit-published-youtube'
+import { liveEditRefusalAnswer } from '@/lib/posts/live-edit-refusals'
 import { normalizePlatformOptions } from '@/lib/posts/draft-input'
 import type { SocialAccount } from '@/types/database'
 
@@ -35,8 +36,21 @@ jest.mock('firebase-admin/firestore', () => ({
 }))
 let inReview = true
 jest.mock('@/lib/socials/youtube-scopes', () => ({
+  YOUTUBE_SCOPES: ['https://www.googleapis.com/auth/youtube.upload'],
   YOUTUBE_REPLY_SCOPES: ['https://www.googleapis.com/auth/youtube.force-ssl'],
   youtubeForceSslRequestedFor: () => inReview,
+}))
+// The thumbnail image a test hands the editor: a JPEG unless a test says otherwise.
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+let thumbnailImage: { status: number; contentType: string; body: Buffer } = { status: 200, contentType: 'image/jpeg', body: JPEG }
+jest.mock('@/lib/ssrf-safe-fetch', () => ({
+  ssrfSafeFetch: jest.fn(async () => ({
+    ok: thumbnailImage.status < 400,
+    status: thumbnailImage.status,
+    headers: new Headers({ 'content-type': thumbnailImage.contentType }),
+    body: thumbnailImage.body,
+    finalUrl: 'x',
+  })),
 }))
 
 const account = { id: 'acc1', accessToken: 'tok', refreshToken: 'r', ownerId: 'owner1' } as unknown as SocialAccount
@@ -176,6 +190,7 @@ describe('youtubeLiveChangeFrom', () => {
   it('takes only the live keys on a YouTube post', () => {
     expect(youtubeLiveChangeFrom({ platform: 'youtube' }, { title: 'T', playlist: 'P' })).toEqual({ title: 'T', playlist: 'P' })
     expect(youtubeLiveChangeFrom({ platform: 'youtube' }, { tags: ['a'], defaultAudioLanguage: 'en' })).toEqual({ tags: ['a'], defaultAudioLanguage: 'en' })
+    expect(youtubeLiveChangeFrom({ platform: 'youtube' }, { thumbnailUrl: 'https://x/t.jpg' })).toEqual({ thumbnailUrl: 'https://x/t.jpg' })
     expect(youtubeLiveChangeFrom({ platform: 'youtube' }, { privacyStatus: 'public' })).toBeNull()
     expect(youtubeLiveChangeFrom({ platform: 'linkedin' }, { title: 'T' })).toBeNull()
   })
@@ -196,6 +211,7 @@ describe('editPublishedYouTube', () => {
 
   beforeEach(() => {
     inReview = true
+    thumbnailImage = { status: 200, contentType: 'image/jpeg', body: JPEG }
     postUpdate.mockClear()
   })
   afterEach(() => {
@@ -266,5 +282,108 @@ describe('editPublishedYouTube', () => {
     expect(fields.map((f) => f.segments?.join('.'))).toEqual(
       expect.arrayContaining(['platformMetadata.acc1.tags', 'platformMetadata.acc1.defaultAudioLanguage']),
     )
+  })
+
+  describe('a new thumbnail (#3568)', () => {
+    const THUMB = 'https://cdn.example.com/thumb.jpg'
+
+    it('calls thumbnails.set for a channel without youtube.force-ssl, and records the new image', async () => {
+      inReview = false
+      const calls: Array<{ url: string; init?: RequestInit }> = []
+      global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, init })
+        return json({ kind: 'youtube#thumbnailSetResponse' })
+      }) as unknown as typeof fetch
+
+      const out = await editPublishedYouTube({ ...base, change: { thumbnailUrl: THUMB } })
+
+      expect(out.ok).toBe(true)
+      if (!out.ok) return
+      expect(out.result.changed).toEqual(['thumbnail'])
+      expect(calls).toHaveLength(1)
+      expect(calls[0].url).toBe('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=v1&uploadType=media')
+      expect(calls[0].init).toEqual(expect.objectContaining({ method: 'POST' }))
+      expect((calls[0].init?.headers as Record<string, string>)['Content-Type']).toBe('image/jpeg')
+      expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe('Bearer tok')
+      const pairs = postUpdate.mock.calls[0] as unknown[]
+      const at = pairs.findIndex((p) => (p as { segments?: string[] })?.segments?.join('.') === 'platformMetadata.acc1.thumbnailUrl')
+      expect(at).toBeGreaterThanOrEqual(0)
+      expect(pairs[at + 1]).toBe(THUMB)
+    })
+
+    it('refuses an oversized or non-image file, or a link that is not one, before YouTube is called', async () => {
+      inReview = false
+      global.fetch = jest.fn() as unknown as typeof fetch
+
+      thumbnailImage = { status: 200, contentType: 'image/jpeg', body: Buffer.concat([JPEG, Buffer.alloc(2 * 1024 * 1024)]) }
+      const big = await editPublishedYouTube({ ...base, change: { thumbnailUrl: THUMB } })
+      expect(big).toEqual({ ok: false, refusal: { kind: 'invalid_change', message: expect.stringContaining('2 MB') } })
+
+      thumbnailImage = { status: 200, contentType: 'image/gif', body: Buffer.from('GIF89a') }
+      const gif = await editPublishedYouTube({ ...base, change: { thumbnailUrl: THUMB } })
+      expect(gif).toEqual({ ok: false, refusal: { kind: 'invalid_change', message: expect.stringContaining('JPEG or PNG') } })
+
+      const notALink = await editPublishedYouTube({ ...base, change: { thumbnailUrl: 'thumb.jpg' } })
+      expect(notALink).toEqual({ ok: false, refusal: { kind: 'invalid_change', message: expect.stringContaining('https link') } })
+
+      expect(global.fetch).not.toHaveBeenCalled()
+      expect(postUpdate).not.toHaveBeenCalled()
+    })
+
+    it('answers a 403 with the phone verification advice, and changes nothing', async () => {
+      inReview = false
+      global.fetch = jest.fn(async () =>
+        json({ error: { code: 403, message: 'The authenticated user doesn’t have permissions to upload and set custom video thumbnails.', errors: [{ reason: 'forbidden' }] } }, 403),
+      ) as unknown as typeof fetch
+
+      const out = await editPublishedYouTube({ ...base, change: { thumbnailUrl: THUMB } })
+
+      expect(out).toEqual({ ok: false, refusal: { kind: 'youtube_thumbnail_refused', reason: 'unverified_channel' } })
+      expect(postUpdate).not.toHaveBeenCalled()
+      if (out.ok) return
+      const answer = liveEditRefusalAnswer(out.refusal)
+      expect(answer).toEqual(expect.objectContaining({ status: 409, code: 'youtube_thumbnail_unverified_channel' }))
+      expect(answer.message).toContain('verified phone number')
+      expect(answer.message).toContain('https://www.youtube.com/verify')
+    })
+
+    it('answers a 429 as too many recent thumbnails', async () => {
+      inReview = false
+      global.fetch = jest.fn(async () => json({ error: { code: 429, errors: [{ reason: 'uploadRateLimitExceeded' }] } }, 429)) as unknown as typeof fetch
+
+      const out = await editPublishedYouTube({ ...base, change: { thumbnailUrl: THUMB } })
+
+      expect(out).toEqual({ ok: false, refusal: { kind: 'youtube_thumbnail_refused', reason: 'rate_limited' } })
+      if (!out.ok) expect(liveEditRefusalAnswer(out.refusal)).toEqual(expect.objectContaining({ status: 429, code: 'youtube_thumbnail_rate_limited' }))
+    })
+
+    it('keeps the youtube.force-ssl gate for the rest, also sent with a thumbnail, and says the thumbnail can go alone', async () => {
+      inReview = false
+      global.fetch = jest.fn() as unknown as typeof fetch
+
+      const out = await editPublishedYouTube({ ...base, change: { title: 'New', thumbnailUrl: THUMB } })
+
+      expect(out).toEqual({
+        ok: false,
+        refusal: { kind: 'youtube_manage_unavailable', studioUrl: 'https://studio.youtube.com/video/v1/edit', thumbnailAlone: true },
+      })
+      expect(global.fetch).not.toHaveBeenCalled()
+      if (!out.ok) expect(liveEditRefusalAnswer(out.refusal).message).toContain('send thumbnailUrl by itself')
+    })
+
+    it('sets the thumbnail after the title where the channel has the gate, and reports it when YouTube refuses it', async () => {
+      global.fetch = jest.fn(async (url: string) => {
+        if (url.includes('/videos?part=snippet&id=')) return json({ items: [{ id: 'v1', snippet: { title: 'Old', description: 'd', categoryId: '22' } }] })
+        if (url.includes('/thumbnails/set')) return json({ error: { code: 403, message: 'forbidden' } }, 403)
+        return json({ id: 'v1' })
+      }) as unknown as typeof fetch
+
+      const out = await editPublishedYouTube({ ...base, change: { title: 'New', thumbnailUrl: THUMB } })
+
+      expect(out.ok).toBe(true)
+      if (!out.ok) return
+      expect(out.result.changed).toEqual(['title'])
+      expect(out.result.notApplied).toEqual([{ change: 'thumbnail', message: expect.stringContaining('403') }])
+    })
   })
 })

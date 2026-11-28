@@ -3523,7 +3523,7 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
 
 #: What can change on a live YouTube video, as platform_options (`YOUTUBE_LIVE_KEYS`
 #: in src/lib/posts/edit-published-youtube.ts, #2766).
-_YOUTUBE_LIVE_KEYS = frozenset({"title", "description", "tags", "defaultAudioLanguage", "captions", "playlist"})
+_YOUTUBE_LIVE_KEYS = frozenset({"title", "description", "tags", "defaultAudioLanguage", "captions", "playlist", "thumbnailUrl"})
 
 #: Where a live post's text can change (`src/lib/posts/live-edit-platforms.ts`).
 _LIVE_EDIT_PLATFORMS = "LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack"
@@ -3548,6 +3548,8 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
     if platform == "youtube":
         # TODO: document captions/playlist in update_post/create_post docstrings (#2766).
         next_step = (
+            "On any channel, update_post with post_id and platform_options {thumbnailUrl} alone replaces the live "
+            "video's custom thumbnail, Shorts included (an https JPEG or PNG under 2 MB). "
             "Where the channel allows it, update_post with post_id and platform_options "
             "{title, description, tags, defaultAudioLanguage, captions: [{language, name?, srt}], playlist} changes the live video "
             "(text alone is its description); show the user the change first. If it answers "
@@ -3763,7 +3765,9 @@ async def update_post_tool(
     On a published post, `text` alone changes the live post on LinkedIn,
     Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest
     and Slack (needs the publish scope). People already see it: show the user
-    the new text and get their yes first. Other platforms cannot edit a live post.
+    the new text and get their yes first. Other platforms cannot edit a live post,
+    except a published YouTube video or Short: `platform_options={"thumbnailUrl": ...}`
+    alone replaces its custom thumbnail.
 
     `account_id` moves the post to another account (its platform follows).
     The same idea on another account with its own copy is a new draft.

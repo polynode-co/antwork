@@ -76,7 +76,8 @@ async def test_a_youtube_visibility_change_names_youtube_studio(monkeypatch):
     out = await server.update_post_tool(post_id="p1", platform_options={"privacyStatus": "public"})
 
     assert out["error"] == "post_already_published"
-    assert out["canChangeInAntwork"] == []
+    assert out["canChangeInAntwork"] == ["thumbnail"]
+    assert "thumbnailUrl" in out["nextStep"]
     assert out["manualEdit"]["url"] == "https://studio.youtube.com/video/vid123/edit"
     assert "visibility" in out["message"] and "second post" in out["message"]
     assert "Only if they want it replaced" in out["nextStep"]
@@ -91,6 +92,9 @@ def test_the_guidance_matches_the_platform_rules():
     assert reel["canChangeInAntwork"] == []
     assert reel["manualEdit"]["url"] == "https://www.instagram.com/reel/abc/"
     assert reel["message"].startswith("Antwork cannot change anything on a live Instagram post. To change it, use the Instagram app")
+    youtube = platform_rules.published_edit_guidance("youtube", "vid123")
+    assert youtube["canChangeInAntwork"] == ["thumbnail"]
+    assert youtube["message"].startswith("On YouTube Antwork can change the live post's thumbnail. Anything else is changed in YouTube Studio")
     linkedin = platform_rules.published_edit_guidance("linkedin")
     assert linkedin["canChangeInAntwork"] == ["text"]
     assert linkedin["message"].startswith("On LinkedIn Antwork can change only the live post's text, sent alone. Anything else")
@@ -121,6 +125,21 @@ async def test_a_youtube_refusal_names_the_live_platform_options(monkeypatch):
     assert out["error"] == "post_already_published"
     assert "captions" in out["nextStep"] and "youtube_manage_unavailable" in out["nextStep"]
     assert sent == []
+
+
+async def test_a_youtube_thumbnail_alone_goes_to_next_as_a_live_change(monkeypatch):
+    # #3568: a published video's (or Short's) custom thumbnail, which needs only
+    # youtube.upload; Next.js checks the image and calls thumbnails.set.
+    sent, scopes = _wire(monkeypatch)
+    video = {**LIVE, "platform": "youtube", "platformStatus": {"youtube": {"status": "success", "postId": "vid123"}}}
+    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(video))
+    options = {"thumbnailUrl": "https://cdn.example.com/thumb.jpg"}
+
+    out = await server.update_post_tool(post_id="p1", platform_options=options)
+
+    assert out["editedLive"] is True
+    assert "publish" in scopes
+    assert sent[0]["platform_options"] == options and sent[0]["text"] is None
 
 
 async def test_youtube_tags_and_spoken_language_change_live_too(monkeypatch):

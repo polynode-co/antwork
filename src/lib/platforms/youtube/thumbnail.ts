@@ -7,6 +7,31 @@ const TYPES: Record<string, string> = { 'image/jpeg': 'image/jpeg', 'image/jpg':
 
 export type ThumbnailOutcome = { ok: true } | { ok: false; reason: string };
 
+export type ThumbnailImage = { ok: true; body: Buffer; contentType: string } | { ok: false; reason: string };
+
+/**
+ * Fetch a thumbnail image and check it against the rules Antwork holds every
+ * custom thumbnail to, at upload and on a published video alike: a JPEG or
+ * PNG, at most 2 MB. Never throws; `reason` is a lower-case clause.
+ */
+export async function readThumbnailImage(
+  imageUrl: string,
+  fetchImage: typeof ssrfSafeFetch = ssrfSafeFetch,
+): Promise<ThumbnailImage> {
+  try {
+    const image = await fetchImage(imageUrl, { maxBytes: THUMBNAIL_MAX_BYTES + 1, timeoutMs: 15_000 });
+    if (!image.ok) return { ok: false, reason: `the image link answered HTTP ${image.status}` };
+    if (image.body.length > THUMBNAIL_MAX_BYTES) return { ok: false, reason: 'the image is over YouTube\'s 2 MB thumbnail limit' };
+    const declared = (image.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const contentType = TYPES[declared] ?? sniff(image.body);
+    if (!contentType) return { ok: false, reason: 'the thumbnail must be a JPEG or PNG image' };
+    return { ok: true, body: image.body, contentType };
+  } catch (error) {
+    // error-reporting: log-only — an unreachable or oversized link is the caller's refusal, with this reason.
+    return { ok: false, reason: error instanceof Error ? error.message : 'the image could not be fetched' };
+  }
+}
+
 /**
  * Set an uploaded video's custom thumbnail (`thumbnails.set`), from an image
  * URL (the workspace library, or any public https link). Never throws: the
@@ -23,15 +48,11 @@ export async function setYouTubeThumbnail(input: {
   fetchImpl?: typeof fetch;
   fetchImage?: typeof ssrfSafeFetch;
 }): Promise<ThumbnailOutcome> {
-  const fetchImage = input.fetchImage ?? ssrfSafeFetch;
   const fetchImpl = input.fetchImpl ?? fetch;
   try {
-    const image = await fetchImage(input.imageUrl, { maxBytes: THUMBNAIL_MAX_BYTES + 1, timeoutMs: 15_000 });
-    if (!image.ok) return { ok: false, reason: `the image link answered HTTP ${image.status}` };
-    if (image.body.length > THUMBNAIL_MAX_BYTES) return { ok: false, reason: 'the image is over YouTube\'s 2 MB thumbnail limit' };
-    const declared = (image.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-    const contentType = TYPES[declared] ?? sniff(image.body);
-    if (!contentType) return { ok: false, reason: 'the thumbnail must be a JPEG or PNG image' };
+    const image = await readThumbnailImage(input.imageUrl, input.fetchImage);
+    if (!image.ok) return image;
+    const contentType = image.contentType;
 
     const res = await fetchImpl(
       `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(input.videoId)}&uploadType=media`,

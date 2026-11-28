@@ -8,7 +8,8 @@
  *
  * Text only, except on YouTube, where the title, the description, caption
  * tracks and the playlist can change too (`youtube` below, through
- * `edit-published-youtube.ts`, behind the `youtube.force-ssl` gate). The
+ * `edit-published-youtube.ts`, behind the `youtube.force-ssl` gate), and the
+ * custom thumbnail on every channel (`youtube.upload` is enough, #3568). The
  * platform is changed first, and the post document only once the platform
  * said yes, so Antwork never shows copy that is not live.
  *
@@ -72,7 +73,10 @@ export type LiveEditRefusal =
   | { kind: 'platform_error'; platform: string; message: string }
   | { kind: 'app_access_refused'; platform: string }
   | { kind: 'invalid_change'; message: string }
-  | { kind: 'youtube_manage_unavailable'; studioUrl?: string }
+  /** `thumbnailAlone`: the change also held a thumbnail, which can change by itself. */
+  | { kind: 'youtube_manage_unavailable'; studioUrl?: string; thumbnailAlone?: boolean }
+  /** `thumbnails.set` refused: the channel has no verified phone number (403), or set too many thumbnails lately (429). */
+  | { kind: 'youtube_thumbnail_refused'; reason: 'unverified_channel' | 'rate_limited' }
   | { kind: 'reconnect_required'; platform: string; scopes: string[] };
 
 export type EditPublishedPostOutcome =
