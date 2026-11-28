@@ -1908,21 +1908,21 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
   },
-  // Mistral Vibe, which was Le Chat until 2026-08-12, from Mistral's docs only
-  // (read 2026-10-24), not yet run end to end by us. Sources and the full flow
-  // are beside its entry in mcp-install.ts. The docs do not say where the
-  // Connectors page sits in the app, so the steps do not either.
+  // Mistral Vibe, which was Le Chat until 2026-08-12. Steps follow the app as
+  // it was on 2026-11-28 (Context > Connectors > New connector > Add custom
+  // connector); sources and the earlier flows are beside its entry in
+  // mcp-install.ts.
   'le-chat': {
     en: {
       lede: 'Le Chat is now Mistral Vibe, at the same chat.mistral.ai address, and it connects to Antwork as a custom MCP connector: one URL, then a sign-in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
       steps: [
         {
           title: 'Open Connectors',
-          body: 'In Mistral Vibe at chat.mistral.ai, open Connectors in the sidebar, then Marketplace, and click Add a custom connector. It works on the Free plan.',
+          body: 'In Mistral Vibe at chat.mistral.ai, open Context in the left sidebar, then Connectors. Click New connector at the top right and pick Add custom connector. It works on the Free plan.',
         },
         {
-          title: 'Name it and paste the URL',
-          body: `Enter ${ANTWORK_MCP_NAME} as the Connector name and ${ANTWORK_MCP_URL} as the Server. Authentication switches to OAuth 2.1 on its own; click Add connector and approve the connection on Antwork's page. Back in Vibe the connection shows as Valid, and Try now opens a chat with Antwork on.`,
+          title: 'Paste the URL and sign in',
+          body: `Under Details, paste ${ANTWORK_MCP_URL} as the Server and enter Antwork as the Title. The Description is optional, for example "Draft, schedule and publish social posts". Under Authentication, leave Auto-detect, click Add connector and approve the connection on Antwork's page. If Antwork then shows under Needs attention, click it and sign in.`,
         },
         {
           title: 'Connect the social account',
@@ -1933,7 +1933,11 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       faq: [
         {
           question: 'Is this Le Chat?',
-          answer: 'Yes. Mistral renamed Le Chat to Vibe in August 2026. The address, the login and your conversations stayed the same, and custom MCP connectors are on its Connectors page.',
+          answer: 'Yes. Mistral renamed Le Chat to Vibe in August 2026. The address, the login and your conversations stayed the same, and custom MCP connectors are under Context, then Connectors.',
+        },
+        {
+          question: 'Why does Antwork show under Needs attention?',
+          answer: 'Vibe needs you to sign in to Antwork again. That happens when the sign-in was never finished, or when the connector went unused for 30 days. Click Antwork in the list and approve the connection; your drafts and connected accounts are still there.',
         },
         {
           question: 'Do I need an API key?',
@@ -1954,11 +1958,11 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       steps: [
         {
           title: 'Abre Connectors',
-          body: 'En Mistral Vibe, en chat.mistral.ai, abre Connectors en la barra lateral, luego Marketplace, y pulsa Add a custom connector. Funciona en el plan Free.',
+          body: 'En Mistral Vibe, en chat.mistral.ai, abre Context en la barra lateral izquierda y luego Connectors. Pulsa New connector, arriba a la derecha, y elige Add custom connector. Funciona en el plan Free.',
         },
         {
-          title: 'Ponle nombre y pega la URL',
-          body: `Introduce ${ANTWORK_MCP_NAME} como Connector name y ${ANTWORK_MCP_URL} como Server. Authentication pasa sola a OAuth 2.1; pulsa Add connector y aprueba la conexión en la página de Antwork. De vuelta en Vibe la conexión aparece como Valid, y Try now abre un chat con Antwork activado.`,
+          title: 'Pega la URL e inicia sesión',
+          body: `En Details, pega ${ANTWORK_MCP_URL} como Server e introduce Antwork como Title. La Description es opcional, por ejemplo "Redacta, programa y publica posts en redes sociales". En Authentication, deja Auto-detect, pulsa Add connector y aprueba la conexión en la página de Antwork. Si después Antwork aparece en Needs attention, pulsa sobre él e inicia sesión.`,
         },
         {
           title: 'Conecta la cuenta social',
@@ -1969,7 +1973,11 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       faq: [
         {
           question: '¿Esto es Le Chat?',
-          answer: 'Sí. Mistral cambió el nombre de Le Chat a Vibe en agosto de 2026. La dirección, el inicio de sesión y tus conversaciones siguen igual, y los conectores MCP personalizados están en su página Connectors.',
+          answer: 'Sí. Mistral cambió el nombre de Le Chat a Vibe en agosto de 2026. La dirección, el inicio de sesión y tus conversaciones siguen igual, y los conectores MCP personalizados están en Context, luego Connectors.',
+        },
+        {
+          question: '¿Por qué Antwork aparece en Needs attention?',
+          answer: 'Vibe necesita que vuelvas a iniciar sesión en Antwork. Pasa cuando el inicio de sesión no se terminó o cuando el conector lleva 30 días sin usarse. Pulsa Antwork en la lista y aprueba la conexión; tus borradores y cuentas conectadas siguen ahí.',
         },
         {
           question: '¿Necesito una clave de API?',

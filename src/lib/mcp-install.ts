@@ -694,6 +694,14 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // "Add a custom connector" (Connector name, Server, Description), auth
     // auto-detected as OAuth 2.1, DCR registered as `mistral-mcp-client`, and
     // list_social_accounts answered from a chat. Matched by "Mistral".
+    // The app moved again by 2026-11-28 (checked in the app, #3563): sidebar
+    // Context > Connectors (chat.mistral.ai/connections; the old
+    // /connections/marketplace link now opens the browse-only Marketplace),
+    // New connector > Add custom connector, a form with 1. Details (Server,
+    // Title, optional Description) and 2. Authentication (Auto-detect), then
+    // Add connector and the sign-in. A connector whose grant lapsed sits under
+    // Needs attention until clicked and signed in again: our refresh tokens
+    // last 30 days from their last use (REFRESH_TOKEN_TTL in oauth/storage.py).
     id: 'le-chat',
     name: 'Mistral Vibe',
     sourceKind: 'chat',
@@ -706,12 +714,14 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     ],
     install: {
       kind: 'deeplink-copy',
-      deeplinkUrl: 'https://chat.mistral.ai/connections/marketplace',
+      deeplinkUrl: 'https://chat.mistral.ai/connections',
       labelKey: 'aiNative.mcpInstall.leChat.buttonLabel',
       clipboardValue: ANTWORK_MCP_URL,
+      // The form asks for the Server first, then a free-text Title, which
+      // takes the same name Claude's list shows.
       fields: [
-        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.leChat.nameLabel' },
         { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.leChat.urlLabel' },
+        { value: CLAUDE_CONNECTOR_NAME, labelKey: 'aiNative.mcpInstall.leChat.nameLabel' },
       ],
     },
     attachInstallAfterStep: 1,

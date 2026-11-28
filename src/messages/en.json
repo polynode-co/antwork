@@ -11445,11 +11445,11 @@
         "prereqDetail": "Perplexity's Free plan has no custom connectors. In an Enterprise organization, an admin also has to turn on Allow members to add custom connectors, which is off by default."
       },
       "leChat": {
-        "step1": "Click Connect and we'll open Mistral Vibe (formerly Le Chat) at its Connectors marketplace with the MCP URL copied to your clipboard. Click Add a custom connector.",
-        "step2": "Enter antwork as the Connector name, paste the URL as the Server and click Add connector.",
-        "step3": "Vibe detects OAuth and sends you to Antwork: sign in and approve the connection. There is no API key to copy. Then ask Vibe to connect your LinkedIn.",
+        "step1": "Click Connect and we'll open Mistral Vibe (formerly Le Chat) at Context, then Connectors, with the MCP URL copied to your clipboard. Click New connector, then Add custom connector.",
+        "step2": "Paste the URL as the Server and enter Antwork as the Title. Leave Authentication on Auto-detect and click Add connector.",
+        "step3": "Vibe sends you to Antwork: sign in and approve the connection. There is no API key to copy. If Antwork shows under Needs attention, click it and sign in. Then ask Vibe to connect your LinkedIn.",
         "buttonLabel": "Connect to Mistral Vibe",
-        "nameLabel": "Connector name",
+        "nameLabel": "Title",
         "urlLabel": "Server",
         "prereqLabel": "Only an admin can add connectors",
         "prereqDetail": "On Free, Pro and Student plans the account owner is the admin. In a team, ask your admin to add Antwork."

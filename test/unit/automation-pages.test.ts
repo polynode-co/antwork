@@ -489,7 +489,7 @@ describe('Perplexity, Mistral Vibe (Le Chat) and the Gemini app', () => {
   // in-app install card.
   it.each([
     ['perplexity', 'perplexity', 'https://www.perplexity.ai/computer/plugins'],
-    ['le-chat', 'le-chat', 'https://chat.mistral.ai/connections/marketplace'],
+    ['le-chat', 'le-chat', 'https://chat.mistral.ai/connections'],
     ['gemini-app', 'gemini', 'https://gemini.google.com/apps'],
   ] as const)('%s has a hub at /automate/%s that opens %s with the URL to paste', (client, slug, deeplinkUrl) => {
     expect(automationClients()).toContain(client)
