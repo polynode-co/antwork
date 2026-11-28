@@ -19,7 +19,8 @@ __pycache__/
 build/
 develop-eggs/
 dist/
-downloads/
+# Root only: `src/app/downloads/` holds served routes (#3569).
+/downloads/
 eggs/
 .eggs/
 lib64/
