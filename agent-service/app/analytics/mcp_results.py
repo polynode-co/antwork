@@ -264,6 +264,11 @@ _EXPECTED_CODES = frozenset(
         # failure of ours files its own $exception where it happens.
         "linkedin_company_lookup_failed",
         "tiktok_settings_need_the_creator",
+        # publish_post / schedule_post given `tiktok_settings` for a post on
+        # another platform (`resolveTikTokDispatch`, dispatch-settings.ts):
+        # the model drops them and resends (#3589). The only `invalid_option`
+        # an MCP tool can return; the drafting and edit ones are API-only.
+        "invalid_option",
         # A Pinterest post scheduled with no board to pin to (createPosts).
         "pinterest_board_required",
         # `add_media` refusals about the caller's own link or file. They carry

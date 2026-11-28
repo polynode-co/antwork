@@ -301,6 +301,23 @@ class TestFailureClass:
             )
             assert outcome.expected is True, code
 
+    def test_tiktok_settings_on_another_platform_is_expected(self):
+        """The prd refusal from #3589: a YouTube post sent with `tiktok_settings`."""
+        outcome = mcp_results.read_tool_outcome(
+            200,
+            "application/json",
+            _result(
+                {
+                    "error": "invalid_option",
+                    "message": "`tiktok_settings` applies only to a TikTok post; this post is for youtube.",
+                    "postId": "p1",
+                }
+            ),
+        )
+        assert outcome.ok is False
+        assert outcome.code == "invalid_option"
+        assert outcome.expected is True
+
     def test_a_prose_refusal_with_a_sibling_code_is_expected(self):
         """`add_media(url=...)` answers prose in `error` and the cause in `code`.
 
