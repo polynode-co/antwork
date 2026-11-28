@@ -9,6 +9,9 @@ import { workspaceAccess } from '@/lib/workspace-access';
 import { can } from '@/lib/workspace-roles';
 import { editWorkspace, WORKSPACE_EDIT_FIELDS } from '@/lib/workspaces/update-workspace';
 import { checkRequireApproval } from '@/lib/workspaces/approval-setting';
+import { enforcePlanAccountLimit } from '@/lib/billing/pro-subscription';
+import { syncAccountQuantity } from '@/lib/billing/account-subscription';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 const PURGE_AFTER_DAYS = 30;
 
@@ -175,6 +178,22 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
     purgeAfter,
     updatedAt: now,
   });
+
+  // Its accounts stop counting against the owner's limit from here
+  // (`withoutDeletedWorkspaces`, #3583), so give the room back as a
+  // disconnect does: a paused account elsewhere comes back, and the account
+  // quantity and extra-account item drop. Best-effort: the delete is done,
+  // and `cron/billing-reconcile` repairs any Stripe drift.
+  try {
+    await enforcePlanAccountLimit(userId);
+  } catch (error) {
+    await reportServerError(error, 'billing.plans_on_workspace_delete', { distinctId: userId });
+  }
+  try {
+    await syncAccountQuantity(userId);
+  } catch (error) {
+    await reportServerError(error, 'billing.sync_on_workspace_delete', { distinctId: userId });
+  }
 
   // If the user had this workspace pinned as default or last-used, clear those
   // pointers so the next sign-in / refresh picks a still-existing workspace.

@@ -47,7 +47,11 @@ jest.mock('@/lib/firebase-admin', () => ({
           }),
         }
       }
-      if (name === 'workspaces') return { doc: () => ({ update: async () => {} }) }
+      if (name === 'workspaces') {
+        // No deleted workspaces (`withoutDeletedWorkspaces`): every account counts.
+        const none = { where: () => none, get: async () => ({ docs: [] }) }
+        return { doc: () => ({ update: async () => {} }), where: () => none }
+      }
       if (name === 'posts') {
         // Immutable, like a Firestore query: each `where` is a new query.
         const query = (filters: Array<[string, string, unknown]>): unknown => ({

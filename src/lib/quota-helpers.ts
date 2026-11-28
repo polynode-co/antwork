@@ -28,6 +28,7 @@ import { ownerTeamLimits } from './billing/team-limits';
 import { getAccountAllowance } from './billing/account-allowance-server';
 import { isBillableAccount } from './socials/account-billing';
 import { isPausedAccount } from './socials/billable-account';
+import { withoutDeletedWorkspaces } from './socials/deleted-workspace-accounts';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
 import { captureServer } from './server-analytics';
 import { captureAccountPaywallReached } from './billing-analytics';
@@ -509,7 +510,8 @@ export async function countPausedAccounts(userId: string): Promise<number> {
     .collection('social_accounts')
     .where('ownerId', '==', userId)
     .get();
-  return snapshot.docs.filter((doc) => isPausedAccount(doc.data())).length;
+  const paused = snapshot.docs.filter((doc) => isPausedAccount(doc.data()));
+  return (await withoutDeletedWorkspaces(userId, paused)).length;
 }
 
 export async function countBillableAccounts(userId: string): Promise<number> {
@@ -533,12 +535,10 @@ export async function countBillableAccounts(userId: string): Promise<number> {
   // what keeps this count and the connect paths from disagreeing about the
   // same document — the disagreement that let a reconnect past the allowance
   // through for free.
-  const ids = new Set<string>();
-  for (const doc of [...migrated.docs, ...legacy.docs]) {
-    if (isBillableAccount(doc.data())) {
-      ids.add(doc.id);
-    }
-  }
+  //
+  // An account in a deleted workspace holds no slot (#3583).
+  const billable = [...migrated.docs, ...legacy.docs].filter((doc) => isBillableAccount(doc.data()));
+  const ids = new Set((await withoutDeletedWorkspaces(userId, billable)).map((doc) => doc.id));
   return ids.size;
 }
 

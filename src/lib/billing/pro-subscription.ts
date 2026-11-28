@@ -6,6 +6,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { isBillableAccount, isPausedAccount } from '@/lib/socials/billable-account';
+import { withoutDeletedWorkspaces } from '@/lib/socials/deleted-workspace-accounts';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
 import {
   pausedAccountBillingFields,
@@ -84,12 +85,16 @@ export class CompedPlanError extends Error {
   }
 }
 
-/** Accounts the user holds, oldest first: billable ones and ones paused by the plan. */
+/**
+ * Accounts the user holds, oldest first: billable ones and ones paused by the
+ * plan. Not those in a deleted workspace (`withoutDeletedWorkspaces`).
+ */
 export async function accountsByAge(userId: string) {
   const snapshot = await getAdminDb()
     .collection('social_accounts')
     .where('ownerId', '==', userId)
     .get();
+  const docs = await withoutDeletedWorkspaces(userId, snapshot.docs);
   const age = (doc: FirebaseFirestore.QueryDocumentSnapshot) => {
     const data = doc.data();
     const stamp = (data.firstConnectedAt ?? data.connectedAt ?? data.createdAt) as
@@ -97,7 +102,7 @@ export async function accountsByAge(userId: string) {
       | undefined;
     return stamp?.toMillis?.() ?? 0;
   };
-  const sorted = [...snapshot.docs].sort((a, b) => age(a) - age(b));
+  const sorted = [...docs].sort((a, b) => age(a) - age(b));
   return {
     live: sorted.filter((doc) => isBillableAccount(doc.data())),
     paused: sorted.filter((doc) => isPausedAccount(doc.data())),

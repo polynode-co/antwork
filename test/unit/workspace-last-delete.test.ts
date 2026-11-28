@@ -79,6 +79,15 @@ jest.mock('@/lib/api-auth', () => ({
 jest.mock('@/services/cloud-tasks-service', () => ({
   CloudTasksService: { cancelScheduledPost: jest.fn(async () => undefined) },
 }))
+const enforcePlanAccountLimit = jest.fn(async (_userId: string) => ({ paused: 0, restored: 1 }))
+const syncAccountQuantity = jest.fn(async (_userId: string) => ({ changed: false }))
+jest.mock('@/lib/billing/pro-subscription', () => ({
+  enforcePlanAccountLimit: (userId: string) => enforcePlanAccountLimit(userId),
+}))
+jest.mock('@/lib/billing/account-subscription', () => ({
+  syncAccountQuantity: (userId: string) => syncAccountQuantity(userId),
+}))
+jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 
 const del = () =>
   DELETE({} as never, { params: Promise.resolve({ workspaceId: WORKSPACE_ID }) })
@@ -98,6 +107,7 @@ describe('DELETE /api/workspace/[workspaceId] — the last workspace', () => {
     expect(body.code).toBe(LAST_WORKSPACE)
     // The refusal is only worth anything if the soft delete did not happen.
     expect(update).not.toHaveBeenCalled()
+    expect(enforcePlanAccountLimit).not.toHaveBeenCalled()
   })
 
   it('counts active workspaces, not every document the owner ever made', async () => {
@@ -125,5 +135,19 @@ describe('DELETE /api/workspace/[workspaceId] — the last workspace', () => {
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({ isActive: false })
     )
+    // Its accounts stop counting (#3583), so the freed room is given back at
+    // once: a paused account elsewhere returns, the quantity drops.
+    expect(enforcePlanAccountLimit).toHaveBeenCalledWith(OWNER)
+    expect(syncAccountQuantity).toHaveBeenCalledWith(OWNER)
+  })
+
+  it('still answers 200 when giving the room back fails', async () => {
+    activeOwnedCount = 2
+    enforcePlanAccountLimit.mockRejectedValueOnce(new Error('stripe down'))
+    syncAccountQuantity.mockRejectedValueOnce(new Error('stripe down'))
+
+    const res = await del()
+
+    expect(res.status).toBe(200)
   })
 })
