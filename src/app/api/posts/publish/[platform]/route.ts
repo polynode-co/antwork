@@ -54,6 +54,7 @@ import {
   isXAccountRestricted,
   isFacebookMissingPagePermission,
   isFacebookPageUnreachable,
+  isFacebookActionLimit,
   metaExpiredSessionPlatform,
 } from '@/lib/platforms';
 import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs';
@@ -1009,9 +1010,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // 401/403 a fresh token gets too, so never a reconnect or a health flag,
       // and permanent (a retry gets the same answer).
       const isPinterestAppAccess = platform === 'pinterest' && isPinterestAppAccessRefused(publishError.message);
+      // Facebook limiting how often the account posts (`isFacebookActionLimit`,
+      // #3557): permanent for this post (a 4xx, and an immediate retry can
+      // extend the limit), and never a reconnect, should it come as a 403.
+      const isFacebookLimited = platform === 'facebook' && isFacebookActionLimit(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
-        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null && !isXContent && !isXRestricted && !isPinterestAppAccess;
+        !isFacebookLimited && !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null && !isXContent && !isXRestricted && !isPinterestAppAccess;
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it
@@ -1022,7 +1027,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isPermanent =
         isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission ||
         isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isXContent || isXRestricted || isPinterestLink ||
-        isPinterestAppAccess || isQuotaDaily || isLinkedInShareCap;
+        isPinterestAppAccess || isQuotaDaily || isLinkedInShareCap || isFacebookLimited;
 
       // Retrying is only worth anything while attempts remain. On the last one
       // there is nothing left to wait for, so the post is marked failed and the

@@ -270,6 +270,20 @@ export function isFacebookPageUnreachable(message: string): boolean {
 }
 
 /**
+ * Facebook limiting how often the account can act: 400, code 368, subcode
+ * 1390008, "We limit how often you can post, comment or do other things in a
+ * given amount of time…" (prd 2026-11-19 and 11-28, #3557: two Reels, at the
+ * video upload's start). A posting rate limit on the account, not the file and
+ * not the token. As a 400 whose wrapper says "media" and "video" it read as a
+ * bad media file. Code 368 alone is not enough: the identity check shares it
+ * (`isFacebookIdentityCheck`). No automatic retry: sending again at once can
+ * extend the limit.
+ */
+export function isFacebookActionLimit(message: string): boolean {
+  return message.includes('1390008') || message.toLowerCase().includes('we limit how often')
+}
+
+/**
  * Meta holding an Instagram or Threads account at a checkpoint. Two wordings:
  * - 400, "Error validating access token: You cannot access the app till you
  *   log in to www.instagram.com and follow the instructions given" (prd
@@ -595,6 +609,11 @@ export function parsePlatformError(
   // Before the 400 branch, which would call it bad media.
   else if (platform === 'facebook' && isFacebookPageUnreachable(errorMessage)) {
     actionableAdvice = "Facebook says this Page can no longer be posted to through your connection: the Page may have been removed from it, or you no longer manage it. Nothing is wrong with the post, so publishing again fails the same way. Reconnect Facebook in Settings > Social Connections and select this Page, then publish again.";
+  }
+  // Before the 400 branch, which would call it bad media, and the 403 auth
+  // branch (`isFacebookActionLimit`).
+  else if (platform === 'facebook' && isFacebookActionLimit(errorMessage)) {
+    actionableAdvice = "Facebook is limiting how often this account can post right now. Nothing is wrong with the file or the post, and your connection is fine, so reconnecting will not help. Wait a few hours before publishing again, and space the next posts out: posting again straight away can extend the limit.";
   }
   // A video Facebook refused as too large. The chunked upload (`facebook/video-upload.ts`)
   // replaced the single request that answered 413 for 44-57 MB Reels; this

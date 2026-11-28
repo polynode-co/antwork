@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted,isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted,isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -45,6 +45,9 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   // the generic rule below reads as "change the post", while the only fix is
   // time. Matched on the error, not on the advice's wording (#3385).
   if (platform === 'youtube' && isYouTubeUploadLimit(error.errorMessage || '')) return 'wait';
+  // Facebook limiting how often the account posts (`isFacebookActionLimit`, #3557):
+  // a 400 whose wrapper says "media", while the only fix is time.
+  if (platform === 'facebook' && isFacebookActionLimit(error.errorMessage || '')) return 'wait';
 
   // A 400 the user clears in Instagram or Threads, not in the post: neither fix nor reconnect.
   if ((platform === 'instagram' || platform === 'threads') && isInstagramCheckpoint(error.errorMessage || '')) return 'retry';
