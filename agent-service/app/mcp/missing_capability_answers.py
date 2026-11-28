@@ -35,7 +35,19 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "No network lets an app add music from its own library (Instagram Reels audio, "
         "TikTok sounds, YouTube Shorts audio): Antwork publishes the video with the audio "
         "already in the file. To use a platform sound, the user adds it in that network's "
-        "app when posting from there.",
+        "app when posting from there. On TikTok Antwork can hand the video over for that: "
+        "publish_post or schedule_post with tiktok_settings={\"sendToApp\": true} sends it to "
+        "the user's TikTok app instead of posting it (no other TikTok choice is asked); they "
+        "open the TikTok notification, add the sound and the caption, and post it there.",
+    ),
+    (
+        # 2026-11-28: "send the video to my TikTok app as a draft".
+        (r"\btiktok\b", r"\b(drafts?|inbox|borrador\w*|finish|in the (tiktok )?app|to (the|my) (tiktok )?app)\b"),
+        "Antwork can send a TikTok video to the user's TikTok app instead of posting it: "
+        "publish_post or schedule_post with tiktok_settings={\"sendToApp\": true}. It lands in "
+        "their TikTok inbox without its caption; they add a sound and the caption there and "
+        "post it. The post then reads waiting_in_app, not published. TikTok holds at most 5 "
+        "such videos waiting per account in 24 hours.",
     ),
     (
         (r"\bstor(y|ies)\b", r"\b(link|sticker)s?\b"),
@@ -62,7 +74,8 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "or \"learn_more\" with a https://wa.me/<number> link.",
     ),
     (
-        (r"\b(dm|dms|direct[- ]messages?|inbox|messenger)\b",),
+        # TikTok's inbox is where a video sent to the app lands, not messages.
+        (r"\b(dm|dms|direct[- ]messages?|messenger)\b|^(?![\s\S]*\btiktok\b)[\s\S]*\binbox\b",),
         "Antwork does not read or send direct messages. The user answers them in the "
         "network's app.",
     ),

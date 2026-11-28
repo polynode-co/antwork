@@ -17,6 +17,7 @@ import {
   Move,
   Plus,
   RefreshCw,
+  Smartphone,
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
@@ -36,7 +37,7 @@ import { ReconnectBadge } from '@/components/posts/shared/reconnect-badge'
  * keeps its dashed outline and small "Draft" label: on the plan, not on its way.
  */
 
-export type PostStatus = 'scheduled' | 'published' | 'failed' | 'pending_approval' | 'draft' | 'unknown'
+export type PostStatus = 'scheduled' | 'published' | 'failed' | 'pending_approval' | 'waiting_in_app' | 'draft' | 'unknown'
 export type CalendarView = 'month' | 'week' | 'list'
 
 const CALENDAR_VIEWS: readonly CalendarView[] = ['month', 'week', 'list'] as const
@@ -47,6 +48,7 @@ const STATUS_ICON: Record<PostStatus, { icon: LucideIcon; iconClass: string }> =
   published: { icon: CircleCheck, iconClass: 'text-ok' },
   failed: { icon: TriangleAlert, iconClass: 'text-danger' },
   pending_approval: { icon: Hourglass, iconClass: 'text-flame' },
+  waiting_in_app: { icon: Smartphone, iconClass: 'text-flame' },
   draft: { icon: CircleDashed, iconClass: 'text-ink-muted' },
   unknown: { icon: TriangleAlert, iconClass: 'text-ink-muted' },
 }
@@ -56,6 +58,7 @@ const CAPTION: Record<PostStatus, string> = {
   scheduled: 'text-ink',
   failed: 'text-ink',
   pending_approval: 'text-ink',
+  waiting_in_app: 'text-ink',
   published: 'text-ink-soft',
   draft: 'text-ink-soft',
   unknown: 'text-ink-soft',

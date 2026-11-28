@@ -21,6 +21,7 @@ import {
   Play,
   RotateCw,
   Send,
+  Smartphone,
   Trash2,
   TriangleAlert,
   Video,
@@ -591,7 +592,7 @@ function MobileRow({ entry, place, ...handlers }: RowHandlers & { entry: ListEnt
 /* -------------------------------------------------------------------------- */
 
 type RowState = {
-  kind: 'published' | 'failed' | 'waiting' | 'unknown' | 'needsVideo' | 'needsMedia' | 'pendingApproval' | 'scheduled' | 'draft'
+  kind: 'published' | 'failed' | 'waiting' | 'inTikTok' | 'unknown' | 'needsVideo' | 'needsMedia' | 'pendingApproval' | 'scheduled' | 'draft'
   label: string
   reason?: string
 }
@@ -601,6 +602,8 @@ const STATE_LOOK: Record<RowState['kind'], { icon: LucideIcon; className: string
   failed: { icon: TriangleAlert, className: 'text-danger', text: 'text-danger' },
   // Stored failed, but waiting for YouTube's daily upload reset (`waitingUntil`).
   waiting: { icon: Hourglass, className: 'text-ink', text: 'text-ink' },
+  // A TikTok video in the creator's TikTok app, for them to finish there: not published.
+  inTikTok: { icon: Smartphone, className: 'text-flame', text: 'text-ink' },
   unknown: { icon: TriangleAlert, className: 'text-ink-muted', text: 'text-ink' },
   needsVideo: { icon: CircleDashed, className: 'text-flame', text: 'text-ink' },
   needsMedia: { icon: CircleDashed, className: 'text-flame', text: 'text-ink' },
@@ -650,6 +653,7 @@ function useRowState(row: PostRow, now: Date): RowState {
   const locale = useLocale()
   const status = getPostOverallStatus(row.post)
   if (status === 'success') return { kind: 'published', label: t('published') }
+  if (status === 'waiting_in_app') return { kind: 'inTikTok', label: t('inTikTok'), reason: t('inTikTokReason') }
   const waitingAt = status === 'failed' ? waitingUntil(row.post as { status?: unknown; ourSideFailure?: unknown }, now.getTime()) : null
   if (waitingAt) {
     return { kind: 'waiting', label: t('waiting'), reason: t('waitingUntil', { time: formatWhen(waitingAt, now, locale, tList('today')) }) }

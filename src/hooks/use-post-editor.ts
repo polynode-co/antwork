@@ -246,6 +246,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (config?.brandedContent) metadata.brandedContent = true
         if (config?.brandOrganic) metadata.brandOrganic = true
         if (config?.aiGenerated) metadata.aiGenerated = true
+        // Finish it in the TikTok app: written only when on, like the disclosures.
+        if (config?.sendToApp) metadata.sendToApp = true
       } else if (platform === 'youtube') {
         const config = youtubeConfigs[accountId]
         if (config?.privacyStatus) metadata.privacyStatus = config.privacyStatus
@@ -372,7 +374,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
           m.allowStitch !== undefined ||
           m.brandedContent !== undefined ||
           m.brandOrganic !== undefined ||
-          m.aiGenerated !== undefined
+          m.aiGenerated !== undefined ||
+          m.sendToApp !== undefined
         ) {
           const account = socialAccounts.find(a => a.id === accountId)
           if (account?.platform === 'tiktok') {
@@ -384,6 +387,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
               brandedContent: m.brandedContent === true,
               brandOrganic: m.brandOrganic === true,
               aiGenerated: m.aiGenerated === true,
+              ...(m.sendToApp === true ? { sendToApp: true } : {}),
             }
           }
         }

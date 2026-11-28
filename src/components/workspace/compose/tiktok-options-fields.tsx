@@ -56,6 +56,7 @@ export function TiktokOptionsFields({
     { key: 'allowStitch', label: t('allowStitch'), disabledByCreator: creatorInfo?.stitchDisabled, hint: t('tooltips.tiktokAllowStitch'), offHint: t('tooltips.tiktokStitchOffByCreator') },
   ] as const
   const brandedNotPrivate = config.brandedContent === true && privacyLevel === 'SELF_ONLY'
+  const sendToApp = config.sendToApp === true
 
   const privacyHint =
     privacyLevel === 'PUBLIC_TO_EVERYONE' ? t('tooltips.tiktokPrivacyPublic')
@@ -87,6 +88,23 @@ export function TiktokOptionsFields({
         </div>
       )}
 
+      {/* The other way a TikTok post goes (`TIKTOK_SEND_TO_APP`): the video
+          lands in the creator's TikTok app, where they add a sound, the
+          caption and every choice below, then post it. Off unless turned on;
+          with it on, none of the Direct Post choices is asked. */}
+      <PlatformOptionToggle
+        label={t('tiktokSendToApp')}
+        hint={t('tooltips.tiktokSendToApp')}
+        checked={sendToApp}
+        disabled={isReadOnly}
+        onCheckedChange={(checked) => {
+          if (onChange) onChange({ sendToApp: checked })
+        }}
+      />
+      {sendToApp ? (
+        <PlatformOptionNote>{t('tiktokSendToAppNote')}</PlatformOptionNote>
+      ) : (
+        <>
       {/* One tap, never preselected (2026-10-30): the account's last
           answers that still apply fill every choice on a press. */}
       {creatorInfo?.lastSettings && !isReadOnly && onChange && (
@@ -232,6 +250,8 @@ export function TiktokOptionsFields({
       <PlatformOptionNote>
         {config.brandedContent === true ? t('tiktokConsentBranded') : t('tiktokConsent')}
       </PlatformOptionNote>
+        </>
+      )}
     </>
   )
 }

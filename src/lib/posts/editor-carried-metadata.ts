@@ -12,7 +12,7 @@ const EDITOR_KEYS = new Set([
   // Pinterest
   'boardId', 'pinTitle', 'link',
   // TikTok
-  'privacyLevel', 'allowComments', 'allowDuet', 'allowStitch', 'brandedContent', 'brandOrganic', 'aiGenerated',
+  'privacyLevel', 'allowComments', 'allowDuet', 'allowStitch', 'brandedContent', 'brandOrganic', 'aiGenerated', 'sendToApp',
   // YouTube
   'privacyStatus', 'title', 'description', 'categoryId', 'defaultAudioLanguage', 'madeForKids',
   'containsSyntheticMedia', 'thumbnailUrl', 'shorts', 'tags',

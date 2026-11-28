@@ -18,8 +18,11 @@ export const MAX_PAGE_SIZE = 100;
  * Every status a post can be in, and so every value the list filter takes.
  * `pending_approval` is read-only from every surface but the web app's
  * approval: `commitPost` writes it, and only an approval moves it on.
+ * `waiting_in_app` is a TikTok video sent to the creator's TikTok app to
+ * finish there (`tiktokSettings: {sendToApp: true}`); only the publish worker
+ * writes it, and it is never `published`.
  */
-export const POST_STATUSES = ['draft', 'scheduled', 'published', 'failed', 'pending_approval'] as const;
+export const POST_STATUSES = ['draft', 'scheduled', 'published', 'failed', 'pending_approval', 'waiting_in_app'] as const;
 
 /** URL ingests (`POST /api/v1/media` `{url}`) per key per ten minutes, as the agent's `url_fetch_limiter` per user. */
 export const URL_INGEST_PER_WINDOW = 20;

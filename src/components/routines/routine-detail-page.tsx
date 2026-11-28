@@ -420,7 +420,7 @@ function RunPosts(props: { run: PublicRoutineRun; routine: PublicRoutine; worksp
             {!p.gone && p.status && (
               <span className="flex items-center gap-1.5 shrink-0 font-sans text-[12.5px] text-ink">
                 {p.status === 'draft' || p.status === 'pending_approval' ? <Hourglass className="w-3.5 h-3.5 text-ink-muted" aria-hidden /> : <FilePenLine className="w-3.5 h-3.5 text-ink-muted" aria-hidden />}
-                {t(`detail.postStatus.${['draft', 'pending_approval', 'scheduled', 'published', 'failed'].includes(p.status) ? p.status : 'draft'}`)}
+                {t(`detail.postStatus.${['draft', 'pending_approval', 'scheduled', 'published', 'failed', 'waiting_in_app'].includes(p.status) ? p.status : 'draft'}`)}
               </span>
             )}
             {!p.gone && (

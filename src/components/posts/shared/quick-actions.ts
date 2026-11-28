@@ -54,6 +54,9 @@ export function postQuickActions(post: ScheduledPost, opts: { hasLink?: boolean 
       return ['edit', 'schedule', 'publishNow', 'duplicate', 'delete']
     case 'pending_approval':
       return ['edit', 'duplicate', 'delete']
+    // In the creator's TikTok app: nothing to send again or edit here.
+    case 'waiting_in_app':
+      return ['duplicate', 'delete']
     default:
       return ['duplicate']
   }

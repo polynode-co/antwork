@@ -88,6 +88,18 @@ export interface PlatformSuccess {
   videoIdExact?: boolean;
 }
 
+/**
+ * TikTok only: the video went to the creator's TikTok inbox (TikTok's
+ * "upload to inbox" flow, the post's `sendToApp` setting), where they add a
+ * sound and post it in the TikTok app. Not published: the post's `status` is
+ * `waiting_in_app`, and nothing that reads `success` counts it.
+ */
+export interface PlatformSentToApp {
+  status: 'sent_to_app';
+  /** The Content Posting API `publish_id`, to ask TikTok whether it was posted. */
+  publishId: string;
+}
+
 export interface User {
   /**
    * Which pricing world this user lives in. Read it through
@@ -333,8 +345,11 @@ export interface ScheduledPost {
    * `pending_approval`: a send held until a person approves it (Agency,
    * `settings.requireApproval`); `approval` says what was asked. Only
    * `commitPost` writes it, never a caller's `status` (`updatePost` allowlist).
+   * `waiting_in_app`: a TikTok post sent to the creator's TikTok app to finish
+   * there (`sendToApp`); only the publish route writes it, and it is never
+   * published or counted as published (`PlatformSentToApp`).
    */
-  status: 'draft' | 'scheduled' | 'published' | 'failed' | 'pending_approval';
+  status: 'draft' | 'scheduled' | 'published' | 'failed' | 'pending_approval' | 'waiting_in_app';
   /** The approval this post is waiting on or was given (`approval-gate.ts`, `approve-post.ts`). */
   approval?: PostApproval;
   /**
@@ -390,6 +405,8 @@ export interface ScheduledPost {
   createdBy: string; // User ID who created this post
   updatedBy: string; // User ID who last updated this post
   publishedAt?: Date;
+  /** When a `waiting_in_app` post's video reached the creator's TikTok app. */
+  sentToAppAt?: Date;
   errorMessage?: string;
   // Planning labels from content plan
   theme?: string; // e.g., "Product Education"
@@ -407,7 +424,7 @@ export interface ScheduledPost {
     threads?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     youtube?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     instagram?: 'success' | 'failed' | PlatformError | PlatformSuccess;
-    tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess | PlatformSentToApp;
     pinterest?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     bluesky?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     discord?: 'success' | 'failed' | PlatformError | PlatformSuccess;

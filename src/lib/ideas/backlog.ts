@@ -3,7 +3,7 @@ import { loadOwnPost, sendStoredPost } from '@/lib/api-v1/send';
 import { resolveNextSlot } from '@/lib/posts/next-slot';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
-import { storedPrivacy } from '@/lib/platforms/tiktok/dispatch-settings';
+import { storedTikTokChoice } from '@/lib/platforms/tiktok/dispatch-settings';
 import { tiktokConfigToInput } from '@/lib/platforms/tiktok/post-settings';
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info';
 
@@ -50,7 +50,7 @@ export function parseBacklogTikTokSettings(
 export function backlogTikTokSettingsFor(post: Json, byAccount: Map<string, Json>): Json | undefined {
   if (String(post.platform ?? '').toLowerCase() !== 'tiktok') return undefined;
   const accountId = typeof post.accountId === 'string' ? post.accountId : '';
-  if (!accountId || storedPrivacy(post)) return undefined;
+  if (!accountId || storedTikTokChoice(post)) return undefined;
   return byAccount.get(accountId);
 }
 

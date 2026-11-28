@@ -21,7 +21,10 @@ export interface BulkTikTokDraft {
 /** Whether the draft already holds TikTok settings chosen for it (in the composer). */
 function hasOwnSettings(draft: BulkTikTokDraft): boolean {
   const entry = draft.accountId ? draft.platformMetadata?.[draft.accountId] : undefined
-  const privacy = entry && typeof entry === 'object' ? (entry as { privacyLevel?: unknown }).privacyLevel : undefined
+  if (!entry || typeof entry !== 'object') return false
+  // Sent to the TikTok app to finish there: nothing else is chosen here.
+  if ((entry as { sendToApp?: unknown }).sendToApp === true) return true
+  const privacy = (entry as { privacyLevel?: unknown }).privacyLevel
   return typeof privacy === 'string' && privacy.length > 0
 }
 
@@ -38,8 +41,13 @@ export function tiktokAccountsNeedingSettings(drafts: readonly BulkTikTokDraft[]
   return [...counts].map(([accountId, n]) => ({ accountId, drafts: n }))
 }
 
-/** An account's answer is complete once who can see the post is chosen, and it is not branded content kept private. */
+/**
+ * An account's answer is complete once who can see the post is chosen, and it
+ * is not branded content kept private; or once it goes to the TikTok app to
+ * finish there, where TikTok asks the rest.
+ */
 export function tiktokAnswerComplete(config: TikTokPostConfig | undefined): boolean {
+  if (config?.sendToApp === true) return true
   if (!config?.privacyLevel) return false
   return !(config.brandedContent === true && config.privacyLevel === 'SELF_ONLY')
 }

@@ -4355,6 +4355,7 @@
       "success": "Publicadas",
       "failed": "Fallidas",
       "pending_approval": "Por aprobar",
+      "waiting_in_app": "Esperando en TikTok",
       "unknown": "Desconocido"
     },
     "table": {
@@ -4472,6 +4473,9 @@
         "body": "YouTube da a Antwork un número fijo de subidas de vídeo al día, compartido por todos los que publican con Antwork, y las de hoy están en uso. Tu canal y tu conexión están bien, y no tienes que hacer nada: este vídeo sale solo después de {time}."
       },
       "timelineWaiting": "Esperando al reinicio diario de subidas de YouTube",
+      "timelineSentToApp": "Enviado a tu app de TikTok",
+      "timelineFinishInApp": "Termínalo y publícalo en la app de TikTok",
+      "statusInTikTok": "Esperando en TikTok",
       "performance": "Rendimiento",
       "metricsLikes": "Me gusta",
       "metricsComments": "Comentarios",
@@ -4789,6 +4793,7 @@
         "whenFailed": "Falló {when}",
         "whenWaiting": "Sale después de {when}",
         "whenDraft": "Borrador, creado {when}",
+        "whenInTikTok": "Enviado a tu app de TikTok {when}, aún sin publicar. Abre la notificación de TikTok, añade un sonido y el texto, y publícalo allí.",
         "draftedWithAi": "Redactada con tu IA",
         "madeWithApi": "Creada con la API",
         "day": {
@@ -5234,7 +5239,9 @@
         "proposed": "hora propuesta",
         "proposalPassed": "la hora propuesta ya pasó",
         "waiting": "En espera",
-        "waitingUntil": "sale tras el reinicio diario de YouTube, {time}"
+        "waitingUntil": "sale tras el reinicio diario de YouTube, {time}",
+        "inTikTok": "Esperando en TikTok",
+        "inTikTokReason": "termínalo y publícalo en la app de TikTok"
       },
       "today": "Hoy",
       "noTime": "Aún sin hora",
@@ -5429,6 +5436,7 @@
           "draft": "Borrador",
           "failed": "Fallido",
           "pending": "Pendiente de aprobación",
+          "inTikTok": "Esperando en TikTok",
           "needsYou": "Te necesita"
         },
         "openDraft": "Abrir",
@@ -5701,6 +5709,8 @@
       "tiktokBrandedContent": "Colaboración pagada",
       "tiktokBrandOrganic": "Promoción de tu propia marca",
       "tiktokAiGenerated": "Contenido generado con IA",
+      "tiktokSendToApp": "Terminar en la app de TikTok",
+      "tiktokSendToAppNote": "Antwork envía el vídeo a tu app de TikTok en lugar de publicarlo. Abre la notificación de TikTok, añade un sonido y el texto (TikTok no lo recibe con el vídeo), elige quién lo ve y publícalo allí. TikTok guarda hasta 5 vídeos en espera cada 24 horas. La publicación aparece como esperando en TikTok, no como publicada.",
       "tiktokBrandedNotPrivate": "TikTok no permite publicar contenido de colaboración pagada en privado. Elige otra audiencia.",
       "tiktokConsent": "Al publicar, aceptas la Confirmación de Uso de Música de TikTok.",
       "tiktokConsentBranded": "Al publicar, aceptas la Política de Contenido de Marca y la Confirmación de Uso de Música de TikTok.",
@@ -5733,6 +5743,7 @@
         "tiktokBrandedContent": "Actívalo si te pagaron por esta publicación o recibiste algo de valor por ella. TikTok la etiqueta como colaboración pagada.",
         "tiktokBrandOrganic": "Actívalo si promocionas tu propio negocio o tus productos. TikTok la etiqueta como contenido promocional.",
         "tiktokAiGenerated": "Actívalo si el vídeo se creó o editó sustancialmente con IA. TikTok añade una etiqueta de contenido generado con IA.",
+        "tiktokSendToApp": "Actívalo para añadir un sonido de TikTok o terminar la publicación tú: el vídeo llega a tu app de TikTok como borrador y lo publicas desde allí.",
         "tiktokPrivacyPublic": "Cualquiera puede ver tu video. Mejor para máximo alcance y engagement.",
         "tiktokPrivacyFriends": "Solo las personas que sigues y que te siguen pueden ver tu video.",
         "tiktokPrivacyPrivate": "Solo tú puedes ver tu video. Útil para borradores o contenido personal.",
@@ -7323,6 +7334,7 @@
       "published": "Publicado",
       "failed": "Fallido",
       "pending_approval": "Por aprobar",
+      "waiting_in_app": "Esperando en TikTok",
       "unknown": "Desconocido",
       "draft": "Borrador"
     },
@@ -13000,7 +13012,8 @@
         "scheduled": "`scheduled` — esperando su hora, o enviándose ahora mismo.",
         "published": "`published` — publicada en la plataforma. `publishedUrl` y `platformPostId` están rellenos.",
         "failed": "`failed` — no se publicó. `error` explica por qué.",
-        "pending_approval": "`pending_approval` — el espacio de trabajo exige aprobación y nadie la ha aprobado todavía. No está en cola; sale cuando una persona la aprueba en Antwork."
+        "pending_approval": "`pending_approval` — el espacio de trabajo exige aprobación y nadie la ha aprobado todavía. No está en cola; sale cuando una persona la aprueba en Antwork.",
+        "waiting_in_app": "`waiting_in_app` — una publicación de TikTok enviada con `tiktokSettings: {sendToApp: true}`: el vídeo está en la app de TikTok del creador, sin publicar. Allí añade un sonido y el texto y lo publica. Nunca es `published` ni cuenta como publicada."
       },
       "notFoundBody": "Una publicación que no existe, es de otra persona o se ha eliminado responde `404` con `post_not_found`. Necesita el permiso `read`.",
       "linksBody": "`editUrl` abre la publicación en el editor web de Antwork y `settingsUrl` la abre con los ajustes de su plataforma a la vista. Manda ahí a una persona para corregir lo que tu integración no puede. Quien no tenga la sesión iniciada entra y llega a la misma página.",
@@ -13446,7 +13459,7 @@
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` devuelve una publicación programada a borrador y cancela su publicación en cola, igual que `PATCH /api/v1/posts/{id}` con `status: \"draft\"`. Responde `200` con la publicación al momento, y `unscheduled: false` si no estaba programada. Basta con `write`, porque solo saca trabajo de la cola.",
         "refusalsTitle": "Cuando una publicación no se envía",
         "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino. Una publicación que incumple una regla de la plataforma es un `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); corrígela con `PATCH /api/v1/posts/{id}` o en su `editUrl`. Cuando tu plan o la cuenta no tiene hueco, es un `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). Una publicación ya publicada es un `409` `post_already_published`. En ninguno de estos casos se pone nada en cola.",
-        "tiktokBody": "TikTok exige que el usuario elija los ajustes de cada publicación, entre las opciones actuales de su cuenta, sin valores por defecto. Envía sus respuestas como `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (indexado por id de publicación en los endpoints de campaña). Sin ellos, salvo que el usuario ya los eligiera en el editor, la publicación se rechaza con `tiktok_choices_needed` y el `tiktokChoices` del que preguntar. Se aplican a esa publicación y nunca se reutilizan.",
+        "tiktokBody": "TikTok exige que el usuario elija los ajustes de cada publicación, entre las opciones actuales de su cuenta, sin valores por defecto. Envía sus respuestas como `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (indexado por id de publicación en los endpoints de campaña). Sin ellos, salvo que el usuario ya los eligiera en el editor, la publicación se rechaza con `tiktok_choices_needed` y el `tiktokChoices` del que preguntar. Se aplican a esa publicación y nunca se reutilizan. Para que el usuario termine la publicación en la app de TikTok (y añada allí un sonido de TikTok), envía `tiktokSettings: {sendToApp: true}`: el vídeo llega a su app de TikTok sin el texto, no se pregunta ningún otro ajuste y la publicación queda en `waiting_in_app`, nunca en `published`. TikTok guarda como máximo 5 de estos vídeos en espera por cuenta cada 24 horas.",
         "campaignsTitle": "Campañas",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` envía todas las publicaciones de una campaña (el `campaignId` que devuelve una creación), cada una por su cuenta: una rechazada no frena a las demás, y una fallida se reintenta. Como mucho {max} publicaciones por campaña. La respuesta es el lote de la creación: un `post_result` por publicación, `202` si se aceptó alguna y un `400` con el primer motivo si no se aceptó ninguna. Consulta cada publicación.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` con `{\"scheduledFor\": \"...\"}` las programa todas a la misma hora. Una campaña que no es tuya responde `404` `campaign_not_found`."
@@ -14181,7 +14194,8 @@
         "pending_approval": "Pendiente de aprobación",
         "scheduled": "Programado",
         "published": "Publicado",
-        "failed": "Fallido"
+        "failed": "Fallido",
+        "waiting_in_app": "Esperando en TikTok"
       },
       "side": {
         "instructions": "Instrucciones",

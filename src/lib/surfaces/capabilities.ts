@@ -1316,6 +1316,25 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
   },
   {
+    id: 'tiktok_send_to_app',
+    group: 'platforms',
+    label: 'Send a TikTok video to the TikTok app to finish there (add a sound)',
+    web: okNote(
+      'The TikTok panel\'s "Finish in the TikTok app" toggle (`sendToApp` on the post\'s TikTok settings); with it on, none of the Direct Post choices is asked. The post then reads "Waiting in TikTok" in Posts (Needs you), the calendar and the post page, never Published (#3573).',
+      'src/components/workspace/compose/tiktok-options-fields.tsx',
+    ),
+    mcp: okNote(
+      'publish_post / schedule_post with `tiktok_settings: {"sendToApp": true}` (one flat answer covers every TikTok post in the call). The answer is `sent_to_app` with what the user does next, counted in `sentToAppCount`, never `publishedCount`; get_post / list_posts read `waiting_in_app` with a `nextStep`. The sound answer of get_more_tools points to it.',
+      'publish_post',
+      'schedule_post',
+    ),
+    api: okNote(
+      '`tiktokSettings: {sendToApp: true}` (the `TikTokSendToApp` shape) on the send endpoints, or a `posts[]` entry\'s `options`; the post reads `status: "waiting_in_app"`.',
+      'POST /api/v1/posts/[postId]/publish',
+      'POST /api/v1/posts/[postId]/schedule',
+    ),
+  },
+  {
     id: 'youtube_settings',
     group: 'platforms',
     label: 'YouTube settings (privacy, title, category, spoken language, made for kids, custom thumbnail)',

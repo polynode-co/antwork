@@ -62,6 +62,7 @@ export function goesOutAt(post: ScheduledPost): Date | null {
   const status = getPostOverallStatus(post)
   if (status === 'draft') return draftProposalOf(post) === 'none' ? null : validDate(post.scheduledFor)
   if (status === 'success') return validDate(post.publishedAt) ?? validDate(post.scheduledFor)
+  if (status === 'waiting_in_app') return validDate(post.sentToAppAt) ?? validDate(post.scheduledFor)
   return validDate(post.scheduledFor)
 }
 
@@ -249,8 +250,9 @@ function xTooLong(post: ScheduledPost, account: Partial<XLimitAccount> | null | 
  * The "Needs you" tab: a failure, a send held for approval, a status the app
  * cannot place, a post its network will refuse for missing media, one that
  * will fail because its account needs reconnecting or because X holds the
- * account to 280 and it is longer, or one whose first comment will be
- * skipped until it is reconnected.
+ * account to 280 and it is longer, one whose first comment will be
+ * skipped until it is reconnected, or a TikTok video waiting in the
+ * creator's TikTok app for them to finish and post it there.
  */
 export function needsYou(
   post: ScheduledPost,
@@ -260,7 +262,7 @@ export function needsYou(
   const status = getPostOverallStatus(post)
   // Waiting for YouTube's daily upload reset: it goes out on its own (`waitingUntil`).
   if (status === 'failed' && waitingUntil(post as { status?: unknown; ourSideFailure?: unknown })) return false
-  if (status === 'failed' || status === 'pending_approval' || status === 'unknown') return true
+  if (status === 'failed' || status === 'pending_approval' || status === 'waiting_in_app' || status === 'unknown') return true
   if (needsReconnect(post, account)) return true
   if (xTooLong(post, account)) return true
   if (firstCommentSkipped(post, account, opts.firstCommentLocked)) return true

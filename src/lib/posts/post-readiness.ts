@@ -78,7 +78,7 @@ import {
 import { getMediaFactsByUrl } from '@/lib/media/media-facts';
 import { googleBusinessCallToAction } from '@/lib/platforms/google-business/call-to-action';
 import { TIKTOK_LAST_SETTINGS_FIELD } from '@/lib/platforms/tiktok/last-settings';
-import { tiktokLastUsed, tiktokLastUsedSummary } from '@/lib/platforms/tiktok/post-settings';
+import { isTikTokSendToApp, tiktokLastUsed, tiktokLastUsedSummary } from '@/lib/platforms/tiktok/post-settings';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
 import { readXTextLimit } from '@/lib/platforms/x/subscription';
 import { HASHTAG_FIELD_PLATFORMS, foldHashtags } from './fold-hashtags';
@@ -1030,7 +1030,8 @@ export function checkPlatformSettingsForPublish(
     if (settingsUrl) problem.settingsUrl = settingsUrl;
     return problem;
   }
-  if (isObject(settings) && settings.privacyLevel) return null;
+  // Sent to the TikTok app: the creator chooses the audience there.
+  if (isObject(settings) && (settings.privacyLevel || isTikTokSendToApp(settings))) return null;
   const problem: Json = {
     error: 'tiktok_privacy_required',
     message: TIKTOK_PRIVACY_MESSAGE,

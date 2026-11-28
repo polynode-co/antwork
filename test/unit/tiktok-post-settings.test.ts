@@ -12,9 +12,12 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { fetchTikTokCreatorInfo, TikTokCreatorInfoError, type TikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
 import {
+  isTikTokSendToApp,
+  parseTikTokSendToApp,
   parseTikTokSettings,
   tiktokChoices,
   tiktokConfigProblems,
+  tiktokConfigToInput,
   TIKTOK_DECLARATION,
   TIKTOK_LEGAL_LINKS,
 } from '@/lib/platforms/tiktok/post-settings'
@@ -251,5 +254,46 @@ describe('tiktokConfigProblems: the stored config, as the composer and publisher
   it('checks the audience against live options only when they are known', () => {
     expect(tiktokConfigProblems({ privacyLevel: 'PUBLIC_TO_EVERYONE' }, null)).toEqual([])
     expect(tiktokConfigProblems({ privacyLevel: 'PUBLIC_TO_EVERYONE' }, priv).map((p) => p.code)).toEqual(['privacy_not_offered'])
+  })
+})
+
+describe('send to the TikTok app (#3573): the creator finishes the post there', () => {
+  it('takes {sendToApp: true} alone and asks no Direct Post choice', () => {
+    expect(parseTikTokSettings({ sendToApp: true }, pub)).toEqual({ ok: true, config: { sendToApp: true } })
+    expect(parseTikTokSettings({ sendToApp: true, userConsented: true }, unaudited)).toEqual({ ok: true, config: { sendToApp: true } })
+    expect(parseTikTokSendToApp({ sendToApp: true })).toEqual({ ok: true, config: { sendToApp: true } })
+  })
+
+  it('refuses a Direct Post choice sent with it, since TikTok asks those in the app', () => {
+    const r = parseTikTokSettings({ sendToApp: true, privacyLevel: 'PUBLIC_TO_EVERYONE', nope: 1 }, pub)
+    expect(r.ok).toBe(false)
+    const problems = r.ok ? [] : r.problems
+    expect(problems.map((p) => p.field).sort()).toEqual(['nope', 'privacyLevel'])
+    expect(problems.find((p) => p.field === 'privacyLevel')?.message).toContain('chosen in the TikTok app')
+  })
+
+  it('sendToApp: false is the Direct Post answers as before', () => {
+    expect(parseTikTokSettings({ ...VALID, sendToApp: false }, pub).ok).toBe(true)
+    expect(parseTikTokSendToApp({ ...VALID, sendToApp: false })).toBeNull()
+    expect(codes(parseTikTokSettings({ ...VALID, sendToApp: 'yes' }, pub))).toContain('invalid_shape')
+  })
+
+  it('a stored sendToApp config has no problems: no audience, no length cap', () => {
+    expect(tiktokConfigProblems({ sendToApp: true }, priv, { videoDurationSec: 9999 })).toEqual([])
+    expect(isTikTokSendToApp({ sendToApp: true })).toBe(true)
+    expect(isTikTokSendToApp({ privacyLevel: 'SELF_ONLY' })).toBe(false)
+  })
+
+  it('the choices offer it, off by default, and the next step names it', () => {
+    const choices = tiktokChoices(pub, { preview: { text: 'hi', mediaUrls: [] }, caller: 'mcp' }) as Loose
+    expect(choices.sendToApp).toMatchObject({ default: false, settings: { sendToApp: true }, pendingLimit: 5 })
+    expect(choices.sendToApp.description).toContain('does not take a caption')
+    expect(choices.nextStep).toContain('tiktok_settings={"sendToApp": true}')
+    const api = tiktokChoices(pub, { preview: { text: 'hi', mediaUrls: [] }, caller: 'api' }) as Loose
+    expect(api.nextStep).toContain('tiktokSettings={"sendToApp": true}')
+  })
+
+  it('the stored config reads back in the chat/API shape', () => {
+    expect(tiktokConfigToInput({ sendToApp: true, privacyLevel: 'SELF_ONLY' })).toEqual({ sendToApp: true })
   })
 })

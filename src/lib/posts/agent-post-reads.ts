@@ -20,6 +20,7 @@ import { liveReadNow, wantsLiveRead } from '@/lib/services/metrics-refresh-servi
 import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 import { onCalendar } from '@/lib/posts/draft-proposal';
 import { waitingUntil } from '@/lib/posts/our-side-failure';
+import { TIKTOK_SEND_TO_APP } from '@/lib/platforms/tiktok/post-settings';
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
@@ -177,7 +178,21 @@ const orEmptyDict = (value: unknown): unknown => (truthy(value) ? value : {});
  */
 function withApproval(post: Doc, data: Doc, names: Map<string, string>): Doc {
   const approval = approvalSummary(data.approval, names, pythonIsoformat);
-  return approval ? { ...post, approval } : post;
+  return withSentToApp(approval ? { ...post, approval } : post, data);
+}
+
+/**
+ * A TikTok video sent to the creator's TikTok app (`waiting_in_app`): when,
+ * and what the person still has to do, so an AI never reports it as posted.
+ * Absent on every other post. Not part of the Python port.
+ */
+function withSentToApp(post: Doc, data: Doc): Doc {
+  if (data.status !== 'waiting_in_app') return post;
+  return {
+    ...post,
+    sentToAppAt: pythonIsoformat(data.sentToAppAt),
+    nextStep: `Not published: ${TIKTOK_SEND_TO_APP.nextStep} Tell the user this; do not publish it again.`,
+  };
 }
 
 /** One post as `get_post_by_id` returns it, media unsigned. Null for a missing or deleted post. */
@@ -691,7 +706,7 @@ export async function agentReadPost(
   if (metricsAccess) return { post, metricCells, metricsAccess };
   // A TikTok post still to go out with no audience chosen: the choices to ask,
   // as create_post's draft carries them, before a send is refused for them.
-  const unsent = !['published', 'publishing', 'processing'].includes(String(post.status));
+  const unsent = !['published', 'publishing', 'processing', 'waiting_in_app'].includes(String(post.status));
   if (unsent && String(post.platform).toLowerCase() === 'tiktok' && typeof data.accountId === 'string') {
     const settingsRequired = await tiktokSettingsRequired(
       {

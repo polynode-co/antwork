@@ -94,7 +94,7 @@ export function splitIdeas(ideas: PublicIdea[], now: Date) {
   return { open, draftedThisMonth }
 }
 
-export type DraftState = 'scheduled' | 'published' | 'draft' | 'failed' | 'pending'
+export type DraftState = 'scheduled' | 'published' | 'draft' | 'failed' | 'pending' | 'inTikTok'
 
 export function draftState(post: ScheduledPost): DraftState {
   switch (getPostOverallStatus(post)) {
@@ -106,6 +106,8 @@ export function draftState(post: ScheduledPost): DraftState {
       return 'failed'
     case 'pending_approval':
       return 'pending'
+    case 'waiting_in_app':
+      return 'inTikTok'
     default:
       return 'draft'
   }

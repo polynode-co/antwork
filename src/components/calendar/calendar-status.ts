@@ -48,12 +48,25 @@ export const STATUS_TONE: Record<PostStatus, StatusTone> = {
     dot: 'bg-white border-[1.5px] border-flame',
     text: 'text-flame',
   },
+  // A TikTok video in the creator's TikTok app, for them to post there: the
+  // flame tint of a state that asks for someone, never the green of
+  // published, with an ink edge so it reads apart from "To approve".
+  waiting_in_app: {
+    tint: 'bg-flame-tint',
+    edge: 'border-l-ink',
+    bar: 'bg-flame',
+    dot: 'bg-flame',
+    text: 'text-flame',
+  },
   // A status the app cannot place: quiet, never passed off as scheduled.
   unknown: { tint: 'bg-band', edge: 'border-l-ink-faint', bar: 'bg-ink-faint', dot: 'bg-ink-faint', text: 'text-ink-muted' },
 }
 
-/** The statuses the legend toggles, in its order. `unknown` is always drawn. */
-export type FilterableStatus = Exclude<PostStatus, 'unknown'>
+/**
+ * The statuses the legend toggles, in its order. `unknown` is always drawn,
+ * and so is `waiting_in_app` (rare, and it asks for the person).
+ */
+export type FilterableStatus = Exclude<PostStatus, 'unknown' | 'waiting_in_app'>
 
 export function legendStatuses(showApproval: boolean): FilterableStatus[] {
   return ['scheduled', 'draft', 'published', 'failed', ...(showApproval ? (['pending_approval'] as const) : [])]
@@ -126,7 +139,7 @@ export function toggleStatus(hidden: readonly FilterableStatus[], status: Filter
 }
 
 export function isStatusShown(status: PostStatus, hidden: readonly FilterableStatus[]): boolean {
-  return status === 'unknown' || !hidden.includes(status)
+  return status === 'unknown' || status === 'waiting_in_app' || !hidden.includes(status)
 }
 
 /**

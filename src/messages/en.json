@@ -4355,6 +4355,7 @@
       "success": "Published",
       "failed": "Failed",
       "pending_approval": "To approve",
+      "waiting_in_app": "Waiting in TikTok",
       "unknown": "Unknown"
     },
     "table": {
@@ -4472,6 +4473,9 @@
         "body": "YouTube gives Antwork a set number of video uploads a day, shared by everyone who posts with Antwork, and today's are in use. Your channel and connection are fine, and there is nothing to do: this video goes out on its own after {time}."
       },
       "timelineWaiting": "Waiting for YouTube's daily upload reset",
+      "timelineSentToApp": "Sent to your TikTok app",
+      "timelineFinishInApp": "Finish and post it in the TikTok app",
+      "statusInTikTok": "Waiting in TikTok",
       "performance": "Performance",
       "metricsLikes": "Likes",
       "metricsComments": "Comments",
@@ -4789,6 +4793,7 @@
         "whenFailed": "Failed {when}",
         "whenWaiting": "Goes out after {when}",
         "whenDraft": "Draft, created {when}",
+        "whenInTikTok": "Sent to your TikTok app {when}, not posted yet. Open the TikTok notification, add a sound and the caption, and post it there.",
         "draftedWithAi": "Drafted with your AI",
         "madeWithApi": "Made through the API",
         "day": {
@@ -5234,7 +5239,9 @@
         "proposed": "proposed time",
         "proposalPassed": "proposed time passed",
         "waiting": "Waiting",
-        "waitingUntil": "goes out after YouTube's daily reset, {time}"
+        "waitingUntil": "goes out after YouTube's daily reset, {time}",
+        "inTikTok": "Waiting in TikTok",
+        "inTikTokReason": "finish and post it in the TikTok app"
       },
       "today": "Today",
       "noTime": "No time yet",
@@ -5429,6 +5436,7 @@
           "draft": "Draft",
           "failed": "Failed",
           "pending": "Pending approval",
+          "inTikTok": "Waiting in TikTok",
           "needsYou": "Needs you"
         },
         "openDraft": "Open",
@@ -5684,6 +5692,8 @@
       "tiktokBrandedContent": "Paid partnership",
       "tiktokBrandOrganic": "Promoting your own brand",
       "tiktokAiGenerated": "AI-generated content",
+      "tiktokSendToApp": "Finish in the TikTok app",
+      "tiktokSendToAppNote": "Antwork sends the video to your TikTok app instead of posting it. Open the TikTok notification, add a sound and the caption (TikTok does not take it with the video), choose who sees it and post it there. TikTok holds up to 5 videos waiting per 24 hours. The post shows as waiting in TikTok, not published.",
       "tiktokBrandedNotPrivate": "TikTok does not allow paid partnership content to be posted privately. Choose a different audience.",
       "tiktokConsent": "By posting, you agree to TikTok's Music Usage Confirmation.",
       "tiktokConsentBranded": "By posting, you agree to TikTok's Branded Content Policy and Music Usage Confirmation.",
@@ -5715,6 +5725,7 @@
         "tiktokBrandedContent": "Turn this on if you were paid to make this post, or received anything of value for it. TikTok labels it as a paid partnership.",
         "tiktokBrandOrganic": "Turn this on if you are promoting your own business or products. TikTok labels it as promotional content.",
         "tiktokAiGenerated": "Turn this on if the video was made or substantially edited with AI. TikTok adds an \"AI-generated\" label.",
+        "tiktokSendToApp": "Turn this on to add a TikTok sound or finish the post yourself: the video goes to your TikTok app as a draft, and you post it from there.",
         "tiktokPrivacyPublic": "Anyone can view your video. Best for maximum reach and engagement.",
         "tiktokPrivacyFriends": "Only people you follow who follow you back can view your video.",
         "tiktokPrivacyPrivate": "Only you can view your video. Useful for drafts or personal content.",
@@ -7331,6 +7342,7 @@
       "published": "Published",
       "failed": "Failed",
       "pending_approval": "To approve",
+      "waiting_in_app": "Waiting in TikTok",
       "unknown": "Unknown",
       "draft": "Draft"
     },
@@ -13000,7 +13012,8 @@
         "scheduled": "`scheduled` — waiting for its time, or being sent right now.",
         "published": "`published` — live on the platform. `publishedUrl` and `platformPostId` are set.",
         "failed": "`failed` — did not go out. `error` says why.",
-        "pending_approval": "`pending_approval` — the workspace requires approval and nobody has approved it yet. It is not queued; it goes out once a person approves it in Antwork."
+        "pending_approval": "`pending_approval` — the workspace requires approval and nobody has approved it yet. It is not queued; it goes out once a person approves it in Antwork.",
+        "waiting_in_app": "`waiting_in_app` — a TikTok post sent with `tiktokSettings: {sendToApp: true}`: the video is in the creator's TikTok app, not posted. They add a sound and the caption and post it there. It is never `published` and never counted as published."
       },
       "notFoundBody": "A post that does not exist, belongs to someone else or has been deleted answers `404` with `post_not_found`. Needs the `read` scope.",
       "linksBody": "`editUrl` opens the post in the Antwork web composer and `settingsUrl` opens it with its platform settings showing. Send a person there to fix what your integration cannot. A signed-out person signs in and lands on the same page.",
@@ -13446,7 +13459,7 @@
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` moves a scheduled post back to draft and cancels its queued publish, the same as `PATCH /api/v1/posts/{id}` with `status: \"draft\"`. It answers `200` with the post at once, and `unscheduled: false` when it was not scheduled. Only `write` is needed, since it takes work out of the queue.",
         "refusalsTitle": "When a post is not sent",
         "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target. A post that breaks a platform rule is a `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); fix it with `PATCH /api/v1/posts/{id}` or at its `editUrl`. When your plan or the account has no room, it is a `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). A published post is a `409` `post_already_published`. Nothing is queued in any of these cases.",
-        "tiktokBody": "TikTok requires the user to choose each post's settings, from their account's live options, with no defaults. Send the user's answers as `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (keyed by post id on the campaign endpoints). Without them, unless the user already chose them in the composer, the post is refused with `tiktok_choices_needed` and the `tiktokChoices` to ask from. They apply to that one post and are never reused.",
+        "tiktokBody": "TikTok requires the user to choose each post's settings, from their account's live options, with no defaults. Send the user's answers as `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (keyed by post id on the campaign endpoints). Without them, unless the user already chose them in the composer, the post is refused with `tiktok_choices_needed` and the `tiktokChoices` to ask from. They apply to that one post and are never reused. To let the user finish the post in the TikTok app instead (to add a TikTok sound there), send `tiktokSettings: {sendToApp: true}`: the video goes to their TikTok app without its caption, no other choice is asked, and the post reads `waiting_in_app`, never `published`. TikTok holds at most 5 such videos waiting per account in 24 hours.",
         "campaignsTitle": "Campaigns",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` sends every post of a campaign (the `campaignId` a create returns), each on its own: one refused post does not hold the others back, and a failed one is retried. At most {max} posts per campaign. The answer is the create's batch: a `post_result` per post, `202` when any was accepted, and a `400` with the first reason when none was. Poll each post.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` with `{\"scheduledFor\": \"...\"}` schedules them all at one time. A campaign that is not yours answers `404` `campaign_not_found`."
@@ -14181,7 +14194,8 @@
         "pending_approval": "Pending approval",
         "scheduled": "Scheduled",
         "published": "Published",
-        "failed": "Failed"
+        "failed": "Failed",
+        "waiting_in_app": "Waiting in TikTok"
       },
       "side": {
         "instructions": "Instructions",

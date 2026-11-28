@@ -17,7 +17,13 @@ export function calendarPosts(posts: ScheduledPost[], workspaceId: string, now: 
 export function calendarStatus(post: ScheduledPost): PostStatus {
   const overall = getPostOverallStatus(post)
   if (overall === 'success') return 'published'
-  if (overall === 'failed' || overall === 'pending_approval' || overall === 'unknown' || overall === 'draft') return overall
+  if (
+    overall === 'failed' ||
+    overall === 'pending_approval' ||
+    overall === 'waiting_in_app' ||
+    overall === 'unknown' ||
+    overall === 'draft'
+  ) return overall
   return 'scheduled'
 }
 
@@ -27,7 +33,7 @@ export function calendarStatus(post: ScheduledPost): PostStatus {
  * draft outranks scheduled, so an entry never reads as on its way while part
  * of it is not.
  */
-const CAMPAIGN_STATUS_ORDER: PostStatus[] = ['failed', 'unknown', 'pending_approval', 'draft', 'scheduled', 'published']
+const CAMPAIGN_STATUS_ORDER: PostStatus[] = ['failed', 'unknown', 'pending_approval', 'waiting_in_app', 'draft', 'scheduled', 'published']
 
 export function campaignStatusOf(statuses: PostStatus[]): PostStatus {
   return CAMPAIGN_STATUS_ORDER.find((candidate) => statuses.includes(candidate)) ?? 'scheduled'

@@ -190,7 +190,7 @@ export function IconTile({
   )
 }
 
-export type PostStatus = 'published' | 'scheduled' | 'draft' | 'failed' | 'pending_approval' | 'unknown'
+export type PostStatus = 'published' | 'scheduled' | 'draft' | 'failed' | 'pending_approval' | 'waiting_in_app' | 'unknown'
 
 /**
  * Tint, dot, label. The dot is the part that does the work: at 10px a column
@@ -205,6 +205,8 @@ const statusTone: Record<PostStatus, { bg: string; dot: string; label: string }>
   published: { bg: 'bg-[#EEF6F0]', dot: 'bg-ok', label: 'text-ok' },
   scheduled: { bg: 'bg-[#EAF1FD]', dot: 'bg-info', label: 'text-info' },
   pending_approval: { bg: 'bg-flame-tint', dot: 'bg-flame', label: 'text-flame' },
+  // A TikTok video in the creator's TikTok app: it asks for them, so flame too.
+  waiting_in_app: { bg: 'bg-flame-tint', dot: 'bg-flame', label: 'text-flame' },
   draft: { bg: 'bg-band', dot: 'bg-[#8C857D]', label: 'text-ink-soft' },
   failed: { bg: 'bg-[#FBEDED]', dot: 'bg-danger', label: 'text-danger' },
   unknown: { bg: 'bg-band', dot: 'bg-[#C9C2B7]', label: 'text-ink-muted' },

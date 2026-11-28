@@ -20,7 +20,8 @@ import {
 import { postFirstComment } from '@/lib/comments/first-comment';
 import { foldHashtags, HASHTAG_FIELD_PLATFORMS } from '@/lib/posts/fold-hashtags';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
-import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
+import type { ScheduledPost, SocialAccount, PlatformError, PlatformSentToApp, PlatformSuccess } from '@/types/database';
+import { TIKTOK_SEND_TO_APP } from '@/lib/platforms/tiktok/post-settings';
 import {
   publishToLinkedIn,
   publishToX,
@@ -337,7 +338,7 @@ async function publishWithPlatform(
   platform: SupportedPlatform,
   account: SocialAccount,
   post: ScheduledPost,
-): Promise<(PublishResult & { publishId?: string }) | undefined> {
+): Promise<(PublishResult & { publishId?: string; sentToApp?: boolean }) | undefined> {
   switch (platform) {
     case 'linkedin':  return publishToLinkedIn(account, post);
     case 'x':         return publishToX(account, post);
@@ -905,7 +906,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     // Publish.
-    let result: (PublishResult & { publishId?: string }) | undefined;
+    let result: (PublishResult & { publishId?: string; sentToApp?: boolean }) | undefined;
     try {
       result = await publishWithPlatform(platform, account, postToPublish);
     } catch (rawErr) {
@@ -1269,6 +1270,37 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         message: `Failed to publish to ${platform}`, postId, platform,
         status: 'failed', error: cleaned,
       }, { status: answerStatus });
+    }
+
+    // TikTok's inbox flow (`sendToApp`): the video is in the creator's TikTok
+    // app, not posted. Recorded as waiting there, never as published: no
+    // `publishedAt`, no first comment, no metrics reads, no `post_published`
+    // (so no published email, webhook or Slack message), and nothing that
+    // counts published posts or `success` counts it.
+    if (result?.sentToApp && result.publishId) {
+      const sent: PlatformSentToApp = { status: 'sent_to_app', publishId: result.publishId };
+      await postRef.update({
+        [`platformStatus.${platform}`]: sent,
+        status: 'waiting_in_app',
+        sentToAppAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+        ...(post.ourSideFailure ? { ourSideFailure: FieldValue.delete() } : {}),
+      });
+      const scheduledAtMs = toMillis(post.scheduledFor);
+      await captureServer(post.ownerId, EVENTS.TIKTOK_SENT_TO_APP, {
+        platform,
+        post_id: postId,
+        workspace_id: workspaceId,
+        created_via: post.createdVia ?? 'unknown',
+        trigger: post.publishTrigger ?? 'scheduled',
+        retry_surface: retrySurfaceOf(post),
+        lateness_seconds: scheduledAtMs ? Math.round((Date.now() - scheduledAtMs) / 1000) : null,
+      });
+      return NextResponse.json({
+        message: TIKTOK_SEND_TO_APP.nextStep,
+        postId, platform, status: 'sent_to_app',
+        publishId: result.publishId,
+      });
     }
 
     // Success — write a flat platformStatus. No more accountResults nesting:

@@ -8,7 +8,7 @@ import { getPostOverallStatus, getPostPlatformAccounts, isPdfUrl, isVideoUrl } f
  * of the components so each rule is tested without rendering them.
  */
 
-export type DetailsStatus = 'published' | 'scheduled' | 'failed' | 'draft' | 'pending_approval' | 'unknown'
+export type DetailsStatus = 'published' | 'scheduled' | 'failed' | 'draft' | 'pending_approval' | 'waiting_in_app' | 'unknown'
 
 type Stamp =
   | Date

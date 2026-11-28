@@ -1425,7 +1425,7 @@ async def list_posts(
     Monday of this week through 30 days ahead.
 
     Args:
-        status: "draft", "scheduled", "published", "failed", "pending_approval" (waiting for a person to approve), or "idea" (saved ideas with no account yet, oldest first; turn one into drafts with create_post(idea_id=…)).
+        status: "draft", "scheduled", "published", "failed", "pending_approval" (waiting for a person to approve), "waiting_in_app" (a TikTok video in the user's TikTok app for them to post there; not published), or "idea" (saved ideas with no account yet, oldest first; turn one into drafts with create_post(idea_id=…)).
         query: Keyword matched against post text, case-insensitive.
         platform: e.g. "linkedin", "x".
         campaign_id: Only the versions of one post (its `campaignId` from create_post with `posts`).
@@ -4406,6 +4406,20 @@ async def _delete_one(
         return {"error": f"Failed to delete post {post_id}."}
 
 
+#: A `platformStatus` entry's statuses that end a publish. `sent_to_app` is a
+#: TikTok video sent to the creator's TikTok app (`tiktok_settings:
+#: {"sendToApp": true}`): done on Antwork's side, but not published.
+_TERMINAL_PUBLISH_STATUSES = ("success", "failed", "sent_to_app")
+
+#: What a post sent to the TikTok app answers, wherever it is reported.
+SENT_TO_APP_MESSAGE = (
+    "Sent to the user's TikTok app, not published. They open the TikTok app, tap the "
+    "notification about the video from Antwork, add a sound, paste the caption (TikTok "
+    "does not take it with a video sent this way) and post it there. Tell the user "
+    "exactly that; do not report it as published and do not publish it again."
+)
+
+
 async def _wait_for_publish_completion(
     post_id: str,
     target_platforms: list[str],
@@ -4440,7 +4454,7 @@ async def _wait_for_publish_completion(
             1
             for p in target_platforms
             if isinstance(last_status.get(p), dict)
-            and last_status[p].get("status") in ("success", "failed")
+            and last_status[p].get("status") in _TERMINAL_PUBLISH_STATUSES
         )
         if terminal >= len(target_platforms):
             return {"complete": True, "platformStatus": last_status}
@@ -4479,6 +4493,8 @@ def _format_publish_results(
                 out["error"] = entry["errorMessage"]
             if entry.get("actionableAdvice"):
                 out["advice"] = entry["actionableAdvice"]
+        elif status == "sent_to_app":
+            out["message"] = SENT_TO_APP_MESSAGE
 
         formatted[p] = out
 
@@ -4605,8 +4621,9 @@ def _tiktok_settings_by_post(
         return {"byPost": tiktok_settings}
     if len(post_ids) == 1:
         return {"byPost": {post_ids[0]: tiktok_settings}}
-    # One yes to "your usual settings?": each account's own last answers.
-    if tiktok_ids and tiktok_settings.get("useLast") is True:
+    # One yes to "your usual settings?": each account's own last answers. And
+    # "finish them in the TikTok app": no account's choices are in it.
+    if tiktok_ids and (tiktok_settings.get("useLast") is True or tiktok_settings.get("sendToApp") is True):
         return {"byPost": {pid: dict(tiktok_settings) for pid in tiktok_ids}}
     if tiktok_ids is not None and len(tiktok_ids) == 1:
         return {"byPost": {tiktok_ids[0]: tiktok_settings}}
@@ -4955,7 +4972,7 @@ async def _wait_for_campaign_completion(
             1
             for pid, platform in post_platforms.items()
             if isinstance(statuses.get(pid, {}).get(platform), dict)
-            and statuses[pid][platform].get("status") in ("success", "failed")
+            and statuses[pid][platform].get("status") in _TERMINAL_PUBLISH_STATUSES
         )
         if done >= len(post_platforms) or monotonic() >= deadline:
             return statuses
@@ -5051,7 +5068,7 @@ async def _settle_publish_task(answer: dict[str, Any], pending: dict[str, str]) 
     for (pid, platform), post in zip(pending.items(), posts):
         formatted, urls = _format_publish_results((post or {}).get("platformStatus") or {}, [platform])
         detail = formatted.get(platform) or {"status": "pending"}
-        if detail.get("status") not in ("success", "failed"):
+        if detail.get("status") not in _TERMINAL_PUBLISH_STATUSES:
             still += 1
         outcomes[pid] = (platform, detail, urls)
     if still:
@@ -5073,8 +5090,11 @@ async def _settle_publish_task(answer: dict[str, Any], pending: dict[str, str]) 
             entry.update(detail)
             urls_all.extend(u for u in urls if u not in urls_all)
         published = [e for e in settled["posts"] if isinstance(e, dict) and e.get("status") == "success"]
+        in_app = [e for e in settled["posts"] if isinstance(e, dict) and e.get("status") == "sent_to_app"]
         settled["publishedCount"] = len(published)
-        settled["success"] = bool(published) or bool(settled.get("pendingApprovalCount")) or any(
+        if in_app:
+            settled["sentToAppCount"] = len(in_app)
+        settled["success"] = bool(published) or bool(in_app) or bool(settled.get("pendingApprovalCount")) or any(
             isinstance(e, dict) and e.get("retried") for e in settled["posts"]
         )
         if urls_all:
@@ -5151,6 +5171,8 @@ async def _publish_single(
         # At 80% of the X fair-use ceiling or past it (#2725): tell the user once.
         response["xUsage"] = queue_result["xUsage"]
     _copy_youtube_extras(queue_result, response)
+    if per_platform.get(target_platform, {}).get("status") == "sent_to_app":
+        response.update(sentToApp=True, published=False, message=SENT_TO_APP_MESSAGE)
     if per_platform.get(target_platform, {}).get("status") == "success":
         response = await _with_autopilot_offer(response, wid, [post_id])
     return await _stamp_connections(response, wid)
@@ -5188,9 +5210,13 @@ async def publish_post(
             allowDuet, allowStitch, commercialContent: {enabled, yourBrand,
             brandedContent}, userConsented: true}, or {useLast: true,
             userConsented: true} once the user said yes to the `lastUsed`
-            settings offered. Flat, one answer covers every TikTok post in
-            the call on one account; keyed by post id otherwise. Only the
-            user's own answers, for the posts they were shown.
+            settings offered, or {sendToApp: true} when the user wants to
+            finish it in their TikTok app (add a sound there): the video goes
+            there without its caption, no choice is asked, and the post ends
+            `sent_to_app` / `waiting_in_app`, not published. Flat, one answer
+            covers every TikTok post in the call on one account; keyed by
+            post id otherwise. Only the user's own answers, for the posts
+            they were shown.
         routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
     """
     _enter_routine(routine_id)
@@ -5288,8 +5314,10 @@ async def publish_post(
 
     published = [r for r in results if r.get("status") == "success"]
     held = [r for r in results if r.get("status") == "pending_approval"]
+    # In the user's TikTok app to finish there: sent, never counted as published.
+    in_app = [r for r in results if r.get("status") == "sent_to_app"]
     payload: dict[str, Any] = {
-        "success": bool(published) or bool(held) or any(r.get("retried") for r in results),
+        "success": bool(published) or bool(held) or bool(in_app) or any(r.get("retried") for r in results),
         "publishedCount": len(published),
         "posts": results,
     }
@@ -5297,6 +5325,8 @@ async def publish_post(
         payload["xUsage"] = max(x_usage, key=lambda u: u.get("posts", 0))
     if held:
         payload["pendingApprovalCount"] = len(held)
+    if in_app:
+        payload["sentToAppCount"] = len(in_app)
     if campaign_id:
         payload["campaignId"] = campaign_id
     if urls:

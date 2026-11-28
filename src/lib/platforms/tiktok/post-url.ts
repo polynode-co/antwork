@@ -37,9 +37,13 @@ export interface TikTokPublishStatus {
   failReason: string | null;
 }
 
-/** A TikTok publish id, never a video id. Video ids are all digits. */
+/**
+ * A TikTok publish id, never a video id. Video ids are all digits. Direct
+ * Post's start `v_pub_`; an upload to the creator's inbox (`sendToApp`)
+ * answers `v_inbox_file~…` / `v_inbox_url~…`.
+ */
 export function isTikTokPublishId(id: string | null | undefined): boolean {
-  return typeof id === 'string' && id.startsWith('v_pub_');
+  return typeof id === 'string' && (id.startsWith('v_pub_') || id.startsWith('v_inbox_'));
 }
 
 /**

@@ -66,6 +66,38 @@ export const TIKTOK_DISCLOSURES = {
   },
 } as const;
 
+/**
+ * The other way a TikTok post goes (`TikTokPostConfig.sendToApp`): TikTok's
+ * "upload to inbox" flow. The video lands in the creator's TikTok app, where
+ * they add a sound, write the caption and make every choice above, then post.
+ *
+ * https://developers.tiktok.com/doc/content-posting-api-reference-upload-video
+ * - the init call takes the video only: no caption, audience, interactions or
+ *   disclosure, so none of them is asked here;
+ * - "at most 5 pending shares within any 24-hour period", refused with
+ *   `spam_risk_too_many_pending_share`;
+ * - the status reads `SEND_TO_USER_INBOX` until the creator posts it
+ *   (`PUBLISH_COMPLETE`); a video id only once it is public and moderated;
+ * - "inform users that they must click on inbox notifications to continue the
+ *   editing flow in TikTok and complete the post": `nextStep` below.
+ */
+export const TIKTOK_SEND_TO_APP = {
+  label: 'Finish in the TikTok app',
+  description:
+    'Send the video to your TikTok app instead of posting it. Open the TikTok notification, add a sound, write the caption ' +
+    'and choose who sees it there, then post it in the app. TikTok does not take a caption with a video sent this way.',
+  /** TikTok's cap on videos waiting in a creator's inbox, per 24 hours. */
+  pendingLimit: 5,
+  nextStep:
+    'Antwork sent the video to your TikTok app; it is not posted yet. Open the TikTok app, tap the notification about ' +
+    'the video from Antwork, add a sound, paste the caption and post it there.',
+} as const;
+
+/** Whether a post's TikTok entry sends the video to the creator's TikTok app. */
+export function isTikTokSendToApp(config: TikTokPostConfig | Json | null | undefined): boolean {
+  return !!config && (config as Json).sendToApp === true;
+}
+
 /** The interactions, in the chat/API shape, mapped to the stored config's keys. */
 const INTERACTIONS = [
   { key: 'allowComment', stored: 'allowComments', label: 'Allow comments', disabled: 'commentDisabled' },
@@ -129,6 +161,9 @@ export function tiktokConfigProblems(
   creator: TikTokCreatorLimits | null,
   { videoDurationSec = null }: TikTokCheckOptions = {}
 ): TikTokSettingsProblem[] {
+  // Sent to the TikTok app: every choice, and the creator's length cap for
+  // Direct Post, are the app's to apply when the creator posts it there.
+  if (isTikTokSendToApp(config)) return [];
   const problems: TikTokSettingsProblem[] = [];
   const privacy = config?.privacyLevel;
   const offered = creator?.privacyLevelOptions;
@@ -182,6 +217,7 @@ const INPUT_KEYS = new Set([
   'commercialContent',
   'aiGenerated',
   'userConsented',
+  'sendToApp',
 ]);
 const DISCLOSURE_KEYS = new Set(['enabled', 'yourBrand', 'brandedContent']);
 
@@ -190,6 +226,28 @@ const isObject = (v: unknown): v is Json => !!v && typeof v === 'object' && !Arr
 export type ParsedTikTokSettings =
   | { ok: true; config: TikTokPostConfig }
   | { ok: false; problems: TikTokSettingsProblem[] };
+
+/**
+ * `{sendToApp: true}`: the user chose to finish the post in the TikTok app.
+ * TikTok asks every other choice there, so none is taken here (and none could
+ * be sent), and no creator info is needed to check it. Null when the answers
+ * are not that choice.
+ */
+export function parseTikTokSendToApp(input: unknown): ParsedTikTokSettings | null {
+  if (!isObject(input) || input.sendToApp !== true) return null;
+  const problems: TikTokSettingsProblem[] = [];
+  for (const key of Object.keys(input)) {
+    if (key === 'sendToApp' || key === 'userConsented') continue;
+    problems.push({
+      field: key,
+      code: 'invalid_shape',
+      message: INPUT_KEYS.has(key)
+        ? 'is chosen in the TikTok app when `sendToApp` is on; send `{"sendToApp": true}` alone'
+        : 'is not a TikTok setting',
+    });
+  }
+  return problems.length ? { ok: false, problems } : { ok: true, config: { sendToApp: true } };
+}
 
 /**
  * The user's answers for one post, checked against live creator info, as the
@@ -212,6 +270,10 @@ export function parseTikTokSettings(
   for (const key of Object.keys(input)) {
     if (!INPUT_KEYS.has(key)) shape(key, 'is not a TikTok setting');
   }
+
+  const toApp = parseTikTokSendToApp(input);
+  if (toApp) return toApp;
+  if (input.sendToApp !== undefined && typeof input.sendToApp !== 'boolean') shape('sendToApp', 'must be true or false');
 
   const privacy = typeof input.privacyLevel === 'string' ? input.privacyLevel.trim() : '';
   if (input.privacyLevel !== undefined && typeof input.privacyLevel !== 'string') {
@@ -379,6 +441,13 @@ export function tiktokChoices(
       },
       requiresConsent: true,
     },
+    sendToApp: {
+      default: false,
+      label: TIKTOK_SEND_TO_APP.label,
+      description: TIKTOK_SEND_TO_APP.description,
+      settings: { sendToApp: true },
+      pendingLimit: TIKTOK_SEND_TO_APP.pendingLimit,
+    },
     preview,
     ...reuse,
     nextStep:
@@ -392,7 +461,9 @@ export function tiktokChoices(
       `each interaction (off unless they turn it on), and the commercial content disclosure (off unless they turn it on). ` +
       `Show the declaration with its links and get their agreement. Call again with ${param}=` +
       `{privacyLevel, allowComment${mediaKind === 'photo' ? '' : ', allowDuet, allowStitch'}, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true} ` +
-      `only after they answer. Never pick for them, and never apply earlier answers without the user's yes for this post.`,
+      `only after they answer. Never pick for them, and never apply earlier answers without the user's yes for this post. ` +
+      `If the user would rather finish the post in the TikTok app (to add a sound or music there), send ${param}={"sendToApp": true} ` +
+      `instead and ask none of these: the video goes to their TikTok app without its caption, and they post it there.`,
   };
 }
 
@@ -432,6 +503,7 @@ export function tiktokLastUsed(
 
 /** A stored config in the chat/API shape `parseTikTokSettings` takes. */
 export function tiktokConfigToInput(config: TikTokPostConfig, { mediaKind = 'video' }: TikTokCheckOptions = {}): Json {
+  if (isTikTokSendToApp(config)) return { sendToApp: true };
   const brand = config.brandOrganic === true;
   const branded = config.brandedContent === true;
   return {

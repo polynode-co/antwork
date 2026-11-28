@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshTikTokToken } from './token';
+import { fetchTikTokPublishStatus } from './publish-status';
 import { parseTikTokStatusJson, type StatusBody } from './post-url';
 import { planTikTokChunks, TIKTOK_MAX_VIDEO_BYTES } from './chunk-plan';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
@@ -19,7 +20,7 @@ import {
   type TikTokPostConfig,
 } from './creator-info';
 import { rememberTikTokSettings } from './last-settings';
-import { tiktokConfigProblems } from './post-settings';
+import { isTikTokSendToApp, TIKTOK_SEND_TO_APP, tiktokConfigProblems } from './post-settings';
 import { uploadWithFreshUrlOn404, type TikTokChunkUploadResult, type TikTokUploadTarget } from './upload-retry';
 
 const adminDb = getAdminDb();
@@ -45,7 +46,48 @@ type PollStatusBody = StatusBody & {
   data?: StatusBody['data'] & { video_id?: string | number; post_id?: string | number };
 };
 
-export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string; publishId?: string } | undefined> {
+/** What a TikTok publish answers: the published video, or one sent to the creator's TikTok app. */
+export type TikTokPublishOutcome =
+  | { postId?: string; publishedUrl?: string; publishId?: string; sentToApp?: undefined }
+  | { sentToApp: true; publishId: string };
+
+/** How many 5-second status reads the inbox flow waits for TikTok to confirm the notification went out. */
+const SEND_TO_APP_MAX_POLLS = 12;
+
+export const TIKTOK_PENDING_SHARE_LIMIT_MESSAGE =
+  `TikTok holds at most ${TIKTOK_SEND_TO_APP.pendingLimit} videos waiting in your TikTok app in any 24 hours, and this ` +
+  'account has reached that. Open the TikTok app and post or delete the videos waiting there, then send this one again ' +
+  'later, or post it directly from Antwork instead.';
+
+/**
+ * After an inbox upload: wait for TikTok to say the notification went out
+ * (`SEND_TO_USER_INBOX`), or that the video failed its checks (`FAILED`,
+ * thrown as the Direct Post path throws it). The video is uploaded either way,
+ * so a status read that fails or a slow answer still reads as sent: TikTok
+ * notifies the creator once it has processed the video.
+ */
+async function confirmSentToApp(account: SocialAccount, publishId: string): Promise<TikTokPublishOutcome> {
+  for (let attempt = 0; attempt < SEND_TO_APP_MAX_POLLS; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    let status;
+    try {
+      status = await fetchTikTokPublishStatus(account, publishId);
+    } catch (error) {
+      // error-reporting: log-only — the video is uploaded; this read only
+      // confirms the notification, and TikTok sends it without us asking
+      console.warn('TikTok status read after an inbox upload failed:', error instanceof Error ? error.message : error);
+      break;
+    }
+    if (status.status === 'FAILED') throw new Error(`TikTok upload failed: ${status.failReason || 'Unknown error'}`);
+    // Posted already (`PUBLISH_COMPLETE`) still reads as sent: the creator
+    // posted it in the app, and the refresh that follows it moves it on.
+    if (status.status === 'SEND_TO_USER_INBOX' || status.status === 'PUBLISH_COMPLETE') break;
+  }
+  console.log(`✓ Sent to the TikTok app of account: ${account.accountName}, publish id: ${publishId}`);
+  return { sentToApp: true, publishId };
+}
+
+export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<TikTokPublishOutcome> {
   // Refresh before publishing when the 24-hour ACCESS token may be near its
   // end. Judged by `lastSyncAt` (when `refreshTikTokToken` last wrote a token),
   // not `expiresAt`: TikTok's `expiresAt` is pinned to the one-year refresh
@@ -97,6 +139,11 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   const metadata = (post.platformMetadata || {}) as Record<string, TikTokPostConfig>;
   const accountMetadata: TikTokPostConfig = metadata[account.id] || {};
 
+  // Sent to the creator's TikTok app to finish there (TikTok's "upload to
+  // inbox" flow): the video goes alone, and the creator adds the caption,
+  // sound, audience and every other choice in the app (`TIKTOK_SEND_TO_APP`).
+  const sendToApp = isTikTokSendToApp(accountMetadata);
+
   // Opt-in, per TikTok's guidelines: unset is off. See TikTokPostConfig.
   const allowComments = accountMetadata.allowComments === true;
   const allowDuet = accountMetadata.allowDuet === true;
@@ -114,14 +161,15 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   // not passed TikTok's audit is only offered SELF_ONLY. Until now we sent a
   // hardcoded PUBLIC_TO_EVERYONE, which is the single most likely reason a
   // TikTok post fails for reasons nobody can explain.
-  const creatorInfo = await fetchTikTokCreatorInfo(account);
+  // Not for a video sent to the app: none of its answers applies there.
+  const creatorInfo = sendToApp ? null : await fetchTikTokCreatorInfo(account);
 
   // The same rules every surface checks before dispatch (`post-settings.ts`),
   // now against creator info fetched seconds before the upload: an audience
   // chosen and still offered, branded content not private. Deliberately no
   // default for the audience: TikTok makes the creator choose, every time.
-  const problems = tiktokConfigProblems(accountMetadata, creatorInfo);
-  if (problems.length) {
+  const problems = creatorInfo ? tiktokConfigProblems(accountMetadata, creatorInfo) : [];
+  if (creatorInfo && problems.length) {
     const offered = creatorInfo.privacyLevelOptions.map(o => TIKTOK_PRIVACY_LABELS[o] || o).join(', ');
     throw new Error(
       problems.map(p => p.message).join(' ') +
@@ -135,11 +183,12 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   // Respect what the creator has switched off in their own settings. Sending
   // `disable_comment: false` for a creator who has comments off is a request
   // TikTok refuses.
-  const disableComment = creatorInfo.commentDisabled || !allowComments;
-  const disableDuet = creatorInfo.duetDisabled || !allowDuet;
-  const disableStitch = creatorInfo.stitchDisabled || !allowStitch;
+  const disableComment = !!creatorInfo?.commentDisabled || !allowComments;
+  const disableDuet = !!creatorInfo?.duetDisabled || !allowDuet;
+  const disableStitch = !!creatorInfo?.stitchDisabled || !allowStitch;
 
   console.log('TikTok post configuration:', {
+    sendToApp,
     privacyLevel,
     disableComment,
     disableDuet,
@@ -147,7 +196,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     brandedContent,
     brandOrganic,
     aiGenerated,
-    maxDurationSec: creatorInfo.maxVideoPostDurationSec,
+    maxDurationSec: creatorInfo?.maxVideoPostDurationSec ?? null,
   });
 
   // TikTok requires video content - check if we have video media
@@ -242,7 +291,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     durationSeconds === null
       ? null
       : checkDurationSeconds('tiktok', durationSeconds, {
-          overrideMaxSeconds: creatorInfo.maxVideoPostDurationSec,
+          // A video sent to the app is held to TikTok's own cap: the
+          // creator's Direct Post cap was not asked for.
+          overrideMaxSeconds: creatorInfo?.maxVideoPostDurationSec,
           displayName: 'TikTok',
         });
   if (durationError) {
@@ -268,23 +319,29 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   // Step 1: Initialize upload to get upload URL. A function, because a 404 on
   // the upload URL is retried once with a fresh init (upload-retry.ts).
   // Docs: https://developers.tiktok.com/doc/content-posting-api-v2-init-upload/
+  const sourceInfo = {
+    source: 'FILE_UPLOAD',
+    // Sized from the downloaded bytes, never from stored metadata.
+    video_size: chunkPlan.videoSize,
+    chunk_size: chunkPlan.chunkSize,
+    total_chunk_count: chunkPlan.totalChunkCount,
+  };
   const initUpload = async (): Promise<TikTokUploadTarget> => {
     const initUploadResponse = await fetch(
-      'https://open.tiktokapis.com/v2/post/publish/video/init/',
+      // The inbox endpoint (`video.upload`) takes the video alone: no
+      // `post_info`, so no caption or choices.
+      // https://developers.tiktok.com/doc/content-posting-api-reference-upload-video
+      sendToApp
+        ? 'https://open.tiktokapis.com/v2/post/publish/inbox/video/init/'
+        : 'https://open.tiktokapis.com/v2/post/publish/video/init/',
       {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${account.accessToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          source_info: {
-            source: 'FILE_UPLOAD',
-            // Sized from the downloaded bytes, never from stored metadata.
-            video_size: chunkPlan.videoSize,
-            chunk_size: chunkPlan.chunkSize,
-            total_chunk_count: chunkPlan.totalChunkCount,
-          },
+        body: JSON.stringify(sendToApp ? { source_info: sourceInfo } : {
+          source_info: sourceInfo,
           post_info: {
             // Capped at 2200 by assertTextValidForPlatform above. Optional in
             // TikTok's API, so an empty caption is omitted rather than sent as
@@ -316,6 +373,13 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
         statusText: initUploadResponse.statusText,
         error: errorText,
       });
+
+      // TikTok holds at most 5 videos waiting in a creator's app per 24 hours.
+      // Nothing was uploaded, and a retry before they post or delete one
+      // meets the same answer.
+      if (sendToApp && errorText.includes('spam_risk_too_many_pending_share')) {
+        throw new PreflightRejectionError(TIKTOK_PENDING_SHARE_LIMIT_MESSAGE);
+      }
 
       // Check for expired token error
       if (initUploadResponse.status === 401 || initUploadResponse.status === 403) {
@@ -406,6 +470,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   };
 
   const { publishId, response: uploadResponse } = await uploadWithFreshUrlOn404(initUpload, uploadChunks);
+  if (sendToApp) return confirmSentToApp(account, publishId);
   // TikTok took the post with these answers: the next post on this account
   // offers them in one tap (the composer's own posts included).
   await rememberTikTokSettings(account.id, accountMetadata);

@@ -71,8 +71,10 @@ export const schemas: { [name: string]: JsonSchema } = {
       goal: { type: ['string', 'null'], description: 'The goal the post is tagged with (Educate, Promote, …).' },
       status: {
         type: 'string',
-        enum: ['draft', 'scheduled', 'published', 'failed', 'pending_approval'],
-        description: '`pending_approval`: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app.',
+        enum: ['draft', 'scheduled', 'published', 'failed', 'pending_approval', 'waiting_in_app'],
+        description:
+          '`pending_approval`: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. ' +
+          '`waiting_in_app`: a TikTok video sent with `tiktokSettings: {sendToApp: true}` is in the creator\'s TikTok app, not posted; they finish and post it there. Never counted as published.',
       },
       text: { type: 'string' },
       mediaUrls: { type: 'array', items: { type: 'string' } },
@@ -697,9 +699,24 @@ export const schemas: { [name: string]: JsonSchema } = {
     },
   },
   TikTokSettings: {
-    oneOf: [{ $ref: 'TikTokAnswers' }, { $ref: 'TikTokUseLast' }],
+    oneOf: [{ $ref: 'TikTokAnswers' }, { $ref: 'TikTokUseLast' }, { $ref: 'TikTokSendToApp' }],
     description:
-      'The user\'s choices for one TikTok post: each answer, or `useLast` once they said yes to the `lastUsed` settings offered.',
+      'The user\'s choices for one TikTok post: each answer, `useLast` once they said yes to the `lastUsed` settings offered, ' +
+      'or `sendToApp` to finish the post in the TikTok app.',
+  },
+  TikTokSendToApp: {
+    type: 'object',
+    description:
+      'Send the video to the creator\'s TikTok app instead of posting it (TikTok\'s "upload to inbox" flow), for them to add a ' +
+      'sound and the caption and post it there. No other choice is asked: the creator makes them in the app. TikTok does not ' +
+      'take a caption with it. The post ends `waiting_in_app`, never `published`. TikTok holds at most 5 videos waiting in a ' +
+      'creator\'s app in any 24 hours.',
+    required: ['sendToApp'],
+    additionalProperties: false,
+    properties: {
+      sendToApp: { const: true },
+      userConsented: { const: true },
+    },
   },
   TikTokUseLast: {
     type: 'object',

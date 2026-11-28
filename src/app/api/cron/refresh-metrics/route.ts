@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchAllPostMetrics } from '@/lib/services/metrics-refresh-service';
+import { settleSentToAppPosts } from '@/lib/platforms/tiktok/sent-to-app';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -39,6 +40,9 @@ export async function GET(request: NextRequest) {
     });
 
     const result = await fetchAllPostMetrics(maxAgeDays, band);
+    // TikTok videos sent to the creator's TikTok app: posted there since, or
+    // refused by TikTok. Never throws, and never part of the counts below.
+    await settleSentToAppPosts();
 
     const attempted = result.updated + result.failed;
     const degraded = result.errors.length;

@@ -74,12 +74,12 @@ describe('retry_surface on the publish events', () => {
     expect(retrySurfaceOf({ publishTrigger: 'retry' })).toBe('unknown')
   })
 
-  it('rides on both post_published and post_publish_failed, beside the trigger', () => {
+  it('rides on post_published, post_publish_failed and tiktok_sent_to_app, beside the trigger', () => {
     const route = read('src/app/api/posts/publish/[platform]/route.ts')
     const carried = route.match(/trigger: post\.publishTrigger \?\? 'scheduled',\n(?:\s*\/\/[^\n]*\n)*\s*retry_surface: retrySurfaceOf\(post\),/g) ?? []
-    expect(carried).toHaveLength(2)
+    expect(carried).toHaveLength(3)
     // Every place the route reports the trigger reports the surface with it.
-    expect(route.match(/trigger: post\.publishTrigger/g)).toHaveLength(2)
+    expect(route.match(/trigger: post\.publishTrigger/g)).toHaveLength(3)
   })
 })
 

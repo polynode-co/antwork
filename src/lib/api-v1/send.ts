@@ -69,7 +69,8 @@ export function campaignTikTokSettings(
   if (values.length && values.every(isPlainObject)) return { ok: true, settings };
   const tiktok = snaps.filter((snap) => String((snap.data() as Json | undefined)?.platform ?? '').toLowerCase() === 'tiktok');
   const accounts = new Set(tiktok.map((snap) => String((snap.data() as Json).accountId ?? '')));
-  if (accounts.size > 1 && settings.useLast !== true) {
+  // `useLast` is each account's own answers, and `sendToApp` carries none.
+  if (accounts.size > 1 && settings.useLast !== true && settings.sendToApp !== true) {
     return {
       ok: false,
       message:

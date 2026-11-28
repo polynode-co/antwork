@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { cn, renderBoldText } from '@/lib/utils'
 import Image from 'next/image'
-import { CalendarClock, CircleCheck, CircleDashed, FileText, Hourglass, Play, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { CalendarClock, CircleCheck, CircleDashed, FileText, Hourglass, Play, Smartphone, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { getImageUrl } from '@/lib/image-utils'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
@@ -37,6 +37,7 @@ const STATUS_LOOK: Record<PostStatus, { icon: LucideIcon; className: string }> =
   published: { icon: CircleCheck, className: 'text-ok' },
   scheduled: { icon: CalendarClock, className: 'text-info' },
   pending_approval: { icon: Hourglass, className: 'text-flame' },
+  waiting_in_app: { icon: Smartphone, className: 'text-flame' },
   draft: { icon: CircleDashed, className: 'text-ink-muted' },
   failed: { icon: TriangleAlert, className: 'text-danger' },
   unknown: { icon: TriangleAlert, className: 'text-ink-muted' },

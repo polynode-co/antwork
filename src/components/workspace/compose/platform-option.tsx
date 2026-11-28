@@ -40,7 +40,10 @@ export function optionNeedsAttention(
   }
 ): boolean {
   const platform = account.platform.toLowerCase()
-  if (platform === 'tiktok') return !settings.tiktokConfigs?.[account.id]?.privacyLevel
+  if (platform === 'tiktok') {
+    const config = settings.tiktokConfigs?.[account.id]
+    return !config?.privacyLevel && config?.sendToApp !== true
+  }
   if (platform === 'pinterest') return !settings.pinterestBoardIds?.[account.id]
   // No channel of its own and no default to fall back on: cannot publish.
   if (platform === 'slack') return !settings.slackChannels?.[account.id] && !slackDefaultChannel(account)

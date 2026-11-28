@@ -1263,13 +1263,14 @@
         },
         "status": {
           "type": "string",
-          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app.",
+          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. waiting_in_app: a TikTok video sent with tiktokSettings: {sendToApp: true} is in the creator's TikTok app, not posted; they finish and post it there. Never counted as published.",
           "enum": [
             "draft",
             "scheduled",
             "published",
             "failed",
-            "pending_approval"
+            "pending_approval",
+            "waiting_in_app"
           ],
           "x-ms-summary": "Status"
         },
@@ -1507,13 +1508,14 @@
         },
         "status": {
           "type": "string",
-          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app.",
+          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. waiting_in_app: a TikTok video sent with tiktokSettings: {sendToApp: true} is in the creator's TikTok app, not posted; they finish and post it there. Never counted as published.",
           "enum": [
             "draft",
             "scheduled",
             "published",
             "failed",
-            "pending_approval"
+            "pending_approval",
+            "waiting_in_app"
           ],
           "x-ms-summary": "Status"
         },
@@ -1745,13 +1747,14 @@
         },
         "status": {
           "type": "string",
-          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app.",
+          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. waiting_in_app: a TikTok video sent with tiktokSettings: {sendToApp: true} is in the creator's TikTok app, not posted; they finish and post it there. Never counted as published.",
           "enum": [
             "draft",
             "scheduled",
             "published",
             "failed",
-            "pending_approval"
+            "pending_approval",
+            "waiting_in_app"
           ],
           "x-ms-summary": "Status"
         },

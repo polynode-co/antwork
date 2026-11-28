@@ -269,14 +269,17 @@ export const getCreatedDateDisplay = (post: ScheduledPost): string => {
  * it is its own state rather than a kind of scheduled: nothing is queued.
  * A status this code does not know reads `unknown`, never `scheduled`: a
  * post the app cannot place must not look like it is on its way.
+ * `waiting_in_app` is a TikTok video sent to the creator's TikTok app to
+ * finish there: never `success`, so nothing shows or counts it as published.
  */
-export type OverallStatus = 'success' | 'failed' | 'scheduled' | 'draft' | 'pending_approval' | 'unknown'
+export type OverallStatus = 'success' | 'failed' | 'scheduled' | 'draft' | 'pending_approval' | 'waiting_in_app' | 'unknown'
 
 const SENT_STATUSES: ReadonlySet<unknown> = new Set(['scheduled', 'published', 'failed'])
 
 export const getPostOverallStatus = (post: ScheduledPost): OverallStatus => {
   if (post.status === 'draft') return 'draft'
   if (post.status === 'pending_approval') return 'pending_approval'
+  if (post.status === 'waiting_in_app') return 'waiting_in_app'
   // A document from before `status` existed still reads by its platform result.
   if (post.status !== undefined && !SENT_STATUSES.has(post.status)) return 'unknown'
   const platform = post.platform

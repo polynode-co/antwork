@@ -22,6 +22,7 @@ import {
   Pencil,
   Repeat2,
   Send,
+  Smartphone,
   Sparkles,
   Trash2,
   TriangleAlert,
@@ -216,6 +217,8 @@ const STATUS_CHIP: Record<DetailsStatus, { cls: string; icon: LucideIcon; key: s
   failed: { cls: 'bg-[#FBEDEA] text-danger', icon: TriangleAlert, key: 'statusFailed' },
   draft: { cls: 'bg-band text-ink-soft border border-rule', icon: CircleDashed, key: 'statusDraft' },
   pending_approval: { cls: 'bg-flame-tint text-flame', icon: Hourglass, key: 'statusPendingApproval' },
+  // In the creator's TikTok app, for them to finish there: never "Published".
+  waiting_in_app: { cls: 'bg-flame-tint text-flame', icon: Smartphone, key: 'statusInTikTok' },
   unknown: { cls: 'bg-band text-ink-soft border border-rule', icon: CircleDashed, key: 'statusUnknown' },
 }
 
@@ -678,6 +681,10 @@ function PostDetails({
     case 'pending_approval':
       actions = [edit]
       break
+    case 'waiting_in_app':
+      // Nothing to send again: the video is in their TikTok app.
+      actions = [duplicate]
+      break
     case 'failed':
       actions = [
         duplicate,
@@ -759,6 +766,7 @@ function PostDetails({
     : status === 'failed' ? tp('whenFailed', { when: when(post.scheduledFor) ?? '' })
     : status === 'pending_approval' ? (askedNow ? t('whenPendingApprovalNow') : t('whenPendingApproval', { datetime: when(post.scheduledFor) ?? '' }))
     : status === 'draft' ? tp('whenDraft', { when: when(post.createdAt) ?? '' })
+    : status === 'waiting_in_app' ? tp('whenInTikTok', { when: when(post.sentToAppAt || post.updatedAt) ?? '' })
     : null
   const madeWith =
     post.createdVia === 'mcp' ? tp('draftedWithAi') : post.createdVia === 'api' ? tp('madeWithApi') : null
@@ -822,6 +830,10 @@ function PostDetails({
       events.push({ key: 'firstComment', label: tp('timelineFirstCommentMissed'), sub: firstCommentState.message, at: railStamp(firstCommentState.at), tone: 'failed' })
     }
     if (synced) events.push({ key: 'synced', label: t('timelineSynced'), at: railStamp(synced) })
+  }
+  if (status === 'waiting_in_app') {
+    events.push({ key: 'sentToApp', label: t('timelineSentToApp'), at: railStamp(post.sentToAppAt || post.updatedAt), tone: 'done' })
+    events.push({ key: 'finishInApp', label: t('timelineFinishInApp'), at: null, tone: 'active' })
   }
   if (waitingAt) {
     events.push({ key: 'waiting', label: t('timelineWaiting'), at: railStamp(post.updatedAt), tone: 'done' })

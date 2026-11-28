@@ -72,6 +72,25 @@ REAL_ASKS = [
 ]
 
 
+#3573: a TikTok sound, or the video sent to the app as a draft.
+TIKTOK_APP_ASKS = [
+    "Add a trending TikTok sound to a video, or send it to the TikTok app's inbox to add one there.",
+    "Send a video to the TikTok app as a draft instead of publishing it.",
+]
+
+
+@pytest.mark.parametrize("ask", TIKTOK_APP_ASKS)
+def test_tiktok_sound_asks_hear_the_send_to_app_choice(ask):
+    text = answer_for(ask)
+    assert 'tiktok_settings={"sendToApp": true}' in text
+    # Its inbox is TikTok's, not a DM inbox.
+    assert "direct messages" not in text
+
+
+def test_a_dm_inbox_still_hears_about_direct_messages():
+    assert "direct messages" in answer_for("Read my Instagram inbox")
+
+
 @pytest.mark.parametrize(("ask", "expected"), REAL_ASKS)
 def test_real_asks_hear_the_call_that_does_it(ask, expected):
     text = answer_for(ask)

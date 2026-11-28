@@ -7,7 +7,14 @@ import { detectMediaTypeFromUrl } from '@/lib/media/media-types';
 import { loadTikTokCreatorInfo } from './creator-info-server';
 import { TikTokCreatorInfoError, type TikTokCreatorInfo, type TikTokCreatorInfoFailure } from './creator-info';
 import { TIKTOK_LAST_SETTINGS_FIELD, rememberTikTokSettings } from './last-settings';
-import { parseTikTokSettings, tiktokChoices, tiktokConfigToInput, tiktokLastUsed } from './post-settings';
+import {
+  isTikTokSendToApp,
+  parseTikTokSendToApp,
+  parseTikTokSettings,
+  tiktokChoices,
+  tiktokConfigToInput,
+  tiktokLastUsed,
+} from './post-settings';
 
 /**
  * A TikTok post sent from a chat (MCP `publish_post` / `schedule_post`) or the
@@ -27,6 +34,9 @@ import { parseTikTokSettings, tiktokChoices, tiktokConfigToInput, tiktokLastUsed
  * - Valid answers are remembered on the account for the next post's offer.
  * - None given, but the owner already chose them in the composer: the post
  *   goes as before; the publisher re-checks them against creator info.
+ * - `{sendToApp: true}`: the video goes to the creator's TikTok app to finish
+ *   there (`TIKTOK_SEND_TO_APP`); no other choice is asked or taken, and no
+ *   creator info is read.
  * - TikTok will not let the creator post now: `tiktok_creator_unavailable`,
  *   whose `nextStep` says which kind (`creatorUnavailableNextStep`).
  */
@@ -54,12 +64,15 @@ export type TikTokDispatchOutcome =
 
 const isObject = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** The privacy level the post already holds for its TikTok account: its owner chose its settings. */
-export function storedPrivacy(post: Json): string | null {
+/**
+ * Whether the post already holds its owner's choice for its TikTok account: a
+ * privacy level, or sending it to the TikTok app to finish there.
+ */
+export function storedTikTokChoice(post: Json): boolean {
   const accountId = typeof post.accountId === 'string' ? post.accountId : '';
   const metadata = isObject(post.platformMetadata) ? post.platformMetadata : {};
   const entry = isObject(metadata[accountId]) ? (metadata[accountId] as Json) : {};
-  return typeof entry.privacyLevel === 'string' && entry.privacyLevel ? entry.privacyLevel : null;
+  return isTikTokSendToApp(entry) || (typeof entry.privacyLevel === 'string' && !!entry.privacyLevel);
 }
 
 function postContent(post: Json): { text: string; mediaUrls: string[] } {
@@ -155,7 +168,7 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
     };
   }
   const hasSettings = settings !== undefined && settings !== null;
-  if (!hasSettings && storedPrivacy(post)) return { ok: true, post, platformMetadata: null };
+  if (!hasSettings && storedTikTokChoice(post)) return { ok: true, post, platformMetadata: null };
 
   const accountId = typeof post.accountId === 'string' ? post.accountId : '';
   // No account: the other guards answer (an unbound post, a dead account).
@@ -177,6 +190,32 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
       ok: false,
       refusal: { error: 'tiktok_creator_unavailable', message: 'This TikTok account is not connected. Reconnect it; nothing was posted.', ...base },
     };
+  }
+
+  // Finish it in the TikTok app: no Direct Post choice to check, so no
+  // creator info to fetch. Written to this post only, never remembered as the
+  // account's usual settings (those are the Direct Post answers it offers).
+  const toApp = parseTikTokSendToApp(settings);
+  if (toApp) {
+    if (!toApp.ok) {
+      return {
+        ok: false,
+        refusal: {
+          error: 'tiktok_choices_needed',
+          message:
+            'These TikTok settings cannot be used for this post: ' +
+            toApp.problems.map((p) => `${p.field}: ${p.message}`).join('; ') +
+            ' Nothing was posted.',
+          ...base,
+          problems: toApp.problems,
+        },
+      };
+    }
+    const metadata = isObject(post.platformMetadata) ? { ...post.platformMetadata } : {};
+    metadata[accountId] = toApp.config;
+    const actor = typeof post.createdBy === 'string' ? post.createdBy : typeof post.ownerId === 'string' ? post.ownerId : null;
+    void captureServer(actor, EVENTS.TIKTOK_SETTINGS_CONFIRMED, { via: 'send_to_app', caller, post_id: postId, workspace_id: workspaceId });
+    return { ok: true, post: { ...post, platformMetadata: metadata }, platformMetadata: metadata };
   }
 
   let creator: TikTokCreatorInfo;

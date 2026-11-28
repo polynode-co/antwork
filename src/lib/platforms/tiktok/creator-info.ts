@@ -40,6 +40,14 @@ export interface TikTokPostConfig {
   brandOrganic?: boolean;
   /** Adds TikTok's "Creator labeled as AI-generated" tag. */
   aiGenerated?: boolean;
+  /**
+   * Send the video to the creator's TikTok app instead of posting it (TikTok's
+   * "upload to inbox" flow, `video.upload`): they add a sound, the caption and
+   * every choice above in the app, and post it there. With it on, none of the
+   * choices above is asked or sent (`post-settings.ts`), and the post ends
+   * `waiting_in_app`, never `published`.
+   */
+  sendToApp?: boolean;
 }
 
 export interface TikTokCreatorInfo {
