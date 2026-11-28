@@ -1748,7 +1748,32 @@
       "verificationResend": "To resend again, please sign in with your email and password."
     },
     "lastUsed": "last used",
-    "productEmailsNote": "We'll occasionally email you product updates. Unsubscribe anytime."
+    "productEmailsNote": "We'll occasionally email you product updates. Unsubscribe anytime.",
+    "connectResult": {
+      "connectedTitle": "{platform} is connected",
+      "connectedTitleGeneric": "Your account is connected",
+      "alreadyTitle": "{platform} was already connected",
+      "alreadyTitleGeneric": "That account was already connected",
+      "connectedBodyChat": "Go back to your AI assistant and carry on. It can post there now.",
+      "connectedBody": "You can close this page, or sign in to see it in Antwork.",
+      "selectTitle": "One more step: choose your {platform} account",
+      "selectTitleGeneric": "One more step: choose the account",
+      "selectBody": "Sign in with the Antwork account your AI assistant uses, and the list to choose from opens.",
+      "refusedTitle": "{platform} did not connect",
+      "refusedTitleGeneric": "The account did not connect",
+      "reasons": {
+        "account_limit": "This account would go over your plan's account limit. Sign in to see your options, then connect it again.",
+        "owner_must_approve": "Adding another account is up to the workspace owner. Ask them to connect it.",
+        "billing_cancelled": "The checkout was closed before it finished, so the account is waiting. Sign in to finish setting it up.",
+        "cancelled": "The connect was cancelled on the platform's screen. Ask your AI assistant for a new link when you want to try again.",
+        "expired": "The platform's login took too long. Ask your AI assistant for a new link and try again.",
+        "no_channel": "The Google account you picked has no YouTube channel. Ask your AI assistant for a new link and pick the account that owns the channel.",
+        "instagram_personal": "Instagram only connects Professional accounts. Switch it to Professional in the Instagram app (it's free), then ask your AI assistant for a new link.",
+        "no_facebook_pages": "Facebook did not share a Page. Ask your AI assistant for a new link and tick your Page when Facebook asks which ones to share.",
+        "failed": "The connect did not finish. Ask your AI assistant for a new link and try again."
+      },
+      "signInInstead": "Sign in to Antwork"
+    }
   },
   "analytics": {
     "quickStats": {

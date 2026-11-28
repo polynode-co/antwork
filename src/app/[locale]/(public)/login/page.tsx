@@ -30,6 +30,9 @@ import { ALLOWLIST_REJECTED_CODE, classifyAuthFailure, extractAuthErrorCode, sug
 import { safeReturnPath, splitLocalePrefix } from '@/lib/safe-return-url';
 import { carryUtm, UTM_PARAMS } from '@/lib/acquisition-carry';
 import { locales } from '@/i18n/config';
+import { signedOutConnectResult, signInFinishes, type SignedOutConnectResult } from '@/lib/socials/signed-out-connect-result';
+import { readMcpConnectOrigin } from '@/lib/socials/connect-origin';
+import { ConnectResultHeading } from '@/components/auth/connect-result-heading';
 
 // Convert Firebase OAuth error codes to user-friendly messages.
 function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslations<'login.errors'>>): string {
@@ -255,6 +258,20 @@ function AuthForm() {
 
   const websiteParam = searchParams?.get('website') || undefined;
 
+  // Back from a social connect, signed out (#3574): a chat's connect link
+  // needs no Antwork sign-in, but its callback lands on Connections, which
+  // does. Say what the connect did instead of only "sign in", and keep the
+  // form folded away unless signing in is the way on (a picker to finish, a
+  // plan limit). Read after mount: it needs the origin and the cookie.
+  const [connectResult, setConnectResult] = useState<SignedOutConnectResult | null>(null);
+  const [connectFromChat, setConnectFromChat] = useState(false);
+  const [formOpened, setFormOpened] = useState(false);
+  useEffect(() => {
+    setConnectResult(signedOutConnectResult(searchParams?.get('returnUrl'), window.location.origin));
+    setConnectFromChat(readMcpConnectOrigin());
+  }, [searchParams]);
+  const showForm = !connectResult || signInFinishes(connectResult) || formOpened || Boolean(googleFailed) || linkSent;
+
   useEffect(() => {
     if (searchParams?.get('error') === 'not-authorized') {
       toast.error(tErrors('notAuthorized'));
@@ -365,17 +382,34 @@ function AuthForm() {
           <Link href="/" aria-label="Antwork home" className="hover:opacity-80 transition-opacity">
             <AntworkLogo size="lg" />
           </Link>
-          <div className="flex flex-col items-center gap-3 text-center">
-            <h1 className="text-[32px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
-              {tMagic('title')}
-            </h1>
-            <p className="font-sans text-[13px] text-[#777777] leading-[1.55]">
-              {tMagic('subtitle')}
-            </p>
-          </div>
+          {connectResult ? (
+            <ConnectResultHeading result={connectResult} fromChat={connectFromChat} />
+          ) : (
+            <div className="flex flex-col items-center gap-3 text-center">
+              <h1 className="text-[32px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
+                {tMagic('title')}
+              </h1>
+              <p className="font-sans text-[13px] text-[#777777] leading-[1.55]">
+                {tMagic('subtitle')}
+              </p>
+            </div>
+          )}
         </div>
 
+        {!showForm && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setFormOpened(true)}
+              className="font-sans text-[13px] font-semibold text-[#1A1A1A] underline underline-offset-2 decoration-[#FF6D1F] hover:text-[#FF6D1F]"
+            >
+              {t('connectResult.signInInstead')}
+            </button>
+          </div>
+        )}
+
         {/* Card */}
+        {showForm && (
         <div className="relative">
           {/* corner brackets */}
           <span aria-hidden className="absolute -top-px -left-px w-4 h-4 border-t-2 border-l-2 border-[#FF6D1F]" />
@@ -591,6 +625,7 @@ function AuthForm() {
           )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

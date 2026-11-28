@@ -1748,7 +1748,32 @@
       "verificationResend": "Para reenviar, inicia sesión con tu email y contraseña."
     },
     "lastUsed": "último usado",
-    "productEmailsNote": "De vez en cuando te enviaremos novedades del producto. Puedes darte de baja cuando quieras."
+    "productEmailsNote": "De vez en cuando te enviaremos novedades del producto. Puedes darte de baja cuando quieras.",
+    "connectResult": {
+      "connectedTitle": "{platform} está conectado",
+      "connectedTitleGeneric": "Tu cuenta está conectada",
+      "alreadyTitle": "{platform} ya estaba conectado",
+      "alreadyTitleGeneric": "Esa cuenta ya estaba conectada",
+      "connectedBodyChat": "Vuelve a tu asistente de IA y sigue. Ya puede publicar ahí.",
+      "connectedBody": "Puedes cerrar esta página, o iniciar sesión para verla en Antwork.",
+      "selectTitle": "Un paso más: elige tu cuenta de {platform}",
+      "selectTitleGeneric": "Un paso más: elige la cuenta",
+      "selectBody": "Inicia sesión con la cuenta de Antwork que usa tu asistente de IA y se abrirá la lista para elegir.",
+      "refusedTitle": "{platform} no se ha conectado",
+      "refusedTitleGeneric": "La cuenta no se ha conectado",
+      "reasons": {
+        "account_limit": "Esta cuenta superaría el límite de cuentas de tu plan. Inicia sesión para ver tus opciones y vuelve a conectarla.",
+        "owner_must_approve": "Añadir otra cuenta le corresponde a quien es propietario del espacio de trabajo. Pídele que la conecte.",
+        "billing_cancelled": "El pago se cerró antes de terminar, así que la cuenta está en espera. Inicia sesión para terminar de configurarla.",
+        "cancelled": "La conexión se canceló en la pantalla de la plataforma. Pide a tu asistente de IA un enlace nuevo cuando quieras volver a intentarlo.",
+        "expired": "El inicio de sesión en la plataforma tardó demasiado. Pide a tu asistente de IA un enlace nuevo y vuelve a intentarlo.",
+        "no_channel": "La cuenta de Google que elegiste no tiene canal de YouTube. Pide a tu asistente de IA un enlace nuevo y elige la cuenta dueña del canal.",
+        "instagram_personal": "Instagram solo conecta cuentas profesionales. Cámbiala a profesional en la app de Instagram (es gratis) y pide a tu asistente de IA un enlace nuevo.",
+        "no_facebook_pages": "Facebook no compartió ninguna página. Pide a tu asistente de IA un enlace nuevo y marca tu página cuando Facebook pregunte cuáles compartir.",
+        "failed": "La conexión no terminó. Pide a tu asistente de IA un enlace nuevo y vuelve a intentarlo."
+      },
+      "signInInstead": "Iniciar sesión en Antwork"
+    }
   },
   "analytics": {
     "quickStats": {
