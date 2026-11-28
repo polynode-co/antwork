@@ -771,12 +771,18 @@ function ConnectionStatus({
  *
  * The page used to say "Listening for your AI client to connect…" forever, in
  * exactly the same words whether the user had done nothing or had been trying
- * for a quarter of an hour. This says the attempt was seen, names the two
- * things that actually go wrong, and re-shows the server URL so the user does
+ * for a quarter of an hour. This says the attempt was seen, names the things
+ * that actually go wrong (including the app being connected to another Antwork
+ * account, with the email signed in here), and re-shows the server URL so the user does
  * not have to close the modal to find it again.
  */
 function StalledStatus({ attempt }: { attempt: InstallAttempt }) {
   const t = useTranslations('aiNative.installPanel')
+  // The AI app may already hold a grant for a different Antwork account (the
+  // person pressed Switch account on our consent screen, then signed in here
+  // with the other one), so it never reaches this one. None of the per-client
+  // causes cover that, and only the signed-in email tells them which it is.
+  const email = useAuth().user?.email
   // Gemini CLI fails silently in two ways the generic advice does not cover
   // (settings written nowhere without `--scope user`; MCP servers disabled in
   // an untrusted folder), so it gets its own hint and the command to re-run.
@@ -801,6 +807,11 @@ function StalledStatus({ attempt }: { attempt: InstallAttempt }) {
               : isGeminiCli
                 ? t('stalledBodyGeminiCli')
                 : t('stalledBody', { name: attempt.clientName })}
+          </span>
+          <span className="font-sans text-[12.5px] text-[#5C4A1F] leading-[1.5]">
+            {email
+              ? t('stalledOtherAccount', { name: attempt.clientName, email })
+              : t('stalledOtherAccountNoEmail', { name: attempt.clientName })}
           </span>
         </div>
       </div>
