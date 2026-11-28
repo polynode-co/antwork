@@ -6,7 +6,8 @@ import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
-import { MEDIA_DELETED_MESSAGE, PreflightRejectionError, isPinterestAppAccessRefused } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError, isPinterestAppAccessRefused } from '../common/error-parser';
+import { mediaFileException, mediaFileLabel } from '../common/media-file-failure';
 import { isPinterestLink } from './link';
 import { resolvePinterestBoard, NO_PINTEREST_BOARD_MESSAGE } from './boards';
 import { truncateChars } from '../common/truncate';
@@ -200,22 +201,21 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   let mediaUrl: string | null = null;
   let isVideo = false;
 
-  let mediaDeleted = false;
+  // A file that cannot be read stops the publish: it used to be skipped for
+  // the next file in the post, which then went out in its place (#3556,
+  // `media-file-failure.ts`). Files Pinterest cannot pin are still passed over.
   let videoFile: StorageFile | null = null;
-  for (const mediaUrlItem of post.content.mediaUrls) {
+  const postMediaUrls = post.content.mediaUrls;
+  for (const [index, mediaUrlItem] of postMediaUrls.entries()) {
+    const label = mediaFileLabel(mediaUrlItem, index, postMediaUrls.length);
     try {
       // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
       const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrlItem);
-      if (!firebaseStorageUrl) {
-        console.warn(`Invalid Firebase Storage URL format: ${mediaUrlItem}`);
-        continue;
-      }
-
       // Extract the path from the Firebase Storage URL
-      const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
+      const pathMatch = firebaseStorageUrl?.match(/\/o\/(.+?)\?/);
       if (!pathMatch || !pathMatch[1]) {
-        console.warn(`Invalid Firebase Storage URL format: ${firebaseStorageUrl}`);
-        continue;
+        console.warn(`Invalid Firebase Storage URL format: ${mediaUrlItem}`);
+        throw new PreflightRejectionError(MEDIA_NOT_IN_LIBRARY_MESSAGE);
       }
 
       const path = decodeURIComponent(pathMatch[1]);
@@ -236,8 +236,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       const [exists] = await file.exists();
       if (!exists) {
         console.warn(`File not found in storage: ${path}`);
-        mediaDeleted = true;
-        continue;
+        throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
       }
       if (isVideoFile) videoFile = file;
 
@@ -320,16 +319,14 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       
       break; // Use first image or video
     } catch (error) {
-      // error-reporting: log-only — per-item media failure; it is collected into
-      // mediaErrors and surfaced to the user, and the top-level publish outcome
-      // is tiered in the publish route
+      // error-reporting: log-only — rethrown to the publish route, which
+      // classifies and reports it; nothing has been pinned yet
       console.error(`Error processing media file ${mediaUrlItem}:`, error);
-      continue;
+      throw mediaFileException('Pinterest', label, error);
     }
   }
 
   if (!mediaUrl) {
-    if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
     throw new Error('No image or video file found in post media. Pinterest requires an image or video to create a pin.');
   }
 

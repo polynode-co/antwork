@@ -1,4 +1,4 @@
-import { isThreadsContainerNotReady, MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '@/lib/platforms/common/error-parser';
+import { isThreadsContainerNotReady, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '@/lib/platforms/common/error-parser';
 import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
@@ -6,6 +6,7 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { isThreadsTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
+import { mediaFileAnswerError, mediaFileException, mediaFileLabel, mediaFileRefused } from '../common/media-file-failure';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { replyControlFor } from './reply-control';
 import { topicTagFor } from './topic-tag';
@@ -70,31 +71,25 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     type: 'image' | 'video';
   }
   const mediaItems: MediaItem[] = [];
-  // Track per-attachment failures so we can surface them when EVERY attached
-  // media file fails to be turned into a usable URL for the Threads container.
-  const mediaErrors: string[] = [];
-  let mediaDeleted = false;
+  // Every attached file is prepared before any container is created, or
+  // nothing is posted (#3556, `media-file-failure.ts`): the first file that
+  // fails throws, and a carousel item Threads refuses throws below too.
+  const mediaUrls = post.content?.mediaUrls ?? [];
 
-  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    console.log(`Processing ${post.content.mediaUrls.length} media URLs for Threads...`);
-    for (let i = 0; i < post.content.mediaUrls.length; i++) {
-      const mediaUrl = post.content.mediaUrls[i];
-      console.log(`Processing media ${i + 1}/${post.content.mediaUrls.length}: ${mediaUrl.substring(0, 100)}...`);
+  if (mediaUrls.length > 0) {
+    console.log(`Processing ${mediaUrls.length} media URLs for Threads...`);
+    for (let i = 0; i < mediaUrls.length; i++) {
+      const mediaUrl = mediaUrls[i];
+      const label = mediaFileLabel(mediaUrl, i, mediaUrls.length);
+      console.log(`Processing media ${i + 1}/${mediaUrls.length}: ${mediaUrl.substring(0, 100)}...`);
       try {
         // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
-        if (!firebaseStorageUrl) {
-          console.warn(`Skipping media ${i + 1}: Invalid Firebase Storage URL format`);
-          mediaErrors.push(`Media ${i + 1}: Invalid Firebase Storage URL format`);
-          continue;
-        }
-
         // Extract the path from the Firebase Storage URL
-        const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
+        const pathMatch = firebaseStorageUrl?.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
-          console.warn(`Skipping media ${i + 1}: Invalid Firebase Storage URL format`);
-          mediaErrors.push(`Media ${i + 1}: Invalid Firebase Storage URL format`);
-          continue;
+          console.warn(`Media ${i + 1}: Invalid Firebase Storage URL format`);
+          throw new PreflightRejectionError(MEDIA_NOT_IN_LIBRARY_MESSAGE);
         }
 
         const path = decodeURIComponent(pathMatch[1]);
@@ -105,9 +100,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         console.log(`Media ${i + 1} type check: isImage=${isImage}, isVideo=${isVideo}`);
 
         if (!isImage && !isVideo) {
-          console.warn(`Skipping media ${i + 1}: Unsupported file type (${path})`);
-          mediaErrors.push(`Media ${i + 1}: Unsupported file type for Threads (${path})`);
-          continue;
+          throw mediaFileRefused('Threads', label, 'Threads takes photos and videos, not this file type');
         }
 
         const bucket = getAdminStorage().bucket();
@@ -115,10 +108,8 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
         const [exists] = await file.exists();
         if (!exists) {
-          console.warn(`Skipping media ${i + 1}: File not found in storage: ${path}`);
-          mediaErrors.push(`Media ${i + 1}: File not found in storage (${path})`);
-          mediaDeleted = true;
-          continue;
+          console.warn(`Media ${i + 1}: File not found in storage: ${path}`);
+          throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
         }
 
         // Adapt image for platform (resize/convert/compress) — skip videos
@@ -195,27 +186,13 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         });
         console.log(`✓ Successfully added media ${i + 1} to carousel: ${isVideo ? 'video' : 'image'}`);
       } catch (error) {
-        // error-reporting: log-only — per-item media failure; it is collected
-        // into mediaErrors and surfaced to the user, and the top-level publish
-        // outcome is tiered in the publish route
+        // error-reporting: log-only — rethrown to the publish route, which
+        // classifies and reports it; nothing has been posted yet
         console.error(`Error processing media file ${i + 1} (${mediaUrl.substring(0, 100)}...):`, error);
-        mediaErrors.push(error instanceof Error ? error.message : String(error));
-        continue;
+        throw mediaFileException('Threads', label, error);
       }
     }
-    console.log(`Finished processing: ${mediaItems.length} media items collected from ${post.content.mediaUrls.length} URLs`);
-
-    // Refuse to fall through to a text-only post when the user attached media
-    // and none of it made it. Threads has several fallback paths (public URL →
-    // signed URL → original URL), so reaching this point with mediaItems empty
-    // means every attempt failed.
-    if (mediaItems.length === 0) {
-      if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
-      const detail = mediaErrors.length > 0 ? mediaErrors.join('; ') : 'Unknown media processing error';
-      throw new Error(
-        `Threads publish aborted — all ${post.content.mediaUrls.length} attached media file(s) failed to upload: ${detail}`,
-      );
-    }
+    console.log(`Finished processing: ${mediaItems.length} media items collected from ${mediaUrls.length} URLs`);
   }
 
   // Log media processing results
@@ -369,13 +346,20 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         itemPayload.image_url = mediaItem.url;
       }
 
-      const itemResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(itemPayload)
-      });
+      let itemResponse: Response;
+      try {
+        itemResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(itemPayload)
+        });
+      } catch (error) {
+        // error-reporting: log-only — rethrown to the publish route, which
+        // classifies and reports it; nothing has been posted yet
+        throw mediaFileException('Threads', mediaFileLabel(mediaUrls[i], i, mediaUrls.length), error);
+      }
 
       if (!itemResponse.ok) {
         const errorText = await itemResponse.text();
@@ -402,7 +386,8 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         }
         
         console.error(`Error creating carousel item container:`, errorText);
-        throw new Error(`Failed to create carousel item container: ${errorText}`);
+        // Nothing is posted until the carousel container is published below.
+        throw mediaFileAnswerError('Threads', mediaFileLabel(mediaUrls[i], i, mediaUrls.length), itemResponse.status, errorText);
       }
 
       const itemData = await itemResponse.json();

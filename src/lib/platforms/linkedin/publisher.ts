@@ -16,7 +16,8 @@ import {
 import { adaptImageForPlatform } from '../common/image-processor';
 import { truncateChars } from '../common/truncate';
 import { storageRangeBody, streamedInit } from '../common/storage-stream';
-import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { mediaFileAnswerError, mediaFileException, mediaFileLabel, mediaFileRefused } from '../common/media-file-failure';
 
 const adminDb = getAdminDb();
 
@@ -55,32 +56,27 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   const mix = findMediaMixProblemForUrls('linkedin', post.content?.mediaUrls ?? []);
   if (mix) throw new PreflightRejectionError(mediaMixMessage('linkedin', mix));
 
-  // Process media if available
+  // Every attached file goes through before the post is created, or nothing
+  // is posted (#3556, `media-file-failure.ts`): the first file that fails
+  // throws. A network error is retried by the publish route; a refusal names
+  // the file. Uploaded assets are not visible until a post uses them.
   const imageAssets: string[] = [];
   const documentAssets: string[] = [];
   const videoAssets: string[] = [];
-  const mediaErrors: string[] = [];
-  let mediaDeleted = false;
-  const totalMediaUrls = post.content?.mediaUrls?.length ?? 0;
-  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    console.log('Processing media for LinkedIn:', post.content.mediaUrls.length, 'files');
+  const mediaUrls = post.content?.mediaUrls ?? [];
+  if (mediaUrls.length > 0) {
+    console.log('Processing media for LinkedIn:', mediaUrls.length, 'files');
 
-    for (const mediaUrl of post.content.mediaUrls) {
+    for (const [index, mediaUrl] of mediaUrls.entries()) {
+      const label = mediaFileLabel(mediaUrl, index, mediaUrls.length);
       try {
         // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
-        if (!firebaseStorageUrl) {
-          console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
-          mediaErrors.push(`Invalid media URL: ${mediaUrl}`);
-          continue;
-        }
-
         // Extract the path from the Firebase Storage URL
-        const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
+        const pathMatch = firebaseStorageUrl?.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
-          console.warn(`Invalid Firebase Storage URL format: ${firebaseStorageUrl}`);
-          mediaErrors.push(`Invalid Firebase Storage URL: ${firebaseStorageUrl}`);
-          continue;
+          console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+          throw new PreflightRejectionError(MEDIA_NOT_IN_LIBRARY_MESSAGE);
         }
 
         const path = decodeURIComponent(pathMatch[1]);
@@ -91,9 +87,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         const isVideo = isPathMediaType(path, 'video');
 
         if (!isImage && !isPdf && !isVideo) {
-          console.log(`Skipping unsupported file type for LinkedIn: ${path}`);
-          mediaErrors.push(`Unsupported file type for LinkedIn: ${path}`);
-          continue;
+          throw mediaFileRefused('LinkedIn', label, 'LinkedIn takes photos, videos and PDFs, not this file type');
         }
 
         // Download file from Firebase Storage
@@ -103,9 +97,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         const [exists] = await file.exists();
         if (!exists) {
           console.warn(`File not found in storage: ${path}`);
-          mediaErrors.push(`File not found in storage: ${path}`);
-          mediaDeleted = true;
-          continue;
+          throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
         }
 
         const [metadata] = await file.getMetadata();
@@ -183,8 +175,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
               }
             }
             console.error('LinkedIn document initializeUpload error:', errorText);
-            mediaErrors.push(`LinkedIn PDF registration failed (${initResponse.status}): ${errorText}`);
-            continue;
+            throw mediaFileAnswerError('LinkedIn', label, initResponse.status, errorText);
           }
 
           const initData = await initResponse.json();
@@ -192,9 +183,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           const documentUrn = initData.value?.document;
 
           if (!uploadUrl || !documentUrn) {
-            console.error('LinkedIn document initializeUpload response missing uploadUrl or document URN');
-            mediaErrors.push('LinkedIn PDF registration response was missing uploadUrl or document URN');
-            continue;
+            throw new Error('LinkedIn PDF registration response was missing uploadUrl or document URN');
           }
 
           const uploadResponse = await fetch(uploadUrl, uploadInit({
@@ -205,8 +194,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           if (!uploadResponse.ok) {
             const errorText = await uploadResponse.text();
             console.error('LinkedIn PDF upload error:', errorText);
-            mediaErrors.push(`LinkedIn PDF upload failed (${uploadResponse.status}): ${errorText}`);
-            continue;
+            throw mediaFileAnswerError('LinkedIn', label, uploadResponse.status, errorText);
           }
 
           documentAssets.push(documentUrn);
@@ -262,8 +250,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           }
 
           console.error(`LinkedIn asset registration error for ${fileType}:`, errorText);
-          mediaErrors.push(`LinkedIn ${fileType} registration failed (${registerResponse.status}): ${errorText}`);
-          continue;
+          throw mediaFileAnswerError('LinkedIn', label, registerResponse.status, errorText);
         }
 
         const registerData = await registerResponse.json();
@@ -271,9 +258,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         const assetId = registerData.value?.asset;
 
         if (!uploadUrl || !assetId) {
-          console.error('LinkedIn asset registration missing upload URL or asset ID');
-          mediaErrors.push('LinkedIn asset registration response was missing upload URL or asset ID');
-          continue;
+          throw new Error('LinkedIn asset registration response was missing upload URL or asset ID');
         }
 
         const uploadResponse = await fetch(uploadUrl, uploadInit({ 'Content-Type': contentType }));
@@ -282,33 +267,21 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           const errorText = await uploadResponse.text();
           const fileType = isVideo ? 'video' : 'image';
           console.error(`LinkedIn ${fileType} upload error:`, errorText);
-          mediaErrors.push(`LinkedIn ${fileType} upload failed (${uploadResponse.status}): ${errorText}`);
-          continue;
+          throw mediaFileAnswerError('LinkedIn', label, uploadResponse.status, errorText);
         }
 
         targetAssets.push(assetId);
         const fileType = isVideo ? 'video' : 'image';
         console.log(`✓ LinkedIn ${fileType} uploaded successfully:`, assetId);
       } catch (error) {
-        // error-reporting: log-only — per-item media failure; it is collected
-        // into mediaErrors and surfaced to the user, and the top-level publish
-        // outcome is tiered in the publish route
+        // error-reporting: log-only — rethrown to the publish route, which
+        // classifies and reports it; nothing has been posted yet
         console.error(`Error processing media file ${mediaUrl} for LinkedIn:`, error);
-        mediaErrors.push(error instanceof Error ? error.message : String(error));
-        continue;
+        throw mediaFileException('LinkedIn', label, error);
       }
     }
   }
 
-  // Fail loudly if the user attached media but nothing made it through.
-  // Otherwise LinkedIn would publish a text-only post and silently drop the attachment.
-  const totalUploadedAssets = imageAssets.length + documentAssets.length + videoAssets.length;
-  if (totalMediaUrls > 0 && totalUploadedAssets === 0) {
-    if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
-    const detail = mediaErrors.length > 0 ? mediaErrors.join('; ') : 'Unknown media upload error';
-    throw new Error(`LinkedIn media upload failed — post not published to avoid silently dropping attachment: ${detail}`);
-  }
-  
   interface LinkedInShareCommentary {
     text: string;
     attributes?: Array<{ start: number; length: number; value: Record<string, unknown> }>;

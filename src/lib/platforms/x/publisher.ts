@@ -8,7 +8,8 @@ import { adaptImageForPlatform } from '../common/image-processor';
 import { checkDurationSeconds } from '../common/video-duration-check';
 import { readStoredVideoDurationSeconds } from '../common/storage-stream';
 import { readVideoDurationSeconds } from '../common/video-metadata';
-import { MEDIA_DELETED_MESSAGE, PreflightRejectionError, xHeldTo280Message } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError, xHeldTo280Message } from '../common/error-parser';
+import { mediaFileAnswerError, mediaFileException, mediaFileLabel, mediaFileRefused } from '../common/media-file-failure';
 import { accountTextLimit, validateTextForPlatform } from '../common/text-validations';
 import { reportServerError } from '@/lib/server-error-reporting';
 import {
@@ -141,7 +142,7 @@ async function uploadVideoChunked(
     const errorText = await initResult.response.text();
     console.error('❌ [Chunked] INITIALIZE failed:', errorText);
     if (initResult.response.status === 401 || initResult.response.status === 403) {
-      throw new Error(`X Media upload auth error: ${errorText}`);
+      throw new Error(`X Media upload auth error (${initResult.response.status}): ${errorText}`);
     }
     throw new Error(`X chunked upload INITIALIZE failed (${initResult.response.status}): ${errorText}`);
   }
@@ -259,14 +260,15 @@ async function uploadVideoChunked(
 
 /**
  * Upload a single image buffer to X via the v2 simple-upload Media API.
- * Returns the media_id, or throws with a descriptive error. Refreshes the access token once on 401.
+ * Returns the media_id, or throws with a descriptive error naming `fileLabel`
+ * (`media-file-failure.ts`). Refreshes the access token once on 401.
  */
 async function uploadImageToX(
   account: SocialAccount,
   buffer: Buffer,
   contentType: string,
-  mediaErrors: string[]
-): Promise<string | undefined> {
+  fileLabel: string
+): Promise<string> {
   const arrayBuffer = buffer.buffer.slice(
     buffer.byteOffset,
     buffer.byteOffset + buffer.byteLength
@@ -304,17 +306,18 @@ async function uploadImageToX(
       statusText: uploadResponse.statusText,
       error: errorText
     });
-    mediaErrors.push(`Failed to upload media to X (${uploadResponse.status}): ${errorText}`);
     if (uploadResponse.status === 401 || uploadResponse.status === 403) {
       console.error('⚠️  Authentication error - X OAuth token may be missing media upload scope');
-      throw new Error(`X Media upload auth error: ${errorText}`);
+      throw new Error(`X Media upload auth error (${uploadResponse.status}): ${errorText}`);
     }
-    throw new Error(`X Media upload error: ${errorText}`);
+    throw mediaFileAnswerError('X', fileLabel, uploadResponse.status, errorText);
   }
 
   const mediaData = await uploadResponse.json();
   console.log('X Media API response data:', mediaData);
-  return mediaData.data?.id || mediaData.media_id_string;
+  const mediaId = mediaData.data?.id || mediaData.media_id_string;
+  if (!mediaId) throw new Error('No media ID returned from X API');
+  return mediaId;
 }
 
 /**
@@ -375,63 +378,48 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
 
   console.log('Posting tweet:', { text: tweetText.substring(0, 50) + '...', threadParts: threadParts.length });
 
-  // Upload media if any
+  // Upload media if any. Every attached file goes through before the first
+  // tweet is created, or nothing is posted (#3556, `media-file-failure.ts`):
+  // the first file that fails throws, so a retry cannot post a thread twice.
+  // Uploaded media is not visible until a tweet uses it.
   const mediaIds: string[] = [];
-  const mediaErrors: string[] = [];
-  let mediaDeleted = false;
-  
-  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    console.log('🖼️  Uploading media to X:', post.content.mediaUrls.length, 'files');
-    console.log('Media URLs:', post.content.mediaUrls);
-    
-    for (const mediaUrl of post.content.mediaUrls) {
+  const mediaUrls = post.content?.mediaUrls ?? [];
+
+  if (mediaUrls.length > 0) {
+    console.log('🖼️  Uploading media to X:', mediaUrls.length, 'files');
+    console.log('Media URLs:', mediaUrls);
+
+    for (const [index, mediaUrl] of mediaUrls.entries()) {
+      const label = mediaFileLabel(mediaUrl, index, mediaUrls.length);
       // X accepts at most 4 media_ids per post and rejects the whole tweet on
-      // the fifth. The cap was applied inside the PDF-page branch only, so a
-      // post with five attached images uploaded all five and then failed at
-      // /2/tweets — after burning five media uploads. Stop before that, and
-      // tell the author which files were left off rather than dropping them
-      // silently.
+      // the fifth. Refused before any upload past the fourth: the post used to
+      // go out with the rest left off.
       if (mediaIds.length >= X_MAX_IMAGES_PER_POST) {
-        mediaErrors.push(
-          `X caps posts at ${X_MAX_IMAGES_PER_POST} media files — the rest were not attached.`
-        );
-        break;
+        throw mediaFileRefused('X', label, `X posts take up to ${X_MAX_IMAGES_PER_POST} images, and the files before it fill them`);
       }
 
       try {
         // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
-        if (!firebaseStorageUrl) {
-          const error = `Invalid Firebase Storage URL format: ${mediaUrl}`;
-          console.error('❌', error);
-          mediaErrors.push(error);
-          continue;
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = firebaseStorageUrl?.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          console.error('❌', `Invalid Firebase Storage URL format: ${mediaUrl}`);
+          throw new PreflightRejectionError(MEDIA_NOT_IN_LIBRARY_MESSAGE);
         }
 
-        // Extract the path from the Firebase Storage URL
-        const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
-        if (!pathMatch || !pathMatch[1]) {
-          const error = `Invalid Firebase Storage URL format: ${firebaseStorageUrl}`;
-          console.error('❌', error);
-          mediaErrors.push(error);
-          continue;
-        }
-        
         const path = decodeURIComponent(pathMatch[1]);
         console.log('📥 Downloading media from Firebase Storage:', path);
-        
+
         // Download media from Firebase Storage using Admin SDK
         const bucket = getAdminStorage().bucket();
         const file = bucket.file(path);
-        
+
         // Check if file exists
         const [exists] = await file.exists();
         if (!exists) {
-          const error = `File not found in storage: ${path}`;
-          console.error('❌', error);
-          mediaErrors.push(error);
-          mediaDeleted = true;
-          continue;
+          console.error('❌', `File not found in storage: ${path}`);
+          throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
         }
         
         // Get file metadata to determine content type
@@ -471,11 +459,8 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
 
         // X has no native PDF support — render pages as PNGs and upload as a multi-image tweet.
         if (isPdf) {
+          // Never zero here: the cap check above stops a full post first.
           const remainingSlots = X_MAX_IMAGES_PER_POST - mediaIds.length;
-          if (remainingSlots <= 0) {
-            console.warn('X media limit reached before processing PDF — skipping PDF');
-            continue;
-          }
 
           let pdfPages: Buffer[];
           let pdfTotalPages = -1;
@@ -486,27 +471,23 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           } catch (error) {
             // Reported, unlike the per-item media failures below it. Those are a
             // platform rejecting a file; this is our own pdfjs rendering
-            // pipeline failing, and the user's PDF silently does not attach.
-            const errorMsg = error instanceof Error ? error.message : String(error);
+            // pipeline failing. Then refused, so it is filed once.
             await reportServerError(error, 'publish.x.pdf_render')
-            mediaErrors.push(`PDF rendering failed: ${errorMsg}`);
-            continue;
+            throw mediaFileRefused('X', label, 'Antwork could not turn this PDF into images');
           }
 
           if (pdfPages.length === 0) {
-            mediaErrors.push('PDF contained no pages to render');
-            continue;
+            throw mediaFileRefused('X', label, 'this PDF has no pages Antwork could turn into images');
           }
 
           console.log(`📄 Rendered ${pdfPages.length} PDF page(s) to PNG for X${pdfTotalPages > 0 ? ` (PDF has ${pdfTotalPages} total)` : ''}`);
 
-          // X caps tweets at 4 media attachments — surface a warning when pages are dropped.
+          // A PDF goes to X as up to 4 page images: the pages past that are
+          // not separate files, so they are logged, not refused.
           if (pdfTotalPages > pdfPages.length) {
             const droppedCount = pdfTotalPages - pdfPages.length;
             const firstDropped = pdfPages.length + 1;
-            const msg = `X caps posts at ${X_MAX_IMAGES_PER_POST} images — posted pages 1-${pdfPages.length} of ${pdfTotalPages}, pages ${firstDropped}-${pdfTotalPages} (${droppedCount} page${droppedCount === 1 ? '' : 's'}) were not included.`;
-            console.warn('⚠️ ', msg);
-            mediaErrors.push(msg);
+            console.warn('⚠️ ', `X caps posts at ${X_MAX_IMAGES_PER_POST} images — posted pages 1-${pdfPages.length} of ${pdfTotalPages}, pages ${firstDropped}-${pdfTotalPages} (${droppedCount} page${droppedCount === 1 ? '' : 's'}) were not included.`);
           }
 
           for (let pageIndex = 0; pageIndex < pdfPages.length; pageIndex++) {
@@ -524,24 +505,9 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
               console.warn('Image adapter warning for PDF page:', error);
             }
 
-            try {
-              const pageMediaId = await uploadImageToX(account, pageBuffer, pageContentType, mediaErrors);
-              if (pageMediaId) {
-                mediaIds.push(pageMediaId);
-                console.log(`✅ PDF page ${pageIndex + 1}/${pdfPages.length} uploaded to X:`, pageMediaId);
-              }
-            } catch (error) {
-              // error-reporting: log-only — on the branch that does NOT
-              // rethrow. A per-item media failure is collected into
-              // `mediaErrors` and surfaced with the post result; only an auth
-              // error aborts the whole media loop.
-              if (error instanceof Error && error.message.includes('auth error')) {
-                // break out of media URL loop, consistent with image error handling below
-                throw error;
-              }
-              const errorMsg = error instanceof Error ? error.message : String(error);
-              mediaErrors.push(errorMsg);
-            }
+            const pageMediaId = await uploadImageToX(account, pageBuffer, pageContentType, `${label}, page ${pageIndex + 1}`);
+            mediaIds.push(pageMediaId);
+            console.log(`✅ PDF page ${pageIndex + 1}/${pdfPages.length} uploaded to X:`, pageMediaId);
 
             if (mediaIds.length >= X_MAX_IMAGES_PER_POST) break;
           }
@@ -560,7 +526,7 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           }
         }
 
-        let mediaId: string | undefined;
+        let mediaId: string;
 
         if (isVideo) {
           // Videos require chunked upload: INIT → APPEND → FINALIZE → STATUS
@@ -570,28 +536,16 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
             size: streamVideo ? size : fileBuffer.length
           });
 
-          try {
-            const videoBytes = fileBuffer;
-            mediaId = await uploadVideoChunked(
-              account.accessToken,
-              streamVideo
-                ? async (start, end) => (await file.download({ start, end: end - 1 }))[0]
-                : async (start, end) => videoBytes.subarray(start, end),
-              contentType,
-              streamVideo ? size : fileBuffer.length,
-              account
-            );
-          } catch (error) {
-            // error-reporting: log-only — per-item media failure; it is collected
-            // into mediaErrors and surfaced to the user, and the top-level
-            // publish outcome is tiered in the publish route
-            if (error instanceof Error && error.message.includes('auth error')) {
-              break;
-            }
-            const errorMsg = error instanceof Error ? error.message : String(error);
-            mediaErrors.push(errorMsg);
-            continue;
-          }
+          const videoBytes = fileBuffer;
+          mediaId = await uploadVideoChunked(
+            account.accessToken,
+            streamVideo
+              ? async (start, end) => (await file.download({ start, end: end - 1 }))[0]
+              : async (start, end) => videoBytes.subarray(start, end),
+            contentType,
+            streamVideo ? size : fileBuffer.length,
+            account
+          );
         } else {
           // Images/GIFs use simple upload
           console.log('📤 Uploading image to X Media API v2...', {
@@ -599,57 +553,20 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
             size: fileBuffer.length
           });
 
-          try {
-            mediaId = await uploadImageToX(account, fileBuffer, contentType, mediaErrors);
-          } catch (error) {
-            // error-reporting: log-only — auth errors break the loop above;
-            // anything else skips this item
-            if (error instanceof Error && error.message.includes('auth error')) {
-              break;
-            }
-            continue;
-          }
+          mediaId = await uploadImageToX(account, fileBuffer, contentType, label);
         }
 
-        if (mediaId) {
-          mediaIds.push(mediaId);
-          console.log('✅ Media uploaded to X successfully:', mediaId);
-        } else {
-          console.error('❌ No media ID in response');
-          mediaErrors.push('No media ID returned from X API');
-        }
+        mediaIds.push(mediaId);
+        console.log('✅ Media uploaded to X successfully:', mediaId);
       } catch (error) {
-        // error-reporting: log-only — per-item media failure; it is collected
-        // into mediaErrors and surfaced to the user, and the top-level publish
-        // outcome is tiered in the publish route
-        const errorMsg = error instanceof Error ? error.message : String(error);
-        console.error('❌ Error uploading media to X:', errorMsg, error);
-        mediaErrors.push(errorMsg);
-        // Continue with other media files or post without this media
+        // error-reporting: log-only — rethrown to the publish route, which
+        // classifies and reports it; no tweet has been created yet
+        console.error('❌ Error uploading media to X:', error instanceof Error ? error.message : String(error), error);
+        throw mediaFileException('X', label, error);
       }
     }
-    
-    // Log summary
-    if (mediaErrors.length > 0) {
-      console.warn(`⚠️  Media upload issues: ${mediaErrors.length} error(s)`, mediaErrors);
-    }
-    console.log(`📊 Media upload summary: ${mediaIds.length} of ${post.content.mediaUrls.length} files uploaded successfully`);
 
-    // The user attached media but every upload failed — refuse to post rather
-    // than silently shipping a text-only tweet that's missing the video/image
-    // the user expected. Partial failures (some media succeeded) still go out:
-    // a 3-image tweet with 1 failure is closer to the user's intent than no
-    // tweet at all. The 2026-05-20 chunked-upload 413 incident was a 1-of-1
-    // failure that this branch would have caught.
-    if (mediaIds.length === 0) {
-      if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
-      const errorSummary = mediaErrors.length > 0
-        ? mediaErrors.join('; ')
-        : 'no media IDs returned';
-      throw new Error(
-        `X publish aborted — all ${post.content.mediaUrls.length} attached media file(s) failed to upload: ${errorSummary}`,
-      );
-    }
+    console.log(`📊 Media upload summary: ${mediaIds.length} media from ${mediaUrls.length} files`);
   }
 
   // Create tweet with optional media. Never into an X Community: that option

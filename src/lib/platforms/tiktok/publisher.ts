@@ -11,7 +11,8 @@ import { checkDurationSeconds } from '../common/video-duration-check';
 import { readStoredVideoDurationSeconds, readStoredVideoTrackInfo, storageRangeBody, streamedInit } from '../common/storage-stream';
 import { checkVideoPicture } from '@/lib/platforms/common/video-picture-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
-import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { mediaFileException, mediaFileLabel } from '../common/media-file-failure';
 import {
   fetchTikTokCreatorInfo,
   TIKTOK_PRIVACY_LABELS,
@@ -160,25 +161,24 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   let videoSize = 0;
   let videoMediaUrl: string | null = null;
 
-  let mediaDeleted = false;
-  for (const mediaUrl of post.content.mediaUrls) {
+  // A file that cannot be read stops the publish: it used to be skipped for
+  // the next video in the post, which then went out in its place (#3556,
+  // `media-file-failure.ts`). Files that are not videos are still passed over.
+  const mediaUrls = post.content.mediaUrls;
+  for (const [index, mediaUrl] of mediaUrls.entries()) {
+    const label = mediaFileLabel(mediaUrl, index, mediaUrls.length);
     try {
       // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
       const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
-      if (!firebaseStorageUrl) {
-        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
-        continue;
-      }
-
       // Extract the path from the Firebase Storage URL
-      const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
+      const pathMatch = firebaseStorageUrl?.match(/\/o\/(.+?)\?/);
       if (!pathMatch || !pathMatch[1]) {
-        console.warn(`Invalid Firebase Storage URL format: ${firebaseStorageUrl}`);
-        continue;
+        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+        throw new PreflightRejectionError(MEDIA_NOT_IN_LIBRARY_MESSAGE);
       }
 
       const path = decodeURIComponent(pathMatch[1]);
-      
+
       // Download from Firebase Storage to verify it exists and get metadata
       const bucket = getAdminStorage().bucket();
       const file = bucket.file(path);
@@ -186,8 +186,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       const [exists] = await file.exists();
       if (!exists) {
         console.warn(`File not found in storage: ${path}`);
-        mediaDeleted = true;
-        continue;
+        throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
       }
 
       // Get metadata to check content type (files may not have extensions)
@@ -213,16 +212,14 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       videoMediaUrl = mediaUrl;
       break;
     } catch (error) {
-      // error-reporting: log-only — per-item media failure; it is collected into
-      // mediaErrors and surfaced to the user, and the top-level publish outcome
-      // is tiered in the publish route
+      // error-reporting: log-only — rethrown to the publish route, which
+      // classifies and reports it; nothing has been uploaded yet
       console.error(`Error checking media file ${mediaUrl}:`, error);
-      continue;
+      throw mediaFileException('TikTok', label, error);
     }
   }
 
   if (!videoPath) {
-    if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
     throw new Error('No video file found in post media. TikTok requires video content.');
   }
 

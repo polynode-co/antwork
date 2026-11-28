@@ -58,6 +58,25 @@ export const MEDIA_NOT_IN_LIBRARY_MESSAGE =
   "This post's media is a link Antwork does not store. Add the file to your media library, attach it, then publish.";
 
 /**
+ * A publisher's message for one attached file the platform refused
+ * (`mediaFileAnswerError` in media-file-failure.ts): `<Platform> refused file
+ * 2 of 3 "photo.jpg" (400): <body>`.
+ */
+const MEDIA_FILE_REFUSAL = /^(.+?) refused ((?:file \d+ of \d+|the file)[^()]*?) \(\d{3}\)/;
+
+/**
+ * The advice for a file the platform refused, naming it (#3556). Used only when
+ * no more specific branch of `parsePlatformError` read the platform's answer: a
+ * dead token or a missing Page permission keeps its own advice.
+ */
+export function mediaFileRefusalAdvice(errorMessage: string): string | null {
+  const match = MEDIA_FILE_REFUSAL.exec(errorMessage);
+  if (!match) return null;
+  const [, platformName, file] = match;
+  return `${platformName} refused ${file}, so nothing was posted. Check that the file meets ${platformName}'s requirements, or replace or remove it, then publish again.`;
+}
+
+/**
  * Is this our own pre-flight refusal?
  *
  * Deliberately NOT `instanceof`. The publisher that throws and the code that
@@ -507,6 +526,9 @@ export function parsePlatformError(
 
   let statusCode: number | undefined;
   let actionableAdvice: string = UNRECOGNISED_ADVICE;
+  // Set by the branches whose advice is about the post at large, which a
+  // refusal of one named file replaces (`mediaFileRefusalAdvice`).
+  let genericAdvice = false;
 
   // Try to extract status code from error message
   const statusCodeMatch = errorMessage.match(/\((\d{3})\)/);
@@ -763,6 +785,8 @@ export function parsePlatformError(
   }
   // Content validation errors (400, 422)
   else if (statusCode === 400 || statusCode === 422 || lowerError.includes('invalid') || lowerError.includes('validation')) {
+    // Every advice here but the duplicate one is about the post at large.
+    genericAdvice = !lowerError.includes('duplicate');
     if (lowerError.includes('duplicate')) {
       actionableAdvice = `This content appears to be a duplicate. ${platform} may have already posted similar content recently.`;
     } else if (lowerError.includes('length') || lowerError.includes('character')) {
@@ -783,6 +807,7 @@ export function parsePlatformError(
   }
   // Not found errors (404)
   else if (statusCode === 404 || lowerError.includes('not found')) {
+    genericAdvice = true;
     actionableAdvice = `The ${platform} account or resource was not found. Please verify your account connection in Settings.`;
   }
   // X-specific errors
@@ -803,6 +828,9 @@ export function parsePlatformError(
       actionableAdvice = 'You don\'t have permission to post. Please check your LinkedIn account permissions and try reconnecting.';
     }
   }
+
+  const fileAdvice = mediaFileRefusalAdvice(errorMessage);
+  if (fileAdvice && (genericAdvice || actionableAdvice === UNRECOGNISED_ADVICE)) actionableAdvice = fileAdvice;
 
   // Build error object, only including statusCode if it's defined (Firestore doesn't allow undefined)
   const platformError: PlatformError = {
