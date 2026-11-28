@@ -48,6 +48,7 @@ it('meters a Free user', async () => {
     workspaceLimit: 1,
     teammatesUsed: 2,
     teammatesAllowed: false,
+    scheduleAheadDays: 30,
   })
 })
 
@@ -60,6 +61,8 @@ it('shows the trial end for a new sign-up', async () => {
   // Every sign-up's trial is Pro, and it can still be moved to another plan.
   expect(summary?.trialPlan).toBe('builder')
   expect(summary?.canTrial).toBe(true)
+  // A trial schedules as far ahead as the paid plan it gives (#3591).
+  expect(summary?.scheduleAheadDays).toBeNull()
 })
 
 it('carries the founding offer while it runs and the user is not paying', async () => {

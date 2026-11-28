@@ -63,7 +63,9 @@ jest.mock('@/lib/firebase-admin', () => {
 
 import { Timestamp } from 'firebase-admin/firestore'
 import { CloudTasksService } from '@/services/cloud-tasks-service'
-import { isDeferredTaskName, needsDeferredTask, TASK_DEFER_DAYS } from '@/lib/posts/schedule-window'
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import { isDeferredTaskName, isPickableDay, needsDeferredTask, TASK_DEFER_DAYS } from '@/lib/posts/schedule-window'
 import { isBeyondOwnerHorizon, isBeyondWorkspaceHorizon, scheduleTooFarDetails } from '@/lib/posts/schedule-horizon'
 import { mintDueDeferredTasks } from '@/lib/posts/deferred-tasks'
 import { PLANS, resolvePlanEntitlements } from '@/lib/billing/entitlements'
@@ -186,5 +188,31 @@ describe('mintDueDeferredTasks', () => {
     const run = await mintDueDeferredTasks(real)
     expect(run.minted).toBe(0)
     expect(createTask).not.toHaveBeenCalled()
+  })
+})
+
+describe('the web date pickers (#3591)', () => {
+  const now = new Date(2026, 10, 28, 18, 0)
+  const day = (offset: number) => new Date(2026, 10, 28 + offset)
+
+  it('Free offers today through day 30, never the past', () => {
+    expect(isPickableDay(day(-1), 30, now)).toBe(false)
+    expect(isPickableDay(day(0), 30, now)).toBe(true)
+    expect(isPickableDay(day(30), 30, now)).toBe(true)
+    expect(isPickableDay(day(31), 30, now)).toBe(false)
+  })
+
+  it('a paid plan, or a plan the browser cannot read, offers any future day', () => {
+    expect(isPickableDay(day(45), null, now)).toBe(true)
+    expect(isPickableDay(day(400), null, now)).toBe(true)
+    expect(isPickableDay(day(-1), null, now)).toBe(false)
+  })
+
+  it('the pickers read the plan instead of a fixed 30 days', () => {
+    const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
+    const picker = read('src/components/workspace/compose/date-time-picker.tsx')
+    expect(picker).not.toMatch(/getDate\(\)\s*\+\s*30/)
+    expect(picker).toContain('useScheduleAheadDays()')
+    expect(read('src/components/workspace/compose/mobile-compose.tsx')).toContain('max={lastDay}')
   })
 })

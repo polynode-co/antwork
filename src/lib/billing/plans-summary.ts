@@ -43,6 +43,11 @@ export interface PlansSummary {
   analytics: boolean;
   /** Whether comments are included: reading and replying, and the first comment. */
   comments: boolean;
+  /**
+   * How many days ahead a post can be scheduled (Free 30), `null` for any
+   * time: what the date pickers cap at (`schedule-horizon.ts` enforces it).
+   */
+  scheduleAheadDays: number | null;
   /** Active workspaces the user owns, and how many the plan allows (`null` = unlimited). */
   workspacesOwned: number;
   workspaceLimit: number | null;
@@ -154,6 +159,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       postsUsed: posts.used,
       analytics: entitlements.analytics,
       comments: entitlements.comments,
+      scheduleAheadDays: entitlements.scheduleAheadDays,
       workspacesOwned: team.workspaces,
       workspaceLimit: entitlements.workspaceLimit,
       teammatesUsed: team.teammates,

@@ -26,6 +26,8 @@
     "popular": "Popular",
     "selectDate": "Seleccionar fecha",
     "selectTime": "Seleccionar hora",
+    "scheduleAheadLimit": "En Free, los posts se pueden programar hasta {days} días antes. Todos los planes de pago programan sin límite de fecha.",
+    "scheduleAheadUpgrade": "Ver planes",
     "reset": "Restablecer",
     "apply": "Aplicar",
     "search": "Buscar",

@@ -31,6 +31,24 @@ export function isDeferredTaskName(name: unknown): boolean {
   return typeof name === 'string' && name.startsWith(DEFERRED_TASK_PREFIX);
 }
 
+/**
+ * Whether a date picker offers `day`: not before today and, with a known
+ * window (`aheadDays`, the plan's `scheduleAheadDays`), not past it. `null`
+ * is any time: a paid plan, or a plan the browser cannot read, which the
+ * server still checks (#3591).
+ */
+export function isPickableDay(day: Date, aheadDays: number | null, now: Date = new Date()): boolean {
+  const start = new Date(day);
+  start.setHours(0, 0, 0, 0);
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  if (start < today) return false;
+  if (aheadDays === null) return true;
+  const last = new Date(today);
+  last.setDate(last.getDate() + aheadDays);
+  return start <= last;
+}
+
 /** Whether a post at `at` is too far out for Cloud Tasks today. */
 export function needsDeferredTask(at: Date, now: Date = new Date()): boolean {
   return at.getTime() - now.getTime() > TASK_DEFER_DAYS * 24 * 60 * 60 * 1000;

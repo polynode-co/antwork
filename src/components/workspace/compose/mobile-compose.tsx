@@ -11,6 +11,7 @@ import { isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/m
 import type { SuggestedTime } from '@/lib/compose/suggested-times'
 import { suggestionReason } from './suggested-time-chips'
 import { cn } from '@/lib/utils'
+import { useScheduleAheadDays } from '@/hooks/use-schedule-ahead-days'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 
 /**
@@ -275,6 +276,10 @@ export function MobileScheduleSheet({
   const locale = useLocale()
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
   const [now] = React.useState(() => new Date())
+  // Free's window as the date input's `max`, like the desktop picker; any
+  // time on a paid plan or a plan not read here (the server still checks).
+  const aheadDays = useScheduleAheadDays()
+  const lastDay = aheadDays === null ? undefined : toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + aheadDays))
   const days = React.useMemo(
     () => Array.from({ length: 4 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)),
     [now]
@@ -354,6 +359,7 @@ export function MobileScheduleSheet({
               <input
                 type="date"
                 min={toISODate(now)}
+                max={lastDay}
                 value={scheduledDate}
                 onChange={(e) => e.target.value && onDateChange(e.target.value)}
                 className="absolute inset-0 opacity-0"

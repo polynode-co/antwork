@@ -7,6 +7,10 @@ import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { useTranslations, useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { Link } from '@/i18n/routing'
+import { useBillingHref } from '@/hooks/use-billing-href'
+import { useScheduleAheadDays } from '@/hooks/use-schedule-ahead-days'
+import { isPickableDay } from '@/lib/posts/schedule-window'
 
 interface DateTimePickerProps {
   date: string
@@ -353,6 +357,10 @@ export function DateTimePicker({
   const locale = useLocale()
   const [dateOpen, setDateOpen] = useState(false)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
+  // The plan's window: Free stops at 30 days, a paid plan (or a plan this
+  // browser cannot read) offers any day and the server checks the time.
+  const aheadDays = useScheduleAheadDays()
+  const billingLink = useBillingHref()
 
   React.useEffect(() => {
     if (!openSignal) return
@@ -408,18 +416,20 @@ export function DateTimePicker({
             defaultMonth={date ? new Date(date + 'T00:00:00') : undefined}
             onSelect={handleDateSelect}
             locale={locale as 'en' | 'es'}
-            disabled={(date) => {
-              const today = new Date()
-              today.setHours(0, 0, 0, 0)
-              const compareDate = new Date(date)
-              compareDate.setHours(0, 0, 0, 0)
-              const maxDate = new Date()
-              maxDate.setHours(0, 0, 0, 0)
-              maxDate.setDate(maxDate.getDate() + 30)
-              return compareDate < today || compareDate > maxDate
-            }}
+            disabled={(day) => !isPickableDay(day, aheadDays)}
             autoFocus
           />
+          {aheadDays !== null && (
+            <p className="max-w-[17rem] px-3 pb-3 font-sans text-[12px] leading-[1.45] text-ink-soft">
+              {t('scheduleAheadLimit', { days: aheadDays })}{' '}
+              <Link
+                href={billingLink({ plan: 'builder', reason: 'schedule_ahead' })}
+                className="font-medium text-ink underline underline-offset-2"
+              >
+                {t('scheduleAheadUpgrade')}
+              </Link>
+            </p>
+          )}
         </PopoverContent>
       </Popover>
 
