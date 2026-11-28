@@ -35,6 +35,20 @@
 
 import rules from './platform-rules.json';
 
+/**
+ * Whether `key` is in a platform list of the rules file, read defensively.
+ *
+ * A tab that outlived a deploy can run a new chunk against the OLD rules
+ * module still in memory, which lacks a list added since (2026-11-28, #3579:
+ * `maxTotalItemsEnforced` was undefined and the composer crashed on
+ * `.includes`). A missing list reads as empty, so each caller falls back to
+ * what held before that list existed. TypeScript cannot see this, since it
+ * types the JSON as shipped, hence the `unknown`.
+ */
+function isListed(list: unknown, key: string): boolean {
+  return Array.isArray(list) && list.includes(key);
+}
+
 export type MediaType = 'image' | 'video' | 'document' | 'gif';
 
 export interface MediaSpec {
@@ -116,7 +130,8 @@ export function getPlatformSpecs(platform: string): PlatformMediaSpecs | undefin
  * YouTube's own.
  */
 export function shortsMaxDurationSeconds(platform: string): number | undefined {
-  return (rules.shortsMaxDurationSeconds as Record<string, number | undefined>)[
+  // Optional chaining for the same stale-tab reason as `isListed`.
+  return (rules.shortsMaxDurationSeconds as Record<string, number | undefined> | undefined)?.[
     platform.toLowerCase()
   ];
 }
@@ -150,8 +165,8 @@ export function shortsMaxDurationSeconds(platform: string): number | undefined {
 export function isTextRequired(platform: string, options?: { publishType?: unknown; hasMedia?: boolean }): boolean {
   const id = platform.toLowerCase();
   if (isStoryPublish(id, options?.publishType)) return false;
-  if (options?.hasMedia && (rules.captionOptionalWithMedia as string[]).includes(id)) return false;
-  return !(rules.captionOptional as string[]).includes(id);
+  if (options?.hasMedia && isListed(rules.captionOptionalWithMedia, id)) return false;
+  return !isListed(rules.captionOptional, id);
 }
 
 /** Platforms whose `publishType: 'story'` publishes a story, which carries no text. */
@@ -754,7 +769,7 @@ export function findMediaMixProblem(
   if (specs.mediaTypes.document && !specs.canMixDocumentWithMedia && documentCount > 0 && photoCount + videoCount > 0) {
     return { kind: 'document_and_media', videoCount, photoCount };
   }
-  if (!(rules.photosOrOneVideo as string[]).includes(key)) return null;
+  if (!isListed(rules.photosOrOneVideo, key)) return null;
   if (!specs.canMixImageAndVideo && videoCount > 0 && photoCount > 0) {
     return { kind: 'photos_and_video', videoCount, photoCount };
   }
@@ -818,7 +833,7 @@ export interface MediaCountProblem {
  */
 export function findMediaCountProblem(platform: string, count: number): MediaCountProblem | null {
   const key = platform.toLowerCase();
-  if (!(rules.maxTotalItemsEnforced as string[]).includes(key)) return null;
+  if (!isListed(rules.maxTotalItemsEnforced, key)) return null;
   const max = getPlatformSpecs(key)?.maxTotalItems;
   if (!max || count <= max) return null;
   return { count, max };

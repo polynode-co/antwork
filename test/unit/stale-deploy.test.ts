@@ -87,6 +87,16 @@ describe('isStaleDeployError', () => {
         'TypeError: ea.O is not a function\n    at e4 (https://antwork.io/_next/static/chunks/a.js:1:1)'
       ),
     ],
+    [
+      // #3579: media-specs guards its rules reads instead, so this shape stays
+      // a real bug when it comes from anywhere else.
+      'reading a property of undefined in a chunk',
+      err(
+        'TypeError',
+        "Cannot read properties of undefined (reading 'includes')",
+        "TypeError: Cannot read properties of undefined (reading 'includes')\n    at d (https://antwork.io/_next/static/chunks/a.js:1:1)"
+      ),
+    ],
     ['a generic error', err('Error', 'Something failed')],
     ['a Firestore error', err('FirebaseError', 'Missing or insufficient permissions.')],
     [
