@@ -783,6 +783,36 @@ export function checkMediaFilesForPublish(
   };
 }
 
+/**
+ * Video lengths for the length rules (a platform's cap, a Facebook Reel's 90
+ * seconds, a story's 60): the library's recorded `durationSeconds`, and for a
+ * video it has none for, the length read from the stored file's `moov`
+ * (`media-facts.ts`). A 121-second Facebook Reel with no recorded length was
+ * scheduled and refused only at publish (#3545). A file that cannot be
+ * measured stays unknown, which never blocks.
+ */
+export async function videoDurations(
+  workspaceId: string,
+  videoUrls: string[],
+  lookups: MediaLookups = FIRESTORE_LOOKUPS
+): Promise<Map<string, number>> {
+  if (!videoUrls.length) return new Map();
+  const durations = new Map(await lookups.mediaDurations(workspaceId, videoUrls));
+  const unmeasured = Array.from(new Set(videoUrls.filter((u) => !durations.has(u))));
+  if (!unmeasured.length || !lookups.mediaFacts) return durations;
+  try {
+    const facts = await lookups.mediaFacts(unmeasured);
+    for (const url of unmeasured) {
+      const seconds = facts.get(url)?.durationSeconds;
+      if (typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0) durations.set(url, seconds);
+    }
+  } catch (error) {
+    // error-reporting: log-only — an unread file is an unknown length, which never blocks; the publisher reads it.
+    console.warn('[post-readiness] video length read failed:', error instanceof Error ? error.message : error);
+  }
+  return durations;
+}
+
 /** Whether this post goes to Facebook as a Reel (`publishType: 'reel'`, #3217). */
 function isFacebookReel(post: Pick<ReadinessPost, 'platform' | 'platformMetadata' | 'accountId'>): boolean {
   return (post.platform || '').toLowerCase() === 'facebook' && publishTypeFor(post.platformMetadata, post.accountId) === 'reel';
@@ -790,8 +820,9 @@ function isFacebookReel(post: Pick<ReadinessPost, 'platform' | 'platformMetadata
 
 /**
  * A Facebook Reel is one video of 3 to 90 seconds (`reel-rules.ts`). Null
- * means OK, or not a reel. `durations` is the library's recorded lengths;
- * an unknown length is left to the publisher, which reads the file.
+ * means OK, or not a reel. `durations` is `videoDurations`: the library's
+ * recorded lengths, else the stored file's; an unknown length is left to the
+ * publisher.
  */
 export function facebookReelProblem(
   post: Pick<ReadinessPost, 'platform' | 'platformMetadata' | 'accountId'>,
@@ -1066,8 +1097,9 @@ export async function mediaFileBlocker(
  * the composer link that fixes it. Null means it can be dispatched.
  *
  * Two library reads, each only when it can change the answer: the recorded
- * type for URLs whose extension says nothing, and recorded video lengths when
- * the platform has a cap and the post has a video.
+ * type for URLs whose extension says nothing, and video lengths when the
+ * platform has a cap and the post has a video (recorded, else read from the
+ * stored file: `videoDurations`).
  */
 export async function publishBlockers(
   post: ReadinessPost,
@@ -1097,7 +1129,7 @@ export async function publishBlockers(
   const durationRule = mediaRule(platform);
   if (urls.length && (durationRule?.maxVideoSeconds || durationRule?.minVideoSeconds || isFacebookReel(post) || isCappedStory(post))) {
     const videoUrls = urls.filter((u) => classifyMedia(u, knownTypes) === 'video');
-    if (videoUrls.length) durations = await lookups.mediaDurations(workspaceId, videoUrls);
+    if (videoUrls.length) durations = await videoDurations(workspaceId, videoUrls, lookups);
   }
 
   // A Facebook Reel's own rule first (one video, 3 to 90 seconds), then a
@@ -1253,7 +1285,7 @@ export async function assessPost(
         post,
         storyVideos,
         knownTypes,
-        await (options.lookups ?? FIRESTORE_LOOKUPS).mediaDurations(workspaceId || '', storyVideos)
+        await videoDurations(workspaceId || '', storyVideos, options.lookups ?? FIRESTORE_LOOKUPS)
       )
     : null;
   if (storyBlocker && links.editUrl) storyBlocker.editUrl = links.editUrl;

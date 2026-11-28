@@ -19,8 +19,8 @@
  * `publishBlockers` is the platform's media rule on the post's resulting list.
  * A URL with no usable extension is classified by the library's recorded type,
  * as the draft and dispatch checks do (PR 0's bug 1, fixed for drafts in
- * #2023). Recorded durations are not read: a too-long video is refused at
- * dispatch.
+ * #2023). Video lengths come from the library, or from the stored file when
+ * it has none (`videoDurations`), for the `publishBlockers` notice.
  *
  * The web composer does not call this: `/api/posts/update` replaces the whole
  * `content` object (text, hashtags, tags and media together) under its own
@@ -31,10 +31,9 @@ import { FieldValue, type DocumentData } from 'firebase-admin/firestore';
 import { pythonIsoformat } from '@/lib/mcp/python-format';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl, unquote } from '@/lib/media/media-types';
-import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { maxDurationSecondsFor, minDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { checkMediaForPublish, facebookReelProblem, mediaFileBlocker, storyVideoProblem } from './post-readiness';
+import { checkMediaForPublish, facebookReelProblem, mediaFileBlocker, storyVideoProblem, videoDurations } from './post-readiness';
 import { publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { dispatchRefusal } from './dispatch-guards';
 import { isDocumentId } from '@/lib/firestore-ids';
@@ -385,7 +384,7 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
     const videos = resulting.filter((u) => classifyMedia(u, knownTypes) === 'video');
     const durations =
       videos.length && (reel || maxDurationSecondsFor(platform) || minDurationSecondsFor(platform))
-        ? await getMediaDurationsByUrl(workspaceId, videos)
+        ? await videoDurations(workspaceId, videos)
         : null;
     // The kind of media first (a Facebook Reel's one video, 3 to 90 seconds,
     // and a story's 60 seconds, before the platform's own rule), then the

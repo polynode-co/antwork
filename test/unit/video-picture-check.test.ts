@@ -206,7 +206,9 @@ describe('schedule and publish refuse it first', () => {
 
   it('does not read the files for a platform without a file rule', async () => {
     const read = jest.fn(async () => new Map())
-    await publishBlockers({ ...post, platform: 'youtube' }, { ...lookups(120), mediaFacts: read })
+    // A recorded length: without one, the file is read for YouTube's length cap (#3545).
+    const recorded = async (_ws: string, urls: string[]) => new Map(urls.map((u) => [u, 30] as [string, number]))
+    await publishBlockers({ ...post, platform: 'youtube' }, { ...lookups(120), mediaDurations: recorded, mediaFacts: read })
     expect(read).not.toHaveBeenCalled()
   })
 
