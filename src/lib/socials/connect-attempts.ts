@@ -207,6 +207,23 @@ async function connectedSince(data: FirebaseFirestore.DocumentData, startedMs: n
 }
 
 /**
+ * What the server knows about an abandon, as `social_connect_abandoned`'s
+ * `reason`.
+ *
+ * - `provider_never_returned`: the provider never called our callback. Every
+ *   callback outcome (a code, a Cancel, an error, a bad or expired state)
+ *   closes the attempt, so an attempt still `open` means the user stopped on
+ *   the provider's own page.
+ * - `picker_not_finished`: the provider called back and the user left our
+ *   account picker without choosing.
+ */
+type AbandonReason = 'provider_never_returned' | 'picker_not_finished'
+
+function abandonReason(atPicker: boolean): AbandonReason {
+  return atPicker ? 'picker_not_finished' : 'provider_never_returned'
+}
+
+/**
  * Emit `social_connect_abandoned` for every attempt live past
  * `ABANDON_AFTER_MS`, then close it as `abandoned`. Throws on a Firestore
  * failure; the cron route reports it.
@@ -237,12 +254,14 @@ export async function sweepAbandonedConnectAttempts(
       await doc.ref.update({ status: 'connected', resolvedAt, closedBy: 'server_sweep' })
       continue
     }
+    const atPicker = data.status === 'picker'
     await captureServer(data.userId, EVENTS.SOCIAL_CONNECT_ABANDONED, {
       platform: data.platform,
       workspace_id: data.workspaceId ?? null,
       connect_surface: data.surface ?? null,
       is_reconnect: data.isReconnect === true,
-      stage: data.status === 'picker' ? 'picker' : 'provider',
+      stage: atPicker ? 'picker' : 'provider',
+      reason: abandonReason(atPicker),
       detected_by: 'server_sweep',
       ...instagramLoginProps(data.platform, data.loginType),
       ...(startedMs !== null ? { minutes_open: Math.round((nowMs - startedMs) / 60000) } : {}),
@@ -341,6 +360,19 @@ const OUTCOME_NEXT_STEP = {
     'The user left the platform\'s sign-in without finishing. Ask what they saw; a fresh link from get_connection_urls if they retry.',
 } as const
 
+/**
+ * A TikTok abandon is a stop on TikTok's own page: it never sent the user back
+ * (#3547), so nothing of ours refused it. The usual wall there is TikTok's web
+ * log-in, which is separate from the phone app: on a computer, someone may
+ * never have logged in to tiktok.com. Same advice as the web toast
+ * (`socials.toasts.errors.connectAbandonedTiktok`).
+ */
+const TIKTOK_ABANDONED =
+  'TikTok never sent the user back to Antwork: they stopped on TikTok\'s own page, usually its log-in (on tiktok.com, separate from the phone app). Ask what TikTok showed. Then a fresh link from get_connection_urls, opened in a browser already logged in to tiktok.com (on a computer, TikTok\'s QR code log-in works with the TikTok app on their phone), or opened on the phone that has the TikTok app.'
+
+const nextStepForAbandon = (platform: string): string =>
+  platform === 'tiktok' ? TIKTOK_ABANDONED : OUTCOME_NEXT_STEP.abandoned
+
 function isoOf(value: unknown): string | null {
   const ms = toMillis(value)
   return ms === null ? null : new Date(ms).toISOString()
@@ -402,7 +434,7 @@ export async function recentConnectAttempts(
           nextStep: nextStepForFailure(platform, reason),
         })
       } else if (status === 'abandoned') {
-        latest.set(platform, { platform, outcome: 'abandoned', at: isoOf(data.resolvedAt), nextStep: OUTCOME_NEXT_STEP.abandoned })
+        latest.set(platform, { platform, outcome: 'abandoned', at: isoOf(data.resolvedAt), nextStep: nextStepForAbandon(platform) })
       } else {
         latest.set(platform, { platform, outcome: 'started', at: isoOf(data.startedAt), nextStep: OUTCOME_NEXT_STEP.started })
       }

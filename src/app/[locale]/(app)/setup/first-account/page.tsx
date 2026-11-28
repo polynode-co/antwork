@@ -444,7 +444,10 @@ function FirstAccountStep() {
                     role="status"
                     className="px-3.5 py-2.5 bg-band border border-rule-strong rounded-[4px] text-[12.5px] leading-[1.5] text-ink-soft"
                   >
-                    {t('pick.abandoned', { platform: tPlatforms(`${abandoned}.name`) })}
+                    {/* TikTok never sent them back: its log-in is the wall (#3547). */}
+                    {abandoned === 'tiktok'
+                      ? t('pick.abandonedTiktok')
+                      : t('pick.abandoned', { platform: tPlatforms(`${abandoned}.name`) })}
                   </p>
                 </div>
               )}

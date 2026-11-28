@@ -6736,6 +6736,7 @@
         "connectExpired": "El inicio de sesión en {platform} tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
         "connectExpiredGeneric": "El inicio de sesión tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
         "connectAbandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Pulsa {platform} para intentarlo de nuevo y aprueba la pantalla de permisos para terminar.",
+        "connectAbandonedTiktok": "TikTok no te devolvió a Antwork, así que no se añadió nada. Inicia sesión primero en tiktok.com en este navegador (en un ordenador, el inicio de sesión con código QR de TikTok funciona con la app de TikTok de tu móvil) y pulsa TikTok otra vez. Si TikTok muestra un error, prueba a conectarla desde el móvil.",
         "connectRestart": "La conexión volvió incompleta. Vuelve a empezarla desde aquí.",
         "tiktokComingSoon": "TikTok llegará pronto. Podrás conectarlo en cuanto esté listo.",
         "noLocationsFound": "Esa cuenta de Google no posee ni gestiona ninguna ubicación del Perfil de Empresa. Inicia sesión con la cuenta que gestiona tu negocio en Google.",
@@ -14684,6 +14685,7 @@
       "skip": "Ahora no",
       "tip": "Cada plataforma abre su propio inicio de sesión y luego te trae de vuelta aquí.",
       "abandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Elígelo de nuevo para volver a intentarlo.",
+      "abandonedTiktok": "TikTok no te devolvió a Antwork, así que no se añadió nada. Inicia sesión primero en tiktok.com en este navegador (en un ordenador, el inicio de sesión con código QR de TikTok funciona con la app de TikTok de tu móvil) y elige TikTok otra vez. Si TikTok muestra un error, prueba a conectarla desde el móvil.",
       "checkoutCancelled": "Pago cancelado: esa cuenta no se ha añadido y no se ha cobrado nada. Elige otra o vuelve a ella más tarde.",
       "comingSoon": "Próximamente",
       "bodyPlans": "Conecta una cuenta ahora para que lo primero que le pidas a {client} funcione. Tu plan incluye {limit, plural, one {# cuenta} other {# cuentas}}."

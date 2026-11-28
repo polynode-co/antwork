@@ -359,6 +359,12 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       setInstagramCheckOpen(true);
       setPickedPlatform('instagram');
       setPanelOpen(true);
+    } else if (abandoned.platform === 'tiktok') {
+      // TikTok never sent them back: they stopped on TikTok's own page, such
+      // as its web log-in, and pressing TikTok again leads into the same wall
+      // (#3547). So the toast says how to get past that page, not only "try
+      // again".
+      toast.info(tErrorToasts('connectAbandonedTiktok'), { duration: 15000 });
     } else {
       toast.info(
         tErrorToasts('connectAbandoned', {

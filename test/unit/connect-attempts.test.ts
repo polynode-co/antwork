@@ -288,6 +288,8 @@ describe('connect attempts', () => {
             connect_surface: 'mcp',
             is_reconnect: false,
             stage: 'provider',
+            // No callback ever closed it: the user stopped on the provider's page (#3547).
+            reason: 'provider_never_returned',
             detected_by: 'server_sweep',
             minutes_open: 45,
           },
@@ -301,6 +303,7 @@ describe('connect attempts', () => {
             connect_surface: 'web',
             is_reconnect: true,
             stage: 'picker',
+            reason: 'picker_not_finished',
             detected_by: 'server_sweep',
             minutes_open: 31,
           },
@@ -448,6 +451,21 @@ describe('connect attempts', () => {
       expect(pin).toMatchObject({ platform: 'pinterest', outcome: 'connected', reason: 'pinterest_app_access' })
       expect(pin.nextStep).toContain('reconnecting will not help')
       expect(pin.nextStep).toContain('directly on Pinterest')
+    })
+
+    it("says a TikTok abandon stopped on TikTok's own log-in, and how past it (#3547)", async () => {
+      state.docs = [
+        doc({ platform: 'tiktok', status: 'abandoned', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+        doc({ platform: 'x', status: 'abandoned', startedAt: ts(NOW - 70_000), resolvedAt: ts(NOW - 65_000) }),
+      ]
+      const out = await recentConnectAttempts('w1', NOW)
+      const by = Object.fromEntries(out.map((a) => [a.platform, a]))
+      expect(by.tiktok).toMatchObject({ outcome: 'abandoned' })
+      expect(by.tiktok.nextStep).toContain('never sent the user back')
+      expect(by.tiktok.nextStep).toContain('tiktok.com')
+      expect(by.tiktok.nextStep).toContain('get_connection_urls')
+      expect(by.x.nextStep).not.toContain('tiktok.com')
+      expect(by.x.nextStep).toContain('left the platform')
     })
 
     it('answers nothing, never throws, when the read fails', async () => {

@@ -31,6 +31,17 @@ describe('connect-abandoned email', () => {
     }
   })
 
+  it("tells TikTok readers TikTok's web log-in is the usual wall, in both languages (#3547)", () => {
+    for (const body of [connectAbandoned.html, connectAbandoned.text]) {
+      expect(body).toContain("{% elsif event.properties.platform == 'tiktok' %}")
+      expect(body).toContain('log in at tiktok.com in your browser first')
+      expect(body).toContain('inicia sesión primero en tiktok.com en tu navegador')
+      // Every other platform still gets the plain retry.
+      expect(body).toContain('a sign-in window closed early')
+      expect(body).not.toContain('&#39;tiktok')
+    }
+  })
+
   it('writes to the draft workflow step', () => {
     expect(connectAbandoned.target).toEqual({
       kind: 'hog_flow_action',

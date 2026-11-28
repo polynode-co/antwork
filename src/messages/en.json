@@ -6736,6 +6736,7 @@
         "connectExpired": "Signing in to {platform} took longer than 30 minutes, so the connection timed out and nothing was connected. Connect again and it will go through.",
         "connectExpiredGeneric": "The sign-in took longer than 30 minutes, so the connection timed out and nothing was connected. Connect again and it will go through.",
         "connectAbandoned": "{platform} didn't finish connecting, so nothing was added. Click {platform} to try again, and approve the permission screen to finish.",
+        "connectAbandonedTiktok": "TikTok didn't send you back, so nothing was added. Log in at tiktok.com in this browser first (on a computer, TikTok's QR code log-in works with the TikTok app on your phone), then click TikTok again. If TikTok shows an error, try connecting from your phone.",
         "connectRestart": "The connection came back incomplete. Please start it again from here.",
         "tiktokComingSoon": "TikTok is coming soon. Connecting opens as soon as it is ready.",
         "noLocationsFound": "That Google account doesn't own or manage any Business Profile locations. Sign in with the account that manages your business on Google.",
@@ -14684,6 +14685,7 @@
       "skip": "Skip for now",
       "tip": "Each platform opens its own sign-in, then brings you back here.",
       "abandoned": "{platform} didn't finish connecting, so nothing was added. Pick it again to try once more.",
+      "abandonedTiktok": "TikTok didn't send you back, so nothing was added. Log in at tiktok.com in this browser first (on a computer, TikTok's QR code log-in works with the TikTok app on your phone), then pick TikTok again. If TikTok shows an error, try connecting from your phone.",
       "checkoutCancelled": "Checkout cancelled, so that account wasn't added and nothing was charged. Pick another, or come back to it later.",
       "comingSoon": "Coming soon",
       "bodyPlans": "Connect one account now, so the first thing you ask {client} works. Your plan includes {limit, plural, one {# account} other {# accounts}}."

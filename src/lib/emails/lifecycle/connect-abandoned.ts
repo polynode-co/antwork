@@ -9,15 +9,19 @@ const CAMPAIGN = 'connect-abandoned'
 /** The platform slug the trigger event carries (`socials-tab.tsx`, `socials/connect-attempts.ts`). */
 const PLATFORM = 'event.properties.platform'
 
-/** `{% if instagram %}…{% else %}…{% endif %}`, decided per send. */
-const instagramBranch = (instagram: string, other: string) =>
-  `{% if ${PLATFORM} == 'instagram' %}${instagram}{% else %}${other}{% endif %}`
+/** `{% if instagram %}…{% elsif tiktok %}…{% else %}…{% endif %}`, decided per send. */
+const platformBranch = (instagram: string, tiktok: string, other: string) =>
+  `{% if ${PLATFORM} == 'instagram' %}${instagram}{% elsif ${PLATFORM} == 'tiktok' %}${tiktok}{% else %}${other}{% endif %}`
 
 /**
  * Instagram fails differently: its own login
  * connects a Professional (Business or Creator) account, and needs no Facebook
  * Page (same fact as `connectRequirements.instagram` in platform-rules.json).
  * So Instagram gets the fix spelled out; every other platform gets a plain retry.
+ *
+ * TikTok too (#3547): its abandons are a stop on TikTok's own page, which
+ * never sent the reader back (no callback reached us in any of them), and
+ * the usual wall there is TikTok's web log-in, separate from the phone app.
  */
 const COPY = {
   en: {
@@ -31,6 +35,8 @@ const COPY = {
       'Instagram only connects a Professional account (Business or Creator), so a personal account stops on Instagram’s own sign-in screen. Switching is free and needs no Facebook Page. In the Instagram app:',
     steps: ['Settings', 'Account type and tools', 'Switch to professional account'],
     then: 'Then come back and connect again.',
+    tiktok:
+      'TikTok did not send you back to Antwork, which usually means its log-in page stopped you. TikTok on the web has its own log-in, separate from the app: log in at tiktok.com in your browser first (on a computer, TikTok’s QR code log-in works with the TikTok app on your phone), then connect again. Or open the link below on your phone.',
     other: 'Usually a sign-in window closed early or a permission was left unticked. Trying again takes a minute.',
     cta: `Connect ${LIQUID_PLATFORM_NAME}`,
     ask: `Or ask your AI: “Connect my ${LIQUID_PLATFORM_NAME} to Antwork”. It replies with the link.`,
@@ -48,6 +54,8 @@ const COPY = {
       'Instagram solo conecta cuentas profesionales (de empresa o de creador), así que con una cuenta personal se queda en la pantalla de inicio de sesión de Instagram. Cambiarla es gratis y no necesita página de Facebook. En la app de Instagram:',
     steps: ['Configuración', 'Tipo de cuenta y herramientas', 'Cambiar a cuenta profesional'],
     then: 'Después vuelve y conéctala otra vez.',
+    tiktok:
+      'TikTok no te devolvió a Antwork, lo que suele significar que te paró su página de inicio de sesión. TikTok en la web tiene su propio inicio de sesión, aparte de la app: inicia sesión primero en tiktok.com en tu navegador (en un ordenador, el inicio de sesión con código QR de TikTok funciona con la app de TikTok de tu móvil) y vuelve a conectarla. O abre el enlace de abajo en tu móvil.',
     other: 'Normalmente es una ventana de inicio de sesión cerrada antes de tiempo o un permiso sin marcar. Volver a intentarlo es un minuto.',
     cta: `Conectar ${LIQUID_PLATFORM_NAME}`,
     ask: `O pídeselo a tu IA: «Conecta mi ${LIQUID_PLATFORM_NAME} a Antwork». Te responde con el enlace.`,
@@ -69,8 +77,9 @@ function render(locale: Locale): LocalizedEmail {
       emailText(`${c.greeting} ${c.lead}`),
       noticePanel({
         head: c.whyHead,
-        body: instagramBranch(
+        body: platformBranch(
           [panelText(c.instagram), emailSteps(c.steps), panelText(c.then, { last: true })].join('\n'),
+          panelText(c.tiktok, { last: true }),
           panelText(c.other, { last: true })
         ),
       }),
@@ -82,7 +91,7 @@ function render(locale: Locale): LocalizedEmail {
       '',
       `${c.greeting} ${c.lead}`,
       '',
-      instagramBranch(`${c.instagram} ${c.steps.join(' → ')}. ${c.then}`, c.other),
+      platformBranch(`${c.instagram} ${c.steps.join(' → ')}. ${c.then}`, c.tiktok, c.other),
       '',
       `${c.cta}: ${url}`,
       '',
