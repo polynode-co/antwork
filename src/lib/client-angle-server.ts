@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
-import { CLIENT_ANGLE, type AutomationLocale, type ClientAngle } from '@/lib/automation-pages';
+import { CLIENT_ANGLE, PERPLEXITY_CONNECTOR_ANGLE, type AutomationLocale, type ClientAngle } from '@/lib/automation-pages';
+import { perplexityPluginEnabled } from '@/lib/perplexity-plugin';
 
 /**
  * A client's angle with any message-backed setup resolved: the steps and
@@ -7,7 +8,9 @@ import { CLIENT_ANGLE, type AutomationLocale, type ClientAngle } from '@/lib/aut
  * in-app install modal renders, so the public page and the modal cannot drift.
  */
 export async function resolveClientAngle(client: string, locale: AutomationLocale): Promise<ClientAngle> {
-  const angle = CLIENT_ANGLE[client][locale];
+  // Perplexity's plugin page waits on antwork-skills#36 (perplexity-plugin.ts).
+  const angle =
+    client === 'perplexity' && !perplexityPluginEnabled() ? PERPLEXITY_CONNECTOR_ANGLE[locale] : CLIENT_ANGLE[client][locale];
   if (!angle.setupMessages) return angle;
   const t = await getTranslations({ locale, namespace: angle.setupMessages });
   const steps = [1, 2, 3].map((n) => ({ title: t(`step${n}Title`), body: t(`step${n}`) }));

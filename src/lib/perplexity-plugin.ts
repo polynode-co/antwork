@@ -15,6 +15,20 @@
  * - Perplexity's Import plugin from GitHub, which takes the folder's URL.
  */
 
+/**
+ * The switch for the plugin page and its download. Both paths come from
+ * polynode-co/antwork-skills#36, held unmerged, so until it ships prd serves
+ * the connector-only page (`PERPLEXITY_CONNECTOR_ANGLE`) and the download
+ * route answers 404. On everywhere else. To turn it on in prd once #36 is on
+ * antwork-skills `main`, delete the `prd` line below (or set
+ * PERPLEXITY_PLUGIN_ENABLED=true on the app's Cloud Run service).
+ */
+export function perplexityPluginEnabled(): boolean {
+  const flag = process.env.PERPLEXITY_PLUGIN_ENABLED
+  if (flag === 'true' || flag === 'false') return flag === 'true'
+  return process.env.NEXT_PUBLIC_ENV !== 'prd'
+}
+
 export const PERPLEXITY_PLUGIN_DOWNLOAD_PATH = '/downloads/antwork-perplexity-plugin.zip'
 
 export const PERPLEXITY_PLUGIN_FILENAME = 'antwork-perplexity-plugin.zip'

@@ -52,6 +52,7 @@ import { FaqAccordion } from '@/components/marketing/faq-section'
 import { PLANS } from '@/lib/billing/entitlements'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 import { LISTINGS } from '@/lib/distribution/listings'
+import { perplexityPluginEnabled } from '@/lib/perplexity-plugin'
 
 export const revalidate = 3600
 
@@ -937,7 +938,9 @@ const LABELS = {
             : client === 'claude-duet'
               ? 'once at claude.ai as a custom connector, which Duet then uses'
             : client === 'perplexity'
-              ? "as a plugin you upload on Perplexity's Plugins page, or as a custom connector"
+              ? perplexityPluginEnabled()
+                ? "as a plugin you upload on Perplexity's Plugins page, or as a custom connector"
+                : "as a custom remote connector on Perplexity's Plugins page"
             : client === 'le-chat'
               ? "as a custom MCP connector on Vibe's Connectors page"
             : client === 'gemini-app'
@@ -1175,7 +1178,9 @@ const LABELS = {
             : client === 'claude-duet'
               ? 'una vez en claude.ai como conector personalizado, que Duet usa después'
             : client === 'perplexity'
-              ? 'como un plugin que subes en la página de Plugins de Perplexity, o como conector personalizado'
+              ? perplexityPluginEnabled()
+                ? 'como un plugin que subes en la página de Plugins de Perplexity, o como conector personalizado'
+                : 'como conector remoto personalizado en la página de Plugins de Perplexity'
             : client === 'le-chat'
               ? 'como conector MCP personalizado en la página Connectors de Vibe'
             : client === 'gemini-app'

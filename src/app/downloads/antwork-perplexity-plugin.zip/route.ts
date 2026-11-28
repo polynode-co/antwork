@@ -1,4 +1,4 @@
-import { PERPLEXITY_PLUGIN_FILENAME, PERPLEXITY_PLUGIN_GITHUB_URL } from '@/lib/perplexity-plugin'
+import { PERPLEXITY_PLUGIN_FILENAME, PERPLEXITY_PLUGIN_GITHUB_URL, perplexityPluginEnabled } from '@/lib/perplexity-plugin'
 import { getPerplexityPluginZip } from '@/lib/perplexity-plugin-zip'
 
 /**
@@ -11,6 +11,10 @@ import { getPerplexityPluginZip } from '@/lib/perplexity-plugin-zip'
 export const dynamic = 'force-dynamic'
 
 export async function GET(): Promise<Response> {
+  // Off in prd until antwork-skills#36 ships (perplexity-plugin.ts).
+  if (!perplexityPluginEnabled()) {
+    return new Response('Not found\n', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
+  }
   const zip = await getPerplexityPluginZip()
   if (!zip) {
     return new Response(
