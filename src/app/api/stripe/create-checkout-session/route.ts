@@ -290,6 +290,8 @@ export async function POST(request: NextRequest) {
         ...metadata
       },
       allow_promotion_codes: true,
+      // Local currency outside the price's own, like every Checkout here (#3550).
+      adaptive_pricing: { enabled: true },
       billing_address_collection: 'required',
       automatic_tax: {
         enabled: true, // Enable automatic tax calculation (requires Stripe Tax to be enabled in dashboard)

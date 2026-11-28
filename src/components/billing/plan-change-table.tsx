@@ -94,7 +94,7 @@ export function PlanChangeTable({
       </div>
 
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between md:gap-8">
-        <p className="max-w-[640px] font-sans text-[12px] leading-[17px] text-ink-muted">{t('footnote')}</p>
+        <p className="max-w-[640px] font-sans text-[12px] leading-[17px] text-ink-muted">{t('footnote', { currency: copy.currency })}</p>
         {/* Desktop already shows every plan's full comparison above; a phone
             gets the short list, so the full table is one link away. */}
         <Link

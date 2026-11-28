@@ -11497,7 +11497,7 @@
         },
         "q7": {
           "q": "How do I pay?",
-          "a": "By card, through Stripe. Every paid plan is billed monthly or yearly. Yearly, Pro is {builderYearly} ({builderYearlyMonthly} a month), Business is {businessYearly} ({businessYearlyMonthly} a month), Scale is {scaleYearly} ({scaleYearlyMonthly} a month) and Agency is {agencyYearly} ({agencyYearlyMonthly} a month). You pay in euros where the euro is your currency, in US dollars elsewhere."
+          "a": "By card, through Stripe. Every paid plan is billed monthly or yearly. Yearly, Pro is {builderYearly} ({builderYearlyMonthly} a month), Business is {businessYearly} ({businessYearlyMonthly} a month), Scale is {scaleYearly} ({scaleYearlyMonthly} a month) and Agency is {agencyYearly} ({agencyYearlyMonthly} a month). Prices are in US dollars, and checkout shows and charges them in your local currency."
         },
         "q8": {
           "q": "Do I need to be a developer?",
@@ -11621,7 +11621,7 @@
           "switchToMonthly": "Switch to monthly",
           "yourCurrent": "Your current plan"
         },
-        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies."
+        "taxNote": "{currency, select, eur {Prices in euros, before tax. VAT is added at checkout where it applies.} other {Prices in US dollars, before tax. Checkout shows them in your local currency and adds VAT or sales tax where it applies.}}"
       },
       "faqEyebrow": "FAQ",
       "compare": {
@@ -15824,7 +15824,7 @@
         "fromDate": "From {date}",
         "differenceToday": "Difference today",
         "stripeCheckout": "Stripe checkout",
-        "footnote": "Moving down or cancelling takes effect when your paid period ends, with no refund or credit. Prices in US dollars, before tax. Accounts above a smaller plan's limit pause, never delete.",
+        "footnote": "Moving down or cancelling takes effect when your paid period ends, with no refund or credit. {currency, select, eur {Prices in euros, before tax.} other {Prices in US dollars, before tax, shown in your local currency at checkout.}} Accounts above a smaller plan's limit pause, never delete.",
         "compareAll": "Compare all plans",
         "yourPlan": "Your plan",
         "firstYearThen": "{first} the first year, then {full}"

@@ -11,9 +11,17 @@ import prdPlansPriceIds from '../../../config/stripe/plans-price-ids.prd.json';
  * `currency_options` entry (the infrastructure repo),
  * with the figures in `plans.json` (`monthlyEur`, `yearlyEur`, …). Stripe
  * Checkout picks the currency from where the buyer is: EUR in the countries
- * below, the price's USD elsewhere (Adaptive Pricing still shows other local
- * currencies, converted from USD). A subscription keeps its currency for life,
- * so a plan change bills in the one it started in.
+ * below, at exactly our EUR figure, the price's USD elsewhere. A subscription
+ * keeps its currency for life, so a plan change bills in the one it started in.
+ *
+ * Not live (#3550, decided 2026-11-28): Adaptive Pricing only, for now. The
+ * plans are USD, and Adaptive Pricing, on in every Checkout Session, shows and
+ * charges every buyer, the euro area included, in their local currency,
+ * converted from USD. That needs the prices to carry NO EUR `currency_options`:
+ * a manual currency option overrides Adaptive Pricing for its currency (Stripe's
+ * docs, and seen in test mode), so a euro buyer would pay the fixed EUR figure
+ * while the pages show USD. Turning EUR on is both at once: the options in
+ * Stripe and `currencies` in the price file.
  *
  * Pure and browser-safe, like `PLANS`.
  */
@@ -29,6 +37,23 @@ export function isPlanCurrency(value: unknown): value is PlanCurrency {
 export function planCurrencyOf(value: unknown): PlanCurrency | null {
   const code = typeof value === 'string' ? value.trim().toLowerCase() : '';
   return isPlanCurrency(code) ? code : null;
+}
+
+/**
+ * The currency a buyer actually pays in (#3550), lowercase. Adaptive Pricing
+ * leaves a Checkout Session's or subscription's `currency` at the price's
+ * (USD, what settles) and names the local one it converted to in
+ * `presentment_details`; with no conversion (a USD buyer, or a price that
+ * carries the buyer's currency itself) the `currency` is it. `null` when the
+ * object names neither.
+ */
+export function chargedCurrency(object: {
+  currency?: string | null;
+  presentment_details?: { presentment_currency?: string | null } | null;
+}): string | null {
+  const presented = object.presentment_details?.presentment_currency;
+  const code = (presented || object.currency || '').trim().toLowerCase();
+  return code || null;
 }
 
 /**

@@ -410,6 +410,10 @@ export async function createAccountCheckoutSession(input: {
       ],
       success_url: `${process.env.APP_URL}${returnTo}?success=account_billing_started`,
       cancel_url: `${process.env.APP_URL}${returnTo}?error=account_billing_cancelled`,
+      // The per-account price is USD only, so Adaptive Pricing shows and
+      // charges it in the buyer's local currency, converted. On here, not
+      // left to the account default (#3550).
+      adaptive_pricing: { enabled: true },
       metadata: {
         firebase_uid: input.userId,
         flow: ACCOUNT_BILLING_FLOW,

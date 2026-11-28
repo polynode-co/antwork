@@ -1,7 +1,8 @@
 /**
  * EUR alongside USD (#3411): which currency a reader is shown (and Checkout
  * charges), the prices in each, how they print, an X credits checkout in the
- * buyer's currency, and a referral credit landing in the referrer's.
+ * buyer's currency, and a referral credit landing in the referrer's; and
+ * Adaptive Pricing for every other currency (#3550).
  * Stripe here is a test double: nothing reaches the Stripe API.
  */
 process.env.STRIPE_SECRET_KEY ||= 'sk_test_dummy'
@@ -35,9 +36,12 @@ jest.mock('stripe', () =>
   }))
 )
 
+import fs from 'fs'
+import path from 'path'
 import devPlansPriceIds from '../../config/stripe/plans-price-ids.dev.json'
 import {
   EUR_COUNTRIES,
+  chargedCurrency,
   convertAtListParity,
   currencyForCountry,
   displayCurrency,
@@ -204,5 +208,55 @@ describe('a referral credit', () => {
     const ratio = PLANS.builder.monthlyUsd / PLANS.builder.monthlyEur
     expect(convertAtListParity(1000, 'eur', 'usd')).toBe(Math.floor(1000 * ratio))
     expect(convertAtListParity(1000, 'usd', 'usd')).toBe(1000)
+  })
+})
+
+describe('Adaptive Pricing outside EUR (#3550)', () => {
+  it('names the currency the card was charged in: the presentment one when Checkout converted', () => {
+    // A USD price converted for a buyer in the UK.
+    expect(chargedCurrency({ currency: 'usd', presentment_details: { presentment_currency: 'gbp' } })).toBe('gbp')
+    // A EUR `currency_options` price is no conversion: the session is already in EUR.
+    expect(chargedCurrency({ currency: 'eur', presentment_details: null })).toBe('eur')
+    expect(chargedCurrency({ currency: 'USD' })).toBe('usd')
+    expect(chargedCurrency({ currency: null })).toBeNull()
+  })
+
+  it('is on in every Checkout Session we create, not left to the account default', () => {
+    const root = path.join(__dirname, '../../src')
+    const files: string[] = []
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.tsx?$/.test(entry.name)) files.push(full)
+      }
+    }
+    walk(root)
+    const creators = files.filter((file) => fs.readFileSync(file, 'utf8').includes('checkout.sessions.create('))
+    expect(creators.length).toBeGreaterThanOrEqual(4)
+    for (const file of creators) {
+      const source = fs.readFileSync(file, 'utf8')
+      const creates = source.split('checkout.sessions.create(').length - 1
+      const adaptive = source.split('adaptive_pricing: { enabled: true }').length - 1
+      expect({ file: path.relative(root, file), adaptive }).toEqual({ file: path.relative(root, file), adaptive: creates })
+    }
+  })
+
+  it('pricing notes name the currency the cards are in, and say checkout shows USD in the local currency', () => {
+    for (const locale of ['en', 'es'] as const) {
+      const messages = JSON.parse(fs.readFileSync(path.join(__dirname, `../../src/messages/${locale}.json`), 'utf8'))
+      // The two branches of `{currency, select, eur {…} other {…}}`, as next-intl picks them on the page.
+      const branches = (message: string) => {
+        const match = message.match(/\{currency, select, eur \{([^{}]*)\} other \{([^{}]*)\}\}/)
+        expect(match).not.toBeNull()
+        return { eur: match![1], usd: match![2] }
+      }
+      for (const message of [messages.aiNative.pricingPage.plans.taxNote, messages.plans.billing.change.footnote]) {
+        const { eur, usd } = branches(message)
+        expect(usd).toMatch(locale === 'en' ? /US dollars.*local currency/ : /dólares.*moneda local/)
+        expect(eur).toMatch(/euros/)
+        expect(eur).not.toMatch(/dollars|dólares|local/)
+      }
+    }
   })
 })

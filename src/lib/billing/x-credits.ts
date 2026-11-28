@@ -6,7 +6,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { PLANS } from './entitlements';
-import { displayCurrency, xCreditPackPrice, type PlanCurrency } from './currency';
+import { chargedCurrency, displayCurrency, xCreditPackPrice, type PlanCurrency } from './currency';
 import {
   canBuyXCredits,
   isXCreditKind,
@@ -125,6 +125,7 @@ export async function createXCreditsCheckout(input: {
       // `credits` is written down here, so a later change of pack size never
       // changes what a checkout already paid for adds.
       metadata: { firebase_uid: input.userId, flow: X_CREDITS_FLOW, kind, packs: String(packs), credits: String(credits) },
+      // A EUR pack is no conversion; a USD one is shown in the local currency.
       adaptive_pricing: { enabled: true },
       billing_address_collection: 'required',
       automatic_tax: { enabled: true },
@@ -158,6 +159,9 @@ export async function creditXCredits(session: Stripe.Checkout.Session): Promise<
   const uid = session.metadata?.firebase_uid;
   if (!uid || session.metadata?.flow !== X_CREDITS_FLOW || session.payment_status !== 'paid') return 0;
   const { kind, packs, credits } = sessionCredits(session);
+  // What the card was charged in (#3550): Adaptive Pricing's local currency
+  // when Checkout converted the USD pack, else the session's own.
+  const charged = chargedCurrency(session);
   const db = getAdminDb();
   const userRef = db.collection('users').doc(uid);
   const purchaseRef = userRef.collection('x_link_credit_purchases').doc(session.id);
@@ -169,13 +173,21 @@ export async function creditXCredits(session: Stripe.Checkout.Session): Promise<
       credits,
       amountTotal: session.amount_total ?? null,
       currency: session.currency ?? null,
+      chargedCurrency: charged,
+      chargedAmount: session.presentment_details?.presentment_amount ?? session.amount_total ?? null,
       createdAt: new Date(),
     });
     tx.set(userRef, { [X_CREDIT_FIELD[kind]]: FieldValue.increment(credits) }, { merge: true });
     return credits;
   });
   if (added > 0) {
-    await captureServer(uid, EVENTS.X_LINK_CREDITS_PURCHASED, { kind, packs, credits, currency: session.currency ?? null });
+    await captureServer(uid, EVENTS.X_LINK_CREDITS_PURCHASED, {
+      kind,
+      packs,
+      credits,
+      currency: session.currency ?? null,
+      charged_currency: charged,
+    });
   }
   return added;
 }

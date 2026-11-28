@@ -43,7 +43,9 @@ export function PlanGroups({
       interval={interval}
       copy={copy}
       parts={(plan) => planParts(plan, interval, reader, copy)}
-      footnote={copy.t('taxNote')}
+      // The currency the cards are in (#3550): USD, which Checkout shows and
+      // charges in the buyer's local currency; EUR only once the prices carry it.
+      footnote={copy.t('taxNote', { currency: copy.currency })}
     />
   );
 }

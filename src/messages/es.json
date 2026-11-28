@@ -11497,7 +11497,7 @@
         },
         "q7": {
           "q": "¿Cómo se paga?",
-          "a": "Con tarjeta, a través de Stripe. Todos los planes de pago se pagan al mes o al año. En anual, Pro cuesta {builderYearly} ({builderYearlyMonthly} al mes), Business {businessYearly} ({businessYearlyMonthly} al mes), Scale {scaleYearly} ({scaleYearlyMonthly} al mes) y Agency {agencyYearly} ({agencyYearlyMonthly} al mes). Pagas en euros donde el euro es tu moneda y en dólares estadounidenses en el resto."
+          "a": "Con tarjeta, a través de Stripe. Todos los planes de pago se pagan al mes o al año. En anual, Pro cuesta {builderYearly} ({builderYearlyMonthly} al mes), Business {businessYearly} ({businessYearlyMonthly} al mes), Scale {scaleYearly} ({scaleYearlyMonthly} al mes) y Agency {agencyYearly} ({agencyYearlyMonthly} al mes). Los precios están en dólares estadounidenses y al pagar los verás y pagarás en tu moneda local."
         },
         "q8": {
           "q": "¿Necesito ser desarrollador?",
@@ -11621,7 +11621,7 @@
           "switchToMonthly": "Pasar a mensual",
           "yourCurrent": "Tu plan actual"
         },
-        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde."
+        "taxNote": "{currency, select, eur {Precios en euros, sin impuestos. El IVA se añade al pagar cuando corresponde.} other {Precios en dólares estadounidenses, sin impuestos. Al pagar los verás en tu moneda local, con el IVA o el impuesto local añadido cuando corresponde.}}"
       },
       "faqEyebrow": "FAQ",
       "compare": {
@@ -15824,7 +15824,7 @@
         "fromDate": "Desde el {date}",
         "differenceToday": "La diferencia hoy",
         "stripeCheckout": "Pago de Stripe",
-        "footnote": "Bajar de plan o cancelar se aplica cuando termina tu periodo pagado, sin reembolso ni crédito. Precios en dólares estadounidenses, sin impuestos. Las cuentas por encima del límite de un plan menor se pausan, nunca se borran.",
+        "footnote": "Bajar de plan o cancelar se aplica cuando termina tu periodo pagado, sin reembolso ni crédito. {currency, select, eur {Precios en euros, sin impuestos.} other {Precios en dólares estadounidenses, sin impuestos, que al pagar verás en tu moneda local.}} Las cuentas por encima del límite de un plan menor se pausan, nunca se borran.",
         "compareAll": "Comparar todos los planes",
         "yourPlan": "Tu plan",
         "firstYearThen": "{first} el primer año, luego {full}"

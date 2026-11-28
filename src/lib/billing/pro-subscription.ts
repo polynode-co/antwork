@@ -36,7 +36,7 @@ import {
   plansPriceKind,
   type ProInterval,
 } from './plans-price-ids';
-import { extraAccountPrice, planCurrencyOf, planPrice, type PlanCurrency } from './currency';
+import { chargedCurrency, extraAccountPrice, planCurrencyOf, planPrice, type PlanCurrency } from './currency';
 
 /**
  * The paid subscription of the Free / Pro / Business / Scale / Agency plans (pricing
@@ -434,14 +434,11 @@ export async function createProCheckoutSession(input: {
       subscription_data: { billing_mode: { type: 'classic' }, metadata },
       ...discount,
       ...(partnerField ? { custom_fields: [partnerField] } : {}),
-      // No `currency`: Checkout picks it from where the buyer is (#3411). In
-      // the euro countries every plan price has a EUR `currency_options`
-      // amount, which overrides Adaptive Pricing, so they pay our EUR price
-      // and it settles in EUR unconverted. That needs every line item and
-      // discount here to carry EUR: the plan and extra-account prices do, and
-      // the offers are percent-off coupons, which carry no currency.
-      // Elsewhere Adaptive Pricing still shows the local currency, converted
-      // from USD.
+      // No `currency`: Checkout picks it from where the buyer is, and one set
+      // here would pin it. Adaptive Pricing shows and charges every buyer in
+      // their local currency, converted from the USD price (#3550). On here,
+      // not left to the account default. A price's own `currency_options` for
+      // the buyer's currency would override it (`currency.ts`).
       adaptive_pricing: { enabled: true },
       billing_address_collection: 'required',
       automatic_tax: { enabled: true },
@@ -1096,8 +1093,14 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
         during_trial: activeTrialEnd(user) !== null,
         // The plan they were trying when they paid, to read trial-to-paid by plan.
         trial_plan: activeTrialEnd(user) !== null ? trialPlanOf(user) : null,
-        // What they pay in (#3411). The amount stays Stripe's (events.ts).
+        // The subscription's currency (#3411): EUR or USD, the one
+        // `proAmountCents` and Stripe's revenue are in. The amount stays
+        // Stripe's (events.ts).
         currency: subscription.currency,
+        // What the card is charged in (#3550): Adaptive Pricing's local
+        // currency (gbp, jpy, …) when Checkout converted the USD price, else
+        // the same as `currency`.
+        charged_currency: chargedCurrency(subscription),
         ...partnerProps(user),
       },
       { set: { billing_model: 'plans', plan_tier: plan ?? 'business', is_paying: true } }
