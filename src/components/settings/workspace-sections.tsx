@@ -5,7 +5,6 @@ import Image from 'next/image'
 import { ChevronsUpDown, Globe, Loader2, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { useLocale, useTranslations } from 'next-intl'
-import { useRouter } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -465,9 +464,8 @@ export function formatCreated(created: unknown, locale: string): string | null {
 export function DeleteWorkspaceSection() {
   const t = useTranslations('settings.workspace')
   const tp = useTranslations('settings.page.workspace')
-  const router = useRouter()
   const { user } = useAuth()
-  const { currentWorkspace, workspaces, setCurrentWorkspace, refreshData } = useWorkspace()
+  const { currentWorkspace, workspaces, leaveWorkspace } = useWorkspace()
   const [open, setOpen] = useState(false)
   const [confirmText, setConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -484,10 +482,12 @@ export function DeleteWorkspaceSection() {
     try {
       const deletedId = currentWorkspace.id
       await DatabaseService.deleteWorkspace(deletedId)
-      const next = workspaces.find((ws) => ws.id !== deletedId) ?? null
-      await setCurrentWorkspace(next)
-      router.push(next ? `/workspace/${next.id}/home` : '/home')
-      await refreshData()
+      // Drops it and makes the next one current in one render; the workspace
+      // layout then moves this page to that one's home. Switching first and
+      // navigating after let the layout switch back to the deleted one, and
+      // every hook on this page read it again: 404s (#3584). No list refresh
+      // either: it re-read the deleted workspace's posts over the next one's.
+      leaveWorkspace(deletedId)
       setOpen(false)
       toast.success(t('deleteSuccess'))
     } catch (error) {

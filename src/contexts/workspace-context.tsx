@@ -16,6 +16,15 @@ interface WorkspaceContextType {
   setCurrentWorkspace: (workspace: Workspace | null) => void;
   refreshData: () => Promise<void>;
   refreshPosts: () => Promise<void>;
+  /**
+   * A workspace that no longer exists for this user (deleted here, or found
+   * gone by a 404 in another tab): drop it from the list and make another one
+   * current, in one render. The workspace layout then moves its page off the
+   * id (`goneWorkspaceIds`) instead of reading it again.
+   */
+  leaveWorkspace: (workspaceId: string) => void;
+  /** The ids `leaveWorkspace` dropped in this tab. */
+  goneWorkspaceIds: ReadonlySet<string>;
   loading: boolean;
   postsLoading: boolean;
 }
@@ -36,6 +45,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // WorkspaceNameField refreshes on mount, and from 2026-10-12 that was an
   // endless unmount/remount loop with a spinner on screen.
   const loadedForUid = useRef<string | null>(null);
+  // Workspaces this tab has left (`leaveWorkspace`).
+  const [goneWorkspaceIds, setGoneWorkspaceIds] = useState<ReadonlySet<string>>(() => new Set());
+  const goneRef = useRef(new Set<string>());
 
   const refreshData = useCallback(async () => {
     if (!user?.uid) {
@@ -47,7 +59,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       if (loadedForUid.current !== user.uid) setLoading(true);
 
       // Fetch all workspaces for the user
-      const userWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
+      // Less any this tab already left: a read that started before a delete
+      // answered would put the deleted one back.
+      const userWorkspaces = (await DatabaseService.getWorkspacesByUser(user.uid)).filter(
+        (ws) => !goneRef.current.has(ws.id)
+      );
       setWorkspaces(userWorkspaces);
 
       // Sync currentWorkspace with fresh data (e.g., after name/logo update from brand setup)
@@ -147,6 +163,23 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, updateUserProfile]);
 
+  // Deleting a workspace used to switch to the next one while the page was
+  // still on the deleted id, and the layout, finding the deleted one still in
+  // the list, switched straight back: every hook then re-read it and got 404s
+  // (#3584). Dropping it from the list in the same render as the switch means
+  // nothing reads it again. `goneRef` is the same set, read synchronously, so
+  // the dozen components whose shared accounts read 404s at once switch once.
+  const leaveWorkspace = useCallback((workspaceId: string) => {
+    if (goneRef.current.has(workspaceId)) return;
+    goneRef.current.add(workspaceId);
+    setGoneWorkspaceIds(new Set(goneRef.current));
+    setWorkspaces((prev) => prev.filter((ws) => ws.id !== workspaceId));
+    if (currentWorkspace?.id === workspaceId) {
+      const next = workspaces.find((ws) => !goneRef.current.has(ws.id)) ?? null;
+      void setCurrentWorkspace(next);
+    }
+  }, [currentWorkspace?.id, workspaces, setCurrentWorkspace]);
+
   // Initial data fetch - only run once when user changes
   useEffect(() => {
     if (user?.uid) {
@@ -164,6 +197,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setCurrentWorkspace,
         refreshData,
         refreshPosts,
+        leaveWorkspace,
+        goneWorkspaceIds,
         loading,
         postsLoading,
       }}

@@ -6,6 +6,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
 import { useParams, useRouter } from 'next/navigation'
+import { useRouter as useLocaleRouter } from '@/i18n/routing'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
@@ -25,9 +26,11 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     loading: workspaceLoading,
     setCurrentWorkspace,
     refreshData,
+    goneWorkspaceIds,
   } = useWorkspace()
   const params = useParams()
   const router = useRouter()
+  const localeRouter = useLocaleRouter()
   const pathname = useSafePathname()
   const workspaceId = params.workspaceId as string
 
@@ -40,6 +43,17 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
 
   const workspace = workspaces.find((w) => w.id === workspaceId)
 
+  // A workspace this tab just deleted, or found gone (`leaveWorkspace`): the
+  // context already made another one current, so the page moves there, and
+  // nothing under this id mounts to read it again (#3584). `replace`, so Back
+  // does not return to the deleted workspace's page.
+  const gone = !workspace && goneWorkspaceIds.has(workspaceId)
+  const nextId = currentWorkspace && currentWorkspace.id !== workspaceId ? currentWorkspace.id : null
+  useEffect(() => {
+    if (!gone) return
+    localeRouter.replace(nextId ? `/workspace/${nextId}/home` : '/home')
+  }, [gone, nextId, localeRouter])
+
   // A workspace missing from the list gets one fresh read (one created a
   // moment ago may not be in it yet) before the page says this account
   // cannot open it. Without that answer the layout spun forever, which is
@@ -48,7 +62,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   // Started once per workspace id: `refreshData` changes identity whenever it
   // updates the current workspace, and each change re-runs the effect.
   const missingCheckStarted = useRef<string | null>(null)
-  const missing = mounted && !authLoading && !workspaceLoading && !!user && !workspace
+  const missing = mounted && !authLoading && !workspaceLoading && !!user && !workspace && !gone
   useEffect(() => {
     if (!missing || missingCheckStarted.current === workspaceId) return
     missingCheckStarted.current = workspaceId
@@ -86,6 +100,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   if (!workspace) {
+    if (gone) return <BrandedLoading />
     return checkedMissingId === workspaceId && user ? <WorkspaceNotFound /> : <BrandedLoading />
   }
 

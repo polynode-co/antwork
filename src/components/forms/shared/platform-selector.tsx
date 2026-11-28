@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { fetchWorkspaceAccounts, onAccountsChanged } from '@/lib/socials/workspace-accounts-client'
@@ -9,7 +9,13 @@ import type { SocialAccount } from '@/types/database'
 // Hook to fetch available social accounts
 export function useSocialAccounts() {
   const { user } = useAuth()
-  const { currentWorkspace } = useWorkspace()
+  const { currentWorkspace, leaveWorkspace } = useWorkspace()
+  // Latest, without making the read below depend on it: its identity changes
+  // with every workspace switch.
+  const leaveRef = useRef(leaveWorkspace)
+  useEffect(() => {
+    leaveRef.current = leaveWorkspace
+  }, [leaveWorkspace])
   const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>([])
   // Everything active, reconnect cases included. The sidebar lists these so a
   // broken account is visible where people look, rather than silently absent.
@@ -47,7 +53,15 @@ export function useSocialAccounts() {
         setSocialAccounts(accounts.filter((a) => a.tokenHealthStatus !== 'needs_reconnection'))
       } catch (error) {
         // error-reporting: log-only — the picker keeps what it had; the next
-        // focus retries
+        // focus retries. A 404 is the workspace gone under a page left open
+        // (deleted in another tab, or this person removed from it): leave it
+        // for one that exists rather than read it again on every focus
+        // (#3584). `status`, not `instanceof`: the error class can be a
+        // different copy per chunk.
+        if (!cancelled && (error as { status?: unknown } | null)?.status === 404) {
+          leaveRef.current(workspaceId)
+          return
+        }
         console.error('Error loading social accounts:', error)
       } finally {
         if (!cancelled) setLoading(false)
