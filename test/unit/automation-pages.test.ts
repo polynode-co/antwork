@@ -13,6 +13,7 @@ import {
   isAutomationPair,
 } from '@/lib/automation-pages'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import { PERPLEXITY_PLUGIN_DOWNLOAD_PATH, PERPLEXITY_PLUGIN_GITHUB_URL } from '@/lib/perplexity-plugin'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CHATGPT_APP_URL, CURSOR_CLOUD_CLIENT_NAME, INSTALL_GRID_CLIENTS, MCP_CLIENTS, matchMcpClient } from '@/lib/mcp-install'
 
@@ -518,6 +519,31 @@ describe('Perplexity, Mistral Vibe (Le Chat) and the Gemini app', () => {
     expect(matchMcpClient('Perplexity Computer')?.id).toBe('perplexity')
     // The longer name still wins across aliases.
     expect(matchMcpClient('Claude Code')?.id).toBe('claude-code')
+  })
+
+  it('leads Perplexity with the plugin download, then the GitHub import and the connector (#3562)', () => {
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE.perplexity[locale]
+      expect(angle.pluginDownload?.href).toBe(PERPLEXITY_PLUGIN_DOWNLOAD_PATH)
+      expect(angle.steps[0].link?.href).toBe(PERPLEXITY_PLUGIN_DOWNLOAD_PATH)
+      // The upload path as Perplexity's menu names it.
+      expect(angle.steps[1].body).toMatch(/Add custom.*Upload plugin or skill.*Submit/)
+      expect(angle.steps[2].body).toContain('Connect')
+      // Second path: the plugin folder for Import plugin from GitHub; fallback: the plain connector.
+      expect(angle.otherPaths?.items.map((i) => i.copy)).toEqual([PERPLEXITY_PLUGIN_GITHUB_URL, ANTWORK_MCP_URL])
+      expect(angle.otherPaths?.items[0].body).toContain('Import plugin from GitHub')
+      // Plugins with skills need a plan with Computer.
+      expect(angle.prerequisite).toContain('Computer')
+      // The searches it targets, in the title, the H1 and the FAQ.
+      expect(angle.metaTitle).toMatch(/Perplexity/)
+      expect(angle.metaTitle).toMatch(/MCP/)
+      expect(angle.heroPrefix).toMatch(/MCP/)
+      const questions = angle.faq!.map((f) => f.question).join(' ')
+      expect(questions).toMatch(/MCP/)
+      expect(questions).toMatch(/[Pp]lugins/)
+      expect(questions).toMatch(/[Cc]onn?ector(e)?s/)
+    }
+    expect(PERPLEXITY_PLUGIN_GITHUB_URL).toBe('https://github.com/polynode-co/antwork-skills/tree/main/perplexity/antwork')
   })
 
   it('tells Le Chat readers it is now Vibe', () => {

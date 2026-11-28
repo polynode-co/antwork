@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  Download,
   Files,
   LayoutGrid,
   ShieldCheck,
@@ -25,6 +26,7 @@ import { CopyCommandCta } from '@/components/automate/copy-command-cta'
 import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
 import { PromptShowcase } from '@/components/automate/prompt-showcase'
 import { ConnectCta } from '@/components/automate/connect-cta'
+import { DownloadCta } from '@/components/automate/download-cta'
 import { PhoneStickyBar, PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
 import { DOT_FIELD_HERO_ID, DotFieldHero, InlineMark } from '@/components/automate/dot-field-hero'
 import { automateAccent } from '@/lib/automate-accent'
@@ -102,9 +104,11 @@ export async function generateMetadata({ params }: { params: Promise<PageParams>
     process.env.NEXT_PUBLIC_ENV === 'stg' ||
     process.env.NODE_ENV === 'development'
 
+  const angle = await resolveClientAngle(client, l)
+
   return generatePageMetadata({
     locale,
-    title: t.metaTitle(c.name, isChatApp(client)),
+    title: angle.metaTitle ?? t.metaTitle(c.name, isChatApp(client)),
     description: t.metaDescription(c.name, client),
     type: 'docs',
     path: `/automate/${slug}`,
@@ -159,7 +163,13 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   // The page's one action, from how the client installs: a link opens it
   // (and copies the server URL where there is one to paste), a command or a
   // URL is copied, and Make opens its own app listing.
+  const pluginDownload = clientAngle.pluginDownload
   const heroAction = (block: boolean) => {
+    if (pluginDownload) {
+      return (
+        <DownloadCta client={client} href={pluginDownload.href} label={pluginDownload.label} surface="automate_hub" block={block} />
+      )
+    }
     if (install?.kind === 'deeplink' || install?.kind === 'deeplink-copy') {
       return (
         <ConnectCta
@@ -194,8 +204,13 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       />
     )
   }
-  const heroCaption =
-    c.installKind === 'command' ? `$ ${c.install}` : install?.kind === 'paste-url' && !catalogUrl ? c.install : t.fine
+  const heroCaption = pluginDownload
+    ? pluginDownload.caption
+    : c.installKind === 'command'
+      ? `$ ${c.install}`
+      : install?.kind === 'paste-url' && !catalogUrl
+        ? c.install
+        : t.fine
   // The hero's primary, pinned to the bottom of a phone's viewport.
   const phoneBar = phoneBarFor(client, 'hub')
 
@@ -225,7 +240,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         accent={automateAccent(client)}
         title={
           <span className="inline-flex flex-wrap items-center justify-center gap-x-[0.22em]">
-            {t.dotFieldPrefix}
+            {clientAngle.heroPrefix ?? t.dotFieldPrefix}
             <span className="inline-flex items-center gap-[0.18em]">
               <InlineMark mark={clientMark} />
               {c.name}
@@ -374,7 +389,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         sub={videoOnly ? undefined : t.setupSub(client, c.name, clientAngle.prerequisite)}
         alt
       >
-        {!guide ? <InstallBlock facts={c} labels={t} /> : null}
+        {/* A plugin download needs no server URL; its fallback card has one. */}
+        {!guide && !pluginDownload ? <InstallBlock facts={c} labels={t} /> : null}
         {/* The hero card carries Claude's and ChatGPT's steps; here they would
             be a second copy, so only the video stays. */}
         {videoOnly ? null : (
@@ -403,10 +419,41 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                   <CopyButton value={ANTWORK_MCP_URL} label={t.copy} copiedLabel={t.copied} iconOnly />
                 </span>
               ) : null}
+              {'link' in step && step.link ? (
+                <a
+                  href={step.link.href}
+                  download
+                  className={raisedButtonClass('neutral', 'md', 'mt-auto self-start gap-1.5')}
+                >
+                  {step.link.label}
+                  <Download aria-hidden="true" className="w-[14px] h-[14px]" strokeWidth={2.5} />
+                </a>
+              ) : null}
             </li>
           ))}
         </ol>
         )}
+        {/* Other ways in (Perplexity: the GitHub import and the plain
+            connector), each with the value it asks for and Copy. */}
+        {clientAngle.otherPaths ? (
+          <div className="flex flex-col gap-4">
+            <h3 className="font-ibm-plex text-[20px] font-bold text-ink">{clientAngle.otherPaths.title}</h3>
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {clientAngle.otherPaths.items.map((item) => (
+                <li key={item.title} className="flex flex-col gap-3 p-6 bg-paper border border-[#D8D3C9] rounded-[6px]">
+                  <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{item.title}</span>
+                  <span className="font-sans text-[14px] leading-[22px] text-ink-soft [overflow-wrap:anywhere]">{item.body}</span>
+                  {item.copy ? (
+                    <span className="mt-auto flex items-center gap-2 pl-3 pr-2 py-2 bg-band border border-rule rounded-[4px]">
+                      <span className="flex-1 min-w-0 break-all font-mono text-[12px] leading-[17px] text-ink">{item.copy}</span>
+                      <CopyButton value={item.copy} label={t.copy} copiedLabel={t.copied} iconOnly />
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {/* A sibling hub the reader may have meant (Gemini CLI and Antigravity
             CLI, split by how you sign in to Google). */}
         {clientAngle.seeAlso ? (
@@ -717,7 +764,7 @@ function isChatApp(client: string): boolean {
   return usesChatgptPlugin(client) || isConnectorChatApp(client)
 }
 
-type SetupStep = { title: string; body: string; copyUrl?: boolean }
+type SetupStep = { title: string; body: string; copyUrl?: boolean; link?: { href: string; label: string } }
 
 /** Fold the step after the URL step into it, so five steps fit four cards. */
 function mergeAfterUrlStep(steps: SetupStep[], title: string): SetupStep[] {
@@ -797,6 +844,7 @@ const HUB_TEMPLATE_UPDATED = '2026-10-31'
 const HUB_UPDATED: Partial<Record<string, string>> = {
   'claude-desktop': '2026-11-04',
   chatgpt: '2026-11-04',
+  perplexity: '2026-11-28',
 }
 function hubUpdated(client: string, locale: 'en-GB' | 'es-ES'): string {
   const iso = HUB_UPDATED[client] ?? HUB_TEMPLATE_UPDATED
@@ -889,7 +937,7 @@ const LABELS = {
             : client === 'claude-duet'
               ? 'once at claude.ai as a custom connector, which Duet then uses'
             : client === 'perplexity'
-              ? "as a custom remote connector on Perplexity's Plugins page"
+              ? "as a plugin you upload on Perplexity's Plugins page, or as a custom connector"
             : client === 'le-chat'
               ? "as a custom MCP connector on Vibe's Connectors page"
             : client === 'gemini-app'
@@ -1127,7 +1175,7 @@ const LABELS = {
             : client === 'claude-duet'
               ? 'una vez en claude.ai como conector personalizado, que Duet usa después'
             : client === 'perplexity'
-              ? 'como conector remoto personalizado en la página de Plugins de Perplexity'
+              ? 'como un plugin que subes en la página de Plugins de Perplexity, o como conector personalizado'
             : client === 'le-chat'
               ? 'como conector MCP personalizado en la página Connectors de Vibe'
             : client === 'gemini-app'

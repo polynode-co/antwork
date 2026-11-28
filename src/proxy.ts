@@ -92,6 +92,11 @@ async function handleRequest(request: NextRequest) {
   // 404'd, and a template that changes must not be pinned for a year.
   if (pathname.startsWith('/templates/') && pathname.endsWith('.json')) return NextResponse.next()
 
+  // `app/downloads/*/route.ts` (the Perplexity plugin ZIP): `.zip` is not a
+  // static extension below, so the locale rewrite would send it to
+  // `/en/downloads/…` and a 404.
+  if (pathname.startsWith('/downloads/')) return NextResponse.next()
+
   // A client connecting an account from their client link lands back here
   // from the OAuth callback; send them to their own pages, not the app's.
   const clientReturn = clientConnectReturnPath(

@@ -63,6 +63,7 @@ import { PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 import { MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
+import { PERPLEXITY_PLUGIN_DOWNLOAD_PATH, PERPLEXITY_PLUGIN_GITHUB_URL } from '@/lib/perplexity-plugin'
 import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 
 export type AutomationLocale = 'en' | 'es'
@@ -835,8 +836,23 @@ export interface LeafAngle {
 
 export interface ClientAngle {
   lede: string
-  /** Steps after the install line. */
-  steps: { title: string; body: string }[]
+  /** Steps after the install line. `link` puts a button in the step's card. */
+  steps: { title: string; body: string; link?: { href: string; label: string } }[]
+  /** The page's `<title>`, where the hub targets its own searches (Perplexity). */
+  metaTitle?: string
+  /** Replaces "Antwork for" before the client's mark in the hero's H1. */
+  heroPrefix?: string
+  /**
+   * A plugin file to download is the main path (Perplexity): the hero's
+   * button downloads it, `caption` sits under it, and the setup band drops
+   * the server URL line, which only the fallback in `otherPaths` needs.
+   */
+  pluginDownload?: { href: string; label: string; caption: string }
+  /** Ways in besides `steps`, as cards under them. `copy` adds a value with Copy. */
+  otherPaths?: {
+    title: string
+    items: { title: string; body: string; copy?: string }[]
+  }
   /** The client-side gate, where one exists — a plan or an extension. */
   prerequisite?: string
   /**
@@ -1830,36 +1846,69 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
   },
-  // Perplexity, from its help center only (read 2026-10-24), not yet run end
-  // to end by us. Sources and the full flow are beside its entry in
-  // mcp-install.ts. The help center does not say which individual plans can
-  // add a custom connector, so nothing here claims a plan.
+  // Perplexity, from its help center (connectors read 2026-10-24, plugins
+  // 2026-11-28) and the Plugins page's Add custom menu as seen on 2026-11-28,
+  // not yet run end to end by us. Sources and the connector flow are beside
+  // its entry in mcp-install.ts. The main path is the plugin (#3562): the
+  // connector plus the workflow skills, from polynode-co/antwork-skills
+  // (src/lib/perplexity-plugin.ts); the plain connector is the fallback.
   perplexity: {
     en: {
-      lede: 'Perplexity connects to Antwork as a custom remote connector: add one URL on its Plugins page, then sign in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
+      metaTitle: 'Perplexity MCP Server and Plugin for Social Media | Antwork',
+      heroPrefix: 'Antwork MCP plugin for',
+      pluginDownload: {
+        href: PERPLEXITY_PLUGIN_DOWNLOAD_PATH,
+        label: 'Download the Perplexity plugin',
+        caption: 'Then upload it in Perplexity: Plugins, Add custom, Upload plugin or skill.',
+      },
+      lede: 'The Antwork plugin for Perplexity brings Antwork\'s MCP server and its workflow skills: content calendars, repurposing, campaigns, post ideas, analytics and audits. Upload one file on Perplexity\'s Plugins page, then sign in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
       steps: [
         {
-          title: 'Open Perplexity\'s Plugins page',
-          body: 'Go to perplexity.ai/computer/plugins, or open Plugins in the sidebar (Customize, then Connectors, if you don\'t see Plugins yet). Click Add custom, then Connector, then Add MCP connector, and choose Remote.',
+          title: 'Download the plugin',
+          body: 'Download antwork-perplexity-plugin.zip and keep it zipped. It holds the Antwork connector and one skill per workflow.',
+          link: { href: PERPLEXITY_PLUGIN_DOWNLOAD_PATH, label: 'Download the ZIP' },
         },
         {
-          title: 'Paste the server URL',
-          body: `Name it Antwork and enter ${ANTWORK_MCP_URL} as the MCP Server URL. Choose OAuth for Authentication and Streamable HTTP for Transport, tick the acknowledgement and click Add.`,
+          title: 'Upload it to Perplexity',
+          body: 'Open Plugins in Perplexity (perplexity.ai/computer/plugins), click Add custom, then Upload plugin or skill. Drop the ZIP in and click Submit.',
         },
         {
-          title: 'Sign in to Antwork',
-          body: 'Click the Antwork card on the Plugins page to start the sign-in. Antwork asks you to sign in and approve the connection. Then ask Perplexity to connect your account, and it gives you a connect link per platform.',
+          title: 'Connect and sign in',
+          body: 'Open the Antwork plugin and click Connect. Antwork asks you to sign in and approve the connection. Then ask Perplexity to connect your accounts, and it gives you a connect link per platform.',
         },
       ],
-      prerequisite: 'Custom connectors are not on Perplexity\'s Free plan. In an Enterprise organization, an admin also has to allow members to add them first.',
+      prerequisite: 'Plugins with skills need a Perplexity plan that includes Computer. Without one, add Antwork as a custom connector, below.',
+      otherPaths: {
+        title: 'Other ways to add it',
+        items: [
+          {
+            title: 'Import plugin from GitHub',
+            body: 'On the Plugins page, click Add custom, then Import plugin from GitHub, and paste the plugin folder\'s URL. It is the same plugin as the ZIP, built from the same files.',
+            copy: PERPLEXITY_PLUGIN_GITHUB_URL,
+          },
+          {
+            title: 'Add a custom connector',
+            body: 'Antwork\'s tools without the workflow skills, for a plan without Computer. On the Plugins page, add an MCP connector and choose Remote (where Plugins has not rolled out, it is under Customize, then Connectors). Name it Antwork, paste the server URL, choose OAuth and Streamable HTTP, tick the acknowledgement and click Add. Then click the Antwork card to sign in.',
+            copy: ANTWORK_MCP_URL,
+          },
+        ],
+      },
       faq: [
         {
-          question: 'Where do I add it?',
-          answer: 'On the Plugins page: Add custom, then Connector, then Add MCP connector, and Remote. Where Plugins has not rolled out yet, the same form is under Customize, then Connectors.',
+          question: 'Is there a Perplexity MCP server for social media?',
+          answer: `Yes. Antwork is an MCP server at ${ANTWORK_MCP_URL} that drafts, schedules and publishes to ${PUBLIC_PLATFORMS.length} networks. The Antwork plugin connects Perplexity to it for you, and a custom connector points Perplexity at the same URL.`,
+        },
+        {
+          question: 'Perplexity plugins or connectors: which should I add?',
+          answer: 'A plugin is a connector plus skills. The Antwork plugin adds the connector and Antwork\'s workflow skills, so Perplexity knows how to plan a content calendar, turn one piece into a post per platform or run a launch week. A custom connector adds only Antwork\'s tools. Both sign in the same way.',
+        },
+        {
+          question: 'Which Perplexity plan do I need?',
+          answer: `Plugins with skills need a plan that includes Perplexity Computer. Custom connectors are not on Perplexity's Free plan. Antwork itself is free for ${PLANS.free.accounts} social accounts.`,
         },
         {
           question: 'Do I need an API key?',
-          answer: 'No. Choose OAuth: Perplexity finds Antwork\'s sign-in on its own and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork.',
+          answer: 'No. Click Connect on the plugin (or choose OAuth for a connector): Perplexity finds Antwork\'s sign-in on its own and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork.',
         },
         {
           question: 'I\'m in a Perplexity Enterprise organization. What changes?',
@@ -1872,30 +1921,61 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
     es: {
-      lede: 'Perplexity se conecta a Antwork como conector remoto personalizado: añades una URL en su página de Plugins y después inicias sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      metaTitle: 'Servidor MCP y plugin de Perplexity para redes sociales | Antwork',
+      heroPrefix: 'Plugin MCP de Antwork para',
+      pluginDownload: {
+        href: PERPLEXITY_PLUGIN_DOWNLOAD_PATH,
+        label: 'Descarga el plugin para Perplexity',
+        caption: 'Después súbelo en Perplexity: Plugins, Add custom, Upload plugin or skill.',
+      },
+      lede: 'El plugin de Antwork para Perplexity trae el servidor MCP de Antwork y sus skills de flujo de trabajo: calendarios de contenido, reutilización, campañas, ideas de publicaciones, analítica y auditorías. Subes un archivo en la página de Plugins de Perplexity y después inicias sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
       steps: [
         {
-          title: 'Abre la página de Plugins de Perplexity',
-          body: 'Ve a perplexity.ai/computer/plugins o abre Plugins en la barra lateral (Customize y luego Connectors si aún no ves Plugins). Pulsa Add custom, luego Connector, luego Add MCP connector, y elige Remote.',
+          title: 'Descarga el plugin',
+          body: 'Descarga antwork-perplexity-plugin.zip y no lo descomprimas. Lleva el conector de Antwork y una skill por flujo de trabajo.',
+          link: { href: PERPLEXITY_PLUGIN_DOWNLOAD_PATH, label: 'Descargar el ZIP' },
         },
         {
-          title: 'Pega la URL del servidor',
-          body: `Llámalo Antwork e introduce ${ANTWORK_MCP_URL} como MCP Server URL. Elige OAuth en Authentication y Streamable HTTP en Transport, marca la casilla de confirmación y pulsa Add.`,
+          title: 'Súbelo a Perplexity',
+          body: 'Abre Plugins en Perplexity (perplexity.ai/computer/plugins), pulsa Add custom y luego Upload plugin or skill. Suelta el ZIP y pulsa Submit.',
         },
         {
-          title: 'Inicia sesión en Antwork',
-          body: 'Pulsa la tarjeta de Antwork en la página de Plugins para iniciar sesión. Antwork te pide que inicies sesión y apruebes la conexión. Después pide a Perplexity que conecte tu cuenta y te da un enlace de conexión por plataforma.',
+          title: 'Conecta e inicia sesión',
+          body: 'Abre el plugin de Antwork y pulsa Connect. Antwork te pide que inicies sesión y apruebes la conexión. Después pide a Perplexity que conecte tus cuentas y te da un enlace de conexión por plataforma.',
         },
       ],
-      prerequisite: 'Los conectores personalizados no están en el plan Free de Perplexity. En una organización Enterprise, además, un administrador tiene que permitir antes que los miembros los añadan.',
+      prerequisite: 'Los plugins con skills necesitan un plan de Perplexity que incluya Computer. Sin él, añade Antwork como conector personalizado, más abajo.',
+      otherPaths: {
+        title: 'Otras formas de añadirlo',
+        items: [
+          {
+            title: 'Import plugin from GitHub',
+            body: 'En la página de Plugins, pulsa Add custom, luego Import plugin from GitHub, y pega la URL de la carpeta del plugin. Es el mismo plugin que el ZIP, hecho con los mismos archivos.',
+            copy: PERPLEXITY_PLUGIN_GITHUB_URL,
+          },
+          {
+            title: 'Añade un conector personalizado',
+            body: 'Las herramientas de Antwork sin las skills de flujo de trabajo, para un plan sin Computer. En la página de Plugins, añade un conector MCP y elige Remote (donde Plugins aún no ha llegado, está en Customize, luego Connectors). Llámalo Antwork, pega la URL del servidor, elige OAuth y Streamable HTTP, marca la casilla de confirmación y pulsa Add. Después pulsa la tarjeta de Antwork para iniciar sesión.',
+            copy: ANTWORK_MCP_URL,
+          },
+        ],
+      },
       faq: [
         {
-          question: '¿Dónde lo añado?',
-          answer: 'En la página de Plugins: Add custom, luego Connector, luego Add MCP connector, y Remote. Donde Plugins aún no ha llegado, el mismo formulario está en Customize, luego Connectors.',
+          question: '¿Hay un servidor MCP de Perplexity para redes sociales?',
+          answer: `Sí. Antwork es un servidor MCP en ${ANTWORK_MCP_URL} que redacta, programa y publica en ${PUBLIC_PLATFORMS.length} redes. El plugin de Antwork conecta Perplexity con él por ti, y un conector personalizado apunta Perplexity a la misma URL.`,
+        },
+        {
+          question: 'Plugins o conectores de Perplexity: ¿cuál añado?',
+          answer: 'Un plugin es un conector más skills. El plugin de Antwork añade el conector y las skills de flujo de trabajo de Antwork, así Perplexity sabe planificar un calendario de contenido, convertir una pieza en una publicación por plataforma o lanzar una semana de campaña. Un conector personalizado añade solo las herramientas de Antwork. Los dos inician sesión igual.',
+        },
+        {
+          question: '¿Qué plan de Perplexity necesito?',
+          answer: `Los plugins con skills necesitan un plan que incluya Perplexity Computer. Los conectores personalizados no están en el plan Free de Perplexity. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales.`,
         },
         {
           question: '¿Necesito una clave de API?',
-          answer: 'No. Elige OAuth: Perplexity encuentra solo el inicio de sesión de Antwork y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+          answer: 'No. Pulsa Connect en el plugin (o elige OAuth en un conector): Perplexity encuentra solo el inicio de sesión de Antwork y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
         },
         {
           question: 'Estoy en una organización Enterprise de Perplexity. ¿Qué cambia?',
