@@ -198,6 +198,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // MCP tasks for a publish still going out (agent-service
+    // `app/mcp/tasks.py`): the owner and the stored publish answer, read
+    // back by `tasks/get`. Server-only; deleted by the TTL on `expireAt`.
+    match /mcp_tasks/{taskId} {
+      allow read, write: if false;
+    }
+
     // Antwork's count of YouTube uploads per Pacific day, one document a day
     // (src/lib/posts/youtube-upload-allowance.ts, #3493). Server-only.
     match /youtube_upload_counts/{day} {

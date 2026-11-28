@@ -853,6 +853,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "mcp_tasks",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "social_connect_attempts",
       "fieldPath": "expireAt",
       "ttl": true,

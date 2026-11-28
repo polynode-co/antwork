@@ -58,6 +58,7 @@ from app.mcp import (
     publish_timing,
     recent_calls,
     skills,
+    tasks,
     text_repair,
 )
 from app.mcp import platform_options as platform_settings
@@ -902,6 +903,13 @@ async def _pending_payment_accounts(wid: str) -> list[dict[str, Any]]:
 _SERVER_VERSION = "1.0.4"
 
 _skill_extensions = skills.extensions()
+# A publish still going out after the wait answers a task (app/mcp/tasks.py).
+# Late-bound: the helpers are defined further down this module.
+_task_extensions = tasks.extensions(
+    settle=lambda answer, pending: _settle_publish_task(answer, pending),
+    convert=lambda tool, answer: _tool_result_json(tool, answer),
+    user_id=lambda: get_user_id(),
+)
 
 mcp = MCPServer(
     "Antwork",
@@ -1028,13 +1036,15 @@ mcp = MCPServer(
     ),
     # Antwork's workflow skills (app/mcp/skills.py), only for 2026-07-28
     # clients that speak the skills extension; nothing changes for the rest.
-    extensions=_skill_extensions,
+    extensions=[*_skill_extensions, *_task_extensions],
     # The confirmation form's round-trip (app/mcp/confirm.py) may come back to
     # another instance, so every instance seals `requestState` with one key.
     request_state_security=confirm.request_state_security(),
 )
 skills.install(mcp, _skill_extensions)
 mcp.middleware.append(confirm.round_middleware)
+if _task_extensions:
+    mcp.middleware.append(tasks.call_middleware)
 
 
 # ---------------------------------------------------------------------------
@@ -4977,6 +4987,104 @@ def _copy_youtube_extras(answer: Any, entry: dict[str, Any]) -> None:
                 entry[key] = answer[key]
 
 
+#: Keys only a `pending` publish answer carries; a settled task answer drops them.
+_PENDING_KEYS = ("pending", "message", "checkAfterSeconds")
+
+
+def _pending_publishes(answer: dict[str, Any]) -> dict[str, str]:
+    """`{postId: platform}` for each post a publish_post answer reports as still publishing."""
+    if not isinstance(answer, dict) or not answer.get("pending"):
+        return {}
+    if isinstance(answer.get("posts"), list):
+        return {
+            str(e["postId"]): str(e["platform"])
+            for e in answer["posts"]
+            if isinstance(e, dict) and e.get("status") == "pending" and e.get("postId") and e.get("platform")
+        }
+    platforms = answer.get("platforms") if isinstance(answer.get("platforms"), dict) else {}
+    pid = answer.get("postId")
+    return {
+        str(pid): str(platform)
+        for platform, detail in platforms.items()
+        if pid and isinstance(detail, dict) and detail.get("status") == "pending"
+    }
+
+
+async def _publish_answer(answer: dict[str, Any]) -> dict[str, Any]:
+    """publish_post's answer; for a task-capable client, a task when posts are still publishing.
+
+    The answer itself is unchanged: the task stores it, and the call returns
+    the task handle in its place (app/mcp/tasks.py). Everyone else, and a task
+    that could not be stored, gets this `pending` answer as before.
+    """
+    if not tasks.task_available():
+        return answer
+    pending = _pending_publishes(answer)
+    if pending:
+        await tasks.offer("publish_post", get_user_id(), answer, pending)
+    return answer
+
+
+async def _settle_publish_task(answer: dict[str, Any], pending: dict[str, str]) -> tuple[dict[str, Any] | None, int]:
+    """The stored answer with each pending post's outcome, once none is still publishing.
+
+    Reads the posts themselves: their `platformStatus` is the outcome, so the
+    task holds no copy of it.
+    """
+    posts = await asyncio.gather(*[asyncio.to_thread(get_post_by_id, pid) for pid in pending])
+    outcomes: dict[str, tuple[str, dict[str, Any], list[str]]] = {}
+    still = 0
+    for (pid, platform), post in zip(pending.items(), posts):
+        formatted, urls = _format_publish_results((post or {}).get("platformStatus") or {}, [platform])
+        detail = formatted.get(platform) or {"status": "pending"}
+        if detail.get("status") not in ("success", "failed"):
+            still += 1
+        outcomes[pid] = (platform, detail, urls)
+    if still:
+        return None, still
+
+    settled = json.loads(json.dumps(answer))
+    for key in _PENDING_KEYS:
+        settled.pop(key, None)
+    # The pending hint's instruction ("do not call publish_post again ...") no longer applies.
+    if "publish_post again" in str(settled.get("nextStep") or ""):
+        settled.pop("nextStep", None)
+    if isinstance(settled.get("posts"), list):
+        urls_all = list(settled.get("urls") or [])
+        for entry in settled["posts"]:
+            if not isinstance(entry, dict) or entry.get("postId") not in outcomes:
+                continue
+            platform, detail, urls = outcomes[entry["postId"]]
+            entry.pop("checkAfterSeconds", None)
+            entry.update(detail)
+            urls_all.extend(u for u in urls if u not in urls_all)
+        published = [e for e in settled["posts"] if isinstance(e, dict) and e.get("status") == "success"]
+        settled["publishedCount"] = len(published)
+        settled["success"] = bool(published) or bool(settled.get("pendingApprovalCount")) or any(
+            isinstance(e, dict) and e.get("retried") for e in settled["posts"]
+        )
+        if urls_all:
+            settled["urls"] = urls_all
+    else:
+        for pid, (platform, detail, urls) in outcomes.items():
+            settled.setdefault("platforms", {})[platform] = detail
+            if urls and not settled.get("url"):
+                settled["url"] = urls[0]
+    return settled, 0
+
+
+def _tool_result_json(tool_name: str, answer: dict[str, Any]) -> dict[str, Any]:
+    """*answer* as the `CallToolResult` the tool itself would have returned, in wire form."""
+    from mcp_types import CallToolResult, TextContent
+
+    tool = mcp._tool_manager.get_tool(tool_name)
+    if tool is not None:
+        converted = tool.fn_metadata.convert_result(answer)
+    else:
+        converted = CallToolResult(content=[TextContent(type="text", text=json.dumps(answer))], structured_content=answer)
+    return converted.model_dump(by_alias=True, exclude_none=True, mode="json")
+
+
 async def _publish_single(
     post: dict, wid: str, tiktok_settings: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -5083,7 +5191,7 @@ async def publish_post(
         tiktok = _tiktok_settings_by_post(tiktok_settings, ids)
         if "error" in tiktok:
             return tiktok
-        return await _publish_single(*target, tiktok.get("byPost", {}).get(ids[0]))
+        return await _publish_answer(await _publish_single(*target, tiktok.get("byPost", {}).get(ids[0])))
 
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -5190,7 +5298,7 @@ async def publish_post(
         )
     payload = _with_tiktok_ask(payload, tiktok_accounts)
     payload = await _with_autopilot_offer(payload, wid, [r["postId"] for r in published])
-    return await _stamp_connections(payload, wid)
+    return await _publish_answer(await _stamp_connections(payload, wid))
 
 
 async def _schedule_single(

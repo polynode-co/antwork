@@ -624,6 +624,8 @@ describe('default deny', () => {
     'oauth_sessions',
     // Media-upload tickets (agent-service `app/uploads/tickets.py`).
     'upload_tickets',
+    // MCP tasks for a publish still going out (agent-service `app/mcp/tasks.py`).
+    'mcp_tasks',
     'dataDeletionRequests',
     // Daily follower counts per account (src/lib/metrics/follower-snapshots.ts);
     // read through the analytics route, never by the client.
