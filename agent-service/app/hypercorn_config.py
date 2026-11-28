@@ -30,5 +30,16 @@ graceful_timeout = 8
 # timeout (the default) would close them under it and add reconnects.
 keep_alive_timeout = 620
 
+# No request cap per connection (Hypercorn's default is 1000). Over HTTP/2,
+# Hypercorn 0.18 enforces the cap by calling h2's `close_connection()` the
+# moment request 1001 arrives: that sends GOAWAY naming request 1001 as
+# accepted, and moves h2 to its CLOSED state, where every later send raises a
+# `ProtocolError` that Hypercorn swallows. So request 1001's response, and
+# any other still being written, is dropped. The stream ends on our side, the
+# connection goes idle with nothing left to send, and `keep_alive_timeout`
+# closes it 620 s later: Cloud Run answers that request 503 (#3552). Cloud
+# Run's front end recycles its connections itself.
+keep_alive_max_requests = 2**62
+
 # Matches Cloud Run's 100 concurrent streams per HTTP/2 client connection.
 h2_max_concurrent_streams = 100
