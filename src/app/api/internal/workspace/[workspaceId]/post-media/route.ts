@@ -81,7 +81,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       // product refusal: the model imports it with add_media(url=...).
       return NextResponse.json(outcome.refusal, { status: 400 });
     }
-    const { attached, notAttached, publishBlockers, originalityWarning, ideas } = outcome;
+    const { attached, notAttached, publishBlockers, originalityWarning, ideas, awaitingSend } = outcome;
     // An image the platform refuses for its ratio comes with `fixWith`:
     // add_media(fit=…) on the post (with the image, when it was not added).
     return NextResponse.json({
@@ -94,6 +94,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       ),
       ...(originalityWarning ? { originalityWarning } : {}),
       ...(ideas?.length ? { ideas } : {}),
+      // A held ChatGPT send this file completed: sent now, or why not (#3555).
+      ...(awaitingSend?.length ? { awaitingSend } : {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.post_media', {

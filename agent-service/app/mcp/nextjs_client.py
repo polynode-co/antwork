@@ -149,6 +149,7 @@ def publish_post(
     tiktok_settings: dict[str, Any] | None = None,
     *,
     actor_id: str | None = None,
+    await_media: bool = False,
 ) -> dict[str, Any]:
     """Call Next.js to publish a post immediately via Cloud Tasks.
 
@@ -157,6 +158,11 @@ def publish_post(
     *actor_id* the route first checks the post's account can publish
     (`accountDispatchRefusal`), its reconnect links signed for the actor, and
     refuses `account_needs_reconnect` / `account_pending_payment`.
+
+    *await_media*: the caller is ChatGPT, whose images often cannot reach
+    Antwork. A post refused for its missing image, or whose upload never
+    arrived, is held and goes out once the image is added (`awaiting-media.ts`,
+    #3555); the refusal then carries `awaitingMedia`.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/publish-post"
     payload: dict[str, Any] = {"postId": post_id}
@@ -164,6 +170,8 @@ def publish_post(
         payload["actorId"] = actor_id
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
+    if await_media:
+        payload["awaitMedia"] = True
     return _call(url, _with_routine(payload))
 
 
@@ -175,8 +183,9 @@ def schedule_post(
     *,
     actor_id: str | None = None,
     moving_post_ids: list[str] | None = None,
+    await_media: bool = False,
 ) -> dict[str, Any]:
-    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings and actor as `publish_post`).
+    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings, actor and *await_media* as `publish_post`).
 
     *moving_post_ids*: posts of the same `schedules` batch that move after this
     one, whose current times the gap and daily-cap checks leave out.
@@ -189,6 +198,8 @@ def schedule_post(
         payload["movingPostIds"] = moving_post_ids
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
+    if await_media:
+        payload["awaitMedia"] = True
     return _call(url, _with_routine(payload))
 
 

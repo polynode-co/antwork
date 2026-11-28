@@ -37,6 +37,7 @@ import { checkMediaForPublish, facebookReelProblem, mediaFileBlocker, storyVideo
 import { publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { dispatchRefusal } from './dispatch-guards';
 import { isDocumentId } from '@/lib/firestore-ids';
+import type { AwaitingSendOutcome } from './awaiting-media';
 
 type Json = Record<string, unknown>;
 
@@ -81,6 +82,11 @@ export interface AttachMediaResult {
   originalityWarning?: OriginalityWarning;
   /** The `attached` ids that are ideas, not posts (no platform, no publish check). */
   ideas?: string[];
+  /**
+   * Posts whose held ChatGPT send ran now that they have media
+   * (`awaiting-media.ts`, #3555): sent, or not and why.
+   */
+  awaitingSend?: AwaitingSendOutcome[];
 }
 
 export interface MediaNotInLibrary {
@@ -286,6 +292,8 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
   // once per call however many posts share the files.
   const knownTypes = new Map<string, string>();
   const looked = new Set<string>();
+  // Attached posts that carried a held send (`awaiting-media.ts`).
+  const held: string[] = [];
 
   for (const postId of postIds) {
     if (!isDocumentId(postId)) {
@@ -364,6 +372,7 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
       continue;
     }
     result.attached.push(postId);
+    if (data.awaitingMedia && resulting.length) held.push(postId);
 
     // Classified as the draft and dispatch checks classify: the extension,
     // else the library's recorded type.
@@ -405,6 +414,17 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
       if (reused.length) {
         result.originalityWarning = { message: ORIGINALITY_MESSAGE, reusedIn: reused.slice(0, 5) };
       }
+    }
+  }
+
+  // The image a held ChatGPT send was waiting for: send it now, with every
+  // check a send runs. Loaded here, not imported: the send reaches back
+  // into this module's neighbours.
+  if (held.length) {
+    const { releaseAwaitingMedia } = await import('./awaiting-media');
+    for (const postId of held) {
+      const outcome = await releaseAwaitingMedia({ postId, workspaceId });
+      if (outcome) (result.awaitingSend ??= []).push(outcome);
     }
   }
 

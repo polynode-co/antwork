@@ -7,6 +7,7 @@ import { isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access
 import { createPosts } from '@/lib/posts/create-posts';
 import { updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
 import { composerAnswers, parseComposerDraft, type ComposerDraft } from '@/lib/posts/composer-verdict';
+import { releaseAwaitingMedia } from '@/lib/posts/awaiting-media';
 
 /**
  * The composer's single-account draft saves: the Save draft button, save
@@ -232,10 +233,16 @@ export async function PUT(request: NextRequest) {
       return refusalResponse(outcome.refusal);
     }
     const saved = afterReplace(post, draft, account);
+    // A held ChatGPT send waiting for this image (#3555): it goes out now,
+    // with every check a send runs, and the composer says so or why not.
+    const awaitingSend = post.awaitingMedia
+      ? await releaseAwaitingMedia({ postId, workspaceId: post.workspaceId as string })
+      : null;
     return NextResponse.json({
       postId,
       created: false,
       ...(await answersFor(postId, post.workspaceId as string, storedOwner(post, userId), saved)),
+      ...(awaitingSend ? { awaitingSend } : {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.draft.update', {

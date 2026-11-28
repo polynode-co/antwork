@@ -10,6 +10,7 @@ import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
 import { routineAgentRefusal } from '@/lib/routines/http';
 import { youtubeExtrasCheck } from '@/lib/platforms/youtube/extras-notice';
+import { holdBeforeSend, holdOnRefusal } from '@/lib/posts/awaiting-media';
 
 const adminDb = getAdminDb();
 
@@ -27,9 +28,12 @@ const PUBLISHED_MESSAGE =
  * `routineId` (with `client`): a routine run's publish, held to the routine's
  * mode and accounts (`routineGate`, 409 `routine_*`) and recorded on its run.
  *
- * Body: { postId: string, actorId: string, tiktokSettings?: object, routineId?: string } — a
+ * Body: { postId: string, actorId: string, tiktokSettings?: object, routineId?: string, awaitMedia?: true } — a
  * TikTok post's choices, as the user answered them in the chat (MCP
- * `tiktok_settings`). The actor must be a member allowed to send posts
+ * `tiktok_settings`). `awaitMedia`: the caller is ChatGPT, whose images often
+ * cannot reach Antwork; a post refused for its missing media, or whose
+ * upload never arrived, is held and publishes once the image is added
+ * (`awaiting-media.ts`, #3555), answered with `awaitingMedia`. The actor must be a member allowed to send posts
  * (`internalActorRefusal`: 403 `not_a_member`); then the account check
  * (`accountDispatchRefusal`) runs, its reconnect links signed for the actor.
  */
@@ -41,7 +45,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, actorId, tiktokSettings, routineId, client } = await request.json();
+    const { postId, actorId, tiktokSettings, routineId, client, awaitMedia } = await request.json();
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
@@ -75,6 +79,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const accountRefusal = await accountGuard(params.workspaceId, postData, actorId, 'publish');
     if (accountRefusal) return accountRefusal;
 
+    // ChatGPT (`awaitMedia`, #3555): a post whose image never arrived is held
+    // until it does, not sent without it (`awaiting-media.ts`).
+    const hold = awaitMedia === true ? { postId, post: postData, workspaceId: params.workspaceId, action: 'publish' as const, actorId, tiktokSettings } : null;
+    if (hold) {
+      const held = await holdBeforeSend(hold);
+      // error-reporting: log-only — held for its image: a product outcome the model relays with its link.
+      if (held) return NextResponse.json(held, { status: 409 });
+    }
+
     const outcome = await publishPostById({
       postId,
       post: postData,
@@ -83,7 +96,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       tiktokSettings,
       actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
     });
-    if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE, params.workspaceId);
+    if (!outcome.ok) {
+      const held = hold ? await holdOnRefusal(outcome.refusal, hold) : null;
+      // error-reporting: log-only — media missing, held for it: a product refusal the model relays with its link.
+      if (held) return NextResponse.json(held, { status: 400 });
+      return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE, params.workspaceId);
+    }
     const { platform } = outcome;
     if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, outcome.at));
 

@@ -24,6 +24,13 @@ const fill = (locale: Locale) => (rendered: string) =>
 /** The client that tried, from the person's last MCP connection. */
 const IS_CLAUDE = "person.properties.mcp_client_name contains 'Claude'"
 
+/**
+ * The post was already sent from ChatGPT and is held for this file
+ * (`awaiting-media.ts`, #3555): adding it is all that is left.
+ */
+const AWAITING_SEND = 'event.properties.awaiting_send'
+const IS_SCHEDULED = "event.properties.send_action == 'schedule'"
+
 /** The draft in the composer with its media picker open; uploads work there from any browser. */
 function mediaLink(locale: Locale): string {
   const compose = withUtm(
@@ -55,6 +62,8 @@ const COPY = {
     saved: 'caption saved',
     missing: `${MEDIA_SLOT} missing`,
     cta: `Add your ${MEDIA_SLOT}`,
+    approvedNow: `You already approved this post, so it goes out as soon as you add the ${MEDIA_SLOT}. Nothing else to do.`,
+    approvedScheduled: `You already approved this post, so it goes out at the time you picked as soon as you add the ${MEDIA_SLOT} (right away, if that time has passed).`,
     tipClaude:
       'For next time: Claude can only send files to sites you allow. Add api.antwork.io under Settings > Capabilities and it can attach them itself.',
     tipOther: 'For next time: attaching the file directly in the chat usually lets your AI add it to the post.',
@@ -71,6 +80,8 @@ const COPY = {
     saved: 'texto guardado',
     missing: `falta ${MEDIA_SLOT}`,
     cta: `Añade tu ${MEDIA_SLOT}`,
+    approvedNow: `Ya aprobaste este post, así que se publica en cuanto añadas ${MEDIA_SLOT}. No tienes que hacer nada más.`,
+    approvedScheduled: `Ya aprobaste este post, así que sale a la hora que elegiste en cuanto añadas ${MEDIA_SLOT} (enseguida, si esa hora ya pasó).`,
     tipClaude:
       'Para la próxima: Claude solo puede enviar archivos a los sitios que permitas. Añade api.antwork.io en Ajustes > Capacidades y podrá adjuntarlos él mismo.',
     tipOther: 'Para la próxima: adjuntar el archivo directamente en el chat suele permitir que tu IA lo añada al post.',
@@ -80,6 +91,10 @@ const COPY = {
 }
 
 const clientTip = (claude: string, other: string) => `{% if ${IS_CLAUDE} %}${claude}{% else %}${other}{% endif %}`
+
+/** Nothing for an ordinary missed upload; for a held send, when it goes out. */
+const approvedLine = (scheduled: string, now: string) =>
+  `{% if ${AWAITING_SEND} %}{% if ${IS_SCHEDULED} %}${scheduled}{% else %}${now}{% endif %}{% endif %}`
 
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
@@ -95,6 +110,7 @@ function render(locale: Locale): LocalizedEmail {
       f(emailText(`${c.greeting} ${c.lead}`)),
       f(noticePanel({ head: c.panelHead, body: `${emailTag(c.saved, 'ok')} ${emailTag(c.missing, 'danger')}` })),
       f(emailButton(url, c.cta)),
+      f(approvedLine(emailText(c.approvedScheduled), emailText(c.approvedNow))),
       clientTip(emailText(c.tipClaude, { last: true }), emailText(c.tipOther, { last: true })),
     ].join('\n'),
     text: [
@@ -104,15 +120,18 @@ function render(locale: Locale): LocalizedEmail {
       '',
       f(`${c.cta}: ${url}`),
       '',
-      clientTip(c.tipClaude, c.tipOther),
+      f(approvedLine(`${c.approvedScheduled}\n\n`, `${c.approvedNow}\n\n`)) + clientTip(c.tipClaude, c.tipOther),
     ].join('\n'),
   }
 }
 
 /**
- * Sent once per person per 7 days on `media_upload_missed` (workflow
- * "Activation — media upload missed", one email step). No wait or exit: the
- * event is only captured when the post still has no media twenty minutes on.
+ * Sent on `media_upload_missed` (workflow "Activation — media upload missed",
+ * one email step). No wait or exit: the event is only captured when the post
+ * still has no media twenty minutes on, and at most once per post (plus once
+ * per held send, `awaiting_send`). The workflow's own limit was once per
+ * person per 7 days; a held ChatGPT send needs the link for each affected
+ * draft (#3555), so that limit is lifted in PostHog, not here.
  *
  * The workflow was created as a draft on 2026-11-07 and sends nothing until it
  * is enabled in PostHog.

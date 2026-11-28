@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useParams, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
+import { showAwaitingSendToast } from '@/components/posts/shared/awaiting-send-toast'
 import {
   Download,
   Image as ImageIcon,
@@ -542,7 +543,9 @@ export default function MediaPage() {
         return
       }
 
-      toast.success(tToasts('attachSuccess', { count: additions.length }))
+      // A held ChatGPT send this image completed (#3555): sent, or why not.
+      if (data.awaitingSend) showAwaitingSendToast(data.awaitingSend, tToasts)
+      else toast.success(tToasts('attachSuccess', { count: additions.length }))
       setSelected(new Set())
       await Promise.all([refreshPosts(), loadMediaFiles()])
     } catch (error) {

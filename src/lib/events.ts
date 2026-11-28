@@ -199,6 +199,14 @@ export const EVENTS = {
   // has no media (`src/lib/media/upload-miss.ts`). Once per post. The PostHog
   // workflow "Activation — media upload missed" emails a link to add it.
   MEDIA_UPLOAD_MISSED: 'media_upload_missed',
+  // A ChatGPT send held until its image arrives (#3555, `src/lib/posts/awaiting-media.ts`):
+  // `post_id`, `workspace_id`, `platform`, `send_action` publish|schedule,
+  // `renewed` (sent again while already held).
+  POST_AWAITING_MEDIA: 'post_awaiting_media',
+  // Media reached a held post and the send ran, or did not: `sent`, `outcome`
+  // publishing|scheduled|pending_approval|approval_expired|refused,
+  // `refusal_code`, `waited_seconds`, plus the fields above.
+  POST_AWAITING_MEDIA_RELEASED: 'post_awaiting_media_released',
   // The composer's "Crop to fit" / "Fit with background" on an image the
   // platform refused for its aspect ratio (`/api/workspace/[id]/media/fit`).
   // `mode` crop|pad, `platform`, `fitted_count` (0 = nothing could be fitted),

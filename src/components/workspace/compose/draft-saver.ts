@@ -39,6 +39,15 @@ export type DraftSaveRequest =
   | { kind: 'create'; workspaceId: string; requestId: string; draft: WireDraft }
   | { kind: 'update'; postId: string; draft: WireDraft }
 
+/** The route's `awaitingSend` (`AwaitingSendOutcome`), as the composer reads it. */
+export interface AwaitingSendNotice {
+  sent: boolean
+  status?: 'publishing' | 'scheduled' | 'pending_approval'
+  reason?: 'approval_expired' | 'refused'
+  message: string
+  refusal?: { message?: unknown; error?: unknown }
+}
+
 export type DraftSaveResult =
   | {
       ok: true
@@ -47,6 +56,11 @@ export type DraftSaveResult =
       readiness: DraftAssessment | null
       /** What would stop a send of this state now (`publish-verdict.ts`). */
       publish: PublishVerdict | null
+      /**
+       * A held ChatGPT send this save's image completed (`awaiting-media.ts`,
+       * #3555): sent now, or why not. Absent when the post had none.
+       */
+      awaitingSend?: AwaitingSendNotice | null
     }
   | { ok: false; reason: 'gone' | 'refused' | 'unavailable'; error: Error }
 
@@ -176,11 +190,19 @@ export function createDraftSaver(options: DraftSaverOptions) {
       created?: boolean
       readiness?: DraftAssessment | null
       publish?: PublishVerdict | null
+      awaitingSend?: AwaitingSendNotice | null
       error?: string
       code?: string
     }
     if (res.ok && typeof body.postId === 'string') {
-      return { ok: true, postId: body.postId, created: Boolean(body.created), readiness: body.readiness ?? null, publish: body.publish ?? null }
+      return {
+        ok: true,
+        postId: body.postId,
+        created: Boolean(body.created),
+        readiness: body.readiness ?? null,
+        publish: body.publish ?? null,
+        ...(body.awaitingSend ? { awaitingSend: body.awaitingSend } : {}),
+      }
     }
     const error = new ApiResponseError(
       body.error || `Failed to save draft (${res.status})`,

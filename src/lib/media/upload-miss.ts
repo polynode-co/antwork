@@ -19,6 +19,13 @@
  *
  * Once per post (`mediaUploadMissedAt`): an AI that retries hands out several
  * addresses for the same draft, and one email covers them all.
+ *
+ * A ChatGPT send held for its image (`src/lib/posts/awaiting-media.ts`, #3555)
+ * queues the same check with `awaitingSend` and no ticket: the event then
+ * carries `awaiting_send: true`, so the email says the approved post goes out
+ * as soon as the image is added. Once per hold (`awaitingMedia.noticedAt`),
+ * even when this post's upload already had its email: that one did not say
+ * the post was approved.
  */
 
 import { log } from '@/lib/log';
@@ -40,11 +47,17 @@ export const UPLOAD_MISS_CHECK_DELAY_SECONDS = UPLOAD_TICKET_TTL_SECONDS + 600;
 const OPEN_STATUSES = new Set(['draft', 'scheduled']);
 
 export interface UploadMissTask {
-  ticketId: string;
+  /** The upload address; absent for a held send (`awaitingSend`). */
+  ticketId?: string;
   userId: string;
   workspaceId: string;
   postIds: string[];
+  /** A ChatGPT send held until its image arrives: checks the hold, not a ticket. */
+  awaitingSend?: true;
 }
+
+/** The hold's field on the post (`AWAITING_MEDIA_FIELD`; not imported, the module imports this one). */
+const AWAITING_MEDIA = 'awaitingMedia';
 
 export type UploadMissOutcome =
   | 'no_posts'
@@ -72,6 +85,22 @@ export async function queueUploadMissCheck(task: UploadMissTask): Promise<void> 
   }
 }
 
+function iso(value: unknown): string | null {
+  if (value instanceof Date) return value.toISOString();
+  const toDate = (value as { toDate?: () => Date } | null)?.toDate;
+  return typeof toDate === 'function' ? toDate.call(value).toISOString() : null;
+}
+
+/** The held send, for the email: the post goes out when the image is added, until `approval_valid_until`. */
+function heldProperties(hold: Record<string, unknown>): Record<string, unknown> {
+  return {
+    awaiting_send: true,
+    send_action: hold.action === 'schedule' ? 'schedule' : 'publish',
+    scheduled_for: iso(hold.scheduledFor),
+    approval_valid_until: iso(hold.validUntil),
+  };
+}
+
 function hasMedia(post: Record<string, unknown>): boolean {
   const content = (post.content ?? {}) as { mediaUrls?: unknown };
   return Array.isArray(content.mediaUrls) && content.mediaUrls.some((u) => typeof u === 'string' && u.length > 0);
@@ -86,12 +115,16 @@ function hasMedia(post: Record<string, unknown>): boolean {
 export async function checkUploadMiss(task: UploadMissTask): Promise<UploadMissOutcome> {
   if (!task.postIds?.length) return 'no_posts';
   const db = getAdminDb();
+  const held = task.awaitingSend === true;
 
   // The TTL policy may already have deleted the ticket; then the posts decide.
-  const ticket = await db.collection(UPLOAD_TICKETS_COLLECTION).doc(task.ticketId).get();
-  if (ticket.exists && ticket.data()?.used === true) return 'uploaded';
+  if (!held) {
+    if (!task.ticketId) return 'no_posts';
+    const ticket = await db.collection(UPLOAD_TICKETS_COLLECTION).doc(task.ticketId).get();
+    if (ticket.exists && ticket.data()?.used === true) return 'uploaded';
+  }
 
-  const missed: { id: string; platform: string }[] = [];
+  const missed: { id: string; platform: string; hold?: Record<string, unknown> }[] = [];
   let sawMedia = false;
   let sawNoticed = false;
   for (const postId of task.postIds) {
@@ -102,13 +135,22 @@ export async function checkUploadMiss(task: UploadMissTask): Promise<UploadMissO
       if (!post || post.deletedAt || !OPEN_STATUSES.has(String(post.status))) return 'skip' as const;
       if (post.workspaceId !== task.workspaceId) return 'skip' as const;
       if (hasMedia(post)) return 'media' as const;
+      const platform = typeof post.platform === 'string' ? post.platform : '';
+      if (held) {
+        // The hold was released or dropped meanwhile: nothing to say.
+        const hold = post[AWAITING_MEDIA] as Record<string, unknown> | undefined;
+        if (!hold || typeof hold !== 'object') return 'skip' as const;
+        if (hold.noticedAt) return 'noticed' as const;
+        tx.update(ref, { [AWAITING_MEDIA]: { ...hold, noticedAt: new Date() }, mediaUploadMissedAt: new Date() });
+        return { platform, hold };
+      }
       if (post.mediaUploadMissedAt) return 'noticed' as const;
       tx.update(ref, { mediaUploadMissedAt: new Date() });
-      return { platform: typeof post.platform === 'string' ? post.platform : '' };
+      return { platform };
     });
     if (result === 'media') sawMedia = true;
     else if (result === 'noticed') sawNoticed = true;
-    else if (result !== 'skip') missed.push({ id: postId, platform: result.platform });
+    else if (result !== 'skip') missed.push({ id: postId, ...result });
   }
 
   if (missed.length === 0) {
@@ -126,6 +168,7 @@ export async function checkUploadMiss(task: UploadMissTask): Promise<UploadMissO
       platform: first.platform,
       media_required: isMediaRequired(first.platform),
       posts_missed: missed.length,
+      ...(first.hold ? heldProperties(first.hold) : {}),
     },
     undefined,
     { surface: 'mcp' }

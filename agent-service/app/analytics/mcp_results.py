@@ -74,6 +74,9 @@ _EXPECTED_CODES = frozenset(
         # the content; there is no line of ours to fix. `media_required` was
         # scoring `unexpected` on 2026-08-31 for exactly this.
         "media_required",
+        # A ChatGPT send held until the image its upload never delivered is
+        # added (#3555): the user adds the file; nothing of ours failed.
+        "awaiting_media",
         "text_required",
         "unsupported_media",
         "video_too_long",

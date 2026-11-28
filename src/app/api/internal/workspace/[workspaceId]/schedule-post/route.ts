@@ -15,6 +15,7 @@ import { isNextSlot, resolveNextSlot, type NextSlotFallback, type UsedSlot } fro
 import { movingPostIdsFrom } from '@/lib/posts/posting-guards';
 import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
 import { youtubeExtrasCheck } from '@/lib/platforms/youtube/extras-notice';
+import { holdBeforeSend, holdOnRefusal } from '@/lib/posts/awaiting-media';
 
 const adminDb = getAdminDb();
 
@@ -33,6 +34,9 @@ const PUBLISHED_MESSAGE =
  * after this one; their current times do not count against it (`commitPost`).
  * `routineId`: a routine run's schedule, held to the routine's mode and accounts
  * (`routineGate`, 409 `routine_*`) and recorded on its run.
+ * `awaitMedia: true`: the caller is ChatGPT; a post refused for its missing
+ * media, or whose upload never arrived, is held at this time and goes out once
+ * the image is added (`awaiting-media.ts`, #3555), answered with `awaitingMedia`.
  * `"next_slot"`: the account's next free weekly posting slot (`resolveNextSlot`);
  * the answer names it in `slot`. An account with no slots falls back to the
  * workspace's preferred times, else the soonest time its limits allow, and the
@@ -49,7 +53,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, scheduledFor, actorId, tiktokSettings, movingPostIds, routineId, client } = await request.json();
+    const { postId, scheduledFor, actorId, tiktokSettings, movingPostIds, routineId, client, awaitMedia } = await request.json();
     if (!postId || !scheduledFor) {
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
     }
@@ -171,6 +175,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       );
     }
 
+    // ChatGPT (`awaitMedia`, #3555): a post whose image never arrived is held
+    // at this time until it does, not sent without it (`awaiting-media.ts`).
+    const hold =
+      awaitMedia === true
+        ? { postId, post: postData, workspaceId: params.workspaceId, action: 'schedule' as const, at: scheduleDate, actorId, tiktokSettings }
+        : null;
+    if (hold) {
+      const held = await holdBeforeSend(hold);
+      // error-reporting: log-only — held for its image: a product outcome the model relays with its link.
+      if (held) return NextResponse.json(held, { status: 409 });
+    }
+
     // The checks every dispatch shares, then commit, mint the task, replace
     // the old one and emit `post_scheduled` (`scheduleStoredPost`).
     const outcome = await scheduleStoredPost({
@@ -183,7 +199,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
       movingPostIds: movingPostIdsFrom(movingPostIds),
     });
-    if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE, params.workspaceId);
+    if (!outcome.ok) {
+      const held = hold ? await holdOnRefusal(outcome.refusal, hold) : null;
+      // error-reporting: log-only — media missing, held for it: a product refusal the model relays with its link.
+      if (held) return NextResponse.json(held, { status: 400 });
+      return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE, params.workspaceId);
+    }
     const { platform } = outcome;
     if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, scheduleDate));
 

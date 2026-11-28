@@ -19,6 +19,7 @@ import { ScheduledPost, UserTag } from '@/types/database'
 import { mergeUserTags } from '@/lib/posts/user-tags'
 import { toast } from 'sonner'
 import { watchPublishOutcomes } from '@/components/posts/publish-outcome-toasts'
+import { showAwaitingSendToast } from '@/components/posts/shared/awaiting-send-toast'
 import { schedulePostsAt } from '@/components/posts/shared/upload-limit-offer'
 import { offerAutopilotAfterFirstPublish } from '@/components/routines/autopilot-offer-toast'
 import { tiktokProfileUrl } from '@/lib/platforms/tiktok/post-url'
@@ -47,6 +48,7 @@ import {
   createDraftSaver,
   newDraftRequestId,
   toWireDraft,
+  type AwaitingSendNotice,
   type DraftSaveResult,
   type DraftSaverStatus,
 } from '@/components/workspace/compose/draft-saver'
@@ -687,6 +689,14 @@ export default function ComposePage() {
   const [serverAnswers, setServerAnswers] = useState<AnswerBook>({})
   const serverAnswersRef = React.useRef(serverAnswers)
   serverAnswersRef.current = serverAnswers
+  // A ChatGPT send held for its image went out (or did not) when this save
+  // added the image (#3555): say which, and reload the post's new status.
+  // Through a ref, so the saver made once below reads this render's state.
+  const awaitingSendRef = React.useRef<(notice: AwaitingSendNotice) => void>(() => {})
+  awaitingSendRef.current = (notice) => {
+    showAwaitingSendToast(notice, tToasts)
+    void refreshPosts()
+  }
   const [draftSaver] = useState(() => createDraftSaver({
     // The signed-in user at send time, as DatabaseService reads it.
     getToken: async () => {
@@ -698,7 +708,10 @@ export default function ComposePage() {
       setSaveStatus(status)
       if (status === 'saved') setLastSavedAt(Date.now())
     },
-    onSaved: (req, result) => setServerAnswers(prev => recordSavedReadiness(prev, req, result)),
+    onSaved: (req, result) => {
+      setServerAnswers(prev => recordSavedReadiness(prev, req, result))
+      if (result.awaitingSend) awaitingSendRef.current(result.awaitingSend)
+    },
   }))
   // The live check: typing does not save, so the post on screen is sent to
   // the read-only `/api/posts/check` once the user pauses (`post-checker.ts`).

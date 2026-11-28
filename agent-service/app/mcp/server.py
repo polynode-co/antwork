@@ -4567,6 +4567,9 @@ _GUARD_CODES = frozenset({
     "slack_channel_required",
     # The account check (`accountDispatchRefusal`), first in every dispatch route.
     "account_needs_reconnect", "account_pending_payment",
+    # A ChatGPT send held until the image its upload never delivered is added
+    # (#3555, `awaiting-media.ts`); `media_required` holds carry `awaitingMedia` too.
+    "awaiting_media",
 })
 
 
@@ -4722,8 +4725,14 @@ def _with_tiktok_ask(payload: dict[str, Any], accounts: dict[str, Any] | None = 
     return payload
 
 
+def _await_media_extra() -> dict[str, Any]:
+    """ChatGPT's sends wait for an image that never reached Antwork (#3555, `awaiting-media.ts`)."""
+    return {"await_media": True} if _calling_from_chatgpt() else {}
+
+
 async def _queue_publish(wid: str, post_id: str, settings: dict[str, Any] | None) -> Any:
-    extra = {"tiktok_settings": settings} if settings is not None else {}
+    extra: dict[str, Any] = {"tiktok_settings": settings} if settings is not None else {}
+    extra.update(_await_media_extra())
     return await asyncio.to_thread(
         nextjs_client.publish_post, wid, post_id, actor_id=get_user_id(), **extra
     )
@@ -4739,6 +4748,7 @@ async def _queue_schedule(
     extra: dict[str, Any] = {"tiktok_settings": settings} if settings is not None else {}
     if moving_post_ids:
         extra["moving_post_ids"] = moving_post_ids
+    extra.update(_await_media_extra())
     return await asyncio.to_thread(
         nextjs_client.schedule_post, wid, post_id, scheduled_for, actor_id=get_user_id(), **extra
     )
@@ -6756,6 +6766,9 @@ async def _append_media_via_next(
     if answer.get("ideas"):
         # The attached ids that are saved ideas, not posts (no platform check).
         out["ideas"] = answer["ideas"]
+    if answer.get("awaitingSend"):
+        # A held ChatGPT send this file completed (#3555): sent now, or why not.
+        out["awaitingSend"] = answer["awaitingSend"]
     return out
 
 
@@ -7895,7 +7908,11 @@ CHATGPT_UPLOAD_NOTE = (
     "ChatGPT's code sandbox usually cannot reach this address, so a PUT from it "
     "fails with a connection error. A file in this conversation, uploaded by the "
     "user or generated here, goes in with add_media(file=...), which Antwork "
-    "downloads itself; a public link goes in with add_media(url=...)."
+    "downloads itself; a public link goes in with add_media(url=...). When "
+    "neither works, a publish_post or schedule_post the user approved for these "
+    "posts is held for the image instead of going out without it: the user adds "
+    "the image at the post's `mediaUrl` (Antwork emails them that link too) and "
+    "the post goes out then."
 )
 
 

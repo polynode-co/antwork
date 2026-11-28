@@ -10,6 +10,7 @@ import { billingHref } from '@/lib/billing/billing-link';
 import { PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { sendTokenRefusal } from '@/lib/posts/send-token-gate';
 import { updatePost, type ContentChange, type MetadataChange, type UpdateRefusal } from '@/lib/posts/update-post';
+import { releaseAwaitingMedia } from '@/lib/posts/awaiting-media';
 
 const adminDb = getAdminDb();
 
@@ -224,12 +225,21 @@ async function updateOne(body: Json, authenticatedUserId: string, movingPostIds?
     return webRefusal(outcome.refusal, typeof post.workspaceId === 'string' ? post.workspaceId : null);
   }
 
+  // A held ChatGPT send waiting for its image (#3555): a draft that now has
+  // media goes out, with every check a send runs (the Media page's "attach to
+  // post" lands here). A post this edit scheduled itself just drops the hold.
+  const awaitingSend =
+    post.awaitingMedia && typeof post.workspaceId === 'string'
+      ? await releaseAwaitingMedia({ postId, workspaceId: post.workspaceId })
+      : null;
+
   return NextResponse.json({
     success: true,
     postId,
     cloudTaskName: outcome.cloudTaskName,
     // Held for approval: the post reads `pending_approval`, nothing is queued.
     ...(outcome.pendingApproval ? { status: 'pending_approval' } : {}),
+    ...(awaitingSend ? { awaitingSend } : {}),
   });
 }
 

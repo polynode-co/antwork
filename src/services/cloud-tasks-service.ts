@@ -283,10 +283,11 @@ export class CloudTasksService {
   /**
    * One upload-miss check (`src/lib/media/upload-miss.ts`), on the webhooks
    * queue with the Slack messages: light, delayed, never in a publish's way.
-   * It runs once the AI's upload address has expired.
+   * It runs once the AI's upload address has expired, or (`awaitingSend`, no
+   * ticket) as long after a ChatGPT send was held for its image.
    */
   static async enqueueUploadMissCheck(
-    task: { ticketId: string; userId: string; workspaceId: string; postIds: string[] },
+    task: { ticketId?: string; userId: string; workspaceId: string; postIds: string[]; awaitingSend?: true },
     delaySeconds: number
   ): Promise<string> {
     if (!this.projectId) throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');

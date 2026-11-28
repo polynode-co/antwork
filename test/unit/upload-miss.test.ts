@@ -101,3 +101,41 @@ it('queues the check after the address expires, never for a library-only address
   enqueue.mockRejectedValueOnce(new Error('queue down') as never)
   await expect(queueUploadMissCheck(task)).resolves.toBeUndefined()
 })
+
+describe('a ChatGPT send held for its image (#3555)', () => {
+  const held = { awaitingSend: true as const, userId: 'u1', workspaceId: 'w1', postIds: ['p1'] }
+  const hold = { action: 'schedule', scheduledFor: new Date('2026-11-29T09:00:00Z'), validUntil: new Date('2026-11-29T10:00:00Z') }
+
+  it('emails the draft link saying the approved post goes out once the image is added', async () => {
+    put('posts', 'p1', draft({ awaitingMedia: hold }))
+    expect(await checkUploadMiss(held)).toBe('missed')
+    expect(capture).toHaveBeenCalledWith(
+      'u1',
+      'media_upload_missed',
+      expect.objectContaining({
+        post_id: 'p1',
+        awaiting_send: true,
+        send_action: 'schedule',
+        scheduled_for: '2026-11-29T09:00:00.000Z',
+        approval_valid_until: '2026-11-29T10:00:00.000Z',
+      }),
+      undefined,
+      { surface: 'mcp' }
+    )
+  })
+
+  it('emails once per hold, even when the upload already had its own email', async () => {
+    put('posts', 'p1', draft({ awaitingMedia: hold, mediaUploadMissedAt: new Date() }))
+    expect(await checkUploadMiss(held)).toBe('missed')
+    expect(await checkUploadMiss(held)).toBe('already_noticed')
+    expect(capture).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays quiet once the hold is gone or the image arrived', async () => {
+    put('posts', 'p1', draft())
+    expect(await checkUploadMiss(held)).toBe('no_posts')
+    put('posts', 'p1', draft({ awaitingMedia: hold, content: { mediaUrls: ['https://x/y.png'] } }))
+    expect(await checkUploadMiss(held)).toBe('has_media')
+    expect(capture).not.toHaveBeenCalled()
+  })
+})

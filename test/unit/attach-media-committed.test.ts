@@ -149,3 +149,16 @@ describe('refusals that stop a retry loop (2026-11-09 intent report)', () => {
     expect(String(refusal.nextStep)).toMatch(/no crop tool/)
   })
 })
+
+describe('a ChatGPT send held for its image (#3555)', () => {
+  it('runs the held send once the file is on the post, and answers what happened', async () => {
+    const release = jest.fn(async () => ({ postId: 'waiting', sent: true, status: 'publishing', scheduledFor: 'x', message: 'publishing' }))
+    jest.doMock('@/lib/posts/awaiting-media', () => ({ releaseAwaitingMedia: release }))
+    posts.waiting = { ...instagramPost('draft'), content: { text: 'hi', mediaUrls: [] }, awaitingMedia: { action: 'publish' } }
+    const outcome = await attachMedia({ postIds: ['waiting', 'draft'], urls: [OK], mode: 'append', actorId: 'u1', workspaceId: 'ws1' })
+    expect(outcome.ok && outcome.awaitingSend).toEqual([expect.objectContaining({ postId: 'waiting', sent: true })])
+    // A draft nobody sent is only given the file.
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(release).toHaveBeenCalledWith({ postId: 'waiting', workspaceId: 'ws1' })
+  })
+})
