@@ -239,6 +239,22 @@ describe('duration, preview, shape', () => {
     expect(codes(parseTikTokSettings({ ...VALID, defaultForever: true }, pub))).toEqual(['invalid_shape'])
     expect(codes(parseTikTokSettings('public', pub))).toEqual(['invalid_shape'])
   })
+
+  it('an unknown key names the accepted keys once, so TikTok\'s own API names can be corrected (#3581)', () => {
+    const r = parseTikTokSettings(
+      { privacy_level: 'PUBLIC_TO_EVERYONE', disable_comment: true, disable_duet: true, disable_stitch: true, userConsented: true },
+      pub
+    )
+    const unknown = r.ok ? [] : r.problems.filter((p) => p.message.startsWith('is not a TikTok setting'))
+    expect(unknown.map((p) => p.field)).toEqual(['privacy_level', 'disable_comment', 'disable_duet', 'disable_stitch'])
+    for (const key of ['privacyLevel', 'allowComment', 'allowDuet', 'allowStitch', 'commercialContent', 'aiGenerated', 'userConsented', 'sendToApp']) {
+      expect(unknown[0].message).toContain(`\`${key}\``)
+    }
+    expect(unknown.slice(1).every((p) => p.message === 'is not a TikTok setting')).toBe(true)
+
+    const toApp = parseTikTokSendToApp({ sendToApp: true, privacy_level: 'SELF_ONLY' })
+    expect(toApp && !toApp.ok && toApp.problems[0].message).toContain('`privacyLevel`')
+  })
 })
 
 describe('tiktokConfigProblems: the stored config, as the composer and publisher check it', () => {

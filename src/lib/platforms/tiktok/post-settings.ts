@@ -221,6 +221,17 @@ const INPUT_KEYS = new Set([
 ]);
 const DISCLOSURE_KEYS = new Set(['enabled', 'yourBrand', 'brandedContent']);
 
+/**
+ * The refusal for a key that is not ours, such as TikTok's own API names
+ * (`privacy_level`, `disable_comment`). The first one in a refusal names the
+ * accepted keys, so a caller can retry with them; the rest stay short.
+ */
+function unknownKeyMessage(first: boolean): string {
+  return first
+    ? `is not a TikTok setting. The accepted keys are ${[...INPUT_KEYS].map((k) => `\`${k}\``).join(', ')}`
+    : 'is not a TikTok setting';
+}
+
 const isObject = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export type ParsedTikTokSettings =
@@ -236,15 +247,18 @@ export type ParsedTikTokSettings =
 export function parseTikTokSendToApp(input: unknown): ParsedTikTokSettings | null {
   if (!isObject(input) || input.sendToApp !== true) return null;
   const problems: TikTokSettingsProblem[] = [];
+  let firstUnknown = true;
   for (const key of Object.keys(input)) {
     if (key === 'sendToApp' || key === 'userConsented') continue;
+    const known = INPUT_KEYS.has(key);
     problems.push({
       field: key,
       code: 'invalid_shape',
-      message: INPUT_KEYS.has(key)
+      message: known
         ? 'is chosen in the TikTok app when `sendToApp` is on; send `{"sendToApp": true}` alone'
-        : 'is not a TikTok setting',
+        : unknownKeyMessage(firstUnknown),
     });
+    if (!known) firstUnknown = false;
   }
   return problems.length ? { ok: false, problems } : { ok: true, config: { sendToApp: true } };
 }
@@ -267,9 +281,8 @@ export function parseTikTokSettings(
     shape('tiktokSettings', 'must be an object with the user\'s choices for this post');
     return { ok: false, problems };
   }
-  for (const key of Object.keys(input)) {
-    if (!INPUT_KEYS.has(key)) shape(key, 'is not a TikTok setting');
-  }
+  const unknown = Object.keys(input).filter((key) => !INPUT_KEYS.has(key));
+  unknown.forEach((key, i) => shape(key, unknownKeyMessage(i === 0)));
 
   const toApp = parseTikTokSendToApp(input);
   if (toApp) return toApp;
