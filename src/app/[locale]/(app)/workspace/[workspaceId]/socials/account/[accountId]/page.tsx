@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'next/navigation'
-import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { Link } from '@/i18n/routing'
 import { Share2 } from 'lucide-react'
 import { reportHandledError } from '@/lib/error-reporting'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -121,7 +121,7 @@ export default function SocialAccountDetailPage() {
           title={t(`error.${error || 'loadFailed'}`)}
           action={
             <Link
-              href={`/${locale}/workspace/${workspaceId}/connections`}
+              href={`/workspace/${workspaceId}/connections`}
               className={raisedButtonClass('neutral', 'sm')}
             >
               {t('error.goBack')}

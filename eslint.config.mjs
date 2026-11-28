@@ -71,6 +71,34 @@ export default fixupConfigRules([
     },
   },
   {
+    /**
+     * Internal links go through the locale-aware `Link` from `@/i18n/routing`.
+     * A plain `next/link` to `/home` on an `/es` page is a 307 from the locale
+     * proxy, and Next replays a redirected RSC prefetch: one open "workspace not
+     * found" tab requested /home about 6 times a second (#3575). A hand-built
+     * `/${locale}/…` href is the same redirect in English (`/en/…`).
+     *
+     * Exempt: the root 404, which renders outside `[locale]` and has no locale
+     * to read, and blog MDX, whose hrefs come from the content.
+     */
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/components/layout/not-found-page.tsx', 'src/components/blog/mdx-components.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'next/link',
+              importNames: ['default'],
+              message: "Use `Link` from '@/i18n/routing': a plain next/link href is redirected by the locale proxy on /es pages, and Next replays a redirected prefetch (#3575).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // A Node CLI, not a React app: the Next rule sets above assume JSX and an
     // app/ or pages/ tree, and fire spuriously on plain Node modules.
     files: ['packages/cli/src/**/*.ts'],

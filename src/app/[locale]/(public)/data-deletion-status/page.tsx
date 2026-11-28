@@ -1,6 +1,6 @@
 import { CheckCircle, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 import { reportServerError } from '@/lib/server-error-reporting';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 import { FacebookDataDeletionService } from '@/services/facebook-data-deletion-service';
 import { CopyConfirmationCode } from '@/components/data-deletion/copy-confirmation-code';
 import { setRequestLocale } from 'next-intl/server';

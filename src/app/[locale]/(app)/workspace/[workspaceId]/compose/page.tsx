@@ -83,7 +83,7 @@ import { readComposeFocus, withoutComposeFocus, type ComposeFocus, type ComposeF
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { cn } from '@/lib/utils'
-import Link from 'next/link'
+import { Link } from '@/i18n/routing'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { billingHref } from '@/lib/billing/billing-link'
 import { replacementToOpen, type ReplacementPost } from '@/lib/posts/replaced-posts'

@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 

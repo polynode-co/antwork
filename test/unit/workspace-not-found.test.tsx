@@ -7,9 +7,14 @@ let mockEmail: string | null = 'other@example.com'
 jest.mock('@/components/auth/auth-context', () => ({
   useAuth: () => ({ user: mockEmail ? { email: mockEmail } : { email: null }, logout: jest.fn() }),
 }))
-jest.mock('next/link', () => ({
-  __esModule: true,
-  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
+// The locale-aware Link, prefixing the way `localePrefix: 'as-needed'` does.
+// A plain `next/link` to `/home` on an /es page had its prefetch redirected by
+// the locale proxy, and Next replays a redirected prefetch: one open tab
+// requested /home about 6 times a second (#3575).
+jest.mock('@/i18n/routing', () => ({
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={mockLocale === 'en' ? href : `/${mockLocale}${href}`} {...rest}>{children}</a>
+  ),
 }))
 // next-intl ships ESM jest cannot load; this reads the real message files and
 // fills simple `{arg}` placeholders.
@@ -35,7 +40,7 @@ describe('WorkspaceNotFound', () => {
     mockEmail = 'other@example.com'
     const html = renderToStaticMarkup(<WorkspaceNotFound />)
     expect(html).toContain('other@example.com')
-    expect(html).toContain('href="/home"')
+    expect(html).toContain(locale === 'en' ? 'href="/home"' : `href="/${locale}/home"`)
     expect(html).toMatch(/<button[^>]*type="button"/)
   })
 

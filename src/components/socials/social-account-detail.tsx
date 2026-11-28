@@ -3,7 +3,7 @@
 import React from 'react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
-import Link from 'next/link'
+import { Link } from '@/i18n/routing'
 import { ArrowLeft, Settings } from 'lucide-react'
 import type { SocialAccount } from '@/types/database'
 import { cn } from '@/lib/utils'
@@ -111,7 +111,7 @@ export function SocialAccountDetail({
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 font-sans text-[12px] min-w-0">
         <Link
-          href={`/${locale}/workspace/${workspaceId}/connections`}
+          href={`/workspace/${workspaceId}/connections`}
           className="flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -170,7 +170,7 @@ export function SocialAccountDetail({
 
         <div className="flex items-center gap-2 ml-auto shrink-0">
           <Link
-            href={`/${locale}/workspace/${workspaceId}/connections`}
+            href={`/workspace/${workspaceId}/connections`}
             className={raisedButtonClass('neutral', 'sm')}
           >
             <Settings className="w-3.5 h-3.5" />
