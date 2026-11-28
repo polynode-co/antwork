@@ -128,3 +128,49 @@ describe('before Terraform has created the Scale prices', () => {
     expect(load(FULL).isPlanPriceConfigured('scale')).toBe(true)
   })
 })
+
+describe('retired prices (#3550)', () => {
+  // The plan prices were created again; subscriptions on the old ones keep
+  // billing on them, and must still read as their plan.
+  const old = (name: string) => [{ monthly: `price_${name}_old_m`, yearly: `price_${name}_old_y` }]
+  const mod = load({
+    ...FULL,
+    retired: { builder: old('builder'), agency: old('agency'), agencyExtraAccount: old('agency_extra') },
+  })
+
+  it.each([
+    ['price_builder_old_m', { item: 'builder', interval: 'month' }],
+    ['price_agency_old_y', { item: 'agency', interval: 'year' }],
+    ['price_agency_extra_old_m', { item: 'extra_account', interval: 'month', plan: 'agency' }],
+  ])('reads %s as its plan', (price, kind) => {
+    expect(mod.plansPriceKind(price)).toEqual(kind)
+  })
+
+  it('still reads the current prices', () => {
+    expect(mod.plansPriceKind('price_builder_m')).toEqual({ item: 'builder', interval: 'month' })
+  })
+
+  it('never sells one: the getters give the current price', () => {
+    expect(mod.getPlanPriceId('builder', 'month')).toBe('price_builder_m')
+    expect(mod.getExtraAccountPriceId('agency', 'year')).toBe('price_agency_extra_y')
+  })
+
+  it('keeps a file with no retired prices working', () => {
+    expect(load(FULL).plansPriceKind('price_builder_old_m')).toBeNull()
+  })
+})
+
+describe('the committed price files', () => {
+  const files = ['dev', 'prd'].map((env) => [env, jest.requireActual(`../../config/stripe/plans-price-ids.${env}.json`)])
+
+  it.each(files)('%s: a retired id is a price, and never also a current one', (_env, file) => {
+    const ids = (sets: unknown[]) =>
+      sets.flatMap((set) => [(set as Record<string, unknown>)?.monthly, (set as Record<string, unknown>)?.yearly]).filter(Boolean)
+    const keys = ['builder', 'business', 'scale', 'agency', 'agencyExtraAccount']
+    const current = ids(keys.map((k) => file[k]))
+    const retired = ids(keys.flatMap((k) => file.retired?.[k] ?? []))
+    for (const id of retired) expect(id).toMatch(/^price_/)
+    expect(retired.filter((id) => current.includes(id))).toEqual([])
+    expect(new Set(retired).size).toBe(retired.length)
+  })
+})

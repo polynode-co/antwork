@@ -216,23 +216,26 @@ jest.mock('@/lib/stripe-retry', () => ({ retryStripeCall: (fn: () => unknown) =>
 jest.mock('@/services/stripe-customer-service', () => ({
   StripeCustomerService: { findStripeCustomer: async () => existingCustomer },
 }))
-jest.mock('@/lib/billing/plans-price-ids', () => {
-  // Only Agency bills extras. Business's old extra price (`price_extra_*`,
-  // removed 2026-10-28) is no plans price: `plansPriceKind` answers null.
-  const extraPrice = (plan: string, interval: string) =>
-    `price_${plan}_extra_${interval === 'year' ? 'y' : 'm'}`
-  const kinds: Record<string, { item: string; interval: string; plan?: string }> = {}
-  for (const interval of ['month', 'year']) {
-    for (const plan of ['builder', 'business', 'scale', 'agency']) {
-      kinds[`price_${plan}_${interval === 'year' ? 'y' : 'm'}`] = { item: plan, interval }
-    }
-    kinds[extraPrice('agency', interval)] = { item: 'extra_account', interval, plan: 'agency' }
-  }
+// The real `plans-price-ids` on a stand-in price file: only Agency bills
+// extras, and Business's old extra price (`price_extra_*`, removed
+// 2026-10-28) is no plans price, so `plansPriceKind` answers null for it. The
+// `*_old_*` ids are retired prices (#3550): no longer sold, still recognised.
+jest.mock('../../config/stripe/plans-price-ids.dev.json', () => {
+  const set = (name: string) => ({ productId: `prod_${name}`, monthly: `price_${name}_m`, yearly: `price_${name}_y` })
+  const old = (name: string) => [{ monthly: `price_${name}_old_m`, yearly: `price_${name}_old_y` }]
   return {
-    getPlanPriceId: (plan: string, interval: string) =>
-      `price_${plan}_${interval === 'year' ? 'y' : 'm'}`,
-    getExtraAccountPriceId: extraPrice,
-    plansPriceKind: (id: string) => kinds[id] ?? null,
+    builder: set('builder'),
+    business: set('business'),
+    scale: set('scale'),
+    agency: set('agency'),
+    agencyExtraAccount: set('agency_extra'),
+    retired: {
+      builder: old('builder'),
+      business: old('business'),
+      scale: old('scale'),
+      agency: old('agency'),
+      agencyExtraAccount: old('agency_extra'),
+    },
   }
 })
 
@@ -1608,5 +1611,68 @@ describe('EUR alongside USD (#3411)', () => {
     const phases = scheduleUpdates[0].phases as Array<Record<string, unknown>>
     expect(phases.map((phase) => phase.currency)).toEqual(['eur', 'eur'])
     expect(eventProps.find((e) => e.event === 'plan_changed')).toMatchObject({ currency: 'eur', at_period_end: true })
+  })
+})
+
+describe('a subscriber on a retired price (#3550)', () => {
+  // The plan prices were created again and the old ones archived, not
+  // deleted: a subscription bought before keeps billing on its old ids.
+  const onOld = (plan: string, interval: 'm' | 'y', extras?: number) => ({
+    id: 'sub_1',
+    status: 'active',
+    metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
+    items: {
+      data: [
+        { id: 'si_plan', price: { id: `price_${plan}_old_${interval}` }, current_period_end: PERIOD_END },
+        ...(extras === undefined
+          ? []
+          : [{ id: 'si_extra', price: { id: `price_agency_extra_old_${interval}` }, quantity: extras }]),
+      ],
+    },
+  })
+
+  it('is read as its plan and interval by the webhook', async () => {
+    await syncProSubscription(onOld('scale', 'y') as never)
+    expect(userUpdates[0]).toMatchObject({ proPlan: 'scale', proInterval: 'year' })
+  })
+
+  it('moves up onto the current price, and nothing on the old one reads as stray', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder', proInterval: 'month' }
+    liveSubscription = onOld('builder', 'm')
+    await changePaidPlan('u1', userDoc, 'business')
+    // Exactly the plan item: an unrecognised one would be deleted as stray.
+    expect(subscriptionUpdates[0].items).toEqual([{ id: 'si_plan', price: 'price_business_m' }])
+    expect(userDoc.proPlan).toBe('business')
+  })
+
+  it('moves the plan and its extras off the old prices onto the current ones', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'month' }
+    liveSubscription = onOld('agency', 'm', 2)
+    seed(102)
+    await changePaidPlan('u1', userDoc, 'agency', 'year')
+    expect(subscriptionUpdates[0].items).toEqual([
+      { id: 'si_plan', price: 'price_agency_y' },
+      { id: 'si_extra', price: 'price_agency_extra_y' },
+    ])
+  })
+
+  it('downgrades with the paid period left on the old price, then renews on the current one', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale', proInterval: 'month' }
+    liveSubscription = onOld('scale', 'm')
+    await changePaidPlan('u1', userDoc, 'builder')
+    expect(subscriptionUpdates).toHaveLength(0)
+    const phases = scheduleUpdates[0].phases as Array<Record<string, unknown>>
+    // Stripe accepts an archived price in the phase it is already billing.
+    expect(phases[0].items).toEqual([{ price: 'price_scale_old_m', quantity: 1 }])
+    expect(phases[1].items).toEqual([{ price: 'price_builder_m', quantity: 1 }])
+  })
+
+  it('keeps the old extra-account price on a quantity change, which Stripe allows on an archived price', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'month' }
+    liveSubscription = onOld('agency', 'm', 1)
+    seed(103)
+    await syncExtraAccounts('u1')
+    expect(stripeCalls).not.toContain('del')
+    expect(itemCalls.at(-1)).toEqual({ quantity: 3, proration_behavior: 'create_prorations' })
   })
 })

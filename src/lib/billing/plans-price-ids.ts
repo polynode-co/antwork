@@ -35,7 +35,20 @@ interface PlansPriceIds {
   scale?: PriceSet;
   agency?: PriceSet;
   agencyExtraAccount?: PriceSet;
+  retired?: RetiredPrices;
 }
+
+/**
+ * Prices no longer sold that a subscription may still be on, per key of the
+ * file (#3550: the plan prices were created again, and the old ones are
+ * archived, not deleted, so subscriptions keep billing on them). Read by
+ * `plansPriceKind` only: nothing new is ever bought or moved onto one, since
+ * Stripe refuses an archived price on a new item. A plan change moves the
+ * item to the current price; a quantity change leaves it where it is.
+ */
+type RetiredPrices = Partial<Record<PriceKey, Array<Partial<Pick<PriceSet, 'monthly' | 'yearly'>>>>>;
+
+type PriceKey = PaidPlan | 'agencyExtraAccount';
 
 /** Which key of the file holds each plan's extra-account prices. */
 const EXTRA_ACCOUNT_KEY: Record<ExtraAccountPlan, 'agencyExtraAccount'> = {
@@ -104,19 +117,28 @@ export type PlansPriceKind =
   | { item: 'extra_account'; interval: ProInterval; plan: ExtraAccountPlan };
 
 /**
- * Which plans price this is, for the webhook. `null` for any other price. An
- * extra-account price also names the plan it belongs to.
+ * Which plans price this is, for the webhook and plan changes: a current
+ * price or a retired one. `null` for any other price. An extra-account price
+ * also names the plan it belongs to.
  */
 export function plansPriceKind(priceId: string | null | undefined): PlansPriceKind | null {
   if (!priceId) return null;
   for (const plan of PAID_PLANS) {
-    if (priceId === raw[plan]?.monthly) return { item: plan, interval: 'month' };
-    if (priceId === raw[plan]?.yearly) return { item: plan, interval: 'year' };
+    const interval = intervalOf(priceId, plan);
+    if (interval) return { item: plan, interval };
   }
   for (const plan of Object.keys(EXTRA_ACCOUNT_KEY) as ExtraAccountPlan[]) {
-    const set = raw[EXTRA_ACCOUNT_KEY[plan]];
-    if (priceId === set?.monthly) return { item: 'extra_account', interval: 'month', plan };
-    if (priceId === set?.yearly) return { item: 'extra_account', interval: 'year', plan };
+    const interval = intervalOf(priceId, EXTRA_ACCOUNT_KEY[plan]);
+    if (interval) return { item: 'extra_account', interval, plan };
+  }
+  return null;
+}
+
+/** The interval of `priceId` if it is `k`'s current price or one of its retired ones. */
+function intervalOf(priceId: string, k: PriceKey): ProInterval | null {
+  for (const set of [raw[k], ...(raw.retired?.[k] ?? [])]) {
+    if (priceId === set?.monthly) return 'month';
+    if (priceId === set?.yearly) return 'year';
   }
   return null;
 }
