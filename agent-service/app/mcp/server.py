@@ -16,6 +16,7 @@ import asyncio
 import json
 import logging
 import re
+import shlex
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -7049,6 +7050,27 @@ class UploadRequest(BaseModel):
     byte_size: int | None = None
 
 
+# `upload` also takes a bare string, so a file path sent there reaches the tool
+# and gets the way on (`_upload_given_a_path`) instead of pydantic's "Input
+# should be a valid dictionary" (Claude Cowork, 2026-11-28, #3546). The
+# advertised schema is still the object alone.
+_UploadArg = Annotated[
+    UploadRequest | str | None,
+    WithJsonSchema(
+        {
+            "anyOf": [
+                {
+                    k: v
+                    for k, v in UploadRequest.model_json_schema().items()
+                    if k != "description"
+                },
+                {"type": "null"},
+            ]
+        }
+    ),
+]
+
+
 # The ChatGPT file argument, advertised as the plain object the Apps SDK
 # documents (`ChatGptFile`'s own schema), while the argument model still
 # accepts `null`. A model fills unused arguments with null often enough that
@@ -7142,6 +7164,42 @@ def _no_file_received(wid: str, post_ids: list[str]) -> dict[str, Any]:
     }
 
 
+def _upload_given_a_path(wid: str, post_ids: list[str], path: str) -> dict[str, Any]:
+    """`add_media(upload="<path>")`: a file path where the object goes.
+
+    Antwork cannot read the caller's disk, so the path alone gets nowhere; the
+    answer is the two steps that do (#3546), with the path already in the curl,
+    and the link where the user adds the file when the sandbox cannot send it.
+    """
+    link_key, link = (
+        ("mediaUrl", _post_edit_url(wid, post_ids[0], "media"))
+        if post_ids
+        else ("libraryUrl", _workspace_page_url(wid, "media"))
+    )
+    targets = f"attach_to_post_ids={post_ids!r}" if post_ids else "attach_to_post_ids=[...]"
+    out: dict[str, Any] = {
+        "error": "upload_is_a_path",
+        "message": (
+            "`upload` takes an object, not a file path: Antwork cannot read a file on this "
+            "machine. The file is sent to a one-time address instead."
+        ),
+        "recoverable": True,
+        "nextStep": (
+            f"Call add_media(upload={{}}, {targets}): it returns a one-time `uploadUrl`, and "
+            f"`curl -sS -X PUT --data-binary @{shlex.quote(path.strip())} '<uploadUrl>'` stores "
+            "the file and attaches it. If this environment cannot send the file, give the user "
+            f"`{link_key}`, where they add it themselves."
+        ),
+        link_key: link,
+    }
+    if client_surface(get_client_name()) == "antwork_cli":
+        out["nextStep"] = (
+            f"`antwork upload {shlex.quote(path.strip())} [post_id ...]` uploads the file and "
+            "attaches it in one step."
+        )
+    return out
+
+
 @mcp.tool(
     name="add_media",
     annotations=_annot("Add media", open_world=True),
@@ -7152,7 +7210,7 @@ async def add_media(
     file: _ChatGptFileArg = None,
     url: str | None = None,
     urls: list[str] | None = None,
-    upload: UploadRequest | None = None,
+    upload: _UploadArg = None,
     media_ids: list[str] | None = None,
     media_urls: list[str] | None = None,
     attach_to_post_ids: list[str] | None = None,
@@ -7204,6 +7262,8 @@ async def add_media(
             original stays in the library; `fitted` lists the copies).
             Images only. With no source, it fits the posts' current media.
     """
+    if isinstance(upload, str) and not upload.strip():
+        upload = None
     sources = [
         name
         for name, present in (
@@ -7228,6 +7288,8 @@ async def add_media(
         return post_ids
     if not sources and fit is None:
         return _no_file_received(wid, post_ids)
+    if isinstance(upload, str):
+        return _upload_given_a_path(wid, post_ids, upload)
 
     if fit is not None and sources == ["upload"]:
         # The bytes arrive after this call, so the fit cannot run yet: hand over

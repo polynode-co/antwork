@@ -173,6 +173,45 @@ async def test_a_file_reference_without_a_url_gets_the_refusal_not_a_schema_erro
     assert result["recoverable"] is True
 
 
+async def test_a_file_path_as_upload_gets_the_way_on_not_a_schema_error(env):
+    # Claude Cowork, 2026-11-28 (#3546): pydantic refused the string before the
+    # tool ran, and the model went looking for a tool that reads local files.
+    model = _tools()["add_media"].fn_metadata.arg_model
+    parsed = model.model_validate({"upload": "/tmp/my promo.mp4"}).upload
+    assert parsed == "/tmp/my promo.mp4"
+    result = await server.add_media(upload=parsed, attach_to_post_ids=["p1"])
+    assert result["error"] == "upload_is_a_path"
+    assert result["recoverable"] is True
+    assert "add_media(upload={}, attach_to_post_ids=['p1'])" in result["nextStep"]
+    assert "curl -sS -X PUT --data-binary @'/tmp/my promo.mp4' '<uploadUrl>'" in result["nextStep"]
+    assert "p1" in result["mediaUrl"]
+    assert env["minted"] == [] and env["registered"] == [] and env["appended"] == []
+    outcome = mcp_results.ToolOutcome(ok=False, kind="tool_reported", code=result["error"])
+    assert outcome.expected
+
+
+async def test_a_file_path_with_no_post_points_at_the_library(env):
+    result = await server.add_media(upload="clip.mp4", fit="crop")
+    assert result["error"] == "upload_is_a_path"
+    assert "attach_to_post_ids=[...]" in result["nextStep"] and "@clip.mp4" in result["nextStep"]
+    assert "libraryUrl" in result and "mediaUrl" not in result
+    assert env["minted"] == []
+
+
+async def test_a_blank_upload_string_is_no_source(env):
+    result = await server.add_media(upload="  ")
+    assert result["error"] == "no_file_received"
+
+
+def test_the_advertised_upload_schema_is_still_the_object():
+    upload = _tools()["add_media"].parameters["properties"]["upload"]
+    assert upload["default"] is None
+    obj, null = upload["anyOf"]
+    assert null == {"type": "null"}
+    assert obj["type"] == "object" and set(obj["properties"]) == {"mime_type", "byte_size"}
+    assert {"type": "string"} not in upload["anyOf"]
+
+
 def test_the_advertised_file_schema_is_still_the_apps_sdk_shape():
     file_schema = _tools()["add_media"].parameters["properties"]["file"]
     assert file_schema["type"] == "object"

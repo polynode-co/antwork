@@ -221,6 +221,9 @@ _EXPECTED_CODES = frozenset(
         # `add_media` called with no source at all: the chat's file never
         # reached the call (ChatGPT, 2026-11). The answer asks the user for it.
         "no_file_received",
+        # `add_media(upload="<path>")`: a file path where the object goes
+        # (#3546). The answer is `upload={}` and the curl that sends the file.
+        "upload_is_a_path",
         # `add_media(media_ids=...)` naming nothing in this workspace's library.
         "media_not_found",
         # A batched publish_post / schedule_post (10) or create_post(posts=...)
