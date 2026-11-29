@@ -53,6 +53,16 @@ jest.mock('@/lib/media/library', () => ({
     }
   }),
 }))
+// ...and those URLs are this library's records, so `mediaOutsideWorkspace` finds
+// them in its library read and never asks Storage whether the file exists
+// (#3602). Unmocked, that read went to real Firestore and the Storage check to
+// real GCS, which hung past the timeout in Cloud Build (#3621).
+jest.mock('@/lib/media/media-types', () => ({
+  ...jest.requireActual('@/lib/media/media-types'),
+  getMediaTypesByUrl: jest.fn(async (_wid: string, urls: string[]) =>
+    new Map(urls.filter(u => u.includes('/o/workspaces%2Fws-1%2Fmedia%2Fm-')).map(u => [u, 'image'])),
+  ),
+}))
 jest.mock('@/lib/platforms/tiktok/creator-info-server', () => ({
   loadTikTokCreatorInfo: jest.fn(async () => ({
     privacyLevelOptions: ['PUBLIC_TO_EVERYONE', 'SELF_ONLY'],

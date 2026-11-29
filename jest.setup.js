@@ -32,6 +32,38 @@ process.env.ACCESS_LISTS = Buffer.from(
 // the exact split this exists to close.
 process.env.APP_URL = 'https://app.test'
 
+// No unit test reaches real Cloud Storage. An unmocked `getAdminStorage()`
+// call used to pass locally (stale ADC fails in seconds) and hang past the
+// 30 s timeout in Cloud Build, where the metadata server hands out real
+// credentials: #3602's existence check in `mediaOutsideWorkspace` hung the
+// build that way (#3621). Pointing STORAGE_EMULATOR_HOST at a
+// dead port is no fence: the client retries ECONNREFUSED for ~15 s.
+//
+// So `getStorage()` (the one import src/ makes, in `@/lib/firebase-admin`)
+// answers a stand-in: any call chain on it (`bucket().file().exists()`,
+// `.save()`, ...) rejects the moment it is awaited, naming the fix. Code that
+// fails open on a storage error still does, instantly. A test that mocks
+// `@/lib/firebase-admin` or `firebase-admin/storage` itself overrides this.
+// E2E runs against real services, so it keeps the real client.
+if (process.env.RUN_E2E_TESTS !== 'true') {
+  jest.mock('firebase-admin/storage', () => {
+    const offline = () =>
+      new Proxy(function () {}, {
+        get: (_target, prop) =>
+          prop === 'then'
+            ? (resolve, reject) =>
+                Promise.reject(
+                  new Error(
+                    'Unit tests may not reach Cloud Storage: mock getAdminStorage (@/lib/firebase-admin) in this test.'
+                  )
+                ).then(resolve, reject)
+            : offline(),
+        apply: () => offline(),
+      })
+    return { ...jest.requireActual('firebase-admin/storage'), getStorage: () => offline() }
+  })
+}
+
 // Suppress console logs during tests unless DEBUG is set
 if (!process.env.DEBUG) {
   global.console = {
