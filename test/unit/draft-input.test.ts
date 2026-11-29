@@ -11,10 +11,13 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
+// Storage holds every object but `missing.jpg` (#3601).
+const mockStorageExists = jest.fn(async (path: string) => [!path.endsWith('/missing.jpg')])
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => {
     throw new Error('draft-input reads no Firestore of its own here')
   },
+  getAdminStorage: () => ({ bucket: () => ({ file: (path: string) => ({ exists: () => mockStorageExists(path) }) }) }),
 }))
 jest.mock('@/lib/platforms/linkedin/companies', () => ({ findLinkedInCompany: jest.fn() }))
 jest.mock('@/lib/platforms/common/token-utils', () => ({ ensureValidToken: jest.fn(async () => 'token') }))
@@ -488,5 +491,33 @@ describe('assertLibraryMedia', () => {
       notInLibrary: ['https://elsewhere.example/a.jpg'],
     })
     await expect(assertLibraryMedia('ws-1', [])).resolves.toBeNull()
+  })
+
+  // #3601: create_post saved a well-formed link to a file that was not
+  // stored, and publish then said the file was no longer in the library.
+  it('refuses a workspace storage link whose file is not stored, and names it', async () => {
+    const GONE = 'https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-1%2Fmissing.jpg?alt=media'
+    const refusal = await assertLibraryMedia('ws-1', [STORAGE, GONE])
+    expect(refusal).toEqual({
+      error: 'media_not_in_library',
+      message:
+        `No file is stored at ${GONE}: it was deleted, or the link is mistyped. Nothing was saved. ` +
+        'Use a URL that list_media returns, or upload the file again with add_media.',
+      notInLibrary: [GONE],
+    })
+    expect(mockStorageExists).toHaveBeenCalledWith('workspaces/ws-1/missing.jpg')
+  })
+
+  it('says both when an outside link and a missing stored file are refused together', async () => {
+    const GONE = 'https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-1%2Fmissing.jpg?alt=media'
+    const refusal = await assertLibraryMedia('ws-1', ['https://elsewhere.example/a.jpg', GONE])
+    expect(refusal?.notInLibrary).toEqual(['https://elsewhere.example/a.jpg', GONE])
+    expect(refusal?.message).toMatch(/^media_urls takes files already .* No file is stored at https:\/\/firebasestorage/)
+  })
+
+  it('accepts the link when storage cannot be read', async () => {
+    mockStorageExists.mockRejectedValueOnce(new Error('UNAVAILABLE'))
+    const GONE = 'https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-1%2Fmissing.jpg?alt=media'
+    await expect(assertLibraryMedia('ws-1', [GONE])).resolves.toBeNull()
   })
 })

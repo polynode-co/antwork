@@ -361,7 +361,7 @@ async function handlePost(request: NextRequest) {
           400,
           'invalid_request_error',
           'media_not_in_library',
-          "Every media URL must be a file in this workspace's media library.",
+          `Every media URL must be a file in this workspace's media library (GET /api/v1/media lists them). Not in it: ${notInLibrary.notInLibrary.join(', ')}.`,
           'posts',
           headers,
         );

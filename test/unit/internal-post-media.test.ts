@@ -114,7 +114,19 @@ const db = {
   },
 }
 
-jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: jest.fn(() => db) }))
+// Storage: every object exists unless its path is in `missingObjects` (#3601).
+let missingObjects: Set<string>
+let storageDown: boolean
+const bucket = {
+  file: (path: string) => ({
+    exists: async () => {
+      if (storageDown) throw new Error('UNAVAILABLE')
+      return [!missingObjects.has(path)]
+    },
+  }),
+}
+
+jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: jest.fn(() => db), getAdminStorage: jest.fn(() => ({ bucket: () => bucket })) }))
 jest.mock('firebase-admin/firestore', () => ({
   FieldValue: {
     arrayUnion: (...values: unknown[]) => ({ __op: 'arrayUnion', values }),
@@ -161,6 +173,8 @@ beforeEach(() => {
   jest.clearAllMocks()
   store = freshStore()
   failUpdatesFor = new Set()
+  missingObjects = new Set()
+  storageDown = false
 })
 
 describe('post-media contract fixture', () => {
@@ -229,6 +243,34 @@ describe('POST /api/internal/workspace/[workspaceId]/post-media', () => {
     await call('ws1', { postIds: ['p_x'], mediaUrls: [S_MP4], mode: 'replace', actorId: 'u3' })
     expect((store.posts.p_x.content as { mediaUrls: string[] }).mediaUrls).toEqual([S_MP4])
     expect(store.posts.p_x.updatedBy).toBe('u3')
+  })
+
+  // #3601: a well-formed link to this workspace's storage for a file that is
+  // not there was saved, and only the publisher's `file.exists()` found it.
+  it('replace refuses a workspace storage link whose file is not stored, naming it, and writes nothing', async () => {
+    const GONE = 'https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fshort-9.mp4?alt=media&token=t9'
+    missingObjects.add('workspaces/ws1/media/short-9.mp4')
+    const res = await call('ws1', { postIds: ['p_x'], mediaUrls: [GONE], mode: 'replace', actorId: 'u1' })
+    expect(res.status).toBe(400)
+    const body = await res.json()
+    expect(body).toMatchObject({ error: 'media_not_in_library', notInLibrary: [GONE] })
+    expect(body.message).toContain(`No file is stored at ${GONE}`)
+    expect(body.message).toContain('list_media')
+    expect(store.posts.p_x.updatedAt).toBeUndefined()
+  })
+
+  it('replace accepts a stored workspace file that is not a library record', async () => {
+    const STORED = 'https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fshort-10.mp4?alt=media&token=t10'
+    const res = await call('ws1', { postIds: ['p_x'], mediaUrls: [STORED], mode: 'replace', actorId: 'u1' })
+    expect(res.status).toBe(200)
+    expect((store.posts.p_x.content as { mediaUrls: string[] }).mediaUrls).toEqual([STORED])
+  })
+
+  it('a storage error accepts the link: the publisher still checks', async () => {
+    storageDown = true
+    const res = await call('ws1', { postIds: ['p_x'], mediaUrls: [S_MP4], mode: 'replace', actorId: 'u1' })
+    expect(res.status).toBe(200)
+    expect((store.posts.p_x.content as { mediaUrls: string[] }).mediaUrls).toEqual([S_MP4])
   })
 
   it('a failed write fails that target alone and files one $exception without ids in its scope', async () => {

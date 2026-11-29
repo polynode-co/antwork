@@ -29,7 +29,7 @@
 
 import { FieldValue, type DocumentData } from 'firebase-admin/firestore';
 import { pythonIsoformat } from '@/lib/mcp/python-format';
-import { getAdminDb } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl, unquote } from '@/lib/media/media-types';
 import { maxDurationSecondsFor, minDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -180,22 +180,27 @@ function storedMediaUrls(data: DocumentData): string[] {
  * be refused there.
  */
 export function isWorkspaceStorageUrl(mediaUrl: string, workspaceId: string): boolean {
-  if (typeof mediaUrl !== 'string' || !workspaceId) return false;
+  return workspaceStoragePath(mediaUrl, workspaceId) !== null;
+}
+
+/** The object path of a workspace storage URL (`workspaces/<wid>/...`), or null. */
+function workspaceStoragePath(mediaUrl: string, workspaceId: string): string | null {
+  if (typeof mediaUrl !== 'string' || !workspaceId) return null;
   // urlsplit: leading C0 controls and spaces go, tabs and newlines anywhere go.
   const url = mediaUrl.replace(/^[\x00-\x20]+/, '').replace(/[\t\r\n]/g, '');
   const schemeEnd = url.indexOf(':');
-  if (schemeEnd <= 0 || url.slice(0, schemeEnd).toLowerCase() !== 'https') return false;
+  if (schemeEnd <= 0 || url.slice(0, schemeEnd).toLowerCase() !== 'https') return null;
   let rest = url.slice(schemeEnd + 1);
-  if (!rest.startsWith('//')) return false;
+  if (!rest.startsWith('//')) return null;
   rest = rest.slice(2);
 
   const netlocEnd = rest.search(/[/?#]/);
   const netloc = netlocEnd === -1 ? rest : rest.slice(0, netlocEnd);
   // Python raises ValueError on an unbalanced bracket; the original answers False.
-  if (netloc.includes('[') !== netloc.includes(']')) return false;
+  if (netloc.includes('[') !== netloc.includes(']')) return null;
   const hostPort = netloc.slice(netloc.lastIndexOf('@') + 1);
   const host = hostPort.startsWith('[') ? hostPort.slice(1, hostPort.indexOf(']')) : hostPort.split(':')[0];
-  if (host.toLowerCase() !== 'firebasestorage.googleapis.com') return false;
+  if (host.toLowerCase() !== 'firebasestorage.googleapis.com') return null;
 
   let path = netlocEnd === -1 ? '' : rest.slice(netlocEnd);
   const pathEnd = path.search(/[?#]/);
@@ -205,13 +210,47 @@ export function isWorkspaceStorageUrl(mediaUrl: string, workspaceId: string): bo
   if (semi !== -1) path = path.slice(0, semi);
 
   const marker = path.indexOf('/o/');
-  if (marker === -1) return false;
-  return unquote(path.slice(marker + 3)).startsWith(`workspaces/${workspaceId}/`);
+  if (marker === -1) return null;
+  const objectPath = unquote(path.slice(marker + 3));
+  return objectPath.startsWith(`workspaces/${workspaceId}/`) ? objectPath : null;
 }
 
 /**
- * The URLs that are neither this workspace's library or storage nor in `allowed`.
- * Port of `_media_outside_workspace`: one library read, for the URLs left over.
+ * The workspace storage URLs whose object is not stored.
+ *
+ * A well-formed link to a file that is not there (deleted, or a mistyped
+ * path) was saved on the draft and only found by the publisher's
+ * `file.exists()` (prd 2026-11-29, #3601: an Instagram and an X post failed
+ * with "no longer in your library"). Read from the default bucket, as the
+ * publishers read it. A storage error accepts the URL: the publisher still
+ * checks, and an outage should not refuse every draft.
+ */
+async function missingStorageObjects(workspaceId: string, urls: string[]): Promise<string[]> {
+  if (!urls.length) return [];
+  const missing = await Promise.all(
+    urls.map(async (u) => {
+      const path = workspaceStoragePath(u, workspaceId);
+      if (!path) return null;
+      try {
+        const [exists] = await getAdminStorage().bucket().file(path).exists();
+        return exists ? null : u;
+      } catch (error) {
+        // error-reporting: log-only — a best-effort read ahead of the
+        // publisher's own check; failing open keeps drafts working.
+        console.warn('[attach-media] storage existence check failed:', error instanceof Error ? error.message : error);
+        return null;
+      }
+    })
+  );
+  return missing.filter((u): u is string => u !== null);
+}
+
+/**
+ * The URLs that are neither this workspace's library nor a stored file of its
+ * own, and not in `allowed`. Port of `_media_outside_workspace`: one library
+ * read, then a storage read for each workspace storage URL that is not a
+ * library record, so a link to a file that is gone is refused here instead of
+ * failing at publish.
  */
 export async function mediaOutsideWorkspace(
   workspaceId: string,
@@ -219,11 +258,28 @@ export async function mediaOutsideWorkspace(
   allowed: ReadonlySet<string>
 ): Promise<string[]> {
   const candidates = Array.from(new Set(urls)).filter(
-    (u) => typeof u === 'string' && u.length > 0 && !allowed.has(u) && !isWorkspaceStorageUrl(u, workspaceId)
+    (u) => typeof u === 'string' && u.length > 0 && !allowed.has(u)
   );
   if (!candidates.length) return [];
   const inLibrary = await getMediaTypesByUrl(workspaceId, candidates);
-  return candidates.filter((u) => !inLibrary.has(u));
+  const left = candidates.filter((u) => !inLibrary.has(u));
+  const stored = left.filter((u) => isWorkspaceStorageUrl(u, workspaceId));
+  const missing = new Set(await missingStorageObjects(workspaceId, stored));
+  return left.filter((u) => !stored.includes(u) || missing.has(u));
+}
+
+/**
+ * The refusal sentence for `refused` (from `mediaOutsideWorkspace`). A link to
+ * one of this workspace's files that is not stored gets its own sentence,
+ * naming it: importing it with add_media(url=...) would fail too.
+ */
+export function notInLibraryMessage(base: string, refused: string[], workspaceId: string): string {
+  const gone = refused.filter((u) => isWorkspaceStorageUrl(u, workspaceId));
+  if (!gone.length) return base;
+  const sentence =
+    `No file is stored at ${gone.join(', ')}: it was deleted, or the link is mistyped. ` +
+    'Nothing was saved. Use a URL that list_media returns, or upload the file again with add_media.';
+  return gone.length === refused.length ? sentence : `${base} ${sentence}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -333,7 +389,11 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
       if (foreign.length) {
         return {
           ok: false,
-          refusal: { error: 'media_not_in_library', message: NOT_IN_LIBRARY_MESSAGE, notInLibrary: foreign },
+          refusal: {
+            error: 'media_not_in_library',
+            message: notInLibraryMessage(NOT_IN_LIBRARY_MESSAGE, foreign, workspaceId),
+            notInLibrary: foreign,
+          },
         };
       }
     }

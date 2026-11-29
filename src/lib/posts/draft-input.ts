@@ -37,7 +37,7 @@ import {
 } from '@/lib/platforms/pinterest/boards';
 import type { SocialAccount, UserTag } from '@/types/database';
 import { API_BOARD_KEY, API_SLACK_CHANNEL_KEY } from '@/lib/platforms/common/platform-options';
-import { mediaOutsideWorkspace } from './attach-media';
+import { mediaOutsideWorkspace, notInLibraryMessage } from './attach-media';
 import { boardInstruction } from './mcp-hints';
 import { pyStrip } from './post-readiness';
 import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
@@ -808,24 +808,28 @@ export async function applyPostDefaults(
 // ---------------------------------------------------------------------------
 
 /**
- * Null when every URL is a file this workspace holds (its library, or its
- * storage), else the `media_not_in_library` refusal for the whole request. An
- * outside URL saved on a draft would only fail at publish ("Expected Firebase
- * Storage URL" on Instagram, 2026-10-16).
+ * Null when every URL is a file this workspace holds (its library, or a file
+ * stored under it), else the `media_not_in_library` refusal for the whole
+ * request. An outside URL saved on a draft would only fail at publish
+ * ("Expected Firebase Storage URL" on Instagram, 2026-10-16), and so would a
+ * link to a stored file that is not there (#3601).
  */
 export async function assertLibraryMedia(
   workspaceId: string,
   mediaUrls: string[] | null | undefined
-): Promise<DraftRefusal | null> {
+): Promise<(DraftRefusal & { notInLibrary: string[] }) | null> {
   if (!mediaUrls?.length) return null;
   const foreign = await mediaOutsideWorkspace(workspaceId, mediaUrls, new Set());
   if (!foreign.length) return null;
   return {
     error: 'media_not_in_library',
-    message:
+    message: notInLibraryMessage(
       "media_urls takes files already in this workspace's media library. " +
-      'Import an outside URL with add_media(url=...) first; list_media ' +
-      'lists what is there.',
+        'Import an outside URL with add_media(url=...) first; list_media ' +
+        'lists what is there.',
+      foreign,
+      workspaceId
+    ),
     notInLibrary: foreign,
   };
 }
