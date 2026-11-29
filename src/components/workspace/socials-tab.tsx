@@ -65,6 +65,7 @@ import { CreditCard, PauseCircle } from 'lucide-react';
 import { PaywallDialog } from '@/components/connections/paywall-dialog';
 import { NextAccountDialog } from '@/components/connections/next-account-dialog';
 import { ChooseActiveDialog } from '@/components/connections/choose-active-dialog';
+import { useChooseActiveParam } from '@/components/connections/use-choose-active-param';
 import { ConnectLimitDialog } from '@/components/connections/connect-limit-dialog';
 import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/account-allowance';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
@@ -269,20 +270,11 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // Set from `?paywall=` when an OAuth connect came back past the allowance;
   // see `PaywallDialog`. Held in state so cleaning the URL does not close it.
   const [paywall, setPaywall] = useState<{ id: string; platform: string } | null>(null);
-  // `?choose=active` (the link the AI gives when accounts are paused) opens the picker once.
+  // `?choose=active` (the AI's link, the plan-ended banner's) opens the picker, every time.
   const [chooseActiveOpen, setChooseActiveOpen] = useState(false);
   // Connect at the plan's limit: upgrade or swap, before the platform's sign-in (#2698).
   const [connectLimitOpen, setConnectLimitOpen] = useState(false);
-  const chooseIntentRef = useRef(false);
-  useEffect(() => {
-    if (chooseIntentRef.current || searchParams.get('choose') !== 'active') return;
-    chooseIntentRef.current = true;
-    setChooseActiveOpen(true);
-    const clean = new URLSearchParams(window.location.search);
-    clean.delete('choose');
-    const rest = clean.toString();
-    window.history.replaceState({}, '', window.location.pathname + (rest ? `?${rest}` : ''));
-  }, [searchParams]);
+  useChooseActiveParam(useCallback(() => setChooseActiveOpen(true), []));
 
   // Fresh by default: nearly every call follows something that changed the
   // accounts (a connect, a disconnect, an OAuth return). The first load on

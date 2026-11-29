@@ -286,6 +286,25 @@ export function TrialEndingBanner() {
   )
 }
 
+/**
+ * Where the ended banner's link goes. Nothing connected: Connections, to
+ * connect one. Something paused: Connections with the active-accounts picker
+ * open (`?choose=active`), since on Connections a bare link is the page
+ * itself and "Choose accounts" did nothing (#3595). Otherwise the plans.
+ */
+export function trialEndedLink(
+  ended: Pick<TrialEndedData, 'kind' | 'accountsActive' | 'accountsPaused'>,
+  workspaceId?: string
+): { href: string; label: 'connect' | 'choose' | 'plans' } {
+  if (workspaceId && ended.accountsActive === 0) {
+    return { href: `/workspace/${workspaceId}/connections`, label: 'connect' }
+  }
+  if (workspaceId && ended.accountsPaused > 0) {
+    return { href: `/workspace/${workspaceId}/connections?choose=active`, label: 'choose' }
+  }
+  return { href: billingHref({ reason: ended.kind === 'plan' ? null : 'trial', workspaceId }), label: 'plans' }
+}
+
 const endedDismissKey = (uid: string, endedAt: string) => `antwork:trial-ended-dismissed:${uid}:${endedAt}`
 
 /**
@@ -345,11 +364,8 @@ function TrialEndedBanner({
               ? [t('postsFull', { limit, date: resetOn })]
               : [t('postsLeft', { left: Math.max(0, limit - ended.postsUsed), limit })]),
         ]
-  const connections = workspaceId ? `/workspace/${workspaceId}/connections` : null
-  const link =
-    connections && (ended.accountsPaused > 0 || ended.accountsActive === 0)
-      ? { href: connections, label: ended.accountsActive === 0 ? t('connect') : t('choose') }
-      : { href: billingHref({ reason: ended.kind === 'plan' ? null : 'trial', workspaceId }), label: t('plans') }
+  const target = trialEndedLink(ended, workspaceId)
+  const link = { href: target.href, label: t(target.label) }
 
   return (
     <div role="status" className="flex items-center gap-3 border-b border-rule bg-band px-4 py-2.5 sm:px-6">
