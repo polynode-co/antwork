@@ -467,6 +467,7 @@ export default function ConnectionsPage() {
         <AccountPickerModal
           platform={picker.platform}
           sessionId={picker.sessionId}
+          workspaceId={workspaceId}
           onClose={closePicker}
           onConnected={handlePickerConnected}
         />

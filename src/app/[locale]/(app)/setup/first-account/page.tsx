@@ -538,6 +538,7 @@ function FirstAccountStep() {
         <AccountPickerModal
           platform={picker.platform}
           sessionId={picker.sessionId}
+          workspaceId={currentWorkspace.id}
           onClose={() => router.replace(firstAccountPath(client))}
           onConnected={(platform) => router.replace(firstAccountPath(client, platform))}
         />

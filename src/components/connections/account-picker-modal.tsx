@@ -18,8 +18,9 @@ import { isBillableAccount } from '@/lib/socials/billable-account'
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { activation, trackFlowFailure } from '@/lib/analytics'
 import { FIELD_LABEL, GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
-import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
+import { fetchOwnedAccounts, fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client'
 import { markPickerSessionSpent } from '@/lib/connections/pending-picker'
+import { resolveGonePickerSession } from '@/lib/connections/gone-picker-session'
 import { accountLimitReason, billingHref, recommendedPlan } from '@/lib/billing/billing-link'
 import { additionsOverRoom, initialRoomSelection } from '@/lib/connections/picker-room-selection'
 import { Link } from '@/i18n/routing'
@@ -157,11 +158,14 @@ function AccountRow({
 export function AccountPickerModal({
   platform,
   sessionId,
+  workspaceId,
   onClose,
   onConnected,
 }: {
   platform: PickerPlatform
   sessionId: string
+  /** Where the connect lands; read when the session is gone, to tell spent from failed. */
+  workspaceId: string
   /** Dismissed without connecting. */
   onClose: () => void
   /** Connected. The caller clears the URL params and refreshes its list. */
@@ -318,6 +322,21 @@ export function AccountPickerModal({
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal,
       })
+      // The session is gone, spent or expired. "Connect again" is right only
+      // when the connect it came from did not land (#3607).
+      if (response.status === 404) {
+        const outcome = await resolveGonePickerSession({
+          platform,
+          sessionId,
+          readAccounts: async () => (await fetchWorkspaceAccounts(user, workspaceId)).accounts,
+        })
+        if (outcome === 'expired') {
+          trackFlowFailure('social_connect', 'accounts_fetch_failed', { platform, sessionId, status: 404 })
+          toast.error(t('errors.sessionMissing'))
+        }
+        onClose()
+        return
+      }
       if (!response.ok) throw new Error(`Failed to fetch account data (${response.status})`)
 
       const data = await response.json()
@@ -350,7 +369,7 @@ export function AccountPickerModal({
     } finally {
       clearTimeout(timeout)
     }
-  }, [user, platform, sessionId, t, accountLabelPlural, onClose])
+  }, [user, platform, sessionId, workspaceId, t, accountLabelPlural, onClose])
 
 
   useEffect(() => {
