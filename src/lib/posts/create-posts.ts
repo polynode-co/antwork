@@ -121,6 +121,8 @@ export type RejectionReason =
   | 'pinterest_link_blocked'
   // TikTok's per-post audience, which only the account owner may choose.
   | 'tiktok_privacy_required'
+  // A stored setting the platform refuses (a YouTube spoken language that is not a code).
+  | 'invalid_option'
   // Platform-standing guards, see posting-guards.ts.
   | 'duplicate_post'
   | 'posting_too_close'
@@ -146,6 +148,7 @@ const GUARD_REASONS: Record<string, RejectionReason> = {
   instagram_tag_unavailable: 'instagram_tag_unavailable',
   pinterest_link_blocked: 'pinterest_link_blocked',
   invalid_thread: 'invalid_thread',
+  invalid_option: 'invalid_option',
 };
 
 export interface ResolvedTarget {

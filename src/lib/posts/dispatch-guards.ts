@@ -2,7 +2,8 @@
  * The checks every dispatch runs before a post is committed: publish, schedule,
  * retry and a reschedule. Over the character limit, no text where the platform
  * needs it, the required media missing or the wrong kind, a video over the
- * platform's length, no TikTok audience, a Slack post with no channel. Each refusal names the composer link
+ * platform's length, no TikTok audience, a Slack post with no channel, a YouTube
+ * spoken language that is not a language code. Each refusal names the composer link
  * that fixes it (`editUrl` / `mediaUrl` / `settingsUrl`).
  *
  * `assessPost(post, {phase: 'dispatch'})` is the rule; this is where the routes
@@ -36,6 +37,8 @@ export const DISPATCH_GUARD_CODES = [
   'instagram_tag_unavailable',
   'pinterest_link_blocked',
   'invalid_thread',
+  // A stored setting the platform refuses: a YouTube spoken language that is not a language code (#3614).
+  'invalid_option',
 ] as const;
 
 /**

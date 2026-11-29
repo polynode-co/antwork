@@ -266,8 +266,9 @@ _EXPECTED_CODES = frozenset(
         "tiktok_settings_need_the_creator",
         # publish_post / schedule_post given `tiktok_settings` for a post on
         # another platform (`resolveTikTokDispatch`, dispatch-settings.ts):
-        # the model drops them and resends (#3589). The only `invalid_option`
-        # an MCP tool can return; the drafting and edit ones are API-only.
+        # the model drops them and resends (#3589). Also the dispatch guard
+        # for a stored YouTube spoken language that is not a language code
+        # (#3614); the drafting and edit ones are API-only.
         "invalid_option",
         # A Pinterest post scheduled with no board to pin to (createPosts).
         "pinterest_board_required",

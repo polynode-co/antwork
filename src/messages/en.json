@@ -5784,6 +5784,7 @@
       "youtubeCategory": "Category",
       "youtubeAudioLanguage": "Video language",
       "youtubeAudioLanguagePlaceholder": "en, es, pt-BR…",
+      "youtubeAudioLanguageInvalid": "Use a language code such as en, es or pt-BR, not the language's name. YouTube refuses anything else.",
       "youtubeMadeForKids": "Made for kids",
       "youtubeSyntheticMedia": "Altered or synthetic content",
       "youtubeCategories": {
@@ -5946,6 +5947,7 @@
       "tiktokPrivacyRequired": "TikTok requires you to choose who can see this post. Pick an audience in the sidebar.",
       "youtubeTagsTooLong": "YouTube tags come to {length} characters; the limit is {max}. Commas, and quotes around a tag with a space, count.",
       "youtubeTagsAngleBrackets": "YouTube tags cannot contain < or >.",
+      "youtubeLanguageInvalid": "YouTube takes the video language as a code, and “{value}” is not one. Use a code such as en, es or pt-BR, or leave it empty.",
       "tiktokBrandedNotPrivate": "TikTok does not allow paid partnership content to be posted privately.",
       "sendBlocked": "Fix {platform} before sending: {problem}",
       "titleTruncated": "{platform} builds the video title from the first {limit} characters of your post, so it will be titled “{title}”.",

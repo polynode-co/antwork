@@ -21,6 +21,7 @@ import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { tiktokConfigProblems } from '@/lib/platforms/tiktok/post-settings'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags'
+import { spokenLanguageProblem } from '@/lib/platforms/youtube/captions'
 import { cn } from '@/lib/utils'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatFileSize } from '@/lib/platforms/common/media-specs'
@@ -489,6 +490,17 @@ export function useComposeValidation({
           configError = tagsProblem.code === 'too_long'
             ? t('youtubeTagsTooLong', { length: tagsProblem.length, max: tagsProblem.max })
             : t('youtubeTagsAngleBrackets')
+        }
+      }
+
+      // A spoken language that is not a language code: the dispatch guard
+      // refuses the schedule and Post now (`checkPlatformSettingsForPublish`),
+      // and YouTube would refuse the upload (#3614).
+      if (platformName === 'youtube' && configValid) {
+        const language = youtubeConfigs[platformId]?.defaultAudioLanguage
+        if (spokenLanguageProblem(language)) {
+          configValid = false
+          configError = t('youtubeLanguageInvalid', { value: String(language ?? '').trim().slice(0, 40) })
         }
       }
 

@@ -25,6 +25,20 @@ export function isLanguageCode(value: string): boolean {
   return LANGUAGE.test(value.trim());
 }
 
+/**
+ * Why a video's spoken language (`defaultAudioLanguage`) cannot go to
+ * YouTube, or null when it can: empty (YouTube guesses) or a language code.
+ * The dispatch guard refuses with this sentence (#3614).
+ */
+export function spokenLanguageProblem(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') return 'The video\'s spoken language must be a language code such as "en", "es" or "pt-BR".';
+  const language = value.trim();
+  if (!language || isLanguageCode(language)) return null;
+  const shown = Array.from(language).slice(0, 40).join('');
+  return `The video's spoken language "${shown}" is not a language code YouTube takes. Use a code such as "en", "es" or "pt-BR" in the post's YouTube settings.`;
+}
+
 /** What is wrong with one caption track, or null when it can go up. */
 export function captionProblem(caption: unknown): string | null {
   if (!caption || typeof caption !== 'object' || Array.isArray(caption)) {

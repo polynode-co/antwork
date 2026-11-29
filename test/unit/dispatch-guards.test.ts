@@ -88,6 +88,15 @@ beforeEach(() => {
     ttNoPrivacy: { ...base, platform: 'tiktok', content: { text: '', mediaUrls: ['https://cdn.example.com/media/clip1'] } },
     ok: { ...base, platform: 'instagram', content: { text: 'Hello', mediaUrls: [PHOTO] } },
     onlyTags: { ...base, platform: 'x', content: { text: '', hashtags: ['launch'] } },
+    // #3614: the composer's spoken-language box took any text.
+    ytLanguageName: {
+      ...base, platform: 'youtube', content: { text: 'My video', mediaUrls: ['https://cdn.example.com/media/clip1'] },
+      platformMetadata: { acc: { defaultAudioLanguage: 'Arabic' } },
+    },
+    ytLanguageCode: {
+      ...base, platform: 'youtube', content: { text: 'My video', mediaUrls: ['https://cdn.example.com/media/clip1'] },
+      platformMetadata: { acc: { defaultAudioLanguage: 'pt-BR' } },
+    },
   }
   for (const id of Object.keys(posts)) posts[id + 'Failed'] = { ...posts[id], status: 'failed' }
 })
@@ -138,6 +147,17 @@ describe.each([
     const res = await send('ok')
     expect(res.status).toBe(200)
   })
+
+  it('refuses a YouTube spoken language that is not a language code, and takes a code (#3614)', async () => {
+    const res = await send('ytLanguageName')
+    const body = await res.json()
+    expect(res.status).toBe(400)
+    expect(body).toMatchObject({ error: 'invalid_option', setting: 'defaultAudioLanguage', platform: 'youtube' })
+    expect(body.message).toContain('"Arabic" is not a language code')
+    expect(body.settingsUrl).toContain('focus=settings')
+    expect(commitPost).not.toHaveBeenCalled()
+    expect((await send('ytLanguageCode')).status).toBe(200)
+  })
 })
 
 describe('the web', () => {
@@ -155,6 +175,15 @@ describe('the web', () => {
     const body = await res.json()
     expect(res.status).toBe(400)
     expect(body.code).toBe('media_required')
+    expect(commitPost).not.toHaveBeenCalled()
+  })
+
+  it('a schedule of a YouTube post whose spoken language is a name is refused (#3614)', async () => {
+    const res = await webUpdate({ json: async () => ({ postId: 'ytLanguageName', status: 'scheduled', scheduledFor: SOON() }) } as never)
+    const body = await res.json()
+    expect(res.status).toBe(400)
+    expect(body.code).toBe('invalid_option')
+    expect(body.error).toContain('"Arabic" is not a language code YouTube takes')
     expect(commitPost).not.toHaveBeenCalled()
   })
 

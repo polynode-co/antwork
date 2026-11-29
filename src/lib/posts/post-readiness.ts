@@ -77,6 +77,7 @@ import {
 } from '@/lib/platforms/slack/channels';
 import { getMediaFactsByUrl } from '@/lib/media/media-facts';
 import { googleBusinessCallToAction } from '@/lib/platforms/google-business/call-to-action';
+import { spokenLanguageProblem } from '@/lib/platforms/youtube/captions';
 import { TIKTOK_LAST_SETTINGS_FIELD } from '@/lib/platforms/tiktok/last-settings';
 import { isTikTokSendToApp, tiktokLastUsed, tiktokLastUsedSummary } from '@/lib/platforms/tiktok/post-settings';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
@@ -986,12 +987,18 @@ export function mediaRulesFor(platform: string): Json | null {
 export const GOOGLE_BUSINESS_CTA_FIX_HINT =
   'Set platform_options.callToActionUrl to the https page the button opens, or remove the button (callToAction: null).';
 
+/** How to fix a YouTube spoken language that is not a language code. */
+export const YOUTUBE_LANGUAGE_FIX_HINT =
+  'Set platform_options.defaultAudioLanguage to a language code such as "en", "es" or "pt-BR", or clear it (null) and YouTube guesses.';
+
 /**
  * Settings a post cannot publish without, or set so it cannot publish.
  * TikTok: `privacyLevel` must be chosen by the account owner, per post, from
  * the options TikTok offers that creator, so no value can be assumed for them.
  * Google Business Profile: a button other than Call needs its link
  * (`google-business/call-to-action.ts`), which Google would refuse at publish.
+ * YouTube: a spoken language (`defaultAudioLanguage`) that is not a language
+ * code, which YouTube refuses with a 400.
  */
 export function checkPlatformSettingsForPublish(
   platform: string,
@@ -1013,10 +1020,27 @@ export function checkPlatformSettingsForPublish(
     if (settingsUrl) problem.settingsUrl = settingsUrl;
     return problem;
   }
-  if (name !== 'tiktok' && name !== 'google_business') return null;
+  if (name !== 'tiktok' && name !== 'google_business' && name !== 'youtube') return null;
   const metadata = post.platformMetadata || {};
   const accountId = post.accountId || '';
   const settings = isObject(metadata) ? (metadata[accountId] || {}) : {};
+  if (name === 'youtube') {
+    // A spoken language that is not a code YouTube takes: YouTube refuses the
+    // upload with a 400, after the slot (#3614). The composer's field took any
+    // text until then, so a stored post can still carry one.
+    const message = isObject(settings) ? spokenLanguageProblem(settings.defaultAudioLanguage) : null;
+    if (!message) return null;
+    const problem: Json = {
+      error: 'invalid_option',
+      setting: 'defaultAudioLanguage',
+      message,
+      platform,
+      postId: post.id ?? null,
+      howToFix: YOUTUBE_LANGUAGE_FIX_HINT,
+    };
+    if (settingsUrl) problem.settingsUrl = settingsUrl;
+    return problem;
+  }
   if (name === 'google_business') {
     const verdict = googleBusinessCallToAction(settings);
     if (!verdict.problem) return null;
@@ -1051,11 +1075,12 @@ export function draftSettingsNotice(
 ): Json | null {
   const problem = checkPlatformSettingsForPublish(platform, post, settingsUrl);
   if (!problem) return null;
-  const tiktok = (platform || '').toLowerCase() === 'tiktok';
+  const name = (platform || '').toLowerCase();
+  const tiktok = name === 'tiktok';
   const notice: Json = {
-    setting: tiktok ? 'privacyLevel' : 'callToActionUrl',
+    setting: tiktok ? 'privacyLevel' : name === 'youtube' ? 'defaultAudioLanguage' : 'callToActionUrl',
     message: problem.message,
-    howToFix: tiktok ? TIKTOK_PRIVACY_DRAFT_FIX_HINT : GOOGLE_BUSINESS_CTA_FIX_HINT,
+    howToFix: tiktok ? TIKTOK_PRIVACY_DRAFT_FIX_HINT : name === 'youtube' ? YOUTUBE_LANGUAGE_FIX_HINT : GOOGLE_BUSINESS_CTA_FIX_HINT,
     blocksPublish: true,
   };
   if (settingsUrl) notice.settingsUrl = settingsUrl;

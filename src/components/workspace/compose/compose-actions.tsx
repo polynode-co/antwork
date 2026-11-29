@@ -4,6 +4,7 @@ import React from 'react'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
+import { spokenLanguageProblem } from '@/lib/platforms/youtube/captions'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { SkipForward, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2, LayoutGrid, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -1374,6 +1375,7 @@ export function ComposeActions({
                 const privacyStatus = youtubeConfig.privacyStatus || 'public'
                 const youtubeTitle = youtubeConfig.title || ''
                 const categoryId = youtubeConfig.categoryId || '22'
+                const youtubeLanguageInvalid = spokenLanguageProblem(youtubeConfig.defaultAudioLanguage) !== null
 
                 return (
                   <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
@@ -1462,7 +1464,9 @@ export function ComposeActions({
                     </PlatformOptionField>
 
                     {/* The spoken language (snippet.defaultAudioLanguage); empty,
-                        YouTube guesses. Checked as a language code on save. */}
+                        YouTube guesses. Said here when it is not a language code;
+                        the schedule and Post now refuse it (the dispatch guard,
+                        post-readiness.ts), as YouTube would at publish (#3614). */}
                     <PlatformOptionField
                       label={t('youtubeAudioLanguage')}
                       hint={t('tooltips.youtubeAudioLanguage')}
@@ -1473,8 +1477,12 @@ export function ComposeActions({
                         placeholder={t('youtubeAudioLanguagePlaceholder')}
                         maxLength={35}
                         disabled={isReadOnly}
+                        aria-invalid={youtubeLanguageInvalid}
                         className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
                       />
+                      {youtubeLanguageInvalid && (
+                        <PlatformOptionNote tone="warning">{t('youtubeAudioLanguageInvalid')}</PlatformOptionNote>
+                      )}
                     </PlatformOptionField>
 
                     {/* Search tags apart from the visible hashtags; empty, the
