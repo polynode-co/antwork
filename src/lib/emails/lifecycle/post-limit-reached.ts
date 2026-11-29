@@ -34,7 +34,7 @@ const COPY = {
     options: 'What you can do',
     wait: `<strong>Wait.</strong> New posts fit again from <strong>${RESET.en}</strong>, and nothing you have already scheduled is affected.`,
     upgrade: `<strong>Upgrade.</strong> ${PLAN_NAME} has no monthly post limit, for $${PLAN_USD} a month.`,
-    free: '<strong>Free a slot.</strong> Delete a post you have scheduled for this month and another one fits in its place.',
+    free: '<strong>Free a slot.</strong> Delete a post you have scheduled for the same month and another one fits in its place.',
     cta: `Continue with ${PLAN_NAME}`,
     posts: 'See your posts',
     once: 'This email goes out once a month at most.',
@@ -51,7 +51,7 @@ const COPY = {
     options: 'Qué puedes hacer',
     wait: `<strong>Esperar.</strong> Los nuevos posts vuelven a caber desde el <strong>${RESET.es}</strong>, y nada de lo que ya tienes programado cambia.`,
     upgrade: `<strong>Mejorar el plan.</strong> ${PLAN_NAME} no tiene límite mensual de posts, por ${PLAN_USD} $ al mes.`,
-    free: '<strong>Liberar un hueco.</strong> Elimina un post que tengas programado para este mes y otro cabe en su lugar.',
+    free: '<strong>Liberar un hueco.</strong> Elimina un post que tengas programado para ese mismo mes y otro cabe en su lugar.',
     cta: `Seguir con ${PLAN_NAME}`,
     posts: 'Ver tus posts',
     once: 'Este correo llega como mucho una vez al mes.',
@@ -105,6 +105,10 @@ function render(locale: Locale): LocalizedEmail {
  * whose posts the limit counts, with the day new posts fit again and a
  * one-step upgrade: the same three ways forward the refusal gives the user's
  * AI (`limitReply('posts')`).
+ *
+ * A refusal of a post dated in a later month that is already full carries
+ * no reset day (`postLimitEmailProps`), so the "Wait" line drops out: waiting
+ * makes no room in that month (#3603).
  *
  * Once per cycle is the workflow's trigger mask, `{person.id}-{event.properties.cycle_end}`
  * held 35 days: every later refusal in the same cycle is masked, and the next

@@ -56,7 +56,7 @@ export function checkoutUrl(ref: string, plan: PaidPlan = 'builder'): string {
 }
 
 /** "November 16", for a sentence a model relays as written. */
-function dayLabel(date: Date): string {
+export function dayLabel(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 }
 
@@ -114,6 +114,12 @@ export function limitReply(
     trialPlan?: PaidPlan | null;
     /** `posts`: when the month's posts reset. */
     cycleEnd?: Date | null;
+    /**
+     * `posts`: when the full month began. After `now`, the refused post is
+     * dated in a later month that is already full (#3603): waiting for a
+     * reset does not help, so the reply offers another month instead.
+     */
+    cycleStart?: Date | null;
     /** `posts`: for tests; the trial counts as recent against this. */
     now?: Date;
   } = {}
@@ -134,13 +140,17 @@ export function limitReply(
           workspaceId: vars.workspaceId,
         });
   const plan = vars.plan ?? 'Free';
+  const nowMs = (vars.now ?? new Date()).getTime();
+  // The refused post is dated in a later month that is already full (#3603).
+  const laterMonth = kind === 'posts' && !!vars.cycleStart && vars.cycleStart.getTime() > nowMs;
   let userMessage: string;
   if (kind === 'posts') {
     // Someone meeting this cap may be on Free because a trial just ended,
     // mid-routine. Saying why they are on Free, what the paid plan costs and that the
     // link is one step makes upgrading an option the model can offer; the
     // reset date and freeing a slot are the other two, so the user chooses.
-    const nowMs = (vars.now ?? new Date()).getTime();
+    // In a later month, only that month's posts make room and this month's
+    // reset changes nothing, so the third way is another month.
     const ended = vars.trialEndedAt;
     const trialName = PAID_PLAN_NAMES[postsPlan];
     const trialLine =
@@ -149,11 +159,17 @@ export function limitReply(
         : '';
     const price = PLANS[postsPlan];
     const reset = vars.cycleEnd ? `, or new posts fit again from ${dayLabel(vars.cycleEnd)}` : '';
+    const used = laterMonth
+      ? `The ${vars.limit} posts a month included in your ${plan} plan are already scheduled for the month starting ${dayLabel(vars.cycleStart!)}, the month this post is dated in, so I can't schedule this one there.`
+      : `You've used the ${vars.limit} posts a month included in your ${plan} plan, so I can't schedule or publish this one right now.`;
+    const otherwise = laterMonth
+      ? "Otherwise I can free a slot by removing a post you've scheduled in that month, or date this one in another month."
+      : `Otherwise I can free a slot by removing a post you've scheduled${reset}.`;
     userMessage =
       trialLine +
-      `You've used the ${vars.limit} posts a month included in your ${plan} plan, so I can't schedule or publish this one right now. The draft is saved. ` +
+      `${used} The draft is saved. ` +
       `${trialName} has no monthly post limit, for $${price.monthlyUsd} a month ($${price.yearlyUsd} a year), and you can start it in one step here: ${upgradeUrl}. ` +
-      `Otherwise I can free a slot by removing a post you've scheduled${reset}. ${CARRY_ON}`;
+      `${otherwise} ${CARRY_ON}`;
   } else if (kind === 'workspaces') {
     const n = vars.limit ?? 1;
     userMessage =
@@ -221,6 +237,8 @@ export function limitReply(
         ? 'A plan limit, not an error: tell the user `userMessage` as written, and do not retry.'
         : kind === 'daily_cap'
         ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. To schedule, call schedule_post on this same post at `nextFreeAt`. Do not create the post again.'
+        : kind === 'posts' && laterMonth
+        ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose: upgrade, free a slot by deleting a post scheduled in that same month they name, or date this post in another month. Do not retry or delete anything until they choose.'
         : kind === 'posts'
         ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose: upgrade, free a slot by deleting a scheduled post they name, or wait for the reset. Do not retry or delete anything until they choose.'
         : kind === 'x_links' || kind === 'x_link_credits'

@@ -130,7 +130,8 @@ jest.mock('@/lib/server-analytics', () => ({
   }),
 }));
 
-import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
+import { postQuotaRefusalText } from '@/lib/posts/post-quota-wording';
 import { countCommittedPosts } from '@/lib/quota-helpers';
 import { resolveBillingCycle } from '@/lib/billing-cycle';
 
@@ -363,6 +364,99 @@ describe('commitPost', () => {
         surface: 'web_update',
       })
     ).rejects.toBeInstanceOf(PostQuotaExceededError);
+  });
+
+  // #3603: the count is the month the post is dated in, not the month that
+  // contains today. On prd a Free account with November full could neither
+  // schedule nor move posts dated in December.
+  describe('a post dated in a later month', () => {
+    const SEPTEMBER = '2026-09-10T07:30:00Z';
+
+    it('schedules into next month when this month is full and next month has room', async () => {
+      seedFreeUser();
+      posts = Array.from({ length: TEST_POST_LIMIT }, (_, i) => committedPost(`p${i}`, '2026-08-24T07:30:00Z'));
+
+      const result = await commitPost({
+        ownerId: OWNER,
+        workspaceId: WORKSPACE,
+        toStatus: 'scheduled',
+        deliverAt: new Date(SEPTEMBER),
+        surface: 'internal_schedule',
+      });
+
+      expect(result.quota?.used).toBe(0);
+      expect(result.quota?.cycle.start).toEqual(new Date('2026-09-01T00:00:00Z'));
+      expect(writes).toHaveLength(1);
+    });
+
+    it('moves a post within a later month that is at the limit', async () => {
+      seedFreeUser();
+      posts = [
+        ...Array.from({ length: TEST_POST_LIMIT }, (_, i) => committedPost(`p${i}`, '2026-08-24T07:30:00Z')),
+        ...Array.from({ length: TEST_POST_LIMIT }, (_, i) => committedPost(`s${i}`, '2026-09-04T07:30:00Z')),
+      ];
+
+      const result = await commitPost({
+        postId: 's1',
+        ownerId: OWNER,
+        workspaceId: WORKSPACE,
+        toStatus: 'scheduled',
+        deliverAt: new Date(SEPTEMBER),
+        surface: 'mcp_update',
+      });
+
+      expect(result.quota?.used).toBe(TEST_POST_LIMIT);
+      expect(writes).toHaveLength(1);
+    });
+
+    it('refuses a full later month even though this month has room, and names that month', async () => {
+      seedFreeUser();
+      posts = Array.from({ length: TEST_POST_LIMIT }, (_, i) => committedPost(`s${i}`, '2026-09-04T07:30:00Z'));
+
+      const error = await commitPost({
+        ownerId: OWNER,
+        workspaceId: WORKSPACE,
+        toStatus: 'scheduled',
+        deliverAt: new Date(SEPTEMBER),
+        surface: 'internal_schedule',
+      }).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(PostQuotaExceededError);
+      const quota = (error as PostQuotaExceededError).quota;
+      expect(quota.cycle).toEqual({ start: new Date('2026-09-01T00:00:00Z'), end: new Date('2026-10-01T00:00:00Z') });
+      expect(writes).toHaveLength(0);
+
+      // The event the post-limit email reads: September's cycle, and no reset
+      // day, because waiting for August's reset makes no room in September.
+      expect(capturedEvents[0].properties).toMatchObject({ cycle_end: '2026-10-01T00:00:00.000Z', cycle_is_later: true });
+      expect(capturedEvents[0].properties).not.toHaveProperty('posts_reset_on_en');
+
+      const payload = quotaRefusalPayload(error as PostQuotaExceededError, WORKSPACE);
+      expect(payload.cycleStart).toBe('2026-09-01T00:00:00.000Z');
+      expect(payload.userMessage).toContain('already scheduled for the month starting September 1');
+      expect(payload.userMessage).toContain('date this one in another month');
+      expect(payload.userMessage).not.toContain('new posts fit again');
+      expect(payload.message).toContain('date this post in another month');
+      expect(postQuotaRefusalText(quota)).toContain('month starting September 1');
+    });
+
+    it('still words a refusal in this month with its reset', async () => {
+      seedFreeUser();
+      posts = Array.from({ length: TEST_POST_LIMIT }, (_, i) => committedPost(`p${i}`, '2026-08-24T07:30:00Z'));
+
+      const error = (await commitPost({
+        ownerId: OWNER,
+        workspaceId: WORKSPACE,
+        toStatus: 'scheduled',
+        deliverAt: new Date('2026-08-28T07:30:00Z'),
+        surface: 'internal_schedule',
+      }).catch((e: unknown) => e)) as PostQuotaExceededError;
+
+      expect(capturedEvents[0].properties).toMatchObject({ posts_reset_on_en: 'September 1' });
+      expect(capturedEvents[0].properties).not.toHaveProperty('cycle_is_later');
+      expect(quotaRefusalPayload(error).userMessage).toContain('new posts fit again from September 1');
+      expect(postQuotaRefusalText(error.quota)).toContain('for this cycle');
+    });
   });
 
   // The app and its index deploy on independent Cloud Build chains, so there is a

@@ -3006,7 +3006,7 @@
         "body": {
           "refused": {
             "error": "post_quota_exceeded",
-            "message": "A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose: upgrade, free a slot by deleting a scheduled post they name, or wait for the reset. Do not retry or delete anything until they choose. The free plan allows 10 scheduled or published posts per billing cycle. 10 of 10 are used for the cycle ending 2026-11-15T00:00:00.000Z. The draft is saved; deleting a scheduled post frees a slot, and the cycle reset is another way.",
+            "message": "A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose: upgrade, free a slot by deleting a scheduled post they name, or wait for the reset. Do not retry or delete anything until they choose. The free plan allows 10 scheduled or published posts per billing cycle, counted in the cycle each post is dated in. 10 of 10 are used for the cycle ending 2026-11-15T00:00:00.000Z. The draft is saved; deleting a scheduled post frees a slot, and the cycle reset is another way.",
             "userMessage": "You've used the 10 posts a month included in your Free plan, so I can't schedule or publish this one right now. The draft is saved. Pro has no monthly post limit, for $19 a month ($180 a year), and you can start it in one step here: https://antwork.io/pricing?start=pro&interval=month&ref=mcp_posts. Otherwise I can free a slot by removing a post you've scheduled, or new posts fit again from November 15. Once you've upgraded, let me know and I'll pick up from here.",
             "plan": "free",
             "used": 10,

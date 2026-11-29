@@ -33,6 +33,7 @@ import type { UserTag } from '@/types/database';
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { postQuotaRefusalText } from '@/lib/posts/post-quota-wording';
 import { dailyCapCode, dailyCapMessage, isDailyCapRefusal, type DailyCapRefusal } from '@/lib/posts/daily-cap';
 import {
   findExactDuplicate,
@@ -1051,7 +1052,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           reason: 'quota_exceeded',
           // Compose renders this straight into a toast, so it stays a human
           // sentence. The machine code lives in `reason`.
-          error: `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle. Upgrade, or delete a scheduled post to free a slot.`,
+          error: postQuotaRefusalText(error.quota),
         });
         continue;
       }

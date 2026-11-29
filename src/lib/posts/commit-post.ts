@@ -11,6 +11,7 @@ import { assertPostingAllowed, PostingGuardRefusal } from '@/lib/posts/posting-g
 import type { XCreditSpend } from '@/lib/posts/x-allowance';
 import { FieldValue } from 'firebase-admin/firestore';
 import { limitReply } from '@/lib/billing/limit-reply';
+import { isLaterCycle } from '@/lib/posts/post-quota-wording';
 import { approvalHold, holdForApproval } from '@/lib/posts/approval-gate';
 
 /**
@@ -55,20 +56,25 @@ export class PostQuotaExceededError extends Error {
  * keeps `error` a human sentence, since compose renders it straight into a toast.
  */
 export function quotaRefusalPayload(error: PostQuotaExceededError, workspaceId?: string | null) {
+  const later = isLaterCycle(error.quota);
   const reply = limitReply('posts', {
     limit: error.quota.limit ?? undefined,
     plan: error.quota.plan === 'free' ? 'Free' : 'current',
     workspaceId,
     trialEndedAt: error.quota.trialEndedAt ?? null,
     trialPlan: error.quota.trialPlan ?? null,
+    cycleStart: error.quota.cycle.start,
     cycleEnd: error.quota.cycle.end,
   });
   return {
     error: 'post_quota_exceeded',
     message:
-      `${reply.instruction} The ${error.quota.plan} plan allows ${error.quota.limit} scheduled or published posts per billing cycle. ` +
-      `${error.quota.used} of ${error.quota.limit} are used for the cycle ending ${error.quota.cycle.end.toISOString()}. ` +
-      `The draft is saved; deleting a scheduled post frees a slot, and the cycle reset is another way.`,
+      `${reply.instruction} The ${error.quota.plan} plan allows ${error.quota.limit} scheduled or published posts per billing cycle, counted in the cycle each post is dated in. ` +
+      (later
+        ? `${error.quota.used} of ${error.quota.limit} are used for the later cycle from ${error.quota.cycle.start.toISOString()} to ${error.quota.cycle.end.toISOString()}, the one this post is dated in. ` +
+          'The draft is saved; deleting a post scheduled in that cycle frees a slot, and a date in another cycle is another way.'
+        : `${error.quota.used} of ${error.quota.limit} are used for the cycle ending ${error.quota.cycle.end.toISOString()}. ` +
+          'The draft is saved; deleting a scheduled post frees a slot, and the cycle reset is another way.'),
     userMessage: reply.userMessage,
     plan: error.quota.plan,
     used: error.quota.used,
@@ -216,7 +222,9 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
 
   // Unlimited plans never open a transaction and never run the count query. This
   // is the cost guarantee: paid users pay nothing for the existence of the quota.
-  const plan = await getPostQuotaSnapshot(ownerId);
+  // The cycle counted is the one the post is dated in (`cycleAt`), not today's:
+  // a post for next month draws from next month's posts (#3603).
+  const plan = await getPostQuotaSnapshot(ownerId, { cycleAt: deliverAt });
   if (plan.limit === null) {
     const ref = postId ? adminDb.collection('posts').doc(postId) : adminDb.collection('posts').doc();
     const spend = guards.spendXCredits;
@@ -236,7 +244,7 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     // write. The query's range is the transaction's read set, so a concurrent
     // commit into the same cycle forces a retry instead of an overshoot — which is
     // what makes batch scheduling from the calendar skill safe.
-    const quota = await getPostQuotaSnapshot(ownerId, { readWithin: tx });
+    const quota = await getPostQuotaSnapshot(ownerId, { readWithin: tx, cycleAt: deliverAt });
     const spend = guards.spendXCredits;
     const ownerSnap = spend ? await tx.get(adminDb.collection('users').doc(ownerId)) : null;
 
@@ -275,6 +283,7 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
         cycle: quota.cycle,
         postId,
         upgradePlan: quota.trialPlan ?? null,
+        laterCycle: isLaterCycle(quota),
       });
 
       throw new PostQuotaExceededError(quota, postId);

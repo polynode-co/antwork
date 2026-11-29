@@ -8,6 +8,7 @@ import { resolveNextSlot } from '@/lib/posts/next-slot';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
 import { approvePost, canDecideApproval, requestChanges, type DecisionRefusal } from '@/lib/posts/approve-post';
 import { PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { isLaterCycle } from '@/lib/posts/post-quota-wording';
 import { dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { captureServer } from '@/lib/server-analytics';
@@ -73,7 +74,9 @@ export function sendRefusalText(r: SendRefusalKind): string {
       const e = r.error;
       if (isDailyCapRefusal(e)) return dailyCapMessage(e);
       if (e instanceof PostQuotaExceededError) {
-        return `You have used all ${e.quota.limit} posts on your plan for this billing cycle.`;
+        return isLaterCycle(e.quota)
+          ? `All ${e.quota.limit} posts on your plan are already scheduled for the month this post is dated in.`
+          : `You have used all ${e.quota.limit} posts on your plan for this billing cycle.`;
       }
       if (isPostingGuardRefusal(e)) return postingGuardMessage(e);
       return 'It could not be sent.';

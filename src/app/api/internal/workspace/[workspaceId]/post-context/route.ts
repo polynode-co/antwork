@@ -48,7 +48,11 @@ async function postQuotaContext(workspaceId: string, actorId: string): Promise<R
         used: quota.used,
         limit: quota.limit,
         remaining: quota.remaining,
+        cycleStart: quota.cycle.start.toISOString(),
         cycleEnd: quota.cycle.end.toISOString(),
+        // These figures are this month's. Planning a later month draws on that
+        // month's own count, which this does not show (#3603).
+        countedBy: 'the month each post is dated in; these figures are for the current month only',
       },
     };
   } catch (error) {

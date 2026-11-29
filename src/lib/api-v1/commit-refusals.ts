@@ -1,4 +1,5 @@
 import { PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { isLaterCycle } from '@/lib/posts/post-quota-wording';
 import { dailyCapCode, dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import type { SendRefusalKind } from '@/lib/posts/publish-post';
@@ -98,7 +99,9 @@ export function commitRefusal(error: unknown): SendRefusal | null {
     return {
       status: 409,
       code: 'quota_exceeded',
-      message: `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle, which ends ${error.quota.cycle.end.toISOString()}. Upgrade, or delete a scheduled post to free a slot.`,
+      message: isLaterCycle(error.quota)
+        ? `All ${error.quota.limit} posts on the ${error.quota.plan} plan are already scheduled for the cycle from ${error.quota.cycle.start.toISOString()} to ${error.quota.cycle.end.toISOString()}, the one this post is dated in. Upgrade, delete a post scheduled in that cycle to free a slot, or date this one in another cycle.`
+        : `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle, which ends ${error.quota.cycle.end.toISOString()}. Upgrade, or delete a scheduled post to free a slot.`,
     };
   }
   if (isDailyCapRefusal(error)) return { status: 409, code: dailyCapCode(error), message: dailyCapMessage(error) };

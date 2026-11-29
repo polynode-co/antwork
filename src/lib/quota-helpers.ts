@@ -254,10 +254,18 @@ function toDateOrNull(value: unknown): Date | null {
   return null;
 }
 
-/** Read a user's post-quota position without committing anything. */
+/**
+ * Read a user's post-quota position without committing anything.
+ *
+ * `cycleAt` picks the cycle counted: the one containing that instant, which
+ * for a commit is the post's delivery time, so a post dated next month is
+ * held to next month's count (#3603). The plan and trial still resolve at
+ * `now`, since that is what the user is entitled to today. Without it the
+ * cycle is the current one, which is what a "this month" display reads.
+ */
 export async function getPostQuotaSnapshot(
   userId: string,
-  options: { readWithin?: FirebaseFirestore.Transaction; now?: Date } = {}
+  options: { readWithin?: FirebaseFirestore.Transaction; now?: Date; cycleAt?: Date } = {}
 ): Promise<QuotaSnapshot> {
   // One read of the user document serves both the plan and the cycle. Inside a
   // transaction it also has to be a transaction read, or the count is checked
@@ -278,7 +286,7 @@ export async function getPostQuotaSnapshot(
   const limit = plansEntitlements
     ? plansEntitlements.postsPerMonth
     : getPlanLimits(plan).postsPerCycle;
-  const cycle = cycleFromUser(userData, now);
+  const cycle = cycleFromUser(userData, options.cycleAt ?? now);
 
   if (limit === null) {
     return { plan, used: 0, limit: null, remaining: null, cycle };
@@ -336,6 +344,12 @@ export async function recordQuotaOutcome(input: {
   requested?: number;
   /** `posts_per_cycle`: the plan the refusal offered (the one they tried, else Pro). */
   upgradePlan?: PaidPlan | null;
+  /**
+   * `posts_per_cycle`: the full cycle is a later one than today's, the month
+   * the refused post is dated in. Waiting does not make room there, so the
+   * email gets no reset day.
+   */
+  laterCycle?: boolean;
 }): Promise<void> {
   await captureServer(input.userId, EVENTS.QUOTA_LIMIT_REACHED, {
     quota: input.quota,
@@ -352,7 +366,12 @@ export async function recordQuotaOutcome(input: {
     cycle_end: input.cycle?.end.toISOString(),
     post_id: input.postId,
     requested: input.requested,
-    ...(input.quota === 'posts_per_cycle' ? postLimitEmailProps(input.cycle, input.upgradePlan) : {}),
+    ...(input.quota === 'posts_per_cycle'
+      ? {
+          ...(input.laterCycle ? { cycle_is_later: true } : {}),
+          ...postLimitEmailProps(input.cycle, input.upgradePlan, input.laterCycle === true),
+        }
+      : {}),
   });
 }
 
@@ -361,15 +380,17 @@ export async function recordQuotaOutcome(input: {
  * (`emails/lifecycle/post-limit-reached.ts`), which PostHog sends on this
  * event: the day new posts fit again, in both languages, and the plan the
  * refusal offered with its monthly price, the same one `limitReply('posts')`
- * names to the user's AI.
+ * names to the user's AI. A refusal in a later cycle (`laterCycle`) has no
+ * reset day to wait for, so the email leaves its "Wait" line out.
  */
 export function postLimitEmailProps(
   cycle: BillingCycle | undefined,
-  upgradePlan: PaidPlan | null | undefined
+  upgradePlan: PaidPlan | null | undefined,
+  laterCycle = false
 ): Record<string, string | number> {
   const plan = upgradePlan ?? 'builder';
   return {
-    ...(cycle ? emailDates('posts_reset_on', cycle.end.getTime()) : {}),
+    ...(cycle && !laterCycle ? emailDates('posts_reset_on', cycle.end.getTime()) : {}),
     upgrade_plan_id: publicPlanId(plan),
     upgrade_plan_name: PAID_PLAN_NAMES[plan],
     upgrade_plan_monthly_usd: PLANS[plan].monthlyUsd,

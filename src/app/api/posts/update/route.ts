@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { dailyCapCode, dailyCapMessage } from '@/lib/posts/daily-cap';
+import { postQuotaRefusalText } from '@/lib/posts/post-quota-wording';
 import { postingGuardMessage } from '@/lib/posts/posting-guards';
 import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import { billingHref } from '@/lib/billing/billing-link';
@@ -309,7 +310,7 @@ function webRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
       const { quota } = refusal.error;
       return NextResponse.json(
         {
-          error: `You've used all ${quota.limit} posts on the ${quota.plan} plan for this cycle. Upgrade, or delete a scheduled post to free a slot.`,
+          error: postQuotaRefusalText(quota),
           code: 'post_quota_exceeded',
           used: quota.used,
           limit: quota.limit,

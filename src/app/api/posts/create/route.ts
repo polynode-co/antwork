@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dailyCapCode, dailyCapMessage, dailyCapRefusalPayload } from '@/lib/posts/daily-cap';
+import { postQuotaRefusalText } from '@/lib/posts/post-quota-wording';
 import { PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -366,7 +367,7 @@ function refusalForWriteFailure(result: CreatePostsResult, workspaceId: string):
   if (quota) {
     return NextResponse.json(
       {
-        error: `You've used all ${quota.limit} posts on the ${quota.plan} plan for this cycle. Upgrade, or delete a scheduled post to free a slot.`,
+        error: postQuotaRefusalText(quota),
         code: 'post_quota_exceeded',
         used: quota.used,
         limit: quota.limit,

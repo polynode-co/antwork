@@ -115,7 +115,7 @@ describe('PUT /api/posts/update with postIds', () => {
   it("keeps the first refusal's code when none moved, so the browser can offer the upgrade (#3484)", async () => {
     edit.mockResolvedValue({
       ok: false,
-      refusal: { kind: 'quota', error: { quota: { limit: 10, used: 10, plan: 'Free', cycle: { end: new Date('2026-12-01T00:00:00Z') } } } },
+      refusal: { kind: 'quota', error: { quota: { limit: 10, used: 10, plan: 'Free', cycle: { start: new Date('2026-11-01T00:00:00Z'), end: new Date('2026-12-01T00:00:00Z') } } } },
     })
     const res = await send({ postIds: ['a', 'b'], scheduledFor: AT, status: 'scheduled' })
     expect(res.status).toBe(429)
