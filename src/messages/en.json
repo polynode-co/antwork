@@ -14910,6 +14910,9 @@
       "guide": "Open the full guide",
       "checkpoint": "If Instagram asks \"Is this you?\" and never moves on, close that page. Type instagram.com in this browser's address bar and log in there (approve it in the Instagram app if asked), then open this link again. Once this browser is logged in, Instagram skips the check and shows the Allow screen."
     },
+    "tiktok": {
+      "login": "If TikTok's log-in doesn't send you back here, close that page. Type tiktok.com in this browser's address bar and log in there first, then open this link again. Once this browser is logged in, TikTok goes straight to the Authorize screen."
+    },
     "bluesky": {
       "title": "Connect Bluesky",
       "intro": "Bluesky connects with an app password: a separate password you make for Antwork and can revoke at any time. Your main Bluesky password is never used.",

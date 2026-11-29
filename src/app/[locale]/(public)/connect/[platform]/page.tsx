@@ -268,6 +268,11 @@ export default function ConnectHandoffPage() {
         {platform === 'instagram' && (
           <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">{t('instagram.checkpoint')}</p>
         )}
+        {/* TikTok's web log-in can stall the same way and never reach our
+            callback (#3547, #3593); logging in at tiktok.com first gets past it. */}
+        {platform === 'tiktok' && (
+          <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">{t('tiktok.login')}</p>
+        )}
         {metaInApp && (
           <div className="flex flex-col gap-3 rounded-[4px] border border-rule bg-flame-tint p-4">
             <p className="font-sans text-[15px] font-semibold leading-[1.5] text-ink">{t('inAppMeta', { platform: name })}</p>
