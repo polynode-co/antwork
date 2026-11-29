@@ -12,6 +12,7 @@ import { StorageService } from '@/services/storage-service'
 import { DatabaseService } from '@/services/database-service'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
+import { Link } from '@/i18n/routing'
 import { useBillingHref } from '@/hooks/use-billing-href'
 import { timezoneOptions, resolveLocalZone } from '@/lib/timezones'
 import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit'
@@ -73,6 +74,10 @@ export function CreateWorkspaceModal({
   const [logoFile, setLogoFile] = React.useState<File | null>(null)
   const [logoPreview, setLogoPreview] = React.useState<string | null>(null)
   const [submitting, setSubmitting] = React.useState(false)
+  // The plan's workspace limit refused the create. Said inside the dialog, not
+  // in a toast: a modal dialog makes everything outside it unclickable, so a
+  // toast's "See plans" could not be pressed, and it faded after a few seconds.
+  const [limitReached, setLimitReached] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   // Reset on open rather than on close, so a failed attempt keeps what was
@@ -87,6 +92,7 @@ export function CreateWorkspaceModal({
     setLogoFile(null)
     setLogoPreview(null)
     setSubmitting(false)
+    setLimitReached(false)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }, [open])
 
@@ -130,9 +136,7 @@ export function CreateWorkspaceModal({
       const data = await response.json().catch(() => ({}))
       // The plan's workspace limit (Free: one): say so and point at the plans.
       if (response.status === 402 && data.code === 'WORKSPACE_LIMIT') {
-        toast.error(t('limitReached'), {
-          action: { label: t('seePlans'), onClick: () => window.location.assign(upgradeHref({ plan: 'builder', reason: 'workspaces' })) },
-        })
+        setLimitReached(true)
         setSubmitting(false)
         return
       }
@@ -355,6 +359,24 @@ export function CreateWorkspaceModal({
               </div>
             </div>
           </div>
+
+          {/* Refused at the plan's workspace limit: stays until the dialog is
+              closed, next to the button that was refused, with the way out. */}
+          {limitReached && (
+            <p
+              role="alert"
+              className="px-6 py-2.5 bg-paper border-t-[1.5px] border-flame font-sans text-[12px] leading-[17px] text-ink"
+            >
+              {t('limitReached')}{' '}
+              <Link
+                href={upgradeHref({ plan: 'builder', reason: 'workspaces' }) as never}
+                onClick={() => onOpenChange(false)}
+                className="font-semibold underline underline-offset-2"
+              >
+                {t('seePlans')}
+              </Link>
+            </p>
+          )}
 
           {/* Footer */}
           <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 bg-band border-t-[1.5px] border-ink">

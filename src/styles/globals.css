@@ -1022,6 +1022,14 @@ html {
   }
 }
 
+/* A modal Radix dialog sets `pointer-events: none` on body, and the toaster
+   sits outside the dialog, so a toast's button (Try again, View posts) could
+   not be pressed while a dialog was open: the press fell through to the
+   overlay. Sonner still disables hidden toasts on the toast itself. */
+[data-sonner-toaster] {
+  pointer-events: auto;
+}
+
 /* Toast positioning - ensure toasts appear at bottom-right and above background jobs tracker when present */
 [data-sonner-toaster][data-x-position="right"] {
   right: 1rem !important;
