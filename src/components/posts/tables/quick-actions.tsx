@@ -22,6 +22,9 @@ import { cn } from '@/lib/utils'
 import { reportClientFailure } from '@/lib/client-failure'
 import { offerUploadLimitSchedule, uploadLimitEarliest } from '@/components/posts/shared/upload-limit-offer'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
+import { sayAlreadyPublished } from '@/components/posts/shared/already-published-toast'
+import { publishTargetOf, usePublishFollower } from '@/components/posts/use-publish-follower'
+import { isAlreadyPublishedRefusal } from '@/lib/posts/already-published'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
@@ -79,6 +82,8 @@ type Outcome = {
   uploadLimit?: Date | null
   /** Refused for the owner's monthly post limit (`post_quota_exceeded`). */
   postLimit?: boolean
+  /** Refused because the post already went out: the row was a stale copy (#3613). */
+  alreadyPublished?: boolean
 }
 
 /**
@@ -105,9 +110,11 @@ function useQuickActions({
   const tSchedule = useTranslations('posts.schedule')
   const tDetails = useTranslations('posts.details')
   const tApproval = useTranslations('posts.approval')
+  const tAlreadyPublished = useTranslations('posts.alreadyPublished')
   const locale = useLocale()
   const router = useRouter()
   const { user } = useAuth()
+  const followPublish = usePublishFollower(posts[0]?.workspaceId ?? '')
   const [busy, setBusy] = React.useState<QuickActionKey | null>(null)
   const [confirmDelete, setConfirmDelete] = React.useState<string[] | null>(null)
 
@@ -135,17 +142,21 @@ function useQuickActions({
           postId: id,
           uploadLimit: ok ? null : uploadLimitEarliest(data),
           postLimit: !ok && isPostLimitRefusal(data),
+          alreadyPublished: !ok && isAlreadyPublishedRefusal(data),
         }
       }),
     )
   }
 
-  function report(outcomes: Outcome[], done: string, fallback: string) {
-    const failed = outcomes.filter((o) => !o.ok)
+  /** `done` null: the publish follower says what happened to the posts sent. */
+  function report(outcomes: Outcome[], done: string | null, fallback: string) {
+    // Out already: not a failure, and `run` reads the list again after this.
+    if (outcomes.some((o) => o.alreadyPublished)) sayAlreadyPublished(tAlreadyPublished)
+    const failed = outcomes.filter((o) => !o.ok && !o.alreadyPublished)
     const sent = outcomes.filter((o) => o.ok)
     if (sent.some((o) => o.held)) {
       toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
-    } else if (sent.length > 0) {
+    } else if (sent.length > 0 && done !== null) {
       toast.success(done)
     }
     if (failed.length === 0) return
@@ -190,7 +201,11 @@ function useQuickActions({
       const outcomes = await each(ids, (post, token) =>
         update({ postId: post.id, publishNow: true, status: post.status === 'draft' ? 'scheduled' : undefined }, token),
       )
-      report(outcomes, t('published', { count: outcomes.filter((o) => o.ok).length }), tToasts('failedPostNow'))
+      // Followed to their outcome, which reads the list again when they land:
+      // the refresh after this still sees them `scheduled` (#3613).
+      const sent = outcomes.filter((o) => o.ok && !o.held && o.postId).map((o) => byId(o.postId!)).filter((p): p is ScheduledPost => !!p)
+      if (sent.length > 0) followPublish(sent.map((p) => publishTargetOf(p, p.id === lead?.id ? account : null)))
+      report(outcomes, null, tToasts('failedPostNow'))
     }, tToasts('failedPostNow'), 'publish_now')
 
   const scheduleAtProposed = (ids: string[]) =>

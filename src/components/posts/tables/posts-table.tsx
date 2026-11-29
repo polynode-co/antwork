@@ -48,6 +48,9 @@ import { SchedulePostModal } from '../dialogs/schedule-post-modal'
 import { ReconnectBadge } from '../shared/reconnect-badge'
 import { heldForApproval } from '../shared/approval'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '../shared/post-limit-offer'
+import { sayAlreadyPublished } from '../shared/already-published-toast'
+import { isAlreadyPublishedRefusal } from '@/lib/posts/already-published'
+import { publishTargetOf, usePublishFollower } from '../use-publish-follower'
 import { ApprovalPanel, useApproveAction, type ApprovalPanelMode } from '../shared/approval-panel'
 import {
   getPlatformDisplayName,
@@ -835,8 +838,10 @@ function RowActions({
   const tToasts = useTranslations('toasts.common')
   const tApproval = useTranslations('posts.approval')
   const tDetails = useTranslations('posts.details')
+  const tAlreadyPublished = useTranslations('posts.alreadyPublished')
   const { user } = useAuth()
   const { post, platformAccounts } = row
+  const followPublish = usePublishFollower(post.workspaceId)
   const [busy, setBusy] = React.useState<'postNow' | 'unschedule' | null>(null)
 
   const menu = rowMenu(post)
@@ -904,8 +909,13 @@ function RowActions({
         if (heldForApproval(data)) {
           toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
         } else {
-          toast.success(tToasts('postScheduledForNow'))
+          // Followed to its outcome, which reads the list again when it lands (#3613).
+          followPublish([publishTargetOf(post, platformAccounts[0]?.account ?? row.account)])
         }
+        onRefresh?.()
+      } else if (isAlreadyPublishedRefusal(data)) {
+        // The list was showing a copy from before it went out.
+        sayAlreadyPublished(tAlreadyPublished)
         onRefresh?.()
       } else if (isPostLimitRefusal(data)) {
         offerPostLimitUpgrade({

@@ -17,6 +17,8 @@ import { FIELD_LABEL } from '@/components/ui/text-styles'
 import { heldForApproval } from '@/components/posts/shared/approval'
 import { readBatchAnswer } from '@/components/posts/details/version-set'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
+import { sayAlreadyPublished } from '@/components/posts/shared/already-published-toast'
+import { isAlreadyPublishedRefusal } from '@/lib/posts/already-published'
 
 interface SchedulePostModalProps {
   post: ScheduledPost | null
@@ -45,6 +47,7 @@ export function SchedulePostModal({
   const tApproval = useTranslations('posts.approval')
   const locale = useLocale()
   const tDetails = useTranslations('posts.details')
+  const tAlreadyPublished = useTranslations('posts.alreadyPublished')
   // Date stored as 'YYYY-MM-DD' to match DateTimePicker contract
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [selectedTime, setSelectedTime] = useState<string>('12:00')
@@ -104,6 +107,14 @@ export function SchedulePostModal({
       })
 
       const data = await response.json()
+      // Nothing moved because the post went out while this copy was open:
+      // say so and read it again, so it shows as published (#3613).
+      if (!(response.ok && data.success) && isAlreadyPublishedRefusal(data)) {
+        sayAlreadyPublished(tAlreadyPublished)
+        onOpenChange(false)
+        if (onScheduleComplete) await onScheduleComplete()
+        return
+      }
       // The monthly post limit's refusal carries the upgrade link, as the composer's does.
       const refuse = (message: string) =>
         isPostLimitRefusal(data)

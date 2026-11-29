@@ -121,6 +121,59 @@ describe('watchPublishOutcomes', () => {
     expect(unsubscribed).toEqual(['p1']);
     jest.useRealTimers();
   });
+
+  /**
+   * The page read its posts right after the send, while they were still
+   * `scheduled`; without a second read it kept offering Publish now on a
+   * post that was out, and the press was refused (#3613).
+   */
+  describe('onSettled: the page reads its posts again when the outcome lands', () => {
+    const settled = () => {
+      const onSettled = jest.fn();
+      return { onSettled, opts: { ...options(), onSettled } };
+    };
+
+    it('once, when the post goes live, and not while it is still queued', () => {
+      const { onSettled, opts } = settled();
+      watchPublishOutcomes([{ postId: 'p1', platform: 'linkedin', account: '' }], opts);
+      emit('p1', { status: 'scheduled', platform: 'linkedin' });
+      expect(onSettled).not.toHaveBeenCalled();
+      emit('p1', { status: 'published', platform: 'linkedin' });
+      emit('p1', { status: 'published', platform: 'linkedin' });
+      expect(onSettled).toHaveBeenCalledTimes(1);
+    });
+
+    it('when it fails', () => {
+      const { onSettled, opts } = settled();
+      watchPublishOutcomes([{ postId: 'p1', platform: 'x', account: '' }], opts);
+      emit('p1', { status: 'failed', platform: 'x', errorMessage: 'boom' });
+      expect(onSettled).toHaveBeenCalledTimes(1);
+    });
+
+    it('for several posts, once every one has reported', () => {
+      const { onSettled, opts } = settled();
+      watchPublishOutcomes(
+        [
+          { postId: 'a', platform: 'linkedin', account: '' },
+          { postId: 'b', platform: 'x', account: '' },
+        ],
+        opts
+      );
+      emit('a', { status: 'published', platform: 'linkedin' });
+      expect(onSettled).not.toHaveBeenCalled();
+      emit('b', { status: 'published', platform: 'x' });
+      expect(onSettled).toHaveBeenCalledTimes(1);
+    });
+
+    it('when following gives up', () => {
+      jest.useFakeTimers();
+      const { onSettled, opts } = settled();
+      watchPublishOutcomes([{ postId: 'p1', platform: 'linkedin', account: '' }], opts);
+      jest.advanceTimersByTime(3 * 60 * 1000);
+      expect(onSettled).toHaveBeenCalledTimes(1);
+      jest.useRealTimers();
+    });
+  });
 });
 
 /**

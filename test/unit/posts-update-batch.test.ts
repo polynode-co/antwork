@@ -6,6 +6,7 @@
  */
 import { PUT } from '@/app/api/posts/update/route'
 import { updatePost } from '@/lib/posts/update-post'
+import { isAlreadyPublishedRefusal } from '@/lib/posts/already-published'
 
 const posts: Record<string, Record<string, unknown>> = {
   a: { workspaceId: 'w1', status: 'draft', platform: 'slack', accountId: 's1' },
@@ -147,6 +148,23 @@ describe('PUT /api/posts/update with postIds', () => {
     const res = await send({ postId: 'a', scheduledFor: new Date(Date.now() - 60_000).toISOString(), status: 'scheduled' })
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'Scheduled time must be in the future', code: 'schedule_in_past' })
+  })
+
+  // The page that sent it was showing a stale copy; the code is how it knows
+  // to read the post again rather than say "try again" (#3613).
+  it('a post that already published is refused with a code, alone and in a batch', async () => {
+    edit.mockResolvedValue({ ok: false, refusal: { kind: 'published' } })
+    const one = await send({ postId: 'a', publishNow: true })
+    expect(one.status).toBe(403)
+    const body = await one.json()
+    expect(body).toEqual({ error: 'Cannot edit posts that have been published', code: 'post_already_published' })
+    expect(isAlreadyPublishedRefusal(body)).toBe(true)
+
+    const many = await send({ postIds: ['a', 'b'], publishNow: true, status: 'scheduled' })
+    const batch = await many.json()
+    expect(batch.results[0]).toMatchObject({ success: false, code: 'post_already_published' })
+    expect(isAlreadyPublishedRefusal(batch)).toBe(true)
+    expect(isAlreadyPublishedRefusal({ error: 'Over the limit', code: 'post_quota_exceeded' })).toBe(false)
   })
 
   it('refuses edits that are not a move in time', async () => {

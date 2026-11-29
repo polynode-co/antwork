@@ -9,6 +9,7 @@ import { postingGuardMessage } from '@/lib/posts/posting-guards';
 import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import { billingHref } from '@/lib/billing/billing-link';
 import { PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
+import { POST_ALREADY_PUBLISHED } from '@/lib/posts/already-published';
 import { sendTokenRefusal } from '@/lib/posts/send-token-gate';
 import { updatePost, type ContentChange, type MetadataChange, type UpdateRefusal } from '@/lib/posts/update-post';
 import { releaseAwaitingMedia } from '@/lib/posts/awaiting-media';
@@ -257,7 +258,9 @@ function webRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
     case 'forbidden':
       return NextResponse.json({ error: "Forbidden - not a member of this post's workspace" }, { status: 403 });
     case 'published':
-      return NextResponse.json({ error: 'Cannot edit posts that have been published' }, { status: 403 });
+      // The code lets the page that sent it read the post again: it was
+      // showing a stale copy, published since (#3613).
+      return NextResponse.json({ error: 'Cannot edit posts that have been published', code: POST_ALREADY_PUBLISHED }, { status: 403 });
     case 'not_editable':
       return NextResponse.json({ error: 'Can only update draft, scheduled, failed or pending-approval posts' }, { status: 400 });
     case 'invalid_status':

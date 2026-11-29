@@ -101,19 +101,24 @@ export function readBatchByVersion(
   body: unknown,
   ids: readonly string[],
   labels: Readonly<Record<string, string>>,
-): { sent: string[]; held: string[]; refused: Array<{ label: string; reason: string | null }> } {
+): { sent: string[]; sentIds: string[]; held: string[]; refused: Array<{ label: string; reason: string | null }> } {
   const results = (body && typeof body === 'object' ? (body as { results?: unknown }).results : undefined) as
     | Array<{ postId?: unknown; success?: unknown; error?: unknown; status?: unknown }>
     | undefined
   const byId = new Map((Array.isArray(results) ? results : []).filter((r) => typeof r?.postId === 'string').map((r) => [r.postId as string, r]))
   const sent: string[] = []
+  // The ids of `sent`, for following them to their outcome.
+  const sentIds: string[] = []
   const held: string[] = []
   const refused: Array<{ label: string; reason: string | null }> = []
   for (const id of ids) {
     const row = byId.get(id)
     const label = labels[id] ?? id
-    if (row?.success === true) (row.status === 'pending_approval' ? held : sent).push(label)
-    else refused.push({ label, reason: typeof row?.error === 'string' && row.error ? row.error : null })
+    if (row?.success === true && row.status === 'pending_approval') held.push(label)
+    else if (row?.success === true) {
+      sent.push(label)
+      sentIds.push(id)
+    } else refused.push({ label, reason: typeof row?.error === 'string' && row.error ? row.error : null })
   }
-  return { sent, held, refused }
+  return { sent, sentIds, held, refused }
 }

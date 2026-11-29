@@ -4317,6 +4317,11 @@
     "failedToOpen": "Failed to open billing portal"
   },
   "posts": {
+    "alreadyPublished": {
+      "title": "This post is already published",
+      "description": "It went out before this change reached it, so there is nothing left to send. It now shows as published.",
+      "view": "View post"
+    },
     "title": "Posts",
     "subtitle": "Manage all content pieces across {workspace}",
     "createPost": "Create Post",
@@ -4912,7 +4917,6 @@
         "publishVersionsTitle": "Publish all {count} versions now?",
         "publishVersionsBody": "Every version of this post still to go out is sent now: {networks}.",
         "publishVersionsCancel": "Cancel",
-        "versionsPublishing": "{count, plural, one {# version is going out now: {networks}} other {# versions are going out now: {networks}}}",
         "versionsNotPublished": "{count, plural, one {# version was not sent} other {# versions were not sent}}",
         "versionRefused": "{network}: {reason}"
       },
@@ -5289,7 +5293,6 @@
         "delete": "Delete",
         "onVersions": "{label} (all {count} versions)",
         "scheduled": "{count, plural, one {Post scheduled} other {# posts scheduled}}",
-        "published": "{count, plural, one {Post goes out in about a minute} other {# posts go out in about a minute}}",
         "unscheduled": "{count, plural, one {Moved back to drafts} other {# posts moved back to drafts}}",
         "retried": "{count, plural, one {Queued. It goes out in about a minute.} other {# posts queued. They go out in about a minute.}}"
       },
@@ -7564,7 +7567,6 @@
       "failedUnschedule": "Failed to move post to draft",
       "mustBeLoggedIn": "You must be logged in to move posts to draft",
       "onlyScheduledCanUnscheduled": "Only scheduled posts can be moved to draft",
-      "postScheduledForNow": "Post scheduled to publish now",
       "failedPostNow": "Failed to post now",
       "noPublishedUrl": "No published URL available for this post",
       "retryingFailedPosts": "Retrying failed posts...",

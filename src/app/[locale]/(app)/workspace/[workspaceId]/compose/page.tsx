@@ -18,9 +18,10 @@ import { accountsMissingRequiredText } from '@/lib/posts/text-requirement'
 import { ScheduledPost, UserTag } from '@/types/database'
 import { mergeUserTags } from '@/lib/posts/user-tags'
 import { toast } from 'sonner'
-import { watchPublishOutcomes } from '@/components/posts/publish-outcome-toasts'
+import { usePublishFollower } from '@/components/posts/use-publish-follower'
+import { sayAlreadyPublished } from '@/components/posts/shared/already-published-toast'
+import { POST_ALREADY_PUBLISHED } from '@/lib/posts/already-published'
 import { showAwaitingSendToast } from '@/components/posts/shared/awaiting-send-toast'
-import { schedulePostsAt } from '@/components/posts/shared/upload-limit-offer'
 import { offerAutopilotAfterFirstPublish } from '@/components/routines/autopilot-offer-toast'
 import { tiktokProfileUrl } from '@/lib/platforms/tiktok/post-url'
 import { shortPlatformName } from '@/lib/posts/publish-outcome'
@@ -76,7 +77,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { raisedButtonClass } from '@/components/ui/raised-button'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { activation, trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { readComposeFocus, withoutComposeFocus, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
@@ -174,27 +175,11 @@ export default function ComposePage() {
   const tToasts = useTranslations('compose.toasts')
   const tStorage = useTranslations('media.storage')
   const tOutcome = useTranslations('compose.toasts.outcome')
+  const tAlreadyPublished = useTranslations('posts.alreadyPublished')
   const tAutopilotOffer = useTranslations('compose.toasts.autopilotOffer')
   const router = useRouter()
-  // The failed-publish toast's Retry. Same endpoint the posts list uses.
-  const retryPost = useCallback(async (postId: string) => {
-    if (!user) return false
-    const token = await user.getIdToken()
-    const res = await fetch('/api/posts/retry', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ postId }),
-    })
-    return res.ok
-  }, [user])
-  // Its Schedule, for a failure the platform asks to wait out (`failureKind`
-  // `wait`) when the earliest time is known: a retry would be refused.
-  const locale = useLocale()
-  const schedulePostAt = useCallback(async (postId: string, at: Date) => {
-    if (!user) return false
-    const [result] = await schedulePostsAt({ postIds: [postId], at, getToken: () => user.getIdToken(), userId: user.uid })
-    return !!result?.ok
-  }, [user])
+  // Follows a Post now to its outcome and reads the posts again when it lands.
+  const followPublish = usePublishFollower(workspaceId)
   const tUnsaved = useTranslations('compose.unsavedChanges')
   const tCompose = useTranslations('compose.editor')
   
@@ -2123,7 +2108,9 @@ export default function ComposePage() {
     }
 
     if (!isScheduled) {
-      watchPublishOutcomes(
+      // The list read above still has these as `scheduled`; the follower
+      // reads it again when they land (#3613).
+      followPublish(
         queued
           .filter(p => p.postId)
           .map(p => {
@@ -2137,12 +2124,6 @@ export default function ComposePage() {
             }
           }),
         {
-          t: tOutcome,
-          workspaceId,
-          navigate: (path) => router.push(path),
-          retry: retryPost,
-          schedule: schedulePostAt,
-          locale,
           onLive: (postIds) => {
             const current = user
             if (!current) return
@@ -2181,7 +2162,7 @@ export default function ComposePage() {
       }
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftId, campaignEdit, selectedPlatforms, clearPersistedState, refreshPosts, tToasts, tOutcome, scheduledDate, scheduledTime, workspaceId, router, retryPost, schedulePostAt, locale, forgetLoadedPost])
+  }, [draftId, campaignEdit, selectedPlatforms, clearPersistedState, refreshPosts, tToasts, tOutcome, scheduledDate, scheduledTime, workspaceId, router, followPublish, forgetLoadedPost])
 
 
   // The effect that used to live here stripped TikTok and YouTube from the
@@ -2611,6 +2592,17 @@ export default function ComposePage() {
       else if (sendDraft) reportClientFailure(error, 'compose.schedule_draft_in_place')
       else if (publishNow) reportClientFailure(error, 'compose.publish_now_in_place')
       else reportClientFailure(error, 'compose.update_scheduled')
+      // The post went out while this copy of it was open: say so, read the
+      // posts again, and point at its page, which shows it published (#3613).
+      if ((error as { code?: unknown } | null)?.code === POST_ALREADY_PUBLISHED) {
+        const publishedId = draftId
+        sayAlreadyPublished(
+          tAlreadyPublished,
+          publishedId ? () => router.push(`/workspace/${workspaceId}/posts/${publishedId}`) : undefined
+        )
+        void refreshPosts()
+        return
+      }
       if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
         router.push(billingHref({ plan: 'builder', reason: 'post_limit', workspaceId }))
       }
@@ -2621,7 +2613,7 @@ export default function ComposePage() {
     } finally {
       setBusy(false)
     }
-  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, handleSuccess, tToasts, tOutcome, router])
+  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, handleSuccess, tToasts, tOutcome, tAlreadyPublished, router])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {

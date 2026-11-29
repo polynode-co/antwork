@@ -169,6 +169,7 @@ describe('readBatchByVersion', () => {
     )
     expect(answer).toEqual({
       sent: ['LinkedIn', 'Slack · Polynode'],
+      sentIds: ['a', 'c'],
       held: ['X'],
       refused: [{ label: 'Slack · test', reason: 'Over the 4000-character limit' }],
     })
@@ -180,6 +181,7 @@ describe('readBatchByVersion', () => {
     ])
     expect(readBatchByVersion({ error: 'Unauthorized' }, ['a'], labels)).toEqual({
       sent: [],
+      sentIds: [],
       held: [],
       refused: [{ label: 'LinkedIn', reason: null }],
     })

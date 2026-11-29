@@ -55,6 +55,13 @@ export interface WatchOptions {
   locale: string
   /** Called once with the posts that went live, after their toast shows. */
   onLive?: (postIds: string[]) => void
+  /**
+   * Called once when following ends, however it ends (every outcome in, an
+   * error, or giving up). The page reads its posts again here: it read them
+   * right after the send, while they were still `scheduled`, and would keep
+   * offering Publish now on a post that is out (#3613).
+   */
+  onSettled?: () => void
 }
 
 export function watchPublishOutcomes(targets: PublishTarget[], options: WatchOptions): void {
@@ -84,9 +91,11 @@ export function watchPublishOutcomes(targets: PublishTarget[], options: WatchOpt
   let finished = false
 
   const finish = () => {
+    if (finished) return
     finished = true
     clearTimeout(timer)
     stops.forEach((stop) => stop())
+    options.onSettled?.()
   }
 
   const onOutcome = (target: PublishTarget, outcome: PublishOutcome) => {

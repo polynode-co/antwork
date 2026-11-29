@@ -76,6 +76,9 @@ import { SchedulePostModal } from '@/components/posts/dialogs/schedule-post-moda
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { RecurrencePanel } from '@/components/posts/recurrence/recurrence-panel'
+import { publishTargetOf, usePublishFollower } from '@/components/posts/use-publish-follower'
+import { sayAlreadyPublished } from '@/components/posts/shared/already-published-toast'
+import { isAlreadyPublishedRefusal } from '@/lib/posts/already-published'
 import { usePostDetails } from './use-post-details'
 import { FirstCommentNote } from './first-comment-note'
 import {
@@ -263,6 +266,9 @@ function PostDetails({
   const tDelete = useTranslations('posts.delete')
   const tToasts = useTranslations('toasts.common')
   const tApproval = useTranslations('posts.approval')
+  const tAlreadyPublished = useTranslations('posts.alreadyPublished')
+  const followPublish = usePublishFollower(workspaceId)
+  const targetOf = (v: ScheduledPost) => publishTargetOf(v, accounts.find((a) => a.id === v.accountId))
 
   const status = detailsStatus(post)
   const isPending = status === 'pending_approval'
@@ -529,8 +535,10 @@ function PostDetails({
         if (answer.held.length > 0) {
           toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
         }
-        if (answer.sent.length > 0) {
-          toast.success(tp('versionsPublishing', { count: answer.sent.length, networks: formatList(locale, answer.sent) }))
+        // Followed to the outcome, which reads the posts again when it lands:
+        // the reload below still sees them `scheduled` (#3613).
+        if (answer.sentIds.length > 0) {
+          followPublish(publishSet.filter((v) => answer.sentIds.includes(v.id)).map(targetOf))
         }
         if (answer.refused.length > 0) {
           // Each refused version with its own reason; the others still went.
@@ -555,8 +563,12 @@ function PostDetails({
         if (heldForApproval(data)) {
           toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
         } else {
-          toast.success(tToasts('postScheduledForNow'))
+          followPublish([targetOf(post)])
         }
+        await reload()
+      } else if (isAlreadyPublishedRefusal(data)) {
+        // This page was showing a copy from before it went out.
+        sayAlreadyPublished(tAlreadyPublished)
         await reload()
       } else if (isPostLimitRefusal(data)) {
         offerPostLimitUpgrade({

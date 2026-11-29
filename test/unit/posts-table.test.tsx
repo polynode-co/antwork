@@ -7,6 +7,8 @@ jest.mock('@/components/auth/auth-context', () => ({ useAuth: () => ({ user: nul
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 jest.mock('@/i18n/routing', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('@/components/posts/dialogs/schedule-post-modal', () => ({ SchedulePostModal: () => null }))
+// Post now's outcome follower reads the workspace context and Firestore; rendering needs neither.
+jest.mock('@/components/posts/use-publish-follower', () => ({ usePublishFollower: () => jest.fn(), publishTargetOf: jest.fn() }))
 // next-intl ships ESM jest cannot load; this reads the real message files and
 // fills simple `{arg}` placeholders, which is all these assertions need.
 let mockLocale: 'en' | 'es' = 'en'
