@@ -106,6 +106,15 @@ export interface CommitPostInput {
    * layout rather than to the times its own posts are leaving.
    */
   movingPostIds?: readonly string[];
+  /**
+   * Not refused by the plan's post quota: Antwork's own retry of a post the
+   * plan already accepted and that only Antwork held past its slot (our X spend
+   * cap, YouTube's shared upload allowance; `requeueFailedPost` with
+   * `via: 'internal_retry'`). Without it a trial that ended during the hold
+   * refused the post it had scheduled (#3605). The posting guards and the daily
+   * cap still apply.
+   */
+  exemptFromPlanQuota?: boolean;
 }
 
 /**
@@ -223,9 +232,10 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
   // Unlimited plans never open a transaction and never run the count query. This
   // is the cost guarantee: paid users pay nothing for the existence of the quota.
   // The cycle counted is the one the post is dated in (`cycleAt`), not today's:
-  // a post for next month draws from next month's posts (#3603).
+  // a post for next month draws from next month's posts (#3603). A post exempt
+  // from the quota (`exemptFromPlanQuota`) takes the same path.
   const plan = await getPostQuotaSnapshot(ownerId, { cycleAt: deliverAt });
-  if (plan.limit === null) {
+  if (plan.limit === null || input.exemptFromPlanQuota) {
     const ref = postId ? adminDb.collection('posts').doc(postId) : adminDb.collection('posts').doc();
     const spend = guards.spendXCredits;
     if (spend) {

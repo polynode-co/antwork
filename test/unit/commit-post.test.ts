@@ -324,6 +324,39 @@ describe('commitPost', () => {
       expect(writes).toHaveLength(0);
     });
 
+    // #3605: a YouTube upload the plan accepted during a trial, held by
+    // Antwork's shared allowance until after the trial ended, was refused by
+    // the Free limit when the cron re-sent it.
+    it("lets Antwork's own retry of a held post through, without a refusal", async () => {
+      const result = await commitPost({
+        postId: 'held',
+        ownerId: OWNER,
+        workspaceId: WORKSPACE,
+        toStatus: 'scheduled',
+        deliverAt: new Date('2026-08-25T08:21:00Z'),
+        surface: 'internal_retry',
+        exemptFromPlanQuota: true,
+      });
+
+      expect(result.status).toBe('scheduled');
+      expect(writes).toEqual([expect.objectContaining({ id: 'held', data: expect.objectContaining({ status: 'scheduled' }) })]);
+      expect(capturedEvents).toHaveLength(0);
+    });
+
+    it('still refuses the same retry when it is not exempt', async () => {
+      await expect(
+        commitPost({
+          postId: 'held',
+          ownerId: OWNER,
+          workspaceId: WORKSPACE,
+          toStatus: 'scheduled',
+          deliverAt: new Date('2026-08-25T08:21:00Z'),
+          surface: 'web_retry',
+        })
+      ).rejects.toBeInstanceOf(PostQuotaExceededError);
+      expect(writes).toHaveLength(0);
+    });
+
     // Editing a post that already holds a slot must not be charged again,
     // or a full queue would become uneditable.
     it('does not double-charge a post already counted in this cycle', async () => {

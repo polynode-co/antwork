@@ -43,6 +43,19 @@ describe('requeueFailedPost', () => {
     expect(commitPost.mock.calls[0][0].fields).toMatchObject({ publishTrigger: 'retry', retrySurface: via })
   })
 
+  // #3605: only Antwork's own retry of a post it held is spared the plan's post
+  // limit; a person's Retry, from any surface, is counted as before.
+  it.each<[RetrySurface, boolean]>([
+    ['internal_retry', true],
+    ['web', false],
+    ['mcp', false],
+    ['api', false],
+    ['slack', false],
+  ])('exempts a retry from %s from the post limit: %s', async (via, exempt) => {
+    await requeueFailedPost(failedPost(), 'ws-1', 'internal_retry', via)
+    expect(commitPost.mock.calls[0][0].exemptFromPlanQuota).toBe(exempt)
+  })
+
   it('writes the stamp in the same commit as the transition, over whatever the post said before', async () => {
     await requeueFailedPost(failedPost({ publishTrigger: 'now', retrySurface: 'web' }), 'ws-1', 'web_retry', 'slack')
     expect(commitPost.mock.calls[0][0]).toMatchObject({

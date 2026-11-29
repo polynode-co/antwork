@@ -61,6 +61,10 @@ export async function requeueFailedPost(
     toStatus: 'scheduled',
     deliverAt: scheduledFor,
     surface,
+    // Antwork's own retry (the our-side cron) re-sends a post the plan already
+    // accepted and only we held, so the plan's post limit does not refuse it
+    // (#3605). A person's Retry, their AI's included, is counted as before.
+    exemptFromPlanQuota: via === 'internal_retry',
     fields: {
       platformStatus: FieldValue.delete(),
       errorMessage: FieldValue.delete(),

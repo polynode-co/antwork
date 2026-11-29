@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
-import { Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { MAX_OUR_SIDE_RETRY_WINDOW_MS, withinOurSideWindow, type OurSideFailureKind } from '@/lib/posts/our-side-failure';
-import { isPostingGuardRefusal } from '@/lib/posts/posting-guards';
+import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
+import { dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
+import type { PlatformError } from '@/types/database';
 import { UNPAID_RELEASE_DELAY_MS, releaseOrder, workspaceHasPaidPlan } from '@/lib/posts/youtube-upload-allowance';
 import { mintDueDeferredTasks, type DeferredMintRun } from '@/lib/posts/deferred-tasks';
 import { markMissedRoutineRuns } from '@/lib/routines/routines';
@@ -36,6 +38,9 @@ const MAX_SLOT_HOPS = 12;
  * A post with `retryAfter` (a YouTube upload waiting on our project's daily
  * allowance, #3065, or held for its paid reserve, #3493) is left alone until
  * then, and paid workspaces' uploads are released first (`releaseOrder`).
+ * The plan's post limit never refuses these retries (`exemptFromPlanQuota`,
+ * #3605); a refusal that does come is recorded on the post
+ * (`recordRefusedRetry`).
  *
  * Reads only marked posts (single-field index on `ourSideFailure.firstAt`), so
  * a normal hour costs one empty query.
@@ -73,6 +78,58 @@ async function requeueSpaced(doc: QueryDocumentSnapshot, workspaceId: string, no
   }
 }
 
+/** How long a post whose retry was refused for now waits: just under the cron's hour, so the next run takes it. */
+const RETRY_AGAIN_MS = 55 * 60 * 1000;
+
+type OurSideMark = { firstAt?: Timestamp; kind?: OurSideFailureKind; retryAfter?: Timestamp };
+
+/** What a post says once Antwork stops retrying it, in place of the hold it was waiting on. */
+function retryRefusedError(error: unknown): PlatformError {
+  const why = isPostingGuardRefusal(error) ? postingGuardMessage(error) : isDailyCapRefusal(error) ? dailyCapMessage(error) : null;
+  return {
+    status: 'failed',
+    errorMessage: 'Antwork held this post on its side, then could not send it again on its own.',
+    actionableAdvice: `${why ? `${why} ` : ''}Schedule it again, and Antwork sends it then.`,
+  };
+}
+
+/**
+ * Record on the post that the cron's retry was refused, so no surface reads
+ * it as waiting for a time that has passed (#3605).
+ *
+ * A refusal that lasts (a duplicate, the X allowance: every run would hear it
+ * again) ends the retries, and the post says why it did not go out. One that
+ * passes (the burst guard past its hops, the daily cap) or an error that is
+ * not a refusal leaves the post waiting: a post that shows when it goes out
+ * (`retryAfter`, a YouTube upload) moves to the next run, or, when that falls
+ * past its window, says why it stopped. Refusals throw before `commitPost`
+ * writes anything, so the post is still failed; any other error may follow a
+ * partial requeue, so it never ends the retries.
+ */
+async function recordRefusedRetry(doc: QueryDocumentSnapshot, error: unknown, now: number): Promise<'waits' | 'gave_up' | null> {
+  const data = doc.data();
+  const mark = data.ourSideFailure as OurSideMark | undefined;
+  const refusal = isPostingGuardRefusal(error) || isDailyCapRefusal(error);
+  const lasting = isPostingGuardRefusal(error) && error.code !== 'posting_too_close';
+  if (!lasting) {
+    if (!mark?.retryAfter) return null;
+    const next = now + RETRY_AGAIN_MS;
+    if (!mark.firstAt || withinOurSideWindow(mark.kind, mark.firstAt.toMillis(), next)) {
+      await doc.ref.update({ 'ourSideFailure.retryAfter': Timestamp.fromMillis(next) });
+      return 'waits';
+    }
+    if (!refusal) return null;
+  }
+  const platformError = retryRefusedError(error);
+  await doc.ref.update({
+    [`platformStatus.${data.platform}`]: { ...platformError, failedAt: Timestamp.now() },
+    errorMessage: platformError.errorMessage,
+    ourSideFailure: FieldValue.delete(),
+    updatedAt: Timestamp.now(),
+  });
+  return 'gave_up';
+}
+
 export async function GET() {
   try {
     if (!(await verifyCloudSchedulerRequest())) {
@@ -98,7 +155,7 @@ export async function GET() {
       // Published since, or already requeued and waiting on its task.
       if (data.status !== 'failed' || !data.platform) continue;
       // The query reads the longest window; each kind keeps its own.
-      const mark = data.ourSideFailure as { firstAt?: Timestamp; kind?: OurSideFailureKind; retryAfter?: Timestamp } | undefined;
+      const mark = data.ourSideFailure as OurSideMark | undefined;
       if (mark?.firstAt && !withinOurSideWindow(mark.kind, mark.firstAt.toMillis(), now)) continue;
       // Waiting for a reset, e.g. midnight Pacific for YouTube uploads.
       if (mark?.retryAfter && mark.retryAfter.toMillis() > now) continue;
@@ -119,6 +176,7 @@ export async function GET() {
 
     let requeued = 0;
     let skipped = 0;
+    let gaveUp = 0;
     for (const { item: { doc }, later } of ordered) {
       const data = doc.data();
       try {
@@ -126,10 +184,17 @@ export async function GET() {
         await doc.ref.update({ 'ourSideFailure.attempts': ((data.ourSideFailure?.attempts as number) ?? 0) + 1 });
         requeued++;
       } catch (error) {
-        // error-reporting: log-only — a plan limit, daily cap or posting guard
-        // refusing this one post; the post stays failed with its own reason and
-        // the next run tries again.
-        log.warn('our-side retry skipped', { postId: doc.id, error: error instanceof Error ? error.message : String(error) });
+        // error-reporting: log-only — a daily cap or posting guard refusing
+        // this one post; the post records it (`recordRefusedRetry`): it waits
+        // for the next run, or says why it stopped.
+        let outcome: 'waits' | 'gave_up' | null = null;
+        try {
+          outcome = await recordRefusedRetry(doc, error, now);
+        } catch (recordError) {
+          await reportServerError(recordError, 'cron.retry_our_side_failures.record_refusal');
+        }
+        if (outcome === 'gave_up') gaveUp++;
+        log.warn('our-side retry skipped', { postId: doc.id, outcome, error: error instanceof Error ? error.message : String(error) });
         skipped++;
       }
     }
@@ -172,12 +237,13 @@ export async function GET() {
       marked: snap.size,
       requeued,
       skipped,
+      gaveUp,
       deferredMinted: deferred?.minted ?? null,
       routinesMissed: routines?.missed ?? null,
       recurrencePosts: recurrences ? recurrences.repeatPosts + recurrences.evergreenPosts : null,
     });
 
-    return NextResponse.json({ success: true, marked: snap.size, requeued, skipped, deferred, routines, recurrences });
+    return NextResponse.json({ success: true, marked: snap.size, requeued, skipped, gaveUp, deferred, routines, recurrences });
   } catch (error) {
     await reportServerError(error, 'cron.retry_our_side_failures');
     return NextResponse.json({ error: 'Failed to retry our-side failures' }, { status: 500 });

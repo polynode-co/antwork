@@ -30,12 +30,14 @@ jest.mock('@/lib/firebase-admin', () => ({
 }))
 
 import { GET } from '@/app/api/cron/retry-our-side-failures/route'
-import { Timestamp } from 'firebase-admin/firestore'
-import { isRecoverableOnOurSide, nextPacificMidnight, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure'
+import { FieldValue, Timestamp } from 'firebase-admin/firestore'
+import { isRecoverableOnOurSide, nextPacificMidnight, ourSideFailureKind, ourSideRetryAfter, waitingUntil, withinOurSideWindow } from '@/lib/posts/our-side-failure'
 import { failureKind } from '@/lib/posts/failure-kind'
 import { googleQuotaKind, isYouTubeProjectUploadQuota, parsePlatformError } from '@/lib/platforms/common/error-parser'
 import { firstPublishFailed } from '@/lib/emails/lifecycle/first-publish-failed'
 import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
+import { DailyCapRefusal } from '@/lib/posts/daily-cap'
+import { readPublishOutcome } from '@/lib/posts/publish-outcome'
 
 const CAPPED = 'X API auth error (403): {"detail":"Your monthly spend cap has been reached.","type":"https://api.x.com/2/problems/spend-cap-reached"}'
 
@@ -257,5 +259,92 @@ describe('retry-our-side-failures cron, posts waiting on a reset', () => {
     ]
     expect(await (await GET()).json()).toMatchObject({ requeued: 1 })
     expect(requeue.mock.calls[0][0].id).toBe('yt')
+  })
+})
+
+// #3605: a held YouTube upload whose retry was refused stayed `failed` with a
+// `retryAfter` in the past, so every surface read it as waiting for a time
+// that had gone, and nothing said why it had not gone out.
+describe('retry-our-side-failures cron, a refused retry', () => {
+  const HOUR = 60 * 60 * 1000
+  const doc = (id: string, data: Record<string, unknown>) => ({ id, data: () => data, ref: { update: jest.fn() } })
+  const heldUpload = (firstAgoMs: number) =>
+    doc('held', {
+      status: 'failed',
+      platform: 'youtube',
+      workspaceId: 'w',
+      ourSideFailure: {
+        firstAt: Timestamp.fromMillis(Date.now() - firstAgoMs),
+        attempts: 1,
+        kind: 'youtube_upload_quota',
+        retryAfter: Timestamp.fromMillis(Date.now() - 15 * 60 * 1000),
+      },
+    })
+  const capRefusal = () =>
+    new DailyCapRefusal({ platform: 'youtube', cap: 6, tier: 'free', paidCap: 50, nextFreeAt: null })
+  /** The post as the cron left it: its update applied to its data. */
+  const after = (d: ReturnType<typeof doc>) => {
+    const source = d.data()
+    const data: Record<string, unknown> = { ...source, ourSideFailure: { ...(source.ourSideFailure as object) } }
+    for (const [field, value] of Object.entries(d.ref.update.mock.calls.at(-1)?.[0] ?? {})) {
+      const [head, tail] = field.split('.')
+      const isDelete = value instanceof FieldValue
+      if (tail) {
+        if (head === 'platformStatus' && !data.platformStatus) data.platformStatus = {}
+        ;(data[head] as Record<string, unknown>)[tail] = value
+      } else if (isDelete) delete data[head]
+      else data[head] = value
+    }
+    return data
+  }
+
+  beforeEach(() => {
+    verify.mockReset()
+    requeue.mockReset()
+    verify.mockResolvedValue(true)
+  })
+
+  it('moves a refusal that passes to the next run, so the post never reads as waiting for a past time', async () => {
+    const held = heldUpload(20 * HOUR)
+    docs = [held]
+    requeue.mockRejectedValueOnce(capRefusal())
+    expect(await (await GET()).json()).toMatchObject({ requeued: 0, skipped: 1, gaveUp: 0 })
+    const until = waitingUntil(after(held))
+    expect(until).not.toBeNull()
+    expect(until!.getTime()).toBeGreaterThan(Date.now())
+    expect(until!.getTime()).toBeLessThan(Date.now() + HOUR)
+  })
+
+  it('ends the retries on a refusal that lasts, and says why it did not go out', async () => {
+    const held = heldUpload(20 * HOUR)
+    docs = [held]
+    requeue.mockRejectedValueOnce(new PostingGuardRefusal({ code: 'duplicate_post', platform: 'youtube', duplicateOf: 'b' }))
+    expect(await (await GET()).json()).toMatchObject({ requeued: 0, skipped: 1, gaveUp: 1 })
+    const post = after(held)
+    expect(post.ourSideFailure).toBeUndefined()
+    expect(waitingUntil(post)).toBeNull()
+    const outcome = readPublishOutcome(post)
+    expect(outcome.state).toBe('failed')
+    expect(outcome.state === 'failed' && outcome.advice).toMatch(/repeats a post/)
+    expect(post.errorMessage).toMatch(/could not send it again/)
+  })
+
+  it('stops at the window end instead of waiting past it, and says why', async () => {
+    // Three days less half an hour: the next run falls outside the window.
+    const held = heldUpload(3 * 24 * HOUR - 30 * 60 * 1000)
+    docs = [held]
+    requeue.mockRejectedValueOnce(capRefusal())
+    expect(await (await GET()).json()).toMatchObject({ gaveUp: 1 })
+    const post = after(held)
+    expect(waitingUntil(post)).toBeNull()
+    expect(readPublishOutcome(post).state).toBe('failed')
+  })
+
+  it('leaves the post waiting on an error that is not a refusal, which may follow a partial requeue', async () => {
+    const held = heldUpload(3 * 24 * HOUR - 30 * 60 * 1000)
+    docs = [held]
+    requeue.mockRejectedValueOnce(new Error('DEADLINE_EXCEEDED'))
+    expect(await (await GET()).json()).toMatchObject({ skipped: 1, gaveUp: 0 })
+    expect(held.ref.update).not.toHaveBeenCalled()
   })
 })
