@@ -1,4 +1,10 @@
-import { isInstagramActionBlocked, isInstagramCheckpoint, isPinterestAppAccessRefused, isXAccountRestricted } from '@/lib/platforms/common/error-parser';
+import {
+  isInstagramAccountRestricted,
+  isInstagramActionBlocked,
+  isInstagramCheckpoint,
+  isPinterestAppAccessRefused,
+  isXAccountRestricted,
+} from '@/lib/platforms/common/error-parser';
 
 /**
  * A platform holding a connected account, with its token still good.
@@ -12,6 +18,11 @@ import { isInstagramActionBlocked, isInstagramCheckpoint, isPinterestAppAccessRe
  * - `instagram_action_blocked`: Instagram blocked the account's actions
  *   ("to protect our community"). Posting again while blocked can extend it,
  *   so the account's posts are held for a day without calling Instagram.
+ * - `instagram_account_restricted`: Instagram restricted the account itself
+ *   (400, subcode 2207050, "User access is restricted",
+ *   `isInstagramAccountRestricted`). Like a checkpoint, the owner clears it in
+ *   Instagram and the next post goes out; nothing is held. 2026-11-27..29 one workspace
+ * failed scheduled posts this way, each alone (#3609).
  *
  * - `x_account_restricted`: X locked or limited the account ("You are not
  *   permitted to perform this action"). Like a checkpoint, the owner clears
@@ -39,6 +50,7 @@ export type PlatformHoldKind =
   | 'instagram_checkpoint'
   | 'threads_checkpoint'
   | 'instagram_action_blocked'
+  | 'instagram_account_restricted'
   | 'x_account_restricted'
   | 'pinterest_app_access';
 
@@ -61,6 +73,7 @@ export const PLATFORM_HOLD_FIELDS = {
   // every reader and the clear on the next success already cover it.
   threads_checkpoint: 'instagramCheckpointAt',
   instagram_action_blocked: 'instagramActionBlockedAt',
+  instagram_account_restricted: 'instagramRestrictedAt',
   x_account_restricted: 'xRestrictedAt',
   pinterest_app_access: 'pinterestAppAccessRefusedAt',
 } as const satisfies Record<PlatformHoldKind, string>;
@@ -85,6 +98,7 @@ export function platformHold(
         platform?: string;
         instagramCheckpointAt?: unknown;
         instagramActionBlockedAt?: unknown;
+        instagramRestrictedAt?: unknown;
         xRestrictedAt?: unknown;
         pinterestAppAccessRefusedAt?: unknown;
       }
@@ -100,6 +114,10 @@ export function platformHold(
   const checkpoint = toDate(account.instagramCheckpointAt);
   if (checkpoint && now - checkpoint.getTime() < CHECKPOINT_SHOWN_MS) {
     return { kind: account.platform === 'threads' ? 'threads_checkpoint' : 'instagram_checkpoint', since: checkpoint };
+  }
+  const igRestricted = toDate(account.instagramRestrictedAt);
+  if (igRestricted && now - igRestricted.getTime() < CHECKPOINT_SHOWN_MS) {
+    return { kind: 'instagram_account_restricted', since: igRestricted };
   }
   const restricted = toDate(account.xRestrictedAt);
   if (restricted && now - restricted.getTime() < CHECKPOINT_SHOWN_MS) {
@@ -120,6 +138,7 @@ export function platformHoldKindFor(platform: string, message: string): Platform
   if (platform !== 'instagram') return null;
   if (isInstagramActionBlocked(message)) return 'instagram_action_blocked';
   if (isInstagramCheckpoint(message)) return 'instagram_checkpoint';
+  if (isInstagramAccountRestricted(message)) return 'instagram_account_restricted';
   return null;
 }
 
@@ -138,6 +157,14 @@ export function platformHoldAdvice(hold: PlatformHold): string {
       'X is restricting this account (locked, unverified or with features limited), so X refuses its posts. ' +
       'Open x.com or the X app as this account and clear the notice there; until then every post on this account fails. ' +
       'The connection is fine: reconnecting will not help.'
+    );
+  }
+  if (hold.kind === 'instagram_account_restricted') {
+    // The words each refused post gives (`parsePlatformError`, #3521), said on the account.
+    return (
+      'Instagram has restricted this account, so it refuses its posts. ' +
+      'Nothing is wrong with the posts, and the connection is fine, so reconnecting will not help. ' +
+      'Open the Instagram app as this account and clear the notice or restriction it shows; until then every post on this account fails.'
     );
   }
   if (hold.kind === 'instagram_action_blocked') {

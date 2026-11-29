@@ -21,6 +21,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { noConnectedAccount } from '@/lib/connections/no-connected-account';
 import { didYouMean } from '@/lib/connections/closest-account';
 import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
+import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
 import { ownerHasDiscovery } from '@/lib/billing/analytics-access';
 import { instagramCreatorReadsReconnectTarget } from '@/lib/platforms/discovery/instagram-reconnect';
 import { instagramCreatorReadsReauthUrl } from '@/lib/platforms/discovery/instagram-reconnect-link';
@@ -680,6 +681,17 @@ async function readWorkspace(workspaceId: string): Promise<Doc | null> {
 const tokenHealth = (a: Doc) => a.tokenHealthStatus || 'healthy';
 
 /**
+ * `platformHold`, as `list_social_accounts` answers it: a platform holding this
+ * account (`platform-hold.ts`), so a draft for it would fail until the owner acts
+ * there. Without it an assistant drafted and scheduled into an Instagram-restricted
+ * account for days, one refused post at a time (#3609).
+ */
+function holdOf(account: Doc): Doc {
+  const hold = platformHold(account);
+  return hold ? { platformHold: platformHoldPayload(hold) } : {};
+}
+
+/**
  * A YouTube account's `channelUrl`, beside its `accountName` (the channel's
  * name): which channel the draft goes to, for a Google login holding a
  * personal and a Brand Account channel, where a draft can go to the wrong one.
@@ -753,6 +765,7 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
       accountHandle: pyGet(account, 'accountHandle', ''),
       ...channelOf(asPlatform),
       tokenHealthStatus: tokenHealth(account),
+      ...holdOf(account),
       ...boards,
       ...cap,
       ...tagged,
@@ -813,6 +826,7 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
         accountHandle: pyGet(account, 'accountHandle', ''),
         ...channelOf(account),
         tokenHealthStatus: tokenHealth(account),
+        ...holdOf(account),
         ...boards[i],
         ...caps[i],
         ...tagged[i],

@@ -1330,6 +1330,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     if (
       account.instagramCheckpointAt ||
       account.instagramActionBlockedAt ||
+      account.instagramRestrictedAt ||
       account.xRestrictedAt ||
       account.pinterestAppAccessRefusedAt
     ) {
@@ -1337,6 +1338,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         await adminDb.collection('social_accounts').doc(account.id).update({
           instagramCheckpointAt: FieldValue.delete(),
           instagramActionBlockedAt: FieldValue.delete(),
+          instagramRestrictedAt: FieldValue.delete(),
           xRestrictedAt: FieldValue.delete(),
           pinterestAppAccessRefusedAt: FieldValue.delete(),
         });

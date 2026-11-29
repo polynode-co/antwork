@@ -589,6 +589,8 @@ export interface SocialAccount {
    * only records when it was last seen. See `token-refresh-service`.
    */
   instagramCheckpointAt?: Date;
+  /** Instagram restricted the account, subcode 2207050 (`platform-hold.ts`); cleared by the next successful publish. */
+  instagramRestrictedAt?: Date;
   /** X restricted the account (`platform-hold.ts`); cleared by the next successful publish. */
   xRestrictedAt?: Date;
   /**

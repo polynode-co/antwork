@@ -35,6 +35,7 @@ const HOLD_ATTENTION = {
   instagram_checkpoint: 'instagramCheckpoint',
   threads_checkpoint: 'threadsCheckpoint',
   instagram_action_blocked: 'instagramBlocked',
+  instagram_account_restricted: 'instagramRestricted',
   x_account_restricted: 'xRestricted',
   pinterest_app_access: 'pinterestAppAccess',
 } as const satisfies Record<import('@/lib/socials/platform-hold').PlatformHoldKind, string>
@@ -46,6 +47,7 @@ export type AttentionKind =
   | 'instagramCheckpoint'
   | 'threadsCheckpoint'
   | 'instagramBlocked'
+  | 'instagramRestricted'
   | 'xRestricted'
   | 'pinterestAppAccess';
 

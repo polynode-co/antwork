@@ -6655,6 +6655,7 @@
         "instagramCheckpoint": "Confirma el aviso en Instagram. Reconectar no lo soluciona.",
         "threadsCheckpoint": "Completa la verificación en Threads. Reconectar no lo soluciona.",
         "instagramBlocked": "Instagram está limitando esta cuenta, así que Antwork retiene sus publicaciones un día. Reconectar no lo soluciona.",
+        "instagramRestricted": "Instagram ha restringido esta cuenta. Resuelve el aviso en la app de Instagram. Reconectar no lo soluciona.",
         "xRestricted": "Resuelve el aviso en X con esta cuenta. Reconectar no lo soluciona.",
         "pinterestAppAccess": "Pinterest no deja a Antwork acceder a esta cuenta. Es cosa nuestra: reconectar no lo soluciona. Mientras tanto, publica directamente en Pinterest."
       },
@@ -6667,6 +6668,7 @@
         "instagramCheckpoint": "Aviso de Instagram",
         "threadsCheckpoint": "Aviso de Threads",
         "instagramBlocked": "Bloqueada por Instagram",
+        "instagramRestricted": "Restringida por Instagram",
         "xRestricted": "Restringida por X",
         "pinterestAppAccess": "Rechazada por Pinterest",
         "unknown": "Desconocido"
