@@ -122,6 +122,11 @@ describe('the publisher stops assuming every video is a Short', () => {
     join(process.cwd(), 'src/lib/platforms/youtube/publisher.ts'),
     'utf8'
   )
+  // The snippet and status the upload sends (#3611).
+  const uploadMetadata = readFileSync(
+    join(process.cwd(), 'src/lib/platforms/youtube/upload-metadata.ts'),
+    'utf8'
+  )
 
   it('tags #Shorts conditionally rather than always', () => {
     expect(publisher).toContain('const isShort =')
@@ -158,20 +163,20 @@ describe('the publisher stops assuming every video is a Short', () => {
   })
 
   it('sends the COPPA designation it never used to send', () => {
-    expect(publisher).toContain('selfDeclaredMadeForKids')
+    expect(uploadMetadata).toContain('selfDeclaredMadeForKids')
   })
 
   it('sends the AI disclosure only when the user declared it', () => {
-    expect(publisher).toContain("typeof config.containsSyntheticMedia === 'boolean'")
-    expect(publisher).toContain('containsSyntheticMedia: config.containsSyntheticMedia')
+    expect(uploadMetadata).toContain("typeof config.containsSyntheticMedia === 'boolean'")
+    expect(uploadMetadata).toContain('containsSyntheticMedia: config.containsSyntheticMedia')
     // The spoken language, when set (#2947).
-    expect(publisher).toContain('defaultAudioLanguage: config.defaultAudioLanguage.trim()')
+    expect(uploadMetadata).toContain('defaultAudioLanguage: language')
   })
 
   it('forces privacy to private when a release time is set', () => {
     // publishAt on a public video is ignored by YouTube, which would publish
     // it immediately. Made unexpressible rather than validated.
-    expect(publisher).toContain("const effectivePrivacy = publishAt ? 'private' : privacyStatus")
+    expect(uploadMetadata).toContain("const effectivePrivacy = publishAt ? 'private' : privacyStatus")
   })
 
   it('reads back what YouTube did instead of only taking the id', () => {

@@ -62,6 +62,7 @@ import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-spe
 import { claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts/publish-claim';
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
+import { googleErrorEventFields } from '@/lib/platforms/common/google-error';
 import { failureKind } from '@/lib/posts/failure-kind';
 import { retrySurfaceOf } from '@/lib/posts/retry-surface';
 import { isRecoverableOnOurSide, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure';
@@ -1251,6 +1252,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           // only other place it lives. A product-event property, not an
           // $exception fingerprint, so a message here costs nothing.
           platform_error: parsed.errorMessage ? parsed.errorMessage.slice(0, 160) : null,
+          // What a Google API said it refused (`google-error.ts`), whole, so
+          // a 400 names its field however long the sentence is (#3611).
+          ...googleErrorEventFields(publishError.message),
           recognised: wasRecognised(parsed),
           // What the owner has to do (`failureKind`), finer than `reason`:
           // the failure email words an `ours` failure as ours, which

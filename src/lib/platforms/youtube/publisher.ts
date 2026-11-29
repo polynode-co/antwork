@@ -18,7 +18,8 @@ import { shortsMaxDurationSeconds } from '../common/media-specs';
 
 import { MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { mediaFileException, mediaFileLabel } from '../common/media-file-failure';
-import { truncateChars } from '../common/truncate';
+import { googleErrorSummary } from '../common/google-error';
+import { buildYouTubeUploadMetadata } from './upload-metadata';
 
 const adminDb = getAdminDb();
 
@@ -251,15 +252,22 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     normalizedTags.push('Shorts');
   }
 
-  const privacyStatus = config.privacyStatus || 'public';
   const categoryId = config.categoryId || '22';
 
   // `publishAt` only means anything on a private video: YouTube holds it and
   // makes it public at that instant. Sent on a public one it is ignored, which
   // would silently publish immediately. Forced rather than validated, so the
   // caller cannot express the broken combination.
-  const publishAt = config.publishAt;
-  const effectivePrivacy = publishAt ? 'private' : privacyStatus;
+  //
+  // Every field is held to the Data API's limits before the send, and one only
+  // the person can fix is refused naming it (`upload-metadata.ts`, #3611).
+  const { metadata: videoMetadata, effectivePrivacy, publishAt, adjusted } = buildYouTubeUploadMetadata({
+    title: videoTitle,
+    description: videoDescription,
+    tags: normalizedTags,
+    categoryId,
+    config,
+  });
 
   console.log('YouTube video settings:', {
     isShort,
@@ -267,36 +275,11 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     privacyStatus: effectivePrivacy,
     categoryId,
     hasExplicitTitle: Boolean(config.title),
-    publishAt: publishAt ?? null,
+    publishAt,
     madeForKids: config.madeForKids ?? null,
     containsSyntheticMedia: config.containsSyntheticMedia ?? null,
+    adjustedToFit: adjusted,
   });
-
-  // YouTube Data API v3 - Resumable upload
-  // Step 1: Initialize resumable upload
-  const videoMetadata = {
-    snippet: {
-      title: truncateChars(videoTitle, 100), // YouTube title limit is 100 chars
-      description: truncateChars(videoDescription, 5000), // YouTube description limit is 5000 chars
-      tags: normalizedTags,
-      categoryId,
-      ...(typeof config.defaultAudioLanguage === 'string' && config.defaultAudioLanguage.trim()
-        ? { defaultAudioLanguage: config.defaultAudioLanguage.trim() }
-        : {}),
-    },
-    status: {
-      privacyStatus: effectivePrivacy,
-      // COPPA. YouTube requires the designation on every upload and we never
-      // sent it, so it silently fell back to the channel default.
-      ...(config.madeForKids !== undefined
-        ? { selfDeclaredMadeForKids: config.madeForKids }
-        : {}),
-      ...(typeof config.containsSyntheticMedia === 'boolean'
-        ? { containsSyntheticMedia: config.containsSyntheticMedia }
-        : {}),
-      ...(publishAt ? { publishAt } : {}),
-    },
-  };
 
   /**
    * Open a resumable session and return its upload URL.
@@ -382,7 +365,9 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
         throw new Error('YouTube access token has expired. Please reconnect your YouTube account in Settings > Social Connections.');
       }
     } else {
-      throw new Error(`YouTube API error (${initiateResponse.status}): ${errorText}`);
+      // Google's body summarised, the refused field first, so the post's
+      // clipped error and the analytics event keep what was refused (#3611).
+      throw new Error(`YouTube API error (${initiateResponse.status}): ${googleErrorSummary(errorText)}`);
     }
   }
 

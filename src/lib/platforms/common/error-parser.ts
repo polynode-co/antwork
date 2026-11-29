@@ -1,4 +1,5 @@
 import type { PlatformError } from '@/types/database';
+import { googleErrorFields } from './google-error';
 
 /**
  * The advice returned when none of the branches below matched — i.e. when this
@@ -506,6 +507,42 @@ export function isTikTokUnauditedClient(message: string): boolean {
   return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
 }
 
+/**
+ * The video fields YouTube can name in a 400, matched on Google's `location`
+ * and `reason` (`google-error.ts`), with what YouTube takes for each.
+ */
+const YOUTUBE_REFUSED_FIELDS: Array<{ match: RegExp; label: string; rule?: string }> = [
+  { match: /title/, label: 'title', rule: 'A title is at most 100 characters, without < or >.' },
+  { match: /description/, label: 'description', rule: 'A description is at most 5000 bytes, without < or >.' },
+  { match: /tag/, label: 'tags', rule: 'Tags come to at most 500 characters together, without < or >.' },
+  { match: /categor/, label: 'category', rule: 'Pick one of the categories Antwork lists.' },
+  { match: /language/, label: 'spoken language', rule: 'Use a language code such as "en", "es" or "pt-BR".' },
+  { match: /publishat/, label: 'release time', rule: 'It has to be a time in the future.' },
+  { match: /privacy/, label: 'visibility', rule: 'Use public, unlisted or private.' },
+  { match: /madeforkids/, label: 'made-for-kids setting' },
+  { match: /syntheticmedia/, label: 'altered or synthetic content setting' },
+];
+
+/**
+ * Advice for a YouTube 400 whose Google body was kept (#3611): the field
+ * YouTube refused when it names one, else what to check. Null when the
+ * message carries no Google error.
+ */
+export function youtubeRefusalAdvice(errorMessage: string): string | null {
+  const fields = googleErrorFields(errorMessage);
+  if (!fields) return null;
+  const said = `${fields.location ?? ''} ${fields.reason ?? ''}`.toLowerCase();
+  const field = YOUTUBE_REFUSED_FIELDS.find((f) => f.match.test(said));
+  const because = fields.reason ?? fields.location;
+  if (field) {
+    return `YouTube refused the video's ${field.label}${because ? ` (${because})` : ''}, so nothing was posted. ` +
+      `${field.rule ? `${field.rule} ` : ''}Change it in the post's YouTube settings, then publish again.`;
+  }
+  const sentence = fields.message ? ` ("${fields.message.slice(0, 120)}")` : '';
+  return `YouTube refused this video's details as invalid${sentence}${because ? `, reason ${because}` : ''}, without naming the field, so nothing was posted. ` +
+    'Check the title (at most 100 characters), description, tags, category and spoken language in the post\'s YouTube settings, with no < or > in any of them, then publish again.';
+}
+
 export function parsePlatformError(
   error: unknown,
   platform: string,
@@ -696,6 +733,11 @@ export function parsePlatformError(
   // user back to the same account chooser to pick the same identity.
   else if (platform === 'youtube' && errorMessage.includes('youtubeSignupRequired')) {
     actionableAdvice = 'This Google login has no YouTube channel. Reconnect YouTube and, in the Google account chooser, pick the account that owns the channel.';
+  }
+  // Before the generic 400 branch, which could only say "check your media
+  // files" or "doesn't meet youtube's requirements" (#3611).
+  else if (platform === 'youtube' && statusCode === 400 && youtubeRefusalAdvice(errorMessage)) {
+    actionableAdvice = youtubeRefusalAdvice(errorMessage)!;
   }
   // A blob over the PDS's limit. The publisher re-encodes images to fit, so
   // this is a video or a PDS with a lower cap than bsky.social's.

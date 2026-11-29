@@ -24,6 +24,7 @@
  */
 
 import { http1Fetch, type Http1RequestInit } from '../common/http1-fetch';
+import { googleErrorSummary } from '../common/google-error';
 
 /** The transport, injectable so tests can answer for YouTube. */
 export type UploadSend = (url: string, init: Http1RequestInit) => Promise<Response>;
@@ -79,14 +80,19 @@ export function gcsRangeSource(file: ReadableFile, size: number): RangeSource {
  *
  * Separated from a transport failure so the publisher can let the route's
  * classifier see the real status code and body instead of a generic message.
+ * The message is Google's body summarised with the refused field first
+ * (`googleErrorSummary`), read from the whole body; `body` keeps its start.
  */
 export class ResumableUploadError extends Error {
+  readonly body: string;
+
   constructor(
     readonly status: number,
-    readonly body: string,
+    fullBody: string,
   ) {
-    super(`YouTube API error (${status}): ${body}`);
+    super(`YouTube API error (${status}): ${googleErrorSummary(fullBody)}`);
     this.name = 'ResumableUploadError';
+    this.body = fullBody.slice(0, 500);
   }
 }
 
@@ -114,7 +120,7 @@ async function queryOffset(
     return { done: true, body: await res.text() };
   }
   if (res.status !== 308) {
-    throw new ResumableUploadError(res.status, (await res.text()).slice(0, 500));
+    throw new ResumableUploadError(res.status, await res.text());
   }
 
   // No Range header means the server has nothing yet.
@@ -208,7 +214,7 @@ export async function uploadInChunks(
       continue;
     }
 
-    const refusal = new ResumableUploadError(res.status, (await res.text()).slice(0, 500));
+    const refusal = new ResumableUploadError(res.status, await res.text());
     if (isRetryableStatus(res.status)) {
       const resumed = await resume(() => {
         throw refusal;

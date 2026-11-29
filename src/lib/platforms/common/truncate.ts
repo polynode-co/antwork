@@ -18,3 +18,21 @@ export function truncateChars(text: string, max: number): string {
   const chars = Array.from(text);
   return chars.length <= max ? text : chars.slice(0, max).join('');
 }
+
+/**
+ * Cut text to at most `maxBytes` bytes of UTF-8, whole code points only, for
+ * limits a platform counts in bytes (YouTube's 5000-byte description).
+ */
+export function truncateUtf8Bytes(text: string, maxBytes: number): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(text).length <= maxBytes) return text;
+  let bytes = 0;
+  let out = '';
+  for (const char of text) {
+    const size = encoder.encode(char).length;
+    if (bytes + size > maxBytes) break;
+    bytes += size;
+    out += char;
+  }
+  return out;
+}

@@ -39,7 +39,8 @@ describe('publishers truncate by character', () => {
   it.each([
     'src/lib/platforms/linkedin/publisher.ts',
     'src/lib/platforms/pinterest/publisher.ts',
-    'src/lib/platforms/youtube/publisher.ts',
+    // The upload's title and description are cut here since #3611.
+    'src/lib/platforms/youtube/upload-metadata.ts',
   ])('%s sends no code-unit-truncated post text', (path) => {
     const src = readFileSync(join(process.cwd(), path), 'utf8')
     expect(src).not.toMatch(/(text|Title|title|Description|tag)\)?\??\.(trim\(\)\.)?substring\(0, *\d+\)/)
