@@ -34,6 +34,7 @@ const CANNOT_PUBLISH = new Set(['expired', 'needs_reconnection']);
 const HOLD_ATTENTION = {
   instagram_checkpoint: 'instagramCheckpoint',
   threads_checkpoint: 'threadsCheckpoint',
+  facebook_checkpoint: 'facebookCheckpoint',
   instagram_action_blocked: 'instagramBlocked',
   instagram_account_restricted: 'instagramRestricted',
   x_account_restricted: 'xRestricted',
@@ -46,6 +47,7 @@ export type AttentionKind =
   | 'needsReconnection'
   | 'instagramCheckpoint'
   | 'threadsCheckpoint'
+  | 'facebookCheckpoint'
   | 'instagramBlocked'
   | 'instagramRestricted'
   | 'xRestricted'

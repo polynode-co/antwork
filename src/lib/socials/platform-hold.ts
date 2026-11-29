@@ -1,4 +1,5 @@
 import {
+  isFacebookCheckpoint,
   isInstagramAccountRestricted,
   isInstagramActionBlocked,
   isInstagramCheckpoint,
@@ -15,6 +16,10 @@ import {
  * - `threads_checkpoint`: the same Meta checkpoint on a Threads account
  *   (#3148), stored in the same `instagramCheckpointAt` mark; the owner clears
  *   it in the Threads app.
+ * - `facebook_checkpoint`: the same Meta checkpoint on the Facebook login
+ *   behind a Page ("log in to www.facebook.com and follow the instructions",
+ *   `isFacebookCheckpoint`, #3619), the same mark again; the owner clears it on
+ *   facebook.com.
  * - `instagram_action_blocked`: Instagram blocked the account's actions
  *   ("to protect our community"). Posting again while blocked can extend it,
  *   so the account's posts are held for a day without calling Instagram.
@@ -49,6 +54,7 @@ import {
 export type PlatformHoldKind =
   | 'instagram_checkpoint'
   | 'threads_checkpoint'
+  | 'facebook_checkpoint'
   | 'instagram_action_blocked'
   | 'instagram_account_restricted'
   | 'x_account_restricted'
@@ -72,6 +78,8 @@ export const PLATFORM_HOLD_FIELDS = {
   // The same Meta checkpoint on a Threads account (#3148): the same mark, so
   // every reader and the clear on the next success already cover it.
   threads_checkpoint: 'instagramCheckpointAt',
+  // And on a Facebook Page (#3619), for the same reason.
+  facebook_checkpoint: 'instagramCheckpointAt',
   instagram_action_blocked: 'instagramActionBlockedAt',
   instagram_account_restricted: 'instagramRestrictedAt',
   x_account_restricted: 'xRestrictedAt',
@@ -113,7 +121,11 @@ export function platformHold(
   }
   const checkpoint = toDate(account.instagramCheckpointAt);
   if (checkpoint && now - checkpoint.getTime() < CHECKPOINT_SHOWN_MS) {
-    return { kind: account.platform === 'threads' ? 'threads_checkpoint' : 'instagram_checkpoint', since: checkpoint };
+    const kind =
+      account.platform === 'threads' ? 'threads_checkpoint'
+      : account.platform === 'facebook' ? 'facebook_checkpoint'
+      : 'instagram_checkpoint';
+    return { kind, since: checkpoint };
   }
   const igRestricted = toDate(account.instagramRestrictedAt);
   if (igRestricted && now - igRestricted.getTime() < CHECKPOINT_SHOWN_MS) {
@@ -135,6 +147,7 @@ export function platformHoldKindFor(platform: string, message: string): Platform
   if ((platform === 'x' || platform === 'twitter') && isXAccountRestricted(message)) return 'x_account_restricted';
   if (platform === 'pinterest') return isPinterestAppAccessRefused(message) ? 'pinterest_app_access' : null;
   if (platform === 'threads') return isInstagramCheckpoint(message) ? 'threads_checkpoint' : null;
+  if (platform === 'facebook') return isFacebookCheckpoint(message) ? 'facebook_checkpoint' : null;
   if (platform !== 'instagram') return null;
   if (isInstagramActionBlocked(message)) return 'instagram_action_blocked';
   if (isInstagramCheckpoint(message)) return 'instagram_checkpoint';
@@ -173,6 +186,13 @@ export function platformHoldAdvice(hold: PlatformHold): string {
       `Antwork holds this account's posts until ${hold.until!.toISOString().slice(0, 16).replace('T', ' ')} UTC, ` +
       'because posting while blocked can extend it. The connection is fine: reconnecting will not help. ' +
       'Open Instagram to check for a notice, then publish or reschedule the held posts.'
+    );
+  }
+  if (hold.kind === 'facebook_checkpoint') {
+    return (
+      'Facebook is asking the owner to confirm something on the Facebook account behind this Page before apps can post. ' +
+      'Open facebook.com or the Facebook app as that account and follow the notice there; until then every post on this Page fails. ' +
+      'Nothing is wrong with the posts, and the connection is fine: reconnecting will not help.'
     );
   }
   if (hold.kind === 'threads_checkpoint') {

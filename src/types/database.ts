@@ -586,7 +586,9 @@ export interface SocialAccount {
    * Last time Instagram refused this account's refresh with its "log in to
    * www.instagram.com and follow the instructions" checkpoint. The account is
    * kept publishable (the token works again once the owner clears it); this
-   * only records when it was last seen. See `token-refresh-service`.
+   * only records when it was last seen. See `token-refresh-service`. Also the
+   * mark for the same Meta checkpoint on Threads and on a Facebook Page
+   * (`platform-hold.ts`).
    */
   instagramCheckpointAt?: Date;
   /** Instagram restricted the account, subcode 2207050 (`platform-hold.ts`); cleared by the next successful publish. */

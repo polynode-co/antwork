@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted,isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted,isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -51,6 +51,8 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
 
   // A 400 the user clears in Instagram or Threads, not in the post: neither fix nor reconnect.
   if ((platform === 'instagram' || platform === 'threads') && isInstagramCheckpoint(error.errorMessage || '')) return 'retry';
+  // The same on the Facebook login behind a Page (`isFacebookCheckpoint`, #3619), cleared on facebook.com.
+  if (platform === 'facebook' && isFacebookCheckpoint(error.errorMessage || '')) return 'retry';
   // Instagram restricting the account (`isInstagramAccountRestricted`): a 400 cleared in Instagram, not in the post.
   if (platform === 'instagram' && isInstagramAccountRestricted(error.errorMessage || '')) return 'retry';
 

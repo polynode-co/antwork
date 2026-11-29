@@ -321,6 +321,18 @@ export function isInstagramCheckpoint(message: string): boolean {
 }
 
 /**
+ * The same Meta checkpoint on the Facebook login behind a Page: 400, "You
+ * cannot access the app till you log in to www.facebook.com and follow the
+ * instructions given" (prd 2026-11-29, #3619: one scheduled photo post). It
+ * arrived on the photo upload, so it was wrapped as a refusal of the file and
+ * told the person to replace an image that was fine. The owner clears it on
+ * facebook.com; the token works again once they do, so a reconnect does nothing.
+ */
+export function isFacebookCheckpoint(message: string): boolean {
+  return message.toLowerCase().includes('log in to www.facebook.com')
+}
+
+/**
  * Meta refusing a token whose session is over: 400, OAuth code 190, "Error
  * validating access token: Session has expired on …" (also "The user has not
  * authorized application", "The session has been invalidated…"). It is a 400
@@ -329,10 +341,12 @@ export function isInstagramCheckpoint(message: string): boolean {
  * post on the Page failed the same way (prd 2026-11-20, #3135).
  *
  * Instagram's checkpoint opens with the same words and is not a dead token
- * (`isInstagramCheckpoint`): the owner clears a notice, a reconnect does nothing.
+ * (`isInstagramCheckpoint`, and Facebook's `isFacebookCheckpoint`): the owner
+ * clears a notice, a reconnect does nothing.
  */
 export function isMetaSessionExpired(message: string): boolean {
-  return message.toLowerCase().includes('error validating access token') && !isInstagramCheckpoint(message)
+  return message.toLowerCase().includes('error validating access token') &&
+    !isInstagramCheckpoint(message) && !isFacebookCheckpoint(message)
 }
 
 const META_PLATFORM_NAMES: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', threads: 'Threads' }
@@ -650,6 +664,12 @@ export function parsePlatformError(
   // session below, which opens with the same words and says to reconnect.
   else if (platform === 'threads' && isInstagramCheckpoint(errorMessage)) {
     actionableAdvice = "Threads is asking you to complete a checkpoint on this account before apps can post. Your connection is fine, so reconnecting will not help. Open the Threads app (or threads.net), follow the notice there, then publish again.";
+  }
+  // The same Meta checkpoint on the Facebook login behind a Page (#3619).
+  // Before the expired session below, and before the file refusal it arrives
+  // wrapped in (`mediaFileRefusalAdvice`), which would blame the image.
+  else if (platform === 'facebook' && isFacebookCheckpoint(errorMessage)) {
+    actionableAdvice = "Facebook is asking you to confirm something on your Facebook account before apps can post to this Page. Nothing is wrong with the post, and your connection is fine, so reconnecting will not help. Open facebook.com or the Facebook app, follow the notice there, then publish again.";
   }
   // Before the 400 branch, which would call it bad content. After the
   // checkpoint, which opens with the same words (`isMetaSessionExpired`).

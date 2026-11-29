@@ -13,7 +13,7 @@ import { SLACK_DEAD_TOKEN_CODES, SlackPublishError, slackIdentity } from '@/lib/
 import { legacySlackUpgrade } from '@/lib/platforms/slack/channels';
 import { BUSINESS_INFORMATION_BASE, GoogleBusinessApiError, googleBusinessAccountRequest } from '@/lib/platforms/google-business/api';
 import { FACEBOOK_GRAPH_HOST, INSTAGRAM_UNIFIED_GRAPH_VERSION, isUnifiedLogin } from '@/lib/platforms/instagram/graph-host';
-import { isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
+import { isFacebookCheckpoint, isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
 
 const adminDb = getAdminDb();
 
@@ -101,7 +101,22 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         const response = await fetch(
           `https://graph.facebook.com/v21.0/me?access_token=${account.accessToken}`,
         );
-        return response.ok;
+        if (response.ok) return true;
+        // Meta's checkpoint on the login behind the Page (`isFacebookCheckpoint`,
+        // #3619) is not a dead token: it works again once the owner clears the
+        // notice on facebook.com, and a reconnect does nothing. Left healthy, as
+        // the Instagram checkpoint is; the publish that meets it marks the hold.
+        let body = '';
+        try {
+          body = await response.text();
+        } catch {
+          // error-reporting: log-only — an unreadable body is simply not the checkpoint; the probe failed either way
+        }
+        if (isFacebookCheckpoint(body)) {
+          console.warn(`[health] Facebook checkpoint on ${account.id}: left healthy, the owner clears it on facebook.com`);
+          return true;
+        }
+        return false;
       }
       
       case 'instagram': {
