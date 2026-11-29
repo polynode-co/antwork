@@ -82,6 +82,7 @@ import {
   holdOnRefusal,
   readAwaitingMedia,
   releaseAwaitingMedia,
+  TEXT_ONLY_NOTE,
 } from '@/lib/posts/awaiting-media'
 
 const NOW = new Date('2026-11-28T10:00:00Z')
@@ -152,6 +153,32 @@ describe('holding a ChatGPT send', () => {
     const body = await holdBeforeSend(hold('p1', { post: store.posts.p1 }))
     expect(body).toMatchObject({ error: 'awaiting_media', postId: 'p1', awaitingMedia: { status: 'waiting_for_media' } })
     expect(store.posts.p1.awaitingMedia).toBeDefined()
+  })
+
+  it('says how a text-allowed post goes out as text only, when the user wants that (#3599)', async () => {
+    put('posts', 'p1', draft({ platform: 'facebook' }))
+    put('upload_tickets', 't1', { post_ids: ['p1'], used: false, createdAt: new Date(NOW.getTime() - 60_000) })
+    const body = await holdBeforeSend(hold('p1', { action: 'schedule', at: new Date(NOW.getTime() + 3_600_000) }))
+    for (const message of [body?.message, (body?.awaitingMedia as Doc).message]) {
+      expect(message).toContain(TEXT_ONLY_NOTE)
+      expect(message).toEqual(expect.stringContaining('create_post'))
+      expect(message).toEqual(expect.stringContaining('delete_post'))
+    }
+
+    // The new text draft, in the same routine run, on the same account: no
+    // upload was asked for it, so its send goes ahead (the route schedules
+    // it, awaiting-media-routes.test.ts) while the held draft keeps its hold.
+    put('posts', 'p2', draft({ platform: 'facebook' }))
+    expect(await holdBeforeSend(hold('p2', { action: 'schedule', at: new Date(NOW.getTime() + 3_600_000) }))).toBeNull()
+    expect(store.posts.p2.awaitingMedia).toBeUndefined()
+    expect(store.posts.p1.awaitingMedia).toBeDefined()
+  })
+
+  it('does not offer text only where the platform needs media', async () => {
+    put('posts', 'p1', draft())
+    const body = await holdOnRefusal(mediaRequired, hold('p1'))
+    expect(body?.message).not.toContain(TEXT_ONLY_NOTE)
+    expect(body?.message).not.toEqual(expect.stringContaining('text only'))
   })
 
   it('does not hold a text-allowed post whose upload arrived, or that the send would refuse anyway', async () => {

@@ -163,6 +163,18 @@ export interface HoldInput {
 }
 
 /**
+ * How a held post on a platform that takes text alone goes out without its
+ * image, when the user wants that (#3599). The hold itself never sends it
+ * bare: a new draft with no upload is not held, and deleting the held one
+ * keeps a late image from sending the post a second time. Not said for a
+ * `media_required` hold, whose platform cannot post text alone.
+ */
+export const TEXT_ONLY_NOTE =
+  'If the user wants it sent as text only instead, that is a new draft with the same text and no upload address ' +
+  '(create_post), scheduled or published as usual: a draft with no upload is not held. Deleting this held draft ' +
+  '(delete_post) keeps an image added later from sending it a second time.';
+
+/**
  * The answer the agent relays for a held send: not sent, and why, with the
  * link that sends it. Facts, not orders (ChatGPT flags imperative tool output
  * as a "Suspicious Instruction"), as `CHATGPT_UPLOAD_NOTE` is.
@@ -178,7 +190,8 @@ function holdBody(input: HoldInput, hold: AwaitingMediaHold, error: string, refu
     `is added to it, at mediaUrl (the post in Antwork with media open, from any browser or phone) or with add_media. ` +
     `The approval holds until ${formatValidity(AWAITING_MEDIA_APPROVAL_VALIDITY_MS)} after its planned time, until ${hold.validUntil.toISOString()}; ` +
     'an image added later leaves it a draft. Antwork also emails the user this link if no image arrives within about 20 minutes. ' +
-    'Every check still runs when the image arrives, and a refusal then is answered with its reason.';
+    'Every check still runs when the image arrives, and a refusal then is answered with its reason.' +
+    (error === 'awaiting_media' ? ` ${TEXT_ONLY_NOTE}` : '');
   return {
     ...(refusal ?? {}),
     error,

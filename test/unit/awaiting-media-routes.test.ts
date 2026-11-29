@@ -14,15 +14,25 @@ jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: async () => true 
 jest.mock('@/lib/mcp/internal-actor', () => ({ internalActorRefusal: async () => null }))
 jest.mock('@/lib/posts/account-guard', () => ({ accountDispatchRefusal: async () => null, postAccountId: () => 'a1' }))
 jest.mock('@/lib/posts/schedule-horizon', () => ({ isBeyondOwnerHorizon: async () => false, scheduleTooFarDetails: jest.fn() }))
-jest.mock('@/lib/routines/routines', () => ({ recordRoutinePosts: jest.fn(), routineGate: jest.fn() }))
+const recordRoutinePosts = jest.fn(async () => {})
+jest.mock('@/lib/routines/routines', () => ({
+  recordRoutinePosts: (...a: unknown[]) => recordRoutinePosts(...(a as [])),
+  routineGate: async () => ({ ok: true }),
+}))
+jest.mock('@/lib/comments/first-comment-plan', () => ({ firstCommentCheck: () => async () => null }))
+jest.mock('@/lib/platforms/youtube/extras-notice', () => ({ youtubeExtrasCheck: () => async () => null }))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: async (e: unknown) => new Response(JSON.stringify({ error: String(e) }), { status: 500 }),
 }))
 
 const refusal = { kind: 'dispatch', refusal: { error: 'media_required', message: 'Instagram needs an image or a video.' } }
+const scheduleStoredPost = jest.fn(async (input: { at: Date }): Promise<Record<string, unknown>> => {
+  void input
+  return { ok: false, refusal }
+})
 jest.mock('@/lib/posts/publish-post', () => ({
   publishPostById: async () => ({ ok: false, refusal }),
-  scheduleStoredPost: async () => ({ ok: false, refusal }),
+  scheduleStoredPost: (...a: unknown[]) => scheduleStoredPost(...(a as [{ at: Date }])),
 }))
 jest.mock('@/lib/posts/send-refusal-payload', () => {
   const { NextResponse } = jest.requireActual('next/server')
@@ -47,6 +57,8 @@ const at = () => new Date(Date.now() + 3_600_000).toISOString()
 beforeEach(() => {
   holdBeforeSend.mockClear()
   holdOnRefusal.mockClear()
+  scheduleStoredPost.mockClear()
+  recordRoutinePosts.mockClear()
 })
 
 it.each([
@@ -77,4 +89,20 @@ it('a ChatGPT send whose upload never arrived is held before it goes out bare', 
   expect(res.status).toBe(409)
   expect(await res.json()).toEqual({ error: 'awaiting_media', postId: 'p1' })
   expect(holdOnRefusal).not.toHaveBeenCalled()
+})
+
+it('a text-only redraft from ChatGPT, in the same routine run, is scheduled (#3599)', async () => {
+  // The held draft's reply names this way; the new draft has no upload, so
+  // `holdBeforeSend` lets it through and the send runs as any other.
+  scheduleStoredPost.mockImplementationOnce(async ({ at: when }) => ({ ok: true, platform: 'facebook', at: when, cloudTaskName: 't' }))
+  const scheduledFor = at()
+  const res = await scheduleRoute(
+    req({ postId: 'p2', actorId: 'u1', scheduledFor, awaitMedia: true, routineId: 'r1', client: 'openai-mcp' }),
+    params
+  )
+  expect(res.status).toBe(200)
+  expect(await res.json()).toMatchObject({ success: true, postId: 'p2', scheduledFor, platform: 'facebook' })
+  expect(holdBeforeSend).toHaveBeenCalledWith(expect.objectContaining({ postId: 'p2', action: 'schedule' }))
+  expect(holdOnRefusal).not.toHaveBeenCalled()
+  expect(recordRoutinePosts).toHaveBeenCalledWith(expect.objectContaining({ routineId: 'r1', kind: 'scheduled', postIds: ['p2'] }))
 })
