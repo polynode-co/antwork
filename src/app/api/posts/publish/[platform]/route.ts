@@ -63,6 +63,7 @@ import { claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
 import { googleErrorEventFields } from '@/lib/platforms/common/google-error';
+import { networkCauseFields } from '@/lib/platforms/common/network-cause';
 import { failureKind } from '@/lib/posts/failure-kind';
 import { retrySurfaceOf } from '@/lib/posts/retry-surface';
 import { isRecoverableOnOurSide, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure';
@@ -1255,6 +1256,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           // What a Google API said it refused (`google-error.ts`), whole, so
           // a 400 names its field however long the sentence is (#3611).
           ...googleErrorEventFields(publishError.message),
+          // What lies under a bare `fetch failed`: the error code, the host or
+          // addresses tried, and the instance's uptime (#3617). Nothing on a
+          // failure that got an HTTP answer.
+          ...networkCauseFields(publishError),
           recognised: wasRecognised(parsed),
           // What the owner has to do (`failureKind`), finer than `reason`:
           // the failure email words an `ours` failure as ours, which

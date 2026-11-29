@@ -298,7 +298,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         const errorMessage = error instanceof Error ? error.message : String(error);
         console.error(`❌ Error processing media file ${mediaUrl}:`, errorMessage);
         // Don't silently continue - throw the error so it's properly reported
-        throw new Error(`Failed to process media for Instagram: ${errorMessage}`);
+        // `cause` keeps what lies under a `fetch failed` for the log and the event (#3617).
+        throw Object.assign(new Error(`Failed to process media for Instagram: ${errorMessage}`), { cause: error });
       }
     }
   }

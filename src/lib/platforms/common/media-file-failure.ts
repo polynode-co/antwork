@@ -34,9 +34,13 @@ import { extractFirebaseStorageUrl } from './media-specs';
 class MediaFileError extends Error {
   readonly isMediaFileError = true as const;
 
-  constructor(message: string) {
+  /** The network failure underneath, kept for the log and the event (#3617). */
+  readonly cause?: unknown;
+
+  constructor(message: string, cause?: unknown) {
     super(message);
     this.name = 'MediaFileError';
+    if (cause !== undefined) this.cause = cause;
   }
 }
 
@@ -117,8 +121,8 @@ function networkReason(error: unknown, depth = 0): string | null {
   return e.name === 'TimeoutError' || e.name === 'AbortError' ? e.name : null;
 }
 
-function transientError(platformName: string, file: string, reason: string): MediaFileError {
-  return new MediaFileError(`${platformName} did not get ${file}: ${reason}. Nothing was posted.`);
+function transientError(platformName: string, file: string, reason: string, cause?: unknown): MediaFileError {
+  return new MediaFileError(`${platformName} did not get ${file}: ${reason}. Nothing was posted.`, cause);
 }
 
 /**
@@ -147,7 +151,7 @@ export function mediaFileAnswerError(platformName: string, file: string, status:
 export function mediaFileException(platformName: string, file: string, error: unknown): unknown {
   if (isPreflightRejection(error) || isMediaFileError(error)) return error;
   if (isNetworkFailure(error)) {
-    return transientError(platformName, file, `the connection failed (${networkReason(error) ?? 'fetch failed'})`);
+    return transientError(platformName, file, `the connection failed (${networkReason(error) ?? 'fetch failed'})`, error);
   }
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === 'number' && isTransientStatus(code)) {

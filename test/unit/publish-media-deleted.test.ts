@@ -21,7 +21,7 @@ describe('media deleted from the library is a refusal, not a transient failure',
   it('instagram does not wrap the refusal into a plain Error', () => {
     const src = read('src/lib/platforms/instagram/publisher.ts')
     const rethrow = src.indexOf('if (isPreflightRejection(error)) throw error;')
-    const wrap = src.indexOf('throw new Error(`Failed to process media for Instagram')
+    const wrap = src.indexOf('new Error(`Failed to process media for Instagram')
     expect(rethrow).toBeGreaterThan(-1)
     expect(rethrow).toBeLessThan(wrap)
   })
