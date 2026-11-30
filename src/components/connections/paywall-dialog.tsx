@@ -33,9 +33,10 @@ interface OwnedAccount {
  * What an OAuth connect past the allowance lands on, instead of Stripe.
  *
  * The callback used to redirect straight from the platform's sign-in to a card
- * form, which read like an error: a user could abandon it, or
- * redo the connect as if it had errored, or disconnect
- * an account by hand to make room. So this says what happened.
+ * form, which read like an error and offered no other way on. So this says
+ * what happened and offers the three real answers: pay for it, swap it for an
+ * account they already have, or decide later (the parked account waits in the
+ * pending rows for 48h).
  *
  * The account is already parked `pending_payment` by `provisionPaidAccount`.
  * "Add" and "swap" both finish through `resume-checkout`, which opens Checkout,

@@ -16,7 +16,6 @@ import {
  *
  * If you loosen a check here, re-run the calibration in the plan against
  * `$virt_is_bot = false`.
- * = false` should stay in the normal daily band on prd.
  */
 const human: AutomationInputs = {
   userAgent:

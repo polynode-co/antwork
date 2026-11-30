@@ -44,7 +44,7 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
 
   // Five links, 2026-10-26, on the site's one model: where you post from
   // (/automate), where Antwork posts to (/socials), then the price and the
-  // reference. Everything else, including the
+  // reference. How it works stays. /integrations, the index of both
   // hubs, is in the footer rather than beside them. The footer carries every
   // hub by name; the header names only the two indexes, so it needs no edit as
   // sources and networks land.
@@ -224,8 +224,8 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
 
           {/* Desktop actions */}
           <div className="hidden lg:flex items-center gap-3 shrink-0">
-            {/* No language switch here: the
-                carry it. */}
+            {/* No language switch here: the locale follows the browser, and
+                the footer and the phone menu carry it. */}
             {isAuthed ? (
               <>
                 <Link

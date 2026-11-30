@@ -10,9 +10,9 @@ type Doc = Record<string, unknown>;
  * `copyUrl`. MCP `get_post_context` (`purpose: 'draft'`) and
  * `fetch_platform_posts` (`'read'`) answer it.
  *
- * The bare sentences it replaced could end the conversation
- * on get_post_context, and on fetch_platform_posts "No connected
- * pinterest account found." could read as "Antwork cannot read Pinterest".
+ * The bare sentences it replaced ended the conversation: on get_post_context,
+ * and on fetch_platform_posts, where "No connected
+ * pinterest account found." read as "Antwork cannot read Pinterest".
  */
 export async function noConnectedAccount(
   workspaceId: string,

@@ -3,7 +3,8 @@
  *
  * Deletion removed every Firestore document and the Auth user, but the PostHog
  * person kept its `email` and carried no mark, so lifecycle workflows kept
- * mailing people after they left, and they stayed in the
+ * mailing people after they left (one got an email about a draft that no longer existed) and
+ * they matched every
  * broadcast audience too.
  *
  * The person is kept, because the `user_account_deleted` event on it is the

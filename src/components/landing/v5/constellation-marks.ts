@@ -43,7 +43,6 @@ export function networkHref(platform: string): string {
  * orbit ring read this one list. `hub` is the client whose /automate page the
  * mark links to, when that is not its own. Antigravity has its own hub, so it
  * needs no `hub`.
- *
  */
 const ORBIT_CLIENTS: { id: McpClientId; hub?: McpClientId }[] = [
   { id: 'claude-desktop' },

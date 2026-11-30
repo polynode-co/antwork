@@ -25,6 +25,8 @@ const phoneOnly = (body: string) => `{% if ${IS_PHONE} %}${body}{% endif %}`
 
 /**
  * One action, said first. The old copy ("Give it an account to post to. Pick
+ * one") asked for a choice before saying why. Someone in this group may have
+ * approved the connector on a phone, where the consent page skips its first-account step, so the email is that
  * step for them: it says it works from the phone, and the phone branch says
  * what the link will ask for (an Antwork sign-in, which that phone's browser
  * has never had).
@@ -67,9 +69,11 @@ const COPY = {
  * (`_last_tool_person_properties`, agent-service/app/analytics/mcp_sdk.py), so
  * it is absent for everyone whose AI never called Antwork at all.
  *
- * Someone who connected an AI and no social account may never have made a tool call
- * from that AI (Claude and ChatGPT never show our "try this first" card), or come
- * back to an Antwork page again. The old copy sent them to
+ * A reader of this email can be in that case (#3225). A first call usually comes within
+ * minutes of approving, so by the hour this email waits, one who has not called is not about
+ * to. They approved on the consent page, which hands straight back to the AI (Claude and
+ * ChatGPT never show our "try this first" card), and may never load an Antwork page again.
+ * The old copy did not reach them: its links all start with an Antwork web sign-in,
  * a page they had already left.
  *
  * So for them the email's one job is to get the first message into the chat.
@@ -228,6 +232,8 @@ function renderConnect(locale: Locale): LocalizedEmail {
  * activation is furthest along on the hard half get the one message that
  * assumes they already did the easy half.
  *
+ * An AI client with no social account behind it has nothing to do, and a user with real tool
+ * use has at least one account.
  *
  * Deliberately not a variant of `connected-ai-no-draft`: that one asks an open
  * question because we genuinely do not know what went wrong. Here we do know,

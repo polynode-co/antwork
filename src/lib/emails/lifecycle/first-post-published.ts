@@ -34,7 +34,7 @@ const branch = (media: string, text: string) => liquidMediaBranch(PLATFORM_SLUG,
 
 /**
  * Rewritten 2026-11-11 (#2713): a user replied to the old one asking what it
- * meant, and it was not clicked. It said "paste this into your AI"
+ * meant. It said "paste this into your AI"
  * without saying where, and asked for three posts at once. Now: where it went,
  * when its numbers arrive, and one question to ask in the chat they already use.
  */

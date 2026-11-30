@@ -141,7 +141,7 @@ def _normalize_hashtags(hashtags: list[str] | str | None) -> list[str] | None:
     had every hashtag it needed sitting in the string.
 
     A flattened list is split on its commas when it has any, so a YouTube
-    without a comma, on whitespace.
+    tag like "home battery, solar power" stays two tags, not four words;
     without a comma, on whitespace.
     Leading `#` is stripped because the field is documented without it and
     both shapes turn up.
@@ -486,6 +486,8 @@ async def _stamp_connections(
     return payload
 
 
+# Rides on the read-only tools a new user's model calls first: a workspace with an account
+# and no post has nothing else saying a first draft is the next step. Worded as facts about the workspace, not as orders to the model:
 # ChatGPT flags imperative tool output as a "Suspicious Instruction".
 #
 # Since 2026-11-11 (#2721, decided: "right after the first connect, the AI
@@ -2680,7 +2682,7 @@ async def _read_post_following(post_id: str, user_wid: str) -> dict[str, Any]:
 
     The composer sends a loaded draft as a fresh post and deletes the draft, so
     an AI checking "is the Day 6 video attached?" held a dead id and met
-    `post_replaced`, one hop from the answer: it names
+    `post_replaced`, one hop from the answer (#2881). With exactly one replacement get_post answers with it and names
     the id it replaced. Several (one draft sent to many accounts) keep the
     `replacedBy` list: which one the AI meant is its call. Reads only: a send
     or an edit on the old id still refuses, so nothing acts on a post the AI
@@ -4491,8 +4493,7 @@ async def delete_post_tool(
         return result
     if len(ids) > _MAX_BULK_UPDATE:
         return _too_many_posts(ids, _MAX_BULK_UPDATE, "post_ids", ids=True)
-    # "cancel all old Pinterest drafts": people sent long runs of delete_post calls
-    # one post each.
+    # "cancel all old Pinterest drafts": agents sent one delete_post call per post.
     rows: list[dict[str, Any]] = []
     for pid in ids:
         out = await _delete_one(pid, delete_from_platforms, preserve_analytics, workspace_id, stamp=False)
@@ -6365,7 +6366,6 @@ def _posts_group_id(account_ids: list[str], campaign_id: str | None) -> str | No
 # A story set, frame by frame. An Instagram or Facebook story is one photo or
 # one video, so a set of stories was one create_post + add_media + send round each.
 # `publishType: "story"`
-# |`publishType: "story"`
 # with several `media_urls` now drafts one story per file, in order, sharing a
 # `campaignId`; with `scheduled_for`, each frame's proposed time is a minute
 # after the one before, and `storySets[].schedules` is that order as one
@@ -7213,8 +7213,8 @@ def _url_upload_failure_response(
 
     One message per cause, each naming what to do next, because the old
     single "Failed to download file from URL" sent models back to the same
-    link (many calls, including chatgpt.com
-    and claude.ai conversation pages that can never be a file). *host* names
+    link (including chatgpt.com and claude.ai conversation pages that can
+    never be a file). *host* names
     the host in a 401/403's `nextStep`. With *wid*, a private Google Drive
     link also gets `driveUrl`, the Media page where the user picks the files
     from their Drive, private ones included.
@@ -7222,7 +7222,8 @@ def _url_upload_failure_response(
     if failure.code == "remote_http_error":
         status = failure.status
         if status in (401, 403):
-            # Users retried the same Canva signed
+            # Agents retried the same Canva signed export link after a
+            # 403, which also spent the URL-fetch rate limit.
             why = (
                 f"The host refused the download (HTTP {status}): the link has expired, needs a "
                 "login or blocks downloads. Do not retry this same link; it will fail the same "
@@ -7277,7 +7278,7 @@ def _url_upload_failure_response(
             "itself (open the file in the folder, then copy its link)."
         )
     elif failure.code == "design_link":
-        # People's agents sent Canva / InVideo design pages,
+        # A Canva / InVideo design page answers 403 or HTML (`designToolLink` in share-links.ts).
         tool = "InVideo" if failure.provider == "invideo" else "Canva"
         msg = (
             f"That is a {tool} page, not a file: {tool} does not hand its designs to other apps "
@@ -7390,7 +7391,7 @@ def _coerce_partial_chatgpt_file(value: Any) -> Any:
     ChatGPT sometimes passes `file` as a bare string (a `file_…` id or a file
     name such as `1000000001.mp4`) or as `{file_id}` with no `download_url`.
     Schema validation rejected those before the tool ran, so the model got a
-    pydantic dump instead of the way out. With
+    pydantic dump instead of the way out (2026-10-29). With
     no URL there is nothing to fetch either way; an empty `download_url`
     reaches `_add_chatgpt_file`'s "no fetchable file reference" answer.
     """
@@ -7424,7 +7425,7 @@ def _no_file_received(wid: str, post_ids: list[str]) -> dict[str, Any]:
     """`add_media` with no source: the file the user meant never reached the call.
 
     ChatGPT sends this when an attachment does not come through (no `file`, or
-    only `workspace_id`): conversations ended on the bare refusal, several people,
+    only `workspace_id`): conversations ended on the bare refusal.
     The way on is the user's, so the answer is said to them.
     """
     link_key, link = (
@@ -7603,7 +7604,7 @@ async def add_media(
     if fit is not None and sources == ["upload"]:
         # The bytes arrive after this call, so the fit cannot run yet: hand over
         # the address, attached as usual, and say the one call that fits it
-        # (refused outright before, #2690).
+        # (refused outright before: 2026-11-09, #2690).
         ticket = await _add_upload_address(wid, upload, post_ids)
         if "error" not in ticket and post_ids:
             ticket["fitNext"] = (
@@ -8110,7 +8111,8 @@ def _calling_from_chatgpt() -> bool:
 
 # Claude on claude.ai (web and desktop chats) runs code in a sandbox that only
 # reaches the websites the user allowed, and our upload host is not on the
-# default list, so it cannot upload a file it has
+# default list, so an upload from there fails, and the block was only named
+# inside the upload reply, after the image was
 # already made. So it is named as soon as a draft needs media, with the exact
 # path in claude.ai's settings (checked against the settings page 2026-11-09).
 # Facts, not orders, as with CHATGPT_UPLOAD_NOTE.
@@ -8400,7 +8402,7 @@ async def _add_media_fitted(
     append it and replace each image the post's platform refuses for its
     aspect ratio with a fitted copy (`fitPostMedia`, internal post-media-fit
     route). Agents met `image_aspect_ratio` and re-cropped and re-uploaded
-    slides themselves.
+    slides themselves (often).
     """
     mode = fit.strip().lower() if isinstance(fit, str) else ""
     if mode not in _FIT_MODES:

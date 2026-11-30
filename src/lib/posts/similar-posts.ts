@@ -8,7 +8,6 @@ import { adminDb } from '@/lib/firebase-admin'
  *
  * Why: an agent can run list_posts or fetch_platform_posts before posting to
  * avoid duplicates, and X bills each platform read. Antwork already holds
- * fetch_platform_posts before posting "to avoid duplicates",
  * those posts, so it answers the question where the draft is made.
  *
  * Similarity is token-set Jaccard on normalized text: lower case, links and

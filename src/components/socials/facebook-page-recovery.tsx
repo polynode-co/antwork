@@ -45,7 +45,7 @@ export type FacebookRecoveryReason = FacebookNoPagesReason | 'declined';
  *   Since 2026-11-06 the callback continues into business access by itself
  *   instead, so this shape is for old links and in-flight states only.
  * - `no_facebook_pages`: business access was already granted and Facebook still
- *   So the panel
+ *   listed no Page. Another connect comes back the same, so the panel
  *   leads with making a Page, as three steps, and the retry is a quiet "I've
  *   created one" link that only helps after step 1.
  */
@@ -146,8 +146,6 @@ export function FacebookPageRecovery({
             zero Pages unless the user finds "Edit access" on Meta's screen,
             so a plain retry from this panel loops back to the same code and
             never reaches the business-access outcome. Business Login
-            In prd it was a loop: people hit
-            this panel again and again, every retry launched from it came back with
             outcome (`no_facebook_pages`) never fired once. Business Login
             always shows Meta's asset picker, so it also covers the user who
             simply did not tick their Page the first time. */}

@@ -6,7 +6,7 @@
  * Pages each time. The escalation now follows the user, so any entry point
  * applies it.
  *
- * Google sign-in: a blocked popup could end the sign-in.
+ * Google sign-in: a blocked popup could end the sign-in there.
  * The fallback notice now says the popup was blocked and offers a second try.
  */
 

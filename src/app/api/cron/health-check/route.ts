@@ -229,6 +229,9 @@ export async function GET() {
      * entirely: a user's OAuth connection expired. That is normal background
      * state for a product with abandoned trial accounts, not a system fault.
      *
+     * A product with abandoned trial accounts always holds some `expired` or
+     * `needs_reconnection` accounts. Reporting that as a job failure rate would breach a
+     * failure-rate threshold every day, and a
      * refresh-nothing run would have tripped the dead-run alert on top. An
      * alert that fires daily and cannot be acted on stops being read.
      *

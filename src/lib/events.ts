@@ -69,8 +69,8 @@ export const EVENTS = {
   // The emailed link reached the finish page. `link_id` is the same id
   // `magic_link_sent` carries, so opened / requested is a join on it and does
   // not depend on the two being the same PostHog person: a visitor without
-  // stored cookies is a new anonymous person on every page, which made
-  // real sign-ins read as far fewer (#3022). `same_browser` is false when
+  // stored cookies is a new anonymous person on every page, which broke a
+  // join on the person (#3022). `same_browser` is false when
   // the browser does not remember the address (another device, a mail app, a
   // mail scanner). `resend` on `magic_link_sent` marks "send it again".
   MAGIC_LINK_OPENED: 'magic_link_opened',
@@ -169,7 +169,7 @@ export const EVENTS = {
   SETUP_STUCK_OPENED: 'setup_stuck_opened',
   // The two aids in the install modal: the recorded walkthrough (started, not
   // finished — the start is the decision) and the first prompt offered once a
-  // client connects.
+  // client lands. Both exist to be measured against the funnel above.
   AI_WALKTHROUGH_PLAYED: 'ai_walkthrough_played',
   AI_FIRST_PROMPT_COPIED: 'ai_first_prompt_copied',
   // A new account was held at its first workspace by the signup gate (`lib/signup-gate.ts`). `reason`: disposable_email | ip_velocity.
@@ -338,7 +338,9 @@ export const EVENTS = {
   // set of names would fuse two pricing models into a single number nobody
   // could take apart afterwards.
   //
-  // The four above were starved: the live money path emitted none of them.
+  // The four above were starved: every handler that emits them returned early
+  // the moment it saw a per-account subscription, so the live money path
+  // emitted none of them.
   //
   // What these do NOT do is restate Stripe. Its warehouse is synced into this
   // project (`stripe.subscription`, `stripe.invoice`, the revenue views), so

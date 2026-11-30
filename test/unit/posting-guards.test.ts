@@ -304,6 +304,7 @@ describe('movingPostIdsFrom', () => {
 });
 
 describe('links in X posts are a paid feature', () => {
+  // An X post with a link costs $0.20 against $0.015 without one.
   const PAID = { accountSubscriptionId: 'sub_1' };
 
   it.each([

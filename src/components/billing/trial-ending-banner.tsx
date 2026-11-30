@@ -310,7 +310,10 @@ const endedDismissKey = (uid: string, endedAt: string) => `antwork:trial-ended-d
 /**
  * The first two weeks after the trial (#3234): you're on Free, which accounts
  * still publish, how many are paused, and this month's posts, the same facts
- * as the "you're on Free now" email.
+ * as the "you're on Free now" email. When something is paused, or nothing
+ * is connected, the link opens Connections (where Choose active accounts
+ * swaps which ones publish); otherwise the plans. Dismissed for good on this
+ * browser, since it explains rather than warns.
  */
 function TrialEndedBanner({
   ended,

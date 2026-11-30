@@ -213,8 +213,8 @@ function AuthForm() {
   // Why Google sign-in last failed, when it should point at the email link
   // (`suggestsEmailFallback`). A blocked popup also gets a second try: the
   // first click can lose its user gesture while Firebase warms up (Safari is
-  // strictest), and a fresh click usually opens it. Over two weeks,
-  // a blocked popup could end the sign-in.
+  // strictest), and a fresh click usually opens it. Without it, a blocked
+  // popup could end the sign-in there.
   // `UNFINISHED` when this page loaded while an earlier Google attempt never
   // reached an outcome (#3356, see `google-attempt.ts`).
   const [googleFailed, setGoogleFailed] = useState<string | null>(null);
@@ -234,7 +234,8 @@ function AuthForm() {
   }, [googleFailed, googleStalled, oauthLoading]);
 
   // iPhone/iPad, where an unfinished attempt also offers Safari: the link may
-  // have opened in an app's Safari view (as from
+  // have opened in an app's Safari view, as from ChatGPT (#3356). Not when the page already
+  // came here by that handoff.
   const [offerSafari, setOfferSafari] = useState(false);
   useEffect(() => {
     const unfinished = takeUnfinishedGoogleAttempt();

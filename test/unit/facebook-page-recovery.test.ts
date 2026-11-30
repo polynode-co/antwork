@@ -7,6 +7,7 @@ import { FACEBOOK_DECLINE_GUIDE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/fa
 /**
  * Facebook returning no Pages ends on a recovery panel, not a toast.
  *
+ * A Facebook connect that returns no Pages cannot finish by retrying.
  * The fix is never "try again": it is create a Page, or reconnect and tick it
  * in Meta's dialog. A twelve-second toast could hold neither the link nor the
  * instruction.
@@ -48,7 +49,7 @@ describe('Facebook no-Pages recovery', () => {
 
   it('answers a Facebook decline with the guide, not the cancelled toast (#3055)', () => {
     // Meta reports a dialog left at its Business portfolio or Page step as a
-    // decline, though it need not be a real no.
+    // decline, often several times in a row.
     const cancelled = tab.slice(tab.indexOf("case 'connect_cancelled':"), tab.indexOf("case 'connect_expired':"))
     const facebook = cancelled.slice(cancelled.indexOf("=== 'facebook'"))
     expect(facebook).toMatch(/^=== 'facebook'\) \{\s*setFacebookRecovery\('declined'\);\s*break;/)
@@ -67,7 +68,8 @@ describe('Facebook no-Pages recovery', () => {
   })
 
   it('leads with making a Page once business access already found none', () => {
-    // After business access found none, a plain retry finds none again.
+    // `no_facebook_pages` repeats on every attempt: another connect cannot
+    // help until a Page exists, so it is not the main control.
     const panel = read('src/components/socials/facebook-page-recovery.tsx')
     const stillNone = panel.slice(panel.indexOf("if (reason === 'no_facebook_pages')"), panel.indexOf('return (\n    <ConnectRecoveryPanel', panel.indexOf("if (reason === 'no_facebook_pages')") + 60))
     const primary = stillNone.slice(stillNone.indexOf("raisedButtonClass('primary'") - 60)

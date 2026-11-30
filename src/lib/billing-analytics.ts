@@ -42,9 +42,9 @@ export type AccountCheckoutTrigger =
  * accurate for people who happen to visit after their plan changes.
  *
  * Person properties are the immediately valuable half. The events themselves
- * measure an empty set at first, and that is fine —
- * they cost nothing to carry and the alternative is discovering the gap on the
- * day it matters.
+ * only fire on billing movements, which are rare next to sign-ups, and that is
+ * fine — they cost nothing to carry and the alternative is discovering the gap
+ * on the day a payment lands unmeasured.
  */
 
 type PlanContext = {

@@ -198,7 +198,7 @@ export const SKIP_ACCOUNT_NEXT_STEP =
   'Every post on this account answers the same, so skip all of its posts when reading or answering comments.';
 
 /**
- * Agents re-checked a `coming_soon` network every few hours,
+ * Without it an agent may re-check a `coming_soon` network every few hours,
  * as if it could open mid-conversation.
  */
 export const COMING_SOON_NEXT_STEP =

@@ -6,6 +6,8 @@
  * marketing site, where the founder is signed out and PostHog counts him as a
  * first-time visitor like anyone else.
  *
+ * The email rule can only mark an identified (`person_mode: full`) event, so
+ * an anonymous event lands in the `is_internal = 0` bucket alongside the real
  * people. `analytics.ts` states the hole in its own comment: "anything captured
  * before sign-in this session is already sent and cannot be recalled". For a
  * logged-out visit that is not a gap at the start of a session, it is the whole

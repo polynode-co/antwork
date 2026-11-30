@@ -123,6 +123,7 @@ function render(locale: Locale): LocalizedEmail {
 /**
  * For people who connected a social account and used their AI only to look:
  * list_social_accounts, fetch_platform_posts, get_performance, and no draft.
+ * On Instagram the stats they asked for came back empty.
  *
  * Distinct from `connected-ai-no-draft`, which fires on `ai_client_connected`
  * whether or not the AI was ever used; this one is for someone who did use

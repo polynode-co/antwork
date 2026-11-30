@@ -14,7 +14,6 @@ import { createPosts } from '@/lib/posts/create-posts';
  *
  * Why: a place to keep concepts before they are posts, whether an AI is asked
  * to "save it for later" or content moves in from Notion, Todoist or Sheets. A post is always one
- * later", people moved content in from Notion, Todoist or Sheets, and a user asked
  * account (AGENTS.md), so an idea is its own document, not an account-less post.
  *
  * One engine for the web routes and the agent's internal route (MCP

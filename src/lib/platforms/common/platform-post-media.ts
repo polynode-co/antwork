@@ -1,7 +1,7 @@
 /**
  * The files of a post read back from its platform (`fetchHistoricalPosts`), as
  * the platform's own read returns them, so `add_media(url=…)` can take one to
- * repost elsewhere ("get the reel's video to repost on Instagram").
+ * repost elsewhere.
  *
  * Only what the read already carries: no fetcher makes a call for it, and X
  * (billed per post read), LinkedIn (asset URNs), YouTube and TikTok (no file

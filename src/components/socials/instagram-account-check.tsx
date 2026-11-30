@@ -15,6 +15,8 @@ import { surfaceColors } from '@/lib/colors';
  * Instagram.
  *
  * Instagram refuses personal accounts on its own login screen, so the user
+ * never comes back to see the toast that explains it. An Instagram connect that fails this
+ * way never reaches our callback at all. The requirement was already
  * on the page, but as a one-line hint, and the free switch path was not where
  * they clicked.
  *
@@ -22,8 +24,10 @@ import { surfaceColors } from '@/lib/colors';
  * already has an Instagram account skips it, so a returning user is not asked
  * again on every connect.
  *
- * "Yes" was not enough: a user could answer
- * "continue" and still come back from Instagram without an account.
+ * "Yes" was not enough: someone who answers "continue" can still come back
+ * from Instagram without an account, because they may not know which kind of
+ * account they have. So the question now says how to tell, and coming back empty-handed
+ * an account.
  * (`returned`) reopens it as "Instagram sent you back" with the switch first.
  *
  * A workspace that already has an Instagram account gets the `another` version
@@ -67,7 +71,8 @@ export function forgetInstagramConfirmed() {
  * for this tab. Set by the "Connect with Instagram's own login" choice and, as
  * the automatic fallback, whenever someone comes back from an Instagram connect
  * without an account: cancelled Facebook's screen, or never came back at all.
- * Facebook's screen asks for a Meta Business portfolio; Instagram's own login only for
+ * Facebook's screen asks for a Meta Business portfolio, a step a connect can
+ * stall at; Instagram's own login needs only
  * a Professional account. Read once by the next connect (`takeInstagramLoginNext`).
  * Session storage, because the return is a full page load.
  */

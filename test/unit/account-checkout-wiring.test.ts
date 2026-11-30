@@ -91,7 +91,8 @@ describe('account checkout wiring', () => {
   })
 
   it('hands a parked account to the paywall dialog, not straight to Stripe', () => {
-    // Not straight from a platform's sign-in to a card form:
+    // Going from a platform's sign-in straight to a card form loses people. The page asks
+    // first; `resume-checkout` opens
     // Checkout only when the user chooses to pay, and the nightly sweep
     // drains a parked row nobody resolves.
     const fn = HELPER.slice(HELPER.indexOf('export async function provisionPaidAccount'))

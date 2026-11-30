@@ -213,7 +213,9 @@ async function connectedSince(data: FirebaseFirestore.DocumentData, startedMs: n
  * - `provider_never_returned`: the provider never called our callback. Every
  *   callback outcome (a code, a Cancel, an error, a bad or expired state)
  *   closes the attempt, so an attempt still `open` means the user stopped on
- *   the provider's own page.
+ *   the provider's own page. On TikTok such a connect has no callback
+ *   request at all in the logs, so no state or token check is reached
+ *   (#3547).
  * - `picker_not_finished`: the provider called back and the user left our
  *   account picker without choosing.
  */
@@ -285,8 +287,8 @@ const RECENT_LIMIT = 30
 /**
  * `same_channel_again`: a YouTube connect whose picked channel was already
  * connected in this workspace. Google signs in to one identity at a time, and
- * a second channel lives on its Brand Account, so a connect meant for the second
- * channel can grant the first one again.
+ * a second channel lives on its Brand Account: someone "connects" their second
+ * channel and gets the first one again, and one person posted several Shorts to the wrong channel before noticing.
  *
  * `pinterest_app_access`: the account connected, but Pinterest refuses
  * Antwork's app access to it (403 at the connect's boards lookup, #3434), so

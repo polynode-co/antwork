@@ -3,8 +3,9 @@
  *
  * Nothing in the billing stack reported anything before this — not one of the
  * ten webhook handlers — so "do they pay" was unanswerable. Worse, **no person
+ * carried a `plan`**, so no funnel anywhere could be split by paid vs free.
  *
- * Most of these events will measure an
+ * Billing movements happen less often than sign-ups. The person properties are the half that pays off
  * immediately, and they are what these tests care most about.
  */
 

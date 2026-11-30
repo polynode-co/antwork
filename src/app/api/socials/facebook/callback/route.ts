@@ -432,10 +432,10 @@ export async function GET(request: NextRequest) {
     //   - We asked for the plain page scopes (the default) and this user's page
     //     is owned by a Business portfolio, so /me/accounts cannot see it. The
     //     fix is to ask again WITH `business_management`, so we do, straight
-    //     away: the user goes back to Meta's dialog instead of to an error. In
-    //     practice, people got this far on the plain grant
-    //     and an error, while asking with business access
-    //     connected. People whose personal Page the plain grant finds never
+    //     away: the user goes back to Meta's dialog instead of to an error.
+    //     People who got this far on the plain grant used to get an error, while asking with
+    // business access connects.
+    //     People whose personal Page the plain grant finds never
     //     reach this branch, so their flow is unchanged.
     //   - We already asked with business access and still got nothing. This
     //     user genuinely has no page, and another round would be a loop: they

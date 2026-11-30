@@ -168,13 +168,14 @@ function init(posthog: PostHogClient, apiKey: string) {
       // exists at all.
       //
       // This was `identified_only`, because `always` minted a person for every
-      // anonymous marketing pageview and crawler pageviews read as "users".
+      // anonymous marketing pageview, including crawlers'. `before_send` now
+      // sets `$process_person_profile: false` on automated traffic, so
+      // crawlers produce events and no person.
       //
       // The reason to flip: under `identified_only` a visitor who never signs
       // up has no person, so PostHog never stamps `$initial_referring_domain` /
       // `$initial_utm_*` on anything, and there is nothing for `identify` to
-      // carry onto the user at signup. So no person records
-      // carried an initial referrer, while people
+      // carry onto the user at signup. That gap is why acquisition attribution had to
       // be hand-rolled into `attribution.ts` and parked on the Firestore user
       // doc. Anonymous events do stitch to the person on identify — person
       // PROPERTIES set before the profile exists do not.

@@ -81,7 +81,7 @@ describe('over_character_limit at send', () => {
   })
 })
 
-describe('cadence pointer (people asked for a cadence the setting already held)', () => {
+describe('cadence pointer (a cadence belongs in the posting-schedule setting)', () => {
   const cap = (kind: 'day' | 'queue' | 'account') =>
     new DailyCapRefusal({ kind, nextFreeAt: at, platform: 'pinterest', cap: 5, tier: 'paid', paidCap: 5 })
 

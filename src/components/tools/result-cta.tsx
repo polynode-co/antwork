@@ -17,6 +17,8 @@ const SHOWN_CLIENTS = 4;
 /**
  * The step after a tool's answer: do it from your AI, here is the prompt.
  *
+ * Built because the only call to action sat in the footer, far from the result. The ask now
+ * sits directly
  * under the result, phrased as the next thing to do with it, and carries a
  * prompt that works in the reader's AI as soon as Antwork is connected. That
  * is the product in one line, so the CTA explains it instead of naming it.
@@ -24,7 +26,8 @@ const SHOWN_CLIENTS = 4;
  * Copying the prompt is tracked separately from the button: it is a strong
  * signal of intent from someone who may sign up later, from another device.
  *
- * #3241: some tools showed it only after a result.
+ * #3241: most tools only rendered this once there was a result, so a visitor
+ * who had not used the tool yet never saw it.
  * Those tools now render it from the first paint with `idle` (the shared
  * title and no prompt, which would carry nothing yet), and the button fires
  * `start_cta_clicked` with placement `tool_result` like the site's other

@@ -49,8 +49,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
      * This was 20, and it was still enforced. `resolveEntitledPlan` only ever
      * answers `free` or `pro` — `usage` is a billing model, never a stored plan
      * — so the `usage` entry below is unreachable and every per-account user
-     * resolved to `free` and inherited this cap, a limit
-     * the pricing page does not mention.
+     * resolved to `free` and inherited this cap. That left users carrying a limit the pricing
+     * page does not mention.
      *
      * With every plan null, `getPostQuotaSnapshot` returns early and
      * `commitPost` never refuses. The counting machinery is left in place

@@ -10,7 +10,8 @@ const page = read('src/app/[locale]/(app)/workspace/[workspaceId]/compose/page.t
 const canvas = read('src/components/workspace/compose-canvas.tsx')
 
 /**
- * How the composer opens a post for review.
+ * The composer opens posts an AI agent drafted, so the review path has to
+ * work.
  */
 describe('composer review flow', () => {
   it('opens a failed post editable instead of refusing it', () => {

@@ -17,7 +17,7 @@ const rows = (locale: Locale): LinkRow[] =>
 
 /**
  * One step, said once. The old copy ("has nothing to post to yet. Pick one")
- * never said what
+ * never said what connecting gets you. This says it: the AI learns the voice from the
  * account's own recent posts (`get_post_context`), and nothing goes out
  * without them.
  */

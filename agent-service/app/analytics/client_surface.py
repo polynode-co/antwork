@@ -3,8 +3,7 @@
 `client_name` on MCP events is the OAuth REGISTRATION name, and that hides the
 terminal. A Claude Code user can connect through the connector they added on
 claude.ai, so the registration name is plain "Claude"; only the MCP handshake
-(`clientInfo.name`) says `claude-code`.
-handshake `claude-code`, against the others on `claude-ai`, while every per-client
+(`clientInfo.name`) says `claude-code`. So a per-client breakdown by registration name counted Claude Code users as claude.ai.
 
 `client_surface` is the grouping key that question needs: one stable label per
 app, derived from the handshake name. It does not replace `client_name`, which
@@ -61,7 +60,6 @@ _SURFACES: tuple[tuple[str, str], ...] = (
 # Grok Bot connects through Cursor's MCP client, so its handshake name is
 # "Cursor" too. The HTTP User-Agent tells them apart: the Cursor app sends
 # `Cursor/3.27.14 (darwin arm64)`, Grok Bot a bare `Cursor/1.0.0`.
-# practice both forms occur,
 _GROK_BOT_USER_AGENT = re.compile(r"^Cursor/\d+(\.\d+)*$")
 
 

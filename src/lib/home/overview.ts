@@ -184,7 +184,9 @@ export function buildNeeds(
   }
 
   // Drafts for a platform that will not publish without media, with none
-  // attached. Listed on their own
+  // attached. TikTok drafts written from a chat can be captions alone, even a
+  // whole planned week that could never go out, and nothing outside the
+  // composer said so. Counted here
   // rather than among stale drafts: the fix is a file, not a review.
   const medialess = posts.filter(needsMedia)
   if (medialess.length > 0) {

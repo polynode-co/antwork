@@ -14,7 +14,7 @@ const platformBranch = (instagram: string, tiktok: string, other: string) =>
   `{% if ${PLATFORM} == 'instagram' %}${instagram}{% elsif ${PLATFORM} == 'tiktok' %}${tiktok}{% else %}${other}{% endif %}`
 
 /**
- * Instagram fails differently: its own login
+ * Instagram's usual dead end is a personal account: Business Login for Instagram only
  * connects a Professional (Business or Creator) account, and needs no Facebook
  * Page (same fact as `connectRequirements.instagram` in platform-rules.json).
  * So Instagram gets the fix spelled out; every other platform gets a plain retry.

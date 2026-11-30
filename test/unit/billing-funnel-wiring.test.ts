@@ -316,7 +316,8 @@ describe('churn is captured for the per-account model', () => {
 /**
  * The tier reaches people who never trigger a billing event.
  *
- * This is why people carried no tier: every billing
+ * This is why people carried no tier: every billing emitter fires on a billing MOVEMENT, and
+ * a user may never make one. Connect
  * two accounts, stay inside the allowance, never see a checkout — and without
  * these two writes that person is invisible to any paid/free split forever.
  */

@@ -6,7 +6,6 @@
  * answers HTML, and `ingestUrl` would refuse it as `not_a_file`. An agent's
  * `add_media` call with a Drive link failed whenever the link was a share page
  * or a large video.
- * People sent `add_media` calls with Drive links, and the ones that were
  *
  * - **Google Drive file** (`/file/d/<id>`, `open?id=`, `uc?id=`,
  *   `drive.usercontent.google.com/download?id=`): fetched from

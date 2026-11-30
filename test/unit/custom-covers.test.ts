@@ -5,8 +5,7 @@ import { platformSettingFields } from '@/lib/posts/draft-input'
 
 /**
  * Custom covers: YouTube's thumbnail (`thumbnails.set` after the upload) and
- * an Instagram Reel's `cover_url`. Users' agents asked for one in October
- * 2026 ("host the documentary's thumbnail so it can be set on the video").
+ * an Instagram Reel's `cover_url`, both set from a link to the image.
  */
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])

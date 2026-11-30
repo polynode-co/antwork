@@ -3704,7 +3704,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
  *   of its sources publishes. `claude linkedin` asks "How to connect Claude to
  *   LinkedIn for free?".
  * - 2026-10-21: Claude x LinkedIn and Claude x TikTok deepened to the standard
- *   of the Claude x YouTube leaf:
+ *   of the Claude x YouTube leaf: price-first snippet, the self-hosted alternative named in the answer, and
  *   FAQ on the mechanics people ask about.
  * - 2026-10-22: ChatGPT x TikTok added; ChatGPT x Instagram / X / Facebook and
  *   Claude x YouTube rewritten around how the connect question is phrased,

@@ -8,7 +8,7 @@ import { workspaceBillingOwner } from '@/lib/workspace-access';
  * The plan's account limit, said before a connect link is handed out (#2698,
  * Iker 2026-11-11): at the limit, a new account is refused before the
  * platform's sign-in (`connect-limit-precheck.ts`), so a link from
- * `get_connection_urls` only bounced back. The answer offers the choice of
+ * `get_connection_urls` only bounced back. The answer offers the two ways on: the next plan (`/billing`, its one-click checkout) or choosing
  * which accounts stay active, which frees a slot (`?choose=active`, the picker
  * from #2636: a paused account does not count against the limit).
  *

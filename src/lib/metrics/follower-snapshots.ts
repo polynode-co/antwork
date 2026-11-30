@@ -42,7 +42,7 @@ const DEAD_TOKEN_STATES = new Set(['expired', 'needs_reconnection']);
  * The UTC weekday (0-6) an X account's follower count is read on.
  *
  * X bills a user read ($0.010), so a daily read cost $0.30 per X account per
- * month whether it posted or not (every X account). Weekly is enough
+ * month whether it posted or not. Weekly is enough
  * for a follower chart, which books a multi-day gap on the day it is observed
  * (`account-series.ts`). Spread by account id, so a run reads about a seventh
  * of the X accounts instead of all of them on one day.

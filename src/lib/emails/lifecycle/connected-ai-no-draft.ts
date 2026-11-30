@@ -52,7 +52,12 @@ const fill = (locale: Locale) => (rendered: string) =>
 const branch = (media: string, text: string) => liquidMediaBranch(PLATFORM_SLUG, media, text)
 
 /**
- * Every prompt ends in a draft. People who signed
+ * Every prompt ends in a draft. A first prompt that only looks around
+ * (list_social_accounts, fetch_platform_posts, get_performance) never reaches
+ * get_post_context: the old one ("which of my last 10 posts performed best")
+ * went that way, and for Instagram it could come back empty when the account
+ * has not granted the insights scopes. Each works on a fresh workspace with
+ * one account and no history in Antwork.
  *
  * The media prompts are caption-only on purpose: create_post saves them and
  * flags `mediaRequired`.

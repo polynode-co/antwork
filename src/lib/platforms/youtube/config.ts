@@ -65,7 +65,7 @@ export interface YouTubePostConfig {
    * A custom thumbnail (JPEG or PNG, under 2 MB), set with `thumbnails.set`
    * after the upload. YouTube allows it only on channels that verified a
    * phone number; elsewhere the video keeps its auto thumbnail and the post
-   * still publishes. Users' agents asked for one in October 2026.
+   * still publishes.
    */
   thumbnailUrl?: string;
 

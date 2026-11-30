@@ -5,7 +5,9 @@ import { join } from 'path'
  * Every way a social connect ends must be (a) counted and (b) explained.
  *
  * Source-text guards, like `social-connect-coverage.test.ts`, because the bugs
- * are absences.
+ * are absences. Before this, a Facebook connect could start and then neither
+ * connect nor fail, and repeated YouTube attempts emitted no
+ * `social_connect_failed`. The branches that
  * ended those attempts were bare `NextResponse.redirect(...?error=...)` lines
  * — a toast for the user, nothing for us — and five of eight callbacks answered
  * the consent screen's Cancel that way.

@@ -242,8 +242,9 @@ describe('fetchInstagramMetrics', () => {
 })
 
 /**
- * Instagram failures in a refresh can be "Object … does
- * failed run.
+ * Instagram answers "Object … does not exist" (code 100, subcode 33) for
+ * deleted posts and expired stories, on every tick they are read. A post that
+ * is gone is an unreadable read, not a failed run.
  */
 describe('fetchInstagramMetrics on media that cannot be read again', () => {
   afterEach(() => jest.resetAllMocks())

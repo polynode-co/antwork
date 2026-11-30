@@ -24,7 +24,9 @@ import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socia
  *   youtube   — `channels.list?mine=true` returns the one channel picked on
  *               Google's consent screen, so each sign-in connects one channel.
  *               Empty means the identity picked has no channel, usually the
- *               personal account instead of the Brand Account: the people
+ *               personal account instead of the Brand Account, and a retry
+ *               that picks the Brand Account connects (#2901), so step 2
+ *               names that second Google screen.
  *   linkedin  — `rw_organization_admin` lists the pages the user administers
  *               (`organizationAcls`), and the picker ticks profile and pages.
  *   tiktok    — the scopes are `video.publish` / `video.upload` only.
@@ -46,9 +48,8 @@ import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socia
 /**
  * Facebook's guide is our troubleshooting section, not Meta's "create a Page"
  * alone: it covers creating a Page, getting full control of a Page someone else
- * owns, and a Page in a Business portfolio (#2697, decided 2026-11-11). In the
- * cases it covers, a connect is refused with `no_facebook_pages`, or the user
- * reached the business-access retry.
+ * owns, and a Page in a Business portfolio (#2697): a connect can be refused
+ * with `no_facebook_pages` or reach the business-access retry.
  */
 const FACEBOOK_PAGE_GUIDE = '/docs/troubleshooting/connect-account#facebook'
 

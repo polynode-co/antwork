@@ -204,7 +204,7 @@ async function requestSignupRecord(user: User): Promise<void> {
       displayName: displayName || '',
       locale: emailLocale,
       // The admin notification used to hardcode `Method: email`, so
-      // every signup looked like a magic link — Google ones
+      // every signup looked like a magic link, Google ones included. Send the real provider.
       providerId: signupProviderId,
       surface: signupSurface,
       // The AI the consent screen is for, so an MCP-first `sign_up` names it.

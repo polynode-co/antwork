@@ -443,6 +443,9 @@ describeInfra('publish path observability', () => {
     // job could not do its work". For these two jobs the equivalent numbers
     // mean a user's OAuth connection expired — normal background state.
     //
+    // A product with abandoned trial accounts always holds expired ones.
+    // Emitting those four would breach a failure-rate threshold every day and
+    // trip the dead-run alert whenever nothing was refreshable.
     const src = read(path);
     const start = src.indexOf("event: 'cron_run_completed'");
     const body = src.slice(start, src.indexOf('});', start));

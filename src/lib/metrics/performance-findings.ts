@@ -1,6 +1,9 @@
 /**
  * What `get_performance` (MCP) and `GET /api/v1/analytics/performance?findings=1`
  * say about a window, beyond the tables: the comparisons an agent used to
+ * build itself from three tool calls (an agent would stitch get_performance,
+ * get_engagement_history and fetch_platform_posts together to answer "how is
+ * my week going").
  *
  * Every finding is a comparison of numbers in the same answer, with a floor
  * below which it says "not enough data" instead of a verdict. Nothing is

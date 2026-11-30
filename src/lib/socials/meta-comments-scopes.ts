@@ -17,8 +17,6 @@ import { inScopeReview } from './scope-review';
  * Meta app, and asking anyone else stops them at Meta's dialog.
  *
  * THE SWITCH: to ask everyone for a permission, add it to
- * the list below:
- *
  * `META_COMMENTS_APPROVED`. The connect routes then ask everyone for it, and
  * the comments registry (`src/lib/comments/registry.ts`) opens the action it
  * gates; an account connected before that answers `reconnect_for_comments`

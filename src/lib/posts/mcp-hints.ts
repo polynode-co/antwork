@@ -139,7 +139,9 @@ function mediaWord(requires: 'video' | 'media'): string {
 
 /**
  * `get_post_context` on a network that cannot publish without media, read
- * before the first caption is written. Facts, not
+ * before the first caption is written. On a network that needs media, an AI
+ * that read the account "before drafting a first post" could stop there: the
+ * model asked for the file first and the conversation ended. Facts, not
  * orders (ChatGPT flags imperative tool output).
  */
 export function mediaFirstNote(displayName: string, requires: 'video' | 'media'): string {

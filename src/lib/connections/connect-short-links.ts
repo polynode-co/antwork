@@ -7,8 +7,8 @@ import { getAdminDb } from '@/lib/firebase-admin';
  *
  * A connect link is ~270 characters (workspace, user and the signed token).
  * In ChatGPT on a phone a tapped link sometimes does nothing, and copying a
- * link that long out of a chat bubble by hand fails (people sent report_issue
- * reports about it). `/api/c/<code>/<platform>` is the same
+ * link that long out of a chat bubble by hand fails (report_issue reports).
+ * `/api/c/<code>/<platform>` is the same
  * link in ~45 characters: one document per get_connection_urls answer holds
  * the query string, and the route forwards to `/connect/<platform>` with it.
  *

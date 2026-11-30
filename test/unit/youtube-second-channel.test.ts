@@ -21,7 +21,9 @@ describe('youtube select keeps channels it did not offer', () => {
 })
 
 /**
- * A connect meant for a second channel can grant the first one again; the select closes
+ * Connecting a second channel can hand back the first one again (Google signed
+ * in to the same identity), and posts then go to the wrong channel. A fresh
+ * connect that picked only channels already live closes
  * its attempt with `same_channel_again`, which connectAttempts tells the AI.
  */
 describe('youtube select says when it granted the same channel again', () => {

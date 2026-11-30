@@ -3,9 +3,9 @@
  *
  * Meta ends that dialog as `access_denied` when the user stops at its
  * Business portfolio or Page step, or unticks a permission, exactly as with
- * Facebook itself (#3055).
- * Someone who declined on Instagram could land back in the same dialog,
- * because the silent one-try fallback to Instagram's own login did not reach them. Connections shows a
+ * Facebook itself (#3055). A user who declined it on Instagram could go straight
+ * back into the same dialog, because the silent one-try fallback to Instagram's
+ * own login (`preferInstagramLoginNext`) did not reach them. Connections shows a
  * panel with that choice in the open.
  *
  * Stamped on `social_connect_failed` as `recovery_shown`. Its own module, not

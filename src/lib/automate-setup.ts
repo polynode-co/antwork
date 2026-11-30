@@ -4,8 +4,9 @@ import { CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
  * The setup card on an /automate leaf, before and after the handoff to Claude
  * (design: "Automate leaf v3" frames in antwork.pen, 2026-10-21).
  *
- * A visitor may click
- * Connect first, on a phone, so the handoff has to work there.
+ * A visitor to an /automate leaf may click Connect first, on a phone, and the
+ * handoff is where a setup can stall, so the card answers the three known
+ * stalls when the reader comes back.
  */
 
 /**

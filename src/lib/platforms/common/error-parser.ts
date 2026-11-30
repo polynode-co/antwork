@@ -151,7 +151,6 @@ const GOOGLE_RATE_LIMIT_REASONS = /\b(ratelimitexceeded|userratelimitexceeded)\b
  * 'youtube.googleapis.com'". Shared by every user and reset at midnight
  * Pacific. Read as a short-term rate limit, it would be retried within seconds
  * and then fail for good (#3065). Not the
- * then failed for good (#3065). Not the
  * channel's own limit (`isYouTubeUploadLimit`), which the owner has to wait out.
  *
  * Also Antwork's own hold on the same allowance (`youtubeAllowanceWait`, #3493):

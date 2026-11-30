@@ -24,7 +24,8 @@ export const FOUND_VIA = [
   'linkedin',
   'x',
   'youtube',
-  // Added 2026-10-18, so these are not typed into `other`.
+  // Its own option, so it is not typed into `other` in variants ("Insta",
+  // "imstagram").
   'instagram',
   'friend',
   'other',

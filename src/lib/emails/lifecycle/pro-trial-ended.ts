@@ -124,6 +124,8 @@ function render(locale: Locale): LocalizedEmail {
             `{% if ${AT_CAP} %}${emailItem(c.posts)}{% endif %}`
         ) +
         `{% endif %}`,
+      // What Free still does for them (#3234), so the end of a trial need not stop their
+      // publishing. Which accounts stay
       // active, how to change them, and what still goes out.
       `${hasAccounts}` +
         emailPanel(

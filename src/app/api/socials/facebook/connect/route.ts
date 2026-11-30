@@ -73,8 +73,7 @@ export async function GET(request: NextRequest) {
   // portfolio-selection wizard in front of every user, including the ones who
   // just have a personal page and no portfolio at all, and a connect can be
   // abandoned there before facebook/callback is ever reached. So:
-  // facebook/callback was not reached:
-  // connect attempts, no returns. So: ask for the plain page scopes
+  // ask for the plain page scopes
   // first, and when they come back with no Pages the callback goes straight on
   // to the dialog again with business access (see the callback).
 

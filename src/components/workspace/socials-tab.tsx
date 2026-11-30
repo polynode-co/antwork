@@ -1132,7 +1132,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // The same in-flight connect, as state the panel's Connect button can show:
   // disabled with a spinner from the click until the provider's page. Without
   // it the ticket fetch looked like nothing happened, and people clicked again
-  // (#3198).
+  // (#3198: repeated dead clicks on Connect).
   const [connectingPlatform, setConnectingPlatform] = useState<SocialPlatform | null>(null);
   const endConnect = () => {
     connectInFlightRef.current = false;
