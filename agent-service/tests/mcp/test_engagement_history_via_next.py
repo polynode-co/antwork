@@ -152,6 +152,14 @@ def env(monkeypatch):
 
     monkeypatch.setattr(server, "get_post_by_id", post_by_id)
 
+    async def own_workspaces():
+        # The actor's own workspace only: ws2's post is someone else's.
+        return [{"id": "ws1", "name": "One"}]
+
+    monkeypatch.setattr(server, "get_user_workspaces", own_workspaces)
+    monkeypatch.setattr(server, "get_posts_replacing", lambda _pid, _wid: [])
+    monkeypatch.setattr(server, "get_user_identity", lambda _uid: {})
+
     async def stamp(payload, _wid, **_kwargs):
         return payload
 
@@ -198,7 +206,11 @@ CASES = [c for c in FIXTURE["cases"] if "post_id" in c["args"]]
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
     on, calls = await _run(monkeypatch, case, via_next=True, answer=_expected_answer(case))
-    assert on == case["expected"], "the tool no longer answers what the fixture recorded"
+    if case["expected"].get("error"):
+        # A miss carries `_post_not_found`'s hint on top of the recorded error (#3667).
+        assert on["error"] == case["expected"]["error"] and "list_posts" in on["hint"]
+    else:
+        assert on == case["expected"], "the tool no longer answers what the fixture recorded"
     if "post_id" in case["args"] and on.get("error"):
         # The tool's own post check refuses first, as before; the route is not asked.
         assert calls == []
@@ -229,7 +241,7 @@ async def test_on_a_post_gone_between_reads_is_not_found(env, monkeypatch):
         monkeypatch, case, via_next=True,
         answer=nextjs_client.InternalRefusal({"error": "post_not_found", "message": "Post not found."}),
     )
-    assert out == {"error": "Post not found."}
+    assert out["error"] == "Post not found." and "fetch_platform_posts" in out["hint"]
 
 
 

@@ -2522,16 +2522,33 @@ async def _post_comments(post_id: str, workspace_id: str | None, *, account_id: 
 # usual miss is a campaign id or the platform's own post id passed as one. A
 # network's own id reads with account_id since #3367 (prd 2026-11-25: an AI
 # passed a TikTok id from fetch_platform_posts without it, #3388).
+#: The hint's last sentence: where an account's own post on its network is
+#: read. get_performance names `_NETWORK_POST_NUMBERS` instead (#3667).
+_NETWORK_POST_COMMENTS = (
+    "For an account's own post on its network (an id from fetch_platform_posts, "
+    "or its link), call get_post with account_id and that id: it returns the "
+    "post's comments."
+)
+
+#: get_performance(post_id=) reads only posts made in Antwork; a network's own
+#: id reaches it from fetch_platform_posts (prd 2026-11-30: an Instagram id
+#: with account_id got a bare "Post not found.", #3667).
+_NETWORK_POST_NUMBERS = (
+    "For an account's own post on its network (an id from fetch_platform_posts, "
+    "or its link), its numbers are on that post in fetch_platform_posts with "
+    "account_id: get_performance(post_id=...) reads posts made in Antwork, by "
+    "the id list_posts gives."
+)
+
+_NOT_FOUND_LEAD = (
+    "Deleted or never existed: a deleted unpublished post leaves no "
+    "record. A post id comes from create_post or list_posts, which finds "
+    "a post made in Antwork; a campaignId is not one."
+)
+
 _NOT_FOUND: dict[str, Any] = {
     "error": "Post not found.",
-    "hint": (
-        "Deleted or never existed: a deleted unpublished post leaves no "
-        "record. A post id comes from create_post or list_posts, which finds "
-        "a post made in Antwork; a campaignId is not one. For an account's "
-        "own post on its network (an id from fetch_platform_posts, or its "
-        "link), call get_post with account_id and that id: it returns the "
-        "post's comments."
-    ),
+    "hint": f"{_NOT_FOUND_LEAD} {_NETWORK_POST_COMMENTS}",
 }
 
 
@@ -2543,7 +2560,7 @@ _POST_ID_LENGTH = 20
 _SHORTENED_POST_ID = re.compile(r"(?=[0-9]*[A-Za-z])[A-Za-z0-9]{7,%d}" % (_POST_ID_LENGTH - 1))
 
 
-def _shortened_post_id(post_id: str) -> dict[str, Any] | None:
+def _shortened_post_id(post_id: str, network_step: str | None = None) -> dict[str, Any] | None:
     """The not-found answer for an id that looks like the start of a post id.
 
     AI clients shorten ids they show the user to 8 characters and then pass
@@ -2557,15 +2574,18 @@ def _shortened_post_id(post_id: str) -> dict[str, Any] | None:
         "hint": (
             f"'{post_id}' is {len(post_id)} characters and an Antwork post id is "
             f"{_POST_ID_LENGTH}: it looks shortened, not deleted. Pass the full id, "
-            "as create_post or list_posts returned it. For an account's own post on "
-            "its network (an id from fetch_platform_posts), call get_post with "
-            "account_id and that id."
+            "as create_post or list_posts returned it. "
+            + (
+                network_step
+                or "For an account's own post on its network (an id from "
+                "fetch_platform_posts), call get_post with account_id and that id."
+            )
         ),
         "nextStep": "Call list_posts and use the post's full id.",
     }
 
 
-async def _plain_not_found(post_id: str | None = None) -> dict[str, Any]:
+async def _plain_not_found(post_id: str | None = None, network_step: str | None = None) -> dict[str, Any]:
     """`_NOT_FOUND`, naming the Antwork account this session is signed in as.
 
     An AI reconnected under a second account keeps the post ids it made under
@@ -2575,11 +2595,15 @@ async def _plain_not_found(post_id: str | None = None) -> dict[str, Any]:
     added to every plain not-found, whether or not the id exists anywhere, so
     the answer still says nothing about a post the caller cannot reach.
     An id that looks cut short gets `_shortened_post_id`'s answer instead.
+    `network_step` replaces the sentence on a network's own id, for a tool
+    where get_post is not the next step.
     """
-    shortened = _shortened_post_id(post_id) if post_id else None
+    shortened = _shortened_post_id(post_id, network_step) if post_id else None
     if shortened:
         return shortened
     out = dict(_NOT_FOUND)
+    if network_step:
+        out["hint"] = f"{_NOT_FOUND_LEAD} {network_step}"
     try:
         email = (await asyncio.to_thread(get_user_identity, get_user_id())).get("email")
     except Exception:
@@ -2597,7 +2621,7 @@ async def _plain_not_found(post_id: str | None = None) -> dict[str, Any]:
 
 
 async def _post_not_found(
-    post_id: str, wid: str | None, post: dict | None = None
+    post_id: str, wid: str | None, post: dict | None = None, *, network_step: str | None = None
 ) -> dict[str, Any]:
     """The answer for a post the resolved workspace does not hold.
 
@@ -2646,7 +2670,7 @@ async def _post_not_found(
                 "postId": post_id,
                 "replacedBy": replacements,
             }
-    return await _plain_not_found(post_id)
+    return await _plain_not_found(post_id, network_step)
 
 
 # Antwork's app timing out on an internal call (`nextjs_client`'s 504): a
@@ -2840,13 +2864,16 @@ async def _post_engagement_history(
     days: int | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """`get_performance(post_id=...)`: one post's per-day metrics, long format."""
+    """`get_performance(post_id=...)`: one post's per-day metrics, long format.
+
+    A miss answers as the other post tools do (`_post_not_found`: the
+    workspace holding the post, a replaced draft, what a post id is), with
+    where a network's own post's numbers are read in place of get_post (#3667).
+    """
     post = await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
+    if not post or not user_wid or post.get("workspaceId") != user_wid:
+        return await _post_not_found(post_id, user_wid, post, network_step=_NETWORK_POST_NUMBERS)
     wid = user_wid
 
     try:
@@ -2858,7 +2885,7 @@ async def _post_engagement_history(
         # or the post was deleted between the two reads.
         if refusal.payload.get("error") == "analytics_requires_upgrade":
             return _analytics_refusal_payload(refusal.payload, wid)
-        return {"error": "Post not found."}
+        return await _plain_not_found(post_id, _NETWORK_POST_NUMBERS)
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
         logger.error("[MCP get_performance post_id] route failed: %s", e)
