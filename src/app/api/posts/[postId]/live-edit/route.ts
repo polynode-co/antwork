@@ -13,10 +13,11 @@ import { readYouTubeConfig } from '@/lib/platforms/youtube/config';
  * on a published YouTube video (#2766), decided here so the browser never
  * learns which accounts the scope gate lets through.
  *
- * 200: { youtube: { available: boolean, thumbnail: boolean, title?: string } };
+ * 200: { youtube: { available: boolean, thumbnail: boolean, delete: boolean, title?: string } };
  * `available` false until the channel's owner is asked for `youtube.force-ssl`;
  * `thumbnail` true on every YouTube post, since `thumbnails.set` needs only
- * `youtube.upload` (#3568).
+ * `youtube.upload` (#3568); `delete` is the same gate as `available`, read by
+ * the delete dialog's "Also delete from YouTube" (`videos.delete` needs it, #3669).
  */
 export async function GET(request: NextRequest, props: { params: Promise<{ postId: string }> }) {
   const { postId } = await props.params;
@@ -34,11 +35,11 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
     if (!post || post.deletedAt || !(await isWorkspaceMember(userId, post.workspaceId))) {
       return NextResponse.json({ error: 'Post not found.', code: 'post_not_found' }, { status: 404 });
     }
-    if (post.platform !== 'youtube') return NextResponse.json({ youtube: { available: false, thumbnail: false } });
+    if (post.platform !== 'youtube') return NextResponse.json({ youtube: { available: false, thumbnail: false, delete: false } });
     const workspace = (await db.collection('workspaces').doc(String(post.workspaceId)).get()).data() ?? {};
     const available = youtubeForceSslRequestedFor(typeof workspace.ownerId === 'string' ? workspace.ownerId : null);
     const config = readYouTubeConfig(post.platformMetadata, String(post.accountId ?? ''));
-    return NextResponse.json({ youtube: { available, thumbnail: true, ...(config.title ? { title: config.title } : {}) } });
+    return NextResponse.json({ youtube: { available, thumbnail: true, delete: available, ...(config.title ? { title: config.title } : {}) } });
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.live_edit_options', { body: { error: 'Failed to read the post.' }, postId });
   }

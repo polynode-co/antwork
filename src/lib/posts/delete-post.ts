@@ -2,7 +2,8 @@ import { canDeleteFromPlatform } from '@/lib/posts/platform-deletion';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
-import { isWorkspaceMember } from '@/lib/workspace-access';
+import { isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access';
+import { youtubeForceSslRequestedFor } from '@/lib/socials/youtube-scopes';
 import type { ScheduledPost } from '@/types/database';
 import { isDocumentId } from '@/lib/firestore-ids';
 
@@ -36,7 +37,11 @@ export interface DeletePostResult {
   postId: string;
   softDeleted: boolean;
   platformDeletionQueuedFor: string[];
-  /** Asked for, published there, but the platform offers no way to delete it: remove it in the platform's app. */
+  /**
+   * Asked for, published there, but Antwork cannot delete it there: remove it
+   * in the platform's app (Instagram, TikTok, and YouTube where the channel
+   * lacks `youtube.force-ssl`).
+   */
   platformDeletionUnsupported: string[];
 }
 
@@ -140,8 +145,13 @@ export async function deletePostWithCascade(
       );
     }
     // Reported, not queued: a task here could only fail (see platform-deletion.ts).
-    unsupportedPlatforms = queuedPlatforms.filter(p => !canDeleteFromPlatform(p));
-    queuedPlatforms = queuedPlatforms.filter(canDeleteFromPlatform);
+    // YouTube needs the owner's youtube.force-ssl, read only when YouTube is asked for.
+    const youtubeManage =
+      queuedPlatforms.includes('youtube') && typeof post.workspaceId === 'string'
+        ? youtubeForceSslRequestedFor(await workspaceBillingOwner(post.workspaceId, ''))
+        : false;
+    unsupportedPlatforms = queuedPlatforms.filter(p => !canDeleteFromPlatform(p, { youtubeManage }));
+    queuedPlatforms = queuedPlatforms.filter(p => canDeleteFromPlatform(p, { youtubeManage }));
     // Single-account: at most one published platform per post.
     if (queuedPlatforms.length > 0) {
       const platform = queuedPlatforms[0];

@@ -639,8 +639,8 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'delete_post',
     group: 'sending',
     label: 'Delete a post from Antwork',
-    web: ok('DELETE /api/posts/delete', POSTS_PAGE),
-    mcp: okNote('`post_ids` deletes up to 50 with the same options, each answered alone (2026-11-09).', 'delete_post'),
+    web: okNote('"Also delete from <network>" only where Antwork can delete there (`canDeleteFromPlatform`): never Instagram or TikTok, and YouTube only where the owner holds `youtube.force-ssl` (`GET /api/posts/[postId]/live-edit` `youtube.delete`); elsewhere a note says where to remove it, YouTube Studio with the video\'s link (#3669). On every surface those networks answer `platformDeletionUnsupported` and no task is queued.', 'DELETE /api/posts/delete', POSTS_PAGE),
+    mcp: okNote('`post_ids` deletes up to 50 with the same options, each answered alone (2026-11-09). A network it cannot delete from answers `platformDeletionNote` (YouTube Studio with the video\'s link on YouTube).', 'delete_post'),
     api: okNote('One post, or `POST /api/v1/posts/delete` with `postIds`, up to 50 (`MAX_BATCH_CHANGE`), each answered alone (#3096). A POST because a DELETE body does not always arrive.', 'DELETE /api/v1/posts/[postId]', 'POST /api/v1/posts/delete'),
   },
   {

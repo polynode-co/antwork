@@ -11,7 +11,9 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import { Trash2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { canDeleteFromPlatform } from '@/lib/posts/platform-deletion'
+import { canDeleteFromPlatform, youtubeStudioVideoUrl } from '@/lib/posts/platform-deletion'
+import { useAuth } from '@/components/auth/auth-context'
+import { YouTubeStudioDeleteNote } from './youtube-studio-delete-note'
 import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { formatList } from '@/components/posts/details/post-view'
@@ -30,7 +32,7 @@ interface DeletePostConfirmationDialogProps {
    * The post being deleted. If provided and the post has successful platform publishes,
    * the dialog offers per-platform "Also delete from X" checkboxes.
    */
-  post?: Pick<ScheduledPost, 'status' | 'platformStatus'> | null
+  post?: Pick<ScheduledPost, 'id' | 'status' | 'platformStatus'> | null
   /**
    * The platforms of the post's other versions (its other accounts), which
    * this delete leaves alone. Named so nobody expects them gone too.
@@ -54,6 +56,9 @@ function getPublishedPlatforms(status: ScheduledPost['platformStatus']): string[
  * "Delete this post?", Pencil `PmfnY`. A published post stays live on the
  * network unless the network lets apps delete it, in which case it offers
  * "Also delete from X"; one that does not (Instagram, TikTok) says so instead.
+ * YouTube is offered only where the server says the channel holds the scope
+ * `videos.delete` needs (`GET /api/posts/[postId]/live-edit`, `youtube.delete`);
+ * elsewhere it points to the video in YouTube Studio (#3669).
  */
 export function DeletePostConfirmationDialog({
   open,
@@ -67,9 +72,40 @@ export function DeletePostConfirmationDialog({
   const tCommon = useTranslations('common')
   const locale = useLocale()
   const isPublished = post?.status === 'published'
+  const { user } = useAuth()
   const publishedPlatforms = isPublished ? getPublishedPlatforms(post?.platformStatus) : []
-  const deletable = publishedPlatforms.filter(canDeleteFromPlatform)
-  const notDeletable = publishedPlatforms.filter((p) => !canDeleteFromPlatform(p))
+  const postId = post?.id
+  const youtubePublished = publishedPlatforms.includes('youtube')
+  // Until the server answers, YouTube is not offered: a delete without the scope only fails.
+  // The post the server allowed it for, so another post never inherits the answer.
+  const [youtubeDeletableFor, setYoutubeDeletableFor] = useState<string | null>(null)
+  const youtubeManage = !!postId && youtubeDeletableFor === postId
+  useEffect(() => {
+    if (!open || !youtubePublished || !postId || !user) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetch(`/api/posts/${postId}/live-edit`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } })
+        if (!res.ok) return
+        const data = (await res.json()) as { youtube?: { delete?: boolean } }
+        if (!cancelled) setYoutubeDeletableFor(data.youtube?.delete === true ? postId : null)
+      } catch (error) {
+        // error-reporting: log-only — without the answer YouTube is not offered and the Studio note shows, the safe default
+        console.warn('[delete dialog] YouTube delete check failed:', error)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [open, youtubePublished, postId, user])
+  const deletable = publishedPlatforms.filter((p) => canDeleteFromPlatform(p, { youtubeManage }))
+  const notDeletable = publishedPlatforms.filter((p) => !canDeleteFromPlatform(p, { youtubeManage }))
+  const youtubeEntry = post?.platformStatus?.youtube
+  const youtubeVideoId =
+    typeof youtubeEntry === 'object' && youtubeEntry !== null && 'postId' in youtubeEntry && typeof youtubeEntry.postId === 'string'
+      ? youtubeEntry.postId
+      : null
+  const youtubeStudioUrl = youtubeVideoId ? youtubeStudioVideoUrl(youtubeVideoId) : 'https://studio.youtube.com'
   const list = (platforms: string[]) => formatList(locale, platforms.map(getPlatformDisplayName))
 
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set())
@@ -117,7 +153,11 @@ export function DeletePostConfirmationDialog({
                     className="w-3.5 h-3.5 object-contain"
                   />
                 )}
-                {t('notDeletableNote', { platforms: getPlatformDisplayName(platform) })}
+                {platform === 'youtube' ? (
+                  <YouTubeStudioDeleteNote studioUrl={youtubeStudioUrl} />
+                ) : (
+                  t('notDeletableNote', { platforms: getPlatformDisplayName(platform) })
+                )}
               </p>
             )
           })}

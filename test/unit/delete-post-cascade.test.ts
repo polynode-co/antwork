@@ -74,7 +74,15 @@ jest.mock('@/services/cloud-tasks-service', () => ({
 }));
 
 jest.mock('@/lib/workspace-access', () => ({
-  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId), isWorkspaceMember: jest.fn().mockResolvedValue(true) }));
+  workspaceBillingOwner: jest.fn(async (workspaceId: string, actorId: string) => (workspaceId === 'ws1' ? 'owner-1' : actorId)),
+  isWorkspaceMember: jest.fn().mockResolvedValue(true),
+}));
+
+// Owners asked for youtube.force-ssl (the allow-listed accounts); nobody by default.
+const mockForceSslOwners = new Set<string>();
+jest.mock('@/lib/socials/youtube-scopes', () => ({
+  youtubeForceSslRequestedFor: (id: string | null | undefined) => !!id && mockForceSslOwners.has(id),
+}));
 
 describe('deletePostWithCascade engagement history', () => {
   beforeEach(() => {
@@ -144,5 +152,39 @@ describe('deletePostWithCascade engagement history', () => {
     expect(CloudTasksService.schedulePostDeletion).not.toHaveBeenCalled();
     expect(result.platformDeletionQueuedFor).toEqual([]);
     expect(result.platformDeletionUnsupported).toEqual([platform]);
+  });
+});
+
+describe('deletePostWithCascade on YouTube (#3669)', () => {
+  const youtubePost = () =>
+    docSnap({
+      status: 'published',
+      workspaceId: 'ws1',
+      accountId: 'acc-1',
+      platformStatus: { youtube: { status: 'success', postId: 'vid-1' } },
+    });
+
+  beforeEach(() => {
+    (CloudTasksService.schedulePostDeletion as jest.Mock).mockClear();
+    mockForceSslOwners.clear();
+    postRef.get.mockResolvedValue(youtubePost());
+  });
+
+  it('reports YouTube as unsupported where the owner holds no youtube.force-ssl: videos.delete would answer 403', async () => {
+    const result = await deletePostWithCascade('p1', { deleteFromPlatforms: ['youtube'] });
+
+    expect(CloudTasksService.schedulePostDeletion).not.toHaveBeenCalled();
+    expect(result.platformDeletionQueuedFor).toEqual([]);
+    expect(result.platformDeletionUnsupported).toEqual(['youtube']);
+  });
+
+  it('still queues the YouTube delete where the owner holds the scope', async () => {
+    mockForceSslOwners.add('owner-1');
+
+    const result = await deletePostWithCascade('p1', { deleteFromPlatforms: true });
+
+    expect(CloudTasksService.schedulePostDeletion).toHaveBeenCalledWith('p1', 'youtube', { platformPostId: 'vid-1', accountId: 'acc-1' });
+    expect(result.platformDeletionQueuedFor).toEqual(['youtube']);
+    expect(result.platformDeletionUnsupported).toEqual([]);
   });
 });

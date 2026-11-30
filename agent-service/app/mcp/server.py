@@ -21,7 +21,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 import httpx
 from mcp import MCPError
@@ -3726,7 +3726,8 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
     guidance = platform_rules.published_edit_guidance(platform, status.get("postId"), live)
     replace = (
         "Only if they want it replaced: create a new post with the revised version and send it, then "
-        "delete_post with delete_from_platforms=true removes this one from the network (not TikTok)."
+        "delete_post with delete_from_platforms=true removes this one from the network (not TikTok or Instagram, "
+        "and YouTube only where the channel allows it)."
     )
     if platform == "youtube":
         # TODO: document captions/playlist in update_post/create_post docstrings (#2766).
@@ -3753,7 +3754,8 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
             "show the user the new text first, it changes what people already see. "
             "Elsewhere, or for any other change, tell the user it is live: create a new post with "
             "the revised copy and send it, and if they also want the old one gone, delete_post with "
-            "delete_from_platforms=true removes it from the network (not TikTok)."
+            "delete_from_platforms=true removes it from the network (not TikTok or Instagram, and YouTube "
+            "only where the channel allows it)."
         )
     refusal: dict[str, Any] = {
         "error": "post_already_published",
@@ -4496,7 +4498,9 @@ async def delete_post_tool(
         post_id: The post ID to delete.
         delete_from_platforms: True also deletes it from every platform it
             was published to; a list of platform names limits that to those.
-            TikTok has no delete API. Omitted, the live posts stay.
+            Not TikTok or Instagram, and YouTube only where the channel
+            allows it: those answer `platformDeletionNote` for the user.
+            Omitted, the live posts stay.
         preserve_analytics: Published posts only; defaults to true.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         post_ids: Several posts to delete, instead of post_id.
@@ -4535,6 +4539,32 @@ async def delete_post_tool(
     return await _stamp_connections(payload, wid) if wid else payload
 
 
+def _platform_deletion_note(post: dict[str, Any], unsupported: list[str]) -> str:
+    """What the user hears for the networks a delete could not reach: still live, and where to remove it."""
+    names = " and ".join(
+        (platform_rules.PLATFORM_MEDIA_RULES.get(p) or {}).get("displayName", p)
+        for p in unsupported
+    )
+    note = (
+        f"Antwork cannot delete posts from {names} here. The post is removed "
+        f"from Antwork but is still live on {names}; it has to be removed in "
+        "that platform's own app."
+    )
+    if "youtube" in unsupported:
+        status = (post.get("platformStatus") or {}).get("youtube") if isinstance(post.get("platformStatus"), dict) else None
+        video_id = status.get("postId") if isinstance(status, dict) else None
+        link = (
+            f"https://studio.youtube.com/video/{quote(str(video_id), safe='')}/edit"
+            if video_id
+            else "https://studio.youtube.com"
+        )
+        note += (
+            " Deleting a YouTube video needs a permission this channel has not granted Antwork; "
+            f"remove it in YouTube Studio ({link})."
+        )
+    return note
+
+
 async def _delete_one(
     post_id: str,
     delete_from_platforms: bool | list[str] | None,
@@ -4564,19 +4594,13 @@ async def _delete_one(
             user_id=user_id,
         )
         response = {"success": True, "postId": post_id, **result}
-        # Instagram and TikTok offer no delete for these connections, so the
-        # cascade reports them instead of queueing a task that could only fail.
+        # Instagram and TikTok offer no delete for these connections, and
+        # YouTube's needs youtube.force-ssl, which a channel may not have granted
+        # (#3669), so the cascade reports them instead of queueing a task
+        # that could only fail.
         unsupported = result.get("platformDeletionUnsupported") or []
         if unsupported:
-            names = " and ".join(
-                (platform_rules.PLATFORM_MEDIA_RULES.get(p) or {}).get("displayName", p)
-                for p in unsupported
-            )
-            response["platformDeletionNote"] = (
-                f"Antwork cannot delete posts from {names}. The post is removed "
-                f"from Antwork but is still live on {names}; it has to be "
-                "removed in that platform's own app."
-            )
+            response["platformDeletionNote"] = _platform_deletion_note(post, unsupported)
         return await _stamp_connections(response, wid) if stamp else response
     except Exception as e:
         if _write_timed_out(e):

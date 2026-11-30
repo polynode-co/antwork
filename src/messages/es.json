@@ -4354,6 +4354,7 @@
       "deleting": "Eliminando...",
       "publishedMessage": "Esto elimina la versión de {platforms} de Antwork. Seguirá publicada en {platforms} a menos que también la elimines allí.",
       "notDeletableNote": "{platforms} debe eliminarse desde la propia aplicación de la plataforma.",
+      "notDeletableYouTube": "El vídeo de YouTube debe eliminarse en <link>YouTube Studio</link>.",
       "alsoDeleteFromOne": "Eliminar también de {platform}",
       "otherVersionsStay": "{count, plural, one {La versión de {platforms} se queda} other {Las versiones de {platforms} se quedan}}. Elimínalas desde sus propias páginas."
     },
@@ -13317,7 +13318,7 @@
       "title": "Cancelar y borrar",
       "intro": "`DELETE /api/v1/posts/{id}` cancela una publicación programada o elimina un borrador. Una publicación ya publicada se borra de forma lógica para conservar su histórico de engagement, y en cualquier caso desaparece de todas las lecturas de esta API. Necesita el permiso `write`.",
       "platformBody": "La publicación en la plataforma se queda como está salvo que lo pidas. `?deleteFromPlatform=true` encola además el borrado de la publicación en vivo, que es irreversible y visible para otras personas. Quitar una publicación de Antwork y borrarla de LinkedIn son intenciones distintas, así que la API no lo adivina.",
-      "callout": "`softDeleted: true` en la respuesta significa que el documento sobrevive para analítica, no que la publicación siga visible. `platformDeletionQueuedFor` lista las plataformas para las que se encoló un borrado, que ocurre en segundo plano igual que la publicación. `platformDeletionUnsupported` lista las plataformas que no permiten borrar una publicación (Instagram y TikTok): elimínala desde su aplicación."
+      "callout": "`softDeleted: true` en la respuesta significa que el documento sobrevive para analítica, no que la publicación siga visible. `platformDeletionQueuedFor` lista las plataformas para las que se encoló un borrado, que ocurre en segundo plano igual que la publicación. `platformDeletionUnsupported` lista las plataformas de las que Antwork no puede borrar una publicación (Instagram, TikTok, y YouTube salvo que el canal haya dado a Antwork su permiso de gestión): elimínala desde su aplicación, o en YouTube Studio."
     },
     "platformsAnd": "y",
     "sections": {

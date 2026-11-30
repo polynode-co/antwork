@@ -79,7 +79,7 @@ export function publishedEditGuidance(post: Json): PublishedEditGuidance {
  */
 const REPLACE_STEP =
   'Only if they want it replaced: create a new post with the revised version and send it, then ' +
-  'delete_post with delete_from_platforms=true removes this one from the network (not TikTok).';
+  'delete_post with delete_from_platforms=true removes this one from the network (not TikTok or Instagram, and YouTube only where the channel allows it).';
 
 /** A live YouTube video, as the agent's own `_published_post_refusal` words it (#2766, #3568). */
 const YOUTUBE_STEP =

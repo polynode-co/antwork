@@ -4354,6 +4354,7 @@
       "deleting": "Deleting...",
       "publishedMessage": "This removes the {platforms} version from Antwork. It will remain live on {platforms} unless you also delete it there.",
       "notDeletableNote": "{platforms} must be removed from the platform's own app.",
+      "notDeletableYouTube": "The YouTube video must be removed in <link>YouTube Studio</link>.",
       "alsoDeleteFromOne": "Also delete from {platform}",
       "otherVersionsStay": "The {platforms} {count, plural, one {version stays} other {versions stay}}. Delete them from their own pages."
     },
@@ -13317,7 +13318,7 @@
       "title": "Cancelling and deleting",
       "intro": "`DELETE /api/v1/posts/{id}` cancels a scheduled post or removes a draft. A published post is soft-deleted so its engagement history survives, and disappears from every read on this API either way. Needs the `write` scope.",
       "platformBody": "The post on the platform is left alone unless you ask. `?deleteFromPlatform=true` also queues deletion of the live post, which is irreversible and visible to other people. Removing a post from Antwork and deleting it from LinkedIn are different intentions, so the API does not guess.",
-      "callout": "`softDeleted: true` in the response means the document survives for analytics, not that the post is still visible. `platformDeletionQueuedFor` lists the platforms a deletion was queued for, which happens in the background like publishing does. `platformDeletionUnsupported` lists platforms that offer no way to delete a post (Instagram and TikTok): remove it in their app."
+      "callout": "`softDeleted: true` in the response means the document survives for analytics, not that the post is still visible. `platformDeletionQueuedFor` lists the platforms a deletion was queued for, which happens in the background like publishing does. `platformDeletionUnsupported` lists platforms Antwork cannot delete a post from (Instagram, TikTok, and YouTube unless the channel granted Antwork its manage permission): remove it in their app, or in YouTube Studio."
     },
     "platformsAnd": "and",
     "sections": {
