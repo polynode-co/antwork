@@ -11,8 +11,11 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 // is how `privacyLevel` ended up optional here and silently defaulted there.
 export type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/creator-info'
 import type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/creator-info'
-/** `coverUrl`: the Reel's cover image (Instagram's `cover_url`). */
-export type InstagramReelConfig = { postToGrid?: boolean; coverUrl?: string }
+/**
+ * `coverUrl`: the Reel's cover image (Instagram's `cover_url`).
+ * `collaborators`: Instagram usernames invited as co-authors (a Collab post, `instagram/collaborators.ts`).
+ */
+export type InstagramReelConfig = { postToGrid?: boolean; coverUrl?: string; collaborators?: string[] }
 /** `reel` is Facebook only (#3217); an Instagram reel is `timeline` with a video. */
 export type MetaPublishType = 'timeline' | 'story' | 'reel'
 export type InstagramFacebookPostConfig = { publishType?: MetaPublishType }
@@ -272,6 +275,11 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (reelConfig?.coverUrl?.trim()) metadata.coverUrl = reelConfig.coverUrl.trim()
         const postConfig = instagramFacebookPostConfigs[accountId]
         if (postConfig?.publishType) metadata.publishType = postConfig.publishType
+        // Co-authors, only on a feed post or Reel: a story takes none, so the
+        // names stay in the field but are not saved while it is a story.
+        if (reelConfig?.collaborators?.length && postConfig?.publishType !== 'story') {
+          metadata.collaborators = reelConfig.collaborators
+        }
       } else if (platform === 'facebook') {
         const postConfig = instagramFacebookPostConfigs[accountId]
         if (postConfig?.publishType) metadata.publishType = postConfig.publishType
@@ -391,10 +399,14 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
             }
           }
         }
-        if (m.postToGrid !== undefined || typeof m.coverUrl === 'string') {
+        const collaborators = Array.isArray(m.collaborators)
+          ? m.collaborators.filter((c): c is string => typeof c === 'string' && c !== '')
+          : []
+        if (m.postToGrid !== undefined || typeof m.coverUrl === 'string' || collaborators.length) {
           newInstagramReelConfigs[accountId] = {
             ...(m.postToGrid !== undefined ? { postToGrid: m.postToGrid as boolean } : {}),
             ...(typeof m.coverUrl === 'string' ? { coverUrl: m.coverUrl } : {}),
+            ...(collaborators.length ? { collaborators } : {}),
           }
         }
         if (m.publishType !== undefined) newInstagramFacebookPostConfigs[accountId] = { publishType: m.publishType as MetaPublishType }

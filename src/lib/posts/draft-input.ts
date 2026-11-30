@@ -43,6 +43,7 @@ import { pyStrip } from './post-readiness';
 import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
 import { isLanguageCode, normalizeCaptions } from '@/lib/platforms/youtube/captions';
 import { normalizeTopicTag, TOPIC_TAG_MAX, topicTagProblem } from '@/lib/platforms/threads/topic-tag';
+import { normalizeCollaborators } from '@/lib/platforms/instagram/collaborators';
 
 type Json = Record<string, unknown>;
 
@@ -105,13 +106,13 @@ export function createDraftContext(workspaceId: string): DraftContext {
 interface SettingField {
   key: string;
   label: string;
-  type: 'enum' | 'bool' | 'text' | 'url' | 'tags' | 'thread' | 'captions';
+  type: 'enum' | 'bool' | 'text' | 'url' | 'tags' | 'thread' | 'captions' | 'usernames';
   options?: Array<{ value: string; label: string }>;
   default?: unknown;
   maxLength?: number;
   /** For `text`: a shape the value must have (`language`: a BCP-47 code; `topicTag`: a Threads topic). */
   format?: 'language' | 'topicTag';
-  /** For `thread`: the most further parts. */
+  /** For `thread`: the most further parts. For `usernames`: the most names (Instagram collaborators). */
   maxItems?: number;
   placeholder?: string;
 }
@@ -220,6 +221,11 @@ function checkSetting(field: SettingField, value: unknown, platform = ''): Setti
 function checkSettingProblem(field: SettingField, value: unknown, platform: string): SettingProblem | string | null {
   const { key } = field;
   switch (field.type) {
+    case 'usernames': {
+      // Instagram collaborators: up to 3 usernames (`instagram/collaborators.ts`).
+      const result = normalizeCollaborators(value, key);
+      return 'problem' in result ? result.problem : null;
+    }
     case 'captions': {
       // YouTube caption tracks: [{language, name?, srt}], the file's text inline.
       const result = normalizeCaptions(value);
@@ -476,6 +482,12 @@ export function normalizePlatformOptions(
       patch[key] = result && 'captions' in result && result.captions.length ? result.captions : null;
       continue;
     }
+    if (field.type === 'usernames') {
+      // Stored as Instagram takes them; an empty list clears the setting.
+      const result = value === null || value === undefined ? null : normalizeCollaborators(value, key);
+      patch[key] = result && 'usernames' in result && result.usernames.length ? result.usernames : null;
+      continue;
+    }
     if (field.type === 'thread') {
       // An empty list clears it: the post is a single post again.
       const parts = value === null || value === undefined ? null : normalizeThreadParts(value);
@@ -495,6 +507,14 @@ export function normalizePlatformOptions(
     }
     // An emptied text field clears the setting rather than storing "".
     patch[key] = typeof value === 'string' ? pyStrip(value) || null : value ?? null;
+  }
+  // A story takes no collaborators (Meta's reference). Set together here; a
+  // story set earlier is refused by the post's readiness check instead.
+  if (platform === 'instagram' && Array.isArray(patch.collaborators) && patch.publishType === 'story') {
+    const message =
+      'collaborators cannot be set on an Instagram story. Publish it as a feed post or Reel (publishType "timeline"), or leave collaborators out.';
+    if (!api) return { error: message };
+    problems.push({ field: 'collaborators', message });
   }
   if (problems.length) return refuse(problems, '');
   return {

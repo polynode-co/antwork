@@ -4464,6 +4464,7 @@
       "delete": "Eliminar",
       "content": "Contenido",
       "noPlatforms": "No hay plataformas asignadas",
+      "collaborators": "Colaboradores: {names}. Cada uno tiene que aceptar la invitación en Instagram.",
       "firstComment": "Primer comentario",
       "firstCommentPosted": "Publicado como comentario justo después de que saliera la publicación.",
       "firstCommentPending": "Se publicará como comentario cuando salga la publicación.",
@@ -5875,6 +5876,17 @@
       "linkOptional": "Enlace de destino (opcional)",
       "pinLinkPlaceholder": "https://tusitio.com/pagina",
       "pinLinkInvalid": "Escribe una dirección web completa que empiece por https://",
+      "instagramCollaborators": {
+        "label": "Colaboradores",
+        "placeholder": "usuario_de_instagram",
+        "add": "Invitar",
+        "hint": "Hasta {max} cuentas invitadas como coautoras. La publicación aparece en su perfil cuando aceptan la invitación en Instagram.",
+        "invalid": "Eso no es un nombre de usuario de Instagram.",
+        "full": "Instagram admite como máximo {max} colaboradores.",
+        "storyNone": "Una historia no puede tener colaboradores. Publícala como publicación o reel para invitar a alguien.",
+        "storyDropped": "Una historia no puede tener colaboradores, así que no se guardarán mientras sea una historia.",
+        "remove": "Quitar a @{username}"
+      },
       "instagramTags": {
         "label": "Etiquetar personas",
         "placeholder": "usuario_de_instagram",

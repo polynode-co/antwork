@@ -4464,6 +4464,7 @@
       "delete": "Delete",
       "content": "Content",
       "noPlatforms": "No platforms assigned",
+      "collaborators": "Collaborators: {names}. Each one has to accept the invite on Instagram.",
       "firstComment": "First comment",
       "firstCommentPosted": "Posted as a comment right after the post went live.",
       "firstCommentPending": "Posted as a comment once the post goes live.",
@@ -5838,6 +5839,17 @@
       "linkOptional": "Destination link (optional)",
       "pinLinkPlaceholder": "https://yoursite.com/page",
       "pinLinkInvalid": "Enter a full web address starting with https://",
+      "instagramCollaborators": {
+        "label": "Collaborators",
+        "placeholder": "instagram_username",
+        "add": "Invite",
+        "hint": "Up to {max} accounts invited as co-authors. The post shows on their profile once they accept the invite on Instagram.",
+        "invalid": "That isn't an Instagram username.",
+        "full": "Instagram takes at most {max} collaborators.",
+        "storyNone": "A story can't have collaborators. Publish it as a feed post or reel to invite some.",
+        "storyDropped": "A story can't have collaborators, so these won't be saved while this is a story.",
+        "remove": "Remove @{username}"
+      },
       "instagramTags": {
         "label": "Tag people",
         "placeholder": "instagram_username",

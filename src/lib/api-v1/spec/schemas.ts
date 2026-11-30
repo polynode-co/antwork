@@ -965,10 +965,17 @@ export const schemas: { [name: string]: JsonSchema } = {
     properties: {
       key: { type: 'string' },
       label: { type: 'string' },
-      type: { type: 'string', enum: ['enum', 'bool', 'text', 'url', 'tags'], description: '`tags`: a list of strings (or one comma-separated string); `maxLength` is their total as the platform counts it.' },
+      type: {
+        type: 'string',
+        enum: ['enum', 'bool', 'text', 'url', 'tags', 'thread', 'captions', 'usernames'],
+        description:
+          '`tags`: a list of strings (or one comma-separated string); `maxLength` is their total as the platform counts it. ' +
+          '`usernames`: a list of usernames (Instagram `collaborators`), at most `maxItems`.',
+      },
       options: { type: 'array', items: { type: 'object', properties: { value: { type: 'string' }, label: { type: 'string' } } } },
       default: {},
       maxLength: { type: 'integer' },
+      maxItems: { type: 'integer' },
       placeholder: { type: 'string' },
     },
   },

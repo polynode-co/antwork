@@ -52,6 +52,7 @@ import { getPublishedLink } from '@/components/posts/shared/table-utils'
 import { accountLabel, accountSubtitle } from '@/lib/platforms/display-handle'
 import { translatePlatformError } from '@/lib/error-translations'
 import { firstCommentFor } from '@/lib/platforms/common/first-comment'
+import { collaboratorsFor } from '@/lib/platforms/instagram/collaborators'
 import { replyControlFor } from '@/lib/platforms/threads/reply-control'
 import { draftProposal } from '@/lib/posts/draft-proposal'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
@@ -384,6 +385,8 @@ function PostDetails({
   const shareLimitHold = waiting?.kind === 'linkedin_share_limit'
   const errorDetails = rawError ? translatePlatformError(rawError, tErrors) : null
   const firstComment = isBoundPlatform ? firstCommentFor(post.platformMetadata, post.accountId) : undefined
+  // Instagram co-authors invited on this post (a Collab post).
+  const collaborators = isBoundPlatform && platform === 'instagram' ? collaboratorsFor(post.platformMetadata, post.accountId) : []
   const firstCommentState = post.firstCommentStatus
   // Queued on an account whose grant lacks the comment permission: the post
   // goes out, the comment will be refused, so say it now (#3402).
@@ -1070,6 +1073,11 @@ function PostDetails({
                       {[...(post.content.hashtags ?? []).map((h) => `#${h}`), ...(post.content.mentions ?? []).map((m) => `@${m}`)].join(' ')}
                     </p>
                   ) : null}
+                  {collaborators.length > 0 && (
+                    <p className="font-sans text-[13px] text-ink-soft break-words" data-testid="post-collaborators">
+                      {t('collaborators', { names: formatList(locale, collaborators.map((c) => `@${c}`)) })}
+                    </p>
+                  )}
                   {isPublished && isBoundPlatform && canEditLive(platform) && (
                     <LiveEditPanel postId={post.id} platform={platform} platformName={platformName} text={text} user={user} onSaved={reload} />
                   )}

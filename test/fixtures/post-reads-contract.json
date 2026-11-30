@@ -3495,6 +3495,13 @@
               "placeholder": "https://…"
             },
             {
+              "key": "collaborators",
+              "label": "Collaborators",
+              "type": "usernames",
+              "maxItems": 3,
+              "placeholder": "Up to 3 Instagram usernames invited as co-authors of a feed post, Reel or carousel (not a story); each has to accept the invite on Instagram"
+            },
+            {
               "key": "firstComment",
               "label": "First comment",
               "type": "text",
@@ -3947,6 +3954,13 @@
               "type": "url",
               "maxLength": 2048,
               "placeholder": "https://…"
+            },
+            {
+              "key": "collaborators",
+              "label": "Collaborators",
+              "type": "usernames",
+              "maxItems": 3,
+              "placeholder": "Up to 3 Instagram usernames invited as co-authors of a feed post, Reel or carousel (not a story); each has to accept the invite on Instagram"
             },
             {
               "key": "firstComment",

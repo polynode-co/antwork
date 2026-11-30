@@ -17,7 +17,7 @@ const EDITOR_KEYS = new Set([
   'privacyStatus', 'title', 'description', 'categoryId', 'defaultAudioLanguage', 'madeForKids',
   'containsSyntheticMedia', 'thumbnailUrl', 'shorts', 'tags',
   // Instagram / Facebook
-  'postToGrid', 'coverUrl', 'publishType',
+  'postToGrid', 'coverUrl', 'publishType', 'collaborators',
   // Google Business Profile
   'callToAction', 'callToActionUrl',
   // Slack

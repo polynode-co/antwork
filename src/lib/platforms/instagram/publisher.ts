@@ -8,6 +8,7 @@ import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { buildInstagramUserTags } from './user-tags';
+import { collaboratorsFor, COLLABORATORS_REFUSED_MESSAGE, instagramCollaboratorsProblem, isCollaboratorsRefusal } from './collaborators';
 import { instagramGraphHost } from './graph-host';
 import { checkDurationSeconds } from '../common/video-duration-check';
 import { readStoredVideoDurationSeconds } from '../common/storage-stream';
@@ -66,6 +67,16 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   // Instagram refuses the container outright; say why before uploading.
   const mentionProblem = mentionLimitProblem('instagram', postText);
   if (mentionProblem) throw new PreflightRejectionError(mentionLimitMessage(mentionProblem));
+
+  // Co-authors invited to the post (a Collab post): refused here when Meta
+  // would refuse them (over 3, not a username, a story), sent otherwise.
+  const collaboratorsProblem = instagramCollaboratorsProblem({
+    platform: 'instagram',
+    accountId: account.id,
+    platformMetadata: post.platformMetadata,
+  });
+  if (collaboratorsProblem) throw new PreflightRejectionError(String(collaboratorsProblem.message));
+  const collaborators = collaboratorsFor(post.platformMetadata, account.id);
 
   // Instagram supports photo posts, video posts, and carousel posts (multiple images)
   // For carousel posts: create individual containers for each image, then a carousel container
@@ -363,6 +374,18 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       }
       throw new Error(`Instagram API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
     }
+    // Meta refused the co-authors (an unknown username, the account itself,
+    // or an Instagram Login account that cannot invite: Meta's docs do not say).
+    if (collaborators.length && response.status === 400 && isCollaboratorsRefusal(errorText)) {
+      let said = errorText.slice(0, 300);
+      try {
+        const parsed = JSON.parse(errorText)?.error;
+        said = String(parsed?.error_user_msg || parsed?.message || said);
+      } catch {
+        // error-reporting: log-only — Meta's body was not JSON; its text is quoted as it came.
+      }
+      throw new PreflightRejectionError(`${COLLABORATORS_REFUSED_MESSAGE} Instagram said: ${said}`);
+    }
     throw new Error(`Instagram API error (${response.status}): ${errorText}`);
   };
 
@@ -519,6 +542,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       carouselPayload.caption = postText;
     }
 
+    // A carousel's co-authors go on the carousel container, never its items.
+    if (collaborators.length) carouselPayload.collaborators = JSON.stringify(collaborators);
+
     console.log('Creating Instagram carousel container with children:', carouselItemIds);
 
     const carouselResponse = await fetch(
@@ -626,6 +652,11 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     if (igUserTags) {
       containerPayload.user_tags = JSON.stringify(igUserTags);
       console.log('Adding Instagram user_tags:', igUserTags.length, 'tags');
+    }
+
+    // Co-authors on a feed image or a Reel; a story takes none (refused above).
+    if (collaborators.length && publishType !== 'story') {
+      containerPayload.collaborators = JSON.stringify(collaborators);
     }
 
     console.log('Creating Instagram media container...', {

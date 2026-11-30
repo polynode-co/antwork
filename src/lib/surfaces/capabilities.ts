@@ -1309,6 +1309,18 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('`posts[].userTags: [{type: "photo_tag", username, x, y}]`, checked as on MCP; the result carries `tagChecks`.', 'POST /api/v1/posts'),
   },
   {
+    id: 'instagram_collaborators',
+    group: 'platforms',
+    label: 'Invite Instagram collaborators (a Collab post)',
+    web: okNote(
+      'A Collaborators field per Instagram account (`instagram-collaborators-field.tsx`), up to 3 usernames; on a story it says they are not saved. The post details page lists them. Sent as the container\'s `collaborators` on a feed image, a Reel or the carousel container (`instagram/collaborators.ts`, #3632). Meta documents it on graph.facebook.com only, so on Instagram Login it is sent too and a refusal over it is `COLLABORATORS_REFUSED_MESSAGE`.',
+      'src/components/workspace/compose/instagram-collaborators-field.tsx',
+      COMPOSE_SIDEBAR,
+    ),
+    mcp: okNote('`platform_options.collaborators`, a `postSettings` field (type `usernames`, `maxItems` 3) on create_post and update_post. More than 3, a name that is not a username, or a story is refused at draft, at schedule/publish (`instagramCollaboratorsProblem` in post-readiness) and in the publisher.', 'create_post', 'update_post'),
+    api: okNote(`${API_OPTIONS_NOTE} \`options.instagram.collaborators\`; the same refusals as \`invalid_option\`.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+  },
+  {
     id: 'tiktok_settings',
     group: 'platforms',
     label: 'TikTok post settings (privacy level, interactions, disclosure)',

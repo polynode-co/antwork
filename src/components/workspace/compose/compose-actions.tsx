@@ -27,6 +27,7 @@ import { dateForPickedTime } from '@/lib/compose/schedule-time'
 import { SocialAccount, UserTag } from '@/types/database'
 import { useFormatter, useTranslations } from 'next-intl'
 import { InstagramTagsField } from './instagram-tags-field'
+import { InstagramCollaboratorsField } from './instagram-collaborators-field'
 import { SlackChannelField } from './slack-channel-field'
 import { YouTubeTagsField } from './youtube-tags-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -1056,6 +1057,15 @@ export function ComposeActions({
                           value={instagramReelConfigs[account.id]?.coverUrl}
                           disabled={isReadOnly}
                           onChange={(url) => onInstagramReelConfigChange?.(account.id, { coverUrl: url })}
+                        />
+                      )}
+
+                      {platform === 'instagram' && onInstagramReelConfigChange && (
+                        <InstagramCollaboratorsField
+                          collaborators={instagramReelConfigs[account.id]?.collaborators ?? []}
+                          onChange={(collaborators) => onInstagramReelConfigChange(account.id, { collaborators })}
+                          publishType={publishType}
+                          disabled={isReadOnly}
                         />
                       )}
 
