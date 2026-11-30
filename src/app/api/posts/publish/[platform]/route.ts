@@ -58,6 +58,8 @@ import {
   isFacebookActionLimit,
   metaExpiredSessionPlatform,
 } from '@/lib/platforms';
+import { FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE, isFacebookPageTokenMismatch } from '@/lib/platforms/common/error-parser';
+import { isRepeatedFacebookPageTokenRefusal } from '@/lib/platforms/facebook/page-token-refusal';
 import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts/publish-claim';
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
@@ -924,6 +926,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       console.error(`Publish error for ${platform} on post ${postId}:`, publishError);
 
       const parsed = parsePlatformError(publishError, platform, account.accountName);
+      // Facebook refusing the Page token (`isFacebookPageTokenMismatch`): the
+      // first time a one-off, publish again; a second time with no publish or
+      // reconnect between (#3659), a reconnect. Set on `parsed`, so the stored
+      // advice, the post card and the event's `failure_kind` all say it.
+      const isFacebookPageTokenRefusal = platform === 'facebook' && isFacebookPageTokenMismatch(publishError.message);
+      const isFacebookPageTokenRepeat = isFacebookPageTokenRefusal && isRepeatedFacebookPageTokenRefusal(account);
+      if (isFacebookPageTokenRepeat) parsed.actionableAdvice = FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE;
       const cleaned: PlatformError = {
         status: 'failed',
         errorMessage: parsed.errorMessage,
@@ -1010,9 +1019,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isXRestricted = platform === 'x' && isXAccountRestricted(publishError.message);
       // A Page permission switched off at connect (`isFacebookMissingPagePermission`):
       // a 400, but the fix is a reconnect, and no retry can succeed. The same
-      // for a Page the stored token can no longer reach (`isFacebookPageUnreachable`, #3305).
+      // for a Page the stored token can no longer reach (`isFacebookPageUnreachable`, #3305),
+      // and for a Page-token refusal that repeated (#3659, above).
       const isFacebookPermission = platform === 'facebook' &&
-        (isFacebookMissingPagePermission(publishError.message) || isFacebookPageUnreachable(publishError.message));
+        (isFacebookMissingPagePermission(publishError.message) || isFacebookPageUnreachable(publishError.message) ||
+          isFacebookPageTokenRepeat);
       // Pinterest refusing our app's access (`isPinterestAppAccessRefused`): a
       // 401/403 a fresh token gets too, so never a reconnect or a health flag,
       // and permanent (a retry gets the same answer).
@@ -1119,6 +1130,19 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         } catch (holdError) {
           // error-reporting: log-only — a courtesy mark; this post's failure is recorded below.
           console.warn(`[publish] could not mark hold on account ${account.id}:`, holdError);
+        }
+      }
+
+      // Facebook refusing the Page token: marked on the account, so the next
+      // refusal with no publish in between is known to be a repeat (#3659).
+      if (isFacebookPageTokenRefusal) {
+        try {
+          await adminDb.collection('social_accounts').doc(account.id).update({
+            facebookPageTokenRefusedAt: Timestamp.now(),
+          });
+        } catch (markError) {
+          // error-reporting: log-only — without the mark the next refusal reads as a first one; this failure is recorded below.
+          console.warn(`[publish] could not mark Page token refusal on account ${account.id}:`, markError);
         }
       }
 
@@ -1362,7 +1386,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       account.instagramActionBlockedAt ||
       account.instagramRestrictedAt ||
       account.xRestrictedAt ||
-      account.pinterestAppAccessRefusedAt
+      account.pinterestAppAccessRefusedAt ||
+      account.facebookPageTokenRefusedAt
     ) {
       try {
         await adminDb.collection('social_accounts').doc(account.id).update({
@@ -1371,6 +1396,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           instagramRestrictedAt: FieldValue.delete(),
           xRestrictedAt: FieldValue.delete(),
           pinterestAppAccessRefusedAt: FieldValue.delete(),
+          // A Page-token refusal before this is no longer the last word (#3659).
+          facebookPageTokenRefusedAt: FieldValue.delete(),
         });
       } catch (clearError) {
         // error-reporting: log-only — a stale mark only keeps a notice up until the next success.

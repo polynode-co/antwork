@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted,isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted,isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -58,7 +58,10 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   // Facebook refusing the Page token for one upload (`isFacebookPageTokenMismatch`, #3652):
   // the next attempt published, so its advice says publish again and reconnect
   // only if it repeats. That advice names "reconnect", so it must beat the line below.
-  if (platform === 'facebook' && isFacebookPageTokenMismatch(error.errorMessage || '')) return 'retry';
+  // A repeat (#3659) is stored with its own advice, and is a reconnect.
+  if (platform === 'facebook' && isFacebookPageTokenMismatch(error.errorMessage || '')) {
+    return error.actionableAdvice === FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE ? 'reconnect' : 'retry';
+  }
 
   // The parser's advice already resolved the ambiguous cases (a Google quota
   // arrives as 403 and must not read as an expired token), so it is read first.

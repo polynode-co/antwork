@@ -268,10 +268,19 @@ export function isFacebookIdentityCheck(message: string): boolean {
  * published on its next attempt, so it is not a broken connection: advice to
  * publish again, and to reconnect only if it repeats. Not a reconnect, so the
  * account's health is left alone.
+ *
+ * When it does repeat (the same account refused again with no publish or
+ * reconnect since, `isRepeatedFacebookPageTokenRefusal`, #3659), the publish
+ * route stores `FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE` instead and the failure is
+ * a reconnect: on prd 2026-11-30 a Page stayed refused for every scheduled Reel.
  */
 export function isFacebookPageTokenMismatch(message: string): boolean {
   return message.toLowerCase().includes('page access token belongs to a page')
 }
+
+/** The advice for a Page-token refusal that repeated (#3659): reconnect first, as publishing again failed already. */
+export const FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE =
+  "Facebook refused this Page's access again, and nothing has published on this Page since the last refusal, so publishing again will not help. Reconnect Facebook in Settings > Social Connections and select this Page, then publish again.";
 
 /**
  * Facebook refusing a write to the Page itself: 400, `GraphMethodException`,

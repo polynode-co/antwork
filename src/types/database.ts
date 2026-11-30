@@ -599,6 +599,13 @@ export interface SocialAccount {
   /** X restricted the account (`platform-hold.ts`); cleared by the next successful publish. */
   xRestrictedAt?: Date;
   /**
+   * Facebook last refused this Page's access token for an upload
+   * (`lib/platforms/facebook/page-token-refusal.ts`, #3659). A second refusal
+   * after it, with no publish or reconnect between, is a reconnect. Cleared by
+   * the next successful publish.
+   */
+  facebookPageTokenRefusedAt?: Date;
+  /**
    * Pinterest refused Antwork's app access to the account (403, code 6410),
    * seen at connect or publish (`platform-hold.ts`). Wording only: nothing is
    * held. Cleared by a reconnect whose boards lookup answers, or a successful publish.

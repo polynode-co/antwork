@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
-import { parsePlatformError, wasRecognised, isFacebookPageUnreachable } from '@/lib/platforms/common/error-parser'
+import { parsePlatformError, wasRecognised, isFacebookPageUnreachable, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser'
+import { isRepeatedFacebookPageTokenRefusal } from '@/lib/platforms/facebook/page-token-refusal'
 
 const kind = (platform: string, message: string) => failureKind(platform, parsePlatformError(new Error(message), platform))
 
@@ -70,6 +71,45 @@ describe('failureKind', () => {
     }
     // Facebook only: another platform's wording keeps its own classification.
     expect(kind('linkedin', 'LinkedIn API error (401): This Page access token belongs to a Page')).toBe('reconnect')
+  })
+
+  // #3659: a Page that stays refused failed every scheduled Reel the same way,
+  // each read as a one-off. The second refusal with nothing published between is a reconnect.
+  describe('a Page token refused again', () => {
+    const msg = 'Facebook publish aborted — all 1 attached media file(s) failed to upload: Facebook video upload failed (400): {"error":{"message":"This Page access token belongs to a Page that is not accessible","type":"OAuthException","code":190}}'
+    const connectedAt = new Date('2026-11-01T00:00:00Z')
+
+    it('the first refusal is a retry: the account has no mark yet', () => {
+      expect(isRepeatedFacebookPageTokenRefusal({ connectedAt })).toBe(false)
+      const parsed = parsePlatformError(new Error(msg), 'facebook')
+      expect(failureKind('facebook', parsed)).toBe('retry')
+      expect(parsed.actionableAdvice).toMatch(/^Facebook refused this Page's access for this upload\. Publish again/)
+    })
+
+    it('a refusal after an earlier one, with no publish or reconnect since, is a reconnect that leads with reconnecting', () => {
+      const refusedAt = { toMillis: () => Date.parse('2026-11-30T11:00:00Z') } // a Firestore Timestamp, as loaded
+      expect(isRepeatedFacebookPageTokenRefusal({ connectedAt, facebookPageTokenRefusedAt: refusedAt })).toBe(true)
+      const parsed = { ...parsePlatformError(new Error(msg), 'facebook'), actionableAdvice: FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE }
+      expect(failureKind('facebook', parsed)).toBe('reconnect')
+      expect(wasRecognised(parsed)).toBe(true)
+      expect(FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE).toMatch(/publishing again will not help\. Reconnect Facebook .* select this Page/)
+    })
+
+    it('a mark older than the last reconnect does not count', () => {
+      expect(isRepeatedFacebookPageTokenRefusal({
+        connectedAt: new Date('2026-11-30T12:00:00Z'),
+        facebookPageTokenRefusedAt: new Date('2026-11-30T11:00:00Z'),
+      })).toBe(false)
+    })
+
+    it('the publish route marks each refusal, flags a repeat for reconnection and clears the mark on success', () => {
+      const route = readFileSync('src/app/api/posts/publish/[platform]/route.ts', 'utf8')
+      expect(route).toMatch(/isFacebookPageTokenRepeat = isFacebookPageTokenRefusal && isRepeatedFacebookPageTokenRefusal\(account\)/)
+      expect(route).toMatch(/if \(isFacebookPageTokenRepeat\) parsed\.actionableAdvice = FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE/)
+      expect(route).toMatch(/const isFacebookPermission = [^;]*isFacebookPageTokenRepeat/)
+      expect(route).toMatch(/if \(isFacebookPageTokenRefusal\) \{[\s\S]{0,200}facebookPageTokenRefusedAt: Timestamp\.now\(\)/)
+      expect(route).toMatch(/facebookPageTokenRefusedAt: FieldValue\.delete\(\)/)
+    })
   })
 
   it('the publish route treats it as a reconnect that is not retried', () => {
