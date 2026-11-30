@@ -31,7 +31,7 @@ export async function generateMetadata({
  * page claimed a fresh revision every month whether or not anything changed.
  * Bump it with any edit to the policy's substance.
  */
-const LAST_UPDATED = new Date('2026-11-06T12:00:00Z');
+const LAST_UPDATED = new Date('2026-11-30T12:00:00Z');
 
 /** Plain https URLs in a message, as links. */
 function linkify(text: string): React.ReactNode[] {
@@ -74,9 +74,12 @@ export default async function PrivacyPolicyPage({
     { name: 'Bluesky', url: 'https://bsky.social/about/support/privacy-policy' },
     { name: 'Telegram', url: 'https://telegram.org/privacy' },
     { name: 'Slack', url: 'https://slack.com/trust/privacy/privacy-policy' },
+    { name: 'Discord', url: 'https://discord.com/privacy' },
+    { name: 'Google Business Profile', url: 'https://policies.google.com/privacy' },
     { name: 'Google Cloud (hosting, authentication and database)', url: 'https://policies.google.com/privacy' },
-    { name: 'PostHog (product analytics and session recording)', url: 'https://posthog.com/privacy' },
+    { name: 'PostHog (product analytics, session recording and lifecycle emails)', url: 'https://posthog.com/privacy' },
     { name: 'Stripe', url: 'https://stripe.com/privacy' },
+    { name: 'Resend (transactional emails)', url: 'https://resend.com/legal/privacy-policy' },
   ];
 
   const sections: LegalSection[] = [

@@ -226,11 +226,12 @@
         "socialMediaInfo": {
           "title": "2.2 Información de Cuentas de Redes Sociales",
           "items": [
-            "Credenciales de cuentas de redes sociales para LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, Telegram y Slack (en Bluesky, solo los tokens de sesión que emite Bluesky; tu contraseña de aplicación nunca se guarda)",
+            "Credenciales de cuentas de redes sociales para LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, Mastodon, Telegram, Discord, Google Business Profile y Slack (en Bluesky, solo los tokens de sesión que emite Bluesky; tu contraseña de aplicación nunca se guarda)",
             "Tokens de acceso para plataformas de redes sociales (encriptados y almacenados de forma segura)",
             "Información de perfil de redes sociales (nombre, identificador, imágenes de perfil)",
             "En Bluesky: tu handle, tu DID (el identificador descentralizado y permanente de la cuenta) y tu perfil (nombre visible y avatar)",
             "En Slack: el token de usuario que Slack emite cuando permites que Antwork publique como tú, tu id de usuario de Slack, el id, el nombre y la dirección del espacio de trabajo de Slack, y el id y el nombre de los canales a los que van tus publicaciones. Antwork envía a Slack las publicaciones que publicas allí y solo lee tu lista de canales (para ofrecerlos en una publicación) y los archivos que Antwork subió (para enlazar al mensaje). No lee tus mensajes de Slack.",
+            "En Discord: el webhook que creas para un canal (su id y su token secreto, su nombre y su avatar) y los ids de ese canal y de su servidor. Antwork solo envía tus publicaciones a través del webhook, que no puede leer el canal.",
             "Contenido que creas, programas o publicas a través de nuestra plataforma"
           ]
         },
@@ -281,7 +282,7 @@
         "socialMediaData": {
           "title": "Datos de Conexión de Redes Sociales - Solo Funcionalidad de la Aplicación",
           "important": "Importante:",
-          "content1": "Cuando conectas tus cuentas de redes sociales (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, Mastodon) a Antwork, los datos que recibimos de estas plataformas se usan",
+          "content1": "Cuando conectas tus cuentas de redes sociales (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, Mastodon, Telegram, Discord, Google Business Profile, Slack) a Antwork, los datos que recibimos de estas plataformas se usan",
           "exclusively": "exclusiva y únicamente",
           "content2": "para la funcionalidad principal de la aplicación:",
           "items": [
@@ -342,9 +343,10 @@
           "items": [
             "Google Cloud Platform (alojamiento, infraestructura y Cloud Tasks para la publicación programada)",
             "Firebase (autenticación y base de datos)",
-            "PostHog (analítica de producto, grabación de sesiones y análisis de métricas de interacción de publicaciones)",
+            "PostHog (analítica de producto, grabación de sesiones, análisis de métricas de interacción de publicaciones y los emails del ciclo de vida: bienvenida, consejos para empezar y avisos de la cuenta, como una publicación fallida o una conexión a punto de caducar)",
             "Stripe (procesamiento de pagos)",
-            "Plataformas de redes sociales (APIs de LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, Mastodon y Telegram)",
+            "Resend (envía las invitaciones a espacios de trabajo, las solicitudes de aprobación y los informes a clientes, los mensajes del formulario de contacto y los emails de borrado de datos)",
+            "Plataformas de redes sociales (APIs de LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, Mastodon, Telegram, Discord, Google Business Profile y Slack)",
             "Bluesky: para conectar, enviamos una sola vez tu handle y tu contraseña de aplicación al servidor de tu cuenta (el de Bluesky o tu propio PDS) para abrir una sesión, y nunca guardamos la contraseña de aplicación. Recibimos tu DID, tu perfil y los tokens de sesión que emite Bluesky. Enviamos las publicaciones y los archivos que nos pides publicar, y las solicitudes de borrado de las que eliminas. Leemos del AppView público de Bluesky los recuentos públicos de me gusta, reposts, respuestas y citas de tus publicaciones, y tu número de seguidores"
           ],
           "note": "Antwork no ejecuta su propio modelo de IA y no envía tu contenido a un proveedor de IA. La redacción ocurre dentro del asistente de IA que conectas tú, que accede a tu espacio de trabajo con el permiso que le diste y bajo los términos de ese proveedor. Los encargados del tratamiento listados arriba reciben solo los datos que cada uno necesita para su función."
@@ -506,19 +508,31 @@
             "link": "Política de privacidad de Slack"
           },
           {
+            "name": "Discord:",
+            "link": "Política de privacidad de Discord"
+          },
+          {
+            "name": "Google Business Profile:",
+            "link": "Política de privacidad de Google"
+          },
+          {
             "name": "Google Cloud (alojamiento, autenticación y base de datos):",
             "link": "Política de privacidad de Google"
           },
           {
-            "name": "PostHog (analítica de producto y grabación de sesiones):",
+            "name": "PostHog (analítica de producto, grabación de sesiones y emails del ciclo de vida):",
             "link": "Política de privacidad de PostHog"
           },
           {
             "name": "Stripe:",
             "link": "Política de privacidad de Stripe"
+          },
+          {
+            "name": "Resend (emails transaccionales):",
+            "link": "Política de privacidad de Resend"
           }
         ],
-        "note": "Usamos PostHog para entender cómo se usa la plataforma. PostHog además graba sesiones de navegación en nuestra web y en la app para poder diagnosticar problemas; los campos de formulario van enmascarados y no registramos lo que escribes en ellos. Los eventos de analítica se asocian al identificador de tu cuenta, y tu email y tu nombre se vinculan a ese identificador para poder darte soporte. No vendemos estos datos ni los usamos para publicidad."
+        "note": "Usamos PostHog para entender cómo se usa la plataforma. PostHog además graba sesiones de navegación en nuestra web y en la app para poder diagnosticar problemas; los campos de formulario van enmascarados y no registramos lo que escribes en ellos. Los eventos de analítica se asocian al identificador de tu cuenta, y tu email y tu nombre se vinculan a ese identificador para poder darte soporte. PostHog también envía a ese email nuestros emails del ciclo de vida (la bienvenida, consejos para empezar y avisos de la cuenta). Resend envía los emails que tienen que llegar para que algo funcione: invitaciones a espacios de trabajo, solicitudes de aprobación e informes a clientes, mensajes del formulario de contacto y emails de borrado de datos. No vendemos estos datos ni los usamos para publicidad."
       },
       "cookies": {
         "title": "Cookies",
@@ -609,7 +623,7 @@
       },
       "internationalTransfers": {
         "title": "10. Transferencias Internacionales de Datos",
-        "intro": "Tu información puede ser transferida y procesada en países distintos al tuyo. Nos aseguramos de que existan salvaguardas apropiadas para tales transferencias, incluyendo:",
+        "intro": "La mayor parte de tus datos se procesa en la Unión Europea. Los servidores, la base de datos y el almacenamiento de archivos de Antwork funcionan en Google Cloud en Bélgica (región europe-west1), las copias de seguridad se guardan en la UE y PostHog procesa la analítica, las grabaciones de sesión y los emails del ciclo de vida en su nube de la UE. Una parte del tratamiento ocurre en Estados Unidos: el inicio de sesión (Firebase Authentication), los pagos (Stripe) y Resend, que envía nuestros emails desde su región de la UE pero es una empresa estadounidense. Las redes sociales que conectas tratan lo que les enviamos según sus propias políticas. Cuando tus datos salen del Espacio Económico Europeo, nos apoyamos en salvaguardas como:",
         "items": [
           "Cláusulas contractuales estándar",
           "Decisiones de adecuación por autoridades relevantes",
@@ -778,7 +792,7 @@
       },
       "socialMediaIntegration": {
         "title": "10. Integración con Plataformas de Redes Sociales",
-        "content1": "Nuestro Servicio se integra con múltiples plataformas de redes sociales incluyendo LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky y Telegram. Al conectar tus cuentas de redes sociales, nos autorizas a:",
+        "content1": "Nuestro Servicio se integra con múltiples plataformas de redes sociales incluyendo LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, Mastodon, Telegram, Discord, Google Business Profile y Slack. Al conectar tus cuentas de redes sociales, nos autorizas a:",
         "items": [
           "Acceder a la información de tu cuenta y datos de perfil",
           "Publicar contenido en tu nombre según tus posts programados",
