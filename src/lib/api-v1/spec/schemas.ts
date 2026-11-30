@@ -96,7 +96,7 @@ export const schemas: { [name: string]: JsonSchema } = {
             type: 'string',
             format: 'date-time',
             description:
-              "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do.",
+              "Present when the post is not failed but held: waiting for YouTube's daily upload allowance to reset, or refused for LinkedIn's daily share limit and sent again once, 24 hours later. Antwork sends it on its own within an hour after this time, and there is nothing to do; rescheduling, editing or deleting it still works.",
           },
         },
       },
@@ -224,11 +224,11 @@ export const schemas: { [name: string]: JsonSchema } = {
       time: { type: ['string', 'null'], description: 'When it failed (`failed`), or its scheduled or proposed time.' },
       text: { type: 'string', description: 'The first 80 characters.' },
       advice: { type: 'string', description: '`failed`: what the platform error means and what to do.' },
-      autoRetrying: { type: 'boolean', description: '`failed`: the failure was ours and Antwork is already retrying it.' },
+      autoRetrying: { type: 'boolean', description: '`failed`: Antwork is already sending it again on its own (a failure on our side, or a post held for a send at `waitingUntil`).' },
       waitingUntil: {
         type: 'string',
         format: 'date-time',
-        description: "`failed`: not failed but waiting for YouTube's daily upload allowance to reset; Antwork sends it on its own within an hour after this time.",
+        description: "`failed`: not failed but held: waiting for YouTube's daily upload allowance to reset, or refused for LinkedIn's daily share limit and sent again once, 24 hours later. Antwork sends it on its own within an hour after this time.",
       },
       stale: { type: 'boolean', description: '`drafts`: created at least 7 days ago, or its proposed time has passed.' },
       mediaRequired: { type: 'boolean', description: '`drafts`: the platform refuses it without media, and it has none.' },

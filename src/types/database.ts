@@ -398,8 +398,11 @@ export interface ScheduledPost {
    * (`takeYouTubeUploadSlot`, #3493), retries after the next midnight Pacific,
    * and reads as waiting, not failed (`waitingUntil`). Deleted on any other
    * failure and on publishing, so only an our-side failure is ever retried.
+   * The one hold that is not ours: LinkedIn's daily share limit
+   * (`linkedin_share_limit`, #3628), sent again once, 24 hours after the
+   * refusal; kept through that send, so a second refusal is final.
    */
-  ourSideFailure?: { firstAt: Date; attempts: number; kind?: 'youtube_upload_quota'; retryAfter?: Date };
+  ourSideFailure?: { firstAt: Date; attempts: number; kind?: 'youtube_upload_quota' | 'linkedin_share_limit'; retryAfter?: Date };
   createdAt: Date;
   updatedAt: Date;
   createdBy: string; // User ID who created this post

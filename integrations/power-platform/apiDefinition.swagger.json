@@ -1329,7 +1329,7 @@
             },
             "waitingUntil": {
               "type": "string",
-              "description": "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do.",
+              "description": "Present when the post is not failed but held: waiting for YouTube's daily upload allowance to reset, or refused for LinkedIn's daily share limit and sent again once, 24 hours later. Antwork sends it on its own within an hour after this time, and there is nothing to do; rescheduling, editing or deleting it still works.",
               "x-ms-summary": "Waiting until"
             }
           },
@@ -1574,7 +1574,7 @@
             },
             "waitingUntil": {
               "type": "string",
-              "description": "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do.",
+              "description": "Present when the post is not failed but held: waiting for YouTube's daily upload allowance to reset, or refused for LinkedIn's daily share limit and sent again once, 24 hours later. Antwork sends it on its own within an hour after this time, and there is nothing to do; rescheduling, editing or deleting it still works.",
               "x-ms-summary": "Waiting until"
             }
           },
@@ -1813,7 +1813,7 @@
             },
             "waitingUntil": {
               "type": "string",
-              "description": "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do.",
+              "description": "Present when the post is not failed but held: waiting for YouTube's daily upload allowance to reset, or refused for LinkedIn's daily share limit and sent again once, 24 hours later. Antwork sends it on its own within an hour after this time, and there is nothing to do; rescheduling, editing or deleting it still works.",
               "x-ms-summary": "Waiting until"
             }
           },

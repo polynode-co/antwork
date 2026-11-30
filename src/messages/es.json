@@ -4479,7 +4479,12 @@
         "title": "Esperando al reinicio diario de subidas de YouTube",
         "body": "YouTube da a Antwork un número fijo de subidas de vídeo al día, compartido por todos los que publican con Antwork, y las de hoy están en uso. Tu canal y tu conexión están bien, y no tienes que hacer nada: este vídeo sale solo después de {time}."
       },
+      "waitingShareLimit": {
+        "title": "En espera por el límite diario de LinkedIn",
+        "body": "LinkedIn limita cuántos posts puede compartir al día un miembro sin perfil verificado, y esta cuenta lo ha alcanzado. Tu conexión está bien y no tienes que hacer nada: Antwork vuelve a enviar este post por sí solo, una vez, en la hora siguiente a {time}. Hasta entonces puedes reprogramarlo, editarlo o eliminarlo."
+      },
       "timelineWaiting": "Esperando al reinicio diario de subidas de YouTube",
+      "timelineWaitingShareLimit": "En espera por el límite diario de LinkedIn",
       "timelineSentToApp": "Enviado a tu app de TikTok",
       "timelineFinishInApp": "Termínalo y publícalo en la app de TikTok",
       "statusInTikTok": "Esperando en TikTok",
@@ -5256,6 +5261,7 @@
         "proposalPassed": "la hora propuesta ya pasó",
         "waiting": "En espera",
         "waitingUntil": "sale tras el reinicio diario de YouTube, {time}",
+        "waitingShareLimit": "límite diario de LinkedIn, se reenvía {time}",
         "inTikTok": "Esperando en TikTok",
         "inTikTokReason": "termínalo y publícalo en la app de TikTok"
       },
@@ -5585,6 +5591,8 @@
         "stillSendingDescription": "El resultado aparecerá en Publicaciones.",
         "waiting": "Esperando al reinicio diario de subidas de YouTube",
         "waitingDescription": "Las subidas que YouTube da hoy a Antwork están en uso. Tu canal está bien y no tienes que hacer nada: el vídeo sale solo después de {time}.",
+        "waitingShareLimit": "En espera por el límite diario de LinkedIn",
+        "waitingShareLimitDescription": "Esta cuenta alcanzó los posts que LinkedIn deja compartir al día a un miembro sin perfil verificado. Tu conexión está bien: Antwork lo vuelve a enviar por sí solo, una vez, después de {time}.",
         "notSentTo": "No se envió a {accounts}. Cada una tiene su motivo en Publicaciones.",
         "viewPost": "Ver publicación",
         "viewProfile": "Abrir perfil",

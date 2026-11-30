@@ -484,8 +484,9 @@ export function isXSpendCap(message: string): boolean {
  * action was blocked because a share limit has been reached for unverified
  * members" (prd 2026-11-25, three posts on one account retried 14 times in
  * 16 minutes, #3309). It is a daily allowance on the member, not a short rate
- * limit, so no retry minutes later can succeed: the post fails once and the
- * owner reschedules it. Read before the 429 branch.
+ * limit, so no retry minutes later can succeed: the task stops, and the post
+ * is held for one send 24 hours later (`linkedInShareLimitStep`, #3628),
+ * which replaces this advice with the time. Read before the 429 branch.
  */
 export function isLinkedInShareLimit(message: string): boolean {
   return message.toLowerCase().includes('share limit has been reached');

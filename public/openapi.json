@@ -8135,12 +8135,12 @@
           },
           "autoRetrying": {
             "type": "boolean",
-            "description": "`failed`: the failure was ours and Antwork is already retrying it."
+            "description": "`failed`: Antwork is already sending it again on its own (a failure on our side, or a post held for a send at `waitingUntil`)."
           },
           "waitingUntil": {
             "type": "string",
             "format": "date-time",
-            "description": "`failed`: not failed but waiting for YouTube's daily upload allowance to reset; Antwork sends it on its own within an hour after this time."
+            "description": "`failed`: not failed but held: waiting for YouTube's daily upload allowance to reset, or refused for LinkedIn's daily share limit and sent again once, 24 hours later. Antwork sends it on its own within an hour after this time."
           },
           "stale": {
             "type": "boolean",
@@ -10245,7 +10245,7 @@
               "waitingUntil": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Present when the post is not failed but waiting for YouTube's daily upload allowance to reset: Antwork sends it on its own within an hour after this time, and there is nothing to do."
+                "description": "Present when the post is not failed but held: waiting for YouTube's daily upload allowance to reset, or refused for LinkedIn's daily share limit and sent again once, 24 hours later. Antwork sends it on its own within an hour after this time, and there is nothing to do; rescheduling, editing or deleting it still works."
               }
             }
           },

@@ -12,6 +12,7 @@ jest.mock('@/lib/posts/retry-post', () => ({ requeueFailedPost: (...a: unknown[]
 const logInfo = jest.fn()
 jest.mock('@/lib/log', () => ({ log: { info: (...a: unknown[]) => logInfo(...a), warn: jest.fn() } }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => {}) }))
+jest.mock('@/lib/webhooks/emit', () => ({ emitPostEvent: jest.fn(async () => {}) }))
 
 let docs: { id: string; data: () => Record<string, unknown>; ref: { update: jest.Mock } }[] = []
 const where = jest.fn()

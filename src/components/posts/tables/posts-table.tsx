@@ -29,7 +29,7 @@ import {
 } from 'lucide-react'
 import type { PlatformError, ScheduledPost, SocialAccount } from '@/types/database'
 import { canDeletePost, cn } from '@/lib/utils'
-import { waitingUntil } from '@/lib/posts/our-side-failure'
+import { waitingFor } from '@/lib/posts/our-side-failure'
 import { accountLabel } from '@/lib/platforms/display-handle'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
@@ -603,7 +603,7 @@ type RowState = {
 const STATE_LOOK: Record<RowState['kind'], { icon: LucideIcon; className: string; text: string }> = {
   published: { icon: CircleCheck, className: 'text-ok', text: 'text-ink' },
   failed: { icon: TriangleAlert, className: 'text-danger', text: 'text-danger' },
-  // Stored failed, but waiting for YouTube's daily upload reset (`waitingUntil`).
+  // Stored failed, but held for a send at a known time (`waitingFor`).
   waiting: { icon: Hourglass, className: 'text-ink', text: 'text-ink' },
   // A TikTok video in the creator's TikTok app, for them to finish there: not published.
   inTikTok: { icon: Smartphone, className: 'text-flame', text: 'text-ink' },
@@ -657,9 +657,11 @@ function useRowState(row: PostRow, now: Date): RowState {
   const status = getPostOverallStatus(row.post)
   if (status === 'success') return { kind: 'published', label: t('published') }
   if (status === 'waiting_in_app') return { kind: 'inTikTok', label: t('inTikTok'), reason: t('inTikTokReason') }
-  const waitingAt = status === 'failed' ? waitingUntil(row.post as { status?: unknown; ourSideFailure?: unknown }, now.getTime()) : null
-  if (waitingAt) {
-    return { kind: 'waiting', label: t('waiting'), reason: t('waitingUntil', { time: formatWhen(waitingAt, now, locale, tList('today')) }) }
+  const waiting = status === 'failed' ? waitingFor(row.post as { status?: unknown; ourSideFailure?: unknown }, now.getTime()) : null
+  if (waiting) {
+    const time = formatWhen(waiting.until, now, locale, tList('today'))
+    const reason = waiting.kind === 'linkedin_share_limit' ? t('waitingShareLimit', { time }) : t('waitingUntil', { time })
+    return { kind: 'waiting', label: t('waiting'), reason }
   }
   if (status === 'failed') return { kind: 'failed', label: t('failed'), reason: failureReason(row, t('disconnected')) }
   if (status === 'unknown') return { kind: 'unknown', label: t('unknown') }

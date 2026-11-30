@@ -55,7 +55,7 @@ import { firstCommentFor } from '@/lib/platforms/common/first-comment'
 import { replyControlFor } from '@/lib/platforms/threads/reply-control'
 import { draftProposal } from '@/lib/posts/draft-proposal'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
-import { waitingUntil } from '@/lib/posts/our-side-failure'
+import { waitingFor } from '@/lib/posts/our-side-failure'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured'
 import { capabilityVariantFor } from '@/lib/metrics/capabilities'
@@ -226,7 +226,7 @@ const STATUS_CHIP: Record<DetailsStatus, { cls: string; icon: LucideIcon; key: s
   unknown: { cls: 'bg-band text-ink-soft border border-rule', icon: CircleDashed, key: 'statusUnknown' },
 }
 
-/** A failed post that is really waiting for YouTube's daily upload reset (`waitingUntil`). */
+/** A failed post that is really held for a send at a known time (`waitingFor`). */
 const WAITING_CHIP = { cls: 'bg-band text-ink border border-rule', icon: Hourglass, key: 'statusWaiting' }
 
 interface Action {
@@ -377,8 +377,11 @@ function PostDetails({
   // ── State-specific reads ──────────────────────────────────────────────────
   const rawError = platform ? platformError(post, platform) : null
   const failKind = rawError ? failureKind(platform, rawError) : null
-  // Stored failed, but waiting for YouTube's daily upload reset: it goes out on its own.
-  const waitingAt = waitingUntil(post as { status?: unknown; ourSideFailure?: unknown }, now.getTime())
+  // Stored failed, but held: it goes out on its own after YouTube's daily
+  // upload reset, or as LinkedIn's one send after its share limit (#3628).
+  const waiting = waitingFor(post as { status?: unknown; ourSideFailure?: unknown }, now.getTime())
+  const waitingAt = waiting?.until ?? null
+  const shareLimitHold = waiting?.kind === 'linkedin_share_limit'
   const errorDetails = rawError ? translatePlatformError(rawError, tErrors) : null
   const firstComment = isBoundPlatform ? firstCommentFor(post.platformMetadata, post.accountId) : undefined
   const firstCommentState = post.firstCommentStatus
@@ -849,7 +852,7 @@ function PostDetails({
     events.push({ key: 'finishInApp', label: t('timelineFinishInApp'), at: null, tone: 'active' })
   }
   if (waitingAt) {
-    events.push({ key: 'waiting', label: t('timelineWaiting'), at: railStamp(post.updatedAt), tone: 'done' })
+    events.push({ key: 'waiting', label: t(shareLimitHold ? 'timelineWaitingShareLimit' : 'timelineWaiting'), at: railStamp(post.updatedAt), tone: 'done' })
     events.push({ key: 'goesOut', label: tp('timelineGoesOut', { platform: platformName }), at: railStamp(waitingAt), tone: 'future' })
   } else if (status === 'failed') {
     events.push({
@@ -1030,6 +1033,7 @@ function PostDetails({
                   <FailureCard
                     kind={failKind}
                     waitingUntil={waitingAt ? when(waitingAt) : null}
+                    waitingKind={waiting?.kind ?? null}
                     platformName={platformName}
                     advice={usefulAdvice(rawError)}
                     canEdit={canEdit && isBoundPlatform}

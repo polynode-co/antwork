@@ -37,7 +37,11 @@ const is = (...reasons: string[]) => reasons.map((r) => `${REASON} == '${r}'`).j
  * Pacific for up to three days (`YOUTUBE_QUOTA_RETRY_WINDOW_MS`). Read as a
  * failure, this email would say the video "did not go out" hours before it
  * published on its own (#3425), so that case gets its own subject,
- * line and tag, and says there is nothing to do.
+ * line and tag, and says there is nothing to do. A LinkedIn post held after
+ * the member's daily share limit and sent again once a day later (#3628)
+ * waits too, with its own words (`share_limit_hold`); if
+ * that send is refused as well, the email that follows is the ordinary
+ * `platform_rejected` one, without `retry_after`.
  */
 interface ReasonCopy {
   ours: string
@@ -63,6 +67,8 @@ interface FailedCopy {
   subject: string
   preheader: string
   waiting: WaitingCopy
+  /** A LinkedIn post held after the member's daily share limit (`share_limit_hold`, #3628). */
+  shareLimit: WaitingCopy
   lines: ReasonCopy
   /** The status tag on the panel, one per line above. */
   tags: ReasonCopy
@@ -85,6 +91,12 @@ const COPY: Record<Locale, FailedCopy> = {
       preheader: 'Nothing to do: it goes out on its own after the daily reset.',
       line: `${P} limits how many videos Antwork can upload each day, and today's uploads are used up. Your video is waiting in line, and Antwork uploads it on its own once the limit resets, just after midnight Pacific time. There is nothing for you to do: publishing it again before then is refused for the same reason. If it still cannot go out within three days, it stays in your posts to reschedule.`,
       tag: 'waiting for the daily reset',
+    },
+    shareLimit: {
+      subject: `Your ${P} post goes out again tomorrow`,
+      preheader: 'Nothing to do: Antwork sends it again once, a day later.',
+      line: `${P} limits how many posts a member without a verified profile can share in a day, and this account reached it. Your connection is fine. Antwork holds the post and sends it again on its own, once, 24 hours after ${P} refused it. There is nothing for you to do, and you can still reschedule, edit or delete it before then. If ${P} refuses it again, it stays in your posts to reschedule.`,
+      tag: 'held for the daily limit',
     },
     lines: {
       ours: `This one is on Antwork's side, not yours: your ${P} connection is fine, so there is nothing to reconnect. Open the post and publish it again in a little while.`,
@@ -123,6 +135,12 @@ const COPY: Record<Locale, FailedCopy> = {
       preheader: 'No tienes que hacer nada: sale solo tras el reinicio diario.',
       line: `${P} limita cuántos vídeos puede subir Antwork cada día, y los de hoy ya se han agotado. Tu vídeo está en cola, y Antwork lo sube por sí solo en cuanto se reinicia el límite, poco después de la medianoche en la hora del Pacífico. No tienes que hacer nada: si lo publicas de nuevo antes, se rechaza por el mismo motivo. Si en tres días todavía no ha podido salir, se queda en tus posts para reprogramarlo.`,
       tag: 'en espera del reinicio diario',
+    },
+    shareLimit: {
+      subject: `Tu post de ${P} se vuelve a enviar mañana`,
+      preheader: 'No tienes que hacer nada: Antwork lo reenvía una vez, un día después.',
+      line: `${P} limita cuántos posts puede compartir al día un miembro sin perfil verificado, y esta cuenta lo alcanzó. Tu conexión funciona. Antwork guarda el post y lo vuelve a enviar por sí solo, una vez, 24 horas después de que ${P} lo rechazara. No tienes que hacer nada, y hasta entonces puedes reprogramarlo, editarlo o eliminarlo. Si ${P} lo rechaza otra vez, se queda en tus posts para reprogramarlo.`,
+      tag: 'en espera por el límite diario',
     },
     lines: {
       ours: `Esta vez el fallo es de Antwork, no tuyo: tu conexión con ${P} funciona, así que no hay nada que reconectar. Abre el post y publícalo de nuevo dentro de un rato.`,
@@ -170,9 +188,15 @@ function reasonBranch(lines: ReasonCopy): string {
 const OURS = "event.properties.failure_kind == 'ours'"
 const WAITING = 'event.properties.retry_after'
 
-/** `{% if waiting %}…{% else %}…{% endif %}`: a post waiting for a reset reads as waiting, not failed. */
-function waitingBranch(waiting: string, otherwise: string): string {
-  return `{% if ${WAITING} %}${waiting}{% else %}${otherwise}{% endif %}`
+const SHARE_LIMIT = 'event.properties.share_limit_hold'
+
+/**
+ * `{% if waiting %}…{% else %}…{% endif %}`: a post waiting for a reset reads
+ * as waiting, not failed. A LinkedIn post held after its share limit gets its
+ * own words (`shareLimit`), any other wait the YouTube ones.
+ */
+function waitingBranch(waiting: string, otherwise: string, shareLimit: string = waiting): string {
+  return `{% if ${WAITING} %}{% if ${SHARE_LIMIT} %}${shareLimit}{% else %}${waiting}{% endif %}{% else %}${otherwise}{% endif %}`
 }
 
 /**
@@ -203,11 +227,11 @@ function render(locale: Locale): LocalizedEmail {
   const reconnect = [{ href: connectionsUrl, label: c.reconnectCta }, posts] as const
   const unpaid = [{ href: connectionsUrl, label: c.unpaidCta }, posts] as const
   const other = [posts, help] as const
-  const subject = waitingBranch(c.waiting.subject, c.subject)
-  const line = waitingBranch(c.waiting.line, reasonBranch(c.lines))
+  const subject = waitingBranch(c.waiting.subject, c.subject, c.shareLimit.subject)
+  const line = waitingBranch(c.waiting.line, reasonBranch(c.lines), c.shareLimit.line)
   return {
     subject,
-    preheader: waitingBranch(c.waiting.preheader, c.preheader),
+    preheader: waitingBranch(c.waiting.preheader, c.preheader, c.shareLimit.preheader),
     reason: c.reason,
     body: [
       emailEyebrow(c.eyebrow),
@@ -215,7 +239,7 @@ function render(locale: Locale): LocalizedEmail {
       emailText(line),
       noticePanel({
         head: c.panelHead,
-        tag: waitingBranch(emailTag(c.waiting.tag, 'neutral'), emailTag(reasonBranch(c.tags), 'danger')),
+        tag: waitingBranch(emailTag(c.waiting.tag, 'neutral'), emailTag(reasonBranch(c.tags), 'danger'), emailTag(c.shareLimit.tag, 'neutral')),
       }),
       actionBranch(emailActions(...reconnect), emailActions(...unpaid), emailActions(...other)),
     ].join('\n'),

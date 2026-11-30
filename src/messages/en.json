@@ -4479,7 +4479,12 @@
         "title": "Waiting for YouTube's daily upload reset",
         "body": "YouTube gives Antwork a set number of video uploads a day, shared by everyone who posts with Antwork, and today's are in use. Your channel and connection are fine, and there is nothing to do: this video goes out on its own after {time}."
       },
+      "waitingShareLimit": {
+        "title": "Held for LinkedIn's daily share limit",
+        "body": "LinkedIn limits how many posts a member without a verified profile can share in a day, and this account has reached it. Your connection is fine, and there is nothing to do: Antwork sends this post again on its own, once, within an hour after {time}. Until then you can still reschedule, edit or delete it."
+      },
       "timelineWaiting": "Waiting for YouTube's daily upload reset",
+      "timelineWaitingShareLimit": "Held for LinkedIn's daily share limit",
       "timelineSentToApp": "Sent to your TikTok app",
       "timelineFinishInApp": "Finish and post it in the TikTok app",
       "statusInTikTok": "Waiting in TikTok",
@@ -5256,6 +5261,7 @@
         "proposalPassed": "proposed time passed",
         "waiting": "Waiting",
         "waitingUntil": "goes out after YouTube's daily reset, {time}",
+        "waitingShareLimit": "LinkedIn's daily share limit, sent again {time}",
         "inTikTok": "Waiting in TikTok",
         "inTikTokReason": "finish and post it in the TikTok app"
       },
@@ -5585,6 +5591,8 @@
         "stillSendingDescription": "The result will show in Posts.",
         "waiting": "Waiting for YouTube's daily upload reset",
         "waitingDescription": "Today's uploads YouTube gives Antwork are in use. Your channel is fine and there is nothing to do: the video goes out on its own after {time}.",
+        "waitingShareLimit": "Held for LinkedIn's daily share limit",
+        "waitingShareLimitDescription": "This account reached the posts LinkedIn lets a member without a verified profile share in a day. Your connection is fine: Antwork sends it again on its own, once, after {time}.",
         "notSentTo": "Not sent to {accounts}. Each has its reason in Posts.",
         "viewPost": "View post",
         "viewProfile": "Open profile",

@@ -58,8 +58,9 @@ export interface PublicPost {
    * Populated only on a failure, and only with sentences — never a stack.
    * `advice` is the platform-specific next step ("reconnect this account"),
    * which is the difference between a caller retrying and a caller guessing.
-   * `waitingUntil`: the post is not failed but waiting for YouTube's daily
-   * upload allowance to reset, and Antwork sends it on its own after then
+   * `waitingUntil`: the post is not failed but held, for YouTube's daily
+   * upload allowance to reset or for its one send after LinkedIn's daily
+   * share limit (#3628), and Antwork sends it on its own after then
    * (`waitingUntil` in our-side-failure.ts).
    */
   error: { message: string; advice: string | null; waitingUntil?: string } | null;

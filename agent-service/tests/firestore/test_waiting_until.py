@@ -40,3 +40,16 @@ def test_not_waiting_once_published_or_for_another_kind():
 def test_not_waiting_past_the_three_day_window():
     old = datetime.now(timezone.utc) - timedelta(days=3, minutes=1)
     assert posts._waiting_until(_post(firstAt=old)) is None
+
+
+def test_linkedin_share_limit_hold_waits_for_its_one_send():
+    # #3628: refused for LinkedIn's daily share limit, sent again 24 hours later.
+    now = datetime.now(timezone.utc)
+    data = _post(kind="linkedin_share_limit", firstAt=now - timedelta(hours=2), retryAfter=now + timedelta(hours=22))
+    assert posts._waiting_until(data) == data["ourSideFailure"]["retryAfter"].isoformat()
+
+
+def test_linkedin_share_limit_hold_stops_waiting_past_its_window():
+    now = datetime.now(timezone.utc)
+    data = _post(kind="linkedin_share_limit", firstAt=now - timedelta(hours=31), retryAfter=now - timedelta(hours=7))
+    assert posts._waiting_until(data) is None

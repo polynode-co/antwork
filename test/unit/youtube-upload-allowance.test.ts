@@ -317,7 +317,7 @@ describe('waitingUntil', () => {
 
   it('reads as waiting in the publish toast, the API and Needs you', () => {
     const data = { ...post(), platform: 'youtube', platformStatus: { youtube: youtubeAllowanceWait(new Date('2026-11-28T08:05:00Z')) } }
-    expect(readPublishOutcome(data, new Date(now))).toEqual({ state: 'waiting', until: new Date('2026-11-28T08:05:00Z') })
+    expect(readPublishOutcome(data, new Date(now))).toEqual({ state: 'waiting', until: new Date('2026-11-28T08:05:00Z'), kind: 'youtube_upload_quota' })
     const realNow = Date.now()
     const live = { ...data, ourSideFailure: { ...data.ourSideFailure, firstAt: Timestamp.fromMillis(realNow), retryAfter: Timestamp.fromMillis(realNow + 3_600_000) } }
     expect(serializePost('p1', live).error).toMatchObject({ waitingUntil: new Date(realNow + 3_600_000).toISOString() })

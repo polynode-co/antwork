@@ -176,12 +176,15 @@ function showOutcome(target: PublishTarget, outcome: PublishOutcome, id: string,
     })
     return
   }
-  // Not a failure: YouTube's daily upload allowance for Antwork resets and it goes out on its own.
+  // Not a failure: YouTube's daily upload allowance for Antwork resets, or
+  // LinkedIn's share limit holds it for one send a day later (#3628), and it
+  // goes out on its own.
   if (outcome.state === 'waiting') {
     const time = outcome.until.toLocaleString(options.locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-    toast.info(t('waiting'), {
+    const shareLimit = outcome.kind === 'linkedin_share_limit'
+    toast.info(t(shareLimit ? 'waitingShareLimit' : 'waiting'), {
       id,
-      description: t('waitingDescription', { time }),
+      description: t(shareLimit ? 'waitingShareLimitDescription' : 'waitingDescription', { time }),
       duration: 12000,
       action: { label: t('openPosts'), onClick: () => navigate(`/workspace/${workspaceId}/posts`) },
     })

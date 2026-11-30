@@ -1,4 +1,4 @@
-import { isXSpendCap, isYouTubeProjectUploadQuota } from '@/lib/platforms/common/error-parser';
+import { isLinkedInShareLimit, isXSpendCap, isYouTubeProjectUploadQuota } from '@/lib/platforms/common/error-parser';
 import type { PlatformError } from '@/types/database';
 
 /**
@@ -17,11 +17,47 @@ export const OUR_SIDE_RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
  */
 export const YOUTUBE_QUOTA_RETRY_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 
-/** The longest window, which bounds the cron's query. */
-export const MAX_OUR_SIDE_RETRY_WINDOW_MS = Math.max(OUR_SIDE_RETRY_WINDOW_MS, YOUTUBE_QUOTA_RETRY_WINDOW_MS);
+/**
+ * How long a post LinkedIn refused for its daily share limit is held before
+ * it is sent again, once (#3628): the limit is a daily allowance on the
+ * member, so a retry minutes later fails the same way (#3309).
+ */
+export const LINKEDIN_SHARE_LIMIT_HOLD_MS = 24 * 60 * 60 * 1000;
 
-/** Why the post waits on us; absent on posts marked before kinds existed (X). */
-export type OurSideFailureKind = 'youtube_upload_quota';
+/**
+ * The window for that one send: the hold plus a few hourly runs, in case the
+ * first run's requeue is refused for now (the burst guard, the daily cap).
+ * Past it the post stays failed for the owner to reschedule.
+ */
+export const LINKEDIN_SHARE_LIMIT_RETRY_WINDOW_MS = LINKEDIN_SHARE_LIMIT_HOLD_MS + 6 * 60 * 60 * 1000;
+
+/** The longest window, which bounds the cron's query. */
+export const MAX_OUR_SIDE_RETRY_WINDOW_MS = Math.max(
+  OUR_SIDE_RETRY_WINDOW_MS,
+  YOUTUBE_QUOTA_RETRY_WINDOW_MS,
+  LINKEDIN_SHARE_LIMIT_RETRY_WINDOW_MS,
+);
+
+/**
+ * Why the post waits; absent on posts marked before kinds existed (X).
+ * `linkedin_share_limit` is the member's limit, not ours, held the same way.
+ */
+export type OurSideFailureKind = 'youtube_upload_quota' | 'linkedin_share_limit';
+
+/**
+ * What a LinkedIn share-limit refusal does to the post (#3628): the first one
+ * holds it for one send `LINKEDIN_SHARE_LIMIT_HOLD_MS` later (`hold`); one on
+ * a post already held, by that send or any other the owner made since, is
+ * final (`final`). Null for any other failure.
+ */
+export function linkedInShareLimitStep(
+  platform: string,
+  error: Pick<PlatformError, 'errorMessage'>,
+  previous: { kind?: unknown } | null | undefined,
+): 'hold' | 'final' | null {
+  if (platform !== 'linkedin' || !isLinkedInShareLimit(error.errorMessage || '')) return null;
+  return previous?.kind === 'linkedin_share_limit' ? 'final' : 'hold';
+}
 
 /**
  * A failure that is Antwork's, not the post's or the account's, and that clears
@@ -81,7 +117,9 @@ export function nextPacificMidnight(now: Date): Date {
 
 /** When the cron may retry a post of this kind: null means at its next run. */
 export function ourSideRetryAfter(kind: OurSideFailureKind | null, now: Date): Date | null {
-  return kind === 'youtube_upload_quota' ? nextPacificMidnight(now) : null;
+  if (kind === 'youtube_upload_quota') return nextPacificMidnight(now);
+  if (kind === 'linkedin_share_limit') return new Date(now.getTime() + LINKEDIN_SHARE_LIMIT_HOLD_MS);
+  return null;
 }
 
 /** A Firestore Timestamp (admin or web), a Date or an ISO string, in milliseconds. */
@@ -101,28 +139,41 @@ function toMillis(value: unknown): number | null {
 }
 
 /**
- * When a post that waits for a reset goes out: a YouTube upload waiting on our
- * project's daily allowance (#3065) or held for its paid reserve (#3493). Such
- * a post is stored `failed`, but it is waiting, and every surface says so with
- * this time. Null for any other post, and once its retry window has passed.
+ * When a held post goes out, and why it waits: a YouTube upload waiting on our
+ * project's daily allowance (#3065) or held for its paid reserve (#3493), or a
+ * LinkedIn post held after the member's daily share limit (#3628). Such a post
+ * is stored `failed`, but it is waiting, and every surface says so with this
+ * time. Null for any other post, and once its retry window has passed.
  */
+export function waitingFor(
+  post: { status?: unknown; ourSideFailure?: unknown },
+  now: number = Date.now(),
+): { until: Date; kind: OurSideFailureKind } | null {
+  if (post.status !== 'failed') return null;
+  const mark = post.ourSideFailure as { kind?: unknown; retryAfter?: unknown; firstAt?: unknown } | null | undefined;
+  const kind = mark?.kind;
+  if (kind !== 'youtube_upload_quota' && kind !== 'linkedin_share_limit') return null;
+  const at = toMillis(mark!.retryAfter);
+  if (at === null) return null;
+  const first = toMillis(mark!.firstAt);
+  // The hourly retry stops at the window's end, so a reset past it never comes.
+  if (first !== null && !withinOurSideWindow(kind, first, Math.max(now, at))) return null;
+  return { until: new Date(at), kind };
+}
+
+/** When a held post goes out (`waitingFor`), or null. */
 export function waitingUntil(
   post: { status?: unknown; ourSideFailure?: unknown },
   now: number = Date.now(),
 ): Date | null {
-  if (post.status !== 'failed') return null;
-  const mark = post.ourSideFailure as { kind?: unknown; retryAfter?: unknown; firstAt?: unknown } | null | undefined;
-  if (!mark || mark.kind !== 'youtube_upload_quota') return null;
-  const at = toMillis(mark.retryAfter);
-  if (at === null) return null;
-  const first = toMillis(mark.firstAt);
-  // The hourly retry stops at the window's end, so a reset past it never comes.
-  if (first !== null && !withinOurSideWindow('youtube_upload_quota', first, Math.max(now, at))) return null;
-  return new Date(at);
+  return waitingFor(post, now)?.until ?? null;
 }
 
 /** Whether a marked post is still inside its retry window. */
 export function withinOurSideWindow(kind: OurSideFailureKind | null | undefined, firstAtMs: number, nowMs: number): boolean {
-  const window = kind === 'youtube_upload_quota' ? YOUTUBE_QUOTA_RETRY_WINDOW_MS : OUR_SIDE_RETRY_WINDOW_MS;
+  const window =
+    kind === 'youtube_upload_quota' ? YOUTUBE_QUOTA_RETRY_WINDOW_MS
+    : kind === 'linkedin_share_limit' ? LINKEDIN_SHARE_LIMIT_RETRY_WINDOW_MS
+    : OUR_SIDE_RETRY_WINDOW_MS;
   return nowMs - firstAtMs <= window;
 }

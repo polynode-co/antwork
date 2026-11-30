@@ -13,6 +13,7 @@ import { UNPAID_RELEASE_DELAY_MS, releaseOrder, workspaceHasPaidPlan } from '@/l
 import { mintDueDeferredTasks, type DeferredMintRun } from '@/lib/posts/deferred-tasks';
 import { markMissedRoutineRuns } from '@/lib/routines/routines';
 import { runRecurrences, type RecurrenceRun } from '@/lib/posts/recurrence/run';
+import { emitPostEvent } from '@/lib/webhooks/emit';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,8 @@ const MAX_SLOT_HOPS = 12;
  * A post with `retryAfter` (a YouTube upload waiting on our project's daily
  * allowance, #3065, or held for its paid reserve, #3493) is left alone until
  * then, and paid workspaces' uploads are released first (`releaseOrder`).
+ * A LinkedIn post refused for the member's daily share limit is held the
+ * same way and sent once, 24 hours after the refusal (#3628).
  * The plan's post limit never refuses these retries (`exemptFromPlanQuota`,
  * #3605); a refusal that does come is recorded on the post
  * (`recordRefusedRetry`).
@@ -152,8 +155,10 @@ export async function GET() {
     const due: { doc: QueryDocumentSnapshot; youtube: boolean }[] = [];
     for (const doc of snap.docs) {
       const data = doc.data();
-      // Published since, or already requeued and waiting on its task.
-      if (data.status !== 'failed' || !data.platform) continue;
+      // Published since, or already requeued and waiting on its task, or
+      // rescheduled or moved back to a draft by its owner while held: their
+      // own send replaces this one, so it never goes out twice (#3628).
+      if (data.status !== 'failed' || !data.platform || data.deletedAt) continue;
       // The query reads the longest window; each kind keeps its own.
       const mark = data.ourSideFailure as OurSideMark | undefined;
       if (mark?.firstAt && !withinOurSideWindow(mark.kind, mark.firstAt.toMillis(), now)) continue;
@@ -193,7 +198,12 @@ export async function GET() {
         } catch (recordError) {
           await reportServerError(recordError, 'cron.retry_our_side_failures.record_refusal');
         }
-        if (outcome === 'gave_up') gaveUp++;
+        if (outcome === 'gave_up') {
+          gaveUp++;
+          // A held post sends no `post.failed` while it waits (#3628), so
+          // this is when the webhook and Slack hear it did not go out.
+          await emitPostEvent('post.failed', doc.id, data.workspaceId as string);
+        }
         log.warn('our-side retry skipped', { postId: doc.id, outcome, error: error instanceof Error ? error.message : String(error) });
         skipped++;
       }

@@ -66,7 +66,8 @@ import { googleErrorEventFields } from '@/lib/platforms/common/google-error';
 import { networkCauseFields } from '@/lib/platforms/common/network-cause';
 import { failureKind } from '@/lib/posts/failure-kind';
 import { retrySurfaceOf } from '@/lib/posts/retry-surface';
-import { isRecoverableOnOurSide, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure';
+import { isRecoverableOnOurSide, linkedInShareLimitStep, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure';
+import { LINKEDIN_SHARE_LIMIT_RETRIED_ADVICE, linkedInShareLimitWaitAdvice } from '@/lib/posts/linkedin-share-limit';
 import { returnYouTubeUploadSlot, takeYouTubeUploadSlot, workspaceHasPaidPlan, youtubeAllowanceGaveUp, youtubeAllowanceWait } from '@/lib/posts/youtube-upload-allowance';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -264,8 +265,10 @@ async function capturePublishFailure(
   // A webhook only for a post that is now dead: an attempt Cloud Tasks will
   // retry is not news, and `already_failed` is a duplicate dispatch of one the
   // receiver already heard about. `emitPostEvent` re-reads the post and sends
-  // nothing unless it really is `failed`.
-  if (extra?.retryable !== true && reason !== 'already_failed') {
+  // nothing unless it really is `failed`. Nor for a post held for a send at a
+  // known time (`retry_after`: a YouTube reset, LinkedIn's share limit): it is
+  // still going out, and its outcome sends its own event (#3628).
+  if (extra?.retryable !== true && reason !== 'already_failed' && !extra?.retry_after) {
     await emitPostEvent('post.failed', postId, post.workspaceId);
   }
 }
@@ -962,8 +965,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // permanent, the user changes the link.
       const isPinterestLink = platform === 'pinterest' && isPinterestLinkBlocked(publishError.message);
       // LinkedIn's daily share limit for unverified members (`isLinkedInShareLimit`)
-      // is a 429 too, but retries minutes apart all fail (#3309): permanent, the
-      // owner reschedules for after the reset.
+      // is a 429 too, but retries minutes apart all fail (#3309): permanent for
+      // the task, and held for one send 24 hours later instead (#3628,
+      // `linkedInShareLimitStep` below).
       const isLinkedInShareCap = platform === 'linkedin' && isLinkedInShareLimit(publishError.message);
       const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit && !isPinterestLink && !isLinkedInShareCap;
       const isPermanentStatus =
@@ -1038,20 +1042,31 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const attempt = taskRetryCount(request);
       const outOfAttempts = attempt >= MAX_TASK_ATTEMPTS - 1;
       const giveUp = isPermanent || outOfAttempts;
+      // LinkedIn's daily share limit (#3628): the first refusal holds the post
+      // and the hourly cron sends it again once, 24 hours later; a refusal of
+      // a post already held is final.
+      const shareLimitStep = isLinkedInShareCap ? linkedInShareLimitStep(platform, parsed, post.ourSideFailure) : null;
       // Ours and clears once we fix it (our X spend cap): the hourly cron
       // retries it for the owner. Any other final failure drops the mark, so a
       // post that later fails for its own reasons is never auto-retried.
-      const autoRetry = giveUp && isRecoverableOnOurSide(platform, parsed);
+      const autoRetry = giveUp && (isRecoverableOnOurSide(platform, parsed) || shareLimitStep === 'hold');
       const firstOurSideAt = (post.ourSideFailure?.firstAt as unknown as Timestamp | undefined) ?? Timestamp.now();
       // Some our-side failures wait for a reset rather than the next cron run:
       // a YouTube upload refused by our project's daily allowance retries after
       // midnight Pacific, when the allowance is back (#3065).
-      const ourSideKind = autoRetry ? ourSideFailureKind(platform, parsed) : null;
+      const ourSideKind = shareLimitStep === 'hold' ? 'linkedin_share_limit' : autoRetry ? ourSideFailureKind(platform, parsed) : null;
       const retryAfter = ourSideRetryAfter(ourSideKind, new Date());
       // The same words, with the time it goes out, as an upload held for the
       // paid reserve; YouTube's own message stays as the technical detail.
       if (ourSideKind === 'youtube_upload_quota' && retryAfter) {
         cleaned.actionableAdvice = youtubeAllowanceWait(retryAfter).actionableAdvice;
+      }
+      // A held LinkedIn post says when it goes out; a second refusal says no
+      // further send is coming. LinkedIn's own message stays as the detail.
+      if (ourSideKind === 'linkedin_share_limit' && retryAfter) {
+        cleaned.actionableAdvice = linkedInShareLimitWaitAdvice(retryAfter);
+      } else if (shareLimitStep === 'final') {
+        cleaned.actionableAdvice = LINKEDIN_SHARE_LIMIT_RETRIED_ADVICE;
       }
 
       await postRef.update({
@@ -1268,6 +1283,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           auto_retry: autoRetry,
           // When the cron will try it again, for a failure that waits on a reset.
           retry_after: retryAfter ? retryAfter.toISOString() : null,
+          // Held for LinkedIn's share limit (#3628), so the failure email names
+          // it: a boolean, as the email's Liquid cannot hold a quoted string
+          // in its escaped heading.
+          share_limit_hold: ourSideKind === 'linkedin_share_limit',
+          // A LinkedIn post refused again after its held send: final.
+          share_limit_retried: shareLimitStep === 'final',
         },
       );
 

@@ -368,21 +368,29 @@ def get_recent_failed_posts(workspace_id: str) -> list[dict[str, Any]]:
 
 
 YOUTUBE_QUOTA_RETRY_WINDOW_S = 3 * 24 * 3600
+# LinkedIn's share limit: one send 24 hours after the refusal, plus a few hourly runs.
+LINKEDIN_SHARE_LIMIT_RETRY_WINDOW_S = 30 * 3600
+_WAITING_WINDOWS_S = {
+    "youtube_upload_quota": YOUTUBE_QUOTA_RETRY_WINDOW_S,
+    "linkedin_share_limit": LINKEDIN_SHARE_LIMIT_RETRY_WINDOW_S,
+}
 
 
 def _waiting_until(data: dict[str, Any]) -> str | None:
-    """When a post waiting for YouTube's daily upload reset goes out, as ISO.
+    """When a held post goes out, as ISO.
 
     The Python twin of `waitingUntil` (src/lib/posts/our-side-failure.ts): a
     YouTube upload refused by, or held back for the paid reserve of, our
-    project's daily allowance is stored `failed` but is waiting, and the
-    hourly retry sends it after `retryAfter` while inside its three-day window.
+    project's daily allowance, or a LinkedIn post refused for the member's
+    daily share limit (#3628), is stored `failed` but is waiting, and the
+    hourly retry sends it after `retryAfter` while inside its window.
     """
     if data.get("status") != "failed":
         return None
     mark = data.get("ourSideFailure")
-    if not isinstance(mark, dict) or mark.get("kind") != "youtube_upload_quota":
+    if not isinstance(mark, dict) or mark.get("kind") not in _WAITING_WINDOWS_S:
         return None
+    window_s = _WAITING_WINDOWS_S[mark["kind"]]
     retry_after = mark.get("retryAfter")
     if not hasattr(retry_after, "timestamp"):
         return None
@@ -390,7 +398,7 @@ def _waiting_until(data: dict[str, Any]) -> str | None:
 
     at = retry_after.timestamp()
     first_at = mark.get("firstAt")
-    if hasattr(first_at, "timestamp") and max(_time.time(), at) - first_at.timestamp() > YOUTUBE_QUOTA_RETRY_WINDOW_S:
+    if hasattr(first_at, "timestamp") and max(_time.time(), at) - first_at.timestamp() > window_s:
         return None
     return _timestamp_to_iso(retry_after)
 

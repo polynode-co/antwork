@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import type { FailureKind } from '@/lib/posts/failure-kind'
+import type { OurSideFailureKind } from '@/lib/posts/our-side-failure'
 
 /**
  * The failed state's headline, Pencil `zRvFQ`: why it failed in one sentence,
@@ -19,6 +20,7 @@ import type { FailureKind } from '@/lib/posts/failure-kind'
 export function FailureCard({
   kind,
   waitingUntil,
+  waitingKind,
   platformName,
   advice,
   canEdit,
@@ -36,6 +38,12 @@ export function FailureCard({
    * as waiting, with nothing to do and no Retry, which the reset makes moot.
    */
   waitingUntil?: string | null
+  /**
+   * What it waits on. `linkedin_share_limit` (#3628) reads as LinkedIn's one
+   * send a day after its share limit, and keeps Reschedule: the owner may
+   * pick their own time instead.
+   */
+  waitingKind?: OurSideFailureKind | null
   platformName: string
   advice: string | null
   canEdit: boolean
@@ -93,8 +101,10 @@ export function FailureCard({
   // fails the same way, and the YouTube channel's upload limit has the server
   // refuse it (`youtubeUploadLimitHold`). Only someone who cannot edit, and so
   // cannot reschedule, keeps it.
+  const shareLimit = !!waitingUntil && waitingKind === 'linkedin_share_limit'
   const actions =
-    waitingUntil ? [edit]
+    shareLimit ? [reschedule, edit]
+    : waitingUntil ? [edit]
     : kind === 'reconnect' ? [reconnect, edit, retry]
     : kind === 'wait' ? (canEdit ? [reschedule, edit] : [retry])
     : kind === 'fix' ? [edit, retry, reschedule]
@@ -112,10 +122,10 @@ export function FailureCard({
             {waiting ? t('waiting.label') : t('failureLabel')}
           </span>
           <p className="font-ibm-plex font-light text-[22px] leading-[1.2] text-ink">
-            {waiting ? t('waiting.title') : t(`failure.${kind}.title`, { platform: platformName })}
+            {shareLimit ? t('waitingShareLimit.title') : waiting ? t('waiting.title') : t(`failure.${kind}.title`, { platform: platformName })}
           </p>
           <p className="font-sans text-[13px] leading-[1.55] text-ink-soft">
-            {waiting ? t('waiting.body', { time: waitingUntil }) : body}
+            {shareLimit ? t('waitingShareLimit.body', { time: waitingUntil }) : waiting ? t('waiting.body', { time: waitingUntil }) : body}
           </p>
           {actions.some(Boolean) && <div className="flex flex-wrap items-center gap-2 pt-1.5">{actions}</div>}
         </div>
