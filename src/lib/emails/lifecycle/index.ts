@@ -26,6 +26,7 @@ import { proTrialEndingUpdate } from './pro-trial-ending-update'
 import { signedUpNeverConnected } from './signed-up-never-connected'
 import { socialConnectionExpiring } from './social-connection-expiring'
 import { subscribedThankYou } from './subscribed-thank-you'
+import { wentQuiet } from './went-quiet'
 import { welcomeEn, welcomeEs } from './welcome'
 import type { LifecycleEmail } from './types'
 
@@ -52,6 +53,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   draftedNeverPublished,
   firstPostPublished,
   firstPublishFailed,
+  wentQuiet,
   socialConnectionExpiring,
   routineStarter,
   routineMissed,

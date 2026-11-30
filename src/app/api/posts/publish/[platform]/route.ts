@@ -1431,6 +1431,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         thread_parts: result?.thread?.total ?? 1,
         // The live post, so the first-post email can link straight to it.
         published_url: result?.publishedUrl ?? null,
+        // Also on the event, not only `$set` on the person: a workflow trigger
+        // filters on it ("went quiet" starts from the second publish, #3627).
+        posts_published_total: publishedTotal,
         // posted | skipped | failed, or null when the post had no first comment.
         first_comment: firstCommentOutcome?.status ?? null,
         // How far past its slot the post actually went out. A slow drift here is

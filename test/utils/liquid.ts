@@ -5,9 +5,14 @@
  * comparisons they use. PostHog's renderer is the real one; this checks the
  * branches read as sentences.
  */
-export function renderLiquid(template: string, props: Record<string, unknown>, locale: 'en' | 'es' = 'en'): string {
+export function renderLiquid(
+  template: string,
+  props: Record<string, unknown>,
+  locale: 'en' | 'es' = 'en',
+  person: Record<string, unknown> = {}
+): string {
   const vars: Record<string, unknown> = {}
-  const scope: Record<string, unknown> = { event: { properties: props }, person: { properties: { locale } } }
+  const scope: Record<string, unknown> = { event: { properties: props }, person: { properties: { ...person, locale } } }
   const literal = (s: string): string | undefined => (/^'.*'$|^".*"$/.test(s.trim()) ? s.trim().slice(1, -1) : undefined)
   const blank = (v: unknown) => v === undefined || v === null || v === ''
   const filter = (v: unknown, f: string): unknown => {
