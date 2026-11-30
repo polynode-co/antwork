@@ -6114,10 +6114,13 @@
       "useSharedText": "Usar el texto compartido",
       "close": "Cerrar",
       "statusFailed": "Fallido",
+      "statusWaiting": "En espera",
       "postNotice": {
         "loading": "Cargando tu publicación…",
         "failedTitle": "Esta publicación no se publicó",
-        "failedHint": "Corrígela aquí y luego prográmala o publícala ahora."
+        "failedHint": "Corrígela aquí y luego prográmala o publícala ahora.",
+        "waitingTitle": "Esperando al reinicio diario de subidas de YouTube",
+        "waitingBody": "No tienes que hacer nada: Antwork sube este vídeo solo después de {time}. Si lo vuelves a publicar ahora, solo espera de nuevo al mismo reinicio."
       },
       "mentions": {
         "openPage": "Abrir su página",

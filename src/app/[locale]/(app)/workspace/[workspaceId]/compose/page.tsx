@@ -64,8 +64,9 @@ import { saveScheduledEdit } from '@/components/workspace/compose/scheduled-edit
 import { selectionForLoadedPost } from '@/components/workspace/compose/loaded-selection'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
-import { FailedPostNotice, LoadingPostNotice } from '@/components/workspace/compose/post-notices'
+import { FailedPostNotice, LoadingPostNotice, WaitingPostNotice } from '@/components/workspace/compose/post-notices'
 import { failureAdviceOf } from '@/lib/posts/failure-advice'
+import { waitingUntil } from '@/lib/posts/our-side-failure'
 import { usePostEditor, type GoogleBusinessCtaConfig } from '@/hooks/use-post-editor'
 import {
   AlertDialog,
@@ -647,6 +648,9 @@ export default function ComposePage() {
   // What the platform said about a failed post, shown above the editor until
   // the post is saved or sent again.
   const [loadedFailure, setLoadedFailure] = useState<string | null>(null)
+  // A failed post that is only waiting for YouTube's daily upload reset
+  // (`waitingUntil`): when it goes out. It reads as waiting, not failed.
+  const [loadedWaitingAt, setLoadedWaitingAt] = useState<Date | null>(null)
   // In flight while the unschedule request runs, so the banner button says so
   // instead of looking like a click that did nothing.
   const [isUnscheduling, setIsUnscheduling] = useState(false)
@@ -734,6 +738,7 @@ export default function ComposePage() {
     setCampaignEdit(null)
     setLoadedPostStatus(null)
     setLoadedFailure(null)
+    setLoadedWaitingAt(null)
     setLastSavedAt(null)
     loadedPostRef.current = null
     loadedPostIdRef.current = null
@@ -1042,6 +1047,7 @@ export default function ComposePage() {
       const loadedStatus = loadedStatusOf(draftPost, { asClone })
       setLoadedPostStatus(loadedStatus)
       setLoadedFailure(loadedStatus === 'failed' ? failureAdviceOf(draftPost) : null)
+      setLoadedWaitingAt(loadedStatus === 'failed' ? waitingUntil(draftPost as { status?: unknown; ourSideFailure?: unknown }) : null)
       setShowDraftSelection(false)
       isDirtyRef.current = false
     } catch (error) {
@@ -1915,6 +1921,7 @@ export default function ComposePage() {
         isDirtyRef.current = false
         setLoadedPostStatus('draft')
         setLoadedFailure(null)
+        setLoadedWaitingAt(null)
         if (savedDraftId) {
           loadedPostIdRef.current = savedDraftId
           const url = new URL(window.location.href)
@@ -3200,12 +3207,14 @@ export default function ComposePage() {
                           'w-1.5 h-1.5 rounded-full shrink-0',
                           loadedPostStatus === 'scheduled' ? 'bg-info'
                             : loadedPostStatus === 'pending_approval' ? 'bg-flame'
+                            : loadedPostStatus === 'failed' && loadedWaitingAt ? 'bg-ink'
                             : loadedPostStatus === 'failed' ? 'bg-danger'
                             : 'bg-ink-muted'
                         )}
                       />
                       {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled')
                         : loadedPostStatus === 'pending_approval' ? tCompose('statusPendingApproval')
+                        : loadedPostStatus === 'failed' && loadedWaitingAt ? tCompose('statusWaiting')
                         : loadedPostStatus === 'failed' ? tCompose('statusFailed')
                         : tCompose('statusDraft')}
                     </span>
@@ -3284,6 +3293,7 @@ export default function ComposePage() {
               // not here. Once they are typing, they know what this page is.
               editorNotice={
                 isLoadingPost ? <LoadingPostNotice />
+                  : loadedPostStatus === 'failed' && loadedWaitingAt ? <WaitingPostNotice at={loadedWaitingAt} />
                   : loadedPostStatus === 'failed' ? <FailedPostNotice advice={loadedFailure} />
                   : !content.trim() ? <AiDraftingHint workspaceId={workspaceId} />
                   : null

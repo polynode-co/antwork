@@ -19,6 +19,20 @@ describe('composer review flow', () => {
     expect(page).toContain("loadedPostStatus === 'failed' ? <FailedPostNotice advice={loadedFailure} />")
   })
 
+  it('reads a YouTube upload waiting for the daily reset as waiting, not failed (#3623)', () => {
+    expect(page).toContain("setLoadedWaitingAt(loadedStatus === 'failed' ? waitingUntil(")
+    expect(page).toContain("loadedPostStatus === 'failed' && loadedWaitingAt ? <WaitingPostNotice at={loadedWaitingAt} />")
+    expect(page).toContain("loadedPostStatus === 'failed' && loadedWaitingAt ? tCompose('statusWaiting')")
+    // The waiting notice comes first, so a waiting post never gets "Fix it here … post it now".
+    expect(page.indexOf('<WaitingPostNotice')).toBeLessThan(page.indexOf('<FailedPostNotice'))
+    for (const messages of [en, es]) {
+      const editor = (messages as { compose: { editor: { statusWaiting: string; postNotice: Record<string, string> } } }).compose.editor
+      expect(editor.statusWaiting).toBeTruthy()
+      expect(editor.postNotice.waitingTitle).toBeTruthy()
+      expect(editor.postNotice.waitingBody).toContain('{time}')
+    }
+  })
+
   it('opens a failed campaign target on its own', () => {
     expect(page).toContain("draftPost.status === 'failed' ? [] : campaignSiblings(draftPost, workspacePosts)")
   })

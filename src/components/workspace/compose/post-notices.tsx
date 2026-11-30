@@ -1,7 +1,7 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { AlertTriangle, Loader2 } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { AlertTriangle, Hourglass, Loader2 } from 'lucide-react'
 
 /** Shown while a post opened by link is fetched, instead of an empty composer. */
 export function LoadingPostNotice() {
@@ -36,6 +36,31 @@ export function FailedPostNotice({ advice }: { advice: string | null }) {
         <p className="font-semibold text-red-800">{t('failedTitle')}</p>
         {advice && <p className="text-red-800 break-words">{advice}</p>}
         <p className="text-ink-soft">{t('failedHint')}</p>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * A YouTube upload stored failed but only waiting for the daily upload reset
+ * (`waitingUntil`): it goes out on its own, as the posts list and the post's
+ * page say. Read as a failure, it sent people to Post now, which only held it
+ * again until the same reset (2026-11-30, #3623).
+ */
+export function WaitingPostNotice({ at }: { at: Date }) {
+  const t = useTranslations('compose.editor.postNotice')
+  const locale = useLocale()
+  const time = at.toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return (
+    <div
+      data-testid="compose-waiting-post"
+      role="status"
+      className="flex items-start gap-2.5 px-4 py-3 bg-band border-b border-[#D8D3C9]"
+    >
+      <Hourglass className="w-4 h-4 mt-px shrink-0 text-ink-soft" />
+      <div className="min-w-0 font-sans text-[12px] leading-[18px]">
+        <p className="font-semibold text-ink">{t('waitingTitle')}</p>
+        <p className="text-ink-soft break-words">{t('waitingBody', { time })}</p>
       </div>
     </div>
   )

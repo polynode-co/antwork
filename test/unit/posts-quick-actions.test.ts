@@ -43,6 +43,21 @@ describe('postQuickActions by status', () => {
     expect(keys).not.toContain('publishNow')
   })
 
+  it('a YouTube upload waiting for the daily reset offers neither Retry nor Schedule (#3623)', () => {
+    const waiting = post({
+      status: 'failed',
+      platform: 'youtube',
+      platformStatus: { youtube: { status: 'failed', errorMessage: 'uploadLimitExceeded', actionableAdvice: '' } },
+      ourSideFailure: {
+        kind: 'youtube_upload_quota',
+        firstAt: new Date(Date.now() - 60 * 60 * 1000),
+        retryAfter: new Date(Date.now() + 6 * 60 * 60 * 1000),
+      },
+    } as unknown as Partial<ScheduledPost>)
+    expect(postQuickActions(waiting)).toEqual(['edit', 'duplicate', 'delete'])
+    expect(rowMenu(waiting)).toMatchObject({ retry: false, edit: true, postNow: false, schedule: null })
+  })
+
   it('a failure the platform asks to wait out offers Schedule, not Retry', () => {
     const limited = post({
       status: 'failed',

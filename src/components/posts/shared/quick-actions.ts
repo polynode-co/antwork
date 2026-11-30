@@ -2,6 +2,7 @@ import type { ScheduledPost } from '@/types/database'
 import { getPostOverallStatus } from './table-utils'
 import { readPublishOutcome } from '@/lib/posts/publish-outcome'
 import { uploadLimitScheduleTime } from '@/lib/posts/youtube-upload-limit'
+import { waitingUntil } from '@/lib/posts/our-side-failure'
 
 /**
  * The quick actions on a Posts row: the common next steps, one click from the
@@ -47,6 +48,9 @@ export function postQuickActions(post: ScheduledPost, opts: { hasLink?: boolean 
     case 'success':
       return opts.hasLink ? ['view', 'duplicate'] : ['duplicate']
     case 'failed':
+      // Waiting for YouTube's daily upload reset: it goes out on its own, and
+      // sending or scheduling it again only waits for the same reset (#3623).
+      if (isWaiting(post)) return ['edit', 'duplicate', 'delete']
       return isWaitFailure(post) ? ['edit', 'schedule', 'duplicate', 'delete'] : ['edit', 'retry', 'duplicate', 'delete']
     case 'scheduled':
       return ['edit', 'unschedule', 'publishNow', 'duplicate', 'delete']
@@ -60,6 +64,11 @@ export function postQuickActions(post: ScheduledPost, opts: { hasLink?: boolean 
     default:
       return ['duplicate']
   }
+}
+
+/** Stored failed, but waiting for YouTube's daily upload reset (`waitingUntil`), as the Status column reads it. */
+function isWaiting(post: ScheduledPost): boolean {
+  return waitingUntil(post as { status?: unknown; ourSideFailure?: unknown }) !== null
 }
 
 /** A failed post whose failure is a rate or quota limit (`failureKind` `wait`), as the publish toast reads it. */
@@ -164,7 +173,8 @@ export function rowMenu(post: ScheduledPost): RowMenu {
     schedule: status === 'draft' ? 'schedule' : status === 'scheduled' ? 'reschedule' : null,
     postNow: status === 'draft' || status === 'scheduled',
     moveToDraft: status === 'scheduled',
-    retry: status === 'failed',
+    // A post waiting for YouTube's daily reset goes out on its own: no Retry.
+    retry: status === 'failed' && !isWaiting(post),
     edit: status !== 'success' && post.status !== 'published',
   }
 }

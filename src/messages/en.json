@@ -6098,10 +6098,13 @@
       "useSharedText": "Use the shared text instead",
       "close": "Close",
       "statusFailed": "Failed",
+      "statusWaiting": "Waiting",
       "postNotice": {
         "loading": "Loading your post…",
         "failedTitle": "This post didn't publish",
-        "failedHint": "Fix it here, then schedule it or post it now."
+        "failedHint": "Fix it here, then schedule it or post it now.",
+        "waitingTitle": "Waiting for YouTube's daily upload reset",
+        "waitingBody": "There is nothing to do: Antwork uploads this video on its own after {time}. Posting it again now only waits for the same reset."
       },
       "mentions": {
         "openPage": "Open its page",
