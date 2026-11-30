@@ -100,6 +100,22 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     # 2026-11-19 (#3073): the asks below are for things Antwork already does, or
     # things the AI should hear plainly it cannot. Each names the exact call.
     (
+        # 2026-11-30 (#3665): Instagram Collab posts shipped in #3632, but an AI
+        # whose tool list predates them heard "no tool does this".
+        (
+            r"\b(instagram|ig|reels?|carousels?)\b",
+            r"\b(collab|collabs|collaborat\w*|co-?authors?|co-?authored|colaborador\w*|coautor\w*)\b",
+        ),
+        "Instagram Collab posts are built in: update_post(post_id=..., "
+        "platform_options={\"collaborators\": [\"username\", ...]}) sets them on an existing "
+        "draft or scheduled post without publishing it, and create_post takes the same "
+        "platform_options key. Up to 3 Instagram usernames (an @ is dropped) on a feed post, "
+        "Reel or carousel, never a story; each invited account has to accept on Instagram "
+        "before the post shows on its profile. collaborators: null removes them. The post's "
+        "editUrl has the same Collaborators field. People tagged on the media are user_tags, "
+        "a separate setting.",
+    ),
+    (
         (r"\bideas?\b", r"\b(edit\w*|update\w*|change|rename|notes?|titles?|links?|attach\w*|photos?|status|plan\w*)\b"),
         "Saved ideas are editable: update_post(idea_id=..., title=..., text=...) changes its "
         "title and notes (https links in the notes become its links), "

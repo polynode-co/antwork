@@ -125,3 +125,30 @@ def test_rest_api_asks_hear_the_api_its_key_and_docs(ask):
 def test_unrelated_asks_do_not_hear_about_the_rest_api():
     for ask, _expected in [*CASES, *REAL_ASKS]:
         assert "REST API" not in answer_for(ask), ask
+
+
+# #3665: Instagram collaborators shipped in #3632; asks like these heard the
+# fallback.
+COLLABORATOR_ASKS = [
+    "Which tool adds Instagram co-authors to a draft?",
+    "Set Instagram collaborators on an unpublished draft",
+    "Invite a collaborator on my Instagram reel",
+]
+
+
+@pytest.mark.parametrize("ask", COLLABORATOR_ASKS)
+def test_collaborator_asks_hear_the_collaborators_setting(ask):
+    text = answer_for(ask)
+    assert not text.startswith("No Antwork tool does this today"), text
+    assert "No Antwork tool does this" not in text
+    assert 'update_post(post_id=..., platform_options={"collaborators":' in text
+    assert "never a story" in text
+
+
+def test_people_tags_and_other_asks_do_not_hear_about_collaborators():
+    for ask in [
+        "Need a tool to add people tags on an Instagram photo for a draft",
+        "Add a collaborator to my Antwork workspace",
+        *(ask for ask, _expected in [*CASES, *REAL_ASKS]),
+    ]:
+        assert "collaborators" not in answer_for(ask), ask
