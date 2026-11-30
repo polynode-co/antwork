@@ -12810,10 +12810,11 @@
     "daily": {
       "title": "Daily posting limits",
       "meta": "per account",
-      "intro": "Drafts are unlimited, and so are workspaces on the paid plans (Free has one). Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. The paid plans, including the trial, get the higher figure.",
+      "intro": "Drafts are unlimited, and so are workspaces on the paid plans (Free has one). Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Where the figures differ, the paid plans, including the trial, get the higher one. TikTok is 15 on every plan: TikTok itself limits each creator to about 15 posts a day, shared by every app that posts for them.",
       "colPlatform": "Platform",
       "colLimit": "Posts per account, rolling 24 hours",
       "row": "{free} Free · {paid} paid plans",
+      "rowSame": "{cap} on every plan",
       "whyTitle": "Why there is a limit",
       "whyBody": "The platforms restrict accounts that post in bursts, and they can restrict the app that sent them, which would stop posting for every Antwork user. These figures sit at or under what the platforms tolerate, and above anything a person posting by hand reaches.",
       "refusedTitle": "What happens at the limit",

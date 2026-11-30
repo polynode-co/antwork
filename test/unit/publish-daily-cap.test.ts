@@ -42,6 +42,18 @@ describe('DAILY_POST_CAPS', () => {
     for (const p of PLATFORMS) expect(dailyCapFor(p, 'paid')).toBeGreaterThanOrEqual(dailyCapFor(p, 'free'))
   })
 
+  it("holds TikTok to 15 on every plan, TikTok's own usual per-creator limit (#3631)", () => {
+    expect(dailyCapFor('tiktok', 'free')).toBe(15)
+    expect(dailyCapFor('tiktok', 'paid')).toBe(15)
+  })
+
+  it('leaves the other paid caps where they were before #3631', () => {
+    expect(DAILY_POST_CAPS.paid).toMatchObject({
+      x: 50, threads: 150, instagram: 50, linkedin: 50, facebook: 35, pinterest: 25, youtube: 25,
+      bluesky: 150, discord: 150, mastodon: 150, telegram: 150, google_business: 25, slack: 150,
+    })
+  })
+
   it('keeps X tight on free, where the shared API quota is', () => {
     expect(dailyCapFor('x', 'free')).toBe(5)
   })
@@ -72,6 +84,16 @@ describe('dailyCapForPost', () => {
   it('leaves platforms and tiers whose cap was not lowered alone', () => {
     expect(dailyCapForPost('x', 'paid', before)).toBe(dailyCapFor('x', 'paid'))
     expect(dailyCapForPost('linkedin', 'free', before)).toBe(dailyCapFor('linkedin', 'free'))
+  })
+
+  // #3631: paid TikTok went from 25 to 15. A TikTok queued under 25 still
+  // publishes under 25 (TikTok decides on it); a new one is held to 15.
+  it('keeps 25 for a paid TikTok queued before the cap was lowered, and 15 after', () => {
+    expect(dailyCapFor('tiktok', 'paid')).toBe(15)
+    expect(dailyCapForPost('tiktok', 'paid', Date.parse('2026-11-30T09:00:00Z'))).toBe(25)
+    expect(dailyCapForPost('tiktok', 'paid', Date.parse('2026-12-22T00:00:00Z'))).toBe(15)
+    expect(dailyCapForPost('tiktok', 'paid', null)).toBe(15)
+    expect(dailyCapForPost('tiktok', 'free', Date.parse('2026-11-30T09:00:00Z'))).toBe(15)
   })
 
   it('is what the publish route enforces', () => {

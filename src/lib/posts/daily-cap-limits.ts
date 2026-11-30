@@ -65,6 +65,11 @@ export const LOWERED_DAILY_CAPS: ReadonlyArray<{
 }> = [
   // #2397, live in prd from release prd-2026-11-02.2.
   { platform: 'x', tier: 'free', previous: 15, loweredAt: Date.parse('2026-11-02T13:00:00Z') },
+  // #3631: paid TikTok 25 -> 15, TikTok's own usual per-creator limit. Merged
+  // before its release time was known, so `loweredAt` sits well after any
+  // release it can ship in: a post created before it publishes under 25, and
+  // one created after release is already held to 15 when it is scheduled.
+  { platform: 'tiktok', tier: 'paid', previous: 25, loweredAt: Date.parse('2026-12-21T00:00:00Z') },
 ]
 
 /**

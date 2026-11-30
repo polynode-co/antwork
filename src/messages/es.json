@@ -12810,10 +12810,11 @@
     "daily": {
       "title": "Límites diarios de publicación",
       "meta": "por cuenta",
-      "intro": "Los borradores son ilimitados, y también los espacios de trabajo en los planes de pago (Free tiene uno). Además de las publicaciones mensuales de Free, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Los planes de pago, también durante la prueba, tienen la cifra más alta.",
+      "intro": "Los borradores son ilimitados, y también los espacios de trabajo en los planes de pago (Free tiene uno). Además de las publicaciones mensuales de Free, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Donde las cifras difieren, los planes de pago, también durante la prueba, tienen la más alta. TikTok es 15 en todos los planes: el propio TikTok limita a cada creador a unas 15 publicaciones al día, compartidas por todas las apps que publican por él.",
       "colPlatform": "Plataforma",
       "colLimit": "Publicaciones por cuenta en 24 horas",
       "row": "{free} Free · {paid} planes de pago",
+      "rowSame": "{cap} en todos los planes",
       "whyTitle": "Por qué hay un límite",
       "whyBody": "Las plataformas restringen las cuentas que publican en ráfagas, y pueden restringir la aplicación que las envió, lo que dejaría sin publicar a todos los usuarios de Antwork. Estas cifras están en o por debajo de lo que toleran las plataformas, y por encima de lo que alcanza alguien que publica a mano.",
       "refusedTitle": "Qué pasa al llegar al límite",

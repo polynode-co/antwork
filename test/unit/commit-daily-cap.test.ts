@@ -140,7 +140,32 @@ describe('assertDailyCapRoom', () => {
   it('gives a paying account the higher cap', async () => {
     owner = { accountSubscriptionId: 'sub_1' }
     committed = before(15)
+    expect(await refusal({ platform: 'linkedin' })).toBeNull()
+  })
+
+  // #3631: TikTok's own per-creator limit is "typically around 15 posts per
+  // day", shared by every app, so a paid plan gets no more than Free there.
+  it("refuses a paid account's 16th TikTok post in 24 hours with the next free time, and offers no upgrade", async () => {
+    owner = { accountSubscriptionId: 'sub_1' }
+    committed = before(14)
     expect(await refusal()).toBeNull()
+    committed = before(15)
+    const r = await refusal()
+    expect(r).not.toBeNull()
+    const payload = dailyCapRefusalPayload(r!)
+    expect(payload).toMatchObject({ error: 'daily_cap_reached', dailyCap: 15, capTier: 'paid', platform: 'tiktok', retryable: false })
+    expect(payload.nextFreeAt).toBe(new Date(AT.getTime() - 15 * HOUR + DAY + PUBLISH_SLACK_MS + 60 * 1000).toISOString())
+    expect(payload).not.toHaveProperty('upgradeUrl')
+    expect(payload.message).not.toMatch(/paid plan|upgrade/i)
+  })
+
+  it('offers a free TikTok account no paid plan for more TikToks either', async () => {
+    committed = before(15)
+    const r = await refusal()
+    const payload = dailyCapRefusalPayload(r!)
+    expect(payload).toMatchObject({ dailyCap: 15, capTier: 'free' })
+    expect(payload).not.toHaveProperty('upgradeUrl')
+    expect(dailyCapMessage(r!)).not.toMatch(/paid plan/)
   })
 
   it('reads committed posts of this account only, a day either side of delivery', async () => {

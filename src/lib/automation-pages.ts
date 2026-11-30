@@ -5093,10 +5093,10 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: 'How many TikToks can ChatGPT post a day?',
           answer:
             `On the Free plan, ${PLANS.free.postsPerMonth} posts a month across all your accounts. ${PRO}, its ` +
-            `trial and the plans above have no monthly limit, and each TikTok account can publish up to ` +
-            `${DAILY_POST_CAPS.paid.tiktok} posts in any 24 hours through Antwork, with up to ` +
-            `${QUEUED_POST_CAPS.paid} waiting on the calendar. TikTok also limits how many posts any app can make ` +
-            `to one creator account in 24 hours.`,
+            `trial and the plans above have no monthly limit, with up to ${QUEUED_POST_CAPS.paid} posts waiting on ` +
+            `the calendar per account. On every plan, each TikTok account can publish up to ` +
+            `${DAILY_POST_CAPS.paid.tiktok} posts in any 24 hours through Antwork: TikTok itself limits each ` +
+            `creator to about ${DAILY_POST_CAPS.paid.tiktok} a day, counted across every app that posts for them.`,
         },
         {
           question: 'Can ChatGPT see how my TikToks performed?',
@@ -5169,10 +5169,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: '¿Cuántos TikToks puede publicar ChatGPT al día?',
           answer:
             `En el plan Free, ${PLANS.free.postsPerMonth} publicaciones al mes entre todas tus cuentas. ${PRO}, ` +
-            `su prueba y los planes superiores no tienen límite mensual, y cada cuenta de TikTok puede publicar hasta ` +
-            `${DAILY_POST_CAPS.paid.tiktok} publicaciones en cualquier periodo de 24 horas con Antwork, con hasta ` +
-            `${QUEUED_POST_CAPS.paid} esperando en el calendario. TikTok también limita cuántas publicaciones puede ` +
-            `hacer cualquier app en una cuenta de creador en 24 horas.`,
+            `su prueba y los planes superiores no tienen límite mensual, con hasta ${QUEUED_POST_CAPS.paid} ` +
+            `publicaciones esperando en el calendario por cuenta. En todos los planes, cada cuenta de TikTok puede ` +
+            `publicar hasta ${DAILY_POST_CAPS.paid.tiktok} publicaciones en cualquier periodo de 24 horas con ` +
+            `Antwork: el propio TikTok limita a cada creador a unas ${DAILY_POST_CAPS.paid.tiktok} al día, ` +
+            `contando todas las apps que publican por él.`,
         },
         {
           question: '¿Puede ChatGPT ver qué tal han ido mis TikToks?',

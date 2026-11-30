@@ -127,10 +127,15 @@ export default async function LimitsDocsPage({
   const dailyRows = (Object.keys(DAILY_POST_CAPS.free) as Array<keyof typeof DAILY_POST_CAPS.free>).filter((platform) => !isGatedPlatform(platform)).map(
     (platform) => ({
       name: PLATFORM_BRAND[platform]?.name ?? platform,
-      desc: t('daily.row', {
-        free: String(DAILY_POST_CAPS.free[platform]),
-        paid: String(DAILY_POST_CAPS.paid[platform]),
-      }),
+      // Equal on both tiers (TikTok, Instagram): one figure, so the row never
+      // reads as if a paid plan raised it.
+      desc:
+        DAILY_POST_CAPS.free[platform] === DAILY_POST_CAPS.paid[platform]
+          ? t('daily.rowSame', { cap: String(DAILY_POST_CAPS.free[platform]) })
+          : t('daily.row', {
+              free: String(DAILY_POST_CAPS.free[platform]),
+              paid: String(DAILY_POST_CAPS.paid[platform]),
+            }),
     })
   )
 
