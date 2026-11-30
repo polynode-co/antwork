@@ -24,7 +24,7 @@ import {
  *
  * Best effort. The hold has already been written when this runs, and a
  * failure here must not undo or fail it, so `notifyClientsOfPendingPosts`
- * never throws: an email that did not go is a log line (CLAUDE.md, error
+ * never throws: an email that did not go is a log line (AGENTS.md, error
  * tiers: "we know what this is and it recovers", the next hold tries again).
  */
 

@@ -12,7 +12,7 @@ Thanks for helping. Bug fixes, network quirks and docs are the most useful contr
 
 ## Sign your commits (DCO)
 
-Antwork uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a CLA. By signing off a commit you certify that you wrote it, or otherwise have the right to submit it under the project's licence (AGPL-3.0, or MIT for `packages/cli`).
+Antwork uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a CLA. By signing off a commit you certify that you wrote it, or otherwise have the right to submit it under the project's licence (AGPL-3.0, or MIT for `packages/cli` and `integrations/`).
 
 Add the sign-off with `git commit -s`, which appends:
 
@@ -20,7 +20,15 @@ Add the sign-off with `git commit -s`, which appends:
 Signed-off-by: Your Name <you@example.com>
 ```
 
-Pull requests with unsigned commits can't be merged.
+Pull requests with unsigned commits can't be merged; the `DCO` check on the pull request names any commit without a sign-off. To fix one, `git commit --amend -s` (or `git rebase --signoff dev` for several) and force-push your branch.
+
+## Checks on your pull request
+
+Every pull request runs the type-check, lint, knip, the two `--check` generators, the jest suite, `ruff` and `pytest` on GitHub Actions. They run with a read-only token and no secrets, and the tests call no real network APIs. A first-time contributor's run starts once a maintainer approves it.
+
+## Working with an AI coding agent
+
+[AGENTS.md](AGENTS.md) is the guide for agents working in this repository: where things live, the gate, and the rules a change has to keep.
 
 ## Secrets
 

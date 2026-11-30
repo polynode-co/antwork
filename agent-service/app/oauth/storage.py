@@ -100,7 +100,7 @@ def _get_doc_with_retry(doc_ref: Any) -> Any:
                     error,
                 )
             else:
-                # A blip we are about to ride out. Per CLAUDE.md's tiers a retry
+                # A blip we are about to ride out. Per AGENTS.md's tiers a retry
                 # that recovers is the log tier, and a bare logger.warning
                 # carries no exc_info, so the bridge leaves it alone. Using
                 # logger.exception here would file an $exception for every

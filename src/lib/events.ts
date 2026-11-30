@@ -474,7 +474,6 @@ export const EVENTS = {
   //
   // The consequence was that nothing counted it at all: an expired token could
   // fail to refresh every night with no alert, no event, and no dashboard. This is the tier the AGENTS.md table already assigns it —
-  // dashboard. This is the tier the CLAUDE.md table already assigns it —
   // "token expired" is listed there as a product event, wanting a dashboard
   // rather than a pull request.
   //
@@ -593,7 +592,7 @@ export const EVENTS = {
    *
    * A product event, not an `$exception`: every reason is a real-world outcome
    * we want to count — dead token, text over the platform's limit, media the
-   * platform will not take. Per CLAUDE.md's tiering these need a dashboard,
+   * platform will not take. Per AGENTS.md's tiering these need a dashboard,
    * not a pull request.
    *
    * It exists because `reject()` in `/api/posts/create` had NINE reasons and

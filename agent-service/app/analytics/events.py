@@ -36,7 +36,7 @@ AI_CLIENT_CONNECTED = "ai_client_connected"
 # TTL, and nothing in the data could say whether their grant had broken. That is
 # a product outcome to COUNT (a grant died, the user paid for it in friction),
 # not an `$exception` — there is no line of ours to change when a token
-# legitimately expires. See the tier table in CLAUDE.md.
+# legitimately expires. See the tier table in AGENTS.md.
 AI_CLIENT_RECONNECT_REQUIRED = "ai_client_reconnect_required"
 
 # The deliberate end of a connection, and the one churn signal the other two

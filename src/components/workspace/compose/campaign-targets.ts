@@ -5,7 +5,7 @@ import { composerTextOf } from './draft-text'
  * Editing a fan-out campaign in the composer.
  *
  * A campaign is N independent post documents sharing a `campaignId`, each bound
- * to its own account (see the fan-out section in CLAUDE.md). The composer's
+ * to its own account (see the fan-out section in AGENTS.md). The composer's
  * multi-select is the same shape in reverse, so loading one back is a matter of
  * collapsing N documents into one shared body plus per-account forks.
  *

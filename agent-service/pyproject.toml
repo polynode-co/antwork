@@ -2,6 +2,7 @@
 name = "antwork-agent-service"
 version = "0.1.0"
 description = "Antwork workspace assistant agent service (Python ADK)"
+license = "AGPL-3.0-only"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.141.1",

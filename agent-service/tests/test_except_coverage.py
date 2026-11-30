@@ -262,7 +262,7 @@ _FIX_HINT = {
         "at all. Add `logger = logging.getLogger(__name__)` and classify."
     ),
     "none": (
-        "decide the tier (see CLAUDE.md), then use logger.exception(...) / "
+        "decide the tier (see AGENTS.md), then use logger.exception(...) / "
         "report_error(...), re-raise, or add the log-only marker."
     ),
 }

@@ -9,7 +9,7 @@
  *      only thing on `run.googleapis.com/stdout`, in dev and prd, is the
  *      Next.js startup banner. `console.error` lines from the same routes
  *      landed in `run.googleapis.com/stderr` on every check. So the whole
- *      "log line" tier in CLAUDE.md is, today, a no-op for `console.log`.
+ *      "log line" tier in AGENTS.md is, today, a no-op for `console.log`.
  *
  *   2. Cloud Run assigns stderr the ERROR severity by default, but a JSON line
  *      carrying an explicit `severity` field overrides that. So writing an INFO

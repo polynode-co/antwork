@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/polynode-co/antwork/security/policy
+    about: Please report vulnerabilities privately, as SECURITY.md describes, not in a public issue.
+  - name: Help with your Antwork account
+    url: https://antwork.io
+    about: For questions about your own hosted account, use the contact address on antwork.io.

@@ -8,7 +8,7 @@
  * replayed after a deploy, a proxy that truncated the header, or a crawler
  * replaying a partial RSC request. Next rejects the request and moves on.
  *
- * Those belong in the log tier, not `$exception` — CLAUDE.md's rule for "we know
+ * Those belong in the log tier, not `$exception` — AGENTS.md's rule for "we know
  * what this is and it recovers". Filing an issue for one only spends review time,
  * because the automated repair loop cannot fix a request it never sent.
  *

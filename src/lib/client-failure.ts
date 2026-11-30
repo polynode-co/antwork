@@ -25,7 +25,7 @@ import { isUnreadableFileError } from '@/lib/media/readable-file'
  * refusal (`api/posts/create/route.ts` carries an explicit
  * `error-reporting: log-only` for exactly that), every 400 from a validation
  * branch, and `Please reconnect: <account> (LinkedIn)` — an expired token, which
- * CLAUDE.md names as a product event by example. Where the server DID consider
+ * AGENTS.md names as a product event by example. Where the server DID consider
  * it a defect it already filed one through `serverErrorResponse`, so reporting
  * again just splits the occurrence count across two issues.
  *

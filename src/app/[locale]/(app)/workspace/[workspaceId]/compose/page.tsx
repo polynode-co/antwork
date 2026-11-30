@@ -2972,7 +2972,7 @@ export default function ComposePage() {
                 )
                 .join(', ')
               
-              // An expired token is a product outcome, not a defect — CLAUDE.md
+              // An expired token is a product outcome, not a defect — AGENTS.md
               // names it by example. `ApiResponseError` is what keeps the catch
               // below from filing an `$exception` for it.
               const errorWithPlatforms = new ApiResponseError(

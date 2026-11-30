@@ -22,14 +22,32 @@ name: verify
 # the shape of a promotion. Plus `workflow_dispatch`, so the suite can still
 # be run by hand against a branch without deploying anything.
 #
+# And, once the repository is public, the same suite on every pull request,
+# so a contributor's change gets the gate's answer before review. It runs only
+# on a public repository: there Actions minutes are free, while on the private
+# one every maintainer PR would spend the plan's minutes on a check the deploy
+# already runs.
+#
 # Verify-only: this must never deploy.
+#
+# Safety, because a pull request can come from a stranger's fork:
+#   - `pull_request`, never `pull_request_target`. A fork's run gets a
+#     read-only token and no secrets, so its code can read nothing private
+#     and write nothing. Do not switch the trigger, and do not add secrets or
+#     write permissions to these jobs.
+#   - The token is read-only for the whole workflow (`permissions` below), and
+#     checkout does not keep it in the git config.
+#   - No step interpolates PR text (title, branch name, body) into a script.
 
 on:
-  # `main` only, and only for the guard below. A PR into `dev` deliberately
-  # runs nothing.
+  # Into `main`: only the promotion guard below acts. Into `dev`: the suite,
+  # on a public repository.
   pull_request:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -62,15 +80,20 @@ jobs:
           echo "  git push origin origin/dev:refs/heads/main"
           exit 1
 
-  # Manual only. The same commands Cloud Build's verify steps run, for when you
-  # want the answer without starting a deploy — a long-lived branch, a
-  # dependency bump, a bisect.
+  # The same commands Cloud Build's verify steps run. By hand, for when you
+  # want the answer without starting a deploy (a long-lived branch, a
+  # dependency bump, a bisect); and on a pull request into `dev` once the
+  # repository is public.
   web:
     name: Next.js
-    if: github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.base_ref == 'dev' && !github.event.repository.private)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -95,13 +118,17 @@ jobs:
 
   agent:
     name: agent-service
-    if: github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.base_ref == 'dev' && !github.event.repository.private)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: agent-service
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@v10.4.0
         with:

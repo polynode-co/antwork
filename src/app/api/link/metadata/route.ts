@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
     return extractMetadataFromHtml(html, url, parsedUrl)
   } catch (error) {
     // error-reporting: log-only — this route fetches arbitrary user-supplied
-    // third-party URLs, which is the log tier named in CLAUDE.md. SSRF attempts
+    // third-party URLs, which is the log tier named in AGENTS.md. SSRF attempts
     // and dead links are the normal traffic here, not defects.
     // Reject SSRF attempts outright rather than leaking a fallback.
     if (error instanceof SsrfError) {

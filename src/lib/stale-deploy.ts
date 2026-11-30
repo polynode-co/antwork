@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from 'react'
  * screen instead of reloading again, so this can never loop.
  *
  * Error tier: log line. We know what this is and the reload recovers it, so it
- * files no `$exception` (CLAUDE.md, "Error reporting"). When the reload did not
+ * files no `$exception` (AGENTS.md, "Error reporting"). When the reload did not
  * help, the boundary reports as usual.
  */
 

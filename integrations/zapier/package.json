@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Private Zapier integration for Antwork, built on the public REST API (https://antwork.io/api/v1).",
   "private": true,
+  "license": "MIT",
   "main": "index.js",
   "scripts": {
     "test": "jest --runInBand"

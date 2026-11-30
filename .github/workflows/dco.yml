@@ -1,0 +1,65 @@
+name: DCO
+
+# CONTRIBUTING.md asks every outside contribution to carry a Developer
+# Certificate of Origin sign-off (`git commit -s`). This check names each
+# commit of a pull request from a fork that has no `Signed-off-by:` line for
+# its own author. A maintainer's branch in this repository is not checked: the
+# maintainer holds the copyright already.
+#
+# Safety: `pull_request`, never `pull_request_target`, and no checkout. The
+# job reads the commit list through the API with a read-only token, and
+# treats each message as data: it is only searched, never run or echoed into
+# a workflow command.
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: dco-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dco:
+    name: DCO
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every commit is signed off by its author
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          missing=0
+          checked=0
+          # One line per commit: sha, author email, parent count, message (base64).
+          while IFS=$'\t' read -r sha email parents message_b64; do
+            # A merge commit only joins two lines of history; the commits it
+            # brings in are checked on their own.
+            if [ "$parents" -gt 1 ]; then
+              continue
+            fi
+            checked=$((checked + 1))
+            signoffs=$(printf '%s' "$message_b64" | base64 -d | grep -i '^Signed-off-by:' || true)
+            if ! printf '%s\n' "$signoffs" | grep -qiF "<${email}>"; then
+              echo "::error::Commit ${sha:0:12} has no 'Signed-off-by:' line for its author."
+              echo "  author email: ${email}"
+              missing=$((missing + 1))
+            fi
+          done < <(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
+            --jq '.[] | [.sha, .commit.author.email, (.parents | length), (.commit.message | @base64)] | @tsv')
+
+          if [ "$missing" -gt 0 ]; then
+            echo ""
+            echo "${missing} of ${checked} commits are not signed off. Sign them with"
+            echo "  git rebase --signoff origin/dev   (or git commit --amend -s for the last one)"
+            echo "then force-push the branch. See CONTRIBUTING.md."
+            exit 1
+          fi
+          echo "All ${checked} commits are signed off by their authors."

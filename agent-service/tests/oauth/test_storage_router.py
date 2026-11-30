@@ -123,7 +123,7 @@ class TestGetDocWithRetry:
         `app/analytics/errors.py` turns any `app.*` record carrying `exc_info`
         into an `$exception` with frames. Logging the first failed attempt with
         `logger.exception` would therefore file one for every transient fault
-        that then recovered — CLAUDE.md names retries as the log tier and warns
+        that then recovered — AGENTS.md names retries as the log tier and warns
         that reporting in the generous direction costs review time and PRs.
         """
         monkeypatch.setattr(storage.time, "sleep", lambda _s: None)

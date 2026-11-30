@@ -18,7 +18,7 @@ import { analyzeTree, type CatchSite } from '../utils/catch-analysis'
  *
  * Most catches should NOT file an exception, and the counts bear that out: of
  * the 617 sites here, the large majority carry the opt-out because they recover.
- * The three-tier rule in CLAUDE.md decides which are which, per call site.
+ * The three-tier rule in AGENTS.md decides which are which, per call site.
  * Converting blindly would flood the repair loop with work it should not do,
  * which is a worse failure than the one this replaced.
  *
@@ -94,7 +94,7 @@ describe('catch coverage', () => {
           [
             `${(site as CatchSite).file}:${(site as CatchSite).line} neither reports nor opts out.`,
             '',
-            'Decide the tier (see CLAUDE.md "Error reporting"), then either:',
+            'Decide the tier (see AGENTS.md "Error reporting"), then either:',
             '  - report it: serverErrorResponse / reportServerError / reportHandledError / reportUiError',
             '  - rethrow it, if a boundary or onRequestError should own it',
             '  - opt out in the catch header:',

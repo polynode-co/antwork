@@ -220,7 +220,7 @@ export function reportHandledError(
  *
  * Only Firebase errors, which always carry a `code`: other handled errors keep
  * PostHog's frame-based grouping, which works when there are frames. Never an
- * id or a message in the key (see CLAUDE.md), so occurrences accumulate.
+ * id or a message in the key (see AGENTS.md), so occurrences accumulate.
  */
 export function firebaseFingerprint(error: unknown, scope: string): string | null {
   if (typeof error !== 'object' || error === null) return null

@@ -124,7 +124,7 @@ const COMMENTS_PANEL = 'src/components/posts/details/comments-panel.tsx'
 /** Which networks do what: `src/lib/comments/registry.ts`, one table for every surface. */
 const COMMENTS_NETWORKS =
   'X, Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads (`commentThreads.list` with an OAuth token) and replies (`comments.insert` / `commentThreads.insert`) both need `youtube.force-ssl`, a sensitive scope asked only of `inScopeReview` owners, and everyone else answers `comments_unsupported` with `reason: youtube_comments_scope` for both until `YOUTUBE_REPLIES_LIVE` (src/lib/socials/youtube-scopes.ts); a token without it answers `reconnect_for_comments` with `scopes`. X reads are billed per reply, so a read is capped at 50, never auto-pages, is cached 10 minutes in `comment_cache` (a reply clears it), and reaches back only 7 days (`olderThanSearchWindow` on an older post). Instagram (Instagram Login) reads and replies, Facebook Pages and Threads read (src/lib/platforms/{instagram,facebook,threads}/comments.ts); Instagram accounts connected through Unified Login answer `comments_unsupported` with `reason: meta_comments_permission` for reading and replying (instagram_manage_comments is not in `META_COMMENTS_APPROVED`, #3283); Facebook and Threads replies answer `comments_unsupported` with `reason: meta_reply_permission` (pages_manage_engagement and threads_manage_replies are asked only of `inScopeReview` owners unless they are in `META_COMMENTS_APPROVED`, src/lib/socials/meta-comments-scopes.ts); an account without the scope (connected before it was asked) answers `reconnect_for_comments` with `scopes`; TikTok, Pinterest, Google Business Profile (updates have no comments), Discord (webhook), Telegram (bot outside the discussion group), Slack (thread replies not read in v1) and LinkedIn personal profiles answer `comments_unsupported`, and so does an Instagram or Facebook story (`reason: story`, no network call: stories have no comments, #3387). Every `comments_unsupported` answers whatever the plan: a Free owner hears `comments_requires_upgrade` only where a paid plan would read, with `readOnly` where it reads but cannot reply (#3325). Live from the network, never stored (src/lib/comments/service.ts).'
-const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
+const MCP_APPS_DECISION = 'AGENTS.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
 const APPROVAL_REASON = 'A human approves, not the agent: the gate exists to hold what the agent (or an API client) sends.'
 const CLIENT_LINKS_SECTION = 'src/components/workspace/client-links-section.tsx'
 const CLIENT_PAGE = 'src/app/[locale]/(public)/client/[token]/page.tsx'
@@ -253,10 +253,10 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Duplicate (clone) a post',
     web: okNote('Clone in the Posts list opens a copy in the composer.', 'src/components/posts/tables/posts-table.tsx'),
-    mcp: absent('`duplicate_post` was cut; the model re-drafts with create_post.', 'CLAUDE.md "Do NOT reintroduce": cut MCP tools'),
+    mcp: absent('`duplicate_post` was cut; the model re-drafts with create_post.', 'AGENTS.md "Do NOT reintroduce": cut MCP tools'),
     api: absent(
       'Cut from MCP on purpose, and not added here for the same reason: a caller holding the text re-creates it with POST /api/v1/posts (GET /api/v1/posts/{id} has the text, media and settings).',
-      'CLAUDE.md "Do NOT reintroduce": cut MCP tools (`duplicate_post`); REST API parity plan A8',
+      'AGENTS.md "Do NOT reintroduce": cut MCP tools (`duplicate_post`); REST API parity plan A8',
     ),
   },
   {
@@ -882,8 +882,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'Disconnect an account',
     web: ok('POST /api/socials/[accountId]/disconnect', 'src/components/workspace/socials-tab.tsx'),
-    mcp: absent('A disconnect can move the Stripe quantity, so it happens in the web app only.', 'CLAUDE.md "Do NOT reintroduce": `disconnect_social_account` cut 2026-10-17'),
-    api: absent('A disconnect can move the Stripe quantity, so it happens in the web app only.', 'CLAUDE.md "Do NOT reintroduce": `disconnect_social_account` cut 2026-10-17'),
+    mcp: absent('A disconnect can move the Stripe quantity, so it happens in the web app only.', 'AGENTS.md "Do NOT reintroduce": `disconnect_social_account` cut 2026-10-17'),
+    api: absent('A disconnect can move the Stripe quantity, so it happens in the web app only.', 'AGENTS.md "Do NOT reintroduce": `disconnect_social_account` cut 2026-10-17'),
   },
   {
     id: 'choose_active_accounts',

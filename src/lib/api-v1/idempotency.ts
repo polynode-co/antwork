@@ -53,7 +53,7 @@ export type IdempotencyOutcome =
  * "a different request under a recycled key".
  *
  * Deliberately NOT called a fingerprint: in this repo that word means a PostHog
- * error-grouping key, it has a rule of its own in CLAUDE.md, and
+ * error-grouping key, it has a rule of its own in AGENTS.md, and
  * `fingerprint-stability.test.ts` enforces that rule by property name.
  *
  * Keys are sorted before hashing, so a client that serialises the same object

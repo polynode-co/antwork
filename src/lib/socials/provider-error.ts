@@ -21,7 +21,7 @@ import { INSTAGRAM_DECLINED_VIA_PARAM, INSTAGRAM_DECLINE_GUIDE } from '@/lib/soc
  * user decline, or did the provider fail? A decline is `user_denied` with its
  * own gentle message; anything else is `provider_error:<code>` under the
  * platform's existing failure code. Neither is an `$exception` — both are
- * real-world outcomes to count (CLAUDE.md, product-event tier), and the pre-state
+ * real-world outcomes to count (AGENTS.md, product-event tier), and the pre-state
  * `missing_parameters` branches stay silent for the reason
  * `captureSocialConnectFailed` documents: no user to join them to.
  */

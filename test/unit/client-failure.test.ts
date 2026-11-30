@@ -10,7 +10,7 @@ import {
  * These cases are the ones that were actually filing `$exception`s they should
  * not have: a plan-limit 429 the create route explicitly declines to report, a
  * validation 400, and "Please reconnect: <account>" — an expired token, which
- * CLAUDE.md names as a product event by example.
+ * AGENTS.md names as a product event by example.
  */
 
 describe('classifyClientFailure', () => {

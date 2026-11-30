@@ -103,7 +103,7 @@ describe('a connection dying is counted', () => {
   });
 
   it('is a product event, not an exception', () => {
-    // CLAUDE.md's tier table lists "token expired" under product events. There
+    // AGENTS.md's tier table lists "token expired" under product events. There
     // is no line of our code to change when a user revokes access in LinkedIn's
     // settings, so filing an $exception would feed the repair loop with noise.
     expect(CRON).not.toContain('reportServerError(new Error');

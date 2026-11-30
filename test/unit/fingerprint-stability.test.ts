@@ -6,7 +6,7 @@ import ts from 'typescript'
  * A grouping key must not contain an id or a message.
  *
  * This is the rule written down in `api-error.ts`, `server-error-reporting.ts` and
- * CLAUDE.md — `publish:${platform}:unclassified`, never `publish:${postId}` — and
+ * AGENTS.md — `publish:${platform}:unclassified`, never `publish:${postId}` — and
  * it is the one rule where breaking it is silent. Nothing errors and no test
  * fails; PostHog just files a brand-new issue on every request, so the defect
  * never accumulates occurrences, never crosses a threshold, and never reaches

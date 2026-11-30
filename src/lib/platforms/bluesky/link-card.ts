@@ -111,7 +111,7 @@ export async function fetchLinkCard(uri: string): Promise<LinkCardData | null> {
 
     return { uri, title: og.title, description: og.description, image };
   } catch (error) {
-    // error-reporting: log-only — a third-party URL fetch (CLAUDE.md: log
+    // error-reporting: log-only — a third-party URL fetch (AGENTS.md: log
     // tier). No card; the link facet still makes the URL clickable.
     console.warn('[bluesky] link card skipped:', error instanceof Error ? error.message : error);
     return null;

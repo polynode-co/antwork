@@ -26,14 +26,18 @@ Two front doors onto one Firestore database: browsers reach the Next.js app, AI 
 
 ## Running it yourself
 
-Self-hosting is supported on a best-effort basis: it works, but there is no support contract and the hosted version gets features first.
+Self-hosting is supported on a best-effort basis: there is no support contract and the hosted version gets features first.
+
+**What works today, as is:** the whole stack on your machine against the Firebase emulators (`npm run dev:emu`, below). No Firebase project and no Google Cloud account are needed for that.
+
+**Your own Firebase project currently needs a code edit.** The Firebase web config is not read from `.env` yet: `src/lib/config.ts` accepts only `NEXT_PUBLIC_ENV=dev` or `prd` and hard-codes Antwork's own two Firebase projects for them. To deploy on your project, replace the `firebase` block and `projectId` of the `prd` branch in `src/lib/config.ts` with your project's web config, and set `GOOGLE_CLOUD_PROJECT` for the agent service. Making this env-driven is planned.
 
 **You bring your own platform apps.** Antwork's hosted version publishes through its own developer app on each network. A self-hosted copy needs its own app on every network you want (X, Meta for Facebook, Instagram and Threads, LinkedIn, TikTok, Google for YouTube and Business Profile, Pinterest, a Telegram bot, and so on), and some networks review apps before they can post for anyone other than you. Put each app's keys in `.env`.
 
 You also need:
 
-- Node 22 and Python 3.12 with [uv](https://docs.astral.sh/uv/)
-- A Firebase project (Firestore and Authentication), or the local emulators for development
+- Node 26 (the version in `Dockerfile` and the CI checks) and Python 3.12 with [uv](https://docs.astral.sh/uv/)
+- For the Firebase emulators, a Java runtime (11 or later); `dev:emu` fetches a pinned `firebase-tools` through `npx`. Or your own Firebase project (Firestore and Authentication; see above)
 - Google Cloud Tasks for scheduled publishing (publishing now works without it)
 - [Resend](https://resend.com) for notification emails (sign-in links are sent by Firebase)
 - Stripe for plans and billing. Running with billing switched off is not a supported mode yet
@@ -62,11 +66,11 @@ npm run dev:emu:seed -- --email=you@example.com   # optional demo data, after si
 | Unused files and dependencies | `npx knip --include files,dependencies,unlisted,unresolved` |
 | Generated docs are current | `node scripts/generate-platform-rules.mjs --check`, `node scripts/generate-openapi.mjs --check` |
 
-`npm run build` does not type-check or lint; run the commands above before a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
+`npm run build` does not type-check or lint; run the commands above before a pull request. A pull request runs the same checks on GitHub Actions. See [CONTRIBUTING.md](CONTRIBUTING.md), and [AGENTS.md](AGENTS.md) if you work with an AI coding agent.
 
 ## Licence
 
-Antwork is licensed under the [GNU Affero General Public License v3.0](LICENSE). If you run a modified version as a network service, you must offer its source to its users. `packages/cli` is MIT.
+Antwork is copyright Polynode Technologies, SL, and licensed under the [GNU Affero General Public License v3.0](LICENSE) (see [NOTICE](NOTICE)). If you run a modified version as a network service, you must offer its source to its users. The clients of the public API are MIT: `packages/cli` and the connectors in `integrations/` (Zapier, Make, Power Platform, Raycast). The fonts are under the SIL Open Font License (see [TRADEMARKS.md](TRADEMARKS.md)).
 
 The licence covers the code only. The Antwork name, logo and brand assets are not licensed for reuse: a fork or a hosted copy must use its own name and branding. See [TRADEMARKS.md](TRADEMARKS.md).
 
