@@ -100,6 +100,9 @@ describeInfra('the Pro, Business, Scale and Agency prices are the ones Stripe ch
     ['plans_agency_extra_account_monthly', PLANS.agency.extraAccountMonthlyUsd],
     ['plans_agency_extra_account_yearly', PLANS.agency.extraAccountYearlyUsd],
   ])('%s matches plans.json', (resource, usd) => {
+    // `<name>_usd` is the price sold; `<name>`
+    // is the retired one subscriptions may still be on. Both charge the same.
+    expect(cents(`${resource}_usd`)).toBe(Math.round(usd * 100))
     expect(cents(resource)).toBe(Math.round(usd * 100))
   })
 
@@ -128,9 +131,10 @@ describeInfra('the Pro, Business, Scale and Agency prices are the ones Stripe ch
   // The EUR amounts (#3411) are `currency_options` on the same prices. Checked
   // where stripe.tf has them, and all-or-none: one price without EUR makes
   // Checkout fall back to USD for the whole session (an Agency extra account
-  // beside a EUR plan would charge a euro visitor in dollars).
+  // beside a EUR plan would charge a euro visitor in dollars). Checked on the
+  // prices sold (`*_usd`), not the retired ones.
   const eurCents = (resource: string): number | null => {
-    const start = TERRAFORM.indexOf(`resource "stripe_price" "${resource}"`)
+    const start = TERRAFORM.indexOf(`resource "stripe_price" "${resource}_usd"`)
     const next = TERRAFORM.indexOf('\nresource ', start + 1)
     const block = TERRAFORM.slice(start, next === -1 ? undefined : next)
     const option = block.match(/currency_options\s*\{[^}]*key\s*=\s*"eur"[^}]*\}/)
@@ -161,10 +165,14 @@ describeInfra('the Pro, Business, Scale and Agency prices are the ones Stripe ch
   itInfra("writes Scale's prices to the price-ids file", () => {
     const file = TERRAFORM.slice(TERRAFORM.indexOf('resource "local_file" "stripe_plans_price_ids_json"'))
     expect(file).toMatch(/scale = \{\s*productId = stripe_product\.plans_scale\.id/)
-    expect(file).toContain('monthly   = stripe_price.plans_scale_monthly.id')
-    expect(file).toContain('yearly    = stripe_price.plans_scale_yearly.id')
-    expect(file).toContain('stripe_price.plans_scale_monthly,')
-    expect(file).toContain('stripe_price.plans_scale_yearly,')
+    expect(file).toContain('monthly   = stripe_price.plans_scale_monthly_usd.id')
+    expect(file).toContain('yearly    = stripe_price.plans_scale_yearly_usd.id')
+    expect(file).toContain('stripe_price.plans_scale_monthly_usd,')
+    expect(file).toContain('stripe_price.plans_scale_yearly_usd,')
+    // The retired prices stay mapped, so subscriptions on them keep their plan.
+    expect(file).toMatch(
+      /scale = \[\{\s*monthly = stripe_price\.plans_scale_monthly\.id\s*yearly\s*= stripe_price\.plans_scale_yearly\.id/
+    )
   })
 
   itInfra('describes the Scale and Agency products with their own account counts', () => {
@@ -181,11 +189,17 @@ describeInfra('the Pro, Business, Scale and Agency prices are the ones Stripe ch
     // The app reads `agency` and `agencyExtraAccount` (`plans-price-ids.ts`).
     const file = TERRAFORM.slice(TERRAFORM.indexOf('resource "local_file" "stripe_plans_price_ids_json"'))
     expect(file).toMatch(/agency = \{\s*productId = stripe_product\.plans_agency\.id/)
-    expect(file).toContain('monthly   = stripe_price.plans_agency_monthly.id')
-    expect(file).toContain('yearly    = stripe_price.plans_agency_yearly.id')
+    expect(file).toContain('monthly   = stripe_price.plans_agency_monthly_usd.id')
+    expect(file).toContain('yearly    = stripe_price.plans_agency_yearly_usd.id')
     expect(file).toMatch(/agencyExtraAccount = \{\s*productId = stripe_product\.plans_agency_extra_account\.id/)
-    expect(file).toContain('monthly   = stripe_price.plans_agency_extra_account_monthly.id')
-    expect(file).toContain('yearly    = stripe_price.plans_agency_extra_account_yearly.id')
+    expect(file).toContain('monthly   = stripe_price.plans_agency_extra_account_monthly_usd.id')
+    expect(file).toContain('yearly    = stripe_price.plans_agency_extra_account_yearly_usd.id')
+    expect(file).toMatch(
+      /agency = \[\{\s*monthly = stripe_price\.plans_agency_monthly\.id\s*yearly\s*= stripe_price\.plans_agency_yearly\.id/
+    )
+    expect(file).toMatch(
+      /agencyExtraAccount = \[\{\s*monthly = stripe_price\.plans_agency_extra_account_monthly\.id\s*yearly\s*= stripe_price\.plans_agency_extra_account_yearly\.id/
+    )
   })
 
   // Business stopped selling extra accounts on 2026-10-28 (Iker), and Scale
@@ -204,9 +218,11 @@ describeInfra('the Pro, Business, Scale and Agency prices are the ones Stripe ch
       const ids = JSON.parse(
         readFileSync(join(process.cwd(), `config/stripe/plans-price-ids.${env}.json`), 'utf8')
       )
-      // xLinkCredits is the one-off X link credits pack (#2608), not a plan.
-      const plans = Object.keys(ids).filter((key) => key !== 'xLinkCredits').sort()
+      // xLinkCredits is the one-off X link credits pack (#2608), not a plan;
+      // `retired` holds prices no longer sold, keyed by the same plans.
+      const plans = Object.keys(ids).filter((key) => key !== 'xLinkCredits' && key !== 'retired').sort()
       expect(plans).toEqual(['agency', 'agencyExtraAccount', 'builder', 'business', 'scale'])
+      for (const retired of Object.keys(ids.retired ?? {})) expect(plans).toContain(retired)
     }
   })
 })

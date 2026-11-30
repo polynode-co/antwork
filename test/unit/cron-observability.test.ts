@@ -282,10 +282,12 @@ describeInfra('publish path observability', () => {
     // 2026-10-08 and marks the document the same way, as does the fifth, the
     // disconnected-account branch (2026-10-13), the sixth, the X daily cap
     // (2026-10-13), the seventh, an account paused above its Free/Pro
-    // plan's limit, and the eighth, an account Instagram blocked (2026-11-02), and the ninth, a
-    // publish interrupted mid-call whose claim outlived every retry (#2924).
+    // plan's limit, and the eighth, an account Instagram blocked (2026-11-02), the ninth, a
+    // publish interrupted mid-call whose claim outlived every retry (#2924),
+    // and the tenth, a YouTube upload held for the shared daily allowance
+    // (#3493), which also marks the document while it waits.
     const permanentBranches = route.match(/errorMessage: platformError\.errorMessage,/g) ?? [];
-    expect(permanentBranches.length).toBe(9);
+    expect(permanentBranches.length).toBe(10);
   });
 
   it('reports retryable from the decision, not from the status code', () => {
