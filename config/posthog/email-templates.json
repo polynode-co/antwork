@@ -179,7 +179,9 @@
       "key": "went-quiet",
       "name": "Retention — went quiet for 7 days",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "01a22c18-ce2c-0000-4fed-ac422eb60f10",
+        "actionId": "email_went_quiet"
       },
       "subject": "{% if person.properties.locale == 'es' %}¿Preparamos tu próximo post?{% else %}Ready for your next post?{% endif %}",
       "preheader": "{% if person.properties.locale == 'es' %}Tus cuentas siguen conectadas. Un mensaje a tu IA redacta el siguiente.{% else %}Your accounts are still connected. One message to your AI drafts the next one.{% endif %}",

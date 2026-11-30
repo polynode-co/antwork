@@ -139,9 +139,15 @@ describe('went-quiet email', () => {
   const event = { platform: 'instagram' }
   const read = (locale: 'en' | 'es', person: Props) => visibleText(renderLiquid(wentQuiet.html, event, locale, person))
 
-  it('is registered and not yet wired to a workflow step', () => {
+  it('is registered and targets the email step of its workflow', () => {
     expect(LIFECYCLE_EMAILS).toContain(wentQuiet)
-    expect(wentQuiet.target).toEqual({ kind: 'unpublished' })
+    expect(wentQuiet.target).toEqual({
+      kind: 'hog_flow_action',
+      id: '01a22c18-ce2c-0000-4fed-ac422eb60f10',
+      actionId: 'email_went_quiet',
+    })
+    // The step the sync writes is the one the workflow definition sends from.
+    expect(wentQuiet.target.kind === 'hog_flow_action' && actions.get(wentQuiet.target.actionId)?.type).toBe('function_email')
     expect(wentQuiet.sender).toBe('iker')
   })
 

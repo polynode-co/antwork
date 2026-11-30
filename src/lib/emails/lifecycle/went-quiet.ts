@@ -91,13 +91,14 @@ function render(locale: Locale): LocalizedEmail {
  * days without a `post_published`. No offer and no
  * pricing: what is still there, and one way back.
  *
- * Its workflow is {@link WENT_QUIET_WORKFLOW}; nothing in PostHog yet.
+ * Its workflow is {@link WENT_QUIET_WORKFLOW}, created in prd PostHog from that
+ * definition on 2026-11-30 as a draft. It sends
+ * nothing until Iker enables it there.
  */
 export const wentQuiet: LifecycleEmail = {
   key: 'went-quiet',
   name: 'Retention — went quiet for 7 days',
-  // Becomes `hog_flow_action` (actionId `email_went_quiet`) once the workflow is created in PostHog.
-  target: { kind: 'unpublished' },
+  target: { kind: 'hog_flow_action', id: '01a22c18-ce2c-0000-4fed-ac422eb60f10', actionId: 'email_went_quiet' },
   sender: 'iker',
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }
