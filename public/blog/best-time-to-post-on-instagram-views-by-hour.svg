@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Median views per Instagram post by local hour published</title>
+  <desc id="d">9 am 70, 10 am 66, 11 am 87, 12 pm 50, 1 pm 39, 2 pm 63, 3 pm 99, 4 pm 79, 5 pm 37, 6 pm 90, 7 pm 67, 8 pm 124, 9 pm 53. Hours before 9 am and after 9:59 pm had fewer than 30 accounts and are not shown.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Median views per post, by local hour published</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">Instagram, typical account</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="240" x2="780" y2="240"/>
+      <line x1="70" y1="150" x2="780" y2="150"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="244">50</text>
+      <text x="60" y="154">100</text>
+      <text x="60" y="64">150</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="79.31" y="204" width="36" height="126"/>
+      <rect x="133.92" y="211.2" width="36" height="118.8"/>
+      <rect x="188.54" y="173.4" width="36" height="156.6"/>
+      <rect x="243.15" y="240" width="36" height="90"/>
+      <rect x="297.77" y="259.8" width="36" height="70.2"/>
+      <rect x="352.38" y="216.6" width="36" height="113.4"/>
+      <rect x="461.62" y="187.8" width="36" height="142.2"/>
+      <rect x="516.23" y="263.4" width="36" height="66.6"/>
+      <rect x="570.85" y="168" width="36" height="162"/>
+      <rect x="625.46" y="209.4" width="36" height="120.6"/>
+      <rect x="734.69" y="234.6" width="36" height="95.4"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="407" y="151.8" width="36" height="178.2"/>
+      <rect x="680.08" y="106.8" width="36" height="223.2"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="97.31" y="196">70</text>
+      <text x="151.92" y="203.2">66</text>
+      <text x="206.54" y="165.4">87</text>
+      <text x="261.15" y="232">50</text>
+      <text x="315.77" y="251.8">39</text>
+      <text x="370.38" y="208.6">63</text>
+      <text x="425" y="143.8">99</text>
+      <text x="479.62" y="179.8">79</text>
+      <text x="534.23" y="255.4">37</text>
+      <text x="588.85" y="160">90</text>
+      <text x="643.46" y="201.4">67</text>
+      <text x="698.08" y="98.8">124</text>
+      <text x="752.69" y="226.6">53</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="97.31" y="352">9 am</text>
+      <text x="151.92" y="352">10 am</text>
+      <text x="206.54" y="352">11 am</text>
+      <text x="261.15" y="352">12 pm</text>
+      <text x="315.77" y="352">1 pm</text>
+      <text x="370.38" y="352">2 pm</text>
+      <text x="425" y="352" font-weight="700" fill="#1A1A1A">3 pm</text>
+      <text x="479.62" y="352">4 pm</text>
+      <text x="534.23" y="352">5 pm</text>
+      <text x="588.85" y="352">6 pm</text>
+      <text x="643.46" y="352">7 pm</text>
+      <text x="698.08" y="352" font-weight="700" fill="#1A1A1A">8 pm</text>
+      <text x="752.69" y="352">9 pm</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Antwork engagement benchmarks: 3,791 posts from 206 Instagram accounts, 90 days to 30 Nov 2026.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Hour in each account's own time zone (8 pm covers 8:00–8:59 pm). Earlier and later hours had under 30 accounts: not shown.</text>
+  </g>
+</svg>

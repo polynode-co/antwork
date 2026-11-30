@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Visualizaciones medianas por publicación de Instagram según el día de publicación</title>
+  <desc id="d">lunes 71, martes 70, miércoles 45, jueves 64, viernes 52, sábado 75, domingo 100. Mediana de la mediana de cada cuenta, 3.791 publicaciones de 206 cuentas, 90 días hasta el 30 de noviembre de 2026, hora local.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Visualizaciones medianas por publicación, según el día</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">Instagram, cuenta típica</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="262.5" x2="780" y2="262.5"/>
+      <line x1="70" y1="195" x2="780" y2="195"/>
+      <line x1="70" y1="127.5" x2="780" y2="127.5"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="266.5">30</text>
+      <text x="60" y="199">60</text>
+      <text x="60" y="131.5">90</text>
+      <text x="60" y="64">120</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="90.71" y="170.25" width="60" height="159.75"/>
+      <rect x="192.14" y="172.5" width="60" height="157.5"/>
+      <rect x="293.57" y="228.75" width="60" height="101.25"/>
+      <rect x="395" y="186" width="60" height="144"/>
+      <rect x="496.43" y="213" width="60" height="117"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="597.86" y="161.25" width="60" height="168.75"/>
+      <rect x="699.29" y="105" width="60" height="225"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="120.71" y="162.25">71</text>
+      <text x="222.14" y="164.5">70</text>
+      <text x="323.57" y="220.75">45</text>
+      <text x="425" y="178">64</text>
+      <text x="526.43" y="205">52</text>
+      <text x="627.86" y="153.25">75</text>
+      <text x="729.29" y="97">100</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="120.71" y="352">Lun</text>
+      <text x="222.14" y="352">Mar</text>
+      <text x="323.57" y="352">Mié</text>
+      <text x="425" y="352">Jue</text>
+      <text x="526.43" y="352">Vie</text>
+      <text x="627.86" y="352" font-weight="700" fill="#1A1A1A">Sáb</text>
+      <text x="729.29" y="352" font-weight="700" fill="#1A1A1A">Dom</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Benchmarks de interacción de Antwork: 3.791 publicaciones de 206 cuentas de Instagram, 90 días hasta el 30 nov. 2026.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Día en la zona horaria de cada cuenta. Cada cuenta se reduce a su propia mediana y luego se toma la mediana entre cuentas.</text>
+  </g>
+</svg>
