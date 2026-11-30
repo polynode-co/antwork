@@ -48,6 +48,12 @@ export function trialStartOf(docCreatedAtMs: number | null, authCreatedMs: numbe
  * trial has been used. Fail-soft: the derivation still answers if the write
  * does not land. The stamped start is `trialStartOf`, so a profile that was
  * deleted and recreated is stamped with the trial it already had.
+ *
+ * `data` was read earlier, outside any transaction, so it only rules out an
+ * account already stamped. The claim itself is `claimTrialStamp`'s
+ * transaction: a quota read that runs beside the sign-up stamp, or beside
+ * another quota read, would otherwise see the same unstamped data and send a
+ * second `trial_started` (#3661).
  */
 export async function stampPlansTrial(
   ref: FirebaseFirestore.DocumentReference,
@@ -55,16 +61,7 @@ export async function stampPlansTrial(
   createdAtMs: number | null
 ): Promise<void> {
   if (!data || data.proTrialEndsAt || createdAtMs === null) return;
-  let stamp: ReturnType<typeof trialStamp>;
-  try {
-    stamp = trialStamp(data, trialStartOf(createdAtMs, await authCreatedAtMs(ref.id)));
-    if (!stamp) return;
-    await ref.update(stamp.fields);
-  } catch (error) {
-    await reportServerError(error, 'billing.stamp_plans_trial', { distinctId: ref.id });
-    return;
-  }
-  await captureTrialStarted(ref.id, data, stamp.end);
+  await claimTrialStamp(ref.id, 'billing.stamp_plans_trial');
 }
 
 /** The trial fields to write on an unstamped account, or null when it has no trial. */
@@ -125,12 +122,21 @@ async function captureTrialStarted(
  * the token exchange, the REST API). Provisioning alone missed the sign-ups
  * that stop before a workspace exists (#3202).
  *
- * The browser runs both at once for a new web account, so the read and the
- * write share a transaction: whichever claims the stamp emits `trial_started`,
- * the other sees `proTrialEndsAt` and does nothing. Never throws: neither a
- * sign-up nor provisioning may fail over a billing stamp.
+ * The browser runs both at once for a new web account, and a post-quota read
+ * can run beside either, so every stamp goes through `claimTrialStamp`.
+ * Never throws: neither a sign-up nor provisioning may fail over a billing
+ * stamp.
  */
 export async function stampSignupTrial(userId: string): Promise<void> {
+  await claimTrialStamp(userId, 'billing.stamp_signup_trial');
+}
+
+/**
+ * Stamp the trial and emit `trial_started`, once per account. The read and
+ * the write share a transaction: whichever caller claims the stamp emits the
+ * event, every other sees `proTrialEndsAt` and does nothing. Never throws.
+ */
+async function claimTrialStamp(userId: string, scope: string): Promise<void> {
   try {
     const db = getAdminDb();
     const ref = db.collection('users').doc(userId);
@@ -150,6 +156,6 @@ export async function stampSignupTrial(userId: string): Promise<void> {
     });
     if (claimed) await captureTrialStarted(userId, claimed.data, claimed.end);
   } catch (error) {
-    await reportServerError(error, 'billing.stamp_signup_trial', { distinctId: userId });
+    await reportServerError(error, scope, { distinctId: userId });
   }
 }

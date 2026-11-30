@@ -6,7 +6,7 @@
  * (#3202) and an MCP-first one (OAuth token exchange, no browser). Without the
  * provisioning stamp, an MCP-first sign-up could be left with neither. The
  * post-quota stamp (`stampPlansTrial`)
- * claims through the same transaction, so it cannot add a second one.
+ * claims through the same transaction, so it cannot add a second one (#3661).
  */
 
 type UserDoc = { data: Record<string, unknown> | undefined; createdAtMs: number | null }
@@ -56,12 +56,15 @@ jest.mock('@/lib/server-error-reporting', () => ({
   reportServerError: (...args: unknown[]) => reportServerError(...args),
 }))
 
-import { stampSignupTrial } from '@/lib/billing/plans-trial'
+import { stampPlansTrial, stampSignupTrial } from '@/lib/billing/plans-trial'
 
 const LAUNCH = Date.parse('2026-10-30T08:30:00Z')
 const DAY = 86_400_000
 
 const trialStartedCalls = () => captureServer.mock.calls.filter((c) => c[1] === 'trial_started')
+// The reference a post-quota read hands `stampPlansTrial`; a write through it
+// skips the transaction, as the old stamp did.
+const userRef = { id: 'u1', update: (fields: Record<string, unknown>) => update(fields) } as never
 
 beforeEach(() => {
   update.mockClear()
@@ -105,6 +108,48 @@ describe('stampSignupTrial', () => {
     userDoc = { data: { plan: 'free' }, createdAtMs: Date.now() - 60_000 }
 
     await Promise.all([stampSignupTrial('u1'), stampSignupTrial('u1')])
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(trialStartedCalls()).toHaveLength(1)
+  })
+
+  // #3661: a post-quota read stamps from data it read earlier, outside any
+  // transaction. Run beside the sign-up stamp, or beside another quota read,
+  // both saw an unstamped account and both sent trial_started.
+  it('emits once when a quota read stamps beside the sign-up stamp', async () => {
+    userDoc = { data: { plan: 'free' }, createdAtMs: Date.now() - 60_000 }
+    const readEarlier = userDoc
+
+    await Promise.all([
+      stampPlansTrial(userRef, readEarlier.data, readEarlier.createdAtMs),
+      stampSignupTrial('u1'),
+    ])
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(trialStartedCalls()).toHaveLength(1)
+  })
+
+  it('emits once when the quota read had its data before the sign-up stamp landed', async () => {
+    // The interleaving behind the doubled events: the quota read loads the
+    // unstamped profile, the sign-up stamp commits, then the quota read stamps.
+    userDoc = { data: { plan: 'free' }, createdAtMs: Date.now() - 60_000 }
+    const readEarlier = userDoc
+
+    await stampSignupTrial('u1')
+    await stampPlansTrial(userRef, readEarlier.data, readEarlier.createdAtMs)
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(trialStartedCalls()).toHaveLength(1)
+  })
+
+  it('emits once when two quota reads stamp at the same time', async () => {
+    userDoc = { data: { plan: 'free' }, createdAtMs: Date.now() - 60_000 }
+    const readEarlier = userDoc
+
+    await Promise.all([
+      stampPlansTrial(userRef, readEarlier.data, readEarlier.createdAtMs),
+      stampPlansTrial(userRef, readEarlier.data, readEarlier.createdAtMs),
+    ])
 
     expect(update).toHaveBeenCalledTimes(1)
     expect(trialStartedCalls()).toHaveLength(1)
