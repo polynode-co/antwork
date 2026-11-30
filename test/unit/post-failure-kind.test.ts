@@ -56,6 +56,22 @@ describe('failureKind', () => {
     expect(parsePlatformError(new Error(msg), 'instagram').actionableAdvice).not.toMatch(/select this Page/)
   })
 
+  // #3652: Facebook refusing the Page token for one upload. The same post
+  // published on its next attempt (prd 2026-11-07), so the advice says publish
+  // again first; the card's primary action must follow it, not offer Reconnect.
+  // The "has been deleted" wording is the one seen then, so it is covered too.
+  it('a Page token refused for one upload is a retry, with reconnect only as the fallback', () => {
+    const photo = 'Facebook publish aborted — all 1 attached media file(s) failed to upload: Facebook photo upload failed (400): {"error":{"message":"This Page access token belongs to a Page that has been deleted"}}'
+    const video = 'Facebook publish aborted — all 1 attached media file(s) failed to upload: Facebook video upload failed (400): {"error":{"message":"This Page access token belongs to a Page that has been deleted","type":"OAuthException"}}'
+    for (const msg of [photo, video]) {
+      const parsed = parsePlatformError(new Error(msg), 'facebook')
+      expect(failureKind('facebook', parsed)).toBe('retry')
+      expect(parsed.actionableAdvice).toMatch(/Publish again; if it happens again, reconnect Facebook/)
+    }
+    // Facebook only: another platform's wording keeps its own classification.
+    expect(kind('linkedin', 'LinkedIn API error (401): This Page access token belongs to a Page')).toBe('reconnect')
+  })
+
   it('the publish route treats it as a reconnect that is not retried', () => {
     const route = readFileSync('src/app/api/posts/publish/[platform]/route.ts', 'utf8')
     expect(route).toMatch(/const reconnectRequired = [^;]*isFacebookPermission/)

@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted,isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted,isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -55,6 +55,10 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   if (platform === 'facebook' && isFacebookCheckpoint(error.errorMessage || '')) return 'retry';
   // Instagram restricting the account (`isInstagramAccountRestricted`): a 400 cleared in Instagram, not in the post.
   if (platform === 'instagram' && isInstagramAccountRestricted(error.errorMessage || '')) return 'retry';
+  // Facebook refusing the Page token for one upload (`isFacebookPageTokenMismatch`, #3652):
+  // the next attempt published, so its advice says publish again and reconnect
+  // only if it repeats. That advice names "reconnect", so it must beat the line below.
+  if (platform === 'facebook' && isFacebookPageTokenMismatch(error.errorMessage || '')) return 'retry';
 
   // The parser's advice already resolved the ambiguous cases (a Google quota
   // arrives as 403 and must not read as an expired token), so it is read first.
