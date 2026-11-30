@@ -175,6 +175,27 @@ export function createBeforeSend() {
       )
       if (isFirebaseNetworkRejection) return null
 
+      // Drop Firebase Auth's storage poll on a page WebKit took localStorage
+      // away from. On mobile browsers `browserLocalPersistence` polls
+      // localStorage every second (`persistence/local_storage.ts`), and WebKit
+      // answers `window.localStorage` with null once `window.close()` has been
+      // called, even when iOS Safari keeps the tab open. Each tick then throws
+      // "null is not an object (evaluating 'this.storage.getItem')" from
+      // Firebase's `setInterval`. The one page that calls `window.close()`,
+      // the consent page's Not now, swaps itself for a reload card when that
+      // happens (`localStorageLost`), so nothing is left for us to change.
+      // Seen as a burst from one iPhone (#3625).
+      //
+      // WebKit's exact text only, and uncaught only: `this.storage` appears
+      // nowhere in `src/`, and a caught one is something our code reported.
+      const isFirebaseStoragePoll = list.some(
+        (e) =>
+          e?.type === 'TypeError' &&
+          e?.mechanism?.handled !== true &&
+          (e?.value ?? '').trim() === "null is not an object (evaluating 'this.storage.getItem')"
+      )
+      if (isFirebaseStoragePoll) return null
+
       // Drop the injected browser-extension rejection. A content script the
       // visitor's extension injects rejects a promise with a plain object, so
       // posthog-js wraps it as a non-Error rejection reading "Object Not Found

@@ -11856,6 +11856,8 @@
     "deny": "Denegar",
     "notNow": "Ahora no",
     "notNowClosed": "Ya puedes cerrar esta pestaña.",
+    "closedChangedMind": "¿Has cambiado de idea? Recarga la página para conectar desde aquí.",
+    "closedContinueHere": "Continuar aquí",
     "repeatNote": {
       "title": "Esta aplicación sigue pidiendo conectarse.",
       "body": "Si Antwork ya funciona en tu IA, quien lo pide es otra aplicación de tu ordenador (la que aparece arriba). Puedes cerrar esta pestaña, o aprobarla para conectar también esa aplicación."

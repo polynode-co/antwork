@@ -22,6 +22,7 @@ import { readAnonymousDistinctId, readLastTouch, readSignupContext, signInLinkCa
 import { CARRY_PARAM } from '@/lib/acquisition-carry';
 import { posthogAnalytics, trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
+import { localStore } from '@/lib/browser-storage';
 import {
   isTransientFirestoreError,
   readWithRecovery,
@@ -502,8 +503,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       handleCodeInApp: true,
     });
 
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(EMAIL_FOR_SIGNIN_KEY, email);
+    // The email has gone out by now, so a store that is missing or full must
+    // not turn it into a failure: it did, as `sign_in_failed` reason
+    // `unknown`, on a page iOS Safari left without localStorage (#3625).
+    // Without the remembered address /auth/finish asks for it.
+    try {
+      localStore()?.setItem(EMAIL_FOR_SIGNIN_KEY, email);
+    } catch {
+      // error-reporting: log-only — storage full or denied; the link still
+      // works, the finish page only asks for the address again.
     }
     return linkId;
   };
@@ -524,7 +532,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     const email = emailOverride
-      || (typeof window !== 'undefined' ? window.localStorage.getItem(EMAIL_FOR_SIGNIN_KEY) : null)
+      || localStore()?.getItem(EMAIL_FOR_SIGNIN_KEY)
       || '';
 
     if (!email) {
@@ -537,9 +545,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     const result = await signInWithEmailLink(auth, email, href);
 
-    if (typeof window !== 'undefined') {
-      window.localStorage.removeItem(EMAIL_FOR_SIGNIN_KEY);
-    }
+    localStore()?.removeItem(EMAIL_FOR_SIGNIN_KEY);
 
     return result;
   };

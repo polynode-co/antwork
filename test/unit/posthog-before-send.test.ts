@@ -100,6 +100,15 @@ describe('createBeforeSend', () => {
     ).not.toBeNull()
   })
 
+  it("drops Firebase Auth's storage poll on a page WebKit took localStorage from, keeps a caught one", () => {
+    const value = "null is not an object (evaluating 'this.storage.getItem')"
+    expect(beforeSend(exception([{ type: 'TypeError', value, mechanism: { handled: false } }]))).toBeNull()
+    expect(beforeSend(exception([{ type: 'TypeError', value, mechanism: { handled: true } }]))).not.toBeNull()
+    expect(
+      beforeSend(exception([{ type: 'TypeError', value: "null is not an object (evaluating 'this.cache.getItem')" }]))
+    ).not.toBeNull()
+  })
+
   it('keeps any other Firebase internal assertion', () => {
     const value = 'INTERNAL ASSERTION FAILED: Expected a class definition'
     expect(beforeSend(exception([{ type: 'Error', value }]))).not.toBeNull()

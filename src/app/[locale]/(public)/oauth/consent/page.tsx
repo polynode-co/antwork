@@ -21,6 +21,7 @@ import { activation, authAnalytics, trackEvent } from '@/lib/analytics'
 import { classifyAuthFailure, googleFailureNotice } from '@/lib/auth-error'
 import { EVENTS } from '@/lib/events'
 import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
+import { localStorageLost } from '@/lib/browser-storage'
 import {
   countExpiredRepeats,
   markDecided,
@@ -373,6 +374,17 @@ export default function OAuthConsentPage() {
   // history of its own (true here: the authorize redirect added none) or a
   // script opened it; where it stays open, the page says it can be closed.
   const [closeRefused, setCloseRefused] = useState(false)
+  // A close the browser refused can still leave the page without storage.
+  // WebKit marks the page as closing the moment `window.close()` is called and
+  // answers `window.localStorage` with null from then on
+  // (https://bugs.webkit.org/show_bug.cgi?id=135330), even when iOS Safari
+  // then keeps the tab open, as it does for a tab another app opened. Firebase
+  // keeps the signed-in user in localStorage, so on that page every sign-in
+  // and every token refresh fails, and its storage poll throws once a second.
+  // #3625: an iPhone visitor pressed Not now, stayed, and
+  // their email sign-in failed. A reload is a fresh start: Firebase's
+  // availability probe picks a store that works, in memory at worst.
+  const [storageLost, setStorageLost] = useState(false)
   const handleNotNow = () => {
     trackEvent(EVENTS.MCP_CONSENT_DISMISSED, {
       client_name: clientName,
@@ -381,7 +393,10 @@ export default function OAuthConsentPage() {
       repeat_note_shown: showRepeatNote,
     })
     window.close()
-    setTimeout(() => setCloseRefused(true), 300)
+    setTimeout(() => {
+      setCloseRefused(true)
+      setStorageLost(localStorageLost())
+    }, 300)
   }
 
   // Swap to the restart screen the moment the request dies, instead of letting
@@ -639,6 +654,29 @@ export default function OAuthConsentPage() {
 
   if (codeExpired) {
     return <BrokenPairingCard variant="expired" clientLabel={clientLabel} />
+  }
+
+  if (storageLost) {
+    return (
+      <div className="min-h-screen bg-paper flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-[520px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)]">
+          <div className="flex flex-col items-center gap-4 px-9 pt-11 pb-9 text-center">
+            <h1 className="font-ibm-plex text-[30px] leading-[33px] font-bold text-ink">
+              {t('notNowClosed')}
+            </h1>
+            <p className="text-[14.5px] leading-[22px] text-ink-soft">{t('closedChangedMind')}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className={raisedButtonClass('primary', 'md', 'justify-center')}
+            >
+              <RotateCw className="w-[15px] h-[15px]" strokeWidth={2.5} />
+              {t('closedContinueHere')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   if (authorized) {
