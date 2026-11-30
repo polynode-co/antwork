@@ -178,6 +178,7 @@ export default function ComposePage() {
   const tOutcome = useTranslations('compose.toasts.outcome')
   const tAlreadyPublished = useTranslations('posts.alreadyPublished')
   const tAutopilotOffer = useTranslations('compose.toasts.autopilotOffer')
+  const tSecondNetworkOffer = useTranslations('compose.toasts.secondNetworkOffer')
   const router = useRouter()
   // Follows a Post now to its outcome and reads the posts again when it lands.
   const followPublish = usePublishFollower(workspaceId)
@@ -972,8 +973,11 @@ export default function ComposePage() {
 
         // `composerTextOf` folds a draft's stored `hashtags` into the copy, the
         // composer's only place for them; without it a publish from here lost them.
+        // A Reuse for another account (`reuse=<accountId>`, the second-network
+        // offer, #3626) takes the shared copy to that account alone.
+        const reuseFor = asClone ? postIdInUrl(window.location.search).reuseFor : null
         setContent(campaign ? campaign.content : composerTextOf(draftPost))
-        setForkedTexts(campaign ? campaign.forkedTexts : {})
+        setForkedTexts(campaign && !reuseFor ? campaign.forkedTexts : {})
         setCampaignEdit(campaign && !asClone ? campaign.edit : null)
 
         // Per-account options (TikTok privacy, YouTube title, Pinterest board,
@@ -992,9 +996,11 @@ export default function ComposePage() {
 
         // Each document binds to exactly one accountId; the campaign is the
         // union of its targets.
-        selectLoadedAccounts(campaign
-          ? campaign.accountIds
-          : (draftPost.accountId ? [draftPost.accountId] : []))
+        selectLoadedAccounts(reuseFor
+          ? [reuseFor]
+          : campaign
+            ? campaign.accountIds
+            : (draftPost.accountId ? [draftPost.accountId] : []))
 
         // Load media URLs if they exist
         // All media URLs in saved drafts should be Firebase URLs (blob URLs should have been uploaded when draft was saved)
@@ -2139,7 +2145,9 @@ export default function ComposePage() {
               postIds,
               getToken: () => current.getIdToken(),
               t: tAutopilotOffer,
+              tSecond: tSecondNetworkOffer,
               navigate: (path) => router.push(path),
+              platformName: shortPlatformName,
             })
           },
         }

@@ -4920,6 +4920,16 @@
         "versionsNotPublished": "{count, plural, one {# versión no se envió} other {# versiones no se enviaron}}",
         "versionRefused": "{network}: {reason}"
       },
+      "secondNetwork": {
+        "draftTitle": "Publica esto también en {platform}",
+        "draftBody": "{account} está conectada y aún no tiene este post. Prepáralo ahí, adaptado a {platform}: no sale nada hasta que lo envíes.",
+        "draftAction": "Preparar para {account}",
+        "connectTitle": "Publica esto también en otra red",
+        "connectBody": "Conecta otra red que uses y publica ahí el mismo post, adaptado a ella.",
+        "connectAction": "Conectar una red",
+        "autopilotAction": "Configurar Autopilot",
+        "dismiss": "Descartar"
+      },
       "didBest": {
         "title": "Dónde funcionó mejor",
         "rankedOn": "Según {fields}",
@@ -5602,6 +5612,14 @@
         "title": "Tu primer post ya está publicado. ¿Quieres los siguientes en Autopilot?",
         "description": "Tu IA prepara posts como este con el ritmo que elijas, y tú apruebas cada uno.",
         "action": "Configurar Autopilot"
+      },
+      "secondNetworkOffer": {
+        "draftTitle": "¿Lo publicas también en {platform}?",
+        "draftDescription": "Prepara el mismo post para {account} y adáptalo a {platform}. No sale nada hasta que lo envíes.",
+        "draftAction": "Preparar para {account}",
+        "connectTitle": "¿Lo publicas también en otra red?",
+        "connectDescription": "Conecta una segunda red y publica ahí el mismo post, adaptado a ella.",
+        "connectAction": "Conectar una red"
       }
     },
     "aiChat": {

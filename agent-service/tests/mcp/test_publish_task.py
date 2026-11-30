@@ -113,7 +113,7 @@ def platform(monkeypatch):
     monkeypatch.setattr(server, "_queue_publish", queue_publish)
     monkeypatch.setattr(server, "_wait_for_campaign_completion", wait)
     monkeypatch.setattr(server, "_stamp_connections", passthrough)
-    monkeypatch.setattr(server, "_with_autopilot_offer", passthrough)
+    monkeypatch.setattr(server, "_with_first_publish_offers", passthrough)
     monkeypatch.setattr(
         server, "get_post_by_id", lambda pid: {"id": pid, "workspaceId": WID, "platformStatus": status.get(pid, {})}
     )

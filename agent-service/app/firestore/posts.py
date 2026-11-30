@@ -282,26 +282,42 @@ def is_first_publish(workspace_id: str, published_ids: list[str]) -> bool:
     reads at most: published posts limited to one more than were just
     published, and a `.limit(1)` existence check on `routines`.
     """
+    return only_published(workspace_id, published_ids) and not workspace_has_routine(workspace_id)
+
+
+def only_published(workspace_id: str, published_ids: list[str]) -> bool:
+    """Whether `published_ids` are the workspace's only published posts: its first publish.
+
+    The moment both first-publish offers start from: Autopilot (with no
+    routine, `is_first_publish`) and a second network (#3626, decided by
+    Next.js, `second-network-offer.ts`). `onlyPublished` in
+    `src/lib/routines/autopilot-offer.ts` is the web's copy. One read, limited
+    to one more than were just published.
+    """
     if not published_ids:
         return False
-    db = get_db()
     published = (
-        db.collection("posts")
+        get_db()
+        .collection("posts")
         .where(filter=FieldFilter("workspaceId", "==", workspace_id))
         .where(filter=FieldFilter("status", "==", "published"))
         .limit(len(published_ids) + 1)
         .stream()
     )
     ids = set(published_ids)
-    if any(doc.id not in ids for doc in published):
-        return False
+    return not any(doc.id not in ids for doc in published)
+
+
+def workspace_has_routine(workspace_id: str) -> bool:
+    """Whether the workspace has a routine (Autopilot is on). One `.limit(1)` read."""
     routines = (
-        db.collection("routines")
+        get_db()
+        .collection("routines")
         .where(filter=FieldFilter("workspaceId", "==", workspace_id))
         .limit(1)
         .stream()
     )
-    return not any(True for _ in routines)
+    return any(True for _ in routines)
 
 
 RECENT_FAILURE_WINDOW_S = 3 * 24 * 3600

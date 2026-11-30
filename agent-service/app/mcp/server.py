@@ -30,7 +30,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import Icon, ToolAnnotations
 from pydantic import BaseModel, BeforeValidator, WithJsonSchema
 
-from app.analytics import errors, mcp_results, mcp_sdk
+from app import analytics
+from app.analytics import errors, events, mcp_results, mcp_sdk
 from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL
 from app.firestore.posts import (
@@ -40,8 +41,9 @@ from app.firestore.posts import (
     get_posts_replacing,
     get_recent_failed_posts,
     get_workspace_posts,
-    is_first_publish,
+    only_published,
     workspace_has_posts,
+    workspace_has_routine,
 )
 from app.firestore.social_accounts import (
     get_workspace_social_accounts,
@@ -609,14 +611,148 @@ AUTOPILOT_OFFER_NEXT_STEP = (
 )
 
 
-async def _with_autopilot_offer(
+#: #3626: after the first published post, the same
+#: post on a second network, offered before Autopilot. Behind the
+#: `second-network-offer` flag, decided by Next.js (`second-network-offer.ts`).
+SECOND_NETWORK_DRAFT_NEXT_STEP = (
+    "This is the workspace's first published post. After confirming it is live, offer once, "
+    "as a choice, to put the same post on {account} ({platform}) too: that account is connected "
+    "and has not had it. If they want it, read that account's voice with "
+    "get_post_context(account_id=\"{account_id}\") and save copy adapted for {platform} with "
+    "create_post(account_id=\"{account_id}\"): a draft, sent only once they approve it. "
+    "If not, drop it."
+)
+SECOND_NETWORK_CONNECT_NEXT_STEP = (
+    "This is the workspace's first published post, and every connected account is on "
+    "{platform}. After confirming it is live, offer once, as a choice, to put the same post "
+    "on a second network they use. If they want it, get_connection_urls has the connect link "
+    "for the network they name; once it is connected, draft copy adapted for that network with "
+    "get_post_context and create_post: a draft, sent only once they approve it. If not, drop it."
+)
+AUTOPILOT_AFTER_SECOND_NETWORK_STEP = (
+    "In the same message, after that offer, also offer Autopilot once, as a choice: a routine "
+    "that drafts posts like this on a rhythm (e.g. \"2 posts every Monday\"), saved as drafts "
+    "for the user's approval unless they say otherwise. If they want it, set it up with "
+    "manage_routine(action=\"create\"); `autopilotUrl` opens it on the web. If not, drop it."
+)
+
+#: The second-network offers this pod made, by (user, workspace), so the AI
+#: acting on one is counted: `second_network_offer_accepted`, surface mcp. Per
+#: pod and in memory (the agent can run on several Cloud Run instances), so the
+#: count is a floor; the web's clicks and the 7-day second-connect rate
+#: are the measures that do not depend on it.
+_SECOND_NETWORK_PENDING: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
+_SECOND_NETWORK_TTL_S = 24 * 3600
+_SECOND_NETWORK_MAX = 2000
+
+
+def second_network_event_props(offer: dict[str, Any], platform: str | None = None) -> dict[str, Any]:
+    """`secondNetworkEventProps` (src/lib/posts/second-network-offer-shared.ts), for the agent."""
+    variant = offer.get("variant")
+    return {
+        "offer": offer.get("kind"),
+        "platform": platform if platform is not None else (offer.get("platform") if offer.get("kind") == "draft" else None),
+        "published_platform": offer.get("publishedPlatform"),
+        "variant": variant,
+        "$feature/second-network-offer": variant,
+    }
+
+
+def _remember_second_network_offer(user_id: str | None, wid: str, offer: dict[str, Any]) -> None:
+    if not user_id:
+        return
+    now = time.monotonic()
+    if len(_SECOND_NETWORK_PENDING) >= _SECOND_NETWORK_MAX:
+        for key, (at, _) in list(_SECOND_NETWORK_PENDING.items()):
+            if now - at > _SECOND_NETWORK_TTL_S:
+                _SECOND_NETWORK_PENDING.pop(key, None)
+        if len(_SECOND_NETWORK_PENDING) >= _SECOND_NETWORK_MAX:
+            _SECOND_NETWORK_PENDING.pop(next(iter(_SECOND_NETWORK_PENDING)), None)
+    _SECOND_NETWORK_PENDING[(user_id, wid)] = (now, offer)
+
+
+async def _second_network_accepted(
+    wid: str, *, connect: bool = False, account_ids: list[Any] | None = None
+) -> None:
+    """Count the AI acting on this pod's open offer: a connect read, or a draft for its account.
+
+    A connect offer is taken by get_connection_urls; a draft offer by
+    create_post for the offered account. Once per offer. Never raises.
+    """
+    user_id = get_user_id()
+    if not user_id or (user_id, wid) not in _SECOND_NETWORK_PENDING:
+        return
+    at, offer = _SECOND_NETWORK_PENDING[(user_id, wid)]
+    if time.monotonic() - at > _SECOND_NETWORK_TTL_S:
+        _SECOND_NETWORK_PENDING.pop((user_id, wid), None)
+        return
+    if offer.get("kind") == "connect":
+        if not connect:
+            return
+        platform = None
+    else:
+        if offer.get("accountId") not in (account_ids or []):
+            return
+        platform = offer.get("platform")
+    _SECOND_NETWORK_PENDING.pop((user_id, wid), None)
+    try:
+        await analytics.capture_async(
+            user_id,
+            events.SECOND_NETWORK_OFFER_ACCEPTED,
+            {**second_network_event_props(offer, platform), "workspace_id": wid},
+        )
+    except Exception as e:
+        # error-reporting: log-only — analytics for an offer; the tool's answer stands.
+        logger.warning("[MCP second network offer] accepted capture failed: %s", e)
+
+
+async def _second_network_step(wid: str, published_ids: list[str]) -> tuple[str, dict[str, Any]] | None:
+    """The second-network `nextStep` and offer, or None (flag off, nothing to offer, a failed read)."""
+    user_id = get_user_id()
+    if not user_id:
+        return None
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.second_network_offer, wid, actor_id=user_id, post_ids=published_ids
+        )
+    except Exception as e:
+        # error-reporting: log-only — an advisory hint; the publish result is complete without it.
+        logger.warning("[MCP second network offer] read failed: %s", e)
+        return None
+    offer = answer.get("offer") if isinstance(answer, dict) else None
+    if not isinstance(offer, dict) or offer.get("kind") not in ("connect", "draft"):
+        return None
+    published_platform = offer.get("publishedPlatform") or "one network"
+    if offer["kind"] == "draft":
+        platform = offer.get("platform") or "another network"
+        step = SECOND_NETWORK_DRAFT_NEXT_STEP.format(
+            account=offer.get("accountName") or platform,
+            platform=platform,
+            account_id=offer.get("accountId") or "",
+        )
+        shown = {
+            "kind": "draft",
+            "accountId": offer.get("accountId"),
+            "platform": platform,
+            "accountName": offer.get("accountName") or None,
+        }
+    else:
+        step = SECOND_NETWORK_CONNECT_NEXT_STEP.format(platform=published_platform)
+        shown = {"kind": "connect", "publishedPlatform": offer.get("publishedPlatform")}
+    _remember_second_network_offer(user_id, wid, offer)
+    return step, shown
+
+
+async def _with_first_publish_offers(
     payload: dict[str, Any], wid: str, published_ids: list[str]
 ) -> dict[str, Any]:
-    """Add the Autopilot offer to a publish result when it is the workspace's first live post.
+    """Add the first-publish offers to a publish result: a second network, then Autopilot.
 
-    Skips routine runs (Autopilot is already on), errors, and a payload that
-    already carries a `nextStep`. Best-effort: a failed read ships the payload
-    without it.
+    Only when `published_ids` are the workspace's first published posts. The
+    second network (#3626) is Next.js's call, behind its flag; Autopilot
+    (#2640) needs no routine yet. Both in one `nextStep`, second network
+    first. Skips routine runs, errors, and a payload that already carries a
+    `nextStep`. Best-effort: a failed read ships the payload without them.
     """
     if (
         not published_ids
@@ -627,16 +763,26 @@ async def _with_autopilot_offer(
     ):
         return payload
     try:
-        if not await asyncio.to_thread(is_first_publish, wid, published_ids):
+        if not await asyncio.to_thread(only_published, wid, published_ids):
             return payload
+        autopilot = not await asyncio.to_thread(workspace_has_routine, wid)
     except Exception as e:
         # error-reporting: log-only — an advisory hint; the publish result is complete without it.
-        logger.warning("[MCP autopilot offer] read failed: %s", e)
+        logger.warning("[MCP first-publish offers] read failed: %s", e)
+        return payload
+    second = await _second_network_step(wid, published_ids)
+    if not second and not autopilot:
         return payload
     from app.config import NEXTJS_PUBLIC_URL
 
-    payload["nextStep"] = AUTOPILOT_OFFER_NEXT_STEP
-    payload["autopilotUrl"] = f"{NEXTJS_PUBLIC_URL.rstrip('/')}/workspace/{wid}/routines"
+    steps: list[str] = []
+    if second:
+        steps.append(second[0])
+        payload["secondNetworkOffer"] = second[1]
+    if autopilot:
+        steps.append(AUTOPILOT_AFTER_SECOND_NETWORK_STEP if second else AUTOPILOT_OFFER_NEXT_STEP)
+        payload["autopilotUrl"] = f"{NEXTJS_PUBLIC_URL.rstrip('/')}/workspace/{wid}/routines"
+    payload["nextStep"] = " ".join(steps)
     return payload
 
 
@@ -1678,6 +1824,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     # How the last day's attempts ended, so a second link is not handed out blind.
     if answer.get("connectAttempts"):
         result["connectAttempts"] = answer["connectAttempts"]
+    await _second_network_accepted(wid, connect=True)
     return await _stamp_connections(result, wid)
 
 
@@ -3181,6 +3328,13 @@ async def create_post(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
+    # A draft for the account a first publish's second-network offer named (#3626).
+    await _second_network_accepted(
+        wid,
+        account_ids=[account_id]
+        + [p.get("account_id") or p.get("accountId") for p in posts or [] if isinstance(p, dict)],
+    )
 
     if posts is not None:
         leftover = _posts_leftover(posts, text, account_id, variants)
@@ -5174,7 +5328,7 @@ async def _publish_single(
     if per_platform.get(target_platform, {}).get("status") == "sent_to_app":
         response.update(sentToApp=True, published=False, message=SENT_TO_APP_MESSAGE)
     if per_platform.get(target_platform, {}).get("status") == "success":
-        response = await _with_autopilot_offer(response, wid, [post_id])
+        response = await _with_first_publish_offers(response, wid, [post_id])
     return await _stamp_connections(response, wid)
 
 
@@ -5341,7 +5495,7 @@ async def publish_post(
             f"for the posts still `pending`. {publish_timing.NOT_STUCK}"
         )
     payload = _with_tiktok_ask(payload, tiktok_accounts)
-    payload = await _with_autopilot_offer(payload, wid, [r["postId"] for r in published])
+    payload = await _with_first_publish_offers(payload, wid, [r["postId"] for r in published])
     return await _publish_answer(await _stamp_connections(payload, wid))
 
 

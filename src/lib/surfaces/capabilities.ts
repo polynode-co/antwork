@@ -376,7 +376,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: "Save a routine your own AI runs on a schedule (accounts, cadence, brief, mode, post limit)",
     web: okNote(
-      'Listed, paused and deleted on the Autopilot page (routines/), created and edited on their own pages (routines/new, routines/[routineId]/edit); each routine’s page (routines/[routineId]) gives the prompt to paste into Claude, ChatGPT or Codex and shows each run and the posts it made, missed ones included (src/lib/routines/, Autopilot v3 2026-11-12). Every plan keeps any number of routines (Free unlimited since 2026-11-10; `routine_limit_reached` stays for a plan that sets a limit). First offered after a workspace’s first published post (#2640): a toast from the composer (GET /api/workspace/[workspaceId]/autopilot-offer). A ChatGPT routine ChatGPT stopped listening for is said ahead of its run, on Home’s "Needs you" and both routine pages (#3005, `warning` from src/lib/routines/listen-check.ts).',
+      'Listed, paused and deleted on the Autopilot page (routines/), created and edited on their own pages (routines/new, routines/[routineId]/edit); each routine’s page (routines/[routineId]) gives the prompt to paste into Claude, ChatGPT or Codex and shows each run and the posts it made, missed ones included (src/lib/routines/, Autopilot v3 2026-11-12). Every plan keeps any number of routines (Free unlimited since 2026-11-10; `routine_limit_reached` stays for a plan that sets a limit). First offered after a workspace’s first published post (#2640): a toast from the composer (GET /api/workspace/[workspaceId]/first-publish-offers), after the second-network offer when both apply (#3626). A ChatGPT routine ChatGPT stopped listening for is said ahead of its run, on Home’s "Needs you" and both routine pages (#3005, `warning` from src/lib/routines/listen-check.ts).',
       'POST /api/workspace/[workspaceId]/routines',
       'src/app/[locale]/(app)/workspace/[workspaceId]/routines/page.tsx',
     ),
@@ -387,6 +387,24 @@ export const CAPABILITIES: readonly Capability[] = [
     api: absent(
       'No script needs to create a schedule for an AI; the REST API sends posts on its own schedule already.',
       'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
+    ),
+  },
+  {
+    id: 'second_network_offer',
+    group: 'drafting',
+    label: 'After the first published post, offer the same post on a second network',
+    web: okNote(
+      'Behind the `second-network-offer` PostHog flag (#3626), decided by `secondNetworkOffer` (src/lib/posts/second-network-offer.ts): a first publish on a one-network workspace offers to connect a second network, one with an account on a network the post did not reach offers "Draft it for <account>" (the composer\'s Reuse for that account, `reuse=<accountId>`). A toast in the composer once the send is live, before the Autopilot one, and a dismissible panel on the published post\'s page; closed for good once dismissed or taken (per browser).',
+      'GET /api/workspace/[workspaceId]/first-publish-offers',
+      'src/components/posts/details/second-network-offer.tsx',
+    ),
+    mcp: okNote(
+      'The publish_post result for the first published post carries it in `nextStep` before the Autopilot offer, with `secondNetworkOffer` (the internal second-network-offer route, same decision and flag): connect through get_connection_urls, or a draft for the named account with get_post_context and create_post. A draft only; nothing publishes without the user\'s approval.',
+      'publish_post',
+    ),
+    api: absent(
+      'An offer to a person after their first post; a script publishing through the REST API has no one to offer it to.',
+      '#3626 (web and MCP only)',
     ),
   },
   {

@@ -97,7 +97,7 @@ def sent(monkeypatch):
     monkeypatch.setattr(server, "_stamp_connections", stamp)
     monkeypatch.setattr(server, "get_posts_replacing", lambda *_a: [])
     monkeypatch.setattr(server, "_wait_for_campaign_completion", _async({}))
-    monkeypatch.setattr(server, "_with_autopilot_offer", lambda payload, *_a: _async(payload)())
+    monkeypatch.setattr(server, "_with_first_publish_offers", lambda payload, *_a: _async(payload)())
     monkeypatch.setattr(nextjs_client, "schedule_post", schedule)
     monkeypatch.setattr(nextjs_client, "publish_post", publish)
     context.set_user_context("u1", ["read", "write", "publish", "media"])

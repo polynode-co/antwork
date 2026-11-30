@@ -71,6 +71,12 @@ AI_CLIENT_DISCONNECTED = "ai_client_disconnected"
 # The name is PostHog's, so it lives in `mcp_sdk.TOOL_CALL_EVENT`, not here.
 POST_CREATED = "post_created"
 
+# The AI acting on the second-network offer a first `publish_post` carried
+# (#3626): get_connection_urls for a connect offer, create_post for the offered
+# account for a draft one. `second_network_offer_shown` (MCP) is captured by
+# Next.js, which decides the offer; both names are in `src/lib/events.ts`.
+SECOND_NETWORK_OFFER_ACCEPTED = "second_network_offer_accepted"
+
 # NOTE: there is deliberately no POST_PUBLISHED here. Publishing is owned by the
 # Next.js Cloud Tasks worker, which is the only code that knows a post actually
 # reached the platform — this service only ever queues one. A constant with no

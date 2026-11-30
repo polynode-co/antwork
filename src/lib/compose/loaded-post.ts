@@ -27,7 +27,12 @@ export function loadedStatusOf(post: { status?: string | null }, { asClone = fal
  * render, opened it again over the cleared composer: "Edit post · Draft" with
  * an enabled Schedule on a post already scheduled (2026-11-20).
  */
-export function postIdInUrl(search: string): { postId: string | null; isReuse: boolean } {
+export function postIdInUrl(search: string): { postId: string | null; isReuse: boolean; reuseFor: string | null } {
   const params = new URLSearchParams(search)
-  return { postId: params.get('postId') || null, isReuse: params.get('reuse') === 'true' }
+  const reuse = params.get('reuse')
+  // `reuse=<accountId>`: a Reuse for that account instead of the post's own,
+  // the second-network offer's "Draft it for <account>" (#3626). One param,
+  // so every place that strips `reuse` strips it.
+  const reuseFor = reuse && reuse !== 'true' && reuse !== 'false' ? reuse : null
+  return { postId: params.get('postId') || null, isReuse: reuse === 'true' || reuseFor !== null, reuseFor }
 }

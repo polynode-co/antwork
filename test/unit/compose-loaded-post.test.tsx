@@ -81,13 +81,18 @@ describe('loadedStatusOf', () => {
 
 describe('postIdInUrl', () => {
   it('reads the post and the reuse flag from the live URL', () => {
-    expect(postIdInUrl('?postId=p1&reuse=true')).toEqual({ postId: 'p1', isReuse: true })
-    expect(postIdInUrl('?postId=p1')).toEqual({ postId: 'p1', isReuse: false })
+    expect(postIdInUrl('?postId=p1&reuse=true')).toEqual({ postId: 'p1', isReuse: true, reuseFor: null })
+    expect(postIdInUrl('?postId=p1')).toEqual({ postId: 'p1', isReuse: false, reuseFor: null })
+  })
+
+  it('reads a Reuse for another account (the second-network offer, #3626)', () => {
+    expect(postIdInUrl('?postId=p1&reuse=acc2')).toEqual({ postId: 'p1', isReuse: true, reuseFor: 'acc2' })
+    expect(postIdInUrl('?postId=p1&reuse=false')).toEqual({ postId: 'p1', isReuse: false, reuseFor: null })
   })
 
   it('names no post once the composer stripped it', () => {
-    expect(postIdInUrl('')).toEqual({ postId: null, isReuse: false })
-    expect(postIdInUrl('?focus=media')).toEqual({ postId: null, isReuse: false })
+    expect(postIdInUrl('')).toEqual({ postId: null, isReuse: false, reuseFor: null })
+    expect(postIdInUrl('?focus=media')).toEqual({ postId: null, isReuse: false, reuseFor: null })
   })
 
   it('is the only source the composer opens a post from', () => {

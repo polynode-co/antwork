@@ -641,6 +641,17 @@ export const EVENTS = {
    */
   ROUTINE_NOT_LISTENING: 'routine_not_listening',
 
+  // The second-network offer after a workspace's first published post (#3626,
+  // `src/lib/posts/second-network-offer.ts`, flag `second-network-offer`).
+  // `surface` mcp|web, `offer` connect|draft, `platform` (the network offered;
+  // for a connect, the one picked, so null on `shown`), `published_platform`,
+  // `variant` and `$feature/second-network-offer`. Shown: web from the browser
+  // once per workspace, MCP from the internal route when the publish result
+  // carries it. Accepted: web on the click, MCP from the agent when the AI acts
+  // on it (get_connection_urls, or create_post for the offered account).
+  SECOND_NETWORK_OFFER_SHOWN: 'second_network_offer_shown',
+  SECOND_NETWORK_OFFER_ACCEPTED: 'second_network_offer_accepted',
+
   // Ideas (`src/lib/ideas/`): notes for a post not yet bound to an account,
   // on the Ideas tab of Posts. Server-side, `surface` app|mcp.
   // `idea_created` with `has_links`/`has_media`; `idea_converted` with `posts`

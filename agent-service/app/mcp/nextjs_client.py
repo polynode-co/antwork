@@ -791,6 +791,19 @@ def connect_urls(workspace_id: str, *, actor_id: str, client_name: str | None = 
     return _call(url, body, timeout=20)
 
 
+def second_network_offer(workspace_id: str, *, actor_id: str, post_ids: list[str]) -> dict[str, Any]:
+    """The second-network offer after a first publish (#3626), decided by Next.js.
+
+    `secondNetworkOffer` in `src/lib/posts/second-network-offer.ts`, behind the
+    `second-network-offer` flag read for *actor_id*: `{offer, variant}`, where
+    `offer` is null or `{kind: "connect" | "draft", publishedPlatform, variant}`
+    plus, for a draft, `accountId`, `platform`, `accountName`, `sourcePostId`.
+    The route captures `second_network_offer_shown` when it answers an offer.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/second-network-offer"
+    return _call(url, {"actorId": actor_id, "postIds": post_ids}, timeout=10)
+
+
 def social_accounts(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
     """MCP `list_social_accounts`' reads, by Next.js: `{accounts, followers}`.
 

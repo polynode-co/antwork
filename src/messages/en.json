@@ -4920,6 +4920,16 @@
         "versionsNotPublished": "{count, plural, one {# version was not sent} other {# versions were not sent}}",
         "versionRefused": "{network}: {reason}"
       },
+      "secondNetwork": {
+        "draftTitle": "Post this on {platform} too",
+        "draftBody": "{account} is connected and has not had this post. Draft it there, adapted for {platform}: nothing goes out until you send it.",
+        "draftAction": "Draft it for {account}",
+        "connectTitle": "Post this on another network too",
+        "connectBody": "Connect a second network you use and put the same post there, adapted for it.",
+        "connectAction": "Connect a network",
+        "autopilotAction": "Set up Autopilot",
+        "dismiss": "Dismiss"
+      },
       "didBest": {
         "title": "Where it did best",
         "rankedOn": "Ranked on {fields}",
@@ -5602,6 +5612,14 @@
         "title": "Your first post is live. Want the next ones on Autopilot?",
         "description": "Your AI drafts posts like this on a rhythm you pick, and you approve each one.",
         "action": "Set up Autopilot"
+      },
+      "secondNetworkOffer": {
+        "draftTitle": "Post this on {platform} too?",
+        "draftDescription": "Draft the same post for {account}, then adapt it for {platform}. Nothing goes out until you send it.",
+        "draftAction": "Draft it for {account}",
+        "connectTitle": "Post this on another network too?",
+        "connectDescription": "Connect a second network and put the same post there, adapted for it.",
+        "connectAction": "Connect a network"
       }
     },
     "draftSelection": {

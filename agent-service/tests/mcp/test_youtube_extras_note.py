@@ -65,7 +65,7 @@ async def test_a_single_publish_carries_it(monkeypatch):
 
     monkeypatch.setattr(server, "_queue_publish", queue)
     monkeypatch.setattr(server, "_wait_for_publish_completion", wait)
-    monkeypatch.setattr(server, "_with_autopilot_offer", offer)
+    monkeypatch.setattr(server, "_with_first_publish_offers", offer)
     monkeypatch.setattr(server, "_stamp_connections", _no_stamp)
     out = await server._publish_single(_post("p1"), "ws1")
     assert out["url"] == "https://youtu.be/v1"
@@ -93,7 +93,7 @@ async def test_each_published_entry_of_a_batch_carries_it(monkeypatch):
     monkeypatch.setattr(server, "_resolve_campaign_targets", targets)
     monkeypatch.setattr(server, "_queue_publish", queue)
     monkeypatch.setattr(server, "_wait_for_campaign_completion", wait)
-    monkeypatch.setattr(server, "_with_autopilot_offer", offer)
+    monkeypatch.setattr(server, "_with_first_publish_offers", offer)
     monkeypatch.setattr(server, "_stamp_connections", _no_stamp)
     context.set_user_context("u1", ["read", "write", "publish"])
     out = await server.publish_post(post_ids=["p1", "p2"])

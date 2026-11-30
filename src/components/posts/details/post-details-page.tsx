@@ -99,6 +99,7 @@ import { readBatchAnswer, readBatchByVersion, versionLabels, versionsToPublish, 
 import { VersionsStrip } from './versions-strip'
 import { PerformanceSection } from './performance-section'
 import { WhereItDidBest } from './where-it-did-best'
+import { SecondNetworkOffer } from './second-network-offer'
 import { CommentsPanel } from './comments-panel'
 import { Timeline, type TimelineEvent } from './timeline'
 import { FailureCard } from './failure-card'
@@ -1132,6 +1133,12 @@ function PostDetails({
             </div>
 
             <div className="contents lg:flex lg:flex-col lg:gap-6 lg:min-w-0">
+              {isPublished && (
+                <div className="order-3 lg:order-none empty:hidden">
+                  <SecondNetworkOffer workspaceId={workspaceId} current={post} versions={versions} user={user} />
+                </div>
+              )}
+
               {showGoesOut && goesOutAt && (
                 <section className="order-3 lg:order-none flex flex-col gap-3">
                   <SectionTitle>{tp('goesOut')}</SectionTitle>
