@@ -7,8 +7,10 @@ import { isApiKeyScope, type ApiKeyPrincipal } from '@/lib/api-keys/types';
  *
  * The tokens are the ones the agent service's OAuth server already mints for
  * MCP (`agent-service/app/oauth/jwt_utils.py`: HS256 over `OAUTH_JWT_SECRET`,
- * five minutes). There is no second authorization server: one consent screen,
- * one grant store, one revocation path.
+ * one hour). There is no second authorization server: one consent screen,
+ * one grant store, one revocation path. The signature is checked here; the
+ * grant the token names (`grant`) is checked live by the caller
+ * (`isOAuthGrantLive`), so revocation does not wait for the hour.
  *
  * Only clients named in `API_V1_OAUTH_CLIENTS` are accepted. A token an AI
  * client got for MCP stays an MCP token; the REST API opening to every MCP
@@ -19,8 +21,12 @@ import { isApiKeyScope, type ApiKeyPrincipal } from '@/lib/api-keys/types';
 export const API_V1_OAUTH_CLIENTS: ReadonlySet<string> = new Set(['partner-app']);
 
 export type OAuthTokenVerification =
-  | { ok: true; principal: ApiKeyPrincipal }
+  /** `grant` is null only for a token minted before tokens named one. */
+  | { ok: true; principal: ApiKeyPrincipal; grant: string | null }
   | { ok: false };
+
+/** Tokens minted before `rt` existed lived five minutes and carry no grant. */
+const LEGACY_TTL_SECONDS = 300;
 
 /** A JWT has three dot-separated parts; an Antwork key starts with `ak_`. */
 export function looksLikeAccessToken(token: string | null): token is string {
@@ -47,7 +53,15 @@ export function verifyOAuthAccessToken(
   const given = b64urlDecode(signature);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return { ok: false };
 
-  let claims: { alg?: string; sub?: unknown; scope?: unknown; client_id?: unknown; exp?: unknown };
+  let claims: {
+    alg?: string;
+    sub?: unknown;
+    scope?: unknown;
+    client_id?: unknown;
+    exp?: unknown;
+    iat?: unknown;
+    rt?: unknown;
+  };
   try {
     const head = JSON.parse(b64urlDecode(header).toString('utf8')) as { alg?: string };
     if (head.alg !== 'HS256') return { ok: false };
@@ -60,6 +74,12 @@ export function verifyOAuthAccessToken(
   const now = options.now ?? Date.now() / 1000;
   if (typeof claims.exp !== 'number' || claims.exp < now) return { ok: false };
   if (typeof claims.sub !== 'string' || !claims.sub) return { ok: false };
+  const grant = typeof claims.rt === 'string' && claims.rt ? claims.rt : null;
+  // One without a grant that claims a longer life than the old tokens had was
+  // not minted by us.
+  if (!grant && !(typeof claims.iat === 'number' && claims.exp - claims.iat <= LEGACY_TTL_SECONDS)) {
+    return { ok: false };
+  }
   if (typeof claims.client_id !== 'string' || !API_V1_OAUTH_CLIENTS.has(claims.client_id)) {
     return { ok: false };
   }
@@ -76,5 +96,6 @@ export function verifyOAuthAccessToken(
       scopes,
       oauthClientId: claims.client_id,
     },
+    grant,
   };
 }

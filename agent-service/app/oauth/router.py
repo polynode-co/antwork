@@ -28,7 +28,7 @@ from app.firestore.users import (
     get_user_identity,
 )
 from app.mcp import nextjs_client
-from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
+from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token, verify_access_token
 from app.oauth.provisioning import ensure_default_workspace
 from app.oauth.storage import (
     StorageUnavailable,
@@ -37,7 +37,9 @@ from app.oauth.storage import (
     create_client,
     get_auth_request,
     get_client,
+    grant_id,
     has_live_grant,
+    revoke_grant,
     revoke_refresh_token,
     rotate_refresh_token,
     set_auth_request_user,
@@ -87,10 +89,8 @@ async def oauth_discovery():
         "authorization_endpoint": f"{base}/oauth/authorize",
         "token_endpoint": f"{base}/oauth/token",
         "registration_endpoint": f"{base}/oauth/register",
-        # RFC 7009 — clients call this on logout / disconnect to invalidate
-        # a refresh token. Access tokens are stateless JWTs (5 min TTL) so
-        # revocation is a no-op for those; the endpoint still accepts them
-        # gracefully per spec.
+        # RFC 7009 — clients call this on logout / disconnect. Either token
+        # ends the grant: an access token names its grant (`rt`).
         "revocation_endpoint": f"{base}/oauth/revoke",
         "revocation_endpoint_auth_methods_supported": ["none"],
         "scopes_supported": ["read", "write", "publish", "media"],
@@ -511,11 +511,10 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     # first, the account ends up with exactly one workspace.
     workspace_status = ensure_default_workspace(user_id)
 
-    # Create access token (JWT)
-    access_token = create_access_token(user_id, scope, body.client_id)
-
-    # Create refresh token (opaque)
+    # Create refresh token (opaque), then the access token (JWT) that names it
+    # as its grant.
     refresh_token = secrets.token_urlsafe(48)
+    access_token = create_access_token(user_id, scope, body.client_id, grant_id(refresh_token))
     # Read before storing, or the grant we are about to write counts itself.
     is_first_client = not has_live_grant(user_id, exclude_client_id=body.client_id)
     store_refresh_token(refresh_token, user_id, body.client_id, scope)
@@ -726,8 +725,8 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
     # Issue new tokens, then rotate the old one into the new one. The link is
     # what lets a later reuse of the old token tell "the client never got the
     # new one" from "two parties hold this grant" (storage.verify_refresh_token_detailed).
-    access_token = create_access_token(user_id, scope, client_id)
     new_refresh_token = secrets.token_urlsafe(48)
+    access_token = create_access_token(user_id, scope, client_id, grant_id(new_refresh_token))
     store_refresh_token(new_refresh_token, user_id, client_id, scope)
     rotate_refresh_token(
         body.refresh_token,
@@ -759,9 +758,10 @@ async def oauth_revoke(request: Request):
       - Return HTTP 200 with empty body even when the token is unknown,
         expired, or already revoked — clients aren't supposed to be able
         to probe token validity through this endpoint.
-      - Accept both `refresh_token` and `access_token` hints; access tokens
-        are stateless JWTs (5 min TTL) in our impl, so revoke is a no-op
-        for those — still respond 200 per spec.
+      - Accept both `refresh_token` and `access_token` hints. An access token
+        names its grant, so revoking one revokes the grant (RFC 7009 §2.1
+        allows it): its access tokens stop on their next request, not an hour
+        later.
 
     Accepts both form-urlencoded (OAuth standard) and JSON bodies, matching
     the token endpoint's behavior.
@@ -786,21 +786,25 @@ async def oauth_revoke(request: Request):
     if not token or not isinstance(token, str):
         raise HTTPException(400, "token is required")
 
-    # Access tokens are JWTs we don't track server-side — accept the call
-    # and return 200 per RFC 7009 §2.2. The 5-minute TTL bounds exposure.
-    if token_type_hint == "access_token":
-        logger.info("[OAuth] /revoke called with access_token hint; no-op (stateless JWT)")
+    # An access token (a JWT, whatever the hint says: refresh tokens have no
+    # dots) revokes the grant it names. One we cannot verify, or one minted
+    # before tokens named a grant, is a 200 no-op per RFC 7009 §2.2.
+    if token.count(".") == 2:
+        payload = verify_access_token(token)
+        grant = revoke_grant(payload["rt"]) if payload and payload.get("rt") else None
+    elif token_type_hint == "access_token":
+        logger.info("[OAuth] /revoke called with access_token hint for a non-JWT; no-op")
         return JSONResponse(content={}, status_code=200)
-
-    # For refresh_token (or unspecified hint), soft-revoke if it exists.
-    # revoke_refresh_token is idempotent and returns None for unknown
-    # tokens — we deliberately don't surface that (RFC 7009 §2.2).
-    # disconnect_client=True clears last_active_user_id so the AI-gate
-    # picks up the disconnect on its next 3s poll (rotation calls in
-    # _handle_refresh_token deliberately leave that flag false).
-    grant = revoke_refresh_token(token, disconnect_client=True)
+    else:
+        # A refresh token: soft-revoke it if it exists. revoke_refresh_token is
+        # idempotent and returns None for unknown tokens — we deliberately don't
+        # surface that (RFC 7009 §2.2). disconnect_client=True clears
+        # last_active_user_id so the AI-gate picks up the disconnect on its next
+        # 3s poll (rotation calls in _handle_refresh_token deliberately leave
+        # that flag false).
+        grant = revoke_refresh_token(token, disconnect_client=True)
     if grant and not grant.already_revoked:
-        logger.info("[OAuth] Refresh token revoked via /revoke (token=%s...)", token[:12])
+        logger.info("[OAuth] Grant revoked via /revoke")
         # The one place that sees a user deliberately removing us. Counted here
         # and not on the already-revoked branch, because Claude.ai sends two
         # /revoke calls per disconnect and a repeat is the same disconnect.

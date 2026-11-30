@@ -13,8 +13,10 @@ import { looksLikeAccessToken, verifyOAuthAccessToken } from '@/lib/api-v1/oauth
 import { verifyApiKey } from '@/lib/api-keys/verify'
 import { verifySubscriptionAccess } from '@/lib/api-auth'
 import { checkApiRateLimit } from '@/lib/api-v1/rate-limit'
+import { isOAuthGrantLive } from '@/lib/api-v1/oauth-grant'
 
 jest.mock('@/lib/api-keys/verify', () => ({ verifyApiKey: jest.fn() }))
+jest.mock('@/lib/api-v1/oauth-grant', () => ({ isOAuthGrantLive: jest.fn() }))
 jest.mock('@/lib/api-auth', () => ({ verifySubscriptionAccess: jest.fn() }))
 jest.mock('@/lib/api-v1/rate-limit', () => ({
   ...jest.requireActual('@/lib/api-v1/rate-limit'),
@@ -28,12 +30,12 @@ const b64url = (value: string | Buffer) => Buffer.from(value).toString('base64ur
 
 function mint(claims: Record<string, unknown>, { secret = SECRET, alg = 'HS256' } = {}) {
   const header = b64url(JSON.stringify({ alg, typ: 'JWT' }))
-  const payload = b64url(JSON.stringify({ iss: 'https://api.antwork.io', iat: NOW, exp: NOW + 300, ...claims }))
+  const payload = b64url(JSON.stringify({ iss: 'https://api.antwork.io', iat: NOW, exp: NOW + 3600, ...claims }))
   const sig = createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url')
   return `${header}.${payload}.${sig}`
 }
 
-const PARTNER = { sub: 'user-1', client_id: 'partner-app', scope: 'read write publish media offline_access' }
+const PARTNER = { sub: 'user-1', client_id: 'partner-app', scope: 'read write publish media offline_access', rt: 'grant-1' }
 
 describe('verifyOAuthAccessToken', () => {
   const verify = (token: string) => verifyOAuthAccessToken(token, { secret: SECRET, now: NOW })
@@ -47,7 +49,13 @@ describe('verifyOAuthAccessToken', () => {
         scopes: ['read', 'write', 'publish', 'media'],
         oauthClientId: 'partner-app',
       },
+      grant: 'grant-1',
     })
+  })
+
+  it('accepts a five-minute token minted before tokens named a grant', () => {
+    const verdict = verify(mint({ ...PARTNER, rt: undefined, exp: NOW + 300 }))
+    expect(verdict).toMatchObject({ ok: true, grant: null })
   })
 
   it.each([
@@ -57,6 +65,7 @@ describe('verifyOAuthAccessToken', () => {
     ['another algorithm', mint(PARTNER, { alg: 'none' })],
     ['no subject', mint({ ...PARTNER, sub: '' })],
     ['garbage', 'a.b.c'],
+    ['an hour-long token without a grant', mint({ ...PARTNER, rt: undefined })],
   ])('refuses %s', (_label, token) => {
     expect(verify(token)).toEqual({ ok: false })
   })
@@ -87,6 +96,7 @@ describe('authenticateApiV1 with an access token', () => {
     process.env.OAUTH_JWT_SECRET = SECRET
     ;(verifySubscriptionAccess as jest.Mock).mockResolvedValue({ hasAccess: true })
     ;(checkApiRateLimit as jest.Mock).mockResolvedValue(ALLOWED)
+    ;(isOAuthGrantLive as jest.Mock).mockResolvedValue(true)
   })
   afterEach(() => {
     jest.useRealTimers()
@@ -106,6 +116,16 @@ describe('authenticateApiV1 with an access token', () => {
     if (auth.ok) throw new Error('expected a failure')
     expect(auth.response.status).toBe(401)
     expect((await auth.response.json()).error.code).toBe('access_token_invalid')
+  })
+
+  it('refuses a token whose grant was revoked, before its hour is up', async () => {
+    ;(isOAuthGrantLive as jest.Mock).mockResolvedValue(false)
+    const auth = await authenticateApiV1(req(`Bearer ${mint(PARTNER)}`))
+    if (auth.ok) throw new Error('expected a failure')
+    expect(isOAuthGrantLive).toHaveBeenCalledWith('grant-1')
+    expect(auth.response.status).toBe(401)
+    expect((await auth.response.json()).error.code).toBe('access_token_invalid')
+    expect(verifySubscriptionAccess).not.toHaveBeenCalled()
   })
 
   it('refuses a scope the grant lacks', async () => {

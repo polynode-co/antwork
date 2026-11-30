@@ -226,6 +226,18 @@ class TestNoDoubleCount:
         assert result["access_token"] == "access-token"
         assert events.AI_CLIENT_CONNECTED in [event for event, _, _ in captured]
 
+    def test_the_first_access_token_lasts_an_hour_and_names_its_grant(self, harness):
+        body, _captured, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "has_email")
+        mp.setattr(router, "claim_signup_event", lambda uid, acquisition=None: None)
+        minted: list[tuple] = []
+        mp.setattr(router, "create_access_token", lambda *a: minted.append(a) or "access-token")
+
+        result = router._handle_authorization_code(body)
+
+        assert result["expires_in"] == 3600
+        assert minted[0][3] == router.grant_id(result["refresh_token"])
+
 
 class TestWorkspaceProvisioning:
     def test_provisions_before_the_client_is_connected(self, harness):

@@ -69,8 +69,8 @@ async function rpc(method: string, params: Record<string, unknown>, token: strin
 /**
  * Call a tool, refreshing once on a 401.
  *
- * Access tokens live 5 minutes, so a 401 mid-session is routine rather than
- * exceptional — every long-running invocation will hit one eventually. Retry
+ * Access tokens live an hour and end at once when their grant is revoked, so a
+ * 401 mid-session is routine rather than exceptional. Retry
  * exactly once: a second 401 with a token minted seconds ago means the refresh
  * token is the problem, and retrying again would just spin.
  */

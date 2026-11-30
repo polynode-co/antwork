@@ -4,6 +4,7 @@ import { verifyApiKey } from '@/lib/api-keys/verify';
 import { hasScope, type ApiKeyPrincipal, type ApiKeyScope } from '@/lib/api-keys/types';
 import { apiError } from './errors';
 import { noteApiV1Principal } from './request-context';
+import { isOAuthGrantLive } from './oauth-grant';
 import { looksLikeAccessToken, verifyOAuthAccessToken } from './oauth-token';
 import { burstLimitMessage, checkApiRateLimit, rateLimitHeaders, type RateLimitVerdict } from './rate-limit';
 
@@ -47,7 +48,8 @@ export async function authenticateApiV1(
   // after this point: scope, subscription, rate limit.
   if (looksLikeAccessToken(token)) {
     const oauth = verifyOAuthAccessToken(token);
-    if (!oauth.ok) {
+    // A revoked grant's token is refused at once, not when its hour is up.
+    if (!oauth.ok || (oauth.grant && !(await isOAuthGrantLive(oauth.grant)))) {
       return {
         ok: false,
         response: apiError(401, 'authentication_error', 'access_token_invalid', 'Invalid or expired access token.'),

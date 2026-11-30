@@ -13,11 +13,18 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# Access tokens are short-lived by design: /revoke is a deliberate no-op for
-# stateless access tokens because they expire quickly and clients refresh via
-# the refresh-token grant. A long TTL here silently breaks that revocation
-# contract (a revoked/leaked token would stay valid for its whole lifetime).
-ACCESS_TOKEN_TTL = 300  # 5 minutes
+# One hour, the common default. Clients that hold a connection open refuse
+# shorter ones (Muse's connector test: "the access token expires too soon").
+#
+# The lifetime does not bound revocation. Every token names its grant (`rt`,
+# the hash of the refresh token issued with it), and each request checks that
+# the grant can still refresh (`storage.grant_is_live`, cached a few seconds),
+# so a disconnect, a /revoke or a deleted account stops the token at once.
+ACCESS_TOKEN_TTL = 3600
+
+# Tokens minted before `rt` existed lived five minutes and carry no grant to
+# check. One without `rt` that claims a longer life was not minted by us.
+_LEGACY_ACCESS_TOKEN_TTL = 300
 
 def _get_secret() -> str:
     secret = os.environ.get("OAUTH_JWT_SECRET", "")
@@ -47,8 +54,13 @@ def create_access_token(
     user_id: str,
     scope: str,
     client_id: str,
+    grant: str,
 ) -> str:
-    """Create a signed JWT access token."""
+    """Create a signed JWT access token.
+
+    `grant` is the hash of the refresh token issued with it (its document id),
+    which is what a request checks is still live.
+    """
     secret = _get_secret()
     issuer = os.environ.get("OAUTH_ISSUER", "https://api.antwork.io")
 
@@ -58,6 +70,7 @@ def create_access_token(
         "sub": user_id,
         "scope": scope,
         "client_id": client_id,
+        "rt": grant,
         "iss": issuer,
         "iat": now,
         "exp": now + ACCESS_TOKEN_TTL,
@@ -94,6 +107,12 @@ def verify_access_token(token: str) -> dict[str, Any] | None:
         # Check expiry
         if payload.get("exp", 0) < time.time():
             logger.debug("JWT expired")
+            return None
+
+        if not payload.get("rt") and (
+            payload.get("exp", 0) - payload.get("iat", 0) > _LEGACY_ACCESS_TOKEN_TTL
+        ):
+            logger.warning("JWT without a grant claims a long life")
             return None
 
         return payload

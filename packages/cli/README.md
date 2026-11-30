@@ -89,7 +89,7 @@ That token grants full access to your Antwork account, including publishing. Tre
 you treat `~/.aws/credentials`. `antwork logout` deletes it, and you can revoke the client from
 Antwork's connected-AI settings.
 
-Access tokens last 5 minutes and are refreshed automatically. Refresh tokens last 30 days and rotate
+Access tokens last one hour and are refreshed automatically. Refresh tokens last 30 days and rotate
 on every use, so a CLI you use weekly never asks you to sign in again; one you leave for a month
 will.
 

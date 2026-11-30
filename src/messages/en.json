@@ -943,9 +943,9 @@
       ],
       "lifecycleTitle": "Token lifecycle",
       "lifecycle": [
-        "Access tokens are short-lived JWTs (5 minute TTL).",
+        "Access tokens are JWTs that last one hour.",
         "Refresh tokens are long-lived and stored server-side. Standard `refresh_token` grant.",
-        "Revoke via the standard `/oauth/revoke` endpoint (RFC 7009) or from Settings → Connected AIs in your Antwork dashboard. Revocation invalidates the refresh token immediately.",
+        "Revoke via the standard `/oauth/revoke` endpoint (RFC 7009) or from Settings → Connected AIs in your Antwork dashboard. Revocation takes effect immediately, for the refresh token and every access token of that connection.",
         "Each MCP client (Claude desktop, Claude Code, Cursor, …) gets its own token. Revoking one client does not affect others."
       ],
       "discoveryTitle": "Discovery endpoints",
@@ -1342,7 +1342,7 @@
       "intro": "Antwork's own ceilings (the connected-account allowance, the daily and queue limits per account, upload sizes and what each post status means) are on the limits page. What each network accepts is on the platform specifications.",
       "linkLimits": "Limits and allowances",
       "linkPlatforms": "Platform specifications",
-      "tokens": "The one limit specific to this surface: an access token lasts 5 minutes and a refresh token 30 days, renewed on use and revocable at any time through `/oauth/revoke`."
+      "tokens": "The one limit specific to this surface: an access token lasts one hour and a refresh token 30 days, renewed on use and revocable at any time through `/oauth/revoke`."
     },
     "contact": {
       "title": "Contact",
@@ -1546,7 +1546,7 @@
       "securityTitle": "Treat that file like a password",
       "securityBody": "That token grants full access to your Antwork account, including publishing to connected social accounts. Treat it the way you treat `~/.aws/credentials`. `antwork logout` revokes it server-side and deletes the file, and you can revoke the CLI from your connected-AI settings at any time.",
       "lifetimeTitle": "How long sign-in lasts",
-      "lifetimeBody": "Access tokens last five minutes and refresh automatically. The refresh token lasts thirty days and renews every time it is used, so a CLI you touch weekly never asks you to sign in again. Leave it a month and it will."
+      "lifetimeBody": "Access tokens last one hour and refresh automatically. The refresh token lasts thirty days and renews every time it is used, so a CLI you touch weekly never asks you to sign in again. Leave it a month and it will."
     },
     "remote": {
       "title": "Signing in over SSH",

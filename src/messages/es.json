@@ -943,9 +943,9 @@
       ],
       "lifecycleTitle": "Ciclo de vida del token",
       "lifecycle": [
-        "Los access tokens son JWTs de corta duración (TTL de 5 minutos).",
+        "Los access tokens son JWTs que duran una hora.",
         "Los refresh tokens son de larga duración y se guardan en el servidor. Grant `refresh_token` estándar.",
-        "Revoca vía el endpoint estándar `/oauth/revoke` (RFC 7009) o desde Settings → Connected AIs en tu dashboard de Antwork. La revocación invalida el refresh token al instante.",
+        "Revoca vía el endpoint estándar `/oauth/revoke` (RFC 7009) o desde Settings → Connected AIs en tu dashboard de Antwork. La revocación es inmediata, para el refresh token y para cada access token de esa conexión.",
         "Cada cliente MCP (Claude desktop, Claude Code, Cursor, …) recibe su propio token. Revocar uno no afecta a los demás."
       ],
       "discoveryTitle": "Endpoints de discovery",
@@ -1342,7 +1342,7 @@
       "intro": "Los techos propios de Antwork (la cuota de cuentas conectadas, los límites diarios y de cola por cuenta, los tamaños de subida y qué significa cada estado) están en la página de límites. Lo que acepta cada red está en las especificaciones por plataforma.",
       "linkLimits": "Límites y cuotas",
       "linkPlatforms": "Especificaciones por plataforma",
-      "tokens": "El único límite propio de esta superficie: un token de acceso dura 5 minutos y uno de refresco 30 días, se renueva al usarlo y se puede revocar en cualquier momento con `/oauth/revoke`."
+      "tokens": "El único límite propio de esta superficie: un token de acceso dura una hora y uno de refresco 30 días, se renueva al usarlo y se puede revocar en cualquier momento con `/oauth/revoke`."
     },
     "contact": {
       "title": "Contacto",
@@ -1546,7 +1546,7 @@
       "securityTitle": "Trata ese archivo como una contraseña",
       "securityBody": "Ese token da acceso completo a tu cuenta de Antwork, incluida la publicación en tus cuentas conectadas. Trátalo como tratas `~/.aws/credentials`. `antwork logout` lo revoca en el servidor y borra el archivo, y puedes revocar la CLI desde los ajustes de IA conectadas cuando quieras.",
       "lifetimeTitle": "Cuánto dura la sesión",
-      "lifetimeBody": "Los tokens de acceso duran cinco minutos y se renuevan solos. El token de actualización dura treinta días y se renueva cada vez que se usa, así que una CLI que uses cada semana no vuelve a pedirte iniciar sesión. Si la dejas un mes, sí."
+      "lifetimeBody": "Los tokens de acceso duran una hora y se renuevan solos. El token de actualización dura treinta días y se renueva cada vez que se usa, así que una CLI que uses cada semana no vuelve a pedirte iniciar sesión. Si la dejas un mes, sí."
     },
     "remote": {
       "title": "Iniciar sesión por SSH",

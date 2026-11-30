@@ -598,7 +598,13 @@ def revoke_refresh_token(
     Both are falsy/truthy the way the old bool was, so `if revoke_...` still
     reads as "did this token exist".
     """
-    token_hash = _hash(token)
+    return _revoke_refresh_token_hash(_hash(token), disconnect_client=disconnect_client)
+
+
+def _revoke_refresh_token_hash(
+    token_hash: str, *, disconnect_client: bool = False
+) -> RevokedGrant | None:
+    _grant_cache.pop(token_hash, None)
     doc_ref = get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash)
     doc = doc_ref.get()
     if not doc.exists:
@@ -632,3 +638,92 @@ def revoke_refresh_token(
                 logger.exception("[OAuth] Failed to clear last_active_user_id on client disconnect")
 
     return RevokedGrant(user_id=user_id, client_id=client_id)
+
+
+# --- Access-token grants ---
+
+
+def grant_id(refresh_token: str) -> str:
+    """The grant an access token names: the id of the refresh token issued with it."""
+    return _hash(refresh_token)
+
+# How far `_live_head` follows `rotated_to`. A client rotates once an hour or
+# so, so the token an access token names is at most a hop or two behind the
+# head. A longer chain is refused: the client's 401 makes it refresh, and the
+# new access token names the head.
+_GRANT_MAX_HOPS = 8
+
+# A live answer is reused this long per grant, so a busy client costs one read
+# every few seconds. A revocation reaches every instance within this window.
+GRANT_CACHE_SECONDS = 5.0
+_grant_cache: dict[str, float] = {}
+
+
+def _live_head(token_hash: str) -> str | None:
+    """The live refresh token a grant has rotated into, or None if it is dead.
+
+    `token_hash` is the refresh token an access token was issued with. Rotation
+    marks it `revoked_at` and points `rotated_to` at its successor, so the grant
+    is the chain from it: live while it ends at an unexpired token that was
+    never revoked. A /revoke marks the head without a successor, a deliberate
+    disconnect of an older link drops its `rotated_to`, reuse detection and
+    account deletion delete documents: each one ends the chain.
+    """
+    current: str | None = token_hash
+    now = datetime.now(timezone.utc)
+    for _ in range(_GRANT_MAX_HOPS):
+        if not current or "/" in current:
+            return None
+        doc = _get_doc_with_retry(get_db().collection(REFRESH_TOKENS_COLLECTION).document(current))
+        if not doc.exists:
+            return None
+        data = doc.to_dict() or {}
+        if _as_datetime(data["expires_at"]) <= now:
+            return None
+        if not data.get("revoked_at"):
+            return current
+        current = data.get("rotated_to")
+    return None
+
+
+def grant_is_live(token_hash: str) -> bool:
+    """Whether the grant an access token names can still refresh.
+
+    Checked on every request an access token makes, which is what keeps
+    revocation immediate while access tokens live an hour. Fails open when
+    Firestore is down (`_get_doc_with_retry` has already reported it): a
+    backend blip must not sign every connected client out, and the refresh path
+    still refuses a dead grant.
+    """
+    now = time.monotonic()
+    cached = _grant_cache.get(token_hash)
+    if cached is not None and cached > now:
+        return True
+    try:
+        live = _live_head(token_hash) is not None
+    except StorageUnavailable:
+        # error-reporting: log-only — `_get_doc_with_retry` already reported the
+        # fault; failing open is deliberate (see the docstring).
+        return True
+    if live:
+        if len(_grant_cache) > 10_000:
+            _grant_cache.clear()
+        _grant_cache[token_hash] = now + GRANT_CACHE_SECONDS
+    else:
+        _grant_cache.pop(token_hash, None)
+    return live
+
+
+def revoke_grant(token_hash: str) -> RevokedGrant | None:
+    """Revoke the grant an access token names: RFC 7009 /revoke of an access token.
+
+    Marks the grant's live refresh token revoked, as a /revoke of that refresh
+    token would, so the access token and every other token of the grant stop.
+    None when the grant is already dead.
+    """
+    _grant_cache.pop(token_hash, None)
+    head = _live_head(token_hash)
+    if head is None:
+        return None
+    _grant_cache.pop(head, None)
+    return _revoke_refresh_token_hash(head, disconnect_client=True)

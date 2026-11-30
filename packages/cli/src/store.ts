@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 /**
  * What the CLI keeps between runs.
  *
- * Only the refresh token is durable. Access tokens live 5 minutes and are never
+ * Only the refresh token is durable. Access tokens live an hour and are never
  * written to disk — there is no point, and a file that lives longer than its
  * contents are valid is just a thing to leak.
  */

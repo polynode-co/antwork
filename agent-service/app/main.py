@@ -608,7 +608,7 @@ class MCPRoutingMiddleware:
                 await _too_many_requests(wait)(scope, receive, send)
                 return
         else:
-            token_data = verify_oauth_token(token)
+            token_data = await asyncio.to_thread(verify_oauth_token, token)
             if not token_data:
                 await _unauthorized_response(error="invalid_token")(scope, receive, send)
                 return

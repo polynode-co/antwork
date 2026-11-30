@@ -1,7 +1,9 @@
 """OAuth token verification + scope enforcement for MCP endpoints.
 
-Access tokens are JWTs signed by the OAuth authorization server.
-Verification is done locally (no Firestore lookup needed for access tokens).
+Access tokens are JWTs signed by the OAuth authorization server, valid an
+hour. The signature is checked locally; the grant the token names is checked
+live (`storage.grant_is_live`, cached a few seconds), so a revoked grant's
+token is refused on its next request.
 
 Scope model (advertised in /.well-known/oauth-authorization-server):
 - read: read-only tools (list/get/search)
@@ -23,6 +25,7 @@ from mcp import MCPError
 
 from app.mcp.context import get_user_scopes
 from app.oauth.jwt_utils import verify_access_token
+from app.oauth.storage import grant_is_live
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +77,8 @@ def require_scope(required: str) -> None:
 def verify_oauth_token(token: str) -> dict[str, Any] | None:
     """Verify an OAuth Bearer token and return user metadata.
 
+    Reads Firestore on a cache miss, so async callers run it in a thread.
+
     Returns:
         {"userId": ..., "scopes": [...]} or None if invalid.
     """
@@ -87,6 +92,12 @@ def verify_oauth_token(token: str) -> dict[str, Any] | None:
     user_id = payload.get("sub")
     if not user_id:
         logger.warning("JWT missing 'sub' claim")
+        return None
+
+    # A token minted before tokens named their grant has no `rt`; those lived
+    # five minutes (`verify_access_token` refuses a longer one without it).
+    grant = payload.get("rt")
+    if grant and not grant_is_live(grant):
         return None
 
     scope_str = payload.get("scope", "")
