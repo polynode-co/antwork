@@ -1,5 +1,4 @@
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { storage, auth } from '@/lib/firebase';
+import { auth } from '@/lib/firebase';
 import { apiResponseError } from '@/lib/client-failure';
 import { settledFileSize } from '@/lib/media/readable-file';
 import { sendWithProgress } from '@/lib/media/send-with-progress';
@@ -32,29 +31,15 @@ const resumableSessions = new WeakMap<File, ResumableSession>();
  * (`/api/media/upload-url`, `/api/media/object`) and `storage.rules` denies
  * client writes under `workspaces/**`.
  *
- * User-scoped prefixes (`posts/<uid>`, `users/<uid>`) still go direct — those
- * rules match on `request.auth.uid` alone and never touch Firestore.
+ * The user-scoped prefixes (`posts/<uid>`, `users/<uid>`) are read-only to
+ * clients since #3641: nothing wrote them any more, and a direct upload there
+ * had no check on type or size.
  */
 export class StorageService {
   private static async authHeader(): Promise<Record<string, string>> {
     const user = auth.currentUser;
     if (!user) throw new Error('Must be signed in to upload media');
     return { Authorization: `Bearer ${await user.getIdToken()}` };
-  }
-
-  /**
-   * Upload a file to Firebase Storage
-   * @param file The file to upload
-   * @param path The path in storage (e.g., 'posts/user-id/photo.jpg')
-   * @returns The download URL of the uploaded file
-   */
-  static async uploadFile(file: File, path: string): Promise<string> {
-    const storageRef = ref(storage, path);
-
-    await uploadBytes(storageRef, file);
-    const downloadURL = await getDownloadURL(storageRef);
-
-    return downloadURL;
   }
 
   /**
@@ -218,22 +203,20 @@ export class StorageService {
       if (!pathMatch || !pathMatch[1]) return;
       const path = decodeURIComponent(pathMatch[1]);
 
-      // Workspace objects are server-authorized; user-scoped ones go direct.
-      if (path.startsWith('workspaces/')) {
-        const res = await fetch(`/api/media/object?url=${encodeURIComponent(url)}`, {
-          method: 'DELETE',
-          headers: await this.authHeader(),
-        });
-        if (!res.ok) {
-          // error-reporting: log-only — the body of a non-OK response may not be
-          // JSON; the empty object feeds the message fallback below
-          const detail = await res.json().catch(() => ({}));
-          throw new Error(detail.error || `Failed to delete media (${res.status})`);
-        }
-        return;
-      }
+      // Workspace objects are server-authorized; storage.rules lets a client
+      // delete nothing anywhere else, so there is nothing to ask for.
+      if (!path.startsWith('workspaces/')) return;
 
-      await deleteObject(ref(storage, path));
+      const res = await fetch(`/api/media/object?url=${encodeURIComponent(url)}`, {
+        method: 'DELETE',
+        headers: await this.authHeader(),
+      });
+      if (!res.ok) {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
+        const detail = await res.json().catch(() => ({}));
+        throw new Error(detail.error || `Failed to delete media (${res.status})`);
+      }
     } catch (error) {
       // error-reporting: log-only — deleting an object that is already gone is
       // the expected case here.
@@ -257,18 +240,6 @@ export class StorageService {
    */
   static async deleteWorkspaceLogo(logoUrl: string): Promise<void> {
     return this.deleteFile(logoUrl);
-  }
-
-  /**
-   * Upload post media file
-   * @param userId The user ID who owns the post
-   * @param file The media file
-   * @returns The download URL of the uploaded file
-   */
-  static async uploadPostMedia(userId: string, file: File): Promise<string> {
-    const fileName = `${Date.now()}-${file.name}`;
-    const path = `posts/${userId}/${fileName}`;
-    return this.uploadFile(file, path);
   }
 
   /**

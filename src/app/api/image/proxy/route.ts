@@ -3,6 +3,7 @@ import { initializeAdmin, getAdminStorage, canSignUrls } from '@/lib/firebase-ad
 import { Readable } from 'node:stream';
 import { capByteRange, parseByteRange } from '@/lib/media/range';
 import { parseThumbnailWidth, thumbnailSize, type ThumbnailWidth } from '@/lib/media/thumbnail';
+import { SERVED_MEDIA_HEADERS, SVG_TYPE, bareContentType, isProxyablePath, servedMediaType } from '@/lib/media/served-media';
 import sharp from 'sharp';
 
 export const dynamic = 'force-dynamic';
@@ -129,8 +130,12 @@ function contentTypeFor(path: string, declared: string | undefined): string {
     'png': 'image/png',
     'gif': 'image/gif',
     'webp': 'image/webp',
+    'avif': 'image/avif',
+    'apng': 'image/apng',
+    'heic': 'image/heic',
     'svg': 'image/svg+xml',
     'mp4': 'video/mp4',
+    'm4v': 'video/x-m4v',
     'mov': 'video/quicktime',
     'avi': 'video/x-msvideo',
     'webm': 'video/webm',
@@ -389,16 +394,69 @@ async function loadThumbnail(path: string, stat: StorageObject, w: ThumbnailWidt
   return made;
 }
 
+/**
+ * SVG is never served as SVG (#3641): opened on its own, an SVG is a document
+ * that can run script on our origin. Workspace logos may be SVG, so the proxy
+ * answers a PNG of it instead, made once and kept in memory with the thumbnails.
+ */
+const MAX_SVG_SOURCE_BYTES = 2 * 1024 * 1024;
+/** The PNG's longer side. A logo is shown at a few hundred pixels at most. */
+const SVG_RASTER_SIZE = 512;
+
+async function rasterizeSvg(path: string): Promise<ThumbnailEntry | null> {
+  return withHeldOriginal(async () => {
+    const [source] = await getAdminStorage().bucket().file(path).download();
+    return withResizeSlot(async () => {
+      try {
+        const options = { limitInputPixels: MAX_THUMBNAIL_SOURCE_PIXELS };
+        const meta = await sharp(source, options).metadata();
+        if (!meta.width || !meta.height) return null;
+        // Rendered at the density that puts its longer side at SVG_RASTER_SIZE,
+        // so a 24-pixel icon is drawn sharp rather than scaled up blurry.
+        const density = Math.min(2400, Math.max(1, (72 * SVG_RASTER_SIZE) / Math.max(meta.width, meta.height)));
+        const data = await sharp(source, { ...options, density })
+          .resize(SVG_RASTER_SIZE, SVG_RASTER_SIZE, { fit: 'inside' })
+          .png()
+          .toBuffer();
+        return { buffer: new Uint8Array(data), timestamp: Date.now() };
+      } catch (error) {
+        // error-reporting: log-only — an SVG sharp cannot draw is refused (415).
+        console.warn('[image-proxy] could not draw the SVG', path, error);
+        return null;
+      }
+    });
+  });
+}
+
+function unsupportedType(): NextResponse {
+  return NextResponse.json(
+    { error: 'This file type is not served here.' },
+    { status: 415, headers: SERVED_MEDIA_HEADERS }
+  );
+}
+
 /** The `w` thumbnail of `path`, or null when it cannot be made (the caller serves the original). */
-async function getThumbnail(path: string, stat: StorageObject, w: ThumbnailWidth): Promise<ThumbnailEntry | null> {
-  const key = `${path}@${w}`;
+function getThumbnail(path: string, stat: StorageObject, w: ThumbnailWidth): Promise<ThumbnailEntry | null> {
+  return cachedDerivative(`${path}@${w}`, () => loadThumbnail(path, stat, w));
+}
+
+/** The PNG drawing of an SVG object, or null when it cannot be drawn. */
+function getSvgRaster(path: string): Promise<ThumbnailEntry | null> {
+  return cachedDerivative(`${path}@png`, () => rasterizeSvg(path));
+}
+
+/** A picture made from a stored object: from memory when fresh, made once when several ask at a time. */
+async function cachedDerivative(
+  key: string,
+  load: () => Promise<ThumbnailEntry | null>
+): Promise<ThumbnailEntry | null> {
   const cached = thumbnailCache.get(key);
   if (cached && Date.now() - cached.timestamp < THUMBNAIL_TTL_MS) return cached;
 
   const inflight = inflightThumbnails.get(key);
   if (inflight) return inflight;
 
-  const promise = loadThumbnail(path, stat, w)
+  const promise = load()
     .then((entry) => {
       if (entry) {
         if (cached) {
@@ -477,11 +535,20 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Only the prefixes the app renders (#3641). Answered as missing, with no
+    // fallback redirect, so the route says nothing about the rest of the bucket.
+    if (!isProxyablePath(path)) {
+      return NextResponse.json(
+        { error: 'File not found in storage' },
+        { status: 404, headers: SERVED_MEDIA_HEADERS }
+      );
+    }
+
     try {
       const thumbnailWidth = parseThumbnailWidth(searchParams.get('w'));
       const readyThumbnail = thumbnailWidth ? thumbnailCache.get(`${path}@${thumbnailWidth}`) : undefined;
       if (readyThumbnail && Date.now() - readyThumbnail.timestamp < THUMBNAIL_TTL_MS) {
-        return thumbnailResponse(readyThumbnail);
+        return derivativeResponse(readyThumbnail);
       }
 
       const cached = fileCache.get(path);
@@ -492,9 +559,19 @@ export async function GET(request: NextRequest) {
         throw new Error('FILE_NOT_FOUND');
       }
 
+      // Media only, whatever type the object declares (#3641). An SVG is
+      // answered as a PNG of it; anything else that is not media is refused.
+      if (bareContentType(stat.contentType) === SVG_TYPE) {
+        if (stat.size > MAX_SVG_SOURCE_BYTES) return unsupportedType();
+        const raster = await getSvgRaster(path);
+        return raster ? derivativeResponse(raster, 'image/png') : unsupportedType();
+      }
+      const servedType = servedMediaType(stat.contentType);
+      if (!servedType) return unsupportedType();
+
       if (thumbnailWidth && canThumbnail(path, stat)) {
         const thumbnail = await getThumbnail(path, stat, thumbnailWidth);
-        if (thumbnail) return thumbnailResponse(thumbnail);
+        if (thumbnail) return derivativeResponse(thumbnail);
       }
 
       if (stat.size > MAX_BUFFERED_BYTES) {
@@ -505,7 +582,7 @@ export async function GET(request: NextRequest) {
             headers: { 'Cache-Control': `private, max-age=${SIGNED_REDIRECT_MAX_AGE_S}` },
           });
         }
-        return streamFile(path, stat, request.headers.get('range'));
+        return streamFile(path, stat, servedType, request.headers.get('range'));
       }
 
       const entry = await getFile(path, stat);
@@ -522,7 +599,8 @@ export async function GET(request: NextRequest) {
         : parsed;
 
       const baseHeaders: Record<string, string> = {
-        'Content-Type': entry.contentType,
+        ...SERVED_MEDIA_HEADERS,
+        'Content-Type': servedType,
         'Cache-Control': 'public, max-age=86400, s-maxage=86400', // Cache for 24 hours
         'Access-Control-Allow-Origin': '*', // Allow CORS
         'Accept-Ranges': 'bytes',
@@ -593,14 +671,16 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * A thumbnail, whole. The stored URL carries its own token, so the bytes behind
- * one `url` + `w` never change and the browser may keep them for a week.
+ * A thumbnail or an SVG's drawing, whole. Every stored object name carries its
+ * upload time, so the bytes behind one `url` + `w` never change and the browser
+ * may keep them for a week.
  */
-function thumbnailResponse(entry: ThumbnailEntry): NextResponse {
+function derivativeResponse(entry: ThumbnailEntry, contentType: 'image/webp' | 'image/png' = 'image/webp'): NextResponse {
   return new NextResponse(entry.buffer as unknown as BodyInit, {
     status: 200,
     headers: {
-      'Content-Type': 'image/webp',
+      ...SERVED_MEDIA_HEADERS,
+      'Content-Type': contentType,
       'Content-Length': String(entry.buffer.byteLength),
       'Cache-Control': `public, max-age=${THUMBNAIL_MAX_AGE_S}, s-maxage=${THUMBNAIL_MAX_AGE_S}`,
       'Access-Control-Allow-Origin': '*',
@@ -612,9 +692,10 @@ function thumbnailResponse(entry: ThumbnailEntry): NextResponse {
  * Serve a large object straight from Storage, one capped range at a time.
  * Nothing is buffered: the Storage read stream is piped into the response.
  */
-function streamFile(path: string, stat: StorageObject, rangeHeader: string | null): NextResponse {
+function streamFile(path: string, stat: StorageObject, servedType: string, rangeHeader: string | null): NextResponse {
   const headers: Record<string, string> = {
-    'Content-Type': stat.contentType,
+    ...SERVED_MEDIA_HEADERS,
+    'Content-Type': servedType,
     'Cache-Control': 'public, max-age=86400, s-maxage=86400',
     'Access-Control-Allow-Origin': '*',
     'Accept-Ranges': 'bytes',

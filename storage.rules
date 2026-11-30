@@ -43,10 +43,11 @@ service firebase.storage {
       allow write, delete: if false;
     }
     
-    // User profile images
+    // User profile images. No code in the web app, the agent service or the
+    // CLI uploads here, so clients cannot write it (#3641).
     match /users/{userId}/profile/{fileName} {
       allow read: if isAuthenticated();
-      allow write, delete: if isOwner(userId);
+      allow write, delete: if false;
     }
     
     // Project assets — no client access (no client code reads/writes this
@@ -55,10 +56,13 @@ service firebase.storage {
       allow read, write, delete: if false;
     }
     
-    // Post media files - only post owners can upload/delete
+    // Post media of posts drafted before 2026-03-18, when compose still
+    // uploaded per user. Media now goes to workspaces/<id>/media through the
+    // server, so this prefix is read-only: a client upload here could be any
+    // type and any size, with no check on either (#3641).
     match /posts/{userId}/{fileName} {
       allow read: if isAuthenticated();
-      allow write, delete: if isOwner(userId);
+      allow write, delete: if false;
     }
     
     // Landing page assets (videos, images) - public read

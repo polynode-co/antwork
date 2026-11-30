@@ -1,35 +1,49 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
+import {
+  SERVED_MEDIA_HEADERS,
+  isUntypedContentType,
+  servedMediaType,
+  sniffRasterImage,
+} from '@/lib/media/served-media';
 
 export const dynamic = 'force-dynamic';
+
+const TRANSPARENT_PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64'
+);
+
+/**
+ * A 1x1 transparent PNG: every refusal answers with it, so the `<img>` that
+ * asked simply shows nothing.
+ */
+function transparentPixel(): NextResponse {
+  return new NextResponse(new Uint8Array(TRANSPARENT_PIXEL), {
+    status: 200,
+    headers: {
+      ...SERVED_MEDIA_HEADERS,
+      'Content-Type': 'image/png',
+      'Cache-Control': 'no-cache',
+    },
+  });
+}
 
 /**
  * Proxy endpoint for external images (for link previews)
  * Fetches images from external URLs to avoid CORS and domain configuration issues
  * Usage: /api/image/proxy-external?url=https://example.com/image.jpg
+ *
+ * It answers only media (raster images, video, PDF, see served-media.ts):
+ * anything else, an HTML page or an SVG among them, is the transparent pixel,
+ * because whatever this route returns is served on our own origin (#3641).
  */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     let imageUrl = searchParams.get('url');
 
-    console.log('Proxy external image request:', imageUrl);
-
-    if (!imageUrl) {
-      console.error('No image URL provided');
-      // Return transparent pixel instead of error
-      const transparentPixel = Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-        'base64'
-      );
-      return new NextResponse(transparentPixel, {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/png',
-          'Cache-Control': 'no-cache',
-        },
-      });
-    }
+    if (!imageUrl) return transparentPixel();
 
     // Decode URL if it's encoded
     try {
@@ -44,44 +58,17 @@ export async function GET(request: NextRequest) {
     let url: URL;
     try {
       url = new URL(imageUrl);
-    } catch (error) {
-      // error-reporting: log-only — a URL that will not parse is handled by the
-      // fallback below
-      console.error('Invalid URL format:', imageUrl, error);
-      // Return transparent pixel instead of error
-      const transparentPixel = Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-        'base64'
-      );
-      return new NextResponse(transparentPixel, {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/png',
-          'Cache-Control': 'no-cache',
-        },
-      });
+    } catch {
+      // error-reporting: log-only — a URL that will not parse is answered with
+      // the transparent pixel
+      return transparentPixel();
     }
 
     // Only allow HTTPS URLs for security, but return transparent pixel instead of error
-    if (url.protocol !== 'https:') {
-      console.warn('Non-HTTPS URL rejected:', imageUrl);
-      // Return transparent pixel instead of error
-      const transparentPixel = Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-        'base64'
-      );
-      return new NextResponse(transparentPixel, {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/png',
-          'Cache-Control': 'no-cache',
-        },
-      });
-    }
+    if (url.protocol !== 'https:') return transparentPixel();
 
     // Fetch the image through the SSRF-safe wrapper (https-only, blocks
     // internal/metadata IPs, re-validates redirects, caps size at 15 MB).
-    console.log('Fetching image from:', imageUrl);
     const response = await ssrfSafeFetch(imageUrl, {
       allowedProtocols: ['https:'],
       maxBytes: 15 * 1024 * 1024,
@@ -93,33 +80,24 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    console.log('Image fetch response status:', response.status);
+    if (!response.ok) return transparentPixel();
 
-    if (!response.ok) {
-      console.error('Failed to fetch image:', response.status);
-      // Return a 1x1 transparent pixel instead of JSON error so img tag can handle it
-      const transparentPixel = Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-        'base64'
-      );
-      return new NextResponse(transparentPixel, {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/png',
-          'Cache-Control': 'no-cache',
-        },
-      });
+    const imageBuffer = new Uint8Array(response.body);
+    const declared = response.headers.get('content-type');
+    // A CDN that labels nothing (or everything octet-stream) still serves
+    // images; those are recognised by their first bytes.
+    const contentType = isUntypedContentType(declared)
+      ? sniffRasterImage(imageBuffer)
+      : servedMediaType(declared);
+    if (!contentType) {
+      console.warn('[image-proxy-external] refused a non-media answer', declared);
+      return transparentPixel();
     }
 
-    // Get the image data
-    const imageBuffer = new Uint8Array(response.body);
-    const contentType = response.headers.get('content-type') || 'image/jpeg';
-    console.log('Image fetched successfully, content-type:', contentType, 'size:', imageBuffer.byteLength);
-
-    // Return the image with appropriate headers
     return new NextResponse(imageBuffer, {
       status: 200,
       headers: {
+        ...SERVED_MEDIA_HEADERS,
         'Content-Type': contentType,
         'Cache-Control': 'public, max-age=86400, s-maxage=86400', // Cache for 24 hours
         'Access-Control-Allow-Origin': '*',
@@ -129,20 +107,6 @@ export async function GET(request: NextRequest) {
     // error-reporting: log-only — proxies arbitrary third-party URLs, which is
     // the documented log tier
     console.error('Error proxying external image:', error);
-
-    // Return a 1x1 transparent pixel instead of JSON error so img tag can handle it
-    const transparentPixel = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-      'base64'
-    );
-    
-    return new NextResponse(transparentPixel, {
-      status: 200,
-      headers: {
-        'Content-Type': 'image/png',
-        'Cache-Control': 'no-cache',
-      },
-    });
+    return transparentPixel();
   }
 }
-
