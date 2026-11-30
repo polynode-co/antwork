@@ -15,7 +15,9 @@ jest.mock('next-intl', () => {
   }
 })
 jest.mock('next/image', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/i18n/routing', () => ({ Link: ({ children }: { children: React.ReactNode }) => children }))
+jest.mock('@/i18n/routing', () => ({
+  Link: ({ children, className }: { children: React.ReactNode; className?: string }) => <a className={className}>{children}</a>,
+}))
 jest.mock('@/components/onboarding/install-panel', () => ({ InstallPanel: () => null }))
 
 import React from 'react'
@@ -58,6 +60,17 @@ describe('AiClientsTable rows', () => {
     expect(claude).toContain('cursor-pointer')
     expect(claude).toContain(STRETCH)
     expect(claude!.match(/<button/g)).toHaveLength(1)
+  })
+
+  it('opens the MCP guide from anywhere on the "Any other AI agent" row (#3624)', () => {
+    const start = html.indexOf('flex flex-col gap-3 px-4 py-3')
+    const any = html.slice(start, html.indexOf('</div>', start))
+    expect(any).toContain('Any other AI agent')
+    expect(any).toContain('cursor-pointer')
+    // One stretched control, the Guide link; Copy sits above it.
+    expect(any.split(STRETCH)).toHaveLength(2)
+    expect(any).toMatch(/<a class="[^"]*after:absolute after:inset-0[^"]*">Setup guide/)
+    expect(any).toMatch(/<span class="relative z-\[1\][^"]*"><span[^>]*>https:/)
   })
 
   it('leaves a custom host row still', () => {

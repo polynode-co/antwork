@@ -181,7 +181,10 @@ export function AiClientsTable({
           </div>
         ))}
 
-        <div className="flex flex-col gap-3 px-4 py-3 border-t border-rule sm:flex-row sm:items-center">
+        {/* Reads like the rows above, so it acts like them (#3624): a tap
+            anywhere opens the MCP setup guide through the stretched Guide
+            link, and the address with its Copy sits above that overlay. */}
+        <div className={cn('flex flex-col gap-3 px-4 py-3 border-t border-rule sm:flex-row sm:items-center', OPENABLE_ROW)}>
           <span className="flex min-w-0 flex-1 items-center gap-2.5">
             <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] border border-rule">
               <Plus className="h-3 w-3 text-flame" strokeWidth={2.5} aria-hidden />
@@ -197,7 +200,7 @@ export function AiClientsTable({
               href={'/docs/mcp' as never}
               target="_blank"
               rel="noopener noreferrer"
-              className={flatButtonClass('neutral', 'xs')}
+              className={flatButtonClass('neutral', 'xs', STRETCH)}
             >
               {t('guide')}
               <ArrowUpRight className="h-3 w-3" aria-hidden />
@@ -238,7 +241,8 @@ function McpAddress() {
     }
   }
   return (
-    <span className="inline-flex h-7 items-center rounded-[6px] border border-rule bg-white overflow-hidden">
+    // `relative z-[1]` lifts it over the row's stretched Guide link, so Copy and selecting the address still work.
+    <span className="relative z-[1] inline-flex h-7 items-center rounded-[6px] border border-rule bg-white overflow-hidden">
       <span className="hidden sm:inline px-2.5 font-mono text-[11.5px] text-ink-soft select-all">{ANTWORK_MCP_URL}</span>
       <button
         type="button"
