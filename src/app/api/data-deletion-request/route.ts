@@ -4,6 +4,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
 import crypto from 'crypto';
+import { limitByIp } from '@/lib/ip-rate-limit';
 
 /**
  * Data Deletion Request API
@@ -19,7 +20,19 @@ import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * Requests one IP may make per hour. Each one can send a verification email to
+ * any address, so without a cap the route mails strangers on a script's behalf.
+ * A person asks once, maybe twice with a typo.
+ */
+const PER_IP = { count: 3, windowMs: 60 * 60 * 1000 };
+
 export async function POST(request: NextRequest) {
+  const limited = limitByIp(request.headers, 'data-deletion-request', PER_IP, {
+    body: { error: 'Too many requests. Please try again later.' },
+  });
+  if (limited) return limited;
+
   try {
     const { email, userId } = await request.json();
 

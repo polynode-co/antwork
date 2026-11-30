@@ -5,8 +5,16 @@ import { capByteRange, parseByteRange } from '@/lib/media/range';
 import { parseThumbnailWidth, thumbnailSize, type ThumbnailWidth } from '@/lib/media/thumbnail';
 import { SERVED_MEDIA_HEADERS, SVG_TYPE, bareContentType, isProxyablePath, servedMediaType } from '@/lib/media/served-media';
 import sharp from 'sharp';
+import { limitByIp } from '@/lib/ip-rate-limit';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * Requests one IP may make per minute. Generous: a media grid asks for 48
+ * thumbnails at once and a playing video sends a run of range requests, so
+ * this only stops a script hammering the route, not a person browsing.
+ */
+const PER_IP = { count: 600, windowMs: 60 * 1000 };
 
 /**
  * Only ever redirect back to Google Storage hosts. The error fallbacks below
@@ -480,6 +488,9 @@ async function cachedDerivative(
  *   /api/image/proxy?url=https://storage.googleapis.com/...
  */
 export async function GET(request: NextRequest) {
+  const limited = limitByIp(request.headers, 'image-proxy', PER_IP, { headers: SERVED_MEDIA_HEADERS });
+  if (limited) return limited;
+
   try {
     // Initialize Firebase Admin
     initializeAdmin();

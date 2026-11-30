@@ -6,6 +6,7 @@ import {
   servedMediaType,
   sniffRasterImage,
 } from '@/lib/media/served-media';
+import { limitByIp } from '@/lib/ip-rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +31,13 @@ function transparentPixel(): NextResponse {
 }
 
 /**
+ * Fetches one IP may make per minute. Each one is an outbound fetch of up to
+ * 15 MB from a third party, so a script must not be able to drive it without
+ * limit; a composer previewing link cards sends a few.
+ */
+const PER_IP = { count: 60, windowMs: 60 * 1000 };
+
+/**
  * Proxy endpoint for external images (for link previews)
  * Fetches images from external URLs to avoid CORS and domain configuration issues
  * Usage: /api/image/proxy-external?url=https://example.com/image.jpg
@@ -39,6 +47,9 @@ function transparentPixel(): NextResponse {
  * because whatever this route returns is served on our own origin (#3641).
  */
 export async function GET(request: NextRequest) {
+  const limited = limitByIp(request.headers, 'image-proxy-external', PER_IP, { headers: SERVED_MEDIA_HEADERS });
+  if (limited) return limited;
+
   try {
     const { searchParams } = new URL(request.url);
     let imageUrl = searchParams.get('url');

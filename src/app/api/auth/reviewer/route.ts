@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto'
 
 import { getAdminAuth } from '@/lib/firebase-admin'
 import { serverErrorResponse } from '@/lib/api-error'
+import { limitByIp } from '@/lib/ip-rate-limit'
 
 /**
  * Sign-in for app-directory reviewers, and for nothing else.
@@ -24,6 +25,8 @@ import { serverErrorResponse } from '@/lib/api-error'
  *   - Both env vars must be set or the route 404s, so it does not exist at all
  *     in an environment that has not deliberately turned it on.
  *   - The comparison is length-checked and constant-time.
+ *   - Guesses are rate-limited by IP (`ATTEMPTS`). A reviewer signs in a
+ *     handful of times; anything past that is someone guessing the secret.
  *   - Rotate by adding a Secret Manager version; revoke by emptying it.
  *
  * The reviewer account should hold demo data only. Anyone with the secret has
@@ -32,6 +35,9 @@ import { serverErrorResponse } from '@/lib/api-error'
  */
 
 export const dynamic = 'force-dynamic'
+
+/** Sign-in attempts one IP may make per window. */
+const ATTEMPTS = { count: 10, windowMs: 15 * 60 * 1000 }
 
 function secretMatches(provided: string, expected: string): boolean {
   const a = Buffer.from(provided)
@@ -50,6 +56,13 @@ export async function POST(request: NextRequest) {
   // here would advertise the endpoint to anyone probing for it.
   if (!expected || !uid) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+
+  // After the config check, so a route that is off still answers 404 only.
+  const limited = limitByIp(request.headers, 'reviewer-signin', ATTEMPTS)
+  if (limited) {
+    console.warn('[reviewer-signin] rate limited')
+    return limited
   }
 
   try {

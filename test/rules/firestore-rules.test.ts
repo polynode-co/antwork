@@ -297,9 +297,19 @@ describe('users', () => {
     );
   });
 
-  it('lets a user delete their own profile but not another', async () => {
+  // Deleting the profile and signing in again would recreate it with a new
+  // `createTime` and no `proTrialEndsAt`: a fresh trial. Account deletion is a
+  // server route (Admin SDK), so no client delete is allowed at all.
+  it('denies a user deleting their own profile', async () => {
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), `users/${OWNER}`)));
+  });
+
+  it('denies a user deleting another profile', async () => {
     await assertFails(deleteDoc(doc(asUser(env, OUTSIDER), `users/${OWNER}`)));
-    await assertSucceeds(deleteDoc(doc(asUser(env, OWNER), `users/${OWNER}`)));
+  });
+
+  it('denies an anonymous delete', async () => {
+    await assertFails(deleteDoc(doc(asAnon(env), `users/${OWNER}`)));
   });
 });
 

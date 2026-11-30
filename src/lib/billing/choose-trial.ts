@@ -5,6 +5,7 @@ import { EVENTS } from '@/lib/events';
 import { resolveBillingModel } from './billing-model';
 import { PLANS, trialEnd, trialPlanOf, trialStatus, type PaidPlan } from './entitlements';
 import { enforcePlanAccountLimit } from './pro-subscription';
+import { authCreatedAtMs, trialStartOf } from './plans-trial';
 import { partnerProps } from '@/lib/partners/partner-code';
 
 /** Why a trial could not be chosen; each is a 409 the browser answers with checkout or a message. */
@@ -35,6 +36,7 @@ export async function chooseTrialPlan(
 ): Promise<ChooseTrialResult> {
   const db = getAdminDb();
   const ref = db.collection('users').doc(userId);
+  const authMs = await authCreatedAtMs(userId);
 
   const outcome = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -43,12 +45,15 @@ export async function chooseTrialPlan(
     if (!data || resolveBillingModel(data.billingModel, createdAtMs) !== 'plans') {
       return { ok: false as const, reason: 'not_on_plans' as const };
     }
-    const status = trialStatus(data, nowMs, createdAtMs);
+    // The sign-up trial runs from the Auth user's birth when that is earlier,
+    // so a recreated profile does not read as a new account's trial.
+    const startMs = trialStartOf(createdAtMs, authMs);
+    const status = trialStatus(data, nowMs, startMs);
     if (status === 'used') return { ok: false as const, reason: 'trial_used' as const };
     if (status === 'none') return { ok: false as const, reason: 'not_eligible' as const };
 
     if (status === 'active') {
-      const end = trialEnd(data, createdAtMs)!;
+      const end = trialEnd(data, startMs)!;
       const from = trialPlanOf(data);
       tx.update(ref, {
         trialPlan: plan,
@@ -58,7 +63,7 @@ export async function chooseTrialPlan(
           ? {}
           : {
               proTrialEndsAt: Timestamp.fromMillis(end),
-              ...(createdAtMs !== null ? { proTrialStartedAt: Timestamp.fromMillis(createdAtMs) } : {}),
+              ...(startMs !== null ? { proTrialStartedAt: Timestamp.fromMillis(startMs) } : {}),
             }),
         updatedAt: Timestamp.fromMillis(nowMs),
       });

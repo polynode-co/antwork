@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ssrfSafeFetch, SsrfError } from '@/lib/ssrf-safe-fetch'
+import { limitByIp } from '@/lib/ip-rate-limit'
 
 export const dynamic = 'force-dynamic'
+
+/**
+ * Fetches one IP may make per minute. Each is an outbound fetch of a page the
+ * caller names; a composer previews one link per network, a few at a time.
+ */
+const PER_IP = { count: 30, windowMs: 60 * 1000 }
 
 interface LinkMetadata {
   title?: string
@@ -15,6 +22,9 @@ interface LinkMetadata {
  * Fetch metadata from a URL (Open Graph tags, meta tags, etc.)
  */
 export async function GET(request: NextRequest) {
+  const limited = limitByIp(request.headers, 'link-metadata', PER_IP)
+  if (limited) return limited
+
   try {
     const searchParams = request.nextUrl.searchParams
     let url = searchParams.get('url')

@@ -77,8 +77,12 @@ service cloud.firestore {
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
       
-      // Allow users to delete their own profile
-      allow delete: if isOwner(userId);
+      // No client deletes. The profile is the record of the account's billing
+      // (`proTrialEndsAt` is the latch that its one trial was used), so a
+      // client that could delete it and sign in again would start a fresh
+      // trial. Account deletion is `POST /api/user/delete-account`, which
+      // goes through the Admin SDK.
+      allow delete: if false;
     }
 
     // Workspaces collection

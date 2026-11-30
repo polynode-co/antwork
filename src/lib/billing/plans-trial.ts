@@ -1,11 +1,41 @@
 import { Timestamp } from 'firebase-admin/firestore';
-import { getAdminDb } from '@/lib/firebase-admin';
+import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { captureServer } from '@/lib/server-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
 import { PLANS, trialEnd, trialPlanOf } from './entitlements';
 import { resolveBillingModel } from './billing-model';
 import { partnerProps } from '@/lib/partners/partner-code';
+
+/**
+ * When the Firebase Auth user was created, or null when it cannot be read.
+ *
+ * The profile's `createTime` is reset by deleting the document and signing in
+ * again, which would read as a new account with a fresh trial. The Auth user's
+ * creation time is not: no client can delete one and keep the same uid.
+ */
+export async function authCreatedAtMs(userId: string): Promise<number | null> {
+  try {
+    const user = await getAdminAuth().getUser(userId);
+    const ms = Date.parse(user.metadata.creationTime);
+    return Number.isFinite(ms) ? ms : null;
+  } catch (error) {
+    // error-reporting: log-only — the trial then starts at the profile's
+    // `createTime`, which is the answer for every account that was never reset.
+    console.warn('[plans-trial] could not read the Auth creation time', userId, error);
+    return null;
+  }
+}
+
+/**
+ * When the account's sign-up trial starts: the earlier of the profile's
+ * `createTime` and the Auth user's creation time. Null when the profile has no
+ * `createTime` (it does not exist), as `trialEnd` expects.
+ */
+export function trialStartOf(docCreatedAtMs: number | null, authCreatedMs: number | null): number | null {
+  if (docCreatedAtMs === null) return null;
+  return authCreatedMs !== null && authCreatedMs < docCreatedAtMs ? authCreatedMs : docCreatedAtMs;
+}
 
 /**
  * Write the trial's end onto a `plans` user who does not carry one yet.
@@ -16,17 +46,18 @@ import { partnerProps } from '@/lib/partners/partner-code';
  * everything that reads it without a `createTime` (the daily-cap tier, the
  * browser, the MCP service), and it is the record that this account's one
  * trial has been used. Fail-soft: the derivation still answers if the write
- * does not land.
+ * does not land. The stamped start is `trialStartOf`, so a profile that was
+ * deleted and recreated is stamped with the trial it already had.
  */
 export async function stampPlansTrial(
   ref: FirebaseFirestore.DocumentReference,
   data: FirebaseFirestore.DocumentData | undefined,
   createdAtMs: number | null
 ): Promise<void> {
-  if (!data || data.proTrialEndsAt) return;
+  if (!data || data.proTrialEndsAt || createdAtMs === null) return;
   let stamp: ReturnType<typeof trialStamp>;
   try {
-    stamp = trialStamp(data, createdAtMs);
+    stamp = trialStamp(data, trialStartOf(createdAtMs, await authCreatedAtMs(ref.id)));
     if (!stamp) return;
     await ref.update(stamp.fields);
   } catch (error) {
@@ -39,16 +70,16 @@ export async function stampPlansTrial(
 /** The trial fields to write on an unstamped account, or null when it has no trial. */
 function trialStamp(
   data: FirebaseFirestore.DocumentData,
-  createdAtMs: number | null
+  startMs: number | null
 ): { end: number; fields: { proTrialEndsAt: Timestamp; proTrialStartedAt: Timestamp } } | null {
-  if (createdAtMs === null) return null;
-  const end = trialEnd(data, createdAtMs);
+  if (startMs === null) return null;
+  const end = trialEnd(data, startMs);
   if (end === null) return null;
   return {
     end,
     fields: {
       proTrialEndsAt: Timestamp.fromMillis(end),
-      proTrialStartedAt: Timestamp.fromMillis(createdAtMs),
+      proTrialStartedAt: Timestamp.fromMillis(startMs),
     },
   };
 }
@@ -103,13 +134,16 @@ export async function stampSignupTrial(userId: string): Promise<void> {
   try {
     const db = getAdminDb();
     const ref = db.collection('users').doc(userId);
+    // Read before the transaction: it is not a Firestore read, and a retried
+    // transaction need not repeat it.
+    const authMs = await authCreatedAtMs(userId);
     const claimed = await db.runTransaction(async (tx) => {
       const doc = await tx.get(ref);
       const data = doc.data();
       if (!data || data.proTrialEndsAt) return null;
       const createdAtMs = doc.createTime ? doc.createTime.toMillis() : null;
       if (resolveBillingModel(data.billingModel, createdAtMs) !== 'plans') return null;
-      const stamp = trialStamp(data, createdAtMs);
+      const stamp = trialStamp(data, trialStartOf(createdAtMs, authMs));
       if (!stamp) return null;
       tx.update(ref, stamp.fields);
       return { data, end: stamp.end };
