@@ -16,19 +16,44 @@
  * under a broadcast that is half set up. Rebuild each month instead. An
  * existing cohort with the same name is left alone, so re-running is safe.
  *
- * Environment:
+ * Environment (read from `.env` when not already set):
  *   POSTHOG_PERSONAL_API_KEY   required: `query:read`, plus `cohort:write` for --create
+ *   ACCESS_LISTS               required: its `internalEmails` are left out of the
+ *                              audience (src/lib/access-lists.ts; they name real
+ *                              people, so they are not in the SQL file)
  *   POSTHOG_PROJECT_ID         required: the PostHog project to read
  *   POSTHOG_HOST               defaults to https://eu.posthog.com
  *
  * Zero dependencies, like the other PostHog scripts.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const SQL_PATH = join(repoRoot, 'config/posthog/newsletter-audience.sql')
+
+const EMAIL = /^[^\s@',;()]+@[^\s@',;()]+\.[^\s@',;()]+$/
+
+/** The `internalEmails` of the base64 JSON in ACCESS_LISTS, lowercased. Unreadable means none. */
+export function internalEmailsFrom(encoded) {
+  if (!encoded) return []
+  try {
+    const lists = JSON.parse(Buffer.from(encoded.trim(), 'base64').toString('utf8'))
+    const emails = Array.isArray(lists?.internalEmails) ? lists.internalEmails : []
+    return emails.filter((e) => typeof e === 'string').map((e) => e.trim().toLowerCase()).filter((e) => EMAIL.test(e))
+  } catch {
+    return []
+  }
+}
+
+/** The SQL with the listed addresses excluded. Only plain addresses get in, so nothing needs quoting. */
+export function withExclusions(sql, emails) {
+  const base = sql.replace(/;\s*$/, '').trimEnd()
+  const listed = emails.filter((e) => EMAIL.test(e))
+  if (listed.length === 0) return base
+  return `${base}\n  AND lower(email) NOT IN (${listed.map((e) => `'${e}'`).join(', ')})`
+}
 
 /** The same SQL, counting the people PostHog can reach (has a person for the uid). */
 export function sizeQuery(sql) {
@@ -46,6 +71,9 @@ async function main() {
     console.error('usage: npm run newsletter:audience -- YYYY-MM [--create]')
     process.exit(2)
   }
+
+  const envFile = join(repoRoot, '.env')
+  if (existsSync(envFile)) process.loadEnvFile(envFile)
 
   const HOST = (process.env.POSTHOG_HOST || 'https://eu.posthog.com').replace(/\/$/, '')
   const PROJECT = process.env.POSTHOG_PROJECT_ID
@@ -65,7 +93,12 @@ async function main() {
     return res.json()
   }
 
-  const sql = readFileSync(SQL_PATH, 'utf8')
+  const internal = internalEmailsFrom(process.env.ACCESS_LISTS)
+  if (internal.length === 0) {
+    console.error('ACCESS_LISTS has no internalEmails, so our own addresses would get the email. Set it in .env (npm run access-lists:encode).')
+    process.exit(2)
+  }
+  const sql = withExclusions(readFileSync(SQL_PATH, 'utf8'), internal)
 
   const sizes = await api('POST', '/query/', { query: { kind: 'HogQLQuery', query: sizeQuery(sql) } })
   console.log(`Audience for ${month}: ${sizes.results?.[0]?.[0] ?? 0} people PostHog can reach`)

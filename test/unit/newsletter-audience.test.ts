@@ -33,6 +33,20 @@ describe('newsletter audience', () => {
     expect(SQL).toContain(`NOT LIKE '%@antwork.io'`)
   })
 
+  it('keeps personal addresses out of the SQL file and appends them from ACCESS_LISTS', () => {
+    expect(SQL.replace(/^--.*$/gm, '')).not.toMatch(/NOT IN \(/)
+    const encoded = Buffer.from(
+      JSON.stringify({ internalEmails: [' Tester-1@Example.com ', "o'brien@example.com", 'tester-2@example.com'] }),
+    ).toString('base64')
+    const emails: string[] = JSON.parse(runScript(`m.internalEmailsFrom(${JSON.stringify(encoded)})`))
+    // A quote cannot reach the SQL: such an address is dropped, not escaped.
+    expect(emails).toEqual(['tester-1@example.com', 'tester-2@example.com'])
+    const sql: string = JSON.parse(runScript(`m.withExclusions(${JSON.stringify(SQL)}, ${JSON.stringify(emails)})`))
+    expect(sql.startsWith(SQL.trimEnd())).toBe(true)
+    expect(sql).toMatch(/AND lower\(email\) NOT IN \('tester-1@example\.com', 'tester-2@example\.com'\)$/)
+    expect(JSON.parse(runScript(`m.internalEmailsFrom('not base64 json')`))).toEqual([])
+  })
+
   it('never selects a token column from the warehouse', () => {
     expect(SQL).not.toMatch(/\b(access_token|refresh_token|main_access_token)\b/)
   })

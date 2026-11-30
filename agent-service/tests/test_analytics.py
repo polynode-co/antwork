@@ -182,7 +182,7 @@ class TestInternalEmailRule:
     """Mirrors src/lib/internal-accounts.ts. Drift between them is silent."""
 
     def test_matches_the_company_domain(self):
-        assert internal.is_internal_email("tester-1@example.com")
+        assert internal.is_internal_email("teammate@polynode.co")
         assert internal.is_internal_email("reviewer@polynode.co")
 
     def test_matches_the_listed_personal_addresses(self):
@@ -190,7 +190,7 @@ class TestInternalEmailRule:
         assert internal.is_internal_email("tester-3@example.com")
 
     def test_is_case_and_whitespace_insensitive(self):
-        assert internal.is_internal_email("  tester-1@example.com ")
+        assert internal.is_internal_email("  TeamMate@Polynode.CO ")
 
     def test_rejects_customers_and_non_strings(self):
         assert not internal.is_internal_email("someone@gmail.com")

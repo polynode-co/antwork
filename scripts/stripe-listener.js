@@ -19,9 +19,8 @@ const WEBHOOK_ENDPOINT = 'localhost:3000/api/stripe/webhook';
  *
  * Without this the CLI falls back to whatever `stripe login` last authorised,
  * which is a different account from the one `.env` points at. Observed on
- * 2026-08-27: the app was on `acct_EXAMPLE2` (the `dev.antwork.io`
- * sandbox) while the CLI was on `acct_EXAMPLE1` (`antwork.io` test
- * mode). The listener printed "Ready!" and a signing secret and then sat there
+ * 2026-08-27: the app was on the `dev.antwork.io` sandbox account while the
+ * CLI was on the `antwork.io` test-mode account. The listener printed "Ready!" and a signing secret and then sat there
  * for hours receiving NOTHING, because it was subscribed to an account the app
  * never wrote to. Every webhook-dependent behaviour looked broken locally and
  * only worked on deployed dev.

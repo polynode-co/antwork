@@ -5,9 +5,8 @@ import { join } from 'path'
  * The listener must be bound to the account the app talks to.
  *
  * THE FAILURE THIS PREVENTS HAS NO ERROR STATE. On 2026-08-27 the app was on
- * `acct_EXAMPLE2` (the `dev.antwork.io` sandbox, from `.env`) while the
- * Stripe CLI was on `acct_EXAMPLE1` (`antwork.io` test mode, from
- * `stripe login`). `stripe listen` printed "Ready!" and a signing secret and
+ * the `dev.antwork.io` sandbox account (from `.env`) while the Stripe CLI was
+ * on the `antwork.io` test-mode account (from `stripe login`). `stripe listen` printed "Ready!" and a signing secret and
  * then received nothing for hours, because it was subscribed to an account
  * nothing was writing to.
  *

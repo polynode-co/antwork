@@ -5,14 +5,14 @@
     "tester-3@example.com"
   ],
   "devAllowedUsers": [
-    "tester-1@example.com",
-    "tester-2@example.com",
+    "dev-tester-1@example.test",
+    "dev-tester-2@example.test",
     "tester-1@example.com",
     "tester-3@example.com",
     "tester-2@example.com"
   ],
   "gatedTesterEmails": [
-    "tester-1@example.com",
+    "gated-tester@example.test",
     "tester-1@example.com"
   ],
   "scopeReviewUids": [

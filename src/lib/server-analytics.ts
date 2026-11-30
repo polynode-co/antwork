@@ -25,7 +25,7 @@ import { currentApiV1Request } from '@/lib/api-v1/request-context'
  * sets a flag in the visitor's own SDK, and posthog-node is a different client
  * that never sees it. Measured 2026-08-02, hours after the server capture
  * shipped: prd already held `mcp_session_started` and tool-call events
- * attributed to `tester-1@example.com` with no marking of any kind. That
+ * attributed to the founder's `@polynode.co` address with no marking. That
  * is the same pollution the opt-out was built to remove, on the surface that
  * will carry the most volume.
  *

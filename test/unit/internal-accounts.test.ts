@@ -14,7 +14,7 @@ import { isInternalEmail } from '@/lib/internal-accounts'
  */
 describe('isInternalEmail', () => {
   it('matches every address on the company domain', () => {
-    expect(isInternalEmail('tester-1@example.com')).toBe(true)
+    expect(isInternalEmail('teammate@polynode.co')).toBe(true)
     expect(isInternalEmail('staff@polynode.co')).toBe(true)
     expect(isInternalEmail('anyone@polynode.co')).toBe(true)
   })
@@ -29,7 +29,7 @@ describe('isInternalEmail', () => {
     // Firebase and Stripe do not agree on casing, and a trailing space from a
     // paste would otherwise let an internal session through.
     expect(isInternalEmail('  tester-1@example.com ')).toBe(true)
-    expect(isInternalEmail('tester-1@example.com')).toBe(true)
+    expect(isInternalEmail('TEAMMATE@POLYNODE.CO')).toBe(true)
   })
 
   it('does not match real customers', () => {

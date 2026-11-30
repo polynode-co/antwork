@@ -12,8 +12,6 @@ browser opt-out shipped, internal accounts were counted as customers — this is
 that same problem returning on the server.
 
 Keyed on email, not on Firebase UID: the email rule is one domain plus a few
-tool-call events attributed to ``tester-1@example.com``, unmarked. Before
-
 addresses and survives accounts coming and going, whereas the equivalent UID
 list was already long in prd and grows with every internal account.
 """

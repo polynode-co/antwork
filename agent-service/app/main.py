@@ -1217,16 +1217,17 @@ async def openai_apps_challenge() -> PlainTextResponse:
 # read-only to us.
 #
 # The email is not a secret (it is served unauthenticated) but it MUST match the
-# email on the Glama account or verification silently fails, so it is an env
-# var to allow a change without a deploy.
-GLAMA_MAINTAINER_EMAIL = os.environ.get(
-    "GLAMA_MAINTAINER_EMAIL",
-    "tester-1@example.com",
-)
+# email on the Glama account or verification silently fails. It comes only from
+# the environment (the infrastructure repo sets it on the prd agent service), so a
+# fork or a local run never claims someone else's listing: unset, the path is a
+# 404 again.
+GLAMA_MAINTAINER_EMAIL = os.environ.get("GLAMA_MAINTAINER_EMAIL", "").strip()
 
 
 @app.get("/.well-known/glama.json")
 async def glama_connector_manifest() -> dict:
+    if not GLAMA_MAINTAINER_EMAIL:
+        raise HTTPException(status_code=404, detail="Not Found")
     return {
         "$schema": "https://glama.ai/mcp/schemas/connector.json",
         "maintainers": [{"email": GLAMA_MAINTAINER_EMAIL}],

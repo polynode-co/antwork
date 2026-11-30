@@ -973,7 +973,7 @@ describe('refreshProSubscription', () => {
   it("prefers the live one, and ignores other flows and other users' subscriptions", async () => {
     userDoc = { stripeCustomerId: 'cus_1' }
     listedSubscriptions = [
-      listed('sub_EXAMPLE4', 'incomplete', 9),
+      listed('sub_unpaid', 'incomplete', 9),
       listed('sub_other_user', 'active', 8, 'u2'),
       listed('sub_accounts', 'active', 7, 'u1', 'account_billing'),
       listed('sub_live', 'active', 3),

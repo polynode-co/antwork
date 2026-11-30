@@ -158,7 +158,7 @@ describe('whoami rendering', () => {
   // reading a shape the server does not send, so these fixtures are only
   // useful while they stay faithful to it.
   const payload = {
-    userId: 'RedactedUid05000000000000000',
+    userId: 'TestUid090000000000000000000',
     email: 'someone@example.com',
     displayName: 'Someone',
     plan: 'pro',

@@ -101,7 +101,7 @@ describe('the mechanism, with Bluesky gated', () => {
 
   it('lets the allowlisted emails and account ids through, case-insensitively, on the server', () => {
     const canUse = server.canUsePlatformForUser
-    expect(canUse('bluesky', { uid: 'x', email: 'tester-1@example.com' })).toBe(true)
+    expect(canUse('bluesky', { uid: 'x', email: 'Gated-Tester@example.test' })).toBe(true)
     expect(canUse('bluesky', { uid: 'x', email: 'tester-1@example.com' })).toBe(true)
     // an allow-listed account, by id (scope-review.ts)
     expect(canUse('bluesky', { uid: 'TestUid010000000000000000000' })).toBe(true)

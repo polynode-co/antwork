@@ -7,7 +7,6 @@
  * accounts arrived with no marking of any kind. Internal accounts were counted
  * as customers before the browser opt-out; this is that problem returning
  * server-side.
- * `tester-1@example.com` within hours of server capture shipping, with no
  *
  * Tagged, never dropped: dropping is what made prd unverifiable for the only
  * person able to verify it.
@@ -43,7 +42,7 @@ describe('captureServer internal tagging', () => {
   })
 
   it('tags an internal account rather than dropping the event', async () => {
-    userDoc.mockResolvedValue({ data: () => ({ email: 'tester-1@example.com' }) })
+    userDoc.mockResolvedValue({ data: () => ({ email: 'teammate@polynode.co' }) })
 
     await captureServer('uid-internal', EVENTS.POST_PUBLISHED, { platform: 'x' })
 
@@ -73,7 +72,7 @@ describe('captureServer internal tagging', () => {
   })
 
   it('memoizes so the hot path does one lookup per user', async () => {
-    userDoc.mockResolvedValue({ data: () => ({ email: 'tester-2@example.com' }) })
+    userDoc.mockResolvedValue({ data: () => ({ email: 'another-teammate@polynode.co' }) })
 
     await captureServer('uid-repeat', EVENTS.POST_PUBLISHED)
     await captureServer('uid-repeat', EVENTS.POST_PUBLISHED)
