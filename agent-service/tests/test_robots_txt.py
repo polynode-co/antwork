@@ -36,6 +36,7 @@ def test_public_files_stay_crawlable():
         "/icons/icon-512.png",
         "/.well-known/glama.json",
         "/.well-known/openai-apps-challenge",
+        "/.well-known/muse-challenge/abc",
         "/.well-known/oauth-authorization-server",
     ):
         assert robots.can_fetch("Googlebot", f"https://api.antwork.io{path}"), path

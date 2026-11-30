@@ -1211,6 +1211,24 @@ async def openai_apps_challenge() -> PlainTextResponse:
     return PlainTextResponse(OPENAI_APPS_CHALLENGE_TOKEN)
 
 
+# Muse checks this to prove we control api.antwork.io before listing the
+# server in its directory (#3653). Each token is public by design (served
+# unauthenticated); the allow-list keeps the path from echoing back arbitrary
+# input, so any other token is a 404. Add a token here when Muse issues one.
+MUSE_CHALLENGE_TOKENS = frozenset(
+    {
+        "fe923689f94dea9fc2b94248e6246563bc85b4fea8ed8140e4d08df015e18e4a",
+    }
+)
+
+
+@app.get("/.well-known/muse-challenge/{token}")
+async def muse_challenge(token: str) -> PlainTextResponse:
+    if token not in MUSE_CHALLENGE_TOKENS:
+        raise HTTPException(status_code=404, detail="Not Found")
+    return PlainTextResponse(f"muse-challenge={token}")
+
+
 # Glama's crawler fetches this to let us claim the directory listing for this
 # server. Claiming is what grants control over the listing's description and
 # metadata, usage reports, and health/monitoring — without it the entry is
