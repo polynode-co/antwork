@@ -26,6 +26,10 @@ const firstYear = (yearlyUsd: number) => (yearlyUsd * (100 - OFF)) / 100
 const usdEs = (amount: number) => usd(amount).replace('.', ',')
 
 /**
+ */
+const NETWORKS_SO_FAR = 8
+
+/**
  * The notice to existing users (pricing v2, step 8), sent once as a PostHog
  * broadcast on the day the plans migration runs (launched 2026-10-30).
  * Not to accounts kept on an older price nor to comps.
