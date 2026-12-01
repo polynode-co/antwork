@@ -56,6 +56,18 @@ process.env.APP_URL = 'https://app.test'
 // stood in for. A test that mocks `@/lib/firebase-admin` or
 // `firebase-admin/firestore` itself overrides this.
 if (process.env.RUN_E2E_TESTS !== 'true') {
+  // The real module with one export replaced. It copies property descriptors,
+  // not values: `{ ...actual }` reads every getter, and firebase-admin/firestore
+  // re-exports `v1` and `GrpcStatus` as lazy getters that load the generated
+  // gRPC clients. Spread, they loaded in every suite that touches Firestore and
+  // again after every `jest.resetModules()`, which added about a gigabyte to an
+  // in-band run: enough to stall the 2-vCPU build machine, where tsc, eslint,
+  // knip and `next build` run next to the tests.
+  const mockReplacingExport = (actual, name, value) =>
+    Object.defineProperties({}, {
+      ...Object.getOwnPropertyDescriptors(actual),
+      [name]: { value, enumerable: true },
+    })
   jest.mock('firebase-admin/storage', () => {
     const offline = () =>
       new Proxy(function () {}, {
@@ -70,7 +82,7 @@ if (process.env.RUN_E2E_TESTS !== 'true') {
             : offline(),
         apply: () => offline(),
       })
-    return { ...jest.requireActual('firebase-admin/storage'), getStorage: () => offline() }
+    return mockReplacingExport(jest.requireActual('firebase-admin/storage'), 'getStorage', () => offline())
   })
   jest.mock('firebase-admin/firestore', () => {
     const offline = () =>
@@ -84,7 +96,7 @@ if (process.env.RUN_E2E_TESTS !== 'true') {
             : offline(),
         apply: () => offline(),
       })
-    return { ...jest.requireActual('firebase-admin/firestore'), getFirestore: () => offline() }
+    return mockReplacingExport(jest.requireActual('firebase-admin/firestore'), 'getFirestore', () => offline())
   })
 }
 

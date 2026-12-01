@@ -8,6 +8,17 @@ const createJestConfig = nextJest({
 // Add any custom config to be passed to Jest
 const customJestConfig = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  // On the 2-vCPU build machine jest picks one worker, and with one worker it
+  // runs every suite in its own process, which only grows. A memory limit
+  // makes jest use a worker process even then, and replace it once it is past
+  // the limit after a suite, so a leak in one suite cannot take the machine's
+  // memory from tsc, eslint, knip and `next build` running next to it.
+  workerIdleMemoryLimit: '1GB',
+  // Fail a hang instead of waiting for the build's timeout: a run past its
+  // deadline exits (test/utils/jest-run-deadline.js), and a finished run exits
+  // even if a suite left a handle open.
+  globalSetup: '<rootDir>/test/utils/jest-run-deadline.js',
+  forceExit: true,
   testEnvironment: 'jest-environment-node',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
