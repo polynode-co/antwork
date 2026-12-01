@@ -28,18 +28,24 @@ service firebase.storage {
     //
     // Do NOT reintroduce firestore.get() here to "allow client uploads again".
 
+    // Public paths grant `get` (fetch one file by its exact path), never
+    // `read`: `read` also grants `list`, and with a single file URL anyone
+    // could then list and download every file under the same prefix. Nothing
+    // in the app lists these prefixes through the client SDK; the server lists
+    // with the Admin SDK, which bypasses rules.
+
     // Workspace logos and media.
-    // Public read — brand assets and post media are rendered by Next.js Image
+    // Public get — brand assets and post media are rendered by Next.js Image
     // and by each social platform's crawler, both unauthenticated.
     // Writes/deletes are server-only: the client gets a signed URL from
     // /api/media/upload-url, which enforces membership, content type and size.
     match /workspaces/{workspaceId}/logo/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow write, delete: if false;
     }
 
     match /workspaces/{workspaceId}/media/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow write, delete: if false;
     }
     
@@ -65,18 +71,18 @@ service firebase.storage {
       allow write, delete: if false;
     }
     
-    // Landing page assets (videos, images) - public read
+    // Landing page assets (videos, images) - public get
     match /landing/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow write, delete: if false;
     }
 
     // Social account profile pictures cached from each platform's CDN.
-    // Public read — these images are already public on the source platforms,
+    // Public get — these images are already public on the source platforms,
     // and the dashboard renders them via plain <img src> from any browser.
     // Writes only via Admin SDK in the OAuth callbacks.
     match /social-profiles/{workspaceId}/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow write, delete: if false;
     }
 

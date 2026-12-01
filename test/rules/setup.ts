@@ -67,3 +67,30 @@ export async function seed(
     await fn(ctx.firestore() as unknown as Firestore);
   });
 }
+
+/** Storage emulator port (`firebase.json` → emulators.storage). */
+export const STORAGE_EMULATOR_PORT = 9199;
+
+/**
+ * Whether the Storage emulator is up. `emulators:exec` sets this variable only
+ * for the emulators it started, and a run that starts Firestore alone (an older
+ * `--only firestore` invocation) must skip the Storage suite, not fail on it.
+ * `npm run test:rules` starts both.
+ */
+export const HAS_STORAGE_EMULATOR = Boolean(process.env.FIREBASE_STORAGE_EMULATOR_HOST);
+
+/** The bucket the Storage suite reads and writes in the emulator. */
+export const STORAGE_BUCKET = `gs://${PROJECT_ID}.appspot.com`;
+
+/** Same harness for `storage.rules`, against the Storage emulator. */
+export async function createStorageTestEnv(): Promise<RulesTestEnvironment> {
+  const rulesPath = path.resolve(__dirname, '../../storage.rules');
+  return initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    storage: {
+      host: '127.0.0.1',
+      port: STORAGE_EMULATOR_PORT,
+      rules: fs.readFileSync(rulesPath, 'utf8'),
+    },
+  });
+}
