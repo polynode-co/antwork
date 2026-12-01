@@ -4,13 +4,26 @@
  * already selected above all) changed nothing on screen. `revealInScroller`
  * brings that pane's head, with its Connect button, into view in whatever
  * element scrolls it.
+ *
+ * #3684: Plan & billing's "Change plan" was a `scrollIntoView` that recorded
+ * as a dead click on desktop. `goToSection` scrolls the same way, then focuses
+ * and rings the section, so the press shows even when nothing had to move.
  */
-import { revealInScroller } from '@/components/connections/reveal'
+import { goToSection, revealInScroller } from '@/lib/reveal-in-scroller'
 
 class FakeEl {
   parentElement: FakeEl | null = null
   scrollTop = 0
   overflowY = 'visible'
+  classes = new Set<string>()
+  classList = {
+    add: (...names: string[]) => names.forEach((n) => this.classes.add(n)),
+    remove: (...names: string[]) => names.forEach((n) => this.classes.delete(n)),
+  }
+  focusedWith: unknown = null
+  focus(options?: unknown) {
+    this.focusedWith = options ?? {}
+  }
   constructor(
     public scrollHeight = 0,
     public clientHeight = 0,
@@ -25,7 +38,12 @@ const g = globalThis as unknown as Record<string, unknown>
 
 beforeEach(() => {
   g.HTMLElement = FakeEl
-  g.window = { innerHeight: 800, getComputedStyle: (n: FakeEl) => ({ overflowY: n.overflowY }) }
+  g.window = {
+    innerHeight: 800,
+    getComputedStyle: (n: FakeEl) => ({ overflowY: n.overflowY }),
+    setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+    clearTimeout: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+  }
   g.document = { scrollingElement: null }
 })
 
@@ -83,5 +101,44 @@ describe('revealInScroller', () => {
   it('reports no move when nothing can scroll', () => {
     const target = new FakeEl(0, 0, () => ({ top: 1200, bottom: 1240 }))
     expect(revealInScroller(target as unknown as HTMLElement)).toBe(false)
+  })
+})
+
+describe('goToSection', () => {
+  const RING = ['ring-2', 'ring-flame']
+
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  it('scrolls the plan table to the top of the Settings scroller, focuses and rings it', () => {
+    const { scroller, target } = setup(1000)
+    expect(goToSection(target, RING)).toBe(true)
+    expect(scroller.scrollTop).toBe(976) // its top 24px under the scroller's
+    const el = target as unknown as FakeEl
+    expect(el.focusedWith).toEqual({ preventScroll: true })
+    expect([...el.classes]).toEqual(RING)
+    jest.advanceTimersByTime(900)
+    expect(el.classes.size).toBe(0)
+  })
+
+  it('still focuses and rings a table already on screen, where nothing scrolls', () => {
+    const { scroller, target } = setup(200)
+    expect(goToSection(target, RING)).toBe(false)
+    expect(scroller.scrollTop).toBe(0)
+    const el = target as unknown as FakeEl
+    expect(el.focusedWith).toEqual({ preventScroll: true })
+    expect([...el.classes]).toEqual(RING)
+  })
+
+  it('restarts the ring on a second press instead of cutting it short', () => {
+    const { target } = setup(200)
+    const el = target as unknown as FakeEl
+    goToSection(target, RING)
+    jest.advanceTimersByTime(600)
+    goToSection(target, RING)
+    jest.advanceTimersByTime(600)
+    expect(el.classes.size).toBe(2)
+    jest.advanceTimersByTime(300)
+    expect(el.classes.size).toBe(0)
   })
 })

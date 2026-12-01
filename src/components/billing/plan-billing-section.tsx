@@ -31,6 +31,10 @@ import { BillingUsage } from './billing-usage';
 import { IntervalSwitch, PlanActionButton, PlanChangeTable, type PlanAction } from './plan-change-table';
 import { ReferralSection } from './referral-section';
 import { useHasInvoices } from './invoices-section';
+import { goToSection } from '@/lib/reveal-in-scroller';
+
+/** The moment's ring on the plan table when a button takes you there (`goToSection`). */
+const TABLE_RING = ['ring-2', 'ring-flame', 'ring-offset-8', 'ring-offset-paper', 'rounded-[8px]', 'transition-shadow', 'duration-300'];
 
 /**
  * Settings · Plan & billing (`?section=billing`), from the Pencil frames
@@ -237,8 +241,16 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
     }
   };
 
-  const scrollToTable = () =>
-    document.getElementById('change-plan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /**
+   * "Change plan" and "Switch to yearly" take you to the plan table. Not
+   * `scrollIntoView`: on desktop it recorded as a dead click, no scroll at all
+   * (#3684). `goToSection` sets the Settings scroller's `scrollTop`, then
+   * focuses and rings the table, so the press shows even when it is on screen.
+   */
+  const scrollToTable = () => {
+    const table = document.getElementById('change-plan');
+    if (table) goToSection(table, TABLE_RING);
+  };
 
   /** "Pro", or "Pro trial" for a trial's plan. */
   const tierName = trialPlan ? tPage('tier.trial', { plan: tPage(`tier.${trialPlan}`) }) : tPage(`tier.${tier}`);
@@ -691,6 +703,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
 
       <SettingsSection
         id="change-plan"
+        focusable
         title={t('change.title')}
         description={paid ? t('change.descPaid') : t('change.descFree')}
         action={

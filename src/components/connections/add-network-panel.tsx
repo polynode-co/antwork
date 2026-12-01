@@ -10,7 +10,7 @@ import { PLATFORM_BRAND, PLATFORM_ORDER, byConnectOrder, type SocialPlatform } f
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import { NETWORK_GUIDE } from '@/components/connections/network-guide'
-import { revealInScroller } from '@/components/connections/reveal'
+import { revealInScroller } from '@/lib/reveal-in-scroller'
 import type { SocialAccount } from '@/types/database'
 
 /**

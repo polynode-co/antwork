@@ -22,10 +22,13 @@ export function SettingsSection({
   description,
   aside,
   action,
+  focusable = false,
   children,
 }: {
   id: string
   title: string
+  /** A button elsewhere on the page takes you here (`goToSection`), so the section can hold focus. */
+  focusable?: boolean
   /** The mono note beside the heading: "4 ON", "3 OF 10 SEATS", "AGENCY". */
   tag?: string
   description?: string
@@ -36,7 +39,12 @@ export function SettingsSection({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6 flex flex-col gap-3">
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      tabIndex={focusable ? -1 : undefined}
+      className="scroll-mt-6 flex flex-col gap-3 focus:outline-none"
+    >
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 id={`${id}-title`} className="flex items-baseline gap-2.5 font-sans text-[14.5px] font-semibold text-ink">
