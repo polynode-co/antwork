@@ -10,6 +10,7 @@ import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { RaisedButton } from '@/components/ui/raised-button';
+import { SwappedText } from '@/components/ui/swapped-text';
 import {
   Dialog,
   DialogContent,
@@ -177,14 +178,16 @@ export function ChooseActiveDialog({
                     </span>
                   </span>
                   <span className="font-mono text-[11px] text-ink-muted shrink-0">
-                    {checked ? t('active') : t('paused')}
+                    <SwappedText>{checked ? t('active') : t('paused')}</SwappedText>
                   </span>
                 </button>
               );
             })}
           </div>
         )}
-        <p className="font-sans text-[12px] text-ink-muted">{t('hint', { chosen: keep.size, limit: limit ?? 0 })}</p>
+        <p className="font-sans text-[12px] text-ink-muted">
+          <SwappedText>{t('hint', { chosen: keep.size, limit: limit ?? 0 })}</SwappedText>
+        </p>
         <DialogFooter className="gap-2">
           <button
             type="button"

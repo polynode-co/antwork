@@ -11,6 +11,7 @@ import { flatButtonClass } from '@/components/ui/flat-button'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import { NETWORK_GUIDE } from '@/components/connections/network-guide'
 import { revealInScroller } from '@/lib/reveal-in-scroller'
+import { SwappedText } from '@/components/ui/swapped-text'
 import type { SocialAccount } from '@/types/database'
 
 /**
@@ -201,14 +202,17 @@ export function AddNetworkPanel({
           })}
           {visible.length === 0 && (
             <li className="col-span-2 px-2.5 py-2 font-sans text-[12.5px] text-ink-soft">
-              {t('noMatch', { query: query.trim() })}
+              <SwappedText>{t('noMatch', { query: query.trim() })}</SwappedText>
             </li>
           )}
         </ul>
       </div>
 
-      {/* Selected network */}
-      <div className="flex-1 min-w-0 flex flex-col gap-6 px-5 py-6 sm:px-8 sm:pt-7 sm:pb-8">
+      {/* Selected network. Keyed by it, so another pick draws the pane anew:
+          on a page the browser translated, React's updates to the text in
+          place never showed, and the Connect button kept naming the network
+          picked before while starting the one picked now. */}
+      <div key={selected} className="flex-1 min-w-0 flex flex-col gap-6 px-5 py-6 sm:px-8 sm:pt-7 sm:pb-8">
         <div ref={headRef} className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="flex items-center gap-4 min-w-0 flex-1">
             <Image src={brand.logo} alt="" width={26} height={26} className="object-contain w-[26px] h-[26px] shrink-0" unoptimized />
@@ -216,7 +220,9 @@ export function AddNetworkPanel({
               <h3 className="font-ibm-plex text-[22px] font-light leading-[1.1] text-ink">{brand.name}</h3>
               {connected.length > 0 ? (
                 <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#1F7A3D] truncate">
-                  {[t('connectedCount', { count: connected.length }), handles.join(', ')].filter(Boolean).join(' · ')}
+                  <SwappedText>
+                    {[t('connectedCount', { count: connected.length }), handles.join(', ')].filter(Boolean).join(' · ')}
+                  </SwappedText>
                 </p>
               ) : (
                 <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">{t('notConnected')}</p>
@@ -246,11 +252,13 @@ export function AddNetworkPanel({
             ) : (
               <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
             )}
-            {comingSoon
-              ? tPlatforms('comingSoon')
-              : connecting
-                ? t('connecting', { name: brand.name })
-                : t('connect', { name: brand.name })}
+            <SwappedText>
+              {comingSoon
+                ? tPlatforms('comingSoon')
+                : connecting
+                  ? t('connecting', { name: brand.name })
+                  : t('connect', { name: brand.name })}
+            </SwappedText>
           </button>
         </div>
 

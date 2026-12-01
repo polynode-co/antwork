@@ -8,6 +8,7 @@ import { Check, Loader2, SquareCheck, X } from 'lucide-react'
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { RaisedButton } from '@/components/ui/raised-button'
+import { SwappedText } from '@/components/ui/swapped-text'
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
@@ -622,7 +623,7 @@ export function AccountPickerModal({
             role="status"
             className="shrink-0 px-[22px] py-2.5 bg-paper border-t-[1.5px] border-flame font-sans text-[12px] leading-[17px] text-ink"
           >
-            {t('overLimit', { room: slotsLeft, over: overLimit })}
+            <SwappedText>{t('overLimit', { room: slotsLeft, over: overLimit })}</SwappedText>
             {upgradeHref && (
               <>
                 {' '}
@@ -646,25 +647,27 @@ export function AccountPickerModal({
               )}
             />
             <span className="font-sans text-[13px] font-semibold text-ink whitespace-nowrap">
-              {t('selectedCount', { count: selected.size })}
+              <SwappedText>{t('selectedCount', { count: selected.size })}</SwappedText>
             </span>
             {isUsageBilled && selected.size > 0 && (
               <span className="font-sans text-[12.5px] text-ink-muted truncate">
-                {billedCount === 0
-                  ? t('priceIncluded')
-                  : `${t('priceTotal', { total: billedCount * ACCOUNT_PRICE_USD })} · ${
-                      hasCardOnFile
-                        ? t('priceOnSubscription', {
-                            billed: billedCount,
-                            allowance: allowance ?? 0,
-                            each: ACCOUNT_PRICE_USD,
-                          })
-                        : t('priceBilled', {
-                            billed: billedCount,
-                            allowance: allowance ?? 0,
-                            each: ACCOUNT_PRICE_USD,
-                          })
-                    }`}
+                <SwappedText>
+                  {billedCount === 0
+                    ? t('priceIncluded')
+                    : `${t('priceTotal', { total: billedCount * ACCOUNT_PRICE_USD })} · ${
+                        hasCardOnFile
+                          ? t('priceOnSubscription', {
+                              billed: billedCount,
+                              allowance: allowance ?? 0,
+                              each: ACCOUNT_PRICE_USD,
+                            })
+                          : t('priceBilled', {
+                              billed: billedCount,
+                              allowance: allowance ?? 0,
+                              each: ACCOUNT_PRICE_USD,
+                            })
+                      }`}
+                </SwappedText>
               </span>
             )}
           </div>
@@ -683,7 +686,7 @@ export function AccountPickerModal({
               disabled={saving || selected.size === 0 || overLimit > 0}
               className="gap-2 px-[18px] py-[11px] rounded-[4px] font-sans text-[13px] font-semibold"
             >
-              {saving ? t('connecting') : goesToCheckout ? t('continueToPayment') : t('connect')}
+              <SwappedText>{saving ? t('connecting') : goesToCheckout ? t('continueToPayment') : t('connect')}</SwappedText>
               {saving && <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />}
             </RaisedButton>
           </div>
