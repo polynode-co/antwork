@@ -30,20 +30,21 @@ from app.firestore.users import (
 from app.mcp import nextjs_client
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token, verify_access_token
 from app.oauth.provisioning import ensure_default_workspace
-from app.oauth.redirect_uri import is_allowed_redirect_uri
+from app.oauth.redirect_uri import is_allowed_redirect_uri, redirect_display_host
 from app.oauth.storage import (
     StorageUnavailable,
     consume_auth_request,
     create_auth_request,
     create_client,
-    get_auth_request,
+    delete_consent_request,
     get_client,
+    get_consent_request,
     grant_id,
     has_live_grant,
+    issue_code_for_request,
     revoke_grant,
     revoke_refresh_token,
     rotate_refresh_token,
-    set_auth_request_user,
     store_refresh_token,
     verify_client_secret,
     verify_refresh_token_detailed,
@@ -257,12 +258,12 @@ async def oauth_authorize(
     if not is_allowed_redirect_uri(redirect_uri):
         raise HTTPException(400, "redirect_uri scheme is not allowed")
 
-    # Generate authorization code
-    code = secrets.token_urlsafe(32)
-
-    # Store auth request
-    expires_at = create_auth_request(
-        code=code,
+    # No authorization code exists until the user approves: the consent page
+    # carries only this opaque request id, and reads what it shows from
+    # GET /oauth/consent-request.
+    request_id = secrets.token_urlsafe(32)
+    create_auth_request(
+        request_id=request_id,
         client_id=client_id,
         scope=scope,
         code_challenge=code_challenge,
@@ -274,26 +275,71 @@ async def oauth_authorize(
         locale=_request_locale(ui_locales, accept_language if isinstance(accept_language, str) else None),
     )
 
-    # Redirect to Next.js consent page
     consent_url = f"{_get_nextjs_url()}/oauth/consent"
-    consent_params: dict[str, str] = {
-        "code": code,
-        "client_id": client_id,
+    consent_params = {
+        "request": request_id,
+        # Signup attribution only (`signupAiClientFromUrl`, `signup-acquisition.ts`
+        # read it off the landing URL). The page never shows it: what it shows
+        # comes from GET /oauth/consent-request.
         "client_name": _consent_client_name(client.get("client_name"), redirect_uri),
-        "scope": scope,
-        "state": state,
-        # Epoch seconds. The code dies after AUTH_CODE_TTL whether or not the
-        # page is still open, and a user who leaves the tab for a quarter of an
-        # hour then clicks Authorize used to learn that from an error. With the
-        # deadline in hand the page swaps to the restart screen when it passes.
-        "expires_at": str(int(expires_at.timestamp())),
     }
-    # Re-validate the stored logo_uri at redirect time — protects against a
-    # legacy doc written before _sanitize_logo_uri existed.
-    client_logo = _sanitize_logo_uri(client.get("logo_uri"))
-    if client_logo:
-        consent_params["client_logo"] = client_logo
     return RedirectResponse(f"{consent_url}?{urlencode(consent_params)}", status_code=302)
+
+
+def _expired_request() -> HTTPException:
+    # A miss almost always means the 10-minute TTL elapsed while the user
+    # signed in. The consent page dispatches on this exact shape to offer a
+    # fresh start, and counts it as a product event rather than an $exception.
+    return HTTPException(
+        400,
+        detail={
+            "error": "authorization_expired",
+            "error_description": "Invalid or expired authorization request",
+        },
+    )
+
+
+def _live_consent_request(request_id: str) -> dict[str, Any]:
+    """The pending request, refused if expired or if its redirect is not allowed."""
+    auth_req = get_consent_request(request_id)
+    if not auth_req:
+        raise _expired_request()
+    # Nothing below may hand the browser a URI it should not open.
+    if not is_allowed_redirect_uri(auth_req.get("redirect_uri", "")):
+        raise HTTPException(400, "redirect_uri scheme is not allowed")
+    return auth_req
+
+
+def _with_query(uri: str, params: dict[str, str]) -> str:
+    return f"{uri}{'&' if '?' in uri else '?'}{urlencode(params)}"
+
+
+# ---------------------------------------------------------------------------
+# Consent request: GET /oauth/consent-request
+# ---------------------------------------------------------------------------
+
+@router.get("/oauth/consent-request")
+async def oauth_consent_request(request: str):
+    """What the consent page shows, read from the server rather than its URL.
+
+    The client's name and logo come from its registration and the return host
+    from the stored `redirect_uri`, so a crafted consent link cannot change who
+    the page says is asking or where the user goes next.
+    """
+    auth_req = _live_consent_request(request)
+    redirect_uri = auth_req["redirect_uri"]
+    client = get_client(auth_req["client_id"]) or {}
+    expires_at = auth_req.get("expires_at")
+    return {
+        "client_id": auth_req["client_id"],
+        "client_name": _consent_client_name(client.get("client_name"), redirect_uri),
+        # Re-validated in case the stored doc predates _sanitize_logo_uri.
+        "client_logo": _sanitize_logo_uri(client.get("logo_uri")),
+        "redirect_host": redirect_display_host(redirect_uri),
+        "scope": auth_req.get("scope") or "read write",
+        # Epoch seconds: the page swaps to the restart screen when it passes.
+        "expires_at": int(expires_at.timestamp()) if isinstance(expires_at, datetime) else None,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -301,7 +347,10 @@ async def oauth_authorize(
 # ---------------------------------------------------------------------------
 
 class CallbackRequest(BaseModel):
-    code: str
+    # The consent request id. `code` is the same id under its old name, sent
+    # by a consent page loaded before the rename.
+    request: str | None = None
+    code: str | None = None
     action: str  # "approve" or "deny"
     user_id: str | None = None  # IGNORED — UID is taken from the verified ID token, not the body.
 
@@ -313,36 +362,23 @@ async def oauth_callback(body: CallbackRequest, authorization: str | None = Head
     Authorization header. We verify it server-side and bind the verified UID to
     the authorization request — the body `user_id` is never trusted, otherwise a
     caller could approve a request on behalf of an arbitrary victim UID.
-    """
-    auth_req = get_auth_request(body.code)
-    if not auth_req:
-        # The consent page arrives here with a code the /authorize redirect had
-        # just issued, so a miss almost always means the 10-minute code TTL
-        # elapsed while the user signed in. Return a machine-readable error so
-        # the page can offer a fresh start instead of replaying the dead code.
-        # A slow sign-in is a user outcome, not a line of our code to change, so
-        # the page counts it as a product event rather than an $exception.
-        raise HTTPException(
-            400,
-            detail={
-                "error": "authorization_expired",
-                "error_description": "Invalid or expired authorization code",
-            },
-        )
 
-    # Neither answer below may hand the browser a URI it should not open.
-    if not is_allowed_redirect_uri(auth_req.get("redirect_uri", "")):
-        raise HTTPException(400, "redirect_uri scheme is not allowed")
+    The authorization code is minted only here, on approval, and only ever
+    travels to the registered `redirect_uri`.
+    """
+    request_id = body.request or body.code or ""
+    auth_req = _live_consent_request(request_id)
+    redirect_uri = auth_req["redirect_uri"]
 
     if body.action == "deny":
-        # Redirect to client with error
-        redirect_uri = auth_req["redirect_uri"]
-        params = urlencode({
-            "error": "access_denied",
-            "error_description": "User denied the authorization request",
-            "state": auth_req.get("state", ""),
-        })
-        return {"redirect_uri": f"{redirect_uri}?{params}"}
+        delete_consent_request(request_id)
+        return {
+            "redirect_uri": _with_query(redirect_uri, {
+                "error": "access_denied",
+                "error_description": "User denied the authorization request",
+                "state": auth_req.get("state", ""),
+            })
+        }
 
     # Approve: authenticate the user from the verified Firebase ID token.
     if not authorization or not authorization.startswith("Bearer "):
@@ -355,16 +391,12 @@ async def oauth_callback(body: CallbackRequest, authorization: str | None = Head
         logger.warning("[oauth/callback] Firebase ID token verification failed")
         raise HTTPException(401, "Invalid authentication token")
 
-    if not set_auth_request_user(body.code, verified_uid):
-        raise HTTPException(400, "Failed to update authorization request")
+    code = issue_code_for_request(request_id, verified_uid)
+    if not code:
+        # Expired between the read above and now, or already approved.
+        raise _expired_request()
 
-    # Return redirect URL with the authorization code
-    redirect_uri = auth_req["redirect_uri"]
-    params = urlencode({
-        "code": body.code,
-        "state": auth_req.get("state", ""),
-    })
-    return {"redirect_uri": f"{redirect_uri}?{params}"}
+    return {"redirect_uri": _with_query(redirect_uri, {"code": code, "state": auth_req.get("state", "")})}
 
 
 # ---------------------------------------------------------------------------

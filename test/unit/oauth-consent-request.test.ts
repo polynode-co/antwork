@@ -1,0 +1,109 @@
+/**
+ * The consent page shows what the server holds for an opaque request id, and
+ * takes nothing else from its URL. No authorization code reaches the page
+ * before Allow (`agent-service/tests/oauth/test_consent_request.py` holds the
+ * server side).
+ */
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import {
+  agentServiceUrl,
+  consentRequestId,
+  fetchConsentRequest,
+  parseConsentRequest,
+} from '@/lib/oauth-consent-request'
+
+const page = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/page.tsx'), 'utf8')
+
+function jsonResponse(status: number, body: unknown): Response {
+  return { ok: status >= 200 && status < 300, status, json: async () => body } as Response
+}
+
+describe('consentRequestId', () => {
+  it('reads `request`, and `code` from a link minted before the rename', () => {
+    expect(consentRequestId(new URLSearchParams('request=r1'))).toBe('r1')
+    expect(consentRequestId(new URLSearchParams('code=old'))).toBe('old')
+    expect(consentRequestId(new URLSearchParams(''))).toBe('')
+  })
+})
+
+describe('parseConsentRequest', () => {
+  it('maps the server fields', () => {
+    expect(
+      parseConsentRequest({
+        client_id: 'c1',
+        client_name: 'Claude',
+        client_logo: 'https://claude.ai/logo.png',
+        redirect_host: 'claude.ai',
+        scope: 'read write publish',
+        expires_at: 1764600000,
+      })
+    ).toEqual({
+      clientId: 'c1',
+      clientName: 'Claude',
+      clientLogo: 'https://claude.ai/logo.png',
+      redirectHost: 'claude.ai',
+      scope: 'read write publish',
+      expiresAt: '1764600000',
+    })
+  })
+
+  it('drops a logo that is not https and refuses a body without a client', () => {
+    expect(parseConsentRequest({ client_id: 'c1', client_logo: 'javascript:alert(1)' })?.clientLogo).toBe('')
+    expect(parseConsentRequest({ client_name: 'x' })).toBeNull()
+    expect(parseConsentRequest(null)).toBeNull()
+  })
+})
+
+describe('fetchConsentRequest', () => {
+  it('asks the server by request id', async () => {
+    const fetchImpl = jest.fn(async () => jsonResponse(200, { client_id: 'c1', client_name: 'Claude' }))
+    const load = await fetchConsentRequest('https://api.antwork.io', 'a b', fetchImpl as unknown as typeof fetch)
+    expect(fetchImpl).toHaveBeenCalledWith('https://api.antwork.io/oauth/consent-request?request=a%20b')
+    expect(load).toMatchObject({ status: 'ok', info: { clientId: 'c1', clientName: 'Claude' } })
+  })
+
+  it('reads the expired refusal as expired, anything else as an error', async () => {
+    const expired = jest.fn(async () => jsonResponse(400, { detail: { error: 'authorization_expired' } }))
+    expect(await fetchConsentRequest('x', 'r', expired as unknown as typeof fetch)).toEqual({ status: 'expired' })
+    const broken = jest.fn(async () => jsonResponse(500, {}))
+    expect((await fetchConsentRequest('x', 'r', broken as unknown as typeof fetch)).status).toBe('error')
+    const offline = jest.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    expect((await fetchConsentRequest('x', 'r', offline as unknown as typeof fetch)).status).toBe('error')
+  })
+})
+
+describe('agentServiceUrl', () => {
+  it('prefers the env var, then the known origins', () => {
+    expect(agentServiceUrl('https://antwork.io', 'https://tunnel.example')).toBe('https://tunnel.example')
+    expect(agentServiceUrl('http://localhost:3000', '')).toBe('http://localhost:8081')
+    expect(agentServiceUrl('https://dev.antwork.io', '')).toBe('https://api-dev.antwork.io')
+    expect(agentServiceUrl('https://antwork.io', '')).toBe('https://api.antwork.io')
+  })
+})
+
+describe('the consent page takes nothing but the request id from its URL', () => {
+  it('reads no client name, logo, scope, code or deadline from the query string', () => {
+    for (const param of ['client_name', 'client_logo', 'client_id', 'scope', 'expires_at']) {
+      expect(page).not.toContain(`searchParams.get('${param}')`)
+    }
+    expect(page).toContain('consentRequestId(searchParams)')
+  })
+
+  it('posts the request id, not a code, to the callback', () => {
+    const call = page.slice(page.indexOf('/oauth/callback`'), page.indexOf('if (!response.ok)'))
+    expect(call).toContain('request: requestId')
+    expect(call).not.toMatch(/\bcode\b/)
+  })
+
+  it('names the return host from the server', () => {
+    expect(page).toContain("t.rich('returnsTo'")
+    expect(page).toContain('requestInfo?.redirectHost')
+    for (const locale of ['en', 'es']) {
+      const m = JSON.parse(readFileSync(join(process.cwd(), `src/messages/${locale}.json`), 'utf8'))
+      expect(m.oauthConsent.returnsTo).toContain('{host}')
+    }
+  })
+})

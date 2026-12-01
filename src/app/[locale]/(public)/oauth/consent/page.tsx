@@ -22,6 +22,7 @@ import { classifyAuthFailure, googleFailureNotice } from '@/lib/auth-error'
 import { EVENTS } from '@/lib/events'
 import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
 import { isAllowedRedirectUri } from '@/lib/oauth-redirect-uri'
+import { agentServiceUrl, consentRequestId, fetchConsentRequest, type ConsentRequestLoad } from '@/lib/oauth-consent-request'
 import { localStorageLost } from '@/lib/browser-storage'
 import {
   countExpiredRepeats,
@@ -249,23 +250,44 @@ export default function OAuthConsentPage() {
     if (stalled) signInEmailRef.current?.focus()
   }, [authLoading, user])
 
-  const code = searchParams.get('code') || ''
-  const clientId = searchParams.get('client_id') || ''
-  const rawClientName = searchParams.get('client_name') || ''
-  const clientName = rawClientName || 'Unknown App'
-  const scope = searchParams.get('scope') || 'read write'
-  const clientLogoParam = searchParams.get('client_logo') || ''
-  const expiresAtParam = searchParams.get('expires_at')
+  // The URL carries only an opaque request id. Who is asking, for what, and
+  // where the browser goes next are read from the server by that id (see
+  // `oauth-consent-request.ts`); no authorization code exists until Allow.
+  const requestId = consentRequestId(searchParams)
+  const [requestLoad, setRequestLoad] = useState<ConsentRequestLoad | null>(null)
+  useEffect(() => {
+    if (!requestId) return
+    let cancelled = false
+    fetchConsentRequest(agentServiceUrl(window.location.origin), requestId).then((load) => {
+      if (cancelled) return
+      if (load.status === 'error') reportHandledError(load.error, 'oauth_consent_page.load_request')
+      // A request that died before the page loaded: the same product outcome
+      // as the timer or the callback finding it dead.
+      if (load.status === 'expired') trackEvent(EVENTS.MCP_CONSENT_EXPIRED, { client_name: null, detected_by: 'load' })
+      setRequestLoad(load)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [requestId])
+  const requestInfo = requestLoad?.status === 'ok' ? requestLoad.info : null
 
-  // Both are required to render a real request; see the invalid-link screen
-  // below and the `had_params` property on `mcp_consent_viewed`.
-  const hasRequestParams = Boolean(code && clientId)
+  const clientId = requestInfo?.clientId ?? ''
+  const rawClientName = requestInfo?.clientName ?? ''
+  const clientName = rawClientName || 'Unknown App'
+  const scope = requestInfo?.scope ?? 'read write'
+  const redirectHost = requestInfo?.redirectHost ?? ''
+  const expiresAtParam = requestInfo?.expiresAt ?? null
+
+  // Required to render a real request; see the invalid-link screen below and
+  // the `had_params` property on `mcp_consent_viewed`.
+  const hasRequestParams = Boolean(requestId)
 
   const scopes = scope.split(' ').filter(Boolean)
   const clientInitial = (clientName || '?')[0].toUpperCase()
-  // Server-side sanitizes logo_uri to https only, but re-validate here so a
-  // tampered URL (e.g. javascript:, data:) can't reach the <img> src.
-  const remoteLogoUrl = clientLogoParam.startsWith('https://') ? clientLogoParam : ''
+  // https only, from the client's registration (checked server-side and again
+  // in `parseConsentRequest`).
+  const remoteLogoUrl = requestInfo?.clientLogo ?? ''
   // A known client shows its bundled asset first: many hosts (Claude.ai,
   // Claude Code, ChatGPT…) send no `logo_uri`, and Make sends a white mark that
   // vanishes on this screen. The remote logo is for clients we do not know.
@@ -337,7 +359,9 @@ export default function OAuthConsentPage() {
   const expiredRepeatsRef = useRef(0)
   const uid = user?.uid ?? null
   useEffect(() => {
-    if (authLoading || !hasRequestParams) return
+    // `code` in the stored history is the request id: the key it always was.
+    const code = requestId
+    if (authLoading || !code || !clientId) return
     const now = Date.now()
     const history = readConsentHistory(window.localStorage)
     const repeats = countExpiredRepeats(history, { code, clientId, uid }, now)
@@ -355,12 +379,14 @@ export default function OAuthConsentPage() {
         now
       )
     )
-  }, [authLoading, hasRequestParams, code, clientId, uid, expiresAtParam])
+  }, [authLoading, requestId, clientId, uid, expiresAtParam])
   const showRepeatNote = showsRepeatNote(expiredRepeats)
 
+  // A request still loading has no client name yet; wait for it.
+  const requestPending = hasRequestParams && requestLoad === null
   const consentViewTracked = useRef(false)
   useEffect(() => {
-    if (authLoading || consentViewTracked.current) return
+    if (authLoading || requestPending || consentViewTracked.current) return
     consentViewTracked.current = true
     trackEvent(EVENTS.MCP_CONSENT_VIEWED, {
       client_name: clientName,
@@ -368,7 +394,7 @@ export default function OAuthConsentPage() {
       had_params: hasRequestParams,
       expired_repeats: expiredRepeatsRef.current,
     })
-  }, [authLoading, isAuthenticated, clientName, hasRequestParams])
+  }, [authLoading, requestPending, isAuthenticated, clientName, hasRequestParams])
 
   // "Not now": leave without approving or denying, so the request just
   // expires. A browser lets a script close a tab only when the tab has no
@@ -441,7 +467,7 @@ export default function OAuthConsentPage() {
     return <BrokenPairingCard variant="invalid" clientLabel={clientLabel} />
   }
 
-  if (authLoading) {
+  if (authLoading || requestPending) {
     return <BrandedLoading />
   }
 
@@ -451,7 +477,7 @@ export default function OAuthConsentPage() {
     setSubmitting(true)
     setError(null)
     // A decided request is not a repeat, whatever the callback answers.
-    writeConsentHistory(window.localStorage, markDecided(readConsentHistory(window.localStorage), code))
+    writeConsentHistory(window.localStorage, markDecided(readConsentHistory(window.localStorage), requestId))
 
     // Capture the decision here, before the network call. This is the last
     // step of the MCP funnel the browser can see — everything after it happens
@@ -473,33 +499,16 @@ export default function OAuthConsentPage() {
 
     try {
       const idToken = await user.getIdToken()
-      // Resolve agent service URL:
-      // 1. NEXT_PUBLIC_AGENT_SERVICE_URL (explicit env var — used in dev,
-      //    ngrok tunneling, or any non-default deployment)
-      // 2. Origin-based mapping for the known production domains
-      // 3. localhost fallback for local dev without env var
-      const envAgentUrl = process.env.NEXT_PUBLIC_AGENT_SERVICE_URL
-      const origin = window.location.origin
-      let agentServiceUrl: string
-      if (envAgentUrl) {
-        agentServiceUrl = envAgentUrl
-      } else if (origin.includes('localhost')) {
-        agentServiceUrl = 'http://localhost:8081'
-      } else if (origin.includes('dev.antwork.io')) {
-        agentServiceUrl = 'https://api-dev.antwork.io'
-      } else {
-        agentServiceUrl = 'https://api.antwork.io'
-      }
-
-      const response = await fetch(`${agentServiceUrl}/oauth/callback`, {
+      // The code is minted by this call on Allow and comes back already joined
+      // to the client's registered redirect_uri.
+      const response = await fetch(`${agentServiceUrl(window.location.origin)}/oauth/callback`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${idToken}`,
         },
         body: JSON.stringify({
-          code,
-          user_id: user.uid,
+          request: requestId,
           action,
         }),
       })
@@ -656,8 +665,10 @@ export default function OAuthConsentPage() {
 
   const clientLabel = matchMcpClient(rawClientName)?.name || clientName
 
-  if (codeExpired) {
-    return <BrokenPairingCard variant="expired" clientLabel={clientLabel} />
+  // A request the server no longer has (expired, already decided) or could
+  // not be read: either way the way forward is a fresh start from the app.
+  if (codeExpired || (requestLoad !== null && requestLoad.status !== 'ok')) {
+    return <BrokenPairingCard variant="expired" clientLabel={requestInfo ? clientLabel : t('invalid.clientFallback')} />
   }
 
   if (storageLost) {
@@ -832,6 +843,16 @@ export default function OAuthConsentPage() {
                     ? t('subtitleNoAccounts', { client: clientLabel })
                     : t('subtitleExisting', { client: clientLabel })}
             </p>
+            {/* Where the browser goes after the decision, from the server's
+                copy of the registered redirect_uri, never from this URL. */}
+            {redirectHost && (
+              <p className="w-full text-[12.5px] leading-[1.5] text-ink-muted text-center">
+                {t.rich('returnsTo', {
+                  host: redirectHost,
+                  mono: (chunks) => <span className="font-mono text-ink break-all">{chunks}</span>,
+                })}
+              </p>
+            )}
           </div>
 
           {/* The same app has let this page expire before: say who is asking

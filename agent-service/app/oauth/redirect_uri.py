@@ -56,6 +56,22 @@ def _is_loopback(host: str | None) -> bool:
         return False
 
 
+def redirect_display_host(uri: str) -> str:
+    """Where the browser goes after consent, as the consent page names it.
+
+    The host for a web or loopback callback (`claude.ai`, `localhost:33418`),
+    the scheme and authority for a desktop app (`cursor://anysphere.cursor-mcp`).
+    """
+    parts = urlsplit(uri)
+    scheme = parts.scheme.lower()
+    if scheme in ("https", "http"):
+        host = parts.hostname or ""
+        if ":" in host:
+            host = f"[{host}]"
+        return f"{host}:{parts.port}" if parts.port else host
+    return f"{scheme}://{parts.netloc}" if parts.netloc else f"{scheme}:"
+
+
 def is_allowed_redirect_uri(uri: str) -> bool:
     """True when a browser may be sent to `uri` after a consent decision."""
     if not isinstance(uri, str) or not uri:

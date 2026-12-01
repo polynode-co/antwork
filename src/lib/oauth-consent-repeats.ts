@@ -30,7 +30,7 @@ export const REPEAT_THRESHOLD = 2
 const MAX_ENTRIES = 50
 
 export interface ConsentView {
-  /** The authorization code: one per request, so a reload is not a new view. */
+  /** The consent request id (the name predates it): one per request, so a reload is not a new view. */
   code: string
   clientId: string
   /** The signed-in Firebase UID, or null while signed out. */

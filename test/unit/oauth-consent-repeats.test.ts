@@ -125,7 +125,7 @@ describe('consent page wiring', () => {
     expect(page).toContain('{showRepeatNote && (')
     expect(page).toContain('countExpiredRepeats(history, { code, clientId, uid }, now)')
     const decide = page.slice(page.indexOf('const handleAction = async'), page.indexOf('const response = await fetch'))
-    expect(decide).toContain('markDecided(readConsentHistory(window.localStorage), code)')
+    expect(decide).toContain('markDecided(readConsentHistory(window.localStorage), requestId)')
   })
 
   it('keeps Allow and Deny, and adds a Not now that decides nothing', () => {

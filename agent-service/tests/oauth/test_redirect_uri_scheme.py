@@ -105,27 +105,40 @@ async def test_authorize_still_accepts_an_allowed_registration(monkeypatch):
 async def test_callback_refuses_before_answering(uri, action, monkeypatch):
     monkeypatch.setattr(
         router,
-        "get_auth_request",
-        lambda code: {"client_id": "c1", "redirect_uri": uri, "state": "s"},
+        "get_consent_request",
+        lambda request_id: {"client_id": "c1", "redirect_uri": uri, "state": "s"},
     )
 
     def fail(*args, **kwargs):
-        raise AssertionError("the callback must stop before verifying or binding")
+        raise AssertionError("the callback must stop before verifying or issuing a code")
 
     monkeypatch.setattr(router, "verify_firebase_id_token", fail)
-    monkeypatch.setattr(router, "set_auth_request_user", fail)
+    monkeypatch.setattr(router, "issue_code_for_request", fail)
+    monkeypatch.setattr(router, "delete_consent_request", fail)
     with pytest.raises(HTTPException) as excinfo:
         await router.oauth_callback(
-            router.CallbackRequest(code="c", action=action), authorization="Bearer t"
+            router.CallbackRequest(request="r", action=action), authorization="Bearer t"
         )
+    assert excinfo.value.status_code == 400
+
+
+async def test_consent_request_read_refuses_a_disallowed_uri(monkeypatch):
+    monkeypatch.setattr(
+        router,
+        "get_consent_request",
+        lambda request_id: {"client_id": "c1", "redirect_uri": "data:text/html,x", "state": "s"},
+    )
+    with pytest.raises(HTTPException) as excinfo:
+        await router.oauth_consent_request(request="r")
     assert excinfo.value.status_code == 400
 
 
 async def test_callback_deny_still_answers_an_allowed_uri(monkeypatch):
     monkeypatch.setattr(
         router,
-        "get_auth_request",
-        lambda code: {"client_id": "c1", "redirect_uri": "https://client.example/cb", "state": "s"},
+        "get_consent_request",
+        lambda request_id: {"client_id": "c1", "redirect_uri": "https://client.example/cb", "state": "s"},
     )
-    result = await router.oauth_callback(router.CallbackRequest(code="c", action="deny"))
+    monkeypatch.setattr(router, "delete_consent_request", lambda request_id: None)
+    result = await router.oauth_callback(router.CallbackRequest(request="r", action="deny"))
     assert result["redirect_uri"].startswith("https://client.example/cb?error=access_denied")

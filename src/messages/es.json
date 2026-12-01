@@ -12003,6 +12003,7 @@
     "subtitleNoAccounts": "{client} podrá redactar, programar y publicar por ti, en las cuentas sociales que conectes a Antwork.",
     "subtitleSignIn": "¿Eres nuevo? Al iniciar sesión se crea tu cuenta de Antwork. Tarda unos segundos.",
     "subtitleExisting": "{client} podrá redactar, programar y publicar por ti, en las cuentas conectadas a tu espacio de trabajo.",
+    "returnsTo": "Cuando decidas, volverás a <mono>{host}</mono>.",
     "permissionsHead": "Qué puede hacer {client}",
     "signedInAs": "Sesión iniciada como",
     "nextLabel": "Siguiente · se abre en otra pestaña",

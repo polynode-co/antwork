@@ -511,11 +511,11 @@ class TestCallbackExpiredCode:
     """
 
     async def test_missing_auth_request_returns_machine_readable_error(self, monkeypatch):
-        monkeypatch.setattr(router, "get_auth_request", lambda code: None)
+        monkeypatch.setattr(router, "get_consent_request", lambda request_id: None)
 
         with pytest.raises(HTTPException) as excinfo:
             await router.oauth_callback(
-                router.CallbackRequest(code="dead-code", action="approve"),
+                router.CallbackRequest(request="dead-request", action="approve"),
                 authorization="Bearer irrelevant",
             )
 
@@ -523,34 +523,41 @@ class TestCallbackExpiredCode:
         assert excinfo.value.detail["error"] == "authorization_expired"
         assert excinfo.value.detail["error_description"]
 
+    async def test_consent_request_read_uses_the_same_shape(self, monkeypatch):
+        monkeypatch.setattr(router, "get_consent_request", lambda request_id: None)
 
-class TestAuthorizeCarriesExpiry:
+        with pytest.raises(HTTPException) as excinfo:
+            await router.oauth_consent_request(request="dead-request")
+
+        assert excinfo.value.status_code == 400
+        assert excinfo.value.detail["error"] == "authorization_expired"
+
+
+class TestConsentRequestCarriesExpiry:
     """The consent page can only warn before the click if it knows the deadline.
 
-    `/authorize` hands it the same `expires_at` the request was stored with. If
-    the param goes missing the page falls back to learning on click, which is
+    GET /oauth/consent-request hands it the `expires_at` the request was
+    stored with. Without it the page falls back to learning on click, which is
     the error a user saw after leaving the tab open for fifteen minutes.
     """
 
-    async def test_redirect_includes_the_stored_deadline(self, monkeypatch):
-        from urllib.parse import parse_qs, urlparse
-
+    async def test_read_includes_the_stored_deadline(self, monkeypatch):
         deadline = datetime(2026, 9, 24, 12, 10, tzinfo=timezone.utc)
         monkeypatch.setattr(
             router,
-            "get_client",
-            lambda cid: {"redirect_uris": ["https://client.example/cb"], "client_name": "example-client"},
+            "get_consent_request",
+            lambda request_id: {
+                "client_id": "c1",
+                "redirect_uri": "https://client.example/cb",
+                "scope": "read write",
+                "expires_at": deadline,
+            },
         )
-        monkeypatch.setattr(router, "create_auth_request", lambda **kwargs: deadline)
+        monkeypatch.setattr(router, "get_client", lambda cid: {"client_name": "example-client"})
 
-        response = await router.oauth_authorize(
-            client_id="c1",
-            redirect_uri="https://client.example/cb",
-            code_challenge="x" * 43,
-        )
+        info = await router.oauth_consent_request(request="r1")
 
-        params = parse_qs(urlparse(response.headers["location"]).query)
-        assert params["expires_at"] == [str(int(deadline.timestamp()))]
+        assert info["expires_at"] == int(deadline.timestamp())
 
 
 class TestCursorCloudConsentName:
@@ -582,7 +589,9 @@ class TestMalformedAuthCode:
         monkeypatch.setattr(storage, "get_db", lambda: db)
         assert storage.get_auth_request(code) is None
         assert storage.consume_auth_request(code) is None
-        assert storage.set_auth_request_user(code, "uid") is False
+        assert storage.get_consent_request(code) is None
+        assert storage.issue_code_for_request(code, "uid") is None
+        storage.delete_consent_request(code)
         db.collection.assert_not_called()
 
 

@@ -11,7 +11,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from google.api_core.exceptions import GoogleAPICallError, InvalidArgument, RetryError
+from google.api_core.exceptions import (
+    FailedPrecondition,
+    GoogleAPICallError,
+    InvalidArgument,
+    NotFound,
+    RetryError,
+)
 from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
 
 from app.firestore.client import get_db, reset_db
@@ -257,8 +263,17 @@ def update_client_last_active(client_id: str, user_id: str) -> None:
 
 # --- Authorization Requests (auth codes) ---
 
+# A document in AUTH_REQUESTS_COLLECTION is one of two kinds. A consent request
+# is written at /authorize, keyed by an opaque request id the consent page
+# carries; it is never redeemable. An authorization code is written only when
+# the user approves, keyed by the code, and is the one /oauth/token redeems.
+# Documents from before the split carry no `kind` and are codes awaiting consent.
+KIND_CONSENT_REQUEST = "consent_request"
+KIND_CODE = "code"
+
+
 def create_auth_request(
-    code: str,
+    request_id: str,
     client_id: str,
     scope: str,
     code_challenge: str,
@@ -267,15 +282,16 @@ def create_auth_request(
     state: str,
     locale: str = "en",
 ) -> datetime:
-    """Store an authorization request (pending user consent).
+    """Store an authorization request pending the user's consent.
 
-    Returns the moment the request stops being redeemable, so `/authorize` can
-    hand it to the consent page — which is the only party that can tell the user
-    before they click Authorize on a request that is already dead.
+    No code exists yet: `issue_code_for_request` mints one on approval.
+    Returns the moment the request stops being usable, so the consent page can
+    tell the user before they click Authorize on a request that is already dead.
     """
     now = datetime.now(timezone.utc)
     expires_at = now + AUTH_CODE_TTL
-    get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).set({
+    get_db().collection(AUTH_REQUESTS_COLLECTION).document(request_id).set({
+        "kind": KIND_CONSENT_REQUEST,
         "client_id": client_id,
         "user_id": None,  # Set after consent
         "scope": scope,
@@ -320,22 +336,74 @@ def get_auth_request(code: str) -> dict[str, Any] | None:
     return data
 
 
-def set_auth_request_user(code: str, user_id: str) -> bool:
-    """Set the user_id on an auth request after consent. Returns False if code not found."""
-    if not _is_code_shape(code):
-        return False
-    doc_ref = get_db().collection(AUTH_REQUESTS_COLLECTION).document(code)
-    doc = doc_ref.get()
-    if not doc.exists:
-        return False
-    doc_ref.update({"user_id": user_id})
-    return True
+def get_consent_request(request_id: str) -> dict[str, Any] | None:
+    """A live request still awaiting the user's decision, or None.
+
+    An issued code is not a consent request: holding one gives no way to
+    re-run the consent decision.
+    """
+    data = get_auth_request(request_id)
+    if not data or data.get("kind") == KIND_CODE or data.get("user_id"):
+        return None
+    return data
+
+
+def delete_consent_request(request_id: str) -> None:
+    """Drop a request the user denied."""
+    if not _is_code_shape(request_id):
+        return
+    get_db().collection(AUTH_REQUESTS_COLLECTION).document(request_id).delete()
+
+
+def issue_code_for_request(request_id: str, user_id: str) -> str | None:
+    """Turn an approved consent request into a fresh authorization code.
+
+    The request is deleted under a precondition on the version just read, so
+    two approvals of one request cannot both get a code. Returns None when the
+    request is gone, expired, or was already used.
+    """
+    if not _is_code_shape(request_id):
+        return None
+    db = get_db()
+    request_ref = db.collection(AUTH_REQUESTS_COLLECTION).document(request_id)
+    snapshot = request_ref.get()
+    if not snapshot.exists:
+        return None
+    data = snapshot.to_dict() or {}
+    if data.get("kind") == KIND_CODE or data.get("user_id"):
+        return None
+    now = datetime.now(timezone.utc)
+    if now > _as_datetime(data["expires_at"]):
+        request_ref.delete()
+        return None
+    try:
+        request_ref.delete(option=db.write_option(last_update_time=snapshot.update_time))
+    except (FailedPrecondition, NotFound):
+        # error-reporting: log-only — another approval of the same request won.
+        return None
+
+    code = secrets.token_urlsafe(32)
+    db.collection(AUTH_REQUESTS_COLLECTION).document(code).set({
+        **{key: data.get(key) for key in (
+            "client_id", "scope", "code_challenge", "code_challenge_method",
+            "redirect_uri", "state", "locale",
+        )},
+        "kind": KIND_CODE,
+        "user_id": user_id,
+        "created_at": now,
+        "expires_at": now + AUTH_CODE_TTL,
+    })
+    return code
 
 
 def consume_auth_request(code: str) -> dict[str, Any] | None:
-    """Get and delete an auth request (single use). Returns None if expired/missing/no user."""
+    """Get and delete an authorization code (single use).
+
+    Returns None if expired, missing, not yet approved, or a consent request
+    rather than a code.
+    """
     data = get_auth_request(code)
-    if not data or not data.get("user_id"):
+    if not data or not data.get("user_id") or data.get("kind") == KIND_CONSENT_REQUEST:
         return None
     # Delete after consumption (single-use)
     get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).delete()

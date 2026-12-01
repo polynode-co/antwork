@@ -12003,6 +12003,7 @@
     "subtitleNew": "{client} will be able to draft, schedule and publish for you, on the accounts you connect in the next step.",
     "subtitleNoAccounts": "{client} will be able to draft, schedule and publish for you, on the social accounts you connect to Antwork.",
     "subtitleExisting": "{client} will be able to draft, schedule and publish for you, on the accounts connected to your workspace.",
+    "returnsTo": "After you decide, you go back to <mono>{host}</mono>.",
     "permissionsHead": "What {client} can do",
     "signedInAs": "Signed in as",
     "nextLabel": "Next · opens in a new tab",
