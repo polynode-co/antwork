@@ -523,7 +523,7 @@ function planChangeItems(
   return { items, interval };
 }
 
-/** Coupons made by `scripts/migrate-to-plans.js --keep-price`: `grandfathered-<plan>-<cents>`. */
+/** Coupons made by the plans migration's `--keep-price`: `grandfathered-<plan>-<cents>`. */
 const GRANDFATHERED_COUPON_PREFIX = 'grandfathered-';
 
 function couponIdOf(discount: unknown): string | null {

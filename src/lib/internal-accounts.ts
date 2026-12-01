@@ -3,6 +3,8 @@ import { hasInternalDomain } from '@/lib/internal-domain'
 /**
  * Accounts whose activity is ours, not a customer's.
  *
+ * Without it, the team's own addresses would count as customers, and every
+ * engagement number would include the people building the product.
  *
  * Server only: the addresses come from `ACCESS_LISTS`, which never reaches the
  * browser (#2891). The browser applies the domain half (`internal-domain.ts`)

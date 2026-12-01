@@ -465,7 +465,7 @@ export async function sweepFoundingOffers(nowMs: number = Date.now()): Promise<{
 
 /**
  * The end of the old model for the users the plans migration moved
- * (`freeGraceEndsAt`, `scripts/migrate-to-plans.js`): until then they have
+ * (`freeGraceEndsAt`, set by the plans migration): until then they have
  * Free's accounts and unlimited posts; after it, Free's posts a month. Their
  * trial was spent and latched at the migration (`proTrialEndedAt`), so
  * `sweepProTrials` never writes to them, and without this nothing would say

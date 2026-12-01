@@ -27,7 +27,7 @@ const usdEs = (amount: number) => usd(amount).replace('.', ',')
 
 /**
  * The notice to existing users (pricing v2, step 8), sent once as a PostHog
- * broadcast on the day `migrate-to-plans.js` runs (launched 2026-10-30).
+ * broadcast on the day the plans migration runs (launched 2026-10-30).
  * Not to accounts kept on an older price nor to comps.
  *
  * Laid out as a note from Iker (antwork.pen, "Email v2 · A · Pricing change

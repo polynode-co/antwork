@@ -131,13 +131,13 @@ export interface User {
    * The founding offer for users who were here before the plans: until this
    * date, a yearly Pro, Business, Scale or Agency checkout takes `PLANS.foundingOffer`'s
    * coupon (50% off the first year), and so does a monthly payer's switch to
-   * yearly (`changePaidPlan`). Stamped by `scripts/migrate-to-plans.js
-   * --founding-offer`; cleared once a yearly plan is live.
+   * yearly (`changePaidPlan`). Stamped by the plans migration
+   * (`--founding-offer`); cleared once a yearly plan is live.
    */
   foundingOfferEndsAt?: Date;
   /**
    * Until when a user moved from the old model keeps it: Free's accounts,
-   * unlimited posts (`activeGraceEnd`). Set by `scripts/migrate-to-plans.js`.
+   * unlimited posts (`activeGraceEnd`). Set by the plans migration.
    */
   freeGraceEndsAt?: Date;
   /** When the founding offer's 7-day reminder went out (`sweepFoundingOffers`); it goes once. */
@@ -167,7 +167,7 @@ export interface User {
   /**
    * A paid plan given for free (`compPlan` in `entitlements.ts`): its limits
    * and features, never billed, no trial and no founding offer. Set by hand or
-   * by `scripts/migrate-to-plans.js --comp=<uid>:<plan>`.
+   * by the plans migration (`--comp=<uid>:<plan>`).
    */
   compPlan?: PaidPlan;
   /**

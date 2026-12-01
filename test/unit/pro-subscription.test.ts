@@ -1309,6 +1309,7 @@ describe('createProCheckoutSession: extra accounts', () => {
 })
 
 /**
+ * A payer kept on their old price (the plans migration's `--keep-price`) is on
  * Pro monthly with a forever `grandfathered-pro-<cents>` amount off, and has
  * the founding offer like everyone moved. Switching to yearly must take the
  * offer and drop the grandfathered coupon; any other switch drops it too.

@@ -205,15 +205,6 @@ describe('one trial per account', () => {
   })
 })
 
-describe('the migration', () => {
-  it('keeps 30 days for existing users, whatever a sign-up gets', () => {
-    expect(PLANS.migrationTrialDays).toBe(30)
-    const script = readFileSync(join(process.cwd(), 'scripts/migrate-to-plans.js'), 'utf8')
-    expect(script).toContain('PLANS_CONFIG.migrationTrialDays : Number(TRIAL_ARG)')
-    expect(script).not.toMatch(/=== undefined \? PLANS_CONFIG\.trialDays/)
-  })
-})
-
 describe('the copy quotes trialDays', () => {
   const read = (file: string) => readFileSync(join(process.cwd(), file), 'utf8')
 

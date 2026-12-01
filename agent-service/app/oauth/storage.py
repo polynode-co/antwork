@@ -187,7 +187,7 @@ def verify_client_secret(client: dict[str, Any], secret: str) -> bool:
     """Does `secret` match a confidential client's stored `client_secret_hash`?
 
     Only the sha256 is stored (`_hash`), like refresh tokens: the plaintext is
-    shown once when the client is registered (scripts/register_oauth_client.py)
+    shown once when the client is registered (an ops script)
     and lives only in the partner's dashboard after that.
     """
     stored = client.get("client_secret_hash")

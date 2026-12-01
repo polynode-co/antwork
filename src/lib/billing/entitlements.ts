@@ -239,7 +239,7 @@ export function trialPlanOf(user: Record<string, unknown> | undefined): PaidPlan
 
 /**
  * The paid plan a user is given for free (`compPlan`), or null. Set by hand or
- * by `scripts/migrate-to-plans.js --comp=<uid>:<plan>`: that plan's limits and
+ * by the plans migration (`--comp=<uid>:<plan>`): that plan's limits and
  * features, never billed, no trial and no founding offer.
  */
 export function compPlanOf(user: Record<string, unknown> | undefined): PaidPlan | null {
@@ -278,7 +278,7 @@ export function trialStatus(
 
 /**
  * When the founding offer (`foundingOfferEndsAt`) ends, if it has not passed
- * yet. Only users moved by `scripts/migrate-to-plans.js --founding-offer` have one.
+ * yet. Only users moved by the plans migration (`--founding-offer`) have one.
  */
 export function activeFoundingOfferEnd(
   user: Record<string, unknown> | undefined,
@@ -293,7 +293,7 @@ export function activeFoundingOfferEnd(
  * time-limited discount on the first year of any yearly plan, from `startsAt`.
  * Open to everyone in that window,
  * unlike the founding offer, and only once `enabled` is true: that switch and
- * the Stripe coupon (`scripts/create-launch-coupon.js`) are Iker's.
+ * the Stripe coupon (an ops script) are Iker's.
  */
 export function activeLaunchOfferEnd(nowMs: number = Date.now()): number | null {
   const offer = PLANS.launchOffer;
@@ -328,6 +328,7 @@ export function canTakeBlackFridayOffer(user: Record<string, unknown> | undefine
 }
 
 /**
+ * A discount granted to one account by hand (an ops script):
  * `users/<uid>.personalOffer = { couponId, endsAt, interval? }`. A monthly
  * checkout (or the offer's own `interval`) takes the coupon until `endsAt`,
  * with no code, so it cannot be passed on. Server-written only
@@ -396,7 +397,7 @@ export function activeYearlyOffer(
  * When the migration's grace ends (`freeGraceEndsAt`), if it has not passed
  * yet. Users moved onto the plans from the old model keep what they had (Free's
  * accounts, everything else unlimited) until then, with no trial; only
- * `scripts/migrate-to-plans.js` sets it.
+ * the plans migration sets it.
  */
 export function activeGraceEnd(
   user: Record<string, unknown> | undefined,

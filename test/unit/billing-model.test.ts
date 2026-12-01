@@ -24,10 +24,6 @@ import {
 const MODEL = readFileSync(join(process.cwd(), 'src/lib/billing/billing-model.ts'), 'utf8')
 const HELPERS = readFileSync(join(process.cwd(), 'src/lib/quota-helpers.ts'), 'utf8')
 const AUTH = readFileSync(join(process.cwd(), 'src/components/auth/auth-context.tsx'), 'utf8')
-const BACKFILL = readFileSync(
-  join(process.cwd(), 'scripts/backfill-billing-model.js'),
-  'utf8'
-)
 
 describe('billing model switch', () => {
   it('only treats an explicit "usage" as usage', () => {
@@ -151,12 +147,6 @@ describe('billing model switch', () => {
     // plans launch, so the document's `createTime` decides instead.
     expect(AUTH).not.toContain('billingModel:')
     expect(AUTH).toContain("{ plan: 'free', subscriptionStatus: 'active' }")
-  })
-
-  it('never downgrades a usage user in the backfill', () => {
-    expect(BACKFILL).toContain('billingModel?.stringValue')
-    // Skips anyone who already carries a value, in either direction.
-    expect(BACKFILL).toContain('if (existing)')
   })
 })
 
