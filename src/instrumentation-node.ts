@@ -14,15 +14,18 @@ import { Server, type IncomingMessage, type ServerResponse } from 'node:http'
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
 import { requestRefusal, sendRefusal } from '@/lib/request-guard'
-import { lengthenConnectAttempts, warmWorkerRoutes } from '@/lib/server-startup'
+import { isWorkerService, lengthenConnectAttempts, warmWorkerRoutes } from '@/lib/server-startup'
+import { retryUnopenedConnections } from '@/lib/connect-retry'
 
 /**
  * Runs before the first request, since Next awaits `register()`: outbound
  * connects survive a stalled event loop, and on the worker its routes are
- * loaded before a publish opens a connection (#3506).
+ * loaded before a publish opens a connection (#3506), and a request whose
+ * connection never opened is sent again in place (#3689).
  */
 export async function prepareConnections() {
   lengthenConnectAttempts()
+  if (isWorkerService(process.env.K_SERVICE)) retryUnopenedConnections()
   await warmWorkerRoutes()
 }
 
