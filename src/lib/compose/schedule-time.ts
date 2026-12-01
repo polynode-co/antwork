@@ -34,6 +34,41 @@ export function isPastSchedule(date?: string, time?: string, now: number = Date.
 }
 
 /**
+ * `?date=` on the compose page: the day picked on the Calendar ("+ post" on an
+ * empty day). The person chose it, so it is not a guess: the composer opens on
+ * Schedule with that date and the time left for them to pick (#3693).
+ */
+export const COMPOSE_DAY_PARAM = 'date'
+
+/**
+ * The day a compose link asks for (`YYYY-MM-DD`), or null. Ignored when the
+ * link opens a saved post (`postId`: the post's own time wins), when it is not
+ * a real calendar day, and when it has already gone: a day in the past cannot
+ * be scheduled, so it would only arm the composer with a refusal.
+ */
+export function composeDayFromSearch(search: string, now: Date = new Date()): string | null {
+  const params = new URLSearchParams(search)
+  if (params.get('postId')) return null
+  const value = params.get(COMPOSE_DAY_PARAM)
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const [year, month, day] = value.split('-').map(Number)
+  if (toDateInputValue(new Date(year, month - 1, day)) !== value) return null
+  return value < toDateInputValue(now) ? null : value
+}
+
+/**
+ * The URL without `date`, or null when it has none. Dropped once the person
+ * picks a date or mode themselves, so a reload keeps their pick instead of the
+ * Calendar's day.
+ */
+export function withoutComposeDay(href: string): string | null {
+  const url = new URL(href)
+  if (!url.searchParams.has(COMPOSE_DAY_PARAM)) return null
+  url.searchParams.delete(COMPOSE_DAY_PARAM)
+  return url.toString()
+}
+
+/**
  * The day to pair with a picked time. A time earlier than now on the chosen
  * day (a suggested 09:30 picked at four in the afternoon, with today selected)
  * means the next day, never a time that has passed.

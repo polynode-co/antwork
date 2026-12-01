@@ -17,6 +17,7 @@ import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useTranslations, useLocale } from 'next-intl'
 import { heldForApproval } from '@/components/posts/shared/approval'
+import { COMPOSE_DAY_PARAM, toDateInputValue } from '@/lib/compose/schedule-time'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
 import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
 import {
@@ -583,8 +584,10 @@ export default function WorkspaceCalendar() {
   }, [workspacePosts, getDaysInWeek, today, getAllPostsForDate])
   const gapKeys = useMemo(() => new Set(gapDays.map((d) => d.toDateString())), [gapDays])
 
-  const openCompose = useCallback(
-    () => router.push(`/workspace/${workspaceId}/compose`),
+  // "+ post" on an empty day: the composer opens on that day, time left to
+  // the person (`composeDayFromSearch`), so a draft saved there shows on it.
+  const openComposeOn = useCallback(
+    (day: Date) => router.push(`/workspace/${workspaceId}/compose?${COMPOSE_DAY_PARAM}=${toDateInputValue(day)}`),
     [router, workspaceId]
   )
 
@@ -817,7 +820,7 @@ export default function WorkspaceCalendar() {
                           )}
                         </div>
                         {dropHintFor(index, day.fullDate)}
-                        {isGap && <FillDayButton label={fillDayLabel(day.fullDate)} onClick={openCompose} />}
+                        {isGap && <FillDayButton label={fillDayLabel(day.fullDate)} onClick={() => openComposeOn(day.fullDate)} />}
                         {renderEntries(visible, 'month')}
                         {hidden > 0 && (
                           <button
@@ -1011,7 +1014,7 @@ export default function WorkspaceCalendar() {
                       {dropHintFor(i, d)}
                       {posts.length === 0 ? (
                         gapKeys.has(d.toDateString()) ? (
-                          <FillDayButton label={fillDayLabel(d)} onClick={openCompose} tall />
+                          <FillDayButton label={fillDayLabel(d)} onClick={() => openComposeOn(d)} tall />
                         ) : (
                           !isTarget && (
                             <span className="px-1 py-1.5 font-sans text-[12px] text-ink-faint">{t('weekEmpty')}</span>

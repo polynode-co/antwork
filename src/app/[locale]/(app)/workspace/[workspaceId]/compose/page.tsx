@@ -90,7 +90,7 @@ import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { billingHref } from '@/lib/billing/billing-link'
 import { replacementToOpen, type ReplacementPost } from '@/lib/posts/replaced-posts'
 import { holdsUnsavedNewPost, latestUpdatedMs, reuseOpenAction, snapshotPostIds, snapshotRestorableAsNewPost, snapshotStandsInForPost } from '@/lib/compose/local-snapshot'
-import { isPastSchedule, toDateInputValue } from '@/lib/compose/schedule-time'
+import { composeDayFromSearch, isPastSchedule, toDateInputValue, withoutComposeDay } from '@/lib/compose/schedule-time'
 import { loadedStatusOf, postIdInUrl, type LoadedPostStatus } from '@/lib/compose/loaded-post'
 
 /**
@@ -165,6 +165,16 @@ function accountLabel(accountId: string | null, accounts: Array<{ id: string; ac
  */
 function saveRefusalReason(error: unknown): string | undefined {
   return error instanceof ApiResponseError && error.status < 500 ? error.serverMessage : undefined
+}
+
+/**
+ * Drops the Calendar's `?date=` once the composer no longer holds that day: the
+ * person picked another day or mode, or the composer started over. A reload
+ * then keeps what they did instead of opening on that day again.
+ */
+function dropDayFromUrl() {
+  const cleared = withoutComposeDay(window.location.href)
+  if (cleared) window.history.replaceState({}, '', cleared)
 }
 
 export default function ComposePage() {
@@ -357,11 +367,19 @@ export default function ComposePage() {
   // rebuilding the callback on every accounts refresh.
   const socialAccountsRef = React.useRef(socialAccounts)
   socialAccountsRef.current = socialAccounts
-  const [publishMode, setPublishMode] = useState<'now' | 'schedule'>(persistedState?.publishMode || 'now')
+  // The day picked on the Calendar (`?date=`, #3693). It wins over a date left
+  // from an earlier compose session; that session's time is kept only when it
+  // was for this same day (a reload), otherwise the time is the person's to pick.
+  const [dayFromCalendar] = useState(() => composeDayFromSearch(searchParams.toString()))
+  const [publishMode, setPublishMode] = useState<'now' | 'schedule'>(
+    dayFromCalendar ? 'schedule' : persistedState?.publishMode || 'now'
+  )
   // The phone preview sheet lives in ComposeCanvas; its button is in this header.
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false)
-  const [scheduledDate, setScheduledDate] = useState(persistedState?.scheduledDate || '')
-  const [scheduledTime, setScheduledTime] = useState(persistedState?.scheduledTime || '')
+  const [scheduledDate, setScheduledDate] = useState(dayFromCalendar || persistedState?.scheduledDate || '')
+  const [scheduledTime, setScheduledTime] = useState(
+    !dayFromCalendar || persistedState?.scheduledDate === dayFromCalendar ? persistedState?.scheduledTime || '' : ''
+  )
   // Track Firebase URLs from workspace media (managed by ComposeCanvas, not in mediaFiles)
   const [workspaceMediaUrls, setWorkspaceMediaUrls] = useState<string[]>(persistedState?.workspaceMediaUrls || [])
   /**
@@ -1948,6 +1966,7 @@ export default function ComposePage() {
         setPublishMode('now')
         setScheduledDate('')
         setScheduledTime('')
+        dropDayFromUrl()
         setDraftId(null)
         setCampaignEdit(null)
         editor.resetAllState()
@@ -2073,6 +2092,7 @@ export default function ComposePage() {
     setPublishMode('now')
     setScheduledDate('')
     setScheduledTime('')
+    dropDayFromUrl()
     editor.resetAllState()
     // What was loaded went out as new posts: this is a fresh composer now.
     forgetLoadedPost()
@@ -3092,9 +3112,10 @@ export default function ComposePage() {
     isDirtyRef.current = true
     // The user's own pick wins over the one a publish link made.
     if (mode === 'schedule') postNowFromLinkRef.current = false
+    dropDayFromUrl()
     setPublishMode(mode)
   }, [])
-  const dirtySetScheduledDate = useCallback((date: string) => { isDirtyRef.current = true; setScheduledDate(date) }, [])
+  const dirtySetScheduledDate = useCallback((date: string) => { isDirtyRef.current = true; dropDayFromUrl(); setScheduledDate(date) }, [])
   const dirtySetScheduledTime = useCallback((time: string) => { isDirtyRef.current = true; setScheduledTime(time) }, [])
   const handleUserTagsChange = useCallback((tags: UserTag[]) => { isDirtyRef.current = true; setUserTags(tags) }, [setUserTags])
 
