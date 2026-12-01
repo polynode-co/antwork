@@ -6,13 +6,12 @@ import {
   LISTING_SITE_ORIGIN,
   listingProfiles,
   listingUrl,
-  listingsDue,
 } from '@/lib/distribution/listings'
 import { organizationStructuredData, siteConfig } from '@/lib/seo'
 
 const PUBLIC_DIR = path.join(process.cwd(), 'src/app/[locale]/(public)')
 
-describe('distribution ledger', () => {
+describe('distribution listings', () => {
   it('derives utm_source from the id, so the two cannot drift', () => {
     for (const entry of LISTINGS) {
       expect(new URL(listingUrl(entry)).searchParams.get('utm_source')).toBe(entry.id)
@@ -44,47 +43,14 @@ describe('distribution ledger', () => {
     }
   })
 
-  it('keeps an unsubmitted listing free of submission facts', () => {
-    for (const entry of LISTINGS.filter((l) => l.status === 'not-submitted')) {
-      expect(entry.profileUrl).toBeNull()
-      expect(entry.submittedAt).toBeNull()
+  it('keeps only the fields the site reads', () => {
+    // Submission notes, owners and follow-ups live in the private repository.
+    for (const entry of LISTINGS) {
+      expect(Object.keys(entry).sort()).toEqual(
+        ['id', 'landingPath', 'name', 'profileUrl', 'status'].filter((k) => k in entry)
+      )
+      expect(['live', 'pending']).toContain(entry.status)
     }
-  })
-
-  it('gives every open row an owner and a date or a place in the backlog', () => {
-    // The ledger is also the follow-up tracker: a pending row with no date, or
-    // a backlog row with no rank, is one nobody will come back to.
-    for (const entry of LISTINGS.filter((l) => l.status === 'pending')) {
-      expect(`${entry.id}: ${entry.nextStep ?? 'MISSING nextStep'}`).toMatch(/^[a-z0-9-]+: (Iker|Claude): /)
-      expect(`${entry.id}: ${entry.followUpAt ?? 'MISSING followUpAt'}`).toMatch(/^[a-z0-9-]+: \d{4}-\d{2}-\d{2}$/)
-    }
-    const ranked = LISTINGS.filter((l) => l.status === 'not-submitted')
-    for (const entry of ranked) {
-      expect(`${entry.id}: ${entry.nextStep ?? 'MISSING nextStep'}`).toMatch(/^[a-z0-9-]+: (Iker|Claude): /)
-      expect(`${entry.id}: ${typeof entry.priority}`).toBe(`${entry.id}: number`)
-    }
-    const priorities = ranked.map((l) => l.priority)
-    expect(new Set(priorities).size).toBe(priorities.length)
-  })
-
-  it('lists overdue follow-ups oldest first and the top of the backlog', () => {
-    const { due, next } = listingsDue('2099-01-01', 2)
-    const dates = due.map((l) => l.followUpAt ?? '')
-    expect(dates).toEqual([...dates].sort())
-    expect(due.length).toBe(LISTINGS.filter((l) => l.followUpAt).length)
-    // The two lowest priorities still in the backlog, whatever they are once
-    // higher-ranked entries get submitted.
-    const backlog = LISTINGS.filter((l) => l.status === 'not-submitted')
-      .map((l) => l.priority ?? Infinity)
-      .sort((a, b) => a - b)
-    expect(next.map((l) => l.priority)).toEqual(backlog.slice(0, 2))
-    expect(listingsDue('2000-01-01').due).toEqual([])
-  })
-
-  it('explains itself on every entry', () => {
-    // A row with no note is a row the next session has to research again,
-    // which is the exact cost this file exists to remove.
-    for (const entry of LISTINGS) expect(entry.notes.length).toBeGreaterThan(20)
   })
 
   it('agrees with siteConfig on the site origin', () => {

@@ -1,11 +1,14 @@
 /**
  * Every place Antwork is listed, and the tagged URL each one points at.
  *
+ * Read by `organizationStructuredData` (the live profiles become `sameAs`), by
+ * the automate pages (a catalog's own app page), and by its own test, so a
+ * wrong entry fails the gate instead of shipping.
  *
  * The tagged URL is DERIVED from `id`, never stored, so a listing cannot carry
- * a `utm_source` this file does not know about. That matters because the whole
- * point of tagging is the read-back: PostHog's `$channel_type` and the
- * acquisition insights resolve these tags, so every listing must carry one.
+ * a `utm_source` this file does not know about. The point of tagging is the
+ * read-back: PostHog's `$channel_type` and the acquisition insights resolve
+ * these tags, so every listing must carry one.
  */
 
 /**
@@ -18,54 +21,22 @@
  */
 const SITE_ORIGIN = 'https://antwork.io'
 
-export type ListingStatus = 'live' | 'pending' | 'not-submitted' | 'rejected'
-
-export type ListingKind =
-  | 'mcp-registry'
-  | 'product-directory'
-  | 'app-store'
-  | 'awesome-list'
+export type ListingStatus = 'live' | 'pending'
 
 export type Listing = {
   /**
    * Slug, and ALSO the `utm_source` value. One field rather than two so the
-   * ledger and the analytics read-back cannot disagree.
+   * listing and the analytics read-back cannot disagree.
    */
   id: string
   name: string
-  kind: ListingKind
   /** The antwork.io path this listing sends people to. */
   landingPath: string
-  /** Our page on their site. `null` when not submitted, or not yet recorded. */
+  /** Our page on their site. `null` when not recorded yet. */
   profileUrl: string | null
-  /** ISO date, or `null` if it predates this ledger and nobody wrote it down. */
-  submittedAt: string | null
   status: ListingStatus
-  /** Can we edit the listing? Decides whether a wrong URL is fixable. */
-  ours: boolean
-  /** Does the URL we got in there carry UTM? */
-  tagged: boolean
-  notes: string
-  /**
-   * The next concrete action and who owns it, as "Iker: ..." or "Claude: ...".
-   * Required on every pending or not-submitted row (the test enforces it), so
-   * nothing sits in a queue without someone knowing what unblocks it.
-   */
-  nextStep?: string
-  /**
-   * ISO date to check again, set from the platform's own stated turnaround.
-   * `npm run listings:due` lists every row whose date has passed.
-   */
-  followUpAt?: string
-  /** Backlog order for not-submitted rows; 1 is next. */
-  priority?: number
 }
 
-/**
- * Landing-page choice, measured rather than assumed.
- *
- * point at `/docs/*` are historical and not ours to change.
- */
 export const LISTINGS: readonly Listing[] = [
   {
     id: 'mcp-registry',
@@ -178,7 +149,7 @@ export const LISTINGS: readonly Listing[] = [
  * The URL to hand a directory.
  *
  * `utm_medium=referral` keeps these out of `social`: `producthunt.com` and
- * similar hosts would otherwise be filed as social traffic, the one channel
+ * similar hosts would otherwise be filed as social traffic.
  */
 export function listingUrl(entry: Pick<Listing, 'id' | 'landingPath'>): string {
   const [path, existingQuery] = entry.landingPath.split('?')
@@ -200,17 +171,3 @@ export function listingProfiles(): string[] {
 }
 
 export { SITE_ORIGIN as LISTING_SITE_ORIGIN }
-
-/**
- * Rows to look at on `today` (ISO date): pending rows whose follow-up date has
- * passed, then the top of the not-submitted backlog. Backs `npm run listings:due`.
- */
-export function listingsDue(today: string, backlogSize = 3): { due: Listing[]; next: Listing[] } {
-  const due = LISTINGS.filter((l) => l.followUpAt !== undefined && l.followUpAt <= today).sort((a, b) =>
-    (a.followUpAt ?? '').localeCompare(b.followUpAt ?? '')
-  )
-  const next = LISTINGS.filter((l) => l.status === 'not-submitted' && l.priority !== undefined)
-    .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0))
-    .slice(0, backlogSize)
-  return { due, next }
-}
