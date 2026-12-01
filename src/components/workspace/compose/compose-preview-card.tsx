@@ -659,7 +659,10 @@ function TikTokCard({ account, name, handle, text, media, t }: CardProps) {
           </span>
         ))}
       </div>
-      <div className="absolute left-3 right-16 bottom-3.5 flex flex-col gap-1.5 text-white">
+      {/* Clicks fall through to the video: its play button before playback,
+          its native controls (along this same bottom edge) during it. Only
+          "more" takes a click. */}
+      <div className="pointer-events-none absolute left-3 right-16 bottom-3.5 flex flex-col gap-1.5 text-white">
         <span className="font-sans text-[14px] font-bold">{name}</span>
         {text ? (
           <Folded
@@ -667,7 +670,7 @@ function TikTokCard({ account, name, handle, text, media, t }: CardProps) {
             at={FOLD_AT.tiktok}
             more={t('previewMore')}
             className="font-sans text-[13px] leading-[18px]"
-            moreClassName="font-semibold"
+            moreClassName="pointer-events-auto font-semibold"
           />
         ) : (
           <EmptyText t={t} className="font-sans text-[13px] text-white/60" />
@@ -706,7 +709,8 @@ function YouTubeShortCard({
           </span>
         ))}
       </div>
-      <div className="absolute left-3 right-16 bottom-3.5 flex flex-col gap-2 text-white">
+      {/* Click-through, like the TikTok caption: the native controls sit under it. */}
+      <div className="pointer-events-none absolute left-3 right-16 bottom-3.5 flex flex-col gap-2 text-white">
         <div className="flex items-center gap-2">
           <PreviewAvatar account={account} size={28} />
           <span className="min-w-0 truncate font-sans text-[13px] font-semibold">{name}</span>
