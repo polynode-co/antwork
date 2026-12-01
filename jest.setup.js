@@ -45,6 +45,16 @@ process.env.APP_URL = 'https://app.test'
 // fails open on a storage error still does, instantly. A test that mocks
 // `@/lib/firebase-admin` or `firebase-admin/storage` itself overrides this.
 // E2E runs against real services, so it keeps the real client.
+//
+// Firestore gets the same stand-in, for the same reason. With credentials on
+// the machine an unmocked `getAdminDb()` read real Firestore; without them
+// (GitHub Actions) the client's credential lookup rejected outside any
+// `await`, so a route that already failed open on the read still failed its
+// test with "Could not load the default credentials". TikTok's last-settings
+// read and the referral and partner credits on a paid invoice did that.
+// `FieldValue`, `Timestamp` and the rest stay real; only `getFirestore()` is
+// stood in for. A test that mocks `@/lib/firebase-admin` or
+// `firebase-admin/firestore` itself overrides this.
 if (process.env.RUN_E2E_TESTS !== 'true') {
   jest.mock('firebase-admin/storage', () => {
     const offline = () =>
@@ -61,6 +71,20 @@ if (process.env.RUN_E2E_TESTS !== 'true') {
         apply: () => offline(),
       })
     return { ...jest.requireActual('firebase-admin/storage'), getStorage: () => offline() }
+  })
+  jest.mock('firebase-admin/firestore', () => {
+    const offline = () =>
+      new Proxy(function () {}, {
+        get: (_target, prop) =>
+          prop === 'then'
+            ? (resolve, reject) =>
+                Promise.reject(
+                  new Error('Unit tests may not reach Firestore: mock getAdminDb (@/lib/firebase-admin) in this test.')
+                ).then(resolve, reject)
+            : offline(),
+        apply: () => offline(),
+      })
+    return { ...jest.requireActual('firebase-admin/firestore'), getFirestore: () => offline() }
   })
 }
 
