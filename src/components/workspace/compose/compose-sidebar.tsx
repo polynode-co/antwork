@@ -69,9 +69,7 @@ interface ComposeSidebarProps {
   onScheduledTimeChange?: (time: string) => void
   onEditDateChange?: (date: string) => void
   onEditTimeChange?: (time: string) => void
-  onDateTimeUpdate?: (date: string, time: string) => void
   post?: ScheduledPost | null
-  onDateTimeUpdateForPost?: (postId: string, date: string, time: string) => void
   
   // Platform selection props
   onPlatformSelect?: (platformId: string) => void
@@ -165,9 +163,7 @@ export function ComposeSidebar({
   onScheduledTimeChange,
   onEditDateChange,
   onEditTimeChange,
-  onDateTimeUpdate,
   post,
-  onDateTimeUpdateForPost,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onPlatformSelect: _onPlatformSelect,
   onPlatformRemove,
@@ -548,10 +544,6 @@ export function ComposeSidebar({
               onScheduledTimeChange={onScheduledTimeChange}
               onEditDateChange={onEditDateChange}
               onEditTimeChange={onEditTimeChange}
-              onDateTimeUpdate={post && onDateTimeUpdateForPost
-                ? (date, time) => onDateTimeUpdateForPost(post.id, date, time)
-                : onDateTimeUpdate
-              }
               socialAccounts={socialAccounts}
               editPlatforms={editPlatforms}
               onPlatformAdd={onPlatformAdd}

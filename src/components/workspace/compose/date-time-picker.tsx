@@ -17,7 +17,6 @@ interface DateTimePickerProps {
   time: string
   onDateChange: (date: string) => void
   onTimeChange: (time: string) => void
-  onDateTimeUpdate?: (date: string, time: string) => void
   mode?: 'compose' | 'review'
   /**
    * Non-zero opens the date popover once (the compose page's `?focus=schedule`
@@ -347,7 +346,6 @@ export function DateTimePicker({
   time,
   onDateChange,
   onTimeChange,
-  onDateTimeUpdate,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   mode: _mode = 'review',
   openSignal,
@@ -374,20 +372,9 @@ export function DateTimePicker({
       const year = selectedDate.getFullYear()
       const month = String(selectedDate.getMonth() + 1).padStart(2, '0')
       const day = String(selectedDate.getDate()).padStart(2, '0')
-      const dateStr = `${year}-${month}-${day}`
-      onDateChange(dateStr)
-
-      if (onDateTimeUpdate) {
-        onDateTimeUpdate(dateStr, time)
-      }
-    }
-  }
-
-  const handleTimeSelect = (value: string) => {
-    onTimeChange(value)
-
-    if (onDateTimeUpdate && date) {
-      onDateTimeUpdate(date, value)
+      // Only the owner's state changes: a picked day is saved by the
+      // composer's Save or Update, never by the picker itself (#3682).
+      onDateChange(`${year}-${month}-${day}`)
     }
   }
 
@@ -433,7 +420,7 @@ export function DateTimePicker({
         </PopoverContent>
       </Popover>
 
-      <TimeField value={time} onChange={handleTimeSelect} />
+      <TimeField value={time} onChange={onTimeChange} />
     </div>
   )
 }

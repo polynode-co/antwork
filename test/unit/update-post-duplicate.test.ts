@@ -152,15 +152,42 @@ describe('updatePost: a scheduled post whose text changes at its own time', () =
     expect(duplicateCheck).not.toHaveBeenCalled()
   })
 
-  it('a moved time commits again instead, where every guard runs', async () => {
+  it('a moved time with new text is checked at the new time, then commits again, where every guard runs', async () => {
     seed()
+    const later = new Date(AT.getTime() + 60 * 60 * 1000)
     await updatePost({
       postId: 'p1',
       actorId: 'owner-1',
       content: { set: { text: 'New copy' } },
-      scheduledFor: new Date(AT.getTime() + 60 * 60 * 1000),
+      scheduledFor: later,
       surface: 'web',
     })
+    expect(duplicateCheck).toHaveBeenCalledWith(expect.objectContaining({ text: 'New copy', deliverAt: later }))
+    expect(schedule).toHaveBeenCalled()
+  })
+
+  // #3682: the composer's Update sends the new time with the text. `commitPost`
+  // refuses a repeat only after the field write, which used to leave the
+  // repeated copy scheduled at the old time.
+  it('a moved time with a repeated text is refused before anything is written', async () => {
+    seed()
+    const before = JSON.parse(JSON.stringify(db.posts.p1))
+    duplicateCheck.mockRejectedValueOnce(new PostingGuardRefusal({ code: 'duplicate_post', platform: 'x', duplicateOf: 'p0' }))
+    const outcome = await updatePost({
+      postId: 'p1',
+      actorId: 'owner-1',
+      content: { set: { text: 'A copy of p0' } },
+      scheduledFor: new Date(AT.getTime() + 24 * 60 * 60 * 1000),
+      surface: 'web',
+    })
+    expect(outcome).toMatchObject({ ok: false, refusal: { kind: 'posting_guard', saved: false } })
+    expect(JSON.parse(JSON.stringify(db.posts.p1))).toEqual(before)
+    expect(schedule).not.toHaveBeenCalled()
+  })
+
+  it('a moved time alone is left to the commit guards', async () => {
+    seed()
+    await updatePost({ postId: 'p1', actorId: 'owner-1', scheduledFor: new Date(AT.getTime() + 60 * 60 * 1000), surface: 'mcp' })
     expect(duplicateCheck).not.toHaveBeenCalled()
     expect(schedule).toHaveBeenCalled()
   })

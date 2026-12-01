@@ -107,7 +107,6 @@ interface ComposeActionsProps {
   onScheduledTimeChange?: (time: string) => void
   onEditDateChange?: (date: string) => void
   onEditTimeChange?: (time: string) => void
-  onDateTimeUpdate?: (date: string, time: string) => void
   // Platform selection props
   socialAccounts?: SocialAccount[]
   editPlatforms?: string[]
@@ -185,7 +184,6 @@ export function ComposeActions({
   onScheduledTimeChange,
   onEditDateChange,
   onEditTimeChange,
-  onDateTimeUpdate,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   socialAccounts = [],
@@ -285,7 +283,6 @@ export function ComposeActions({
       const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`
       onScheduledDateChange?.(date)
       onScheduledTimeChange?.(time)
-      onDateTimeUpdate?.(date, time)
     } catch {
       // error-reporting: log-only — a network failure on a helper button; the picker still works by hand.
       toast.error(t('nextSlot.error'))
@@ -1601,7 +1598,6 @@ export function ComposeActions({
                   time={scheduledTime}
                   onDateChange={(date) => onScheduledDateChange?.(date)}
                   onTimeChange={(time) => onScheduledTimeChange?.(time)}
-                  onDateTimeUpdate={onDateTimeUpdate}
                   mode="compose"
                   openSignal={isReadOnly ? undefined : datePickerOpenSignal}
                   onOpened={onDatePickerOpened}
@@ -1619,7 +1615,6 @@ export function ComposeActions({
                     const date = dateForPickedTime(scheduledDate, time)
                     if (date !== scheduledDate) onScheduledDateChange?.(date)
                     onScheduledTimeChange?.(time)
-                    onDateTimeUpdate?.(date, time)
                   }}
                   action={!isReadOnly && editPlatforms.length === 1 ? (
                     <button
@@ -1649,7 +1644,6 @@ export function ComposeActions({
               time={editTime}
               onDateChange={(date) => onEditDateChange?.(date)}
               onTimeChange={(time) => onEditTimeChange?.(time)}
-              onDateTimeUpdate={onDateTimeUpdate}
               mode="review"
             />
           </div>

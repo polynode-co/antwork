@@ -33,7 +33,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { composeFocusAction, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
 import { suggestedTimes as suggestTimes, suggestedTimesFromBest } from '@/lib/compose/suggested-times'
 import { useBestTimes } from '@/hooks/use-best-times'
-import { checkReschedule, toDateInputValue } from '@/lib/compose/schedule-time'
+import { toDateInputValue } from '@/lib/compose/schedule-time'
 import {
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -96,7 +96,6 @@ interface ComposeCanvasProps {
   selectedPostId: string | null
   onPostSelect: (postId: string | null) => void
   onViewChange: (view: 'summary' | 'calendar' | 'post') => void
-  refreshPosts: () => Promise<void>
   user: { uid: string } | null
   // For compose page - pass the current draft post
   draftPost?: ScheduledPost | null
@@ -301,7 +300,6 @@ export function ComposeCanvas({
   onPostSelect: _onPostSelect,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onViewChange: _onViewChange,
-  refreshPosts,
   user,
   draftPost,
   onDraftUpdate,
@@ -382,7 +380,6 @@ export function ComposeCanvas({
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tStorage = useTranslations('media.storage')
-  const tToasts = useTranslations('toasts.common')
 
 
   // Derive read-only state from review decision or forced (scheduled posts)
@@ -1254,53 +1251,12 @@ export function ComposeCanvas({
     }
   }, [mode, draftPost, draftPostMediaUrls, draftPostPlatforms, editContent, keptMediaUrls, getPostText, socialAccounts, setEditPlatforms])
 
-  // Handle date/time update
-  const handleDateTimeUpdate = async (postId: string, date: string, time: string) => {
-    if (!user?.uid || !post) return
-    // Unsaved compose drafts have no real document yet — skip the API call
-    if (postId === 'draft-preview') return
-
-    // A day with no time yet (or the reverse) is said, not sent: it used to
-    // build an Invalid Date that passed the past check and threw (#3196).
-    const check = checkReschedule(date, time)
-    if (!check.ok) {
-      toast.error(tToasts(check.reason === 'past' ? 'cannotReschedulePast' : 'selectScheduledDateTime'))
-      return
-    }
-    const scheduledFor = check.at
-
-    try {
-      const { getAuth } = await import('firebase/auth')
-      const auth = getAuth()
-      const updateToken = await auth.currentUser?.getIdToken()
-      const response = await fetch('/api/posts/update', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${updateToken}`,
-        },
-        body: JSON.stringify({
-          postId,
-          scheduledFor: scheduledFor.toISOString(),
-          userId: user.uid,
-        }),
-      })
-
-      if (response.ok) {
-        // No success toast: the picker fires on every date and time change,
-        // so confirming each one just spams the user.
-        await refreshPosts()
-      } else {
-        // error-reporting: log-only — the body of a non-OK response may not be
-        // JSON; the empty object feeds the message fallback below
-        const data = await response.json().catch(() => null) as { error?: string } | null
-        toast.error(data?.error || tToasts('failedUpdateSchedule'))
-      }
-    } catch (error) {
-      reportHandledError(error, 'compose_canvas.update_schedule')
-      toast.error(tToasts('failedUpdateSchedule'))
-    }
-  }
+  // A picked day or time only changes the composer's state
+  // (`onScheduledDateChange` / `onScheduledTimeChange`): the post moves when
+  // Save or Update sends it with the text, every version at once. Until
+  // 2026-12-01 the picker also wrote the time alone to the one open document
+  // (`PUT /api/posts/update`), so a scheduled post moved before Update was
+  // pressed, or without it (#3682).
 
   // In compose mode, use keptMediaUrls or draftPost media, otherwise use post media
   const currentMediaUrls = React.useMemo(() => {
@@ -1932,13 +1888,7 @@ export function ComposeCanvas({
           onScheduledTimeChange={onScheduledTimeChange}
           onEditDateChange={setEditDate}
           onEditTimeChange={setEditTime}
-          onDateTimeUpdate={(date, time) => {
-            if (post) {
-              handleDateTimeUpdate(post.id, date, time)
-            }
-          }}
           post={post}
-          onDateTimeUpdateForPost={handleDateTimeUpdate}
           validationErrors={aiChatValidationContext.errors}
           platformCharacterLimit={aiChatValidationContext.characterLimit}
           pinterestBoardIds={pinterestBoardIds}
@@ -2103,13 +2053,7 @@ export function ComposeCanvas({
                   onScheduledTimeChange={onScheduledTimeChange}
                   onEditDateChange={setEditDate}
                   onEditTimeChange={setEditTime}
-                  onDateTimeUpdate={(date, time) => {
-                    if (post) {
-                      handleDateTimeUpdate(post.id, date, time)
-                    }
-                  }}
                   post={post}
-                  onDateTimeUpdateForPost={handleDateTimeUpdate}
                   validationErrors={aiChatValidationContext.errors}
                   platformCharacterLimit={aiChatValidationContext.characterLimit}
                   pinterestBoardIds={pinterestBoardIds}

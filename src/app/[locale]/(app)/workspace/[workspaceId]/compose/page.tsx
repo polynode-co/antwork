@@ -3238,7 +3238,6 @@ export default function ComposePage() {
               selectedPostId={draftPostForCanvas.id}
               onPostSelect={() => {}}
               onViewChange={() => {}}
-              refreshPosts={refreshPosts}
               user={user}
               draftPost={draftPostForCanvas}
               onDraftUpdate={handleDraftUpdate}

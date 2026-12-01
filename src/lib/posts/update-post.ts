@@ -30,7 +30,7 @@
  * - scheduling, and moving a scheduled post to a new time, goes through
  *   `schedulePostById`, so `commitPost` re-checks the plan quota, the daily cap
  *   and the posting guards every time;
- * - a new text (or account) on a scheduled post that keeps its time and task
+ * - a new text (or account) on a scheduled post, at its own time or a new one,
  *   is checked for repeats (`assertNotDuplicate`) before anything is written,
  *   so the post stays as it was, still scheduled, when it is refused;
  * - moving a scheduled post back to `draft` cancels its Cloud Task;
@@ -365,9 +365,14 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
   // A scheduled post whose text (or account) changes at its own time keeps its
   // Cloud Task and never reaches `commitPost`, so its repeat check runs here,
   // on every surface, before the write: refused, the post stays as it was.
-  // A moved time, a status change and a re-approval commit below instead,
+  // A move that also changes the text is checked here too, at its new time:
+  // `commitPost` would refuse it only after the write below, leaving the
+  // repeated copy scheduled at the old time (the composer sends the time with
+  // the text since #3682). A status change and a re-approval commit below,
   // where all the guards run.
-  if (editsCommitted && current === 'scheduled' && storedAt) {
+  const moves = commitTo === 'scheduled' && current === 'scheduled' && !!scheduledFor;
+  const repeatCheckAt = moves ? scheduledFor : editsCommitted && current === 'scheduled' ? storedAt : null;
+  if (repeatCheckAt) {
     const next = candidate(post, input, postId);
     if (textOf(next) !== textOf(post) || next.accountId !== post.accountId) {
       try {
@@ -377,7 +382,7 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
           accountId: typeof next.accountId === 'string' ? next.accountId : undefined,
           platform: typeof next.platform === 'string' ? next.platform : undefined,
           text: textOf(next),
-          deliverAt: storedAt,
+          deliverAt: repeatCheckAt,
         });
       } catch (error) {
         // error-reporting: log-only — a repeat is a product outcome each caller answers.
