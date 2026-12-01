@@ -7,6 +7,7 @@ import { Images, Link2, Loader2, Upload } from 'lucide-react'
 import { ingestMediaUrl } from '@/hooks/use-media-paste-drop'
 import { reportClientFailure } from '@/lib/client-failure'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
+import { linkFailureText } from '@/lib/media/link-failure'
 import { flatButtonClass } from '@/components/ui/flat-button'
 
 /**
@@ -57,7 +58,10 @@ export function MediaSources({
       // failure nothing explains is an `$exception`.
       reportClientFailure(error, 'compose.media_link')
       if (isStorageLimitError(error)) showStorageLimitToast(error, tStorage, { id: toastId })
-      else toast.error(tPaste('fetchFailed'), { id: toastId, description: tPaste('fetchFailedHint') })
+      else {
+        const failure = linkFailureText(error)
+        toast.error(tPaste('fetchFailed'), { id: toastId, description: tPaste(`failures.${failure.key}`, failure.values) })
+      }
     } finally {
       setAdding(false)
     }

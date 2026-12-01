@@ -48,6 +48,19 @@ it('answers the link\'s own failure with its code', async () => {
   expect((await res.json()).code).toBe('unsupported_type')
 })
 
+it('answers which drive, why, and which limit, for the page\'s own text', async () => {
+  ingest.mockResolvedValue({ ok: false, failure: { code: 'private_link', provider: 'google_drive', reason: 'restricted' } })
+  expect(await (await call({ url: 'https://drive.google.com/file/d/x/view' })).json()).toMatchObject({
+    code: 'private_link',
+    provider: 'google_drive',
+    reason: 'restricted',
+  })
+  ingest.mockResolvedValue({ ok: false, failure: { code: 'too_large', size: 2, maxSize: 1 } })
+  expect(await (await call({ url: 'https://cdn.example.com/a.mp4' })).json()).toMatchObject({ code: 'too_large', maxSize: 1 })
+  ingest.mockResolvedValue({ ok: false, failure: { code: 'remote_http_error', status: 404 } })
+  expect(await (await call({ url: 'https://cdn.example.com/gone.png' })).json()).toMatchObject({ code: 'remote_http_error', hostStatus: 404 })
+})
+
 it('answers a storage refusal in the web shape the plan toast reads', async () => {
   ingest.mockResolvedValue({
     ok: false,

@@ -211,7 +211,7 @@ describe('every surface that adds media uses the shared hook', () => {
     for (const locale of ['en', 'es']) {
       const messages = JSON.parse(read(`src/messages/${locale}.json`))
       expect(messages.media.paste.hint).toBeTruthy()
-      for (const key of ['fetching', 'fetched', 'fetchFailed', 'fetchFailedHint']) {
+      for (const key of ['fetching', 'fetched', 'fetchFailed']) {
         expect(messages.media.paste[key]).toBeTruthy()
       }
     }

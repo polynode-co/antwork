@@ -27,7 +27,8 @@ import { URL_INGEST_PER_WINDOW, URL_INGEST_WINDOW_MS } from '@/lib/api-v1/consta
  * Body: { url }
  * 201:  { mediaId, url, type, mimeType, size, durationSeconds, reused }
  * 400:  `invalid_arguments`, or the link's own failure code (`remote_http_error`,
- *       `unsupported_type`, …, as the API answers them).
+ *       `unsupported_type`, …, as the API answers them), with `provider`,
+ *       `reason`, `hostStatus` and `maxSize` when the failure has them.
  * 402:  `storage_limit_reached` (the web refusal shape, for the plan toast).
  * 429:  `url_ingest_rate_limited`: 20 links that stored nothing per 10 minutes.
  */
@@ -73,7 +74,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       // error-reporting: log-only — the link's own failure (the store failure
       // was reported inside `ingestUrl`).
       const { status, code, message } = ingestFailureAnswer(outcome.failure);
-      return NextResponse.json({ error: message, code }, { status });
+      // The page writes its own translated text per code (`link-failure.ts`);
+      // these say which drive, why it withheld the file, and which limit.
+      const { provider, reason, status: hostStatus, maxSize } = outcome.failure;
+      return NextResponse.json(
+        {
+          error: message,
+          code,
+          ...(provider ? { provider } : {}),
+          ...(reason ? { reason } : {}),
+          ...(hostStatus ? { hostStatus } : {}),
+          ...(maxSize ? { maxSize } : {}),
+        },
+        { status },
+      );
     }
     releaseRateLimit(limitKey);
     return NextResponse.json({ ...outcome.media, reused: outcome.reused }, { status: 201 });

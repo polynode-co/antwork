@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
+import { linkFailureText } from '@/lib/media/link-failure'
 import {
   createPasteOwners,
   dragCarriesMedia,
@@ -119,7 +120,10 @@ export function useMediaPasteDrop({
         // a failure nothing explains is an `$exception`.
         reportClientFailure(error, 'media_paste.ingest_url')
         if (isStorageLimitError(error)) showStorageLimitToast(error, ts, { id: toastId })
-        else toast.error(tp('fetchFailed'), { id: toastId, description: tp('fetchFailedHint') })
+        else {
+          const failure = linkFailureText(error)
+          toast.error(tp('fetchFailed'), { id: toastId, description: tp(`failures.${failure.key}`, failure.values) })
+        }
       })
   }, [])
 
