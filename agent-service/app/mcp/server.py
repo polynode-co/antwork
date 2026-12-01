@@ -8213,6 +8213,28 @@ def _with_claude_ai_media_note(result: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _upload_too_large(byte_size: int, limit: int, mime_type: str | None) -> dict[str, Any]:
+    """`add_media(upload=...)` declaring a file over its type's cap.
+
+    The same `too_large` the upload endpoint answers. Both sizes are in MB with
+    a decimal, because `_mb` rounds a file 1% over the 1 GB cap to "1 GB". The
+    Media page has the same cap, so the way forward is a smaller file.
+    """
+    kind = "an image" if mime_type and mime_type.startswith("image/") else "a video or PDF"
+    mib = 1024 * 1024
+    return {
+        "error": "too_large",
+        "message": (
+            f"The file is {byte_size / mib:,.1f} MB, over the {limit / mib:,.0f} MB "
+            f"({_mb(limit)}) limit for {kind}. The Media page of the web app has the "
+            "same limit. Ask the user to export or compress the file below "
+            f"{limit / mib:,.0f} MB, then call add_media again with the new file."
+        ),
+        "byteSize": byte_size,
+        "maxBytes": limit,
+    }
+
+
 async def _add_upload_address(
     wid: str, upload: UploadRequest, post_ids: list[str]
 ) -> dict[str, Any]:
@@ -8240,16 +8262,18 @@ async def _add_upload_address(
     # 0 is a model's placeholder for "size unknown", not a size: on 2026-10-18
     # one agent sent it for an image and a video and was refused twice. The
     # endpoint checks the real bytes anyway.
+    if byte_size and byte_size < 0:
+        return {
+            "error": "invalid_arguments",
+            "message": (
+                f"byte_size {byte_size} is not a file size: give the file's size in "
+                "bytes, or leave byte_size out."
+            ),
+        }
     if byte_size:
         limit = cap or upload_size_cap_for_mime("video/mp4") or 0
-        if byte_size <= 0 or byte_size > limit:
-            kind = "image" if mime_type and mime_type.startswith("image/") else "video/PDF"
-            return {
-                "error": (
-                    f"byte_size {byte_size} out of range for {kind} "
-                    f"(max {_mb(limit)})."
-                )
-            }
+        if byte_size > limit:
+            return _upload_too_large(byte_size, limit, mime_type)
 
     actor_id = get_user_id()
 

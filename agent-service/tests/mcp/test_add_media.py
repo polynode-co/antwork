@@ -451,10 +451,31 @@ async def test_upload_checks_a_declared_type_or_size(env):
     refused = await server.add_media(upload=up(mime_type="image/svg+xml"))
     assert refused["error"] == "unsupported_mime_type"
     assert "Unsupported mime_type" in refused["message"]
-    assert "out of range" in (await server.add_media(upload=up(mime_type="image/png", byte_size=11 * 1024 * 1024)))["error"]
-    assert "out of range" in (await server.add_media(upload=up(mime_type="video/mp4", byte_size=2 * 1024**3)))["error"]
-    assert "out of range" in (await server.add_media(upload=up(byte_size=-1)))["error"]
+    image = await server.add_media(upload=up(mime_type="image/png", byte_size=11 * 1024 * 1024))
+    assert image["error"] == "too_large"
+    assert "11.0 MB, over the 10 MB" in image["message"] and "an image" in image["message"]
+    assert (await server.add_media(upload=up(mime_type="video/mp4", byte_size=2 * 1024**3)))["error"] == "too_large"
+    negative = await server.add_media(upload=up(byte_size=-1))
+    assert negative["error"] == "invalid_arguments"
+    assert "byte_size -1" in negative["message"]
     assert env["minted"] == []
+
+
+async def test_upload_just_over_the_video_cap_names_both_sizes_and_the_way_on(env):
+    """#3691: a 1,082,839,363-byte episode was refused as "max 1 GB", with no code."""
+    refused = await server.add_media(
+        upload=server.UploadRequest(mime_type="video/mp4", byte_size=1_082_839_363)
+    )
+    assert refused["error"] == "too_large"
+    assert refused["byteSize"] == 1_082_839_363 and refused["maxBytes"] == 1024**3
+    message = refused["message"]
+    assert "1,032.7 MB, over the 1,024 MB (1 GB) limit for a video or PDF" in message
+    assert "export or compress" in message and "call add_media again" in message
+    assert "same limit" in message
+    assert env["minted"] == []
+
+    outcome = mcp_results._reported_error({"structuredContent": refused})
+    assert outcome is not None and outcome.code == "too_large" and outcome.expected
 
 
 @pytest.mark.parametrize("mime_type", ["application/x-subrip", "text/vtt", "Text/VTT; charset=utf-8"])
