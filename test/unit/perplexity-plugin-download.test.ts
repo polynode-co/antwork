@@ -73,7 +73,7 @@ describe('the Perplexity plugin download', () => {
     const proxy = fs.readFileSync('src/proxy.ts', 'utf8')
     const hook = proxy.indexOf("pathname.startsWith('/downloads/')")
     expect(hook).toBeGreaterThan(-1)
-    expect(hook).toBeLessThan(proxy.indexOf('intlMiddleware(request)'))
+    expect(hook).toBeLessThan(proxy.indexOf('intlMiddleware('))
   })
 
   it('refuses a body that is not a ZIP', async () => {

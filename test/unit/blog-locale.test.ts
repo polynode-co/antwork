@@ -54,7 +54,7 @@ describe('englishOnlyBlogRewrite', () => {
     const proxy = fs.readFileSync('src/proxy.ts', 'utf8')
     const hook = proxy.indexOf('englishOnlyBlogRewrite(pathname)')
     expect(hook).toBeGreaterThan(-1)
-    expect(hook).toBeLessThan(proxy.indexOf('intlMiddleware(request)'))
+    expect(hook).toBeLessThan(proxy.indexOf('intlMiddleware('))
   })
 
   it('next.config.mjs builds the list it reads', () => {

@@ -42,6 +42,6 @@ describe('self-hosting switch', () => {
     const proxy = readFileSync('src/proxy.ts', 'utf8')
     const hook = proxy.indexOf('selfHostedRedirect(pathname)')
     expect(hook).toBeGreaterThan(-1)
-    expect(hook).toBeLessThan(proxy.indexOf('intlMiddleware(request)'))
+    expect(hook).toBeLessThan(proxy.indexOf('intlMiddleware('))
   })
 })

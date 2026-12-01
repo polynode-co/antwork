@@ -5,6 +5,7 @@ import { reportServerError } from '@/lib/server-error-reporting'
 import { CLIENT_CONNECT_COOKIE, clientConnectReturnPath } from '@/lib/client-links/connect-return'
 import { isSelfHosted, selfHostedRedirect } from '@/lib/self-hosted'
 import { englishOnlyBlogRewrite } from '@/lib/blog-locale'
+import { consentCsp, isConsentPath, newCspNonce } from '@/lib/consent-csp'
 import {
   PAGE_MARKDOWN_FETCH_HEADER,
   PAGE_MARKDOWN_PATH_HEADER,
@@ -175,9 +176,23 @@ async function handleRequest(request: NextRequest) {
     return response
   }
 
+  // The consent page gets a per-request nonce CSP (`consent-csp.ts`). Next.js
+  // reads the nonce off the *request's* CSP header and stamps it on every
+  // script it renders; next-intl carries the request headers into its rewrite.
+  const csp = isConsentPath(pathname)
+    ? consentCsp(newCspNonce(), { dev: process.env.NODE_ENV === 'development' })
+    : null
+  let routed = request
+  if (csp) {
+    const headers = new Headers(request.headers)
+    headers.set('Content-Security-Policy', csp)
+    routed = new NextRequest(request, { headers })
+  }
+
   // Handle locale routing with next-intl
-  const response = intlMiddleware(request)
-  
+  const response = intlMiddleware(routed)
+  if (csp) response.headers.set('Content-Security-Policy', csp)
+
   // No `x-locale` header any more: the root layout and not-found page used to
   // read it for `<html lang>`, and calling `headers()` there made every route
   // dynamic (#796). `[locale]/layout.tsx` has the locale from its params.
