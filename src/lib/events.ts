@@ -190,10 +190,12 @@ export const EVENTS = {
   MCP_ISSUE_REPORTED: 'mcp_issue_reported',
   // A public page's Markdown twin was served (#3378, `app/api/page-markdown`):
   // `path`, `locale`, `via` (suffix: `<page>.md` | accept: `Accept:
-  // text/markdown`), `agent` (ClaudeBot | Claude-User | GPTBot |
-  // OAI-SearchBot | ChatGPT-User | Perplexity | other). Only a 200 for a page
-  // with a twin counts, so stray `.md` probes are not in it. Captured
-  // person-less on one fixed id, with no IP.
+  // text/markdown`), `agent` (the product family, e.g. Claude-User | GPTBot |
+  // Googlebot | curl | browser | other) and `agent_kind` (assistant: an AI
+  // fetching for a person | crawler | client: a script | unknown), both from
+  // the user agent in `src/lib/page-markdown/agents.ts` (#3678). Only a 200
+  // for a page with a twin counts, so stray `.md` probes are not in it.
+  // Captured person-less on one fixed id, with no IP.
   PAGE_MARKDOWN_SERVED: 'page_markdown_served',
   // An AI's upload address for a post expired with no file, and the post still
   // has no media (`src/lib/media/upload-miss.ts`). Once per post. The PostHog

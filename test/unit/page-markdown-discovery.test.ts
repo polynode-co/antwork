@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { generatePageMetadata, markdownAlternate } from '@/lib/seo'
-import { markdownAgentFamily } from '@/lib/page-markdown/agents'
+import { markdownAgent } from '@/lib/page-markdown/agents'
 import { buildMarkdownSitemap, sitemapPaths } from '@/lib/page-markdown/markdown-sitemap'
 import {
   PAGE_MARKDOWN_PATH_HEADER,
@@ -126,19 +126,58 @@ describe('/sitemap.md', () => {
 })
 
 describe('which agent fetched it', () => {
+  const chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
   it.each([
-    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)', 'ClaudeBot'],
-    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)', 'Claude-User'],
-    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot', 'GPTBot'],
-    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot', 'OAI-SearchBot'],
-    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot', 'ChatGPT-User'],
-    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)', 'Perplexity'],
-    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)', 'Perplexity'],
-    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15', 'other'],
-    ['curl/8.4.0', 'other'],
-    [null, 'other'],
-  ])('%s → %s', (ua, family) => {
-    expect(markdownAgentFamily(ua)).toBe(family)
+    // AI assistants fetching for a person
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)', 'Claude-User', 'assistant'],
+    ['Claude-User (claude-code/2.0.14; +https://support.anthropic.com/)', 'Claude Code', 'assistant'],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot', 'ChatGPT-User', 'assistant'],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)', 'Perplexity', 'assistant'],
+    ['Mozilla/5.0 (compatible; Gemini-Deep-Research; +https://gemini.google/overview/deep-research/)', 'Gemini', 'assistant'],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; MistralAI-User/1.0; +https://docs.mistral.ai/robots)', 'Mistral', 'assistant'],
+    ['GitHubCopilotRuntime-WebFetch', 'Copilot', 'assistant'],
+    ['Cursor/1.7.38 (darwin arm64)', 'Cursor', 'assistant'],
+    ['codex_cli_rs/0.46.0 (Mac OS 15.6.1; arm64)', 'Codex', 'assistant'],
+    ['Mozilla/5.0 (compatible; ExaUser/1.0; +https://exauser.crawler.exa.ai)', 'Exa', 'assistant'],
+    // AI and search crawlers
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)', 'ClaudeBot', 'crawler'],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot', 'GPTBot', 'crawler'],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot', 'OAI-SearchBot', 'crawler'],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)', 'Perplexity', 'crawler'],
+    ['Mozilla/5.0 (compatible; ExaSearchBot/1.0; +https://crawler.exa.ai/)', 'Exa', 'crawler'],
+    ['Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.122 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Googlebot', 'crawler'],
+    ['Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.122 Mobile Safari/537.36 (compatible; GoogleOther)', 'GoogleOther', 'crawler'],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36', 'Bingbot', 'crawler'],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)', 'Applebot', 'crawler'],
+    [`${chrome} (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))`, 'Meta-ExternalAgent', 'crawler'],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot) Chrome/119.0.6045.214 Safari/537.36', 'Amazonbot', 'crawler'],
+    ['CCBot/2.0 (https://commoncrawl.org/faq/)', 'CCBot', 'crawler'],
+    ['Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)', 'Bytespider', 'crawler'],
+    ['DuckAssistBot/1.2; (+http://duckduckgo.com/duckassistbot.html)', 'DuckAssistBot', 'crawler'],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; KeenableBot/1.0; +https://keenable.ai/bot)', 'KeenableBot', 'crawler'],
+    ['Mozilla/5.0 (compatible; seo-audit)', 'SEO crawler', 'crawler'],
+    ['Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', 'SEO crawler', 'crawler'],
+    ['Mozilla/5.0 (compatible; Barkrowler/0.9; +https://babbar.tech/crawler)', 'SEO crawler', 'crawler'],
+    ['Mozilla/5.0 (compatible; Baiduspider/2.0; +http://www.baidu.com/search/spider.html)', 'other bot', 'crawler'],
+    ['ExampleBot/1.0 (+https://example.com/crawler)', 'other bot', 'crawler'],
+    ['ExampleScan/1.0 (+https://example.com/scanner)', 'other bot', 'crawler'],
+    // Scripts' HTTP clients
+    ['curl/8.4.0', 'curl', 'client'],
+    ['Wget/1.21.4', 'wget', 'client'],
+    ['python-requests/2.32.3', 'python', 'client'],
+    ['Python/3.12 aiohttp/3.10.5', 'python', 'client'],
+    ['node-fetch/1.0 (+https://github.com/bitinn/node-fetch)', 'node', 'client'],
+    ['node', 'node', 'client'],
+    ['axios/1.7.7', 'node', 'client'],
+    ['Go-http-client/2.0', 'Go', 'client'],
+    // Browsers, and anything unrecognised
+    [chrome, 'browser', 'unknown'],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', 'browser', 'unknown'],
+    ['Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0', 'browser', 'unknown'],
+    ['SomethingNew/1.0', 'other', 'unknown'],
+    [null, 'other', 'unknown'],
+  ])('%s → %s (%s)', (ua, agent, agent_kind) => {
+    expect(markdownAgent(ua)).toEqual({ agent, agent_kind })
   })
 })
 
@@ -186,20 +225,28 @@ describe('GET /api/page-markdown: canonical and measurement', () => {
     )
 
   it.each([
-    ['/pricing', 'suffix', 'ClaudeBot/1.0', 'https://antwork.io/pricing', 'en', 'ClaudeBot'],
-    ['/es/docs/limits', 'accept', 'ChatGPT-User/1.0', 'https://antwork.io/es/docs/limits', 'es', 'ChatGPT-User'],
-  ] as const)('%s via %s names the HTML page as canonical and is counted', async (page, via, ua, canonical, locale, agent) => {
+    ['/pricing', 'suffix', 'ClaudeBot/1.0', 'https://antwork.io/pricing', 'en', 'ClaudeBot', 'crawler'],
+    ['/es/docs/limits', 'accept', 'ChatGPT-User/1.0', 'https://antwork.io/es/docs/limits', 'es', 'ChatGPT-User', 'assistant'],
+  ] as const)('%s via %s names the HTML page as canonical and is counted', async (page, via, ua, canonical, locale, agent, agent_kind) => {
     const res = await twin(page, via, ua)
     expect(res.status).toBe(200)
     expect(res.headers.get('link')).toBe(`<${canonical}>; rel="canonical"`)
     expect(res.headers.get('x-robots-tag')).toBeNull()
     expect(res.headers.get('vary')).toBe('Accept')
 
-    const props = { path: page, locale, via, agent }
+    const props = { path: page, locale, via, agent, agent_kind }
     expect(capture).toHaveBeenCalledTimes(1)
     expect(capture).toHaveBeenCalledWith('antwork-page-markdown', 'page_markdown_served', expect.objectContaining(props))
     const sent = capture.mock.calls[0][2] as Record<string, unknown>
-    expect(Object.keys(sent).sort()).toEqual(['$geoip_disable', '$process_person_profile', 'agent', 'locale', 'path', 'via'])
+    expect(Object.keys(sent).sort()).toEqual([
+      '$geoip_disable',
+      '$process_person_profile',
+      'agent',
+      'agent_kind',
+      'locale',
+      'path',
+      'via',
+    ])
     expect(info).toHaveBeenCalledWith('page markdown served', expect.objectContaining({ event: 'page_markdown_served', ...props }))
   })
 
