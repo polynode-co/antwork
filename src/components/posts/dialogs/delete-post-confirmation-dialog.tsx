@@ -17,6 +17,7 @@ import { YouTubeStudioDeleteNote } from './youtube-studio-delete-note'
 import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { formatList } from '@/components/posts/details/post-view'
+import { answersPostGone, usePostGone } from '@/components/posts/details/post-gone'
 import type { PlatformError, PlatformSuccess, ScheduledPost } from '@/types/database'
 
 export interface DeletePostConfirmResult {
@@ -73,6 +74,7 @@ export function DeletePostConfirmationDialog({
   const locale = useLocale()
   const isPublished = post?.status === 'published'
   const { user } = useAuth()
+  const postGone = usePostGone()
   const publishedPlatforms = isPublished ? getPublishedPlatforms(post?.platformStatus) : []
   const postId = post?.id
   const youtubePublished = publishedPlatforms.includes('youtube')
@@ -86,7 +88,11 @@ export function DeletePostConfirmationDialog({
     void (async () => {
       try {
         const res = await fetch(`/api/posts/${postId}/live-edit`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } })
-        if (!res.ok) return
+        if (!res.ok) {
+          // Deleted elsewhere: on the details page, it shows that instead (#3680).
+          if (!cancelled && (await answersPostGone(res))) postGone()
+          return
+        }
         const data = (await res.json()) as { youtube?: { delete?: boolean } }
         if (!cancelled) setYoutubeDeletableFor(data.youtube?.delete === true ? postId : null)
       } catch (error) {
@@ -97,7 +103,7 @@ export function DeletePostConfirmationDialog({
     return () => {
       cancelled = true
     }
-  }, [open, youtubePublished, postId, user])
+  }, [open, youtubePublished, postId, user, postGone])
   const deletable = publishedPlatforms.filter((p) => canDeleteFromPlatform(p, { youtubeManage }))
   const notDeletable = publishedPlatforms.filter((p) => !canDeleteFromPlatform(p, { youtubeManage }))
   const youtubeEntry = post?.platformStatus?.youtube

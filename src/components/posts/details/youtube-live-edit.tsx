@@ -10,6 +10,7 @@ import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { CAPTION_MAX_BYTES, CAPTIONS_MAX_TRACKS, captionProblem, isLanguageCode, type YouTubeCaptionInput } from '@/lib/platforms/youtube/captions'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { CoverImageField } from '@/components/workspace/compose/cover-image-field'
+import { answersPostGone, usePostGone } from './post-gone'
 
 const inputClass =
   'w-full px-2.5 py-2 bg-paper border-[1.5px] border-rule rounded-[4px] font-sans text-[14px] leading-[1.5] text-ink focus:outline-none focus:border-ink'
@@ -45,6 +46,7 @@ export function YouTubeLiveEditPanel({
   onSaved: () => void | Promise<void>
 }) {
   const t = useTranslations('posts.details.liveEdit')
+  const postGone = usePostGone()
   const [available, setAvailable] = useState(false)
   const [thumbnailAllowed, setThumbnailAllowed] = useState(false)
   const [thumbnailUrl, setThumbnailUrl] = useState('')
@@ -66,7 +68,11 @@ export function YouTubeLiveEditPanel({
     void (async () => {
       try {
         const res = await fetch(`/api/posts/${postId}/live-edit`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } })
-        if (!res.ok) return
+        if (!res.ok) {
+          // Deleted elsewhere since the list was loaded: the page shows that (#3680).
+          if (!cancelled && (await answersPostGone(res))) postGone()
+          return
+        }
         const data = (await res.json()) as { youtube?: { available?: boolean; thumbnail?: boolean; title?: string } }
         if (cancelled) return
         setAvailable(Boolean(data.youtube?.available))
@@ -80,7 +86,7 @@ export function YouTubeLiveEditPanel({
     return () => {
       cancelled = true
     }
-  }, [postId, user])
+  }, [postId, user, postGone])
 
   if (!available && !thumbnailAllowed) return null
 

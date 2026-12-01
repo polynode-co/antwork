@@ -41,7 +41,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
     let post = postDoc.data();
     // One answer for "no such post" and "not your post".
     if (!postDoc.exists || post?.deletedAt || !(await isWorkspaceMember(authenticatedUserId, post?.workspaceId))) {
-      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Post not found', code: 'post_not_found' }, { status: 404 });
     }
 
     const platform = post!.platform as string | undefined;

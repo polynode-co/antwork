@@ -14,6 +14,7 @@ import type { Comment } from '@/lib/comments/types'
 import { THREADS_REPLY_CONTROLS } from '@/lib/platforms/threads/reply-control'
 import { Link } from '@/i18n/routing'
 import { flatButtonClass } from '@/components/ui/flat-button'
+import { usePostGone } from './post-gone'
 
 /**
  * The comments people left on a published post, read live from the network,
@@ -94,6 +95,7 @@ export function CommentsPanel({
   const [replyTo, setReplyTo] = useState<string | null>(null)
   // The comment whose hide / unhide is in flight.
   const [hiding, setHiding] = useState<string | null>(null)
+  const postGone = usePostGone()
 
   const read = useCallback(
     async (cursor: string | null) => {
@@ -119,6 +121,8 @@ export function CommentsPanel({
         const answer = await read(null)
         if (!answer) return
         const { status, data } = answer
+        // Deleted elsewhere since the list was loaded: the page shows that (#3680).
+        if (status === 404 && data.error === 'post_not_found' && !cancelled) postGone()
         next =
           status === 200
             ? {
@@ -147,7 +151,7 @@ export function CommentsPanel({
     return () => {
       cancelled = true
     }
-  }, [read, readCount])
+  }, [read, readCount, postGone])
 
   const reload = () => {
     setState({ kind: 'loading' })

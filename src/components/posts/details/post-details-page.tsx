@@ -81,6 +81,7 @@ import { publishTargetOf, usePublishFollower } from '@/components/posts/use-publ
 import { sayAlreadyPublished } from '@/components/posts/shared/already-published-toast'
 import { isAlreadyPublishedRefusal } from '@/lib/posts/already-published'
 import { usePostDetails } from './use-post-details'
+import { PostGoneContext, answersPostGone, usePostGone } from './post-gone'
 import { FirstCommentNote } from './first-comment-note'
 import {
   ageInDays,
@@ -137,7 +138,7 @@ export function PostDetailsPage({
   platformOverride: string | null
 }) {
   const t = useTranslations('posts.details')
-  const { state, reload, deleted } = usePostDetails(workspaceId, postId)
+  const { state, reload, deleted, gone } = usePostDetails(workspaceId, postId)
 
   if (state.kind === 'loading') return <BrandedLoading variant="inline" />
   if (state.kind === 'missing') {
@@ -155,16 +156,18 @@ export function PostDetailsPage({
     )
   }
   return (
-    <PostDetails
-      key={state.post.id}
-      workspaceId={workspaceId}
-      post={state.post}
-      accounts={state.accounts}
-      versions={state.versions}
-      platformOverride={platformOverride}
-      reload={reload}
-      onDeleted={deleted}
-    />
+    <PostGoneContext.Provider value={gone}>
+      <PostDetails
+        key={state.post.id}
+        workspaceId={workspaceId}
+        post={state.post}
+        accounts={state.accounts}
+        versions={state.versions}
+        platformOverride={platformOverride}
+        reload={reload}
+        onDeleted={deleted}
+      />
+    </PostGoneContext.Provider>
   )
 }
 
@@ -262,6 +265,7 @@ function PostDetails({
   const router = useRouter()
   const locale = useLocale()
   const { user } = useAuth()
+  const postGone = usePostGone()
   const t = useTranslations('posts.details')
   const tp = useTranslations('posts.details.page')
   const tErrors = useTranslations('posts.errors')
@@ -332,7 +336,11 @@ function PostDetails({
       try {
         const token = await user.getIdToken()
         const res = await fetch(`/api/posts/${post.id}/performance`, { headers: { Authorization: `Bearer ${token}` } })
-        if (!res.ok) return
+        if (!res.ok) {
+          // Deleted elsewhere since the list was loaded (#3680).
+          if (!cancelled && (await answersPostGone(res))) postGone()
+          return
+        }
         const data = (await res.json()) as PerformanceData
         if (cancelled) return
         setPerformance(data)
@@ -346,7 +354,7 @@ function PostDetails({
     return () => {
       cancelled = true
     }
-  }, [isPublished, isBoundPlatform, user, post.id])
+  }, [isPublished, isBoundPlatform, user, post.id, postGone])
 
   // ── Formatting ────────────────────────────────────────────────────────────
   const zone = (d: Date) =>
