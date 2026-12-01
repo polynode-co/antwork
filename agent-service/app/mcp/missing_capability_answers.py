@@ -56,6 +56,20 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "Stickers, Link), or the link goes in the bio.",
     ),
     (
+        # 2026-12-01 (#3676): Meta removed the Groups API in April 2024. Both
+        # words, side by side, so other uses of "group" don't match. Ahead of
+        # the profile rule so an ask that also edits a Page still hears it.
+        (
+            r"\b(facebook|fb)( public| private| local| third-party)? (groups?|grupos?)\b"
+            r"|\b(groups?|grupos?) (on|in|de|en) (facebook|fb)\b",
+        ),
+        "Facebook gives apps no access to groups: since April 2024 its API cannot search "
+        "groups, read their posts, size or rules, join one, or post to one. Antwork "
+        "publishes to Facebook Pages. The user does group work in the Facebook app or on "
+        "facebook.com, where a post Antwork published on their Page can also be shared to "
+        "a group.",
+    ),
+    (
         (r"\b(bio|biography|profile (picture|photo|name|text)|edit (the )?profile|greeting)\b",),
         "No network's API lets an app edit a profile (bio, name, picture, profile links). "
         "The user does it in the network's app: Edit profile.",

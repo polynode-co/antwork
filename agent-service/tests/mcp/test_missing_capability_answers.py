@@ -152,3 +152,31 @@ def test_people_tags_and_other_asks_do_not_hear_about_collaborators():
         *(ask for ask, _expected in [*CASES, *REAL_ASKS]),
     ]:
         assert "collaborators" not in answer_for(ask), ask
+
+
+# #3676: Meta removed the Groups API in April 2024, so a Facebook Groups ask
+# hears that no tool ever will, not the generic fallback.
+FACEBOOK_GROUP_ASKS = [
+    "Can Antwork search or join Facebook Groups and post to them?",
+    "Search Facebook groups for posts with some keywords.",
+    "Share a post to public Facebook groups.",
+    "Publicar en grupos de Facebook",
+]
+
+
+@pytest.mark.parametrize("ask", FACEBOOK_GROUP_ASKS)
+def test_facebook_group_asks_hear_that_facebook_gives_apps_no_group_access(ask):
+    text = answer_for(ask)
+    assert not text.startswith("No Antwork tool does this today"), text
+    assert "Facebook gives apps no access to groups" in text
+    assert "Antwork publishes to Facebook Pages" in text
+
+
+def test_other_group_asks_do_not_hear_about_facebook_groups():
+    for ask in [
+        "Group my Facebook and LinkedIn posts by day",
+        "Post to a LinkedIn group",
+        "Create a group of accounts to post to together",
+        *(ask for ask, _expected in [*CASES, *REAL_ASKS]),
+    ]:
+        assert "Facebook gives apps no access to groups" not in answer_for(ask), ask
