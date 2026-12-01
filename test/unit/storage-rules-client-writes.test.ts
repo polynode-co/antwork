@@ -48,6 +48,17 @@ describe('storage.rules', () => {
     expect(publicGets.length).toBe(4)
   })
 
+  it('lets a signed-in user fetch only their own user-scoped files, never list them', () => {
+    for (const prefix of ['/posts/{userId}/{fileName}', '/users/{userId}/profile/{fileName}']) {
+      const opening = `match ${prefix} {`
+      const start = rules.indexOf(opening)
+      expect(start).toBeGreaterThanOrEqual(0)
+      const body = rules.slice(start + opening.length, rules.indexOf('}', start + opening.length))
+      expect(body).toMatch(/allow get: if isOwner\(userId\);/)
+      expect(body).not.toMatch(/allow (read|list)/)
+    }
+  })
+
   it('keeps the legacy post and profile prefixes closed to client writes', () => {
     for (const prefix of ['/posts/{userId}/{fileName}', '/users/{userId}/profile/{fileName}']) {
       const opening = `match ${prefix} {`

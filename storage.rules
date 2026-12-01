@@ -49,10 +49,15 @@ service firebase.storage {
       allow write, delete: if false;
     }
     
+    // User-scoped prefixes: the owner can fetch a file by path, nobody can
+    // list. No client reads them through the SDK (the image proxy and
+    // tokenized download URLs do not go through these rules), so this only
+    // keeps one signed-in user from reading or listing another's files.
+
     // User profile images. No code in the web app, the agent service or the
     // CLI uploads here, so clients cannot write it (#3641).
     match /users/{userId}/profile/{fileName} {
-      allow read: if isAuthenticated();
+      allow get: if isOwner(userId);
       allow write, delete: if false;
     }
     
@@ -67,7 +72,7 @@ service firebase.storage {
     // server, so this prefix is read-only: a client upload here could be any
     // type and any size, with no check on either (#3641).
     match /posts/{userId}/{fileName} {
-      allow read: if isAuthenticated();
+      allow get: if isOwner(userId);
       allow write, delete: if false;
     }
     

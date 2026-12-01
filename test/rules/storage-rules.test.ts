@@ -72,7 +72,7 @@ describeStorage('storage.rules', () => {
     });
   });
 
-  describe('signed-in prefixes', () => {
+  describe('user-scoped prefixes', () => {
     it.each(SIGNED_IN_FILES)('a signed-out caller cannot fetch %s or list its folder', async (path) => {
       await assertFails(getMetadata(ref(anon(), path)));
       await assertFails(listAll(ref(anon(), folderOf(path))));
@@ -80,6 +80,22 @@ describeStorage('storage.rules', () => {
 
     it.each(SIGNED_IN_FILES)('the owner can still fetch %s', async (path) => {
       await assertSucceeds(getMetadata(ref(user(OWNER), path)));
+    });
+
+    it.each(SIGNED_IN_FILES)('another signed-in user cannot fetch %s or list its folder', async (path) => {
+      await assertFails(getMetadata(ref(user('user_stranger'), path)));
+      await assertFails(listAll(ref(user('user_stranger'), folderOf(path))));
+    });
+
+    it.each(SIGNED_IN_FILES)('even the owner cannot list the folder of %s', async (path) => {
+      await assertFails(listAll(ref(user(OWNER), folderOf(path))));
+    });
+
+    it.each(SIGNED_IN_FILES)('an unverified sign-in with the owner uid cannot fetch %s', async (path) => {
+      const unverified = env
+        .authenticatedContext(OWNER, { email_verified: false })
+        .storage(STORAGE_BUCKET) as unknown as FirebaseStorage;
+      await assertFails(getMetadata(ref(unverified, path)));
     });
   });
 
