@@ -257,13 +257,29 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
     return preview && !outcome.ok ? { ...outcome, preview } : outcome
   }
 
-  const accounts = (await workspaceSocialAccountsForAgent(workspaceId)).filter(
-    (a) => a.platform === platform && tokenCanPublish(a.tokenHealthStatus as string | undefined),
-  )
+  const onPlatform = (await workspaceSocialAccountsForAgent(workspaceId)).filter((a) => a.platform === platform)
+  const accounts = onPlatform.filter((a) => tokenCanPublish(a.tokenHealthStatus as string | undefined))
   const candidates = req.accountId ? accounts.filter((a) => a.id === req.accountId) : accounts
   if (!candidates.length) {
     if (!paid) return freeRefusal()
     const name = getPlatformDisplayName(platform)
+    /**
+     * An account that is connected but whose sign-in the network refused is
+     * not absent: it needs a reconnect, and the answer says so (#3683). Only
+     * the wording differs; the read is refused all the same.
+     */
+    const stale = req.accountId ? onPlatform.filter((a) => a.id === req.accountId) : onPlatform
+    if (stale.length) {
+      return refuse(
+        'no_connected_account',
+        404,
+        `Not read: ${req.accountId ? `this ${name} account (${req.accountId})` : `the connected ${name} account`} needs reconnecting in Antwork; ${name} no longer accepts its sign-in, which makes the read. get_connection_urls returns the link to reconnect it.`,
+        {
+          accountId: String(stale[0].id),
+          nextStep: `Call get_connection_urls and give the user the ${name} link to reconnect the account, then search again once they are done. The same search returns this same answer until then.`,
+        },
+      )
+    }
     return refuse(
       'no_connected_account',
       404,

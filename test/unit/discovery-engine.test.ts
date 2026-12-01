@@ -209,6 +209,52 @@ it('refuses an account id that is not a healthy account on the platform', async 
   expect(await search('x', 'ai', { accountId: 'bsky' })).toMatchObject({ ok: false, code: 'no_connected_account' })
 })
 
+describe('an X account that needs reconnecting (#3683)', () => {
+  beforeEach(() => {
+    listed = [{ id: 'xacc', platform: 'x', tokenHealthStatus: 'needs_reconnection' }, BASE_LISTED[1]]
+  })
+
+  it('with its id: says it needs reconnecting and names get_connection_urls', async () => {
+    const outcome = await search('x', 'ai', { accountId: 'xacc' })
+    expect(outcome).toMatchObject({ ok: false, code: 'no_connected_account', status: 404, accountId: 'xacc' })
+    if (outcome.ok) throw new Error('unreachable')
+    expect(outcome.message).toMatch(/needs reconnecting/)
+    expect(outcome.message).toContain('get_connection_urls')
+    expect(outcome.message).not.toMatch(/No healthy/)
+    expect(outcome.nextStep).toContain('get_connection_urls')
+    expect(discoverX).not.toHaveBeenCalled()
+  })
+
+  it('without an id: says the connected account needs reconnecting, not that none is connected', async () => {
+    const outcome = await search('x', 'ai')
+    expect(outcome).toMatchObject({ ok: false, code: 'no_connected_account', accountId: 'xacc' })
+    if (outcome.ok) throw new Error('unreachable')
+    expect(outcome.message).toMatch(/connected X \(Twitter\) account needs reconnecting/)
+    expect(outcome.message).not.toMatch(/needs a connected/)
+    expect(outcome.nextStep).toContain('get_connection_urls')
+  })
+
+  it('an unknown id keeps its own wording', async () => {
+    const outcome = await search('x', 'ai', { accountId: 'nope' })
+    expect(outcome).toMatchObject({ ok: false, code: 'no_connected_account' })
+    if (outcome.ok) throw new Error('unreachable')
+    expect(outcome.message).toMatch(/No healthy X \(Twitter\) account with id nope/)
+    expect(outcome.nextStep).toBeUndefined()
+  })
+
+  it('Free still gets the plan refusal', async () => {
+    paid = false
+    expect(await search('x', 'ai', { accountId: 'xacc' })).toMatchObject({ ok: false, code: 'discovery_requires_upgrade' })
+  })
+})
+
+it('with no account on the platform, still says to connect one', async () => {
+  listed = [BASE_LISTED[1]]
+  const outcome = await search('x', 'ai')
+  if (outcome.ok) throw new Error('unreachable')
+  expect(outcome.message).toMatch(/needs a connected X \(Twitter\) account/)
+})
+
 it('rethrows a failure that is ours', async () => {
   discoverX.mockRejectedValue(new TypeError('boom'))
   await expect(search('x', 'ai')).rejects.toThrow('boom')
