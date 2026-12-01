@@ -30,6 +30,7 @@ from app.firestore.users import (
 from app.mcp import nextjs_client
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token, verify_access_token
 from app.oauth.provisioning import ensure_default_workspace
+from app.oauth.redirect_uri import is_allowed_redirect_uri
 from app.oauth.storage import (
     StorageUnavailable,
     consume_auth_request,
@@ -120,11 +121,18 @@ async def oauth_register(body: RegisterRequest):
     if not body.redirect_uris:
         raise HTTPException(400, "At least one redirect_uri is required")
 
-    # Validate redirect URIs
+    # Validate redirect URIs: https, loopback http, or a native app scheme.
     for uri in body.redirect_uris:
-        parsed = urlparse(uri)
-        if not parsed.scheme or not parsed.netloc:
-            raise HTTPException(400, f"Invalid redirect_uri: {uri}")
+        if not is_allowed_redirect_uri(uri):
+            raise HTTPException(
+                400,
+                detail={
+                    "error": "invalid_redirect_uri",
+                    "error_description": (
+                        "redirect_uri must be https, http on a loopback host, or a native app scheme"
+                    ),
+                },
+            )
 
     safe_logo_uri = _sanitize_logo_uri(body.logo_uri)
     client = create_client(body.client_name, body.redirect_uris, logo_uri=safe_logo_uri)
@@ -245,6 +253,9 @@ async def oauth_authorize(
     # Validate redirect_uri
     if redirect_uri not in client.get("redirect_uris", []):
         raise HTTPException(400, "redirect_uri not registered for this client")
+    # A client registered before the scheme rule existed is held to it here.
+    if not is_allowed_redirect_uri(redirect_uri):
+        raise HTTPException(400, "redirect_uri scheme is not allowed")
 
     # Generate authorization code
     code = secrets.token_urlsafe(32)
@@ -318,6 +329,10 @@ async def oauth_callback(body: CallbackRequest, authorization: str | None = Head
                 "error_description": "Invalid or expired authorization code",
             },
         )
+
+    # Neither answer below may hand the browser a URI it should not open.
+    if not is_allowed_redirect_uri(auth_req.get("redirect_uri", "")):
+        raise HTTPException(400, "redirect_uri scheme is not allowed")
 
     if body.action == "deny":
         # Redirect to client with error

@@ -11958,6 +11958,7 @@
     "errorGeneric": "Algo ha salido mal",
     "errorAuthFailed": "No se pudo completar la autorización",
     "errorNoRedirect": "No se recibió ninguna URI de redirección",
+    "errorRedirectRefused": "Esta app pidió devolverte a una dirección que Antwork no abre. No se le envió nada.",
     "errorSwitch": "No se pudo cambiar de cuenta",
     "errorSignIn": "No se pudo iniciar sesión",
     "errorSendLink": "No se pudo enviar el enlace de acceso",

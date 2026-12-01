@@ -21,6 +21,7 @@ import { activation, authAnalytics, trackEvent } from '@/lib/analytics'
 import { classifyAuthFailure, googleFailureNotice } from '@/lib/auth-error'
 import { EVENTS } from '@/lib/events'
 import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
+import { isAllowedRedirectUri } from '@/lib/oauth-redirect-uri'
 import { localStorageLost } from '@/lib/browser-storage'
 import {
   countExpiredRepeats,
@@ -530,6 +531,9 @@ export default function OAuthConsentPage() {
 
       const data = await response.json()
       if (data.redirect_uri) {
+        // Only a web page, a loopback callback or a desktop app's own scheme:
+        // never a URI that would run on this page's origin.
+        if (!isAllowedRedirectUri(data.redirect_uri)) throw new Error(t('errorRedirectRefused'))
         redirected.current = true
         if (action === 'approve') openSetupTab()
         window.location.href = data.redirect_uri

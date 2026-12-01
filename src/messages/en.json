@@ -11958,6 +11958,7 @@
     "errorGeneric": "Something went wrong",
     "errorAuthFailed": "Authorization failed",
     "errorNoRedirect": "No redirect URI received",
+    "errorRedirectRefused": "This app asked to return you to an address Antwork doesn't open. Nothing was sent to it.",
     "errorSwitch": "Could not switch account",
     "errorSignIn": "Sign in failed",
     "errorSendLink": "Could not send sign-in link",
