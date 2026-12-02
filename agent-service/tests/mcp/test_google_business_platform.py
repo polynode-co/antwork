@@ -1,6 +1,6 @@
 """Google Business Profile is a public platform.
 
-It was gated (src/lib/platforms/gated.ts) while Google's consent screen was in
+A gated platform (src/lib/platforms/gated.ts) is valid for allowlisted
 testers but never named to an agent. This one is not gated, so it is named
 everywhere a public platform is: the
 instructions' character limits and the "Valid:" list an error hands back.

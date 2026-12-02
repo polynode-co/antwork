@@ -78,6 +78,10 @@ async function main() {
   const HOST = (process.env.POSTHOG_HOST || 'https://eu.posthog.com').replace(/\/$/, '')
   const PROJECT = process.env.POSTHOG_PROJECT_ID
   const KEY = process.env.POSTHOG_PERSONAL_API_KEY
+  if (!PROJECT) {
+    console.error('POSTHOG_PROJECT_ID is not set')
+    process.exit(2)
+  }
   if (!KEY) {
     console.error(`POSTHOG_PERSONAL_API_KEY is not set. Create one at ${HOST}/settings/user-api-keys`)
     process.exit(2)

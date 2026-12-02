@@ -42,6 +42,11 @@ const PROJECT = process.env.POSTHOG_PROJECT_ID
 const KEY = process.env.POSTHOG_PERSONAL_API_KEY || process.env.POSTHOG_CLI_API_KEY
 const apply = process.argv.includes('--apply')
 
+if (!PROJECT) {
+  console.log('POSTHOG_PROJECT_ID is not set: lifecycle email sync skipped; the templates already in PostHog stay as they are.')
+  process.exit(0)
+}
+
 if (!KEY) {
   console.error(
     'POSTHOG_PERSONAL_API_KEY is not set. Create a personal API key with `hog_flow:read`' +
