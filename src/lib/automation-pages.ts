@@ -59,7 +59,8 @@ import {
 import { getPlatformConfig } from '@/components/socials/platform-data'
 import { hasSocialsPage, socialsPath } from '@/components/socials/socials-content'
 import { getPlatformLogo } from '@/lib/platform-utils'
-import { PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
+import { PAID_PLAN_NAMES, PAID_PLANS, PLANS } from '@/lib/billing/entitlements'
+import { THREAD_MAX_EXTRA_PARTS } from '@/lib/platforms/common/thread-chain'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 import { MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
@@ -3738,6 +3739,11 @@ const LEAF_NOV20_UPDATED = '2026-11-20'
  * Facebook and Claude x Instagram leaves (#3246).
  */
 const LEAF_NOV23_UPDATED = '2026-11-23'
+/**
+ * ChatGPT x X opens on how to connect, in the subhead and the description,
+ * and answers the plan and thread questions that follow it.
+ */
+const LEAF_DEC2_UPDATED = '2026-12-02'
 /** "Pro", as the plan is sold. */
 const PRO = PAID_PLAN_NAMES.builder
 /** Every network a public page may name, in the rules file's order. */
@@ -3823,6 +3829,38 @@ export function hasFreePlanFaq(client: string, platform: string, l: AutomationLo
   return hasAutomationLeafPage(client, platform) && !FREE_FAQ_HELD_OUT.has(`${l}:${client}/${platform}`)
 }
 
+/**
+ * What each plan allows on X, from `plans.json` and the daily caps: Free's X
+ * posts come out of its monthly posts and carry no link; each paid plan has
+ * its own X posts and link posts a billing cycle (the /pricing and
+ * /docs/limits rows read the same fields).
+ */
+const X_PLAN_LINE: Record<AutomationLocale, string> = (() => {
+  const n = (v: number | null, l: AutomationLocale) => (v ?? 0).toLocaleString(l === 'es' ? 'es-ES' : 'en-US')
+  const paid = (l: AutomationLocale) =>
+    listNames(
+      PAID_PLANS.map((p) =>
+        l === 'es'
+          ? `${PAID_PLAN_NAMES[p]} ${n(PLANS[p].x.fairUsePostsPerMonth, l)} (${n(PLANS[p].x.linkPostsPerMonth, l)} con enlace)`
+          : `${PAID_PLAN_NAMES[p]} ${n(PLANS[p].x.fairUsePostsPerMonth, l)} (${n(PLANS[p].x.linkPostsPerMonth, l)} with a link)`
+      ),
+      l
+    )
+  return {
+    en:
+      `On Free, X posts come out of the plan's ${PLANS.free.postsPerMonth} posts a month, at most ` +
+      `${DAILY_POST_CAPS.free.x} a day per X account, and none can carry a link. Each paid plan includes X posts ` +
+      `per billing cycle: ${paid('en')}. On a paid plan or the trial an X account can publish up to ` +
+      `${DAILY_POST_CAPS.paid.x} posts in any 24 hours, and past the included posts or links, X credits from the ` +
+      `Billing page cover the rest.`,
+    es:
+      `En Free, los posts de X salen de las ${PLANS.free.postsPerMonth} publicaciones al mes del plan, con un máximo ` +
+      `de ${DAILY_POST_CAPS.free.x} al día por cuenta de X, y ninguno puede llevar enlace. Cada plan de pago incluye ` +
+      `posts de X por ciclo de facturación: ${paid('es')}. Con un plan de pago o la prueba, una cuenta de X puede ` +
+      `publicar hasta ${DAILY_POST_CAPS.paid.x} posts en cualquier periodo de 24 horas, y más allá de los posts o ` +
+      `enlaces incluidos, los créditos de X de la página de Facturación cubren el resto.`,
+  }
+})()
 /** What a file attached in the ChatGPT chat can weigh: the link-fetch cap ("100 MB"). */
 const CHATGPT_FILE_CAP = formatUploadCap(MAX_URL_FETCH_UPLOAD_BYTES)
 
@@ -4849,16 +4887,18 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // 2026-10-21: the title and description lead with the price, the usual
       // follow-up question.
       // And 2026-10-22: the title is the connect query ("connect chatgpt to x").
+      // And 2026-12-02: the description and the subhead answer "how do I
+      // connect ChatGPT to X" in their first words (#3709).
       title: 'Connect ChatGPT to X (Twitter): Post & Schedule Free | Antwork',
       description:
-        `Yes, ChatGPT can post to X. Antwork is free for ${PLANS.free.accounts} accounts with no card: ChatGPT drafts X posts in your voice, fits them to the limit, and posts or schedules them once you approve.`,
+        `To connect ChatGPT to X, add Antwork from ChatGPT's app directory and approve X once. Free for ${PLANS.free.accounts} accounts, no card; ChatGPT drafts and posts once you approve.`,
       h1: ['Post to X (Twitter) from', 'ChatGPT', ''],
       subhead:
-        `ChatGPT drafts posts in the voice of your recent ones, fits them to X's limit, and schedules or publishes them to your account once you approve, then, ${METRICS_PLAN.en}, shows you how they did.`,
+        `To connect ChatGPT to X, add Antwork from ChatGPT's app directory and approve your X account once. ChatGPT then drafts posts in your voice, fits them to X's limit, and schedules or publishes them once you approve.`,
       answer:
         'Yes. ChatGPT can post to X (formerly Twitter) through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on ChatGPT drafts posts in your voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. No API key, no browser extension, no copying drafts into x.com.',
       boundary:
-        `Antwork publishes and schedules to your own X account, reads the engagement on your own posts (${METRICS_PLAN.en}), and replies to comments on them once you approve the reply. It does not post threads, follow, like or repost on your behalf, read your direct messages, or search and scrape other accounts.`,
+        `Antwork publishes and schedules posts and threads to your own X account, reads the engagement on your own posts (${METRICS_PLAN.en}), and replies to comments on them once you approve the reply. It does not follow, like or repost on your behalf, read your direct messages, or search and scrape other accounts.`,
       native:
         'ChatGPT does not post to X on its own. Its app directory lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
@@ -4885,11 +4925,22 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is there a free way to post to X from ChatGPT?',
           answer:
-            `Yes. ${PLAN_LINE.en} On the Free plan an X post with a link is refused, because X charges about 13 ` +
-            `times more for one: links on X need ${PRO} or its trial, and your profile bio is the usual home for one. ` +
-            `On ${PRO}, its trial and the plans above, each X account can publish up to ${DAILY_POST_CAPS.paid.x} ` +
-            `posts in any 24 hours. Each post can run to ${PLATFORM_TEXT_LIMITS.x} characters as X counts them, and ` +
-            `you do not pay for X API access yourself.`,
+            `Yes. ChatGPT posts to X on Antwork's Free plan, and you do not pay for X API access yourself. One ` +
+            `limit comes from X's pricing: on Free an X post with a link is refused, because X charges about 13 times ` +
+            `more for one, so links on X need ${PRO} or its trial, and your profile bio is the usual home for one. ` +
+            `Each post can run to ${PLATFORM_TEXT_LIMITS.x} characters as X counts them.`,
+        },
+        {
+          question: 'How many X posts can I publish on each plan?',
+          answer: `${X_PLAN_LINE.en} A thread counts each of its posts.`,
+        },
+        {
+          question: 'Can ChatGPT post a thread on X?',
+          answer:
+            `Yes. Ask ChatGPT for a thread and Antwork publishes it as one: the first post, then up to ` +
+            `${THREAD_MAX_EXTRA_PARTS} replies in order, each within X's ${PLATFORM_TEXT_LIMITS.x}-character limit and ` +
+            `at most one of them with a link. It works on every plan, can be scheduled like any post, and each post in ` +
+            `the thread counts as one X post toward your plan and the account's daily limit.`,
         },
         {
           question: 'Can ChatGPT read X posts?',
@@ -4897,19 +4948,19 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `Only your own, through Antwork. Once your X account is connected, and ${METRICS_PLAN.en}, ChatGPT can read the engagement on the posts you published, to tell you which ones did best. Antwork does not search X, read other accounts' posts or open X links, and it needs your own account connected to do anything.`,
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC2_UPDATED,
     },
     es: {
       title: 'Conecta ChatGPT con X (Twitter): publica gratis | Antwork',
       description:
-        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta posts de X con tu voz, los ajusta al límite y los publica o programa cuando lo apruebas.`,
+        `Para conectar ChatGPT con X, añade Antwork desde el directorio de apps de ChatGPT y aprueba X una vez. Gratis para ${PLANS.free.accounts} cuentas, sin tarjeta.`,
       h1: ['Publica en X (Twitter) desde', 'ChatGPT', ''],
       subhead:
-        `ChatGPT redacta posts con la voz de los recientes, los ajusta al límite de X y los programa o publica en tu cuenta cuando los apruebas, y luego, ${METRICS_PLAN.es}, te enseña cómo han ido.`,
+        `Para conectar ChatGPT con X, añade Antwork desde el directorio de apps de ChatGPT y aprueba tu cuenta de X una vez. Después ChatGPT redacta posts con tu voz, los ajusta al límite de X y los programa o publica cuando los apruebas.`,
       answer:
         'Sí. ChatGPT puede publicar en X (antes Twitter) a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí ChatGPT redacta publicaciones con tu voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. Sin clave de API, sin extensión de navegador y sin copiar borradores en x.com.',
       boundary:
-        `Antwork publica y programa en tu propia cuenta de X, lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}) y responde a los comentarios en ellas cuando apruebas la respuesta. No publica hilos, no sigue, no da me gusta ni republica en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.`,
+        `Antwork publica y programa posts e hilos en tu propia cuenta de X, lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}) y responde a los comentarios en ellas cuando apruebas la respuesta. No sigue, no da me gusta ni republica en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.`,
       native:
         'ChatGPT no publica en X por sí solo. Su directorio de apps incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
@@ -4936,11 +4987,23 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Hay una forma gratuita de publicar en X desde ChatGPT?',
           answer:
-            `Sí. ${PLAN_LINE.es} En el plan Free se rechaza un post de X con enlace, porque X cobra unas 13 veces ` +
-            `más por él: los enlaces en X necesitan ${PRO} o su prueba, y la biografía del perfil es el sitio habitual ` +
-            `para uno. Con ${PRO}, su prueba y los planes superiores, cada cuenta de X puede publicar hasta ` +
-            `${DAILY_POST_CAPS.paid.x} posts en cualquier periodo de 24 horas. Cada post puede llegar a ` +
-            `${PLATFORM_TEXT_LIMITS.x} caracteres tal como los cuenta X, y no pagas tú el acceso a la API de X.`,
+            `Sí. ChatGPT publica en X con el plan Free de Antwork, y no pagas tú el acceso a la API de X. Hay un ` +
+            `límite que viene del precio de X: en Free se rechaza un post de X con enlace, porque X ` +
+            `cobra unas 13 veces más por él, así que los enlaces en X necesitan ${PRO} o su prueba, y la biografía ` +
+            `del perfil es el sitio habitual para uno. Cada post puede llegar a ${PLATFORM_TEXT_LIMITS.x} caracteres ` +
+            `tal como los cuenta X.`,
+        },
+        {
+          question: '¿Cuántos posts de X puedo publicar en cada plan?',
+          answer: `${X_PLAN_LINE.es} Un hilo cuenta cada uno de sus posts.`,
+        },
+        {
+          question: '¿Puede ChatGPT publicar un hilo en X?',
+          answer:
+            `Sí. Pídele a ChatGPT un hilo y Antwork lo publica como tal: el primer post y después hasta ` +
+            `${THREAD_MAX_EXTRA_PARTS} respuestas en orden, cada una dentro del límite de ${PLATFORM_TEXT_LIMITS.x} ` +
+            `caracteres de X y como mucho una con enlace. Funciona en todos los planes, se puede programar como ` +
+            `cualquier post, y cada post del hilo cuenta como un post de X para tu plan y para el límite diario de la cuenta.`,
         },
         {
           question: '¿Puede ChatGPT leer posts de X?',
@@ -4948,7 +5011,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `Solo los tuyos, a través de Antwork. Con tu cuenta de X conectada, y ${METRICS_PLAN.es}, ChatGPT puede leer el engagement de los posts que publicaste para decirte cuáles funcionaron mejor. Antwork no busca en X, no lee posts de otras cuentas ni abre enlaces de X, y necesita tu propia cuenta conectada para hacer cualquier cosa.`,
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC2_UPDATED,
     },
   },
   'chatgpt/facebook': {
