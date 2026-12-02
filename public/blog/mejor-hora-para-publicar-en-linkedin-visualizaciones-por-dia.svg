@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Visualizaciones medianas por publicación de LinkedIn según el día de publicación</title>
+  <desc id="d">lunes 58, martes 74, miércoles 85, jueves 57, viernes 82. Mediana de la mediana de cada cuenta, 431 publicaciones de 73 cuentas, 90 días hasta el 2 de diciembre de 2026, hora local. El sábado y el domingo tuvieron menos de 30 cuentas y no se muestran.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Visualizaciones medianas por publicación, según el día</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">LinkedIn, cuenta típica</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="262.5" x2="780" y2="262.5"/>
+      <line x1="70" y1="195" x2="780" y2="195"/>
+      <line x1="70" y1="127.5" x2="780" y2="127.5"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="266.5">25</text>
+      <text x="60" y="199">50</text>
+      <text x="60" y="131.5">75</text>
+      <text x="60" y="64">100</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="101" y="173.4" width="80" height="156.6"/>
+      <rect x="243" y="130.2" width="80" height="199.8"/>
+      <rect x="527" y="176.1" width="80" height="153.9"/>
+      <rect x="669" y="108.6" width="80" height="221.4"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="385" y="100.5" width="80" height="229.5"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="141" y="165.4">58</text>
+      <text x="283" y="122.2">74</text>
+      <text x="425" y="92.5">85</text>
+      <text x="567" y="168.1">57</text>
+      <text x="709" y="100.6">82</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="141" y="352">Lun</text>
+      <text x="283" y="352">Mar</text>
+      <text x="425" y="352" font-weight="700" fill="#1A1A1A">Mié</text>
+      <text x="567" y="352">Jue</text>
+      <text x="709" y="352">Vie</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Benchmarks de interacción de Antwork: 431 publicaciones de 73 cuentas de LinkedIn, 90 días hasta el 2 dic. 2026. Visualizaciones = impresiones.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Día en la zona horaria de cada cuenta, mediana de la mediana de cada cuenta. Fin de semana: menos de 30 cuentas, no se muestra.</text>
+  </g>
+</svg>
