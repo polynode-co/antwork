@@ -146,7 +146,6 @@ export function FacebookPageRecovery({
             zero Pages unless the user finds "Edit access" on Meta's screen,
             so a plain retry from this panel loops back to the same code and
             never reaches the business-access outcome. Business Login
-            outcome (`no_facebook_pages`) never fired once. Business Login
             always shows Meta's asset picker, so it also covers the user who
             simply did not tick their Page the first time. */}
         <button
