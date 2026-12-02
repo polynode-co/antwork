@@ -31,6 +31,7 @@ from app import (
 from app.analytics import errors, mcp_results, mcp_sdk
 from app.analytics.client_identity import request_client_name, request_protocol_version
 from app.analytics.client_surface import client_surface
+from app.client_address import caller_ip_from_scope
 from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
 from app.json_surrogates import mend_lone_surrogates
 from app.logging_config import configure_logging
@@ -306,12 +307,8 @@ _API_KEY_REQUEST_LIMITER = SlidingWindowLimiter(limit=600, window_seconds=60)
 
 
 def _client_address(headers: dict[bytes, bytes], scope: Scope) -> str:
-    """First X-Forwarded-For hop (Cloud Run sits behind the load balancer)."""
-    forwarded = headers.get(b"x-forwarded-for", b"").decode().split(",")[0].strip()
-    if forwarded:
-        return forwarded
-    client = scope.get("client")
-    return client[0] if client else "unknown"
+    """The caller's address (`app/client_address.py`), "unknown" when there is none."""
+    return caller_ip_from_scope(headers, scope) or "unknown"
 
 
 def _api_key_policy_refusal(refusal: dict) -> StarletteJSONResponse:

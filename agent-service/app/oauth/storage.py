@@ -34,6 +34,15 @@ AUTH_CODE_TTL = timedelta(minutes=10)
 REFRESH_TOKEN_TTL = timedelta(days=30)
 REFRESH_ROTATION_GRACE = timedelta(seconds=30)  # Grace period for concurrent refresh attempts
 
+# Registration is open (MCP clients register themselves), so a client that never
+# finishes a sign-in is just a document someone made. It carries
+# `unused_expires_at`, which the first code exchange removes; past it the client
+# is unknown, and each registration deletes a few that are past it
+# (`delete_unused_clients`). A sign-in started a week after registering
+# re-registers, as RFC 7591 clients do for an unknown client_id.
+UNUSED_CLIENT_TTL = timedelta(days=7)
+UNUSED_CLIENT_SWEEP_LIMIT = 20
+
 # One short retry rides out a transient Firestore gRPC blip. INVALID_ARGUMENT
 # (seen once when the `(default)` database id reached the frontend
 # percent-encoded) is not covered by the client's default retry policy, so the
@@ -159,6 +168,8 @@ def create_client(
         "client_name": client_name,
         "redirect_uris": redirect_uris,
         "created_at": SERVER_TIMESTAMP,
+        # A Timestamp, so a native TTL policy on this field would act on it too.
+        "unused_expires_at": datetime.now(timezone.utc) + UNUSED_CLIENT_TTL,
     }
     if logo_uri:
         doc["logo_uri"] = logo_uri
@@ -173,14 +184,60 @@ def create_client(
     return result
 
 
+def _unused_and_expired(data: dict[str, Any], now: datetime) -> bool:
+    expires_at = data.get("unused_expires_at")
+    return bool(expires_at) and _as_datetime(expires_at) <= now
+
+
 def get_client(client_id: str) -> dict[str, Any] | None:
-    """Look up an OAuth client by ID."""
+    """Look up an OAuth client by ID. None for a registration that went unused past its TTL."""
     doc = get_db().collection(CLIENTS_COLLECTION).document(client_id).get()
     if not doc.exists:
         return None
     data = doc.to_dict() or {}
+    if _unused_and_expired(data, datetime.now(timezone.utc)):
+        return None
     data["client_id"] = doc.id
     return data
+
+
+def mark_client_used(client_id: str) -> None:
+    """A sign-in completed: the client no longer expires as unused.
+
+    Not swallowed: a client whose mark failed would be forgotten in a week while
+    its grant lives on, so the code exchange fails as it would on any other
+    failed write and the client signs in again.
+    """
+    get_db().collection(CLIENTS_COLLECTION).document(client_id).update({
+        "unused_expires_at": DELETE_FIELD,
+    })
+
+
+def delete_unused_clients(limit: int = UNUSED_CLIENT_SWEEP_LIMIT) -> int:
+    """Delete up to `limit` clients that expired unused. Returns how many.
+
+    Called on each registration, so the clean-up keeps pace with the only thing
+    that creates them. A client that somehow made a request is kept.
+    """
+    now = datetime.now(timezone.utc)
+    db = get_db()
+    snaps = (
+        db.collection(CLIENTS_COLLECTION)
+        .where("unused_expires_at", "<=", now)
+        .limit(limit)
+        .stream()
+    )
+    batch = db.batch()
+    deleted = 0
+    for snap in snaps:
+        data = snap.to_dict() or {}
+        if data.get("last_active_at") or not _unused_and_expired(data, now):
+            continue
+        batch.delete(snap.reference)
+        deleted += 1
+    if deleted:
+        batch.commit()
+    return deleted
 
 
 def verify_client_secret(client: dict[str, Any], secret: str) -> bool:

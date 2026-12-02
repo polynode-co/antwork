@@ -11,12 +11,13 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import unquote_plus, urlencode, urlparse
 
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from app import analytics
 from app.analytics import events
+from app.client_address import caller_ip
 from app.config import AGENT_PUBLIC_URL
 from app.firestore.client import get_firebase_user, verify_firebase_id_token
 from app.firestore.users import (
@@ -28,6 +29,7 @@ from app.firestore.users import (
     get_user_identity,
 )
 from app.mcp import nextjs_client
+from app.mcp.rate_limit import SlidingWindowLimiter
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token, verify_access_token
 from app.oauth.provisioning import ensure_default_workspace
 from app.oauth.redirect_uri import is_allowed_redirect_uri, redirect_display_host
@@ -37,11 +39,13 @@ from app.oauth.storage import (
     create_auth_request,
     create_client,
     delete_consent_request,
+    delete_unused_clients,
     get_client,
     get_consent_request,
     grant_id,
     has_live_grant,
     issue_code_for_request,
+    mark_client_used,
     revoke_grant,
     revoke_refresh_token,
     rotate_refresh_token,
@@ -104,6 +108,68 @@ async def oauth_discovery():
 
 
 # ---------------------------------------------------------------------------
+# Rate limits on the two endpoints anyone can call
+# ---------------------------------------------------------------------------
+
+# Registration and /authorize need no credentials (MCP clients register
+# themselves), and each call writes one Firestore document. These ceilings sit
+# far above any real sign-in rate: a person connects an AI client once, and a
+# hosted client (claude.ai, ChatGPT) registers from a few server addresses for
+# all of its users, which is why the per-address limit is not tighter. The
+# global limit bounds what a caller spread over many addresses can write.
+#
+# Per instance, in memory (`app/mcp/rate_limit.py`): Cloud Run may run several,
+# so the effective ceiling is a multiple of these.
+_RATE_WINDOW_SECONDS = 600
+_REGISTER_PER_ADDRESS = SlidingWindowLimiter(limit=30, window_seconds=_RATE_WINDOW_SECONDS)
+_REGISTER_GLOBAL = SlidingWindowLimiter(limit=300, window_seconds=_RATE_WINDOW_SECONDS)
+_AUTHORIZE_PER_ADDRESS = SlidingWindowLimiter(limit=60, window_seconds=_RATE_WINDOW_SECONDS)
+_AUTHORIZE_GLOBAL = SlidingWindowLimiter(limit=600, window_seconds=_RATE_WINDOW_SECONDS)
+_GLOBAL_KEY = "*"
+
+
+def _too_many(wait: float) -> HTTPException:
+    return HTTPException(
+        429,
+        detail={
+            "error": "temporarily_unavailable",
+            "error_description": "Too many requests. Try again shortly.",
+        },
+        headers={"Retry-After": str(max(1, int(wait) + 1))},
+    )
+
+
+def _admit(request: Request, per_address: SlidingWindowLimiter, global_: SlidingWindowLimiter) -> None:
+    """Count this call against both limits, or refuse it with a 429.
+
+    A caller with no address is held to the global limit alone, never to a
+    bucket shared with every other caller without one.
+    """
+    address = caller_ip(
+        request.headers.get("x-forwarded-for"),
+        request.client.host if request.client else None,
+    )
+    if address:
+        wait = per_address.retry_after(address)
+        if wait:
+            raise _too_many(wait)
+    wait = global_.retry_after(_GLOBAL_KEY)
+    if wait:
+        if address:
+            # Refused calls do not use up the caller's own allowance.
+            per_address.release(address)
+        raise _too_many(wait)
+
+
+def _limit_register(request: Request) -> None:
+    _admit(request, _REGISTER_PER_ADDRESS, _REGISTER_GLOBAL)
+
+
+def _limit_authorize(request: Request) -> None:
+    _admit(request, _AUTHORIZE_PER_ADDRESS, _AUTHORIZE_GLOBAL)
+
+
+# ---------------------------------------------------------------------------
 # Dynamic Client Registration: POST /oauth/register
 # ---------------------------------------------------------------------------
 
@@ -116,7 +182,7 @@ class RegisterRequest(BaseModel):
     # that pass an http logo, just refuse to embed it.
     logo_uri: str | None = None
 
-@router.post("/oauth/register")
+@router.post("/oauth/register", dependencies=[Depends(_limit_register)])
 async def oauth_register(body: RegisterRequest):
     """RFC 7591 dynamic client registration."""
     if not body.redirect_uris:
@@ -137,6 +203,12 @@ async def oauth_register(body: RegisterRequest):
 
     safe_logo_uri = _sanitize_logo_uri(body.logo_uri)
     client = create_client(body.client_name, body.redirect_uris, logo_uri=safe_logo_uri)
+    try:
+        delete_unused_clients()
+    except Exception:
+        # error-reporting: log-only — the clean-up is best-effort; the next
+        # registration sweeps again, and expired clients are already refused.
+        logger.warning("[oauth] unused-client sweep failed", exc_info=False)
 
     # RFC 7591 §3.2.1: the response returns the client_id *and* the registered
     # metadata. We used to return only client_id/client_name/redirect_uris, which
@@ -223,7 +295,7 @@ def _request_locale(ui_locales: str | None, accept_language: str | None) -> str:
     return min(ranked)[2] if ranked else "en"
 
 
-@router.get("/oauth/authorize")
+@router.get("/oauth/authorize", dependencies=[Depends(_limit_authorize)])
 async def oauth_authorize(
     client_id: str,
     redirect_uri: str,
@@ -539,6 +611,9 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
 
     user_id = auth_req["user_id"]
     scope = auth_req["scope"]
+
+    # The registration was used, so it no longer expires (`UNUSED_CLIENT_TTL`).
+    mark_client_used(body.client_id)
 
     # Ensure the user has a real profile (email/displayName) before they start
     # issuing MCP tool calls. Otherwise the first tool-side merge-write (e.g.

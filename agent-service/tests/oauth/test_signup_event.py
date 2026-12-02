@@ -43,6 +43,7 @@ def harness(monkeypatch):
     monkeypatch.setattr(router, "consume_auth_request", lambda code: _auth_request(verifier))
     monkeypatch.setattr(router, "create_access_token", lambda *a, **k: "access-token")
     monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: None)
+    monkeypatch.setattr(router, "mark_client_used", lambda cid: None)
     monkeypatch.setattr(router, "has_live_grant", lambda *a, **k: False)
     monkeypatch.setattr(router, "get_client", lambda cid: {"client_name": "Claude"})
     monkeypatch.setattr(router, "ensure_default_workspace", lambda uid: "has_workspace")
