@@ -8,6 +8,8 @@
  * signed path enforces.
  */
 
+import { randomBytes } from 'crypto';
+
 import { uploadCapForFile } from '@/lib/media/upload-limits';
 
 export type UploadKind = 'media' | 'logo';
@@ -75,12 +77,19 @@ export function sanitizeFileName(name: string): string {
   return cleaned.slice(0, 120) || 'file';
 }
 
+/**
+ * Where an upload is stored. Storage rules let anyone fetch an object by its
+ * exact path (the media URL carries no token), so the name must not be
+ * guessable from the workspace id, a time and a file name: 16 random bytes sit
+ * between the time and the name, as `storeBytes` in ingest-url.ts adds its own.
+ */
 export function storageObjectPath(
   workspaceId: string,
   kind: UploadKind,
   fileName: string
 ): string {
-  return `workspaces/${workspaceId}/${kind}/${Date.now()}-${sanitizeFileName(fileName)}`;
+  const nonce = randomBytes(16).toString('hex');
+  return `workspaces/${workspaceId}/${kind}/${Date.now()}-${nonce}-${sanitizeFileName(fileName)}`;
 }
 
 /**
