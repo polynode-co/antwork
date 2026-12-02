@@ -20,11 +20,10 @@ import { LANDING_V5 } from './landing-v5-content'
 import { PromptHero } from './prompt-hero'
 import { WhereYouWork } from './where-you-work'
 import { CopyMcpUrl } from './copy-mcp-url'
-import { FOOTER_CELL_CONTENT } from '@/components/landing/ai-native/footer-cell'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import { HeroGrid, PageGrid } from './hero-grid'
 import { ProductShot } from './product-shot'
 import { PostFromYourAi, type PostFromAiClient } from './post-from-your-ai'
-import { AsciiColony } from './ascii-colony'
 import { NetworkConstellation } from './network-constellation'
 import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, networkHref, orbitAgents, orbitNetworks } from './constellation-marks'
 import { RevealScope, Typed } from './motion'
@@ -161,30 +160,19 @@ function Section({
 }
 
 /**
- * The page's closing call to action, rendered in the shared footer's CTA slot
- * so the page does not end on two of them.
+ * The page's closing call to action, rendered as the ask above the shared
+ * footer so the page does not end on two of them.
  */
 export function landingFooterCta(locale: string) {
   const l = (x: L) => fill(locale === 'es' ? x.es : x.en, PLAN_COPY_VARS)
   return {
     title: l(LANDING_V5.final.title),
     description: l(LANDING_V5.final.sub),
-    // Seated in the footer's grid, one table column each.
-    cells: [
-      {
-        key: 'start',
-        content: <StartLink placement="final" label={l(LANDING_V5.start)} className={cn(FOOTER_CELL_CONTENT, 'hover:text-flame')} />,
-      },
-      {
-        key: 'mcp',
-        content: <CopyMcpUrl cell label={l(LANDING_V5.copy)} copiedLabel={l(LANDING_V5.copied)} />,
-      },
-    ],
-    // Beside the ask: the antwork wordmark in ASCII, with ants carrying posts.
-    visual: (
-      <div className="flex h-[180px] items-center justify-center overflow-hidden sm:h-[300px]" aria-hidden>
-        <AsciiColony className="select-none whitespace-pre text-[7px] text-flame sm:text-[10px] md:text-[11px]" />
-      </div>
+    action: (
+      <>
+        <StartLink placement="final" label={l(LANDING_V5.start)} className={raisedButtonClass('primary', 'lg')} />
+        <CopyMcpUrl dark label={l(LANDING_V5.copy)} copiedLabel={l(LANDING_V5.copied)} />
+      </>
     ),
   }
 }

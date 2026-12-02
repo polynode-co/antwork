@@ -11,10 +11,10 @@ import { cn } from '@/lib/utils'
  *
  * It used to be two bare text buttons with the active one coloured, which read
  * as two links that happened to be adjacent rather than a switch with a current
- * position. `tone="dark"` is the same control in the footer's colours: the
- * cream pill read as a pasted-in sticker on that ground.
+ * position. `tone="mono"` is the footer's: the same two buttons set as
+ * `EN / ES` in its mono line, the current one bright and `aria-pressed`.
  */
-export function LanguageSwitcher({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'dark' }) {
+export function LanguageSwitcher({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'mono' }) {
   const locale = useLocale()
   const router = useRouter()
   const pathname = usePathname()
@@ -44,11 +44,41 @@ export function LanguageSwitcher({ className, tone = 'light' }: { className?: st
 
   const locales = Object.entries(localeConfig)
 
+  if (tone === 'mono') {
+    return (
+      <div className={cn('flex items-center gap-1.5', className)}>
+        {locales.map(([loc, config], i) => {
+          const isActive = locale === loc
+          return (
+            <span key={loc} className="flex items-center gap-1.5">
+              {i > 0 && (
+                <span aria-hidden className="text-[#A8A29A]">
+                  /
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => switchLocale(loc)}
+                aria-label={`${loc.toUpperCase()}, ${config.label}`}
+                aria-pressed={isActive}
+                className={cn(
+                  'cursor-pointer font-mono uppercase transition-colors',
+                  isActive ? 'text-[#F4F2EE]' : 'text-[#A8A29A] hover:text-[#F4F2EE]'
+                )}
+              >
+                {loc.toUpperCase()}
+              </button>
+            </span>
+          )
+        })}
+      </div>
+    )
+  }
+
   return (
     <div
       className={cn(
-        'flex items-stretch border rounded-[4px] overflow-hidden',
-        tone === 'dark' ? 'border-white/20' : 'border-[1.5px] border-[#D8D3C9]',
+        'flex items-stretch border-[1.5px] border-[#D8D3C9] rounded-[4px] overflow-hidden',
         className
       )}
     >
@@ -64,17 +94,9 @@ export function LanguageSwitcher({ className, tone = 'light' }: { className?: st
             aria-label={`${loc.toUpperCase()}, ${config.label}`}
             aria-pressed={isActive}
             className={cn(
-              'px-2.5 font-mono text-[11px] font-semibold transition-colors',
-              tone === 'dark' ? 'py-1' : 'py-1.5',
-              i < locales.length - 1 &&
-                (tone === 'dark' ? 'border-r border-white/20' : 'border-r-[1.5px] border-[#D8D3C9]'),
-              tone === 'dark'
-                ? isActive
-                  ? 'bg-white/[0.1] text-white'
-                  : 'text-[#8C857D] hover:text-white'
-                : isActive
-                  ? 'bg-flame-tint text-ink'
-                  : 'bg-paper text-ink-soft hover:text-ink'
+              'px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors',
+              i < locales.length - 1 && 'border-r-[1.5px] border-[#D8D3C9]',
+              isActive ? 'bg-flame-tint text-ink' : 'bg-paper text-ink-soft hover:text-ink'
             )}
           >
             {loc.toUpperCase()}

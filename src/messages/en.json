@@ -11079,6 +11079,7 @@
   },
   "blogListing": {
     "label": "Blog",
+    "changelog": "Changelog",
     "minRead": "{count} min read",
     "title": "Running social media from your AI, written down.",
     "subtitle": "Guides on MCP and AI agents, social strategy that holds up, and notes from building Antwork in public.",
@@ -11286,72 +11287,76 @@
       }
     },
     "footer": {
-      "sections": {
-        "product": "Product",
-        "platforms": "Platforms",
-        "company": "Company",
-        "developers": "Developers",
-        "compare": "Compare",
-        "aiApps": "AI agents",
-        "codingAgents": "Coding agents",
-        "integrations": "Integrations",
-        "networks": "Networks",
-        "popularGuides": "Popular guides"
-      },
-      "links": {
-        "about": "About",
-        "howItWorks": "How it works",
-        "pricing": "Pricing",
-        "docs": "Documentation",
-        "mcpServer": "MCP server",
-        "skills": "Agent skills",
-        "allIntegrations": "All integrations",
-        "github": "GitHub",
-        "blog": "Blog",
-        "changelog": "Changelog",
-        "live": "Live stats",
-        "forLocalBusinesses": "For local businesses",
-        "forCreators": "For creators",
-        "contact": "Contact",
-        "compare": "All comparisons",
-        "privacy": "Privacy",
-        "terms": "Terms",
-        "freeTools": "Free tools",
-        "linkedinMcpServers": "LinkedIn MCP",
-        "claudeConnectorsSocial": "Claude connectors",
-        "chatgptPluginsSocial": "ChatGPT plugins",
-        "instagramMcpServers": "Instagram MCP",
-        "socialMediaMcpServers": "Social media MCP",
-        "bufferAlternatives": "Buffer alternatives",
-        "hootsuiteAlternatives": "Hootsuite alternatives",
-        "troubleshooting": "Troubleshooting",
-        "allApps": "All AI agents",
-        "allNetworks": "All networks",
-        "restApi": "REST API",
-        "cookieSettings": "Cookie settings"
-      },
-      "tagline": "Your AI runs your social media.",
-      "copyright": "© 2026 Antwork by Polynode Technologies",
-      "mcpBadge": "MCP server · live",
-      "worksWith": "Works with",
-      "worksWithNote": "Any MCP-compatible client. {platforms} platforms.",
-      "builtBy": "Built by Iker",
-      "signIn": "Sign in",
-      "description": "Antwork is the AI social media manager that works inside Claude, Claude Code and ChatGPT. Your AI drafts with you, schedules and publishes to fourteen networks, and you approve every post.",
-      "watermark": "You've finally made it down here.",
-      "worksWithAi": "Works with your AI",
-      "postsTo": "Posts to",
       "startFree": "Start free",
-      "ctaFine": "Free for {free} social accounts. No card, no API key.",
-      "ctaEyebrow": "Ready when you are",
-      "ctaTitle": "Your next week of posts is one message away.",
-      "ctaBody": "Connect your accounts, tell your AI what is coming up, approve the week.",
       "connectAi": "Connect your AI",
-      "game": {
-        "play": "Press space or tap to play",
-        "over": "Game over · {score}. Space or tap to retry",
-        "best": "Best {score}"
-      }
+      "ctaTitle": "Your next week of posts is one message away.",
+      "ctaBody": "Connect your accounts, tell your AI what is coming up, approve the week."
+    },
+    "siteFooter": {
+      "navLabel": "Site directory",
+      "kicker": "Your AI runs your social media",
+      "directory": {
+        "claude": {
+          "name": "Claude",
+          "caption": "Post from the chat"
+        },
+        "chatgpt": {
+          "name": "ChatGPT",
+          "caption": "Apps · Post from ChatGPT",
+          "captionShort": "ChatGPT apps"
+        },
+        "claudeCode": {
+          "name": "Claude Code",
+          "caption": "Post from the terminal",
+          "captionShort": "From the terminal"
+        },
+        "cursor": {
+          "name": "Cursor",
+          "caption": "Post from your editor",
+          "captionShort": "From your editor"
+        },
+        "networks": {
+          "name": "Networks",
+          "caption": "X · LinkedIn · TikTok · +{more}",
+          "captionShort": "X · LinkedIn · +{moreShort}"
+        },
+        "integrations": {
+          "name": "Integrations",
+          "caption": "n8n · Make · Zapier"
+        },
+        "docs": {
+          "name": "Docs",
+          "caption": "Quick start · MCP server",
+          "captionShort": "Quick start · MCP"
+        },
+        "pricing": {
+          "name": "Pricing",
+          "caption": "Free to start · No card",
+          "captionShort": "Free · No card"
+        },
+        "compare": {
+          "name": "Compare",
+          "caption": "Buffer · Hootsuite · MCP",
+          "captionShort": "Buffer · Hootsuite"
+        },
+        "blog": {
+          "name": "Blog",
+          "caption": "Guides · Changelog"
+        },
+        "privacy": {
+          "name": "Privacy",
+          "caption": "How we handle your data",
+          "captionShort": "How we handle data"
+        },
+        "terms": {
+          "name": "Terms",
+          "caption": "The small print"
+        }
+      },
+      "brand": "Antwork",
+      "builtBy": "Built by Iker",
+      "cookieSettings": "Cookie settings",
+      "copyright": "© {year} Polynode Technologies, SL"
     },
     "hero": {
       "eyebrow": "SOCIAL MEDIA, INSIDE YOUR AI",

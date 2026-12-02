@@ -162,6 +162,11 @@ export function BlogSearch({ rows, questions }: { rows: BlogSearchRow[]; questio
           <Anty pose="hello" height={110} className="absolute -right-40 top-28 hidden xl:block" />
           <span className={cn(blogEyebrow, 'flex items-center gap-3 text-[12px] text-ink')}>
             <span className="h-[3px] w-7 bg-flame" aria-hidden /> {t('label')}
+            {/* The changelog's way in: the footer's Blog entry promises it. */}
+            <span aria-hidden className="text-ink-soft">·</span>
+            <Link href="/changelog" className="underline decoration-ink/30 underline-offset-4 hover:decoration-flame">
+              {t('changelog')}
+            </Link>
           </span>
           <h1 className="font-ibm-plex text-[34px] font-bold leading-[1.05] tracking-[-1px] text-ink md:text-[58px] md:tracking-[-1.6px]">{t('searchTitle')}</h1>
           <div role="search" data-md-skip className="w-full">

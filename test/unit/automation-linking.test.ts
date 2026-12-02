@@ -19,7 +19,7 @@ import {
   hasAutomationLeafPage,
   SOURCE_KINDS,
 } from '@/lib/automation-pages'
-import { AI_APP_KINDS, CODING_KINDS, POPULAR_GUIDES, SOURCE_GROUPS, siteNav } from '@/lib/site-nav'
+import { SOURCE_GROUPS, siteNav } from '@/lib/site-nav'
 // Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 import { socialsPath } from '@/components/socials/socials-content'
@@ -44,9 +44,9 @@ const root = process.cwd()
 const INDEX_ROUTE = join(root, 'src/app/[locale]/(public)/automate/page.tsx')
 const HUB_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/page.tsx')
 const LEAF_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/[platform]/page.tsx')
-// The footer's links live in its client view; the server half derives the lists.
-const FOOTER = join(root, 'src/components/landing/ai-native/landing-footer-view.tsx')
-const FOOTER_SERVER = join(root, 'src/components/landing/ai-native/landing-footer.tsx')
+// The footer's directory: a server component, so its hrefs are literal here.
+const FOOTER = join(root, 'src/components/landing/ai-native/site-footer.tsx')
+const HEADER_VIEW = join(root, 'src/components/landing/ai-native/landing-header-view.tsx')
 const HEADER_SERVER = join(root, 'src/components/landing/ai-native/landing-header.tsx')
 const HEADER_MENUS = join(root, 'src/components/landing/ai-native/header-menus.tsx')
 const NEXT_CONFIG = join(root, 'next.config.mjs')
@@ -86,62 +86,59 @@ describe('/automate link graph', () => {
   })
 
   describe('site-wide entry point', () => {
-    it('the footer links into the cluster', () => {
-      expect(read(FOOTER)).toContain('/automate')
+    // The header is on every public page, so its nav link and its menus are
+    // the sitewide entry: the index from the nav, every hub from the menus.
+    // The footer (M1) links four hubs by name and the cluster's neighbours,
+    // not the whole list.
+    it('the header links into the cluster index', () => {
+      expect(read(HEADER_VIEW)).toContain("href: '/automate'")
+      expect(read(HEADER_MENUS)).toContain('href="/automate"')
     })
 
-    // The footer points at the index, not a hub or a leaf, so it needs no edit
-    // as clients and pairs land behind it.
-    it('the footer target is the cluster index', () => {
-      expect(read(FOOTER)).toContain("href: '/automate'")
-    })
-
-    // The footer's source and network columns are derived on the server
+    // The menus' source and network lists are derived on the server
     // (`siteNav()`), so every hub is linked from every page and a new source
-    // or platform needs no footer edit. The contract: AI agents, Coding agents
-    // and Integrations are exactly the set of /automate hubs, AI_APP_KINDS in
-    // the first, CODING_KINDS in the second, every other kind in the third; Networks is every /socials hub.
-    it('the footer lists every source hub, split by kind', () => {
+    // or platform needs no header edit.
+    it('the header menus list every source hub', () => {
       const nav = siteNav()
-      // Grouped by kind, in SOURCE_KINDS order: coding, then agents, automation, messaging.
-      const sources = automateSourcesByKind().flatMap((g) => g.sources)
-      expect(nav.aiApps.map((l) => l.href)).toEqual(
-        sources.filter((s) => AI_APP_KINDS.includes(s.kind)).map((s) => s.href)
-      )
-      expect(nav.codingAgents.map((l) => l.href)).toEqual(
-        sources.filter((s) => CODING_KINDS.includes(s.kind)).map((s) => s.href)
-      )
-      expect(nav.integrations.map((l) => l.href)).toEqual(
-        sources.filter((s) => !AI_APP_KINDS.includes(s.kind) && !CODING_KINDS.includes(s.kind)).map((s) => s.href)
-      )
-      expect([...nav.aiApps, ...nav.codingAgents, ...nav.integrations].map((l) => l.href).sort()).toEqual(
+      expect(nav.sourceGroups.flatMap((g) => g.links.map((l) => l.href)).sort()).toEqual(
         [
           ...automationClients().map((c) => `/automate/${automationSlug(c)}`),
           ...AUTOMATE_STANDALONE_SOURCES.map((s) => `/automate/${s.slug}`),
         ].sort()
       )
+      // Grouped in SOURCE_KINDS order within each column.
+      const sources = automateSourcesByKind().flatMap((g) => g.sources)
+      for (const group of nav.sourceGroups) {
+        const kinds = SOURCE_GROUPS.find((g) => g.id === group.id)!.kinds as readonly string[]
+        expect(group.links.map((l) => l.href)).toEqual(sources.filter((s) => kinds.includes(s.kind)).map((s) => s.href))
+      }
     })
 
-    it('the footer lists every network hub', () => {
+    it('the header menus list every network hub', () => {
       expect(siteNav().networks.map((l) => l.href)).toEqual(
         PUBLIC_PLATFORMS.map((p) => socialsPath(p))
       )
       for (const p of PUBLIC_PLATFORMS) {
         expect(existsSync(join(root, `src/app/[locale]/(public)${socialsPath(p)}/page.tsx`))).toBe(true)
       }
-      expect(read(FOOTER)).toContain("href: '/socials'")
+      expect(read(HEADER_MENUS)).toContain('href="/socials"')
     })
 
-    // The derivation only reaches the page if the footer uses it, rather than
-    // a list typed into the view.
-    it('the footer renders the derived lists, not a hand-kept copy', () => {
-      expect(read(FOOTER_SERVER)).toContain('nav={siteNav()}')
-      const view = read(FOOTER)
-      for (const list of ['nav.aiApps', 'nav.codingAgents', 'nav.integrations', 'nav.networks', 'nav.popularGuides']) {
-        expect(view).toContain(list)
+    // Every page the footer's directory names has to exist, or the one link
+    // on every page goes to a 404.
+    it('the footer directory links to pages that exist', () => {
+      const hrefs = [...read(FOOTER).matchAll(/href: '([^']+)'/g)].map((m) => m[1])
+      expect(hrefs.length).toBe(12)
+      for (const href of hrefs) {
+        const dir = join(root, 'src/app/[locale]/(public)', href)
+        const dynamicHub = join(root, 'src/app/[locale]/(public)/automate/[client]/page.tsx')
+        const isHub = /^\/automate\/[a-z0-9-]+$/.test(href) && existsSync(dynamicHub)
+        expect(existsSync(join(dir, 'page.tsx')) || existsSync(join(dir, 'layout.tsx')) || isHub).toBe(true)
       }
-      expect(view).not.toMatch(/href: '\/automate\/[a-z0-9-]+'/)
-      expect(view).not.toMatch(/href: '\/socials\/[a-z0-9-]+'/)
+      for (const href of hrefs.filter((h) => h.startsWith('/automate/'))) {
+        expect(automationClients().map((c) => `/automate/${automationSlug(c)}`)).toContain(href)
+      }
+      expect(hrefs).toEqual(expect.arrayContaining(['/socials', '/integrations', '/compare', '/docs']))
     })
 
     // A client module importing the server half would pull the whole
@@ -170,7 +167,7 @@ describe('/automate link graph', () => {
       expect(grouped).toEqual([...SOURCE_KINDS].sort())
       const nav = siteNav()
       expect(nav.sourceGroups.flatMap((g) => g.links.map((l) => l.href)).sort()).toEqual(
-        [...nav.aiApps, ...nav.codingAgents, ...nav.integrations].map((l) => l.href).sort()
+        automateSourcesByKind().flatMap((g) => g.sources.map((s) => s.href)).sort()
       )
       for (const link of [...nav.sourceGroups.flatMap((g) => g.links), ...nav.networks]) {
         expect(link.logo).toBeTruthy()
@@ -438,18 +435,6 @@ describe('/automate link graph', () => {
       for (const key of Object.keys(LEAF_ANGLE)) {
         const [client, platform] = key.split('/')
         expect(hasAutomationLeafPage(client, platform)).toBe(true)
-      }
-    })
-
-    // The footer keeps the listed guide leaves (ChatGPT cites them) under
-    // AI apps; every leaf is reached from its hub's platform grid, asserted
-    // above. A popular guide must be a real leaf, or it links a redirect.
-    it('the listed guide leaves are linked from the footer', () => {
-      const guides = siteNav().popularGuides.map((l) => l.href)
-      expect(guides.length).toBe(POPULAR_GUIDES.length)
-      for (const { client, platform } of POPULAR_GUIDES) {
-        expect(hasAutomationLeafPage(client, platform)).toBe(true)
-        expect(guides).toContain(`/automate/${automationSlug(client)}/${platform}`)
       }
     })
 

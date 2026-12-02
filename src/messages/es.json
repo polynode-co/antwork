@@ -11079,6 +11079,7 @@
   },
   "blogListing": {
     "label": "Blog",
+    "changelog": "Novedades",
     "minRead": "{count} min de lectura",
     "title": "Gestionar redes sociales desde tu IA, por escrito.",
     "subtitle": "Guías sobre MCP y agentes de IA, estrategia social que funciona y notas de construir Antwork en público.",
@@ -11286,72 +11287,76 @@
       }
     },
     "footer": {
-      "sections": {
-        "product": "Producto",
-        "platforms": "Plataformas",
-        "company": "Empresa",
-        "developers": "Desarrolladores",
-        "compare": "Comparar",
-        "aiApps": "Agentes de IA",
-        "codingAgents": "IA para código",
-        "integrations": "Integraciones",
-        "networks": "Redes",
-        "popularGuides": "Guías populares"
-      },
-      "links": {
-        "about": "Sobre mí",
-        "howItWorks": "Cómo funciona",
-        "pricing": "Precios",
-        "docs": "Documentación",
-        "mcpServer": "Servidor MCP",
-        "skills": "Skills para agentes",
-        "allIntegrations": "Ver todas",
-        "github": "GitHub",
-        "blog": "Blog",
-        "changelog": "Novedades",
-        "live": "Estadísticas en directo",
-        "forLocalBusinesses": "Para negocios locales",
-        "forCreators": "Para creadores",
-        "contact": "Contacto",
-        "compare": "Ver comparativas",
-        "privacy": "Privacidad",
-        "terms": "Términos",
-        "freeTools": "Herramientas gratis",
-        "linkedinMcpServers": "LinkedIn MCP",
-        "claudeConnectorsSocial": "Conectores de Claude",
-        "chatgptPluginsSocial": "Plugins de ChatGPT",
-        "instagramMcpServers": "Instagram MCP",
-        "socialMediaMcpServers": "MCP de redes",
-        "bufferAlternatives": "Alternativas a Buffer",
-        "hootsuiteAlternatives": "Alternativas a Hootsuite",
-        "troubleshooting": "Errores comunes",
-        "allApps": "Ver todos",
-        "allNetworks": "Todas las redes",
-        "restApi": "API REST",
-        "cookieSettings": "Configuración de cookies"
-      },
-      "tagline": "Tu IA lleva tus redes sociales.",
-      "copyright": "© 2026 Antwork by Polynode Technologies",
-      "mcpBadge": "Servidor MCP · activo",
-      "worksWith": "Funciona con",
-      "worksWithNote": "Cualquier cliente compatible con MCP. {platforms} plataformas.",
-      "builtBy": "Creado por Iker",
-      "signIn": "Iniciar sesión",
-      "description": "Antwork es el gestor de redes sociales con IA que funciona dentro de Claude, Claude Code y ChatGPT. Tu IA prepara contigo, programa y publica en catorce redes, y tú apruebas cada post.",
-      "watermark": "Por fin has llegado hasta aquí.",
-      "worksWithAi": "Funciona con tu IA",
-      "postsTo": "Publica en",
       "startFree": "Empieza gratis",
-      "ctaFine": "Gratis para {free} cuentas sociales. Sin tarjeta y sin clave de API.",
-      "ctaEyebrow": "Cuando quieras",
-      "ctaTitle": "Tu próxima semana de posts está a un mensaje.",
-      "ctaBody": "Conecta tus cuentas, cuéntale a tu IA qué viene y aprueba la semana.",
       "connectAi": "Conecta tu IA",
-      "game": {
-        "play": "Pulsa espacio o toca para jugar",
-        "over": "Fin · {score}. Espacio o toca para reintentar",
-        "best": "Récord {score}"
-      }
+      "ctaTitle": "Tu próxima semana de posts está a un mensaje.",
+      "ctaBody": "Conecta tus cuentas, cuéntale a tu IA qué viene y aprueba la semana."
+    },
+    "siteFooter": {
+      "navLabel": "Directorio del sitio",
+      "kicker": "Tu IA lleva tus redes sociales",
+      "directory": {
+        "claude": {
+          "name": "Claude",
+          "caption": "Publica desde el chat"
+        },
+        "chatgpt": {
+          "name": "ChatGPT",
+          "caption": "Apps · Publica desde ChatGPT",
+          "captionShort": "Apps de ChatGPT"
+        },
+        "claudeCode": {
+          "name": "Claude Code",
+          "caption": "Publica desde la terminal",
+          "captionShort": "Desde la terminal"
+        },
+        "cursor": {
+          "name": "Cursor",
+          "caption": "Publica desde tu editor",
+          "captionShort": "Desde tu editor"
+        },
+        "networks": {
+          "name": "Redes",
+          "caption": "X · LinkedIn · TikTok · +{more}",
+          "captionShort": "X · LinkedIn · +{moreShort}"
+        },
+        "integrations": {
+          "name": "Integraciones",
+          "caption": "n8n · Make · Zapier"
+        },
+        "docs": {
+          "name": "Docs",
+          "caption": "Inicio rápido · Servidor MCP",
+          "captionShort": "Inicio rápido · MCP"
+        },
+        "pricing": {
+          "name": "Precios",
+          "caption": "Empieza gratis · Sin tarjeta",
+          "captionShort": "Gratis · Sin tarjeta"
+        },
+        "compare": {
+          "name": "Comparar",
+          "caption": "Buffer · Hootsuite · MCP",
+          "captionShort": "Buffer · Hootsuite"
+        },
+        "blog": {
+          "name": "Blog",
+          "caption": "Guías · Novedades"
+        },
+        "privacy": {
+          "name": "Privacidad",
+          "caption": "Cómo tratamos tus datos",
+          "captionShort": "Tus datos"
+        },
+        "terms": {
+          "name": "Términos",
+          "caption": "La letra pequeña"
+        }
+      },
+      "brand": "Antwork",
+      "builtBy": "Hecho por Iker",
+      "cookieSettings": "Configuración de cookies",
+      "copyright": "© {year} Polynode Technologies, SL"
     },
     "hero": {
       "eyebrow": "REDES SOCIALES, CON TU IA",
