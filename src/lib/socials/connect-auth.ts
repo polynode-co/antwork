@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent';
+import { CONNECT_PARAM, RECONNECT_PARAM, parseConnectIntent, parseReconnectTarget } from '@/lib/connections/connect-intent';
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
 import { markConnectOrigin } from '@/lib/socials/connect-origin';
 import { verifyConnectTicket } from '@/lib/socials/connect-ticket';
@@ -108,6 +108,11 @@ const WORKSPACE_ID = /^[A-Za-z0-9]{1,40}$/;
  * A link from an AI's chat also leaves the `mcp` connect-origin cookie, so the
  * restarted connect still ends on the "go back to your AI" screen.
  *
+ * A reconnect link (`reauthenticate=true&accountId=…`) also carries
+ * `?reconnect=<accountId>`, so the restart is that account's reconnect, not a
+ * new connect (`RECONNECT_PARAM` in `connect-intent.ts`). Only with a platform:
+ * the account is matched to it on the page.
+ *
  * 400 and 403 stay JSON: a malformed link or a workspace the user is not in
  * has nothing to recover to.
  */
@@ -119,7 +124,16 @@ export function connectAuthFailureResponse(
   const workspaceId = searchParams.get('workspaceId');
   if (auth.status === 401 && workspaceId && WORKSPACE_ID.test(workspaceId)) {
     const platform = parseConnectIntent(/\/api\/socials\/([^/]+)\/connect\/?$/.exec(url.pathname)?.[1]);
-    const returnUrl = `/workspace/${workspaceId}/connections${platform ? `?${CONNECT_PARAM}=${platform}` : ''}`;
+    const query = new URLSearchParams();
+    if (platform) {
+      query.set(CONNECT_PARAM, platform);
+      const reconnect = searchParams.get('reauthenticate') === 'true'
+        ? parseReconnectTarget(searchParams.get('accountId'))
+        : null;
+      if (reconnect) query.set(RECONNECT_PARAM, reconnect);
+    }
+    const qs = query.toString();
+    const returnUrl = `/workspace/${workspaceId}/connections${qs ? `?${qs}` : ''}`;
     const response = NextResponse.redirect(
       `${process.env.APP_URL}/login?returnUrl=${encodeURIComponent(returnUrl)}`
     );

@@ -210,6 +210,26 @@ describe('connectAuthFailureResponse', () => {
     expect(fromWeb.cookies.get('antwork_connect_origin')).toBeUndefined()
   })
 
+  // An expired reconnect link restarts as that account's reconnect, not a new
+  // connect: the account id rides along as `reconnect`.
+  it('keeps the reconnect target of an expired reconnect link', async () => {
+    const res = await respond(401, 'workspaceId=abc123&mcpToken=expired&reauthenticate=true&accountId=Acc_1-x')
+    expect(res.headers.get('location')).toBe(
+      `https://antwork.io/login?returnUrl=${encodeURIComponent('/workspace/abc123/connections?connect=instagram&reconnect=Acc_1-x')}`
+    )
+  })
+
+  it('carries no reconnect target without reauthenticate, a platform, or a safe id', async () => {
+    const plain = `https://antwork.io/login?returnUrl=${encodeURIComponent('/workspace/abc123/connections?connect=instagram')}`
+    expect((await respond(401, 'workspaceId=abc123&accountId=acc1')).headers.get('location')).toBe(plain)
+    for (const id of ['a/b', '..%2Fx', 'a%26connect%3Dx', 'https://evil.com']) {
+      const res = await respond(401, `workspaceId=abc123&reauthenticate=true&accountId=${id}`)
+      expect(res.headers.get('location')).toBe(plain)
+    }
+    const unknown = await respond(401, 'workspaceId=abc123&reauthenticate=true&accountId=acc1', '/api/socials/myspace/connect')
+    expect(unknown.headers.get('location')).toBe('https://antwork.io/login?returnUrl=%2Fworkspace%2Fabc123%2Fconnections')
+  })
+
   it('never builds a redirect from a workspace id that could carry a path or host', async () => {
     for (const wid of ['..%2F..%2Fevil', 'https://evil.com', 'a/b', 'a?b']) {
       const res = await respond(401, `workspaceId=${wid}`)

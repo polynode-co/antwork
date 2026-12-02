@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth'
 import { apiResponseError } from '@/lib/client-failure'
+import { CHAT_ORIGIN_PARAM } from '@/lib/socials/connect-origin'
 
 const GATEWAY_STATUSES = new Set([502, 503, 504])
 
@@ -56,12 +57,18 @@ export function reauthConnectUrl(
    * `switchAccount`: the provider's login screen, for a reconnect that came
    * back signed in as another account (#3520; `switch-account.ts`).
    */
-  opts: { loginVia?: 'unified'; switchAccount?: boolean } = {},
+  /**
+   * `chatOrigin`: a reconnect an AI's chat started, restarted after its link
+   * expired (`RECONNECT_PARAM`), so it still ends on the "go back to your AI"
+   * screen (`CHAT_ORIGIN_PARAM`).
+   */
+  opts: { loginVia?: 'unified'; switchAccount?: boolean; chatOrigin?: boolean } = {},
 ): URL {
   const url = new URL(redirectUrl)
   url.searchParams.delete('token')
   url.searchParams.set('ticket', ticket)
   if (opts.loginVia) url.searchParams.set('loginVia', opts.loginVia)
   if (opts.switchAccount) url.searchParams.set('switchAccount', 'true')
+  if (opts.chatOrigin) url.searchParams.set(CHAT_ORIGIN_PARAM, 'mcp')
   return url
 }

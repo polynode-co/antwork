@@ -73,7 +73,7 @@ import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
 import { accountLimitReason, billingHref, recommendedPlan, type UpgradeReason } from '@/lib/billing/billing-link';
 import { billsExtraAccounts, isPaidPlan, PAID_PLAN_NAMES } from '@/lib/billing/entitlements';
-import { CONNECT_PARAM, isConnectComingSoon, parseConnectIntent } from '@/lib/connections/connect-intent';
+import { CONNECT_PARAM, RECONNECT_PARAM, isConnectComingSoon, parseConnectIntent, parseReconnectTarget } from '@/lib/connections/connect-intent';
 import {
   clearPendingConnect,
   markConnectStarted,
@@ -1070,7 +1070,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     accountId: string,
     accountName: string,
     platform: string,
-    opts: { loginVia?: 'unified'; switchAccount?: boolean } = {},
+    opts: { loginVia?: 'unified'; switchAccount?: boolean; chatOrigin?: boolean } = {},
   ) => {
     if (!user?.uid || !currentWorkspace?.id) {
       toast.error(tToasts('mustBeLoggedInReauth'));
@@ -1106,7 +1106,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         const reauthUrl = reauthConnectUrl(
           data.redirectUrl,
           await fetchConnectTicket(user, currentWorkspace.id),
-          { loginVia: opts.loginVia, switchAccount: opts.switchAccount },
+          { loginVia: opts.loginVia, switchAccount: opts.switchAccount, chatOrigin: opts.chatOrigin },
         );
         markConnectStarted(platform);
         window.location.href = reauthUrl.toString();
@@ -1278,19 +1278,39 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // An expired chat link lands here too (`connect-auth.ts`), with the `mcp`
   // connect-origin cookie set. The restarted connect carries it on, so it
   // still finishes on the "go back to your AI" screen.
+  //
+  // An expired reconnect link adds `?reconnect=<accountId>` (`RECONNECT_PARAM`).
+  // When it names an account of this workspace on that platform, the restart is
+  // that account's reconnect, exactly as its Reconnect button: no Instagram
+  // question and no account-limit check, which a reconnect never gets. Any
+  // other id falls through to the plain connect. It waits for the account list.
   const connectIntentRef = useRef(false);
   const chatOriginRef = useRef(false);
   useEffect(() => {
     if (connectIntentRef.current || !user?.uid) return;
     const platform = parseConnectIntent(searchParams.get(CONNECT_PARAM));
     if (!platform) return;
-    if (platform === 'instagram' && accountsLoading) return;
+    const reconnectId = parseReconnectTarget(searchParams.get(RECONNECT_PARAM));
+    if ((platform === 'instagram' || reconnectId) && accountsLoading) return;
     connectIntentRef.current = true;
     chatOriginRef.current = readMcpConnectOrigin();
     const cleanParams = new URLSearchParams(window.location.search);
     cleanParams.delete(CONNECT_PARAM);
+    cleanParams.delete(RECONNECT_PARAM);
     const cleanSearch = cleanParams.toString();
     window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
+    const reconnectTarget = reconnectId
+      ? accounts.find((account) => account.id === reconnectId && account.platform === platform)
+      : undefined;
+    if (reconnectTarget) {
+      void handleReauthenticateAccount(
+        reconnectTarget.id,
+        reconnectTarget.accountName || platform,
+        platform,
+        { chatOrigin: chatOriginRef.current },
+      );
+      return;
+    }
     if (platform === 'instagram' && (hasInstagram || instagramCheckNeeded(false))) {
       setInstagramCheckOpen(true);
       setPickedPlatform('instagram');
@@ -1300,7 +1320,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     void handleConnect(platform);
     // handleConnect is recreated every render; this is a once-per-mount trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, searchParams, accountsLoading]);
+  }, [user?.uid, searchParams, accountsLoading, accounts]);
 
   const resumeCheckout = async (accountId: string, trigger?: 'paywall_prompt') => {
     if (!user) return;

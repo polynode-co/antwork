@@ -45,6 +45,14 @@ describe('reauthConnectUrl', () => {
     expect(url.searchParams.get('accountId')).toBe('doc-gbp')
   })
 
+  // A chat's reconnect restarted after its link expired keeps the chat origin.
+  it('marks the chat origin only when asked', () => {
+    expect(reauthConnectUrl(REDIRECT, 't').searchParams.has('origin')).toBe(false)
+    const url = reauthConnectUrl(REDIRECT, 't', { chatOrigin: true })
+    expect(url.searchParams.get('origin')).toBe('mcp')
+    expect(url.searchParams.get('reauthenticate')).toBe('true')
+  })
+
   it('is accepted by the connect route principal, not refused with the 401 that restarts a plain connect', async () => {
     process.env.MCP_CONNECT_SECRET = 'test-secret-value'
     const { mintConnectTicket } = await import('@/lib/socials/connect-ticket')
