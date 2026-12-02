@@ -4,14 +4,19 @@ import {
   AUTOMATION_LEAF_PAGES,
   AUTOMATION_MATRIX,
   CLIENT_ANGLE,
+  FREE_FAQ_HELD_OUT,
   automationClients,
   automationSlug,
   clientFromSlug,
+  freePlanFaq,
   PLATFORM_ANGLE,
   getClientFacts,
   getPlatformFacts,
+  hasAutomationLeafPage,
+  hasFreePlanFaq,
   isAutomationPair,
 } from '@/lib/automation-pages'
+import { PAID_PLANS, PLANS } from '@/lib/billing/entitlements'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { PERPLEXITY_PLUGIN_DOWNLOAD_PATH, PERPLEXITY_PLUGIN_GITHUB_URL } from '@/lib/perplexity-plugin'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
@@ -600,5 +605,58 @@ describe('Antigravity CLI and Gemini CLI', () => {
     expect(gemini.lede).not.toMatch(/agy mcp add/)
     expect(gemini.prerequisite).toMatch(/API key/)
     expect(JSON.stringify(gemini.steps)).toContain('/mcp auth antwork')
+  })
+})
+
+describe('"Is it free?" on the AI x network leaves', () => {
+  it('holds out only real leaves', () => {
+    for (const key of FREE_FAQ_HELD_OUT) {
+      const [locale, pair] = key.split(':')
+      const [client, platform] = pair.split('/')
+      expect(LOCALES).toContain(locale)
+      expect(hasAutomationLeafPage(client, platform)).toBe(true)
+    }
+  })
+
+  it('is on every other leaf, in both locales, and on no held-out one', () => {
+    for (const { client, platform } of AUTOMATION_LEAF_PAGES) {
+      for (const locale of LOCALES) {
+        expect(hasFreePlanFaq(client, platform, locale)).toBe(!FREE_FAQ_HELD_OUT.has(`${locale}:${client}/${platform}`))
+      }
+    }
+    expect(hasFreePlanFaq('claude-desktop', 'youtube', 'en')).toBe(false)
+    expect(hasFreePlanFaq('claude-desktop', 'youtube', 'es')).toBe(true)
+    expect(hasFreePlanFaq('openclaw', 'linkedin', 'en')).toBe(false)
+  })
+
+  it('reads its figures from the plan table', () => {
+    const en = freePlanFaq('en', 'Claude')
+    expect(en.question).toBe('Is it free?')
+    expect(en.answer).toBe(en.lead + en.linkText + en.tail)
+    expect(en.answer).toContain(`${PLANS.free.accounts} connected social accounts`)
+    expect(en.answer).toContain(`${PLANS.free.postsPerMonth} posts a month`)
+    expect(en.answer).toContain(`$${PLANS.builder.monthlyUsd} a month for ${PLANS.builder.accounts} accounts`)
+    expect(en.answer).toContain(`${PLANS.trialDays}-day trial`)
+
+    const es = freePlanFaq('es', 'Claude')
+    expect(es.question).toBe('¿Es gratis?')
+    expect(es.answer).toBe(es.lead + es.linkText + es.tail)
+    expect(es.answer).toContain(`${PLANS.free.accounts} cuentas sociales conectadas`)
+    expect(es.answer).toContain(`${PLANS.free.postsPerMonth} publicaciones al mes`)
+    expect(es.answer).toContain(`${PLANS.builder.monthlyUsd} $ al mes por ${PLANS.builder.accounts} cuentas`)
+    expect(es.answer).toContain(`prueba de ${PLANS.trialDays} días`)
+  })
+
+  it('says only what every paid plan adds over Free', () => {
+    // The answer says the paid plans add unlimited posts, analytics and
+    // comments; a plan that dropped one of those would make it wrong.
+    expect(PLANS.free.postsPerMonth).not.toBeNull()
+    expect(PLANS.free.analytics).toBe(false)
+    expect(PLANS.free.comments).toBe(false)
+    for (const plan of PAID_PLANS) {
+      expect(PLANS[plan].postsPerMonth).toBeNull()
+      expect(PLANS[plan].analytics).toBe(true)
+      expect(PLANS[plan].comments).toBe(true)
+    }
   })
 })

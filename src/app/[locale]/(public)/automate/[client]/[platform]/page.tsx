@@ -49,7 +49,9 @@ import {
   getClientMark,
   getPlatformFacts,
   getPlatformMark,
+  freePlanFaq,
   hasAutomationLeafPage,
+  hasFreePlanFaq,
   leafAngle,
   type AutomationLocale,
   type LeafAngle,
@@ -168,7 +170,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const title = leaf.h1.filter(Boolean).join(' ')
 
-  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, leaf, client === 'chatgpt', platform)
+  const faq = buildFaq(
+    l,
+    c.name,
+    p.displayName,
+    p.textLimit,
+    leaf,
+    client === 'chatgpt',
+    platform,
+    hasFreePlanFaq(client, platform, l)
+  )
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
 
   const sampleDraft = t.sampleDraft()
@@ -548,7 +559,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
       {/* FAQ, as an accordion: the first answer open, the rest a tap away. */}
       <Band2 id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name, p.displayName)} alt>
-        <FaqAccordion items={faq} />
+        <FaqAccordion items={faq.map(({ question, answer, node }) => ({ question, answer: node ?? answer }))} />
       </Band2>
 
       {/* Keep going: the sibling pairs, and the same platform from the other
@@ -1282,7 +1293,32 @@ const LABELS = {
   },
 } as const
 
-type FaqItem = { question: string; answer: string }
+/**
+ * `answer` is the plain text, for the FAQPage JSON-LD; `node`, when present, is
+ * what the accordion shows instead, the same words with a link in them.
+ */
+type FaqItem = { question: string; answer: string; node?: React.ReactNode }
+
+/** "Is it free?" with its last words linked to /pricing. */
+function freeFaqItem(l: AutomationLocale, clientName: string): FaqItem {
+  const free = freePlanFaq(l, clientName)
+  return {
+    question: free.question,
+    answer: free.answer,
+    node: (
+      <>
+        {free.lead}
+        <Link
+          href="/pricing"
+          className="text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+        >
+          {free.linkText}
+        </Link>
+        {free.tail}
+      </>
+    ),
+  }
+}
 
 /** "28 September 2026" / "28 de septiembre de 2026", from an ISO date. */
 function formatUpdated(iso: string, l: AutomationLocale): string {
@@ -1302,6 +1338,11 @@ function formatUpdated(iso: string, l: AutomationLocale): string {
  * honest answer differs by client, so it comes from `LEAF_ANGLE`. What follows
  * is the pair's own questions, taken from the `people_also_ask` block on the
  * SERP the page targets: real sub-questions, not invented ones.
+ *
+ * With `freeFaq`, "Is it free?" comes straight after the openers, because it is
+ * the follow-up people ask most, and it takes the place of the shared "Do I
+ * need a paid account?", which answered the same thing in fewer words. The
+ * leaves in `FREE_FAQ_HELD_OUT` keep the old list as it was.
  */
 function buildFaq(
   l: AutomationLocale,
@@ -1310,10 +1351,19 @@ function buildFaq(
   textLimit: number,
   leaf: LeafAngle,
   viaAppDirectory = false,
-  platform = ''
+  platform = '',
+  freeFaq = false
 ): FaqItem[] {
   const base = baseFaq(l, clientName, platformName, textLimit, leaf.native, viaAppDirectory, platform)
-  return [...base.slice(0, 2), ...leaf.faq, ...base.slice(2)]
+  if (!freeFaq) return [...base.slice(0, 2), ...leaf.faq, ...base.slice(2)]
+  const rest = base.slice(2).filter((item) => item.question !== PAID_ACCOUNT_QUESTION[l])
+  return [...base.slice(0, 2), freeFaqItem(l, clientName), ...leaf.faq, ...rest]
+}
+
+/** The shared plan question that "Is it free?" replaces. */
+const PAID_ACCOUNT_QUESTION: Record<AutomationLocale, string> = {
+  en: 'Do I need a paid account?',
+  es: '¿Necesito una cuenta de pago?',
 }
 
 function baseFaq(
@@ -1352,7 +1402,7 @@ function baseFaq(
           'No. Antwork se conecta por OAuth: apruebas una pantalla de consentimiento en el navegador y ya está. No hay ninguna clave que generar ni que pegar en una URL, que es como la mayoría de servidores MCP de redes sociales lo resuelven.',
       },
       {
-        question: '¿Necesito una cuenta de pago?',
+        question: PAID_ACCOUNT_QUESTION.es,
         answer:
           `No. El plan Free incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes en un espacio de trabajo, y la conexión por MCP funciona en todos los planes; solo las herramientas de analítica y de comentarios necesitan ${PAID_PLAN_NAMES.builder} o su prueba. Toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PAID_PLAN_NAMES.builder}, sin tarjeta.`,
       },
@@ -1395,7 +1445,7 @@ function baseFaq(
         'No. Antwork connects over OAuth — you approve a consent screen in the browser and you are done. There is no key to generate or paste into a URL, which is how most social MCP servers handle it.',
     },
     {
-      question: 'Do I need a paid account?',
+      question: PAID_ACCOUNT_QUESTION.en,
       answer:
         `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month in one workspace, and connecting over MCP works on every plan; only the analytics and comment tools need ${PAID_PLAN_NAMES.builder} or its trial. Every new account starts with a ${PLANS.trialDays}-day trial of ${PAID_PLAN_NAMES.builder}, no card needed.`,
     },

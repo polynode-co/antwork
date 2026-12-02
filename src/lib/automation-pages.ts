@@ -3771,6 +3771,58 @@ const PLAN_LINE: Record<AutomationLocale, string> = {
     `Toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PRO}, también sin tarjeta; ${PRO} cuesta ${PLANS.builder.monthlyUsd} $ al mes ` +
     `por ${PLANS.builder.accounts} cuentas, con publicaciones ilimitadas, analítica y comentarios.`,
 }
+/**
+ * "Is it free?", the usual follow-up once a leaf has told them the
+ * connection exists. Every figure comes from `plans.json`; the claim that the
+ * paid plans add unlimited posts, analytics and comments is held to that file
+ * by `automation-pages.test.ts`. `linkText` is the part the page links to
+ * /pricing, and `answer` (the FAQPage JSON-LD text) is `lead + linkText + tail`.
+ */
+export function freePlanFaq(
+  l: AutomationLocale,
+  clientName: string
+): { question: string; answer: string; lead: string; linkText: string; tail: string } {
+  const lead =
+    l === 'es'
+      ? `Sí. El plan Free de Antwork incluye ${PLANS.free.accounts} cuentas sociales conectadas y ` +
+        `${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta, y conectar ${clientName} funciona en todos ` +
+        `los planes. Los planes de pago añaden publicaciones ilimitadas, analítica y comentarios, desde ${PRO} a ` +
+        `${PLANS.builder.monthlyUsd} $ al mes por ${PLANS.builder.accounts} cuentas, y toda cuenta nueva empieza ` +
+        `con una prueba de ${PLANS.trialDays} días de ${PRO}, sin tarjeta. Todos los planes están en la `
+      : `Yes. Antwork's Free plan covers ${PLANS.free.accounts} connected social accounts and ` +
+        `${PLANS.free.postsPerMonth} posts a month, with no card, and connecting ${clientName} works on every plan. ` +
+        `The paid plans add unlimited posts, analytics and comments, from ${PRO} at $${PLANS.builder.monthlyUsd} a ` +
+        `month for ${PLANS.builder.accounts} accounts, and every new account starts with a ${PLANS.trialDays}-day ` +
+        `trial of ${PRO}, no card needed. Every plan is on the `
+  const linkText = l === 'es' ? 'página de precios' : 'pricing page'
+  const tail = '.'
+  return {
+    question: l === 'es' ? '¿Es gratis?' : 'Is it free?',
+    answer: lead + linkText + tail,
+    lead,
+    linkText,
+    tail,
+  }
+}
+
+/**
+ * Leaves that keep their FAQ as it was, "Do I need a paid account?" and all,
+ * because a change of their own is still being measured (or, for ChatGPT x
+ * Facebook in English, the leaf already asks it). Keyed `<locale>:<client>/<platform>`.
+ */
+export const FREE_FAQ_HELD_OUT: ReadonlySet<string> = new Set([
+  'en:claude-desktop/youtube',
+  'en:claude-desktop/linkedin',
+  'en:chatgpt/facebook',
+  'es:claude-desktop/facebook',
+  'es:claude-desktop/instagram',
+])
+
+/** Whether a leaf's FAQ carries the "Is it free?" entry. */
+export function hasFreePlanFaq(client: string, platform: string, l: AutomationLocale): boolean {
+  return hasAutomationLeafPage(client, platform) && !FREE_FAQ_HELD_OUT.has(`${l}:${client}/${platform}`)
+}
+
 /** What a file attached in the ChatGPT chat can weigh: the link-fetch cap ("100 MB"). */
 const CHATGPT_FILE_CAP = formatUploadCap(MAX_URL_FETCH_UPLOAD_BYTES)
 
