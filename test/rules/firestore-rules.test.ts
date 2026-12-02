@@ -206,6 +206,9 @@ describe('users', () => {
     ['xPostCredits', 1000],
     ['proScheduledPlan', 'agency'],
     ['currentPeriodStart', new Date('2099-01-01')],
+    // The legacy billing model's entitlement: with an active status, a paid plan.
+    ['plan', 'pro'],
+    ['plan', 'free'],
   ])('denies a client writing %s on update', async (field, value) => {
     await assertFails(
       updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), { [field]: value })
@@ -227,6 +230,28 @@ describe('users', () => {
       setDoc(doc(asUser(env, OUTSIDER), `users/${OUTSIDER}`), {
         uid: OUTSIDER,
         [field]: value,
+      })
+    );
+  });
+
+  it.each(['pro', 'agency', 'business', ''])('denies creating a profile on plan %p', async (plan) => {
+    await assertFails(
+      setDoc(doc(asUser(env, OUTSIDER), `users/${OUTSIDER}`), {
+        uid: OUTSIDER,
+        plan,
+        subscriptionStatus: 'active',
+      })
+    );
+  });
+
+  it('lets the signup write create a profile on the free plan', async () => {
+    // What `createUserProfile` in auth-context.tsx sends for a new document.
+    await assertSucceeds(
+      setDoc(doc(asUser(env, OUTSIDER), `users/${OUTSIDER}`), {
+        uid: OUTSIDER,
+        email: 'new@example.com',
+        plan: 'free',
+        subscriptionStatus: 'active',
       })
     );
   });

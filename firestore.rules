@@ -45,7 +45,12 @@ service cloud.firestore {
           // The account's channel, written once by the server at signup.
           'acquisition']) &&
         (!('billingModel' in request.resource.data) ||
-         request.resource.data.billingModel == 'usage');
+         request.resource.data.billingModel == 'usage') &&
+        // `plan` is read as the entitlement on the legacy billing model
+        // (`planFromUser` in quota-helpers.ts), so the only value a client may
+        // create it with is the free one the signup write sends.
+        (!('plan' in request.resource.data) ||
+         request.resource.data.plan == 'free');
       
       // Allow users to update their own profile, but NEVER the billing fields —
       // those are set server-side only (Stripe webhook, billing routes, the
@@ -57,6 +62,8 @@ service cloud.firestore {
       // change, which sends `role: ''` for anyone who never set a title.
       // Without this guard a client could grant itself a paid plan via
       // updateDoc(users/<uid>, {subscriptionStatus: 'active'}).
+      // `plan` is the legacy model's entitlement: with `subscriptionStatus`
+      // already active, writing `plan: 'pro'` would be the same grant.
       // `referredBy` / `referredAt` are the referral program's link (written by
       // `lib/referrals/record-referral.ts`); a client writing them could claim
       // another user's referral payouts.
@@ -67,7 +74,7 @@ service cloud.firestore {
       // re-fire the conversion event at will.
       allow update: if isOwner(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['subscriptionStatus', 'stripeCustomerId', 'billingModel',
+          .hasAny(['plan', 'subscriptionStatus', 'stripeCustomerId', 'billingModel',
                    'accountAllowance', 'accountSubscriptionId', 'proTrialEndsAt',
                    'proTrialStartedAt', 'trialPlan', 'proSubscriptionId', 'proStatus', 'proInterval',
                    'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents',
