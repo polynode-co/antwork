@@ -140,7 +140,6 @@ export function needsOnboardingQuestionnaire(input: {
  * Social networks the user is active on. Several. Seven and "other". The
  * "other" text is also where demand for platforms we do not publish to yet
  * shows up.
- *
  */
 export const ACTIVE_SOCIALS = [
   'instagram',

@@ -27,7 +27,6 @@ import { surfaceColors } from '@/lib/colors';
  * "Yes" was not enough: someone who answers "continue" can still come back
  * from Instagram without an account, because they may not know which kind of
  * account they have. So the question now says how to tell, and coming back empty-handed
- * an account.
  * (`returned`) reopens it as "Instagram sent you back" with the switch first.
  *
  * A workspace that already has an Instagram account gets the `another` version

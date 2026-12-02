@@ -6,7 +6,7 @@
  * or at ANTWORK_INFRA_DIR, and skip where it isn't there (a public clone,
  * Cloud Build).
  */
-import { existsSync, readFileSync } from 'fs'
+import { existsSync, readdirSync, readFileSync } from 'fs'
 import { dirname, join, resolve } from 'path'
 
 function findInfraDir(): string | null {

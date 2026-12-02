@@ -185,7 +185,7 @@ describeInfra('cloud run platform alerting', () => {
     expect(tf).toContain('response_code_class = \\"5xx\\"');
   });
 
-  it('sets the 5xx threshold above an occasional 5xx', () => {
+  it('sets the 5xx threshold to catch a burst, not a stray error', () => {
     // >10 per 5min separates a burst from an occasional 5xx.
     const block = tf.slice(tf.indexOf('cloud_run_5xx_burst'));
     expect(/threshold_value\s*=\s*10\b/.test(block)).toBe(true);

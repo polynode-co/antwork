@@ -493,7 +493,6 @@ async def _stamp_connections(
 # Since 2026-11-11 (#2721, decided: "right after the first connect, the AI
 # drafts a first post for approval") it is the offer itself. Two rules held a first draft
 # back: empty `recentPosts` sent the model to ask for samples, and video networks asked for the file before
-# `recentPosts`
 # any caption. The hint says where a first draft starts without either, and
 # `firstDraft` names the account it is for.
 FIRST_DRAFT_NEXT_STEP = (

@@ -1,0 +1,16 @@
+Antwork
+Copyright (C) 2025-2026 Polynode Technologies, SL
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3, as published by
+the Free Software Foundation (see LICENSE). The API clients in packages/cli and
+integrations/ are under the MIT License, each with its own LICENSE file.
+
+Third-party material in this repository:
+
+- Fonts in src/fonts/ are under the SIL Open Font License 1.1; each font's
+  licence text sits beside it.
+- public/grok--v2.jpg is the Grok icon by Icons8 (https://icons8.com), used
+  under the Icons8 licence, which asks for this attribution.
+- Logos of social networks and AI clients in public/ are trademarks of their
+  owners and are not covered by this repository's licences (see TRADEMARKS.md).

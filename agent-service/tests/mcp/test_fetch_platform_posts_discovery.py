@@ -163,7 +163,7 @@ def test_instagram_reconnect_refusal_comes_back_with_its_link():
         },
         platform="instagram",
         source="account",
-        handle="natgeo",
+        handle="example_geo",
     )
     assert calls["discovery"][0]["platform"] == "instagram"
     assert result["error"] == "instagram_reconnect_for_discovery"
