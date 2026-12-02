@@ -58,15 +58,19 @@ export function FailureCard({
   const t = useTranslations('posts.details')
   const [open, setOpen] = useState(true)
 
-  // For `ours` our own sentence is the accurate one; the parser's advice for
-  // an X 402 tells the user to contact support about something they cannot fix.
-  const body = kind === 'ours' || !advice ? t(`failure.${kind}.body`, { platform: platformName }) : advice
+  // The parser's advice is the specific sentence when it recognised the error:
+  // our side has several causes, each with its own advice, and
+  // `failure.ours.body` names none of them. An app-access
+  // refusal always gets its own localized words, which say no retry helps (#3707).
+  const body = kind === 'access' || !advice ? t(`failure.${kind}.body`, { platform: platformName }) : advice
 
-  const primaryFor: Record<FailureKind, 'retry' | 'edit' | 'reschedule' | 'reconnect'> = {
+  const primaryFor: Record<FailureKind, 'retry' | 'edit' | 'reschedule' | 'reconnect' | null> = {
     reconnect: 'reconnect',
     fix: 'edit',
     wait: 'reschedule',
     ours: 'retry',
+    // Nothing the owner does here publishes it, so no button leads.
+    access: null,
     retry: 'retry',
   }
   const primary = primaryFor[kind]
@@ -100,7 +104,8 @@ export function FailureCard({
   // The primary leads, as drawn. A `wait` offers no Retry: sending again now
   // fails the same way, and the YouTube channel's upload limit has the server
   // refuse it (`youtubeUploadLimitHold`). Only someone who cannot edit, and so
-  // cannot reschedule, keeps it.
+  // cannot reschedule, keeps it. An `access` refusal offers no Retry either:
+  // the platform gives the same answer until Antwork's access is granted.
   const shareLimit = !!waitingUntil && waitingKind === 'linkedin_share_limit'
   const actions =
     shareLimit ? [reschedule, edit]
@@ -108,6 +113,7 @@ export function FailureCard({
     : kind === 'reconnect' ? [reconnect, edit, retry]
     : kind === 'wait' ? (canEdit ? [reschedule, edit] : [retry])
     : kind === 'fix' ? [edit, retry, reschedule]
+    : kind === 'access' ? [reschedule, edit]
     : [retry, edit, reschedule]
 
   const waiting = !!waitingUntil

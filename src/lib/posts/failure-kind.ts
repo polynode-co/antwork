@@ -15,9 +15,15 @@ import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, is
  *  - `wait`      a rate or quota limit; sending again now fails the same way
  *  - `ours`      our side of the integration, not the user's post (X 402 is our
  *                app's API usage cap)
+ *  - `access`    the platform refuses Antwork's app access to this account
+ *                (Pinterest 403 `code 6410`, "must be approved for pinner data
+ *                access"). Ours too, but not a limit: nothing resets, and
+ *                neither a retry, a reschedule nor a reconnect gets another
+ *                answer. A banner that read it as `ours` told the owner they had
+ *                hit a posting limit that resets daily (#3707).
  *  - `retry`     transient or unknown; try again
  */
-export type FailureKind = 'reconnect' | 'fix' | 'wait' | 'ours' | 'retry';
+export type FailureKind = 'reconnect' | 'fix' | 'wait' | 'ours' | 'access' | 'retry';
 
 export function failureKind(platform: string, error: Pick<PlatformError, 'statusCode' | 'errorMessage' | 'actionableAdvice'>): FailureKind {
   const code = error.statusCode;
@@ -36,8 +42,9 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   // TikTok's app-level restriction (`isTikTokUnauditedClient`), not the user's
   // connection. It is a 403, so it must beat the reconnect line below.
   if (platform === 'tiktok' && isTikTokUnauditedClient(error.errorMessage || '')) return 'ours';
-  // Pinterest refusing our app's access (`isPinterestAppAccessRefused`): a 401/403 a reconnect cannot fix.
-  if (platform === 'pinterest' && isPinterestAppAccessRefused(error.errorMessage || '')) return 'ours';
+  // Pinterest refusing our app's access (`isPinterestAppAccessRefused`): a 401/403
+  // a reconnect cannot fix, and not a limit, so before the quota and auth lines.
+  if (platform === 'pinterest' && isPinterestAppAccessRefused(error.errorMessage || '')) return 'access';
   // Our YouTube project's uploads per day: shared by every user and retried for
   // them after the reset, so neither the channel's limit nor "wait and resend".
   if (platform === 'youtube' && isYouTubeProjectUploadQuota(error.errorMessage || '')) return 'ours';

@@ -521,6 +521,17 @@ export function isTikTokApiRateLimit(message: string): boolean {
  * this restricted feature". A fresh token gets the same answer, so a reconnect
  * cannot fix it. Read before any auth branch.
  */
+/**
+ * The advice on a post Pinterest refused this way (`isPinterestAppAccessRefused`),
+ * in the words of #3230 and the connect banner (#3434). It is not a limit and
+ * nothing resets, so it never says to retry later (#3707): a publish, a
+ * reschedule or a reconnect gets the same 403.
+ */
+export const PINTEREST_APP_ACCESS_ADVICE =
+  "Pinterest refuses Antwork's app access to this account (it says the app must be approved for it), so nothing was published. " +
+  "This is on Antwork's side, not a posting limit: your connection is fine, so reconnecting will not help, and neither will publishing it again until it is resolved. " +
+  'Post this Pin directly on Pinterest for now.';
+
 export function isPinterestAppAccessRefused(message: string): boolean {
   const lower = message.toLowerCase();
   return lower.includes('your application does not have access') || lower.includes('application must be approved');
@@ -627,7 +638,7 @@ export function parsePlatformError(
   }
   // Before the 401/403 auth branch, for the reason on `isPinterestAppAccessRefused`.
   else if (platform === 'pinterest' && isPinterestAppAccessRefused(errorMessage)) {
-    actionableAdvice = "Pinterest refused Antwork's app access to this account (it says the app must be approved for it). This is on Antwork's side: your connection is fine, so reconnecting will not help. Post this Pin directly on Pinterest for now, and publish it from Antwork again later.";
+    actionableAdvice = PINTEREST_APP_ACCESS_ADVICE;
   }
   // Before the 400 branch: the site refusal is about the link, not the media or the request.
   else if (platform === 'pinterest' && isPinterestSiteNotAllowed(errorMessage)) {

@@ -4647,7 +4647,11 @@
         },
         "ours": {
           "title": "Esta publicación no salió",
-          "body": "Esta vez es cosa nuestra: alcanzamos nuestro límite de publicación con {platform}, así que tu publicación está bien y no se publicó nada. Se reinicia cada día: reprográmala o reinténtalo más tarde."
+          "body": "Esta vez es cosa nuestra, no de tu publicación ni de tu conexión con {platform}, y no se publicó nada. Reinténtalo más tarde o reprográmala."
+        },
+        "access": {
+          "title": "{platform} no deja a Antwork acceder a esta cuenta",
+          "body": "{platform} aún no deja que Antwork publique en esta cuenta, así que no se publicó nada. Es cosa nuestra, no un límite de publicación: tu conexión funciona, y reconectar o reintentarlo no lo soluciona hasta que se resuelva. Mientras tanto, publica directamente en {platform}."
         },
         "retry": {
           "title": "Esta publicación no salió",
@@ -5601,6 +5605,7 @@
         "failed_fix": "{platform} rechazó el contenido. Edita la publicación y vuelve a enviarla.",
         "failed_wait": "{platform} está limitando las peticiones ahora mismo, y si la envías otra vez ahora falla igual. Prográmala para más tarde.",
         "failed_ours": "El problema es de Antwork, no de tu publicación.",
+        "failed_access": "{platform} no deja a Antwork acceder a esta cuenta. Es cosa nuestra: reconectar o reintentarlo no lo soluciona. Mientras tanto, publica directamente en {platform}.",
         "failed_retry": "Algo falló al enviarla. Reinténtalo; el texto y los archivos se conservan.",
         "stillSending": "Aún enviando a {platform}",
         "stillSendingMany": "Aún enviando",

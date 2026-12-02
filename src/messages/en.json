@@ -4647,7 +4647,11 @@
         },
         "ours": {
           "title": "This post didn't go out",
-          "body": "This one is on our side: we hit our posting limit with {platform}, so nothing is wrong with your post and nothing was published. It resets daily, so reschedule it or retry later."
+          "body": "This one is on our side, not your post or your {platform} connection, and nothing was published. Retry it later or reschedule it."
+        },
+        "access": {
+          "title": "{platform} refuses Antwork's access to this account",
+          "body": "{platform} doesn't let Antwork post to this account yet, so nothing was published. This is on our side, not a posting limit: your connection is fine, and reconnecting or retrying won't help until it is resolved. Post on {platform} directly for now."
         },
         "retry": {
           "title": "This post didn't go out",
@@ -5601,6 +5605,7 @@
         "failed_fix": "{platform} rejected the content. Edit the post, then send it again.",
         "failed_wait": "{platform} is limiting requests right now, and sending it again now fails the same way. Schedule it for later.",
         "failed_ours": "The problem is on Antwork's side, not your post.",
+        "failed_access": "{platform} refuses Antwork's access to this account. This is on our side: reconnecting or retrying won't help. Post on {platform} directly for now.",
         "failed_retry": "Something went wrong sending it. Retry; the text and media are kept.",
         "stillSending": "Still sending to {platform}",
         "stillSendingMany": "Still sending",

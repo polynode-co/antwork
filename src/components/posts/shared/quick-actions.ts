@@ -1,6 +1,7 @@
 import type { ScheduledPost } from '@/types/database'
 import { getPostOverallStatus } from './table-utils'
 import { readPublishOutcome } from '@/lib/posts/publish-outcome'
+import type { FailureKind } from '@/lib/posts/failure-kind'
 import { uploadLimitScheduleTime } from '@/lib/posts/youtube-upload-limit'
 import { waitingUntil } from '@/lib/posts/our-side-failure'
 
@@ -51,7 +52,11 @@ export function postQuickActions(post: ScheduledPost, opts: { hasLink?: boolean 
       // Waiting for YouTube's daily upload reset: it goes out on its own, and
       // sending or scheduling it again only waits for the same reset (#3623).
       if (isWaiting(post)) return ['edit', 'duplicate', 'delete']
-      return isWaitFailure(post) ? ['edit', 'schedule', 'duplicate', 'delete'] : ['edit', 'retry', 'duplicate', 'delete']
+      // The platform refusing Antwork's access to the account (`failureKind`
+      // `access`, #3707): a retry gets the same answer, so none is offered.
+      const kind = failedKind(post)
+      if (kind === 'access') return ['edit', 'duplicate', 'delete']
+      return kind === 'wait' ? ['edit', 'schedule', 'duplicate', 'delete'] : ['edit', 'retry', 'duplicate', 'delete']
     case 'scheduled':
       return ['edit', 'unschedule', 'publishNow', 'duplicate', 'delete']
     case 'draft':
@@ -71,10 +76,10 @@ function isWaiting(post: ScheduledPost): boolean {
   return waitingUntil(post as { status?: unknown; ourSideFailure?: unknown }) !== null
 }
 
-/** A failed post whose failure is a rate or quota limit (`failureKind` `wait`), as the publish toast reads it. */
-function isWaitFailure(post: ScheduledPost): boolean {
+/** A failed post's `failureKind` (`wait` is a rate or quota limit), as the publish toast reads it. */
+function failedKind(post: ScheduledPost): FailureKind | null {
   const outcome = readPublishOutcome(post as unknown as Record<string, unknown>)
-  return outcome.state === 'failed' && outcome.kind === 'wait'
+  return outcome.state === 'failed' ? outcome.kind : null
 }
 
 /**

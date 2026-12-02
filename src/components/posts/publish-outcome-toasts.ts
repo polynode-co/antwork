@@ -208,7 +208,7 @@ function showOutcome(target: PublishTarget, outcome: PublishOutcome, id: string,
       ? { label: t('reconnect'), onClick: () => navigate(`/workspace/${workspaceId}/connections`) }
       : outcome.kind === 'fix'
         ? { label: t('editPost'), onClick: () => navigate(`/workspace/${workspaceId}/compose?postId=${target.postId}`) }
-        : outcome.kind === 'ours'
+        : outcome.kind === 'ours' || outcome.kind === 'access'
           ? { label: t('openPosts'), onClick: () => navigate(`/workspace/${workspaceId}/posts`) }
           : outcome.kind === 'wait'
             ? waitAction(target, outcome.earliestAt, id, options)

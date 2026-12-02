@@ -206,6 +206,16 @@ describe('failed toast action per kind', () => {
     expect(toastOptions.action.label).toBe('openPosts');
   });
 
+  it('access: Open posts, never Retry, with the access line when there is no advice (#3707)', () => {
+    const { toastOptions } = failWith('pinterest', {
+      statusCode: 403,
+      errorMessage: "Pinterest refused Antwork's app access to this account (403): Your application must be approved for pinner data access.",
+      actionableAdvice: '',
+    });
+    expect(toastOptions.action.label).toBe('openPosts');
+    expect(toastOptions.description).toBe('failed_access(Pinterest)');
+  });
+
   it('retry: Retry re-queues the post', async () => {
     const { opts, toastOptions } = failWith('linkedin', { statusCode: 500, errorMessage: 'boom', actionableAdvice: '' });
     expect(toastOptions.action.label).toBe('retry');

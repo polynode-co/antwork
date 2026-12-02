@@ -38,7 +38,7 @@ describe('Pinterest auth failure on the boards lookup', () => {
     const parsed = parsePlatformError(error, 'pinterest');
     expect(wasRecognised(parsed)).toBe(true);
     expect(parsed.actionableAdvice).toContain('reconnecting will not help');
-    expect(failureKind('pinterest', parsed)).toBe('ours');
+    expect(failureKind('pinterest', parsed)).toBe('access');
 
     // get_post_context, drafting and the boards route say it in the same words.
     const failure = pinterestBoardsLookupFailure(error);
@@ -51,7 +51,7 @@ describe('Pinterest auth failure on the boards lookup', () => {
     const message = "Pinterest refused Antwork's app access to this account (403): " +
       JSON.stringify({ code: 6410, message: 'Your application does not have access to read pinner data.' });
     expect(isPinterestAppAccessRefused(message)).toBe(true);
-    expect(failureKind('pinterest', parsePlatformError(new Error(message), 'pinterest'))).toBe('ours');
+    expect(failureKind('pinterest', parsePlatformError(new Error(message), 'pinterest'))).toBe('access');
   });
 
   it('the publish route keeps it out of the auth error and the health flag, and gives up at once', () => {
