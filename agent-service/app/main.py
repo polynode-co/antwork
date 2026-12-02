@@ -47,6 +47,7 @@ from app.mcp.context import set_client_name, set_user_context
 from app.mcp.rate_limit import SlidingWindowLimiter
 from app.mcp.server import REGISTERED_TOOL_NAMES
 from app.mcp.server import mcp as mcp_server
+from app.mcp.server_path import MistypedMcpPathMiddleware
 from app.oauth.router import router as oauth_router
 from app.oauth.storage import get_client, set_client_info_name, set_client_surface, update_client_last_active
 from app.uploads.router import router as uploads_router
@@ -1094,6 +1095,9 @@ app.add_middleware(MCPRoutingMiddleware)
 # client's handshake name. It mints a self-describing `Mcp-Session-Id` the
 # client replays; our transport ignores the header. `/mcp` only.
 app.add_middleware(mcp_sdk.McpOnlySessionMiddleware)
+# Outermost of all: `/mcp.`, `/mcp` + U+2060 and a pasted Markdown link tail
+# become `/mcp` before the two above compare the path (`app/mcp/server_path.py`).
+app.add_middleware(MistypedMcpPathMiddleware)
 
 
 @app.exception_handler(Exception)
