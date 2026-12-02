@@ -10475,7 +10475,7 @@
           },
           {
             "question": "Can Antwork post the thread for me?",
-            "answer": "Antwork schedules and publishes X posts from Claude, ChatGPT and other AI assistants, one post at a time. It does not chain posts as replies yet, so for a true thread, post the first part and reply with the rest, or schedule the parts as a series of standalone posts."
+            "answer": "Yes. Ask Claude, ChatGPT or another AI assistant for a thread and Antwork publishes it on X as one: the first post, then the rest as replies in order, each within X’s limit and at most one of them with a link. It works on every plan, can be scheduled like any post, and each post in the thread counts as one X post toward your plan and the account’s daily limit."
           }
         ]
       },

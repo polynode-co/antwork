@@ -3,7 +3,7 @@ title: "Los mejores servidores MCP de X (Twitter) en 2026: 12 comparados para pu
 seoTitle: "Mejores servidores MCP de X (Twitter) en 2026 (12 comparados)"
 description: "El servidor MCP oficial de X lee y busca, pero no crea publicaciones. Revisamos 12 servidores MCP de X y Twitter con su propia documentación y los precios de la API de X: cuáles publican con su propia app aprobada, cuáles piden tus claves de desarrollador y cuáles solo leen."
 date: "2026-10-21"
-updated: "2026-11-04"
+updated: "2026-12-02"
 author: "Iker G."
 tags: ["X MCP", "Twitter MCP", "MCP", "X", "Twitter", "Claude", "ChatGPT"]
 shortTitle: "Servidores MCP de X"
@@ -46,7 +46,7 @@ faqs:
   - question: "¿Hay algún servidor MCP de X gratis?"
     answer: "Los servidores de código abierto son gratis, pero la API de X que usan no lo es: la página de precios de X describe pago por uso sin suscripción, y crear una publicación cuesta 0,015 $ por solicitud. Entre los alojados, el plan Free de Antwork cubre dos cuentas conectadas y 10 publicaciones al mes, con hasta 5 publicaciones al día por cuenta en X; PostMCP tiene un plan gratuito de 20 créditos al mes (una publicación en X cuesta 5), Postiz dice que empieza en 0 $ y Buffer incluye el MCP en su plan Free."
   - question: "¿Puede un servidor MCP de X publicar hilos?"
-    answer: "Algunos sí. OpenTweet documenta hilos de hasta 25 publicaciones, Blotato y vidhupv/x-mcp incluyen hilos, y el plan Free de Buffer incluye un hilo. Antwork no publica hilos: cada publicación en X es una sola, de hasta 280 caracteres, con hasta cuatro imágenes, un GIF o un vídeo."
+    answer: "Algunos sí. OpenTweet documenta hilos de hasta 25 publicaciones, Blotato y vidhupv/x-mcp incluyen hilos, y el plan Free de Buffer incluye un hilo. Antwork también publica hilos, en todos los planes: el primer post y hasta 24 respuestas en orden, cada una de hasta 280 caracteres y como mucho una con enlace."
   - question: "¿Funciona un servidor MCP de X con ChatGPT?"
     answer: "ChatGPT se conecta a servidores MCP remotos, no locales, así que necesitas uno alojado. Antwork es una app oficial del directorio de ChatGPT; Blotato se conecta como plugin MCP personalizado con OAuth. Los servidores locales de GitHub y el puente xurl de X se ejecutan en tu ordenador y no funcionan en ChatGPT salvo que los alojes tú."
 published: true
@@ -86,7 +86,7 @@ Dos consecuencias prácticas:
 
 | Servidor | Se conecta a X mediante | ¿Pegas una clave o token? | Publica | Hilos | Programación | Precio, según el proveedor |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/es/docs/mcp) | La app de X de Antwork (OAuth) | No | Texto de hasta 280 caracteres, hasta 4 imágenes, un GIF o un vídeo | No | Sí | Free: {{freeAccounts}} cuentas, {{freePosts}} publicaciones al mes; Pro {{proPrice}}/mes ({{proAccounts}} cuentas), Business {{businessPrice}}/mes ({{businessAccounts}}), Scale {{scalePrice}}/mes ({{scaleAccounts}}), Agency {{agencyPrice}}/mes ({{agencyAccounts}}) ([precios](/es/pricing)) |
+| [Antwork](/es/docs/mcp) | La app de X de Antwork (OAuth) | No | Texto de hasta 280 caracteres, hasta 4 imágenes, un GIF o un vídeo | Hasta 25 publicaciones | Sí | Free: {{freeAccounts}} cuentas, {{freePosts}} publicaciones al mes; Pro {{proPrice}}/mes ({{proAccounts}} cuentas), Business {{businessPrice}}/mes ({{businessAccounts}}), Scale {{scalePrice}}/mes ({{scaleAccounts}}), Agency {{agencyPrice}}/mes ({{agencyAccounts}}) ([precios](/es/pricing)) |
 | [X MCP](https://docs.x.com/tools/mcp) | Tu propia app de desarrollador de X, mediante el puente `xurl mcp` | Las credenciales OAuth de tu app | No incluye publicaciones normales; crea y publica Articles | n/a | No indicado | Pago por uso de la API de X ([precios](https://docs.x.com/x-api/getting-started/pricing)) |
 | [xmcp](https://github.com/xdevplatform/xmcp) | Tu propia app de desarrollador de X, en local | Sí, los tokens de tu app | Publicaciones, con subida de media | No indicado | No indicado | Software gratis; API de X de pago por uso |
 | [Blotato](https://www.blotato.com/mcp) | La conexión de X de Blotato (OAuth en Claude) | No en Claude; una clave en cabecera en otros clientes | Publicaciones, hilos, publicaciones con imagen | Sí | Sí | Desde 29 $/mes; el MCP no entra en la prueba ([precios](https://www.blotato.com/pricing)) |
@@ -107,7 +107,7 @@ Dos consecuencias prácticas:
 
 Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA e inicias sesión con X una vez; Antwork se conecta con su propia app de X, así que nunca creas una app de desarrollador ni pagas tú la API de X. Antes de redactar, tu IA lee las publicaciones recientes de la cuenta y su interacción, para que el borrador parta de cómo escribe ya esa cuenta, y cada publicación queda como borrador que apruebas antes de programarla o publicarla. Una campaña lleva la misma idea a X, LinkedIn, Threads y las demás redes, con un texto distinto para cada cuenta. Funciona en Claude, ChatGPT (como app oficial), Claude Code, Codex y Cursor. El plan Free cubre {{freeAccounts}} cuentas y {{freePosts}} publicaciones al mes, con hasta 5 publicaciones al día por cuenta en X.
 
-<Limits>Sin hilos ni citas: cada publicación en X es una sola, de hasta 280 caracteres. En los planes de pago lee las respuestas a una publicación hecha con Antwork y las contesta con el texto que apruebas. No busca en X, no lee tu timeline ni tus menciones y no envía mensajes directos.</Limits>
+<Limits>Sin citas ni X Articles: cada publicación en X llega a 280 caracteres, y un hilo a 25 de ellas. En los planes de pago lee las respuestas a una publicación hecha con Antwork y las contesta con el texto que apruebas. No busca en X, no lee tu timeline ni tus menciones y no envía mensajes directos.</Limits>
 
 </Vendor>
 

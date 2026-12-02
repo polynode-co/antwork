@@ -10475,7 +10475,7 @@
           },
           {
             "question": "¿Puede Antwork publicar el hilo por mí?",
-            "answer": "Antwork programa y publica en X desde Claude, ChatGPT y otros asistentes de IA, una publicación cada vez. Todavía no encadena publicaciones como respuestas, así que para un hilo de verdad publica la primera parte y responde con el resto, o programa las partes como una serie de publicaciones independientes."
+            "answer": "Sí. Pídele un hilo a Claude, ChatGPT u otro asistente de IA y Antwork lo publica en X como tal: el primer post y después el resto como respuestas en orden, cada una dentro del límite de X y como mucho una con enlace. Funciona en todos los planes, se puede programar como cualquier post, y cada post del hilo cuenta como un post de X para tu plan y para el límite diario de la cuenta."
           }
         ]
       },

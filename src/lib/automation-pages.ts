@@ -3726,8 +3726,6 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
  * and past videos, and four more networks.
  */
 const LEAF_NOV4_UPDATED = '2026-11-04'
-/** Claude Code x X, added 2026-11-10. */
-const LEAF_NOV10_UPDATED = '2026-11-10'
 /**
  * Titles, descriptions and openers aimed at the searched words (#3146, DataForSEO
  * 2026-11-20): `claude linkedin connector` 320/mo US, `claude instagram` and `chatgpt
@@ -3742,6 +3740,8 @@ const LEAF_NOV23_UPDATED = '2026-11-23'
 /**
  * ChatGPT x X opens on how to connect, in the subhead and the description,
  * and answers the plan and thread questions that follow it.
+ * Claude x X and Claude Code x X answer the thread question the same way
+ *.
  */
 const LEAF_DEC2_UPDATED = '2026-12-02'
 /** "Pro", as the plan is sold. */
@@ -4615,7 +4615,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Yes. Claude can post to X (formerly Twitter) through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on Claude reads your recent posts on X, drafts new ones in that voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. There is no X developer account to apply for, no API key to paste and no browser extension driving your logged-in x.com.',
       boundary:
-        `Antwork publishes and schedules single posts to your own X account, reads the engagement on your own posts (${METRICS_PLAN.en}), and replies to comments on them once you approve the reply. It does not post threads, follow, like or repost on your behalf, read your direct messages, or search and scrape other accounts.`,
+        `Antwork publishes and schedules posts and threads to your own X account, reads the engagement on your own posts (${METRICS_PLAN.en}), and replies to comments on them once you approve the reply. It does not follow, like or repost on your behalf, read your direct messages, or search and scrape other accounts.`,
       native:
         'Claude does not post to X on its own, and Anthropic does not ship an X connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other, with no developer account, no API key and no browser extension.',
       faq: [
@@ -4632,7 +4632,10 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post a thread on X?',
           answer:
-            `Not as a thread. Antwork publishes each post on its own, up to X's ${PLATFORM_TEXT_LIMITS.x}-character limit. Claude can turn a long idea into several separate posts and schedule them one after another, but they will not be linked as replies to each other.`,
+            `Yes. Ask Claude for a thread and Antwork publishes it as one: the first post, then up to ` +
+            `${THREAD_MAX_EXTRA_PARTS} replies in order, each within X's ${PLATFORM_TEXT_LIMITS.x}-character limit and ` +
+            `at most one of them with a link. It works on every plan, can be scheduled like any post, and each post in ` +
+            `the thread counts as one X post toward your plan and the account's daily limit.`,
         },
         {
           question: 'Is this an official Anthropic or X product?',
@@ -4640,7 +4643,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. Antwork is an independent product. It connects to Claude as a custom connector, the way Anthropic supports, and to X through X\'s official API with a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC2_UPDATED,
     },
     es: {
       title: 'MCP de Twitter para Claude: publica en X (Twitter) desde Claude | Antwork',
@@ -4652,7 +4655,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Sí. Claude puede publicar en X (antes Twitter) a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí Claude lee tus publicaciones recientes en X, redacta nuevas con esa voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. No hay que pedir una cuenta de desarrollador de X, ni pegar una clave de API, ni dejar que una extensión de navegador maneje tu sesión de x.com.',
       boundary:
-        `Antwork publica y programa publicaciones sueltas en tu propia cuenta de X, lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}) y responde a los comentarios en ellas cuando apruebas la respuesta. No publica hilos, no sigue, no da me gusta ni republica en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.`,
+        `Antwork publica y programa posts e hilos en tu propia cuenta de X, lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}) y responde a los comentarios en ellas cuando apruebas la respuesta. No sigue, no da me gusta ni republica en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.`,
       native:
         'Claude no publica en X por sí solo, y Anthropic no ofrece un conector de X. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás, sin cuenta de desarrollador, sin clave de API y sin extensión de navegador.',
       faq: [
@@ -4669,7 +4672,10 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar un hilo en X?',
           answer:
-            `Como hilo, no. Antwork publica cada post por separado, hasta el límite de ${PLATFORM_TEXT_LIMITS.x} caracteres de X. Claude puede convertir una idea larga en varias publicaciones y programarlas una detrás de otra, pero no quedarán enlazadas como respuestas entre sí.`,
+            `Sí. Pídele a Claude un hilo y Antwork lo publica como tal: el primer post y después hasta ` +
+            `${THREAD_MAX_EXTRA_PARTS} respuestas en orden, cada una dentro del límite de ${PLATFORM_TEXT_LIMITS.x} ` +
+            `caracteres de X y como mucho una con enlace. Funciona en todos los planes, se puede programar como ` +
+            `cualquier post, y cada post del hilo cuenta como un post de X para tu plan y para el límite diario de la cuenta.`,
         },
         {
           question: '¿Es un producto oficial de Anthropic o de X?',
@@ -4677,7 +4683,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. Antwork es un producto independiente. Se conecta a Claude como conector personalizado, de la forma que admite Anthropic, y a X mediante la API oficial de X con un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC2_UPDATED,
     },
   },
   'chatgpt/linkedin': {
@@ -5544,8 +5550,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `through X's official API. There is no X developer account to apply for, no API key or bearer token to manage ` +
         `and no pay-per-use X API bill of your own.`,
       boundary:
-        `Antwork publishes and schedules single posts to your own X account, reads the engagement on your own posts (${METRICS_PLAN.en}), ` +
-        `and replies to comments on them once you approve the reply. It does not post threads, follow, like or repost on your ` +
+        `Antwork publishes and schedules posts and threads to your own X account, reads the engagement on your own posts (${METRICS_PLAN.en}), ` +
+        `and replies to comments on them once you approve the reply. It does not follow, like or repost on your ` +
         `behalf, read your direct messages, or search and scrape other accounts.`,
       native:
         `Claude Code has no X access of its own, and neither Anthropic nor X ships an X MCP server for it. The open-source ` +
@@ -5570,10 +5576,13 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude Code post a thread on X?',
           answer:
-            `Not as a thread. Antwork publishes each post on its own, up to X's ${PLATFORM_TEXT_LIMITS.x}-character limit. Claude Code can turn a long idea into several separate posts and schedule them one after another, but they will not be linked as replies to each other.`,
+            `Yes. Ask Claude Code for a thread and Antwork publishes it as one: the first post, then up to ` +
+            `${THREAD_MAX_EXTRA_PARTS} replies in order, each within X's ${PLATFORM_TEXT_LIMITS.x}-character limit and ` +
+            `at most one of them with a link. It works on every plan, can be scheduled like any post, and each post in ` +
+            `the thread counts as one X post toward your plan and the account's daily limit.`,
         },
       ],
-      updated: LEAF_NOV10_UPDATED,
+      updated: LEAF_DEC2_UPDATED,
     },
     es: {
       title: 'Publica en X (Twitter) desde Claude Code: configuración MCP sin clave de API | Antwork',
@@ -5590,8 +5599,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `(hasta ${PLATFORM_TEXT_LIMITS.x} caracteres) y los programa o publica en tu cuenta desde la terminal, mediante la API oficial de X. ` +
         `No hay que pedir una cuenta de desarrollador de X, ni gestionar una clave de API o un bearer token, ni pagar tú la API de X por uso.`,
       boundary:
-        `Antwork publica y programa publicaciones sueltas en tu propia cuenta de X, lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}) ` +
-        `y responde a los comentarios en ellas cuando apruebas la respuesta. No publica hilos, no sigue, no da me gusta ni republica en tu nombre, ` +
+        `Antwork publica y programa posts e hilos en tu propia cuenta de X, lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}) ` +
+        `y responde a los comentarios en ellas cuando apruebas la respuesta. No sigue, no da me gusta ni republica en tu nombre, ` +
         `no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.`,
       native:
         `Claude Code no tiene acceso propio a X, y ni Anthropic ni X ofrecen un servidor MCP de X para él. Los servidores y skills de ` +
@@ -5616,10 +5625,13 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude Code publicar un hilo en X?',
           answer:
-            `Como hilo, no. Antwork publica cada post por separado, hasta el límite de ${PLATFORM_TEXT_LIMITS.x} caracteres de X. Claude Code puede convertir una idea larga en varias publicaciones y programarlas una detrás de otra, pero no quedarán enlazadas como respuestas entre sí.`,
+            `Sí. Pídele a Claude Code un hilo y Antwork lo publica como tal: el primer post y después hasta ` +
+            `${THREAD_MAX_EXTRA_PARTS} respuestas en orden, cada una dentro del límite de ${PLATFORM_TEXT_LIMITS.x} ` +
+            `caracteres de X y como mucho una con enlace. Funciona en todos los planes, se puede programar como ` +
+            `cualquier post, y cada post del hilo cuenta como un post de X para tu plan y para el límite diario de la cuenta.`,
         },
       ],
-      updated: LEAF_NOV10_UPDATED,
+      updated: LEAF_DEC2_UPDATED,
     },
   },
 }
