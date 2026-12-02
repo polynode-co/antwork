@@ -50,6 +50,8 @@ function FinishContent() {
   // The address given is not the one the link was sent to; the link still works.
   const [emailMismatch, setEmailMismatch] = useState(false);
   const [linkFailure, setLinkFailure] = useState<LinkFailure | null>(null);
+  // The link opened without a stored address; held until auth state is known.
+  const [emailRequired, setEmailRequired] = useState(false);
   const attempted = useRef(false);
   const linkId = searchParams.get(SIGN_IN_LINK_ID_PARAM);
 
@@ -96,9 +98,9 @@ function FinishContent() {
     } catch (err) {
       // error-reporting: log-only — deferred: the effect below reports it (reportHandledError) once auth state is known
       if (extractAuthErrorCode(err) === EMAIL_REQUIRED_CODE) {
-        // Not a failure — the link opened without the stored email, so prompt.
-        authAnalytics.emailPrompted(linkId);
-        setPhase('needEmail');
+        // Not a failure — the link opened without the stored email. Whether to
+        // prompt is decided once the auth state is known (effect below).
+        setEmailRequired(true);
         return;
       }
       // Decided once the auth state is known (effect below): a reopened link
@@ -133,6 +135,39 @@ function FinishContent() {
       reportHandledError(error, 'auth.sign_in.finish', { reason });
     }
   }, [linkFailure, loading, user, redirectAfterSignIn, showError, linkId]);
+
+  // A link opened without the stored address. The address is removed after
+  // the first sign-in, so someone already signed in here who opens the same
+  // link again lands here too: their own address is tried first. A spent link
+  // sends them on; a link for another address (or any other failure) gets the
+  // usual prompt, so a link for a different account still signs that one in.
+  useEffect(() => {
+    if (!emailRequired || loading) return;
+    setEmailRequired(false);
+    const promptForEmail = () => {
+      authAnalytics.emailPrompted(linkId);
+      setPhase('needEmail');
+    };
+    const signedInEmail = user?.email;
+    if (!signedInEmail) {
+      promptForEmail();
+      return;
+    }
+    void (async () => {
+      try {
+        await completeSignInWithEmailLink(signedInEmail);
+        authAnalytics.completed('email', linkId);
+        redirectAfterSignIn();
+      } catch (err) {
+        // error-reporting: log-only — the signed-in address was only a guess; any other outcome is the prompt, whose own attempt reports
+        if (spentLinkOutcome(classifyAuthFailure(err).reason, true) === 'continue') {
+          redirectAfterSignIn();
+          return;
+        }
+        promptForEmail();
+      }
+    })();
+  }, [emailRequired, loading, user, completeSignInWithEmailLink, redirectAfterSignIn, linkId]);
 
   // Attempt completion once on mount.
   useEffect(() => {
