@@ -1,7 +1,6 @@
 import {
   activeFoundingOfferEnd,
   activeBlackFridayOfferEnd,
-  activeLaunchOfferEnd,
   canTakeBlackFridayOffer,
   activeYearlyOffer,
   billsExtraAccounts,
@@ -16,6 +15,7 @@ import {
   resolvePlanEntitlements,
   trialStatus,
 } from '@/lib/billing/entitlements'
+import { activeLaunchOfferEnd, launchOffer } from '@/lib/billing/launch-offer'
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits'
 
 /**
@@ -434,22 +434,44 @@ describe('the founding offer', () => {
   })
 })
 
-describe('the launch offer (PLANS.launchOffer)', () => {
-  const START = Date.parse(PLANS.launchOffer.startsAt)
-  const END = Date.parse(PLANS.launchOffer.endsAt)
-  const enabled = PLANS.launchOffer.enabled
+describe('the launch offer (LAUNCH_OFFER)', () => {
+  // Invented values: the real schedule is server configuration.
+  const START = Date.parse('2031-04-02T09:00:00Z')
+  const END = START + 3 * DAY
+  const CONFIG = JSON.stringify({
+    couponId: 'test-launch-coupon',
+    percentOff: 35,
+    startsAt: new Date(START).toISOString(),
+    endsAt: new Date(END).toISOString(),
+  })
   afterEach(() => {
-    PLANS.launchOffer.enabled = enabled
+    delete process.env.LAUNCH_OFFER
   })
 
-  it('ships switched off: nobody gets it, even inside the window', () => {
-    expect(enabled).toBe(false)
+  it('is off without the setting: nobody gets it', () => {
+    expect(launchOffer()).toBeNull()
     expect(activeLaunchOfferEnd(START + DAY)).toBeNull()
     expect(activeYearlyOffer({}, START + DAY)).toBeNull()
   })
 
-  it('once switched on, runs from startsAt until endsAt', () => {
-    PLANS.launchOffer.enabled = true
+  it.each([
+    ['empty', ''],
+    ['not JSON', '{nope'],
+    ['an array', '[]'],
+    ['no coupon', JSON.stringify({ percentOff: 35, startsAt: '2031-04-02T09:00:00Z', endsAt: '2031-04-05T09:00:00Z' })],
+    ['a percentage out of range', JSON.stringify({ couponId: 'c', percentOff: 0, startsAt: '2031-04-02T09:00:00Z', endsAt: '2031-04-05T09:00:00Z' })],
+    ['an end before its start', JSON.stringify({ couponId: 'c', percentOff: 35, startsAt: '2031-04-05T09:00:00Z', endsAt: '2031-04-02T09:00:00Z' })],
+    ['an unreadable date', JSON.stringify({ couponId: 'c', percentOff: 35, startsAt: 'soon', endsAt: '2031-04-05T09:00:00Z' })],
+  ])('is off, without throwing, when the setting is %s', (_label, raw) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    process.env.LAUNCH_OFFER = raw
+    expect(launchOffer()).toBeNull()
+    expect(activeYearlyOffer({}, START + DAY)).toBeNull()
+    warn.mockRestore()
+  })
+
+  it('runs from startsAt until endsAt and not a moment after', () => {
+    process.env.LAUNCH_OFFER = CONFIG
     expect(activeLaunchOfferEnd(START - 1)).toBeNull()
     expect(activeLaunchOfferEnd(START)).toBe(END)
     expect(activeLaunchOfferEnd(END - 1)).toBe(END)
@@ -457,12 +479,12 @@ describe('the launch offer (PLANS.launchOffer)', () => {
   })
 
   it('is open to anyone, and a founding offer still running comes first', () => {
-    PLANS.launchOffer.enabled = true
+    process.env.LAUNCH_OFFER = CONFIG
     const at = START + DAY
     expect(activeYearlyOffer({}, at)).toEqual({
       kind: 'launch',
-      couponId: PLANS.launchOffer.couponId,
-      percentOff: 50,
+      couponId: 'test-launch-coupon',
+      percentOff: 35,
       endsAt: END,
     })
     const founding = activeYearlyOffer({ foundingOfferEndsAt: new Date(at + DAY) }, at)

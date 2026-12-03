@@ -1,5 +1,6 @@
 import plans from './plans.json';
 import { normalizeAccountAllowance, type AccountAllowance } from './account-allowance';
+import { activeLaunchOfferEnd, launchOffer } from './launch-offer';
 
 /**
  * What a user on the Free / Pro / Business / Scale / Agency plans may do, in one place.
@@ -289,21 +290,6 @@ export function activeFoundingOfferEnd(
 }
 
 /**
- * When the launch offer (`PLANS.launchOffer`) ends, while it is open: a
- * time-limited discount on the first year of any yearly plan, from `startsAt`.
- * Open to everyone in that window,
- * unlike the founding offer, and only once `enabled` is true: that switch and
- * the Stripe coupon (an ops script) are Iker's.
- */
-export function activeLaunchOfferEnd(nowMs: number = Date.now()): number | null {
-  const offer = PLANS.launchOffer;
-  if (!offer.enabled) return null;
-  const start = Date.parse(offer.startsAt);
-  const end = Date.parse(offer.endsAt);
-  return nowMs >= start && nowMs < end ? end : null;
-}
-
-/**
  * When the Black Friday offer (`PLANS.blackFridayOffer`) ends, while it is
  * open: 50% off the first year of any yearly plan, 2026-11-23 to 2026-11-30
  * (the founding offer's end), for everyone who is not paying. Same Stripe
@@ -386,9 +372,10 @@ export function activeYearlyOffer(
       endsAt: blackFriday,
     };
   }
-  const launch = activeLaunchOfferEnd(nowMs);
-  if (launch !== null) {
-    return { kind: 'launch', couponId: PLANS.launchOffer.couponId, percentOff: PLANS.launchOffer.percentOff, endsAt: launch };
+  const launch = launchOffer();
+  const launchEnd = activeLaunchOfferEnd(nowMs, launch);
+  if (launch && launchEnd !== null) {
+    return { kind: 'launch', couponId: launch.couponId, percentOff: launch.percentOff, endsAt: launchEnd };
   }
   return null;
 }

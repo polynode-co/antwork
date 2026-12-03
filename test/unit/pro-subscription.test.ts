@@ -1079,16 +1079,22 @@ describe('subscriptionAmountCents', () => {
 })
 
 describe('createProCheckoutSession: the launch offer', () => {
-  const enabled = PLANS.launchOffer.enabled
-  const inside = Date.parse(PLANS.launchOffer.startsAt) + DAY
+  // Invented values: the real schedule is server configuration (LAUNCH_OFFER).
+  const CONFIG = JSON.stringify({
+    couponId: 'test-launch-coupon',
+    percentOff: 35,
+    startsAt: '2031-04-02T09:00:00Z',
+    endsAt: '2031-04-05T09:00:00Z',
+  })
+  const inside = Date.parse('2031-04-02T09:00:00Z') + DAY
   const start = (interval: 'month' | 'year') =>
     createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval })
   afterEach(() => {
-    PLANS.launchOffer.enabled = enabled
+    delete process.env.LAUNCH_OFFER
     jest.useRealTimers()
   })
 
-  it('switched off, a yearly checkout in the window is at list price', async () => {
+  it('without the setting, a yearly checkout in the window is at list price', async () => {
     jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
     userDoc = {}
     await start('year')
@@ -1096,13 +1102,13 @@ describe('createProCheckoutSession: the launch offer', () => {
     expect(checkoutCalls[0].allow_promotion_codes).toBe(true)
   })
 
-  it('switched on, a yearly checkout in the window takes its coupon; monthly does not', async () => {
+  it('with it, a yearly checkout in the window takes its coupon; monthly does not', async () => {
     jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
-    PLANS.launchOffer.enabled = true
+    process.env.LAUNCH_OFFER = CONFIG
     userDoc = {}
     await start('year')
     await start('month')
-    expect(checkoutCalls[0].discounts).toEqual([{ coupon: PLANS.launchOffer.couponId }])
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'test-launch-coupon' }])
     expect(checkoutCalls[1].discounts).toBeUndefined()
   })
 })

@@ -15,6 +15,7 @@ import {
 import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { partnerCodeField, partnerProps } from '@/lib/partners/partner-code';
 import { getBillingModel } from './billing-model';
+import { launchOffer } from './launch-offer';
 import {
   PLANS,
   activePersonalOffer,
@@ -760,7 +761,7 @@ export async function changePaidPlan(
     plan,
     interval,
     founding_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === PLANS.foundingOffer.couponId),
-    launch_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === PLANS.launchOffer.couponId),
+    launch_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === launchOffer()?.couponId),
     at_period_end: false,
     // Always the subscription's: a plan change never moves it (#3411).
     currency: updated.currency,

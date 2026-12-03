@@ -7,7 +7,7 @@ import { StartLink } from '@/components/marketing/start-link';
 import { planButtonClass } from './plan-card';
 import { cn } from '@/lib/utils';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
-import { PLANS, activeBlackFridayOfferEnd, activeLaunchOfferEnd, isPaidPlan, publicPlanId, type PaidPlan } from '@/lib/billing/entitlements';
+import { PLANS, activeBlackFridayOfferEnd, isPaidPlan, publicPlanId, type PaidPlan } from '@/lib/billing/entitlements';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { useAuth } from '@/components/auth/auth-context';
 import { trackEvent } from '@/lib/analytics';
@@ -46,14 +46,16 @@ export function usePlanReader() {
   // which is open to everyone. Read on the client only, so server HTML never
   // carries a time-dependent offer and hydration always matches.
   // Black Friday is open to every visitor too (a visitor pays nothing).
-  const launchEnd = useSyncExternalStore(noSubscribe, readLaunchOfferEnd, noLaunchOffer);
-  const blackFridayEnd = useSyncExternalStore(noSubscribe, readBlackFridayOfferEnd, noLaunchOffer);
+  // The launch window is server configuration, asked once a page
+  // (`/api/billing/launch-offer`).
+  const blackFridayEnd = useSyncExternalStore(noSubscribe, readBlackFridayOfferEnd, noOffer);
+  const launch = useVisitorLaunchOffer(plans === null);
   const yearlyOffer: YearlyOfferShown | null = plans
     ? (plans.yearlyOffer ?? null)
     : blackFridayEnd !== null
       ? { kind: 'black_friday', percentOff: PLANS.blackFridayOffer.percentOff, endsAt: new Date(blackFridayEnd).toISOString() }
-      : launchEnd !== null
-        ? { kind: 'launch', percentOff: PLANS.launchOffer.percentOff, endsAt: new Date(launchEnd).toISOString() }
+      : launch !== null && Date.parse(launch.endsAt) > Date.now()
+        ? { kind: 'launch', percentOff: launch.percentOff, endsAt: launch.endsAt }
         : null;
   return { resolving, signedIn: !authLoading && user !== null, plans, tier, paidTier, trialPlan, currentCard, canTrial, yearlyOffer };
 }
@@ -66,9 +68,37 @@ export interface YearlyOfferShown {
 }
 
 const noSubscribe = () => () => {};
-const readLaunchOfferEnd = () => activeLaunchOfferEnd();
 const readBlackFridayOfferEnd = () => activeBlackFridayOfferEnd();
-const noLaunchOffer = () => null;
+const noOffer = () => null;
+
+type LaunchOfferShown = { percentOff: number; endsAt: string };
+let launchOfferRequest: Promise<LaunchOfferShown | null> | null = null;
+
+/** The open launch offer for a reader with no plans summary, fetched once a page. */
+function useVisitorLaunchOffer(wanted: boolean): LaunchOfferShown | null {
+  const [offer, setOffer] = useState<LaunchOfferShown | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    launchOfferRequest ??= fetch('/api/billing/launch-offer')
+      .then((r) => (r.ok ? (r.json() as Promise<{ launchOffer?: LaunchOfferShown | null }>) : null))
+      .then((body) => {
+        const o = body?.launchOffer;
+        return o && typeof o.percentOff === 'number' && typeof o.endsAt === 'string' ? o : null;
+      })
+      .catch(() => {
+        // error-reporting: log-only — without an answer the page shows no launch offer, the safe side.
+        return null;
+      });
+    void launchOfferRequest.then((o) => {
+      if (live) setOffer(o);
+    });
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+  return wanted ? offer : null;
+}
 
 export type Reader = ReturnType<typeof usePlanReader>;
 

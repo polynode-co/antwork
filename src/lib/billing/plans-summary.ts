@@ -99,8 +99,8 @@ export interface PlansSummary {
   /**
    * The yearly offer a checkout takes now, for whoever can still take it:
    * the user's founding offer, else Black Friday (`PLANS.blackFridayOffer`, not
-   * paying), else the launch window (`PLANS.launchOffer`,
-   * a time-limited window). What the plan pages show the discount from.
+   * paying), else the launch window (`LAUNCH_OFFER`,
+   * `launch-offer.ts`). What the plan pages show the discount from.
    */
   yearlyOffer: { kind: YearlyOffer['kind']; percentOff: number; endsAt: string } | null;
   /** The Agency features the user's plan includes. */

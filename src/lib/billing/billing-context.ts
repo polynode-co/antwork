@@ -2,7 +2,6 @@ import {
   PLANS,
   activeFoundingOfferEnd,
   activeBlackFridayOfferEnd,
-  activeLaunchOfferEnd,
   canTakeBlackFridayOffer,
   activeGraceEnd,
   isPaidPlan,
@@ -10,6 +9,7 @@ import {
   publicPlanId,
   resolvePlanEntitlements,
 } from './entitlements';
+import { activeLaunchOfferEnd, launchOffer as configuredLaunchOffer } from './launch-offer';
 import { billingUrl } from './limit-reply';
 import { buildOfferFacts, type OfferFacts } from './offer-facts';
 
@@ -39,7 +39,7 @@ export interface BillingContext {
    */
   foundingOffer?: { percentOff: number; endsAt: string };
   /**
-   * The launch offer (`PLANS.launchOffer`): the same
+   * The launch offer (`LAUNCH_OFFER`, `launch-offer.ts`): the same
    * discount for everyone who can take it, until `endsAt`. Absent while the
    * user holds the founding offer, which a checkout takes first.
    */
@@ -112,9 +112,10 @@ export function billingContext(
       endsAt: new Date(blackFridayEnd).toISOString(),
     };
   }
-  const launchEnd = offerOpen && offerEnd === null && blackFridayEnd === null ? activeLaunchOfferEnd(nowMs) : null;
-  if (launchEnd !== null) {
-    context.launchOffer = { percentOff: PLANS.launchOffer.percentOff, endsAt: new Date(launchEnd).toISOString() };
+  const launch = offerOpen && offerEnd === null && blackFridayEnd === null ? configuredLaunchOffer() : null;
+  const launchEnd = activeLaunchOfferEnd(nowMs, launch);
+  if (launch && launchEnd !== null) {
+    context.launchOffer = { percentOff: launch.percentOff, endsAt: new Date(launchEnd).toISOString() };
   }
 
   const offer = context.foundingOffer
