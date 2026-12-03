@@ -211,13 +211,17 @@ const nextConfig = {
   // Add HTTP headers for performance
   // Only apply aggressive caching in production (prd) to allow hot reloading in dev/stg
   async headers() {
-    // CORS for `/api/v1/*`, for partner apps that call the API from a browser
-    // frame (the partner app's own origin, set below). Static headers here,
-    // not `proxy.ts`: the proxy buffers request bodies up to 10MB and would
-    // truncate media uploads. Next answers the preflight `OPTIONS` itself and
-    // these headers ride on it. Safe because `/api/v1` authenticates by bearer
-    // token only, never by cookie; one origin, because the header takes one.
-    const API_V1_BROWSER_ORIGIN = 'https://partner-app.example.com';
+    // CORS for `/api/v1/*`, for a partner app that calls the API from a
+    // browser frame: its origin is `API_V1_BROWSER_ORIGIN`, a build argument
+    // (headers are fixed when the app is built), and unset means no CORS.
+    // Static headers here, not `proxy.ts`: the proxy buffers request bodies up
+    // to 10MB and would truncate media uploads. Next answers the preflight
+    // `OPTIONS` itself and these headers ride on it. Safe because `/api/v1`
+    // authenticates by bearer token only, never by cookie; one origin, because
+    // the header takes one.
+    const API_V1_BROWSER_ORIGIN = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.API_V1_BROWSER_ORIGIN ?? '')
+      ? process.env.API_V1_BROWSER_ORIGIN
+      : '';
     const apiV1Cors = API_V1_BROWSER_ORIGIN
       ? [
           {

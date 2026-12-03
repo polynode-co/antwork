@@ -33,6 +33,8 @@ ARG NEXT_PUBLIC_POSTHOG_HOST
 ARG NEXT_PUBLIC_SKIP_PAYMENT_STEP
 ARG NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID
 ARG NEXT_PUBLIC_GOOGLE_PICKER_API_KEY
+# Server-side build settings: read by next.config.mjs while building, not inlined.
+ARG API_V1_BROWSER_ORIGIN
 
 # Expose them to the build process
 ENV NEXT_PUBLIC_ENV=$NEXT_PUBLIC_ENV

@@ -9,7 +9,7 @@
 
 import { createHmac } from 'node:crypto'
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
-import { looksLikeAccessToken, verifyOAuthAccessToken } from '@/lib/api-v1/oauth-token'
+import { apiV1OAuthClients, looksLikeAccessToken, verifyOAuthAccessToken } from '@/lib/api-v1/oauth-token'
 import { verifyApiKey } from '@/lib/api-keys/verify'
 import { verifySubscriptionAccess } from '@/lib/api-auth'
 import { checkApiRateLimit } from '@/lib/api-v1/rate-limit'
@@ -36,6 +36,27 @@ function mint(claims: Record<string, unknown>, { secret = SECRET, alg = 'HS256' 
 }
 
 const PARTNER = { sub: 'user-1', client_id: 'partner-app', scope: 'read write publish media offline_access', rt: 'grant-1' }
+
+const CLIENT_IDS = process.env.API_V1_OAUTH_CLIENT_IDS
+beforeEach(() => {
+  process.env.API_V1_OAUTH_CLIENT_IDS = 'other-app, partner-app'
+})
+afterEach(() => {
+  if (CLIENT_IDS === undefined) delete process.env.API_V1_OAUTH_CLIENT_IDS
+  else process.env.API_V1_OAUTH_CLIENT_IDS = CLIENT_IDS
+})
+
+describe('apiV1OAuthClients', () => {
+  it('reads a comma-separated list, ignoring blanks', () => {
+    expect([...apiV1OAuthClients(' a-app ,, b-app ')]).toEqual(['a-app', 'b-app'])
+  })
+
+  it('is empty when unset', () => {
+    delete process.env.API_V1_OAUTH_CLIENT_IDS
+    expect(apiV1OAuthClients().size).toBe(0)
+    expect(apiV1OAuthClients('').size).toBe(0)
+  })
+})
 
 describe('verifyOAuthAccessToken', () => {
   const verify = (token: string) => verifyOAuthAccessToken(token, { secret: SECRET, now: NOW })
@@ -68,6 +89,11 @@ describe('verifyOAuthAccessToken', () => {
     ['an hour-long token without a grant', mint({ ...PARTNER, rt: undefined })],
   ])('refuses %s', (_label, token) => {
     expect(verify(token)).toEqual({ ok: false })
+  })
+
+  it('refuses every client while none is configured', () => {
+    delete process.env.API_V1_OAUTH_CLIENT_IDS
+    expect(verify(mint(PARTNER))).toEqual({ ok: false })
   })
 
   it('refuses everything while the service has no secret', () => {

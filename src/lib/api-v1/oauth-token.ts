@@ -12,13 +12,25 @@ import { isApiKeyScope, type ApiKeyPrincipal } from '@/lib/api-keys/types';
  * grant the token names (`grant`) is checked live by the caller
  * (`isOAuthGrantLive`), so revocation does not wait for the hour.
  *
- * Only clients named in `API_V1_OAUTH_CLIENTS` are accepted. A token an AI
+ * Only clients named in `API_V1_OAUTH_CLIENT_IDS` are accepted. A token an AI
  * client got for MCP stays an MCP token; the REST API opening to every MCP
  * grant would be a decision of its own, not a side effect of this one.
  */
 
-/** OAuth client ids (`oauth_clients` doc ids) whose tokens `/api/v1` accepts. */
-export const API_V1_OAUTH_CLIENTS: ReadonlySet<string> = new Set(['partner-app']);
+/**
+ * OAuth client ids (`oauth_clients` doc ids) whose tokens `/api/v1` accepts:
+ * `API_V1_OAUTH_CLIENT_IDS`, comma-separated, set on the app service. Each is
+ * a confidential client registered by hand (`client_secret_hash`, the agent
+ * service's `_authenticate_client`). Unset, no OAuth token is accepted here.
+ */
+export function apiV1OAuthClients(raw: string | undefined = process.env.API_V1_OAUTH_CLIENT_IDS): ReadonlySet<string> {
+  return new Set(
+    (raw ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
+}
 
 export type OAuthTokenVerification =
   /** `grant` is null only for a token minted before tokens named one. */
@@ -80,7 +92,7 @@ export function verifyOAuthAccessToken(
   if (!grant && !(typeof claims.iat === 'number' && claims.exp - claims.iat <= LEGACY_TTL_SECONDS)) {
     return { ok: false };
   }
-  if (typeof claims.client_id !== 'string' || !API_V1_OAUTH_CLIENTS.has(claims.client_id)) {
+  if (typeof claims.client_id !== 'string' || !apiV1OAuthClients().has(claims.client_id)) {
     return { ok: false };
   }
 
