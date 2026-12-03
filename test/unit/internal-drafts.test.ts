@@ -147,7 +147,7 @@ jest.mock('@/lib/posts/daily-cap', () => ({
   proposedTimeConflict: jest.fn(async () => null),
 }))
 jest.mock('@/lib/platforms/linkedin/companies', () => ({ findLinkedInCompany: jest.fn() }))
-// Owners asked for youtube.force-ssl (the allow-listed accounts); nobody by default.
+// Owners asked for youtube.force-ssl; nobody by default.
 const mockForceSslOwners = new Set<string>()
 jest.mock('@/lib/socials/youtube-scopes', () => ({
   ...jest.requireActual('@/lib/socials/youtube-scopes'),
