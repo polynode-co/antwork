@@ -81,6 +81,29 @@ const BROKEN_FIRESTORE_BINDING =
   /^Expected first argument to doc\(\) to be a CollectionReference, a DocumentReference or FirebaseFirestore$/
 
 /**
+ * React refusing an element whose component is missing, the render-time form
+ * of `BUNDLED_IMPORT_CALL`: a page from one build rendered against client
+ * modules from another names a component the tab's module graph does not
+ * export.
+ *
+ * - #306: a `lazy()` component resolved to something that is not a component
+ *   (`next/dynamic` and the RSC client references are lazy).
+ * - #130 with `undefined`: an element whose type is undefined, an import binding
+ *   that resolved to nothing. Only the `undefined` form: an object or a string
+ *   given as a component is a bug in our code, not a missing binding.
+ *
+ * Production builds throw the minified message, development the full one. A
+ * real bug of either shape fails again after the reload, inside the TTL, and is
+ * reported then.
+ */
+const MISSING_COMPONENT: RegExp[] = [
+  /^Minified React error #306[;:]/,
+  /^Element type is invalid\. Received a promise that resolves to: /,
+  /^Minified React error #130[;:].*[?&]args\[\]=undefined(&|$)/,
+  /^Element type is invalid: expected a string \(for built-in components\) or a class\/function \(for composite components\) but got: undefined\./,
+]
+
+/**
  * True when an error looks like deploy version skew rather than a bug.
  *
  * Deliberately conservative. A real `x is not a function` in our code must keep
@@ -90,7 +113,8 @@ const BROKEN_FIRESTORE_BINDING =
  * render does not. The one exception is the bundler's import-call shape
  * (`BUNDLED_IMPORT_CALL`), which no bug in our source produces, and Firestore's
  * refusal of a `db` that is not one (`BROKEN_FIRESTORE_BINDING`), which no
- * type-checked caller of ours produces. Browsers that do not name that frame (Safari, Firefox) are
+ * type-checked caller of ours produces, and React's missing-component errors
+ * (`MISSING_COMPONENT`). Browsers that do not name that frame (Safari, Firefox) are
  * not matched; for them only the explicit chunk-fetch failures recover.
  */
 export function isStaleDeployError(error: unknown): boolean {
@@ -107,6 +131,9 @@ export function isStaleDeployError(error: unknown): boolean {
     return true
   }
   if (name === 'FirebaseError' && BROKEN_FIRESTORE_BINDING.test(msg)) {
+    return true
+  }
+  if (MISSING_COMPONENT.some((pattern) => pattern.test(msg))) {
     return true
   }
 

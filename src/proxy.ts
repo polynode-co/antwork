@@ -6,6 +6,7 @@ import { CLIENT_CONNECT_COOKIE, clientConnectReturnPath } from '@/lib/client-lin
 import { isSelfHosted, selfHostedRedirect } from '@/lib/self-hosted'
 import { englishOnlyBlogRewrite } from '@/lib/blog-locale'
 import { consentCsp, isConsentPath, newCspNonce } from '@/lib/consent-csp'
+import { PAGE_CACHE_CONTROL, isPageRequest } from '@/lib/page-cache-control'
 import {
   PAGE_MARKDOWN_FETCH_HEADER,
   PAGE_MARKDOWN_PATH_HEADER,
@@ -173,6 +174,9 @@ async function handleRequest(request: NextRequest) {
     headers.set('X-NEXT-INTL-LOCALE', routing.defaultLocale)
     const response = NextResponse.rewrite(url, { request: { headers } })
     response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+    if (isPageRequest(request.headers)) {
+      response.headers.set('Cache-Control', PAGE_CACHE_CONTROL)
+    }
     return response
   }
 
@@ -199,6 +203,11 @@ async function handleRequest(request: NextRequest) {
 
   // Add Cross-Origin-Opener-Policy header to allow popups for Firebase Auth
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+
+  // A page or its RSC payload is never kept by the browser (`page-cache-control.ts`).
+  if (isPageRequest(request.headers)) {
+    response.headers.set('Cache-Control', PAGE_CACHE_CONTROL)
+  }
 
   // Remove hreflang Link headers for blog post routes
   // Blog posts are unique per language and don't have translations

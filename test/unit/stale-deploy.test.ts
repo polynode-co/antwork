@@ -45,6 +45,34 @@ describe('isStaleDeployError', () => {
       'Firestore refusing the tab\'s db (#3370)',
       err('FirebaseError', 'Expected first argument to doc() to be a CollectionReference, a DocumentReference or FirebaseFirestore'),
     ],
+    [
+      'a lazy component that resolved to nothing (production)',
+      err(
+        'Error',
+        'Minified React error #306; visit https://react.dev/errors/306?args[]=undefined&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.'
+      ),
+    ],
+    [
+      'a lazy component that resolved to nothing (development)',
+      err(
+        'Error',
+        'Element type is invalid. Received a promise that resolves to: undefined. Lazy element type must resolve to a class or function.'
+      ),
+    ],
+    [
+      'an element whose type is undefined (production)',
+      err(
+        'Error',
+        'Minified React error #130; visit https://react.dev/errors/130?args[]=undefined&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.'
+      ),
+    ],
+    [
+      'an element whose type is undefined (development)',
+      err(
+        'Error',
+        "Element type is invalid: expected a string (for built-in components) or a class/function (for composite components) but got: undefined. You likely forgot to export your component from the file it's defined in."
+      ),
+    ],
   ])('matches %s', (_label, error) => {
     expect(isStaleDeployError(error)).toBe(true)
   })
@@ -96,6 +124,17 @@ describe('isStaleDeployError', () => {
         "Cannot read properties of undefined (reading 'includes')",
         "TypeError: Cannot read properties of undefined (reading 'includes')\n    at d (https://antwork.io/_next/static/chunks/a.js:1:1)"
       ),
+    ],
+    [
+      'an element whose type is an object (a bug, not a missing binding)',
+      err(
+        'Error',
+        'Minified React error #130; visit https://react.dev/errors/130?args[]=object&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.'
+      ),
+    ],
+    [
+      'another minified React error',
+      err('Error', 'Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message.'),
     ],
     ['a generic error', err('Error', 'Something failed')],
     ['a Firestore error', err('FirebaseError', 'Missing or insufficient permissions.')],
