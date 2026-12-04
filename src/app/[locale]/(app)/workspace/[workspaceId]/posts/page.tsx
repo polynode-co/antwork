@@ -33,6 +33,14 @@ import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { PlatformLogo, PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
 import { sortPostSections, type PostSort } from '@/components/posts/shared/post-sort'
+import {
+  ALL_ACCOUNTS,
+  DEFAULT_POSTS_VIEW,
+  parsePostsView,
+  postsViewSearch,
+  rememberPostsView,
+  type PostsTab,
+} from '@/components/posts/shared/posts-view'
 import { BulkBar } from '@/components/posts/tables/bulk-bar'
 import { AttentionPanel } from '@/components/posts/tables/attention-panel'
 import { ApprovalBar } from '@/components/posts/tables/approval-bar'
@@ -58,38 +66,13 @@ import { IdeasBanner, IdeasView, ideaHref } from '@/components/posts/ideas/ideas
 import { useIdeas } from '@/components/posts/ideas/use-ideas'
 import { splitIdeas } from '@/components/posts/ideas/idea-model'
 
-type Tab = 'ideas' | 'all' | 'needs_you' | 'draft' | 'scheduled' | 'published'
+type Tab = PostsTab
 
 // Left to right: an idea, everything, what needs you, then a post's life
 // (Posts v3, Pencil `jqMAq`).
 const TABS: Tab[] = ['ideas', 'all', 'needs_you', 'draft', 'scheduled', 'published']
-const ALL_ACCOUNTS = 'all'
 /** Rows per "Load more". A post's versions are never split across it. */
 const PAGE = 25
-
-/**
- * `?status=` from older links: the review link a manager run ends with, the
- * failed-post emails, the approvals notice. Failed and held posts now live in
- * Needs you.
- */
-function tabFromStatus(status: string | null): Tab | null {
-  switch (status) {
-    case 'failed':
-    case 'pending_approval':
-    case 'needs_you':
-      return 'needs_you'
-    case 'idea':
-    case 'ideas':
-      return 'ideas'
-    case 'all':
-    case 'draft':
-    case 'scheduled':
-    case 'published':
-      return status
-    default:
-      return null
-  }
-}
 
 function inTab(post: ScheduledPost, tab: Tab, account?: SocialAccount | null, firstCommentLocked = false): boolean {
   switch (tab) {
@@ -165,33 +148,49 @@ export default function PostsPage() {
   // in different sections or disagree about what "today" is.
   const [now] = React.useState(() => new Date())
 
-  // Only on a workspace SWITCH. On mount this would clear the `?accountId=`
-  // applied below, so the first run is skipped rather than resetting filters to
-  // defaults they already hold.
+  // Only on a workspace SWITCH. On mount this would clear the view read from
+  // the URL below, so the first run is skipped rather than resetting filters
+  // to defaults they already hold.
   const mountedWorkspace = React.useRef(workspaceId)
   React.useEffect(() => {
     if (mountedWorkspace.current === workspaceId) return
     mountedWorkspace.current = workspaceId
-    setTabState('all')
-    setAccountIdState(ALL_ACCOUNTS)
-    setQueryState('')
+    setTabState(DEFAULT_POSTS_VIEW.tab)
+    setAccountIdState(DEFAULT_POSTS_VIEW.accountId)
+    setQueryState(DEFAULT_POSTS_VIEW.query)
+    setSortState(DEFAULT_POSTS_VIEW.sort)
     setSelected(new Set())
   }, [workspaceId])
 
-  // An account page's "View all" link lands here already narrowed to that
-  // account, and `?status=` on a tab.
+  // The view lives in the URL (`posts-view.ts`): an account page's "View all"
+  // lands already narrowed to that account, and Back or a reload restores the
+  // tab, account, search and sort that were left.
   //
   // Read from `window.location` in an effect rather than `useSearchParams`:
   // the hook would make this page need a Suspense boundary to prerender, and
   // reading it during render would hydrate against a server pass that saw no
   // query string.
+  const [urlRead, setUrlRead] = React.useState(false)
   React.useEffect(() => {
-    const search = new URLSearchParams(window.location.search)
-    const fromUrl = search.get('accountId')
-    if (fromUrl) setAccountIdState(fromUrl)
-    const fromStatus = tabFromStatus(search.get('status'))
-    if (fromStatus) setTabState(fromStatus)
+    const view = parsePostsView(window.location.search)
+    setTabState(view.tab)
+    setAccountIdState(view.accountId)
+    setQueryState(view.query)
+    setSortState(view.sort)
+    setUrlRead(true)
   }, [])
+
+  // Every change goes back into the URL, replacing the entry rather than
+  // adding one, so Back still leaves the page in one step. Not before the URL
+  // was read, or the defaults of the first render would wipe it.
+  React.useEffect(() => {
+    if (!urlRead) return
+    const search = postsViewSearch({ tab, accountId, query, sort }, window.location.search)
+    if (search !== window.location.search) {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`)
+    }
+    rememberPostsView(workspaceId, search)
+  }, [urlRead, tab, accountId, query, sort, workspaceId])
 
   const rows: PostRow[] = React.useMemo(
     () =>

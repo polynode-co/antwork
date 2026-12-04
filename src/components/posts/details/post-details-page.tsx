@@ -36,6 +36,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
 import { offerUploadLimitSchedule, uploadLimitEarliest } from '@/components/posts/shared/upload-limit-offer'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
+import { usePostsListHref } from '@/components/posts/shared/posts-view'
 import {
   offerTikTokAudience,
   rewordTikTokAudience,
@@ -144,6 +145,7 @@ export function PostDetailsPage({
 }) {
   const t = useTranslations('posts.details')
   const { state, reload, deleted, gone } = usePostDetails(workspaceId, postId)
+  const postsHref = usePostsListHref(workspaceId)
 
   if (state.kind === 'loading') return <BrandedLoading variant="inline" />
   if (state.kind === 'missing') {
@@ -152,7 +154,7 @@ export function PostDetailsPage({
         <div className="flex flex-col items-start gap-3 py-10">
           <p className="font-ibm-plex font-light text-[24px] text-ink">{t('page.missingTitle')}</p>
           <p className="font-sans text-[13.5px] text-ink-soft">{t('page.missingBody')}</p>
-          <Link href={`/workspace/${workspaceId}/posts`} className={flatButtonClass()}>
+          <Link href={postsHref} className={flatButtonClass()}>
             <ArrowLeft className="w-3.5 h-3.5" />
             {t('page.backToPosts')}
           </Link>
@@ -279,6 +281,8 @@ function PostDetails({
   const tApproval = useTranslations('posts.approval')
   const tAlreadyPublished = useTranslations('posts.alreadyPublished')
   const followPublish = usePublishFollower(workspaceId)
+  // The way back to Posts opens the view the list was left in.
+  const postsHref = usePostsListHref(workspaceId)
   const targetOf = (v: ScheduledPost) => publishTargetOf(v, accounts.find((a) => a.id === v.accountId))
 
   const status = detailsStatus(post)
@@ -665,7 +669,7 @@ function PostDetails({
       if (response.ok) {
         toast.success(tDelete('success'))
         setShowDelete(false)
-        router.push(`/workspace/${workspaceId}/posts`)
+        router.push(postsHref)
         await onDeleted()
       } else {
         // error-reporting: log-only — the body of a non-OK response may not be
@@ -959,7 +963,7 @@ function PostDetails({
         <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-7 pt-4 lg:pt-6 pb-28 lg:pb-12 flex flex-col gap-5 lg:gap-6">
           {/* Mobile top row */}
           <div className="lg:hidden flex items-center justify-between">
-            <Link href={`/workspace/${workspaceId}/posts`} className="flex items-center gap-1 font-sans text-[14px] font-medium text-ink">
+            <Link href={postsHref} className="flex items-center gap-1 font-sans text-[14px] font-medium text-ink">
               <ChevronLeft className="w-4 h-4" />
               {tp('breadcrumbPosts')}
             </Link>
@@ -969,7 +973,7 @@ function PostDetails({
           {/* Header */}
           <header className="flex flex-col gap-3">
             <nav className="hidden lg:flex items-center gap-2 font-sans text-[13px] text-ink-soft" aria-label={tp('breadcrumb')}>
-              <Link href={`/workspace/${workspaceId}/posts`} className="flex items-center gap-1.5 hover:text-ink">
+              <Link href={postsHref} className="flex items-center gap-1.5 hover:text-ink">
                 <ArrowLeft className="w-3.5 h-3.5" />
                 {tp('breadcrumbPosts')}
               </Link>
