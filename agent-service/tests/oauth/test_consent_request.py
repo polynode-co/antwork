@@ -171,6 +171,28 @@ def test_redirect_display_host(uri, host):
     assert redirect_display_host(uri) == host
 
 
+def test_no_answer_about_a_consent_request_is_cached(db, monkeypatch):
+    # A cached live answer let a revisit show an approved request as live again.
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(router, "get_client", lambda cid: {"client_name": "Claude"})
+    app = FastAPI()
+    app.include_router(router.router)
+    client = TestClient(app)
+    request_id = _store_request()
+
+    live = client.get("/oauth/consent-request", params={"request": request_id})
+    assert live.status_code == 200
+    assert live.headers["cache-control"] == "no-store"
+
+    storage.issue_code_for_request(request_id, "uid-1")
+    gone = client.get("/oauth/consent-request", params={"request": request_id})
+    assert gone.status_code == 400
+    assert gone.json()["detail"]["error"] == "authorization_expired"
+    assert gone.headers["cache-control"] == "no-store"
+
+
 async def test_an_issued_code_is_not_a_consent_request(db, monkeypatch):
     code = storage.issue_code_for_request(_store_request(), "uid-1")
     monkeypatch.setattr(router, "get_client", lambda cid: {"client_name": "Claude"})

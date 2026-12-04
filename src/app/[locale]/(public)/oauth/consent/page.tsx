@@ -25,7 +25,9 @@ import { isAllowedRedirectUri } from '@/lib/oauth-redirect-uri'
 import { agentServiceUrl, consentRequestId, fetchConsentRequest, type ConsentRequestLoad } from '@/lib/oauth-consent-request'
 import { localStorageLost } from '@/lib/browser-storage'
 import {
+  approvedClientName,
   countExpiredRepeats,
+  markApproved,
   markDecided,
   readConsentHistory,
   recordView,
@@ -255,11 +257,22 @@ export default function OAuthConsentPage() {
   // `oauth-consent-request.ts`); no authorization code exists until Allow.
   const requestId = consentRequestId(searchParams)
   const [requestLoad, setRequestLoad] = useState<ConsentRequestLoad | null>(null)
+  // The client name of an approval this browser already made for this
+  // request, or null. A revisit (back button, restored tab) then says the app
+  // is connected: the server no longer has the request, and "expired" would
+  // tell someone already connected to start again.
+  const [alreadyApproved, setAlreadyApproved] = useState<string | null>(null)
   useEffect(() => {
     if (!requestId) return
     let cancelled = false
     fetchConsentRequest(agentServiceUrl(window.location.origin), requestId).then((load) => {
       if (cancelled) return
+      const approvedAs = approvedClientName(readConsentHistory(window.localStorage), requestId)
+      if (approvedAs !== null) {
+        setAlreadyApproved(approvedAs)
+        setRequestLoad(load)
+        return
+      }
       if (load.status === 'error') reportHandledError(load.error, 'oauth_consent_page.load_request')
       // A request that died before the page loaded: the same product outcome
       // as the timer or the callback finding it dead.
@@ -526,6 +539,13 @@ export default function OAuthConsentPage() {
         // $exception. Every other refusal still flows to the catch below.
         if (response.status === 400 && detail?.error === 'authorization_expired') {
           decisionInFlight.current = false
+          // Approved already, from another tab of this browser: connected, not expired.
+          const approvedAs = approvedClientName(readConsentHistory(window.localStorage), requestId)
+          if (approvedAs !== null) {
+            setAlreadyApproved(approvedAs)
+            setSubmitting(false)
+            return
+          }
           if (!expiryTracked.current) {
             expiryTracked.current = true
             trackEvent(EVENTS.MCP_CONSENT_EXPIRED, { client_name: clientName, detected_by: 'callback' })
@@ -544,6 +564,12 @@ export default function OAuthConsentPage() {
         // never a URI that would run on this page's origin.
         if (!isAllowedRedirectUri(data.redirect_uri)) throw new Error(t('errorRedirectRefused'))
         redirected.current = true
+        if (action === 'approve') {
+          writeConsentHistory(
+            window.localStorage,
+            markApproved(readConsentHistory(window.localStorage), requestId, clientName)
+          )
+        }
         if (action === 'approve') openSetupTab()
         window.location.href = data.redirect_uri
         // For non-http redirects (custom protocols, localhost callbacks),
@@ -667,7 +693,8 @@ export default function OAuthConsentPage() {
 
   // A request the server no longer has (expired, already decided) or could
   // not be read: either way the way forward is a fresh start from the app.
-  if (codeExpired || (requestLoad !== null && requestLoad.status !== 'ok')) {
+  // Unless this browser approved it: then the connection is live (below).
+  if (alreadyApproved === null && (codeExpired || (requestLoad !== null && requestLoad.status !== 'ok'))) {
     return <BrokenPairingCard variant="expired" clientLabel={requestInfo ? clientLabel : t('invalid.clientFallback')} />
   }
 
@@ -694,7 +721,7 @@ export default function OAuthConsentPage() {
     )
   }
 
-  if (authorized) {
+  if (authorized || alreadyApproved !== null) {
     return (
       <div className="min-h-screen bg-paper flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-[520px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)]">
@@ -712,7 +739,7 @@ export default function OAuthConsentPage() {
             </div>
             <p className="text-[14.5px] leading-[22px] text-ink-soft">
               {t.rich('authorizedBody', {
-                client: clientName,
+                client: alreadyApproved || clientName,
                 name: (chunks) => <span className="font-semibold text-ink">{chunks}</span>,
               })}
             </p>

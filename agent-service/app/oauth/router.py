@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import unquote_plus, urlencode, urlparse
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
@@ -368,7 +368,18 @@ def _expired_request() -> HTTPException:
             "error": "authorization_expired",
             "error_description": "Invalid or expired authorization request",
         },
+        headers=NO_STORE,
     )
+
+
+# A consent request lives until it is decided, so no answer about one may be
+# reused: a revisit served from the browser's cache showed an approved request
+# as live, and its second Allow then failed as expired.
+NO_STORE = {"Cache-Control": "no-store"}
+
+
+def _no_store(response: Response) -> None:
+    response.headers.update(NO_STORE)
 
 
 def _live_consent_request(request_id: str) -> dict[str, Any]:
@@ -378,7 +389,7 @@ def _live_consent_request(request_id: str) -> dict[str, Any]:
         raise _expired_request()
     # Nothing below may hand the browser a URI it should not open.
     if not is_allowed_redirect_uri(auth_req.get("redirect_uri", "")):
-        raise HTTPException(400, "redirect_uri scheme is not allowed")
+        raise HTTPException(400, "redirect_uri scheme is not allowed", headers=NO_STORE)
     return auth_req
 
 
@@ -390,7 +401,7 @@ def _with_query(uri: str, params: dict[str, str]) -> str:
 # Consent request: GET /oauth/consent-request
 # ---------------------------------------------------------------------------
 
-@router.get("/oauth/consent-request")
+@router.get("/oauth/consent-request", dependencies=[Depends(_no_store)])
 async def oauth_consent_request(request: str):
     """What the consent page shows, read from the server rather than its URL.
 

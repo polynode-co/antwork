@@ -70,7 +70,11 @@ export async function fetchConsentRequest(
 ): Promise<ConsentRequestLoad> {
   let response: Response
   try {
-    response = await fetchImpl(`${baseUrl}/oauth/consent-request?request=${encodeURIComponent(requestId)}`)
+    // Never from the browser's cache: a request is live only until it is
+    // decided, and a cached answer showed an approved one as live again.
+    response = await fetchImpl(`${baseUrl}/oauth/consent-request?request=${encodeURIComponent(requestId)}`, {
+      cache: 'no-store',
+    })
   } catch (err) {
     // error-reporting: log-only — the caller reports the `error` outcome.
     return { status: 'error', error: err instanceof Error ? err : new Error(String(err)) }

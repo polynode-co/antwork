@@ -3,7 +3,9 @@ import { join } from 'path'
 import {
   CONSENT_HISTORY_KEY,
   type ConsentView,
+  approvedClientName,
   countExpiredRepeats,
+  markApproved,
   markDecided,
   readConsentHistory,
   recordView,
@@ -94,6 +96,21 @@ describe('the consent history', () => {
     expect(noteFor(history)).toBe(false)
   })
 
+  it('remembers an approval under the client name, through a later view and storage', () => {
+    const approved = markApproved([view('a', 5 * min), view('b', 4 * min)], 'a', 'Claude')
+    expect(approvedClientName(approved, 'a')).toBe('Claude')
+    expect(approvedClientName(approved, 'b')).toBeNull()
+    expect(approvedClientName(markDecided([view('a', 5 * min)], 'a'), 'a')).toBeNull()
+    // A revisit records the view again; the approval survives it.
+    const revisited = recordView(approved, view('a', 0), now)
+    expect(approvedClientName(revisited, 'a')).toBe('Claude')
+
+    const store = new Map<string, string>()
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    writeConsentHistory(storage, revisited)
+    expect(approvedClientName(readConsentHistory(storage), 'a')).toBe('Claude')
+  })
+
   it('round-trips through storage and ignores anything it did not write', () => {
     const store = new Map<string, string>()
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
@@ -126,6 +143,15 @@ describe('consent page wiring', () => {
     expect(page).toContain('countExpiredRepeats(history, { code, clientId, uid }, now)')
     const decide = page.slice(page.indexOf('const handleAction = async'), page.indexOf('const response = await fetch'))
     expect(decide).toContain('markDecided(readConsentHistory(window.localStorage), requestId)')
+  })
+
+  it('a revisit of a request approved here shows the connection, not the expired screen', () => {
+    const decide = page.slice(page.indexOf('const handleAction = async'), page.indexOf('const handleCopyPrompt'))
+    expect(decide).toContain('markApproved(readConsentHistory(window.localStorage), requestId, clientName)')
+    const load = page.slice(page.indexOf('fetchConsentRequest(agentServiceUrl'), page.indexOf('const requestInfo ='))
+    expect(load).toContain('setAlreadyApproved(approvedAs)')
+    expect(page).toContain('if (alreadyApproved === null && (codeExpired ||')
+    expect(page).toContain('if (authorized || alreadyApproved !== null) {')
   })
 
   it('keeps Allow and Deny, and adds a Not now that decides nothing', () => {
