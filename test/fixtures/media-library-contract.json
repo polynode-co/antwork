@@ -1361,6 +1361,7 @@
       "expected": {
         "error": "media_in_use",
         "message": "a.jpg is attached to 2 post(s). Remove it from them first, then delete it.",
+        "nextStep": "Take it off the draft or scheduled post(s) with attach_media (that post's media_urls without it), then delete it.",
         "usedInPosts": [
           {
             "id": "p1",
@@ -1433,13 +1434,17 @@
       },
       "expected": {
         "error": "media_in_use",
-        "message": "That file is attached to 1 post(s). Remove it from them first, then delete it.",
+        "message": "That file is attached to 1 published post(s).",
+        "nextStep": "Media cannot be detached from a published post. To free the file, either keep it, or, only if the user agrees, delete_post on that post without delete_from_platforms: it removes Antwork's record and the live post stays on the network.",
         "usedInPosts": [
           {
             "id": "p3",
             "status": "published",
             "scheduledFor": null
           }
+        ],
+        "publishedPostIds": [
+          "p3"
         ]
       },
       "writes": {},

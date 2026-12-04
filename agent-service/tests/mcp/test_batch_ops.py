@@ -189,6 +189,60 @@ async def test_delete_media_ids_reports_media_in_use_per_item(env, monkeypatch):
     assert (await server.delete_media(media_ids=[f"m{i}" for i in range(51)]))["error"] == "too_many_media"
 
 
+def _held_by(*posts):
+    def route(_wid, *, actor_id, media_id):
+        raise nextjs_client.InternalRefusal({
+            "error": "media_in_use",
+            "name": "clip.mp4",
+            "usedInPosts": [{"id": pid, "status": status, "scheduledFor": None} for pid, status in posts],
+        })
+
+    return route
+
+
+async def test_media_in_use_on_a_draft_says_to_take_it_off(env, monkeypatch):
+    monkeypatch.setattr(nextjs_client, "delete_media", _held_by(("p1", "draft")))
+    out = await server.delete_media(media_id="m1")
+    assert out["error"] == "media_in_use"
+    assert "Remove it from them first" in out["message"]
+    assert "attach_media" in out["nextStep"]
+    assert "publishedPostIds" not in out
+
+
+async def test_media_in_use_on_a_published_post_names_what_can_be_done(env, monkeypatch):
+    """A live post's media cannot be detached, so the step offered is one that can run."""
+    monkeypatch.setattr(nextjs_client, "delete_media", _held_by(("pub", "published")))
+    out = await server.delete_media(media_id="m1")
+    assert out["error"] == "media_in_use"
+    assert out["publishedPostIds"] == ["pub"]
+    assert "Remove it from them first" not in out["message"]
+    assert "1 published post(s)" in out["message"]
+    assert "cannot be detached from a published post" in out["nextStep"]
+    assert "delete_post" in out["nextStep"] and "without delete_from_platforms" in out["nextStep"]
+    assert "only if the user agrees" in out["nextStep"]
+    assert "attach_media" not in out["nextStep"]
+
+
+async def test_media_in_use_on_published_and_draft_posts_names_both_paths(env, monkeypatch):
+    monkeypatch.setattr(nextjs_client, "delete_media", _held_by(("pub", "published"), ("p1", "scheduled")))
+    out = await server.delete_media(media_id="m1")
+    assert out["message"] == "clip.mp4 is attached to 1 published post(s) and 1 draft or scheduled post(s)."
+    assert out["publishedPostIds"] == ["pub"]
+    assert "delete_post" in out["nextStep"] and "attach_media" in out["nextStep"]
+
+
+async def test_attach_media_on_a_published_post_points_to_the_same_step(env, monkeypatch):
+    monkeypatch.setattr(
+        nextjs_client,
+        "attach_media",
+        lambda *_a, **_k: {"notAttached": [{"postId": "pub", "reason": "post_already_published"}]},
+    )
+    out = await server.attach_media(post_id="pub", media_urls=[])
+    assert out["error"] == "post_already_published"
+    assert out["nextStep"].startswith("Media cannot be detached from a published post.")
+    assert "without delete_from_platforms" in out["nextStep"]
+
+
 # --- attach_media(updates=[...]) --------------------------------------------
 
 
