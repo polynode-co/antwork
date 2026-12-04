@@ -6400,7 +6400,9 @@
       "fits": "compatible con todas las plataformas",
       "misfit": "{count, plural, one {# archivo no encaja en tus cuentas} other {# archivos no encajan en tus cuentas}}"
     },
-    "addFiles": "{count, plural, =0 {Añadir archivos} one {Añadir 1 archivo} other {Añadir # archivos}}"
+    "addFiles": "{count, plural, =0 {Añadir archivos} one {Añadir 1 archivo} other {Añadir # archivos}}",
+    "playVideo": "Reproducir {name}",
+    "closeVideo": "Cerrar vídeo"
   },
   "media": {
     "title": "Medios",

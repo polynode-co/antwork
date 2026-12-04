@@ -273,6 +273,8 @@ export function MediaCard({
   onOpen,
   onToggleSelect,
   onMeasure,
+  onPlay,
+  playLabel,
 }: {
   file: MediaFileLike
   selected: boolean
@@ -284,6 +286,14 @@ export function MediaCard({
   onOpen: () => void
   onToggleSelect: () => void
   onMeasure?: (size: MediaMeasure) => void
+  /**
+   * Makes a video's play mark a button of its own. Where pressing the card
+   * selects it (the composer's picker), a mark that looks like play has to
+   * play, not select.
+   */
+  onPlay?: () => void
+  /** The play button's accessible name; needed with `onPlay`. */
+  playLabel?: string
 }) {
   const kind = resolveMediaKind(file)
   const used = file.usedInPosts > 0
@@ -319,12 +329,34 @@ export function MediaCard({
           />
           {kind === 'video' && (
             <>
-              <span
-                aria-hidden
-                className="absolute left-1/2 top-1/2 flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-ink/70"
-              >
-                <Play className="ml-[1px] h-2.5 w-2.5 fill-white text-white" />
-              </span>
+              {onPlay ? (
+                <button
+                  type="button"
+                  aria-label={playLabel}
+                  title={playLabel}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onPlay()
+                  }}
+                  // The card selects on Enter/Space and cancels the key, which
+                  // would stop this button's own click.
+                  onKeyDown={(event) => event.stopPropagation()}
+                  className={cn(
+                    'absolute left-1/2 top-1/2 z-[1] flex h-[32px] w-[32px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-ink/70 transition-colors hover:bg-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-flame',
+                    // A thumb-sized target around the visible mark.
+                    "before:absolute before:-inset-2 before:content-['']"
+                  )}
+                >
+                  <Play aria-hidden className="ml-[1px] h-3 w-3 fill-white text-white" />
+                </button>
+              ) : (
+                <span
+                  aria-hidden
+                  className="absolute left-1/2 top-1/2 flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-ink/70"
+                >
+                  <Play className="ml-[1px] h-2.5 w-2.5 fill-white text-white" />
+                </span>
+              )}
               <span className="absolute bottom-1.5 right-1.5 rounded-[3px] bg-ink/85 px-1.5 py-[2px] font-mono text-[9.5px] text-white tabular-nums">
                 <span className="hidden sm:inline">
                   {mediaFormatLabel(file, kind)}
