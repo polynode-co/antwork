@@ -17,6 +17,11 @@ import { FIELD_LABEL } from '@/components/ui/text-styles'
 import { heldForApproval } from '@/components/posts/shared/approval'
 import { readBatchAnswer } from '@/components/posts/details/version-set'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
+import {
+  offerTikTokAudience,
+  rewordTikTokAudience,
+  tiktokAudienceRefusal,
+} from '@/components/posts/shared/tiktok-audience-offer'
 import { sayAlreadyPublished } from '@/components/posts/shared/already-published-toast'
 import { isAlreadyPublishedRefusal } from '@/lib/posts/already-published'
 
@@ -106,7 +111,9 @@ export function SchedulePostModal({
         body: JSON.stringify(updatePayload)
       })
 
-      const data = await response.json()
+      // A version refused for its TikTok audience says so in the web app's words.
+      const data = rewordTikTokAudience(await response.json(), tDetails('tiktokAudience'))
+      const audience = tiktokAudienceRefusal(data, post.id)
       // Nothing moved because the post went out while this copy was open:
       // say so and read it again, so it shows as published (#3613).
       if (!(response.ok && data.success) && isAlreadyPublishedRefusal(data)) {
@@ -115,11 +122,14 @@ export function SchedulePostModal({
         if (onScheduleComplete) await onScheduleComplete()
         return
       }
-      // The monthly post limit's refusal carries the upgrade link, as the composer's does.
+      // The monthly post limit's refusal carries the upgrade link, as the
+      // composer's does; no TikTok audience, the way to choose it.
       const refuse = (message: string) =>
         isPostLimitRefusal(data)
           ? offerPostLimitUpgrade({ message, workspaceId: post.workspaceId, label: tDetails('postLimitUpgrade') })
-          : toast.error(message)
+          : audience
+            ? offerTikTokAudience({ message, workspaceId: post.workspaceId, postId: audience, label: tDetails('tiktokAudienceAction') })
+            : toast.error(message)
 
       if (many) {
         const answer = readBatchAnswer(data)

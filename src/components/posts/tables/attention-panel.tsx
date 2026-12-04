@@ -11,6 +11,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { reportHandledError } from '@/lib/error-reporting'
 import { offerUploadLimitSchedule, uploadLimitEarliest } from '../shared/upload-limit-offer'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '../shared/post-limit-offer'
+import { offerTikTokAudience, tiktokAudienceRefusal } from '../shared/tiktok-audience-offer'
 import { accountLabel, displayHandle } from '@/lib/platforms/display-handle'
 import { getPlatformDisplayName } from '../shared/table-utils'
 import { PlatformAvatar } from './platform-avatar'
@@ -77,6 +78,8 @@ export function AttentionPanel({
     let quota = false
     // Posts the YouTube channel's daily upload limit held back, with when it passes.
     const limited: Array<{ id: string; at: Date }> = []
+    // The first post refused for having no TikTok audience, opened where it is chosen.
+    let audience: string | null = null
     try {
       const token = await user.getIdToken()
       // One at a time: each retry commits a plan slot, and parallel commits
@@ -101,6 +104,7 @@ export function AttentionPanel({
         }
         const at = uploadLimitEarliest(data)
         if (at) limited.push({ id, at })
+        audience ??= tiktokAudienceRefusal(data, id)
       }
     } catch (error) {
       reportHandledError(error, 'posts_attention.retry')
@@ -124,7 +128,14 @@ export function AttentionPanel({
       })
     }
     if (quota) offerPostLimitUpgrade({ message: t('quota'), workspaceId: targets[0]?.post.workspaceId, label: tDetails('postLimitUpgrade') })
-    else if (ok + limited.length < ids.length) toast.error(t('retryFailed', { count: ids.length - ok - limited.length }))
+    else if (audience) {
+      offerTikTokAudience({
+        message: tDetails('tiktokAudience'),
+        workspaceId: targets[0]?.post.workspaceId,
+        postId: audience,
+        label: tDetails('tiktokAudienceAction'),
+      })
+    } else if (ok + limited.length < ids.length) toast.error(t('retryFailed', { count: ids.length - ok - limited.length }))
     await onRefresh()
   }
 
