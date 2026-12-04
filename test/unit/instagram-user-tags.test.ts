@@ -41,4 +41,20 @@ describe('Instagram people tags', () => {
     ];
     expect(buildInstagramUserTags(tags, 'reel')).toEqual([{ username: 'ana' }]);
   });
+
+  it('publishes a stored tag that has a username and no type (image, reel, story)', () => {
+    const untyped: UserTag[] = [
+      { username: 'ana', platform: 'instagram' },
+      { username: 'bo' },
+      { username: 'urn', platformId: 'urn:li:person:1' },
+      { username: 'acme', company: 'acme' } as UserTag,
+      { username: 'dan', platform: 'linkedin' },
+    ];
+    expect(buildInstagramUserTags(untyped, 'image')).toEqual([
+      { username: 'ana', x: 0.5, y: 0.5 },
+      { username: 'bo', x: 0.5, y: 0.5 },
+    ]);
+    expect(buildInstagramUserTags(untyped, 'reel')).toEqual([{ username: 'ana' }, { username: 'bo' }]);
+    expect(buildInstagramUserTags(untyped, 'story')).toEqual([{ username: 'ana' }, { username: 'bo' }]);
+  });
 });

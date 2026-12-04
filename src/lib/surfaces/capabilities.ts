@@ -1305,7 +1305,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'platforms',
     label: 'Tag people on Instagram media',
     web: okNote('Suggests handles tagged before and shows the profile Instagram finds (`GET /api/socials/instagram/tags`).', 'src/components/workspace/compose/instagram-tags-field.tsx'),
-    mcp: okNote('`user_tags: [{username, platform: "instagram", …}]`, at creation only. Handles tagged before are `recentTags` in get_post_context; the result carries `tagChecks`.', 'create_post'),
+    mcp: okNote('`user_tags: [{username, platform: "instagram", type: "photo_tag", x, y, mediaIndex}]`, at creation only; on an Instagram account a `{username}` without `type` is a people tag too (stored as one, or refused as `invalid_instagram_tag`), and one already stored untyped publishes (`isInstagramPeopleTag`). Handles tagged before are `recentTags` in get_post_context; the result carries `tagChecks`.', 'create_post'),
     api: okNote('`posts[].userTags: [{type: "photo_tag", username, x, y}]`, checked as on MCP; the result carries `tagChecks`.', 'POST /api/v1/posts'),
   },
   {

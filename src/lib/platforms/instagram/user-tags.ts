@@ -32,10 +32,28 @@ export function normalizeInstagramUsername(raw: string): string | null {
   return USERNAME.test(username) ? username : null;
 }
 
-export function instagramMediaTags(tags: readonly UserTag[] | undefined): UserTag[] {
-  return (tags ?? []).filter(
-    tag => (!tag.platform || tag.platform === 'instagram') && tag.type === 'photo_tag',
+/**
+ * Is this a person tagged on the media? `type: "photo_tag"`, or a bare
+ * `{username}` with no type (an AI often leaves the type out): Instagram has
+ * no other tag kind, its caption `@handles` link by themselves. A LinkedIn
+ * company or person tag (`company`, `platformId`) and a `mention` are not.
+ */
+export function isInstagramPeopleTag(tag: UserTag): boolean {
+  if (tag.platform && tag.platform !== 'instagram') return false;
+  if (tag.type === 'photo_tag') return true;
+  if (tag.type) return false;
+  const loose = tag as UserTag & { company?: unknown; platform_id?: unknown };
+  return (
+    typeof tag.username === 'string' &&
+    tag.username.trim() !== '' &&
+    !tag.platformId &&
+    !loose.platform_id &&
+    !loose.company
   );
+}
+
+export function instagramMediaTags(tags: readonly UserTag[] | undefined): UserTag[] {
+  return (tags ?? []).filter(isInstagramPeopleTag);
 }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));

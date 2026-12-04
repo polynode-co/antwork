@@ -44,6 +44,7 @@ import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/ta
 import { isLanguageCode, normalizeCaptions } from '@/lib/platforms/youtube/captions';
 import { normalizeTopicTag, TOPIC_TAG_MAX, topicTagProblem } from '@/lib/platforms/threads/topic-tag';
 import { normalizeCollaborators } from '@/lib/platforms/instagram/collaborators';
+import { isInstagramPeopleTag } from '@/lib/platforms/instagram/user-tags';
 
 type Json = Record<string, unknown>;
 
@@ -594,7 +595,12 @@ export async function resolveUserTags(input: {
   const resolved: UserTag[] = [];
   for (const tag of userTags) {
     if (!isObject(tag)) continue;
-    if (tag.type === 'photo_tag') {
+    // On an Instagram account a bare `{username}` (no type) is a people tag:
+    // stored as one, so it is checked now and published, or refused here.
+    if (
+      tag.type === 'photo_tag' ||
+      (platform === 'instagram' && isInstagramPeopleTag(tag as unknown as UserTag))
+    ) {
       const ig = instagramTag(tag);
       if (!ig) {
         return {
