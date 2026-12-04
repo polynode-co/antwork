@@ -293,8 +293,12 @@ const RECENT_LIMIT = 30
  * `pinterest_app_access`: the account connected, but Pinterest refuses
  * Antwork's app access to it (403 at the connect's boards lookup, #3434), so
  * publishing to it fails. The account carries the same as a `platformHold`.
+ *
+ * `same_account_again`: a TikTok connect (not a reconnect) that came back as an
+ * account already connected here. TikTok connects whichever account is logged
+ * in to it in the browser, so adding a second account gives the first again.
  */
-export type ConnectedNote = 'same_channel_again' | 'pinterest_app_access'
+export type ConnectedNote = 'same_channel_again' | 'pinterest_app_access' | 'same_account_again'
 
 export interface ConnectAttemptSummary {
   platform: string
@@ -348,6 +352,9 @@ const nextStepForFailure = (platform: string, reason: string | undefined): strin
 
 const SAME_CHANNEL_AGAIN =
   'Google granted a channel this workspace already had, so nothing new was connected. To add the other channel, a fresh link from get_connection_urls; in Google\'s account chooser the user picks that channel\'s Brand Account (listed under their email), not their own name. Tell them which channel is connected (list_social_accounts `channelUrl`) before anything is posted.'
+
+const SAME_ACCOUNT_AGAIN =
+  'TikTok signed in as an account this workspace already had, so nothing new was connected. TikTok connects whichever account is logged in to tiktok.com in that browser: the user switches to the other account there (or logs out) first, then opens a fresh link from get_connection_urls. Tell them which TikTok account is connected (list_social_accounts) before anything is posted.'
 
 /** The account's own `platformHold` advice, on the connect that met it. */
 const PINTEREST_APP_ACCESS = `Connected, with a catch. ${platformHoldAdvice({ kind: 'pinterest_app_access', since: new Date(0) })}`
@@ -415,6 +422,14 @@ export async function recentConnectAttempts(
           reason: 'same_channel_again',
           at: isoOf(data.resolvedAt),
           nextStep: SAME_CHANNEL_AGAIN,
+        })
+      } else if (status === 'connected' && data.connectedNote === 'same_account_again') {
+        latest.set(platform, {
+          platform,
+          outcome: 'connected',
+          reason: 'same_account_again',
+          at: isoOf(data.resolvedAt),
+          nextStep: SAME_ACCOUNT_AGAIN,
         })
       } else if (status === 'connected' && data.connectedNote === 'pinterest_app_access') {
         latest.set(platform, {

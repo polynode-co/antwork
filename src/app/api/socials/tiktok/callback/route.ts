@@ -223,6 +223,14 @@ export async function GET(request: NextRequest) {
 
     let accountDocId: string;
 
+    // A plain connect (not a reconnect) that came back as an account already
+    // live here: TikTok connects whoever is logged in to it in this browser,
+    // so the user who wanted another account got the same one again. It is
+    // still refreshed, but the redirect and the AI's connect record say so
+    // instead of a plain "connected".
+    const alreadyConnected =
+      !stateData.reauthAccountId && !existingAccounts.empty && existingAccounts.docs[0].get('isActive') === true;
+
     if (!existingAccounts.empty || reauthTarget) {
       // Update existing account (reconnection - update connectedAt). A
       // reconnect lands on its target, checked above to be this account.
@@ -309,12 +317,14 @@ export async function GET(request: NextRequest) {
       platform: 'tiktok',
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
+      ...(alreadyConnected ? { connectedNote: 'same_account_again' as const } : {}),
     })
     await nameWorkspaceAfterAccount(workspaceId);
 
+    const already = alreadyConnected ? `&already=${encodeURIComponent(username)}` : '';
     const redirectPath = onboarding
-      ? `/workspace/${workspaceId}/analytics?success=tiktok_connected`
-      : `/workspace/${workspaceId}/connections?success=tiktok_connected`;
+      ? `/workspace/${workspaceId}/analytics?success=tiktok_connected${already}`
+      : `/workspace/${workspaceId}/connections?success=tiktok_connected${already}`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in TikTok OAuth callback:', error);

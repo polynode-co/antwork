@@ -443,6 +443,16 @@ describe('connect attempts', () => {
       expect(yt.nextStep).toContain('Brand Account')
     })
 
+    it('says a TikTok connect that came back as an account already here, and how to add the other one', async () => {
+      state.docs = [
+        doc({ platform: 'tiktok', status: 'connected', connectedNote: 'same_account_again', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+      ]
+      const [tt] = await recentConnectAttempts('w1', NOW)
+      expect(tt).toMatchObject({ platform: 'tiktok', outcome: 'connected', reason: 'same_account_again' })
+      expect(tt.nextStep).toContain('tiktok.com')
+      expect(tt.nextStep).toContain('get_connection_urls')
+    })
+
     it('says a Pinterest connect that Pinterest refuses app access to, without asking for a reconnect (#3434)', async () => {
       state.docs = [
         doc({ platform: 'pinterest', status: 'connected', connectedNote: 'pinterest_app_access', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
