@@ -41,6 +41,7 @@ import {
   wasRecognised,
   isPreflightRejection,
   isThreadsContainerNotReady,
+  isInstagramContainerNotReady,
   googleQuotaKind,
   isTikTokUnauditedClient,
   isTikTokApiRateLimit,
@@ -987,6 +988,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         // Nor is a Threads container that was not ready yet: a 400 that a
         // later attempt publishes (see `isThreadsContainerNotReady`).
         !(platform === 'threads' && isThreadsContainerNotReady(publishError.message)) &&
+        // The same for an Instagram container still processing (9007 / 2207027,
+        // see `isInstagramContainerNotReady`): the next attempt makes a new one.
+        !(platform === 'instagram' && isInstagramContainerNotReady(publishError.message)) &&
         // Nor TikTok's per-minute API limit: a minute later (the queue's
         // `min_backoff`) the same post goes through. Its day cap stays final.
         !(platform === 'tiktok' && isTikTokApiRateLimit(publishError.message));

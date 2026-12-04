@@ -2,7 +2,7 @@ import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
-import { isPreflightRejection, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { INSTAGRAM_CONTAINER_NOT_READY, isPreflightRejection, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { mentionLimitMessage, mentionLimitProblem } from '../common/mention-rules';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
@@ -458,9 +458,13 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       );
     }
 
-    if (containerStatus !== 'FINISHED' && containerStatus !== 'PUBLISHED') {
-      console.warn(`Container ${containerId} not ready after ${Math.floor((Date.now() - startTime) / 1000)}s (status: ${containerStatus}), continuing anyway...`);
-    }
+    // Still processing when the wait ran out. Publishing it anyway only gets
+    // 9007 / 2207027 ("Media ID is not available") back, so nothing is sent:
+    // a plain error the route reads as not ready (`isInstagramContainerNotReady`)
+    // and retries, and the next attempt makes a new container.
+    const waited = Math.floor((Date.now() - startTime) / 1000);
+    console.warn(`Container ${containerId} not ready after ${waited}s (status: ${containerStatus}); not publishing it`);
+    throw new Error(`${INSTAGRAM_CONTAINER_NOT_READY}: still ${containerStatus} after ${waited}s`);
   };
 
   /**
@@ -761,69 +765,71 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       isCarousel
     });
     
-    // Check for "Media ID is not available" error (code 9007) - this is transient
+    // "Media ID is not available" (code 9007, subcode 2207027): the container
+    // was still processing. Retried once here; a second one is thrown as is,
+    // and the route retries the post (`isInstagramContainerNotReady`).
     if (publishResponse.status === 400) {
+      let notReady = false;
       try {
-        const errorData = JSON.parse(errorText);
-        const errorObj = errorData.error || {};
-        if (errorObj.code === 9007 || errorObj.error_subcode === 2207027) {
-          // This is a transient error - media isn't ready yet
-          // Wait a bit more and retry once
-          console.log('Media not ready yet, waiting 30 seconds and retrying...');
-          await new Promise(resolve => setTimeout(resolve, 30000));
-          
-          const retryResponse = await fetch(
-            `${apiHost}/v18.0/${instagramAccountId}/media_publish`,
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(publishPayload),
-            }
-          );
-
-          if (retryResponse.ok) {
-            const retryData = await retryResponse.json();
-            const postId = retryData.id;
-            
-            // Fetch the permalink from Instagram API (contains the correct shortcode)
-            let publishedUrl: string | undefined;
-            if (postId) {
-              try {
-                const permalinkResponse = await fetch(
-                  `${apiHost}/v18.0/${postId}?fields=permalink&access_token=${account.accessToken}`
-                );
-                
-                if (permalinkResponse.ok) {
-                  const permalinkData = await permalinkResponse.json();
-                  publishedUrl = permalinkData.permalink;
-                  console.log(`✓ Fetched Instagram permalink after retry: ${publishedUrl}`);
-                } else {
-                  console.warn(`Failed to fetch Instagram permalink for post ${postId} after retry, using constructed URL`);
-                  // Fallback to constructed URL
-                  publishedUrl = constructPlatformUrl('instagram', postId, account);
-                }
-              } catch (permalinkError) {
-                // error-reporting: log-only — falls back to a constructed URL,
-                // which resolves to the same post
-                console.warn(`Error fetching Instagram permalink after retry: ${permalinkError}, using constructed URL`);
-                // Fallback to constructed URL
-                publishedUrl = constructPlatformUrl('instagram', postId, account);
-              }
-            }
-            
-            console.log(`✓ Successfully published to Instagram account after retry: ${account.accountName}, post ID: ${postId || ''}`);
-            return postId ? { postId, publishedUrl } : undefined;
-          } else {
-            const retryErrorText = await retryResponse.text();
-            throw new Error(`Instagram publish error after retry (${retryResponse.status}): ${retryErrorText}`);
-          }
-        }
+        const errorObj = JSON.parse(errorText)?.error || {};
+        notReady = errorObj.code === 9007 || errorObj.error_subcode === 2207027;
       } catch {
         // error-reporting: log-only — probes a body that may not be JSON; the raw
         // text is used instead
-        // If we can't parse the error, continue with normal error handling
+      }
+      if (notReady) {
+        // This is a transient error - media isn't ready yet
+        // Wait a bit more and retry once
+        console.log('Media not ready yet, waiting 30 seconds and retrying...');
+        await new Promise(resolve => setTimeout(resolve, 30000));
+        
+        const retryResponse = await fetch(
+          `${apiHost}/v18.0/${instagramAccountId}/media_publish`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(publishPayload),
+          }
+        );
+
+        if (retryResponse.ok) {
+          const retryData = await retryResponse.json();
+          const postId = retryData.id;
+          
+          // Fetch the permalink from Instagram API (contains the correct shortcode)
+          let publishedUrl: string | undefined;
+          if (postId) {
+            try {
+              const permalinkResponse = await fetch(
+                `${apiHost}/v18.0/${postId}?fields=permalink&access_token=${account.accessToken}`
+              );
+              
+              if (permalinkResponse.ok) {
+                const permalinkData = await permalinkResponse.json();
+                publishedUrl = permalinkData.permalink;
+                console.log(`✓ Fetched Instagram permalink after retry: ${publishedUrl}`);
+              } else {
+                console.warn(`Failed to fetch Instagram permalink for post ${postId} after retry, using constructed URL`);
+                // Fallback to constructed URL
+                publishedUrl = constructPlatformUrl('instagram', postId, account);
+              }
+            } catch (permalinkError) {
+              // error-reporting: log-only — falls back to a constructed URL,
+              // which resolves to the same post
+              console.warn(`Error fetching Instagram permalink after retry: ${permalinkError}, using constructed URL`);
+              // Fallback to constructed URL
+              publishedUrl = constructPlatformUrl('instagram', postId, account);
+            }
+          }
+          
+          console.log(`✓ Successfully published to Instagram account after retry: ${account.accountName}, post ID: ${postId || ''}`);
+          return postId ? { postId, publishedUrl } : undefined;
+        } else {
+          const retryErrorText = await retryResponse.text();
+          throw new Error(`Instagram publish error after retry (${retryResponse.status}): ${retryErrorText}`);
+        }
       }
     }
     
