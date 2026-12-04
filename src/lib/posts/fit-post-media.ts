@@ -9,6 +9,10 @@
  * the rest. A scheduled post's list is written through `attachMedia`
  * (replace), so it passes the same dispatch guards as any other edit.
  *
+ * Posts are handled side by side, as `attachMedia` handles each target
+ * alone: a post refused does not hold back the rest. A whole-request refusal
+ * (`media_not_in_library`) answers the call, the first in `postIds` order.
+ *
  * Only images, only on a platform with a ratio rule (`imageRatioRange`:
  * Instagram feed posts; a story takes any ratio). Videos are never touched.
  * A file outside the workspace's storage, one that cannot be decoded, or a
@@ -27,11 +31,20 @@ import { checkMediaStorage } from '@/lib/media/storage-limit';
 import { imageRatioRange, type ImageRatioRange } from '@/lib/platforms/common/media-file-rules';
 import { publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { attachMedia, isWorkspaceStorageUrl, type AttachMediaResult } from './attach-media';
+import { attachMedia, isWorkspaceStorageUrl, type AttachMediaOutcome, type AttachMediaResult } from './attach-media';
 
 const IMAGE_MAX_BYTES: number = rules.uploadLimits.imageBytes;
-/** Images fitted at once: each is a download, a sharp pass and an upload, under the host's 25 s. */
+/**
+ * Images fitted at once, across every post of a call: each is a download, a
+ * sharp pass and an upload, under the host's 25 s.
+ */
 const CONCURRENCY = 4;
+/**
+ * Posts handled at once. Each is a read, its fit and an `attachMedia` write
+ * of a few Firestore and Storage round trips: one after another, 8 posts took
+ * about 10 s, while the agent gives up on the call after 22 s (20 posts).
+ */
+const POST_CONCURRENCY = 8;
 
 export interface FittedFile {
   postId: string;
@@ -125,12 +138,12 @@ async function fitOne(
   }
 }
 
-/** Run `fn` over `items`, `CONCURRENCY` at a time. */
-async function mapLimited<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[]> {
+/** Run `fn` over `items`, `limit` at a time; the answers keep `items`' order. */
+async function mapLimited<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
   await Promise.all(
-    Array.from({ length: Math.min(CONCURRENCY, items.length) }, async () => {
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
       while (next < items.length) {
         const i = next++;
         out[i] = await fn(items[i]);
@@ -139,6 +152,35 @@ async function mapLimited<T, R>(items: T[], fn: (item: T) => Promise<R>): Promis
   );
   return out;
 }
+
+/** A gate letting `limit` tasks run at once; the rest wait their turn. */
+function limiter(limit: number) {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return async <R>(fn: () => Promise<R>): Promise<R> => {
+    if (active < limit) active++;
+    // A finished task hands its slot straight to the next one waiting.
+    else await new Promise<void>((resolve) => waiting.push(resolve));
+    try {
+      return await fn();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else active--;
+    }
+  };
+}
+
+/**
+ * The fitted copies of one call: one per file, rule and mode, however many
+ * posts share it, and at most `CONCURRENCY` fitted at once across them.
+ */
+interface FitCache {
+  fits: Map<string, Promise<Fit | null>>;
+  run: ReturnType<typeof limiter>;
+}
+
+const newFitCache = (): FitCache => ({ fits: new Map(), run: limiter(CONCURRENCY) });
 
 export interface FitMediaListResult {
   /** `urls` with each fitted image swapped for its copy, in the same order. */
@@ -154,23 +196,26 @@ export interface FitMediaListResult {
  * `/api/workspace/[workspaceId]/media/fit` route) swaps it into its own state,
  * which its draft save then writes.
  *
- * `fits` shares one fitted copy per file, rule and mode across calls.
+ * `cache` shares one fitted copy per file, rule and mode across calls, and
+ * the cap on images fitted at once.
  */
 export async function fitMediaList(
   input: { workspaceId: string; actorId: string; mode: FitMode },
   urls: string[],
   range: ImageRatioRange,
-  fits: Map<string, Promise<Fit | null>> = new Map()
+  cache: FitCache = newFitCache()
 ): Promise<FitMediaListResult> {
   const unknown = urls.filter((u) => classifyMedia(u) === null);
   const knownTypes = unknown.length ? await getMediaTypesByUrl(input.workspaceId, unknown) : new Map<string, string>();
   const images = urls.filter((u) => classifyMedia(u, knownTypes) === 'image');
 
-  const answers = await mapLimited(images, (url) => {
-    const key = `${url}\n${range.label}\n${input.mode}`;
-    if (!fits.has(key)) fits.set(key, fitOne(input, url, range));
-    return fits.get(key)!;
-  });
+  const answers = await Promise.all(
+    images.map((url) => {
+      const key = `${url}\n${range.label}\n${input.mode}`;
+      if (!cache.fits.has(key)) cache.fits.set(key, cache.run(() => fitOne(input, url, range)));
+      return cache.fits.get(key)!;
+    })
+  );
   const replaced = new Map<string, string>();
   const out: FitMediaListResult = { list: [], fitted: [], fitNotes: [] };
   images.forEach((url, i) => {
@@ -204,11 +249,14 @@ export async function fitPostMedia(input: {
   const { workspaceId, actorId, postIds, mode } = input;
   const addUrls = input.addUrls ?? [];
   const result: FitPostMediaResult = { attached: [], notAttached: [], publishBlockers: {}, fitted: [], fitNotes: [] };
-  // One fitted copy per file and rule, however many posts share it.
-  const fits = new Map<string, Promise<Fit | null>>();
+  const cache = newFitCache();
   const db = getAdminDb();
 
-  for (const postId of postIds) {
+  // Each post is read, fitted and written on its own, `POST_CONCURRENCY` at a
+  // time; each write is `attachMedia`, so it passes the same dispatch guards
+  // as a call for that post alone. The answers merge in `postIds` order.
+  const perPost = await mapLimited(postIds, POST_CONCURRENCY, async (postId): Promise<PostFit> => {
+    const out: PostFit = { fitted: [], fitNotes: [] };
     const snap = isDocumentId(postId) ? await db.collection('posts').doc(postId).get() : null;
     const data = snap?.exists ? snap.data() : undefined;
     const platform = String(data?.platform ?? '');
@@ -221,29 +269,39 @@ export async function fitPostMedia(input: {
       // `attachMedia` answers a post it cannot write to (`post_not_found`,
       // `post_already_published`) and appends the new files to the rest.
       if (usable) {
-        result.fitNotes.push({ postId, reason: 'no_ratio_rule', message: `${platform || 'This platform'} takes images of any aspect ratio here, so nothing was fitted.` });
+        out.fitNotes.push({ postId, reason: 'no_ratio_rule', message: `${platform || 'This platform'} takes images of any aspect ratio here, so nothing was fitted.` });
       }
       if (addUrls.length || !usable) {
-        const outcome = await attachMedia({ postIds: [postId], urls: addUrls, mode: 'append', actorId, workspaceId });
-        if (!outcome.ok) return { ok: false, refusal: { ...outcome.refusal } };
-        merge(result, outcome);
+        out.outcome = await attachMedia({ postIds: [postId], urls: addUrls, mode: 'append', actorId, workspaceId });
       }
-      continue;
+      return out;
     }
 
     const current = storedMediaUrls(data);
     const resulting = [...current, ...addUrls.filter((u) => !current.includes(u))];
-    const { list, fitted, fitNotes } = await fitMediaList({ workspaceId, actorId, mode }, resulting, range, fits);
-    result.fitted.push(...fitted.map((f) => ({ postId, ...f })));
-    result.fitNotes.push(...fitNotes.map((n) => ({ postId, ...n })));
-    if (list.length === current.length && list.every((u, i) => u === current[i])) continue;
-    const outcome = await attachMedia({ postIds: [postId], urls: list, mode: 'replace', actorId, workspaceId });
-    if (!outcome.ok) return { ok: false, refusal: { ...outcome.refusal } };
-    merge(result, outcome);
+    const { list, fitted, fitNotes } = await fitMediaList({ workspaceId, actorId, mode }, resulting, range, cache);
+    out.fitted.push(...fitted.map((f) => ({ postId, ...f })));
+    out.fitNotes.push(...fitNotes.map((n) => ({ postId, ...n })));
+    if (list.length === current.length && list.every((u, i) => u === current[i])) return out;
+    out.outcome = await attachMedia({ postIds: [postId], urls: list, mode: 'replace', actorId, workspaceId });
     // A refused list leaves the post as it was, so its copies did not go on it.
-    if (outcome.notAttached.some((n) => n.postId === postId)) {
-      result.fitted = result.fitted.filter((f) => f.postId !== postId);
-    }
+    if (out.outcome.ok && out.outcome.notAttached.some((n) => n.postId === postId)) out.fitted = [];
+    return out;
+  });
+
+  for (const { fitted, fitNotes, outcome } of perPost) {
+    if (outcome && !outcome.ok) return { ok: false, refusal: { ...outcome.refusal } };
+    result.fitted.push(...fitted);
+    result.fitNotes.push(...fitNotes);
+    if (outcome) merge(result, outcome);
   }
   return { ok: true, ...result };
+}
+
+/** One post's share of a `fitPostMedia` answer. */
+interface PostFit {
+  fitted: FittedFile[];
+  fitNotes: FitNote[];
+  /** The write, when there was one. */
+  outcome?: AttachMediaOutcome;
 }
