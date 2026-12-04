@@ -5812,6 +5812,7 @@
         "noAccountsConnected": "Connect a social account first to publish",
         "noPlatformSelected": "Select at least one platform to publish",
         "contentValidationFailed": "Fix content errors before publishing",
+        "everyVersionValid": "A scheduled post saves all its versions together. Fix the marked accounts or remove them first.",
         "noDateTimeSelected": "Select a date and time to schedule",
         "timeInPast": "That time has passed. Pick a later one.",
         "currentlySavingDraft": "Please wait while draft is being saved",

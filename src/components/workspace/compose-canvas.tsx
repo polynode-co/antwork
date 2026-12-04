@@ -18,6 +18,7 @@ import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dia
 import { PostContentEditor } from './compose/post-content-editor'
 import { ComposeCounters, ReadinessList, useComposeValidation } from './compose/validation-bar'
 import { ComposeSendButton } from './compose/compose-send-button'
+import { blocksInPlaceSave } from './compose/scheduled-edit'
 import { MediaSources } from './compose/media-sources'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { MediaCarousel } from './compose/media-carousel'
@@ -210,6 +211,14 @@ interface ComposeCanvasProps {
   // The compose page has a scheduled post open: editable, saved in place
   // (it stays scheduled), with Unschedule as its own action.
   isScheduledPost?: boolean
+  /**
+   * The send writes over the loaded versions in place and all of them go
+   * (a scheduled post, or a set with a scheduled version): it is blocked
+   * while any selected version fails its checks.
+   */
+  savesVersionsTogether?: boolean
+  /** Each selected account's verdict, as the account cards show it. */
+  onPlatformValidationsChange?: (validations: Record<string, boolean>) => void
   onUnschedule?: () => void
   // True while the unschedule request is in flight
   isUnscheduling?: boolean
@@ -369,6 +378,8 @@ export function ComposeCanvas({
   onPlatformsChange,
   platforms: platformsProp,
   isScheduledPost = false,
+  savesVersionsTogether = false,
+  onPlatformValidationsChange,
   editorNotice,
   mobilePreviewOpen,
   onMobilePreviewOpenChange,
@@ -602,7 +613,16 @@ export function ComposeCanvas({
   // publisher refuses (`ValidationBar`'s `onSendBlockChange`). The buttons are
   // disabled for it; these wrappers stop every other way in (the phone's
   // schedule sheet, a stale click) with the same message.
-  const [sendBlockedReason, setSendBlockedReason] = React.useState<string | null>(null)
+  const [publisherSendBlock, setSendBlockedReason] = React.useState<string | null>(null)
+  // A scheduled post's versions are saved together and the save stops at the
+  // first refusal (`saveScheduledEdit`), so "Update 1 of 4" could never do
+  // what it said: one marked version blocks the send, as it blocks Save on
+  // the page (`handleUpdateScheduled`).
+  const tActions = useTranslations('compose.actions')
+  const versionsBlockReason = savesVersionsTogether && blocksInPlaceSave(editPlatforms, platformValidations)
+    ? tActions('disabledReasons.everyVersionValid')
+    : null
+  const sendBlockedReason = publisherSendBlock ?? versionsBlockReason
   const sendBlockedReasonRef = React.useRef(sendBlockedReason)
   sendBlockedReasonRef.current = sendBlockedReason
   const onPostNow = React.useMemo(() => onPostNowProp && (async () => {
@@ -627,6 +647,11 @@ export function ComposeCanvas({
   const handleValidationChange = React.useCallback((hasErrors: boolean) => {
     onValidationChangeRef.current?.(!hasErrors)
   }, [])
+  const onPlatformValidationsChangeRef = React.useRef(onPlatformValidationsChange)
+  onPlatformValidationsChangeRef.current = onPlatformValidationsChange
+  React.useEffect(() => {
+    onPlatformValidationsChangeRef.current?.(platformValidations)
+  }, [platformValidations])
 
   // Always-current, for uploads that land — or are retried from a toast — long
   // after the callback that started them was created. Reading `draftPost` from
