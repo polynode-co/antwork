@@ -656,6 +656,35 @@ describe('every platform is on the API (A3)', () => {
     expect(json.posts[0]).toMatchObject({ status: 'rejected', reason: 'tiktok_privacy_required', readiness: null })
   })
 
+  it('tells an API caller refused with tiktok_privacy_required which fields carry the audience', async () => {
+    resolve.mockResolvedValue(new Map([['acc-tt', tiktok]]))
+    create.mockResolvedValue({
+      posts: [{ ref: 'acc-tt', accountId: 'acc-tt', platform: 'tiktok', status: 'rejected', reason: 'tiktok_privacy_required', error: 'Choose who can see it.' }],
+      queued: [],
+      emptiedAt: 'text',
+      diagnostics: {},
+    })
+
+    const json = await (await post({ accounts: ['acc-tt'], text: 'hi' })).json()
+    for (const message of [json.error.message, json.posts[0].message]) {
+      expect(message).toContain('`posts[]`')
+      expect(message).toContain('`options`')
+      expect(message).toContain('`tiktokSettings`')
+      expect(message).toContain('/publish')
+      expect(message).toContain('/schedule')
+      expect(message).not.toContain('Choose who can see it.')
+    }
+  })
+
+  it('names the same two shapes when options.tiktok is refused', async () => {
+    resolve.mockResolvedValue(new Map([['acc-tt', tiktok]]))
+    const json = await (await post({ accounts: ['acc-tt'], text: 'hi', options: { tiktok: { privacyLevel: 'SELF_ONLY' } } })).json()
+    expect(json.error.code).toBe('tiktok_settings_need_the_creator')
+    expect(json.error.message).toContain('`posts[]`')
+    expect(json.error.message).toContain('`options`')
+    expect(json.error.message).toContain('`tiktokSettings`')
+  })
+
   it("refuses a Pinterest board the account does not have, alone, before writing it", async () => {
     const pinterest = { ref: 'acc-pin', accountId: 'acc-pin', platform: 'pinterest', label: 'Pins' }
     const linkedin = { ref: 'acc-li', accountId: 'acc-li', platform: 'linkedin', label: 'Iker' }
