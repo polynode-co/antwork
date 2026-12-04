@@ -157,10 +157,11 @@ export interface MediaLookups {
   instagramHeldTags?(accountId: string): Promise<ReadonlySet<string>>;
   /**
    * The links Pinterest blocked as spam on this account's last pins
-   * (`blocked-links.ts`), read only for a pin that has a link. Optional:
-   * defaults to a read of the account doc.
+   * (`blocked-links.ts`), each with the time its hold ends (epoch ms), read
+   * only for a pin that has a link. Optional: defaults to a read of the
+   * account doc.
    */
-  pinterestBlockedLinks?(accountId: string): Promise<ReadonlySet<string>>;
+  pinterestBlockedLinks?(accountId: string): Promise<ReadonlyMap<string, number>>;
   /**
    * An X account's own text limit (25,000 with an X subscription,
    * `x/subscription.ts`), read only for an X post over 280. Optional:

@@ -52,44 +52,57 @@ export function blockedLinkKey(link: string): string {
   return createHash('sha256').update(normal).digest('hex').slice(0, 24);
 }
 
-/** The link keys still held at `now`. */
-export function heldLinkKeys(recorded: unknown, now = Date.now()): Set<string> {
-  const out = new Set<string>();
+/** The link keys still held at `now`, each with the time its hold ends (epoch ms). */
+export function heldLinkKeys(recorded: unknown, now = Date.now()): Map<string, number> {
+  const out = new Map<string, number>();
   if (!recorded || typeof recorded !== 'object') return out;
   for (const [key, at] of Object.entries(recorded as Record<string, unknown>)) {
     const time = typeof at === 'string' ? Date.parse(at) : NaN;
-    if (Number.isFinite(time) && now - time < HOLD_MS) out.add(key);
+    if (Number.isFinite(time) && now - time < HOLD_MS) out.set(key, time + HOLD_MS);
   }
   return out;
 }
 
-/** The refusal for a pin whose link Pinterest already blocked on this account, or null. Pure. */
+/** `2026-12-09 16:01 UTC`: the same text on web, API and MCP, whatever the server's zone. */
+function utcMinute(ms: number): string {
+  return `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
+
+/**
+ * The refusal for a pin whose link Pinterest already blocked on this account,
+ * or null. It names when the hold on the link ends (`heldUntil`), so the user
+ * knows the same link can be sent again from then. Pure.
+ */
 export function blockedLinkProblem(
   link: string | null,
-  held: ReadonlySet<string>,
+  held: ReadonlyMap<string, number>,
   postId?: string | null,
 ): Record<string, unknown> | null {
-  if (!link || !held.size || !held.has(blockedLinkKey(link))) return null;
+  if (!link || !held.size) return null;
+  const until = held.get(blockedLinkKey(link));
+  if (until === undefined) return null;
   return {
     error: PINTEREST_LINK_BLOCKED,
     message:
       `Pinterest refused ${link.slice(0, 120)} on this account's last pin (as possible spam, or because the site doesn't allow Pins), so this one would fail the same way. ` +
-      'This is about the link, not your account or a limit. Change the link or remove it, then send the pin again.',
+      'This is about the link, not your account or a limit. Change the link or remove it, then send the pin again. ' +
+      `Antwork holds this link until ${utcMinute(until)}; from then a pin with it can be tried again.`,
     platform: 'pinterest',
     link,
+    heldUntil: new Date(until).toISOString(),
     postId: postId ?? null,
   };
 }
 
-/** The account's held link keys. An unreadable doc holds none: the publisher decides again. */
-export async function readBlockedLinkKeys(accountId: string): Promise<Set<string>> {
+/** The account's held link keys with their hold ends. An unreadable doc holds none: the publisher decides again. */
+export async function readBlockedLinkKeys(accountId: string): Promise<Map<string, number>> {
   try {
     const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
     return heldLinkKeys(snap.data()?.[BLOCKED_LINKS_FIELD]);
   } catch (error) {
     // error-reporting: log-only — an early courtesy check; the publisher refuses the same pin with its own call
     console.warn('[pinterest blocked links] account read failed:', error instanceof Error ? error.message : error);
-    return new Set();
+    return new Map();
   }
 }
 
