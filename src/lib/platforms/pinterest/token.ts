@@ -16,6 +16,25 @@ export function getPinterestApiBaseUrl(): string {
 }
 
 /**
+ * Whether Pinterest's answer to a refresh means only reconnecting can fix it.
+ *
+ * Code 283 ("authorization grant is invalid": revoked) and code 28 ("Refresh
+ * token is expired.": past its year). Anything else (a 5xx, a rate limit, a
+ * body that is not JSON) may pass on the next try, so it stays retryable.
+ */
+export function isPinterestRefreshRefusedForGood(errorText: string): boolean {
+  let code: unknown;
+  try {
+    code = (JSON.parse(errorText || '{}') as { code?: unknown }).code;
+  } catch {
+    // error-reporting: log-only — a body that is not JSON is not one of the
+    // refusals below; the caller throws the raw text as a retryable error
+    code = undefined;
+  }
+  return code === 283 || code === 28 || /authorization grant is invalid|refresh token is expired/i.test(errorText);
+}
+
+/**
  * Refresh Pinterest access token using refresh token
  * Updates the account object with the new token
  */
@@ -50,9 +69,7 @@ export async function refreshPinterestToken(account: SocialAccount): Promise<str
     const errorText = await tokenResp.text();
     console.error('Pinterest token refresh failed:', errorText);
     
-    // Check if this is an invalid token error
-    const errorData = JSON.parse(errorText || '{}');
-    if (errorData.code === 283 || errorText.includes('authorization grant is invalid')) {
+    if (isPinterestRefreshRefusedForGood(errorText)) {
       const errorMsg = 'Pinterest refresh token is invalid or expired. Please reconnect your Pinterest account.';
       
       // Mark account as needing reconnection
