@@ -4480,6 +4480,7 @@
       "content": "Contenido",
       "noPlatforms": "No hay plataformas asignadas",
       "collaborators": "Colaboradores: {names}. Cada uno tiene que aceptar la invitación en Instagram.",
+      "instagramAiLabel": "Marcada como generada con IA: Instagram muestra su etiqueta de información de IA en la publicación.",
       "firstComment": "Primer comentario",
       "firstCommentPosted": "Publicado como comentario justo después de que saliera la publicación.",
       "firstCommentPending": "Se publicará como comentario cuando salga la publicación.",
@@ -5825,6 +5826,7 @@
         "firstComment": "Se publica como comentario en la publicación justo después de que salga. Útil para un enlace o hashtags que no quieres en el texto. Si la red lo rechaza, la publicación cuenta igualmente como publicada.",
         "firstCommentYoutube": "Se publica como comentario en el vídeo justo después de que salga. Los enlaces en comentarios de YouTube Shorts no se pueden pulsar; en los vídeos normales, sí. Si YouTube lo rechaza, el vídeo cuenta igualmente como publicado.",
         "instagramCover": "La imagen que muestra el Reel en tu perfil y en el feed, en lugar de un fotograma del vídeo.",
+        "instagramAiGenerated": "Actívalo si la imagen o el vídeo se ha creado o editado con IA. Instagram muestra su etiqueta de información de IA en la publicación.",
         "facebookReelCover": "Un JPEG o PNG, mejor en 9:16, que se muestra en lugar de un fotograma del vídeo. Si Facebook lo rechaza, el Reel sale igualmente con su propio fotograma.",
         "gbpButton": "Un botón bajo la novedad en la Búsqueda y Maps de Google. Todos menos Llamar ahora abren el enlace que indiques."
       },
@@ -5942,6 +5944,7 @@
       "coverUploadFailed": "La imagen no se ha subido. Inténtalo de nuevo.",
       "youtubeThumbnail": "Miniatura personalizada",
       "instagramCover": "Portada del Reel",
+      "instagramAiGenerated": "Generado con IA",
       "facebookReelCover": "Portada del Reel",
       "gbpButton": "Botón",
       "gbpButtonNone": "Sin botón",

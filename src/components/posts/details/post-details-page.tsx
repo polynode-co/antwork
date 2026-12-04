@@ -59,6 +59,7 @@ import { accountLabel, accountSubtitle } from '@/lib/platforms/display-handle'
 import { translatePlatformError } from '@/lib/error-translations'
 import { firstCommentFor } from '@/lib/platforms/common/first-comment'
 import { collaboratorsFor } from '@/lib/platforms/instagram/collaborators'
+import { aiGeneratedFor } from '@/lib/platforms/instagram/ai-label'
 import { replyControlFor } from '@/lib/platforms/threads/reply-control'
 import { draftProposal } from '@/lib/posts/draft-proposal'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
@@ -404,6 +405,8 @@ function PostDetails({
   const firstComment = isBoundPlatform ? firstCommentFor(post.platformMetadata, post.accountId) : undefined
   // Instagram co-authors invited on this post (a Collab post).
   const collaborators = isBoundPlatform && platform === 'instagram' ? collaboratorsFor(post.platformMetadata, post.accountId) : []
+  // Instagram's AI info label, set on this post.
+  const aiLabel = isBoundPlatform && platform === 'instagram' && aiGeneratedFor(post.platformMetadata, post.accountId)
   const firstCommentState = post.firstCommentStatus
   // Queued on an account whose grant lacks the comment permission: the post
   // goes out, the comment will be refused, so say it now (#3402).
@@ -1105,6 +1108,11 @@ function PostDetails({
                   {collaborators.length > 0 && (
                     <p className="font-sans text-[13px] text-ink-soft break-words" data-testid="post-collaborators">
                       {t('collaborators', { names: formatList(locale, collaborators.map((c) => `@${c}`)) })}
+                    </p>
+                  )}
+                  {aiLabel && (
+                    <p className="font-sans text-[13px] text-ink-soft" data-testid="post-ai-label">
+                      {t('instagramAiLabel')}
                     </p>
                   )}
                   {isPublished && isBoundPlatform && canEditLive(platform) && (

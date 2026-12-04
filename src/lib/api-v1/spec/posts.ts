@@ -36,6 +36,7 @@ export const createPost: EndpointSpec = {
             'Per-platform settings keyed by platform, as the composer offers them (`youtube.privacyStatus`, `pinterest.boardId`, ...). ' +
             '`instagram.collaborators`: up to 3 Instagram usernames invited as co-authors of a feed post, Reel or carousel (never a story; ' +
             'more than 3, a name that is not a username, or a story is `invalid_option`); each invited account has to accept on Instagram. ' +
+            '`instagram.aiGenerated`: `true` labels the post AI-generated, so Instagram shows its AI info label (off by default). ' +
             'A `tiktok` key is refused: TikTok settings are chosen per post, in `posts[].options`.',
         },
         posts: {

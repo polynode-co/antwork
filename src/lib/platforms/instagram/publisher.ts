@@ -9,6 +9,7 @@ import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-spec
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { buildInstagramUserTags } from './user-tags';
 import { collaboratorsFor, COLLABORATORS_REFUSED_MESSAGE, instagramCollaboratorsProblem, isCollaboratorsRefusal } from './collaborators';
+import { aiGeneratedFor } from './ai-label';
 import { instagramGraphHost } from './graph-host';
 import { checkDurationSeconds } from '../common/video-duration-check';
 import { readStoredVideoDurationSeconds } from '../common/storage-stream';
@@ -77,6 +78,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   });
   if (collaboratorsProblem) throw new PreflightRejectionError(String(collaboratorsProblem.message));
   const collaborators = collaboratorsFor(post.platformMetadata, account.id);
+  // Instagram's AI info label (`ai-label.ts`); off, the parameter is left out.
+  const aiGenerated = aiGeneratedFor(post.platformMetadata, account.id);
 
   // Instagram supports photo posts, video posts, and carousel posts (multiple images)
   // For carousel posts: create individual containers for each image, then a carousel container
@@ -569,6 +572,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
     // A carousel's co-authors go on the carousel container, never its items.
     if (collaborators.length) carouselPayload.collaborators = JSON.stringify(collaborators);
+    // So does the AI label: Meta takes it on the carousel container, not on its children.
+    if (aiGenerated) carouselPayload.is_ai_generated = 'true';
 
     console.log('Creating Instagram carousel container with children:', carouselItemIds);
 
@@ -686,6 +691,10 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     if (collaborators.length && publishType !== 'story') {
       containerPayload.collaborators = JSON.stringify(collaborators);
     }
+
+    // The AI info label on a feed image, a Reel or a story (Meta's reference
+    // limits it only on carousel children).
+    if (aiGenerated) containerPayload.is_ai_generated = 'true';
 
     console.log('Creating Instagram media container...', {
       publishType,
