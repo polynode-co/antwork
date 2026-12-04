@@ -236,7 +236,35 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
  * those returns instead would mean one of them eventually forgets.
  */
 export async function checkAccountHealth(account: SocialAccount): Promise<HealthCheckResult> {
-  return applyRefreshTokenCeiling(await judgeAccountHealth(account), account);
+  return holdReconnectionLatch(applyRefreshTokenCeiling(await judgeAccountHealth(account), account), account);
+}
+
+/**
+ * An account already `needs_reconnection` stays there until it answers again.
+ *
+ * That state is written when the platform refused the refresh for good, and
+ * both crons skip an account in it, so it is what keeps a dead connection to
+ * one `social_account_token_expired` and one `account.needs_reconnect`. A
+ * failed probe knows less than that refusal: X, YouTube and Google Business
+ * answer `expired` for a lapsed access token that still has a refresh token
+ * stored, which reopened the account to both crons and had them refuse it,
+ * and report it, again every night. Only a probe that passes, or the user
+ * reconnecting (the OAuth callback writes `healthy`), lifts it.
+ *
+ * On X and Bluesky a pass is not an answer from the platform: X is never read
+ * (it bills reads), and Bluesky skips its probe once the access JWT lapses, so
+ * both pass on dates alone, and X's failed refresh stamps `lastSyncAt` too.
+ * Their refresh is the probe, so on them only a reconnect lifts the latch.
+ */
+const PASSES_WITHOUT_ASKING = new Set(['x', 'bluesky']);
+
+function holdReconnectionLatch(result: HealthCheckResult, account: SocialAccount): HealthCheckResult {
+  if (account.tokenHealthStatus !== 'needs_reconnection') return result;
+  if (result.isHealthy && !PASSES_WITHOUT_ASKING.has(account.platform)) return result;
+  result.isHealthy = false;
+  result.tokenHealthStatus = 'needs_reconnection';
+  result.error = result.error ?? 'The platform refused the refresh; the account must be reconnected';
+  return result;
 }
 
 async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckResult> {
