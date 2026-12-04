@@ -16,6 +16,8 @@ const OUTSIDE = 'https://cdn.example.com/x.png'
 
 let posts: Record<string, Doc>
 let files: Record<string, Buffer>
+/** Runs as each image's fit starts (its metadata read). */
+let onRead: (() => Promise<void>) | undefined
 const stored: Array<{ contentType: string; prefix: string; data: Buffer }> = []
 const registered: Doc[] = []
 
@@ -26,7 +28,10 @@ jest.mock('@/lib/firebase-admin', () => ({
   getAdminStorage: () => ({
     bucket: () => ({
       file: (path: string) => ({
-        getMetadata: async () => [{ size: files[path]?.length ?? 0 }],
+        getMetadata: async () => {
+          await onRead?.()
+          return [{ size: files[path]?.length ?? 0 }]
+        },
         download: async () => {
           if (!files[path]) throw new Error('No such object')
           return [files[path]]
@@ -88,6 +93,14 @@ beforeEach(async () => {
   stored.length = 0
   registered.length = 0
   jest.clearAllMocks()
+  ;(attachMedia as jest.Mock).mockImplementation(async (input: { postIds: string[] }) => ({
+    ok: true,
+    attached: input.postIds,
+    notAttached: [],
+    publishBlockers: {},
+  }))
+  ;(checkMediaStorage as jest.Mock).mockImplementation(async () => ({ ok: true }))
+  onRead = undefined
   files = { 'workspaces/ws1/media/tall.png': await png(1080, 1920), 'workspaces/ws1/media/ok.png': await png(1080, 1350) }
   posts = {}
 })
@@ -176,6 +189,56 @@ describe('fitPostMedia', () => {
     })
     const out = await fit(['ig'])
     expect(out).toMatchObject({ ok: true, fitted: [], notAttached: [{ postId: 'ig', reason: 'publish_blocked' }] })
+  })
+
+  it('writes several posts side by side, answering in postIds order', async () => {
+    const ids = Array.from({ length: 8 }, (_, i) => `p${i}`)
+    for (const id of ids) posts[id] = post('instagram', [TALL])
+    let inFlight = 0
+    let most = 0
+    ;(attachMedia as jest.Mock).mockImplementation(async (input: { postIds: string[] }) => {
+      inFlight++
+      most = Math.max(most, inFlight)
+      // The later posts finish first, so the answer's order is not the writes'.
+      await new Promise((resolve) => setTimeout(resolve, 40 - Number(input.postIds[0].slice(1)) * 4))
+      inFlight--
+      return { ok: true, attached: input.postIds, notAttached: [], publishBlockers: {} }
+    })
+    const out = await fit(ids)
+    if (!out.ok) throw new Error('refused')
+    expect(most).toBe(8)
+    expect(out.attached).toEqual(ids)
+    expect(out.fitted.map((f) => f.postId)).toEqual(ids)
+    expect(stored).toHaveLength(1)
+  })
+
+  it('fits at most four images at once across every post of the call', async () => {
+    const names = Array.from({ length: 10 }, (_, i) => `tall${i}.png`)
+    for (const name of names) files[`workspaces/ws1/media/${name}`] = files['workspaces/ws1/media/tall.png']
+    names.forEach((name, i) => (posts[`p${i}`] = post('instagram', [url(name)])))
+    let inFlight = 0
+    let most = 0
+    onRead = async () => {
+      inFlight++
+      most = Math.max(most, inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      inFlight--
+    }
+    const out = await fit(names.map((_, i) => `p${i}`), 'pad')
+    if (!out.ok) throw new Error('refused')
+    expect(out.fitted).toHaveLength(10)
+    expect(most).toBe(4)
+  })
+
+  it('answers the first whole-request refusal in postIds order', async () => {
+    posts.a = post('instagram', [TALL])
+    posts.b = post('instagram', [TALL])
+    ;(attachMedia as jest.Mock).mockImplementation(async (input: { postIds: string[] }) =>
+      input.postIds[0] === 'b'
+        ? { ok: false, refusal: { error: 'media_not_in_library', message: 'No.', notInLibrary: [] } }
+        : { ok: true, attached: input.postIds, notAttached: [], publishBlockers: {} }
+    )
+    expect(await fit(['a', 'b'])).toEqual({ ok: false, refusal: { error: 'media_not_in_library', message: 'No.', notInLibrary: [] } })
   })
 })
 
