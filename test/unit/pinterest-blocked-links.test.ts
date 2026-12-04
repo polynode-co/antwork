@@ -36,7 +36,22 @@ describe('holding', () => {
       { fresh: new Date(now - 1000).toISOString(), stale: new Date(now - HOLD_MS - 1000).toISOString(), junk: 5 },
       now
     )
-    expect([...held]).toEqual(['fresh'])
+    expect([...held.keys()]).toEqual(['fresh'])
+    expect(held.get('fresh')).toBe(now - 1000 + HOLD_MS)
+  })
+
+  it('says when the hold on the link ends, from the recorded refusal time', () => {
+    const refusedAt = '2026-12-02T16:01:30.000Z'
+    const held = heldLinkKeys({ [blockedLinkKey(LINK)]: refusedAt }, Date.parse('2026-12-02T18:00:00Z'))
+    const problem = blockedLinkProblem(LINK, held, 'p1')
+    expect(problem).toMatchObject({ error: 'pinterest_link_blocked', heldUntil: '2026-12-09T16:01:30.000Z' })
+    expect(String(problem?.message)).toContain('until 2026-12-09 16:01 UTC')
+    expect(String(problem?.message)).toContain('Change the link or remove it')
+  })
+
+  it('no longer refuses a link once its hold has ended', () => {
+    const held = heldLinkKeys({ [blockedLinkKey(LINK)]: '2026-12-02T16:01:30.000Z' }, Date.parse('2026-12-09T16:01:31Z'))
+    expect(blockedLinkProblem(LINK, held, 'p1')).toBeNull()
   })
 
   it('reads the pin link the publisher uses', () => {
@@ -46,7 +61,7 @@ describe('holding', () => {
   })
 
   it('refuses only a held link, naming it', () => {
-    const held = new Set([blockedLinkKey(LINK)])
+    const held = new Map([[blockedLinkKey(LINK), Date.now() + HOLD_MS]])
     expect(blockedLinkProblem(LINK, held, 'p1')).toMatchObject({ error: 'pinterest_link_blocked', platform: 'pinterest', link: LINK, postId: 'p1' })
     expect(blockedLinkProblem('https://shop.example.com/other', held)).toBeNull()
     expect(blockedLinkProblem(null, held)).toBeNull()
@@ -57,7 +72,7 @@ describe('the dispatch guard', () => {
   const lookups = (links: string[]) => ({
     mediaTypes: async () => new Map(),
     mediaDurations: async () => new Map(),
-    pinterestBlockedLinks: jest.fn(async () => new Set(links.map(blockedLinkKey))),
+    pinterestBlockedLinks: jest.fn(async () => new Map(links.map((link) => [blockedLinkKey(link), Date.now() + HOLD_MS] as const))),
   })
   const pin = (link?: string) => ({
     platform: 'pinterest',
