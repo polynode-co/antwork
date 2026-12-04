@@ -353,6 +353,18 @@ export function TodayPill({ children }: { children: React.ReactNode }) {
   )
 }
 
+/**
+ * Whether a click on a month cell landed on the day itself rather than on
+ * something inside it with its own job (an entry, "+N more", "+ post"). A
+ * click from a portal (a hover preview) bubbles through React but sits
+ * outside the cell in the DOM, so it is not the day's either.
+ */
+export function isBlankDayClick(target: EventTarget | null, cell: Element): boolean {
+  if (!(target instanceof Element) || !cell.contains(target)) return false
+  const control = target.closest('button, a, input, select, textarea, [role="button"], [draggable="true"]')
+  return !control || !cell.contains(control)
+}
+
 /** "+ post" on an empty day left this week. Opens compose; drafts nothing. */
 export function FillDayButton({ label, onClick, tall }: { label: string; onClick: () => void; tall?: boolean }) {
   const t = useTranslations('calendarPage')

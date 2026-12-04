@@ -56,6 +56,7 @@ import {
   VersionLine,
   ViewSwitch,
   clockTime,
+  isBlankDayClick,
   type CalendarView,
   type PostStatus,
 } from '@/components/calendar/calendar-v3'
@@ -788,6 +789,9 @@ export default function WorkspaceCalendar() {
                     const isToday = day.fullDate.toDateString() === today.toDateString()
                     const isGap = gapKeys.has(day.fullDate.toDateString())
                     const isTarget = isDragging && dragOverDayIndex === index
+                    // The blank of a day still ahead opens the composer on
+                    // it, as "+ post" does; a past day stays inert.
+                    const canCompose = !isPastDate(day.fullDate)
                     // A post sent to several accounts lands as N posts at one
                     // time; folded, it is one entry with its versions inside.
                     const entries = groupPostsByCampaign(posts)
@@ -803,7 +807,16 @@ export default function WorkspaceCalendar() {
                           index < 35 && 'border-b',
                           !day.isCurrentMonth ? 'bg-band/60' : 'bg-white',
                           isTarget && 'bg-flame-tint/60 ring-1 ring-inset ring-flame',
+                          canCompose && !isDragging && 'cursor-pointer',
+                          canCompose && !isDragging && (day.isCurrentMonth ? 'hover:bg-band/40' : 'hover:bg-band'),
                         )}
+                        onClick={
+                          canCompose
+                            ? (e) => {
+                                if (isBlankDayClick(e.target, e.currentTarget)) openComposeOn(day.fullDate)
+                              }
+                            : undefined
+                        }
                         onDragOver={handleDragOverDay}
                         onDragLeave={handleDragLeaveDay}
                         onDrop={(e) => handleDropOnDay(e, day.fullDate)}
