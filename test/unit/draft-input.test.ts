@@ -341,6 +341,30 @@ describe('resolveUserTags', () => {
     })
   })
 
+  it('stores an untyped tag on an Instagram account as a people tag, or refuses it', async () => {
+    await expect(
+      resolveUserTags({
+        account: LINKEDIN,
+        platform: 'instagram',
+        text: 'hi',
+        userTags: [{ username: '@Ana', platform: 'instagram' }, { username: 'bo' }, { username: 'carl', type: 'mention' }],
+      })
+    ).resolves.toEqual({
+      userTags: [
+        { username: 'ana', platform: 'instagram', type: 'photo_tag' },
+        { username: 'bo', platform: 'instagram', type: 'photo_tag' },
+        { username: 'carl', type: 'mention' },
+      ],
+    })
+    await expect(
+      resolveUserTags({ account: LINKEDIN, platform: 'instagram', text: 'hi', userTags: [{ username: 'Ana Smith', platform: 'instagram' }] })
+    ).resolves.toMatchObject({ error: 'invalid_instagram_tag' })
+    // On another platform an untyped tag stays as given.
+    await expect(
+      resolveUserTags({ account: LINKEDIN, platform: 'x', text: 'hi', userTags: [{ username: 'bo' }] })
+    ).resolves.toEqual({ userTags: [{ username: 'bo' }] })
+  })
+
   it('turns a LinkedIn Page URL into its URN and exact name', async () => {
     findCompany.mockResolvedValueOnce({
       ok: true,
