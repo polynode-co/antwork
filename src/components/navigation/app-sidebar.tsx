@@ -29,6 +29,7 @@ import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-mo
 import { UserMenu } from "@/components/navigation/user-menu"
 import { IssueReportModal } from "@/components/navigation/issue-report-modal"
 import { RequestFeatureModal } from "@/components/navigation/request-feature-modal"
+import { scrollTopToReveal } from "@/components/navigation/reveal-in-scroller"
 import { getImageUrl } from "@/lib/image-utils"
 import { settingsHref } from "@/lib/settings/sections"
 import { cn } from "@/lib/utils"
@@ -553,6 +554,28 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [reportOpen, setReportOpen] = React.useState(false)
   const [requestOpen, setRequestOpen] = React.useState(false)
   const { folded, toggle: toggleGroup } = useFoldedGroups()
+  // Opening a group scrolls its pages into view. The last group sits at the
+  // bottom of a scroller whose scrollbar is hidden, above a tall footer: on a
+  // short window its pages opened below the fold and only the chevron moved.
+  // An instant `scrollTop` on the scroller itself, not `scrollIntoView`
+  // (which walks up into the page's own scrollers) nor a smooth scroll (which
+  // a re-render cancels in flight).
+  const navScrollerRef = React.useRef<HTMLDivElement | null>(null)
+  const [revealGroup, setRevealGroup] = React.useState<GroupKey | null>(null)
+  React.useLayoutEffect(() => {
+    if (!revealGroup) return
+    setRevealGroup(null)
+    const scroller = navScrollerRef.current
+    const block = scroller?.querySelector<HTMLElement>(`[data-nav-group="${revealGroup}"]`)
+    if (!scroller || !block) return
+    const top = block.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+    scroller.scrollTop = scrollTopToReveal({
+      scrollTop: scroller.scrollTop,
+      clientHeight: scroller.clientHeight,
+      top,
+      bottom: top + block.offsetHeight,
+    })
+  }, [revealGroup])
   const isMobile = useIsMobile()
   const { subscription } = useSubscription()
   // Desktop only: a phone gets no sidebar at all (see the early return).
@@ -727,23 +750,29 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             past half the minimum width still folds it to the rail. */}
       </SidebarHeader>
 
-      <SidebarContent className={cn("gap-0 pt-2.5 pb-2 bg-band scrollbar-hide flex-1", compact ? "px-1.5" : "px-2")}>
+      <SidebarContent
+        ref={navScrollerRef}
+        className={cn("gap-0 pt-2.5 pb-2 bg-band scrollbar-hide flex-1", compact ? "px-1.5" : "px-2")}
+      >
         <div className="flex flex-col gap-px">
           {pinned.map(row)}
           {groups.map((group) => {
             // A group holding the page you are on stays open, folded or not.
             const open = compact || !folded.includes(group.key) || group.items.some(isActive)
             return (
-              <React.Fragment key={group.key}>
+              <div key={group.key} data-nav-group={group.key} className="flex flex-col gap-px">
                 <GroupLabel
                   label={group.label}
                   count={group.items.length}
                   open={open}
-                  onToggle={() => toggleGroup(group.key)}
+                  onToggle={() => {
+                    if (!open) setRevealGroup(group.key)
+                    toggleGroup(group.key)
+                  }}
                   compact={compact}
                 />
                 {open && group.items.map(row)}
-              </React.Fragment>
+              </div>
             )
           })}
         </div>
