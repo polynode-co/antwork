@@ -25,11 +25,13 @@ import { settingsHref } from '@/lib/settings/sections'
 /**
  * `avatar` is the bare circular button the mobile bar and the collapsed rail
  * need. `row` is the sidebar's foot (antwork.pen WS/Sidebar v3): the avatar,
- * the name and a quiet ellipsis, no box.
+ * the name and a quiet ellipsis, no box. `sheet` is the phone More sheet's
+ * bordered row: `label` on the left, the avatar on the right, and the whole
+ * row is the trigger, so a tap on the label opens the menu too.
  */
-type UserMenuVariant = 'avatar' | 'row'
+type UserMenuVariant = 'avatar' | 'row' | 'sheet'
 
-export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } = {}) {
+export function UserMenu({ variant = 'avatar', label }: { variant?: UserMenuVariant; label?: string } = {}) {
   const router = useRouter()
   const tNav = useTranslations('navigation')
   const { user, userProfile, logout } = useAuth()
@@ -43,6 +45,7 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
   const userEmail = user.email && user.email !== displayName ? user.email : ''
   const avatarUrl = userProfile?.photoURL || user.photoURL || ''
   const isRow = variant === 'row'
+  const isSheet = variant === 'sheet'
 
   const handleLogout = async () => {
     if (logoutLoading) return
@@ -78,6 +81,15 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
     </div>
   )
 
+  const avatarImage = (
+    <Avatar className="w-full h-full rounded-full">
+      {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+      <AvatarFallback className="rounded-full bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[11px] font-semibold">
+        {getInitials(displayName)}
+      </AvatarFallback>
+    </Avatar>
+  )
+
   return (
     <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -96,18 +108,24 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
               <span className="min-w-0 flex-1 truncate font-sans text-[13px] text-ink">{displayName}</span>
               <Ellipsis aria-hidden className="w-4 h-4 shrink-0 text-ink-warm" strokeWidth={1.75} />
             </button>
+          ) : isSheet ? (
+            <button
+              type="button"
+              aria-label={label ? `${label}: ${displayName}` : displayName}
+              className="flex w-full items-center justify-between gap-3 px-3 py-2 rounded-[6px] border border-rule text-left active:bg-ink/[0.03] transition-colors"
+            >
+              <span className="font-sans text-[14px] font-semibold text-ink">{label}</span>
+              <span className="flex items-center justify-center w-9 h-9 shrink-0 rounded-full overflow-hidden border border-[#E5E2DC]">
+                {avatarImage}
+              </span>
+            </button>
           ) : (
             <button
               type="button"
               aria-label={displayName}
               className="flex items-center justify-center w-9 h-9 rounded-full overflow-hidden border border-[#E5E2DC] hover:border-[#C4BFB6] transition-colors"
             >
-              <Avatar className="w-full h-full rounded-full">
-                {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-                <AvatarFallback className="rounded-full bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[11px] font-semibold">
-                  {getInitials(displayName)}
-                </AvatarFallback>
-              </Avatar>
+              {avatarImage}
             </button>
           )}
         </DropdownMenuTrigger>

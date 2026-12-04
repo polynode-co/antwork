@@ -203,10 +203,8 @@ function MoreSheet({
                 onSwitched={() => onOpenChange(false)}
               />
             </div>
-            <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-[6px] border border-rule">
-              <span className="font-sans text-[14px] font-semibold text-ink">{t('account')}</span>
-              <UserMenu />
-            </div>
+            {/* The whole row opens the account menu, not just its avatar. */}
+            <UserMenu variant="sheet" label={t('account')} />
             <ul className="flex flex-col">
               {items.map(({ key, icon: Icon }) => (
                 <Fragment key={key}>
