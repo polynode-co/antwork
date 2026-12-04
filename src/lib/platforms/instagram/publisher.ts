@@ -442,14 +442,15 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
     if (containerStatus === 'ERROR') {
       console.warn(`Container ${containerId} processing failed: ${statusDetail ?? 'no detail'}`);
-      // Not retried automatically: a bad file fails the same way every time. But
-      // a file inside the spec can fail once and then publish (2026-11-12: an
-      // H.264/AAC 606x1080 30 fps 7.5 Mbps clip failed twice, then went out
-      // unchanged 4 minutes later), so the advice is one manual retry before a re-export. Instagram's
-      // own `status` ("Error: ... 2207026") goes on the end: without it three
-      // refusals on 2026-11-12 left nothing to tell the file's actual problem.
+      // A refusal, so the route does not retry it: a bad file fails the same
+      // way every time. A file inside the spec can fail once and then publish
+      // unchanged, so `withOneProcessingRetry` makes one fresh container for
+      // a failure that names no file problem, and the advice is one manual
+      // retry before a re-export. Instagram's own `status` ("Error: ...
+      // 2207026") goes on the end, the only word on the file's actual problem.
       const said = instagramStatusReason(statusDetail);
-      throw new PreflightRejectionError(
+      throw new ContainerProcessingError(
+        statusDetail,
         (isVideo
           ? "Instagram couldn't process this video. Its processing sometimes fails and then works on a second try, so publish it again once; if Instagram refuses it again, re-export it as an MP4 (H.264, AAC audio, 30 fps) under 25 Mbps and 300 MB."
           : "Instagram couldn't process this image. Re-save it as a JPEG under 8 MB, then publish again.") +
@@ -459,6 +460,24 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
     if (containerStatus !== 'FINISHED' && containerStatus !== 'PUBLISHED') {
       console.warn(`Container ${containerId} not ready after ${Math.floor((Date.now() - startTime) / 1000)}s (status: ${containerStatus}), continuing anyway...`);
+    }
+  };
+
+  /**
+   * Creates a container and waits for it, once more on a processing failure
+   * that names no file problem. Nothing was published, so the second
+   * container cannot duplicate the post.
+   */
+  const withOneProcessingRetry = async (createAndWait: () => Promise<string>): Promise<string> => {
+    try {
+      return await createAndWait();
+    } catch (error) {
+      // error-reporting: log-only — rethrown unless it is the one processing
+      // failure retried here; the second attempt's outcome is what gets reported.
+      if (!(error instanceof ContainerProcessingError) || isOutOfSpecProcessingFailure(error.statusDetail)) throw error;
+      console.warn(`Instagram processing failed (${error.statusDetail ?? 'no detail'}); trying once more with a new container`);
+      await new Promise(resolve => setTimeout(resolve, PROCESSING_RETRY_DELAY_MS));
+      return createAndWait();
     }
   };
 
@@ -490,41 +509,43 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         }
       }
 
-      const itemResponse = await fetch(
-        `${apiHost}/v18.0/${instagramAccountId}/media`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(itemPayload),
+      const itemId = await withOneProcessingRetry(async () => {
+        const itemResponse = await fetch(
+          `${apiHost}/v18.0/${instagramAccountId}/media`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(itemPayload),
+          }
+        );
+
+        if (!itemResponse.ok) {
+          const errorText = await itemResponse.text();
+          console.error(`Error creating carousel item container ${i + 1}:`, {
+            status: itemResponse.status,
+            statusText: itemResponse.statusText,
+            error: errorText,
+            accountName: account.accountName
+          });
+          await handleContainerError(itemResponse, errorText);
         }
-      );
 
-      if (!itemResponse.ok) {
-        const errorText = await itemResponse.text();
-        console.error(`Error creating carousel item container ${i + 1}:`, {
-          status: itemResponse.status,
-          statusText: itemResponse.statusText,
-          error: errorText,
-          accountName: account.accountName
-        });
-        await handleContainerError(itemResponse, errorText);
-      }
+        const itemData = await itemResponse.json();
+        const id: string | undefined = itemData.id;
+        if (!id) {
+          throw new Error(`Failed to get container ID for carousel item ${i + 1}`);
+        }
+        console.log(`Created carousel item ${i + 1}/${mediaItems.length} (${mediaItem.type}): ${id}`);
 
-      const itemData = await itemResponse.json();
-      const itemId = itemData.id;
-      if (!itemId) {
-        throw new Error(`Failed to get container ID for carousel item ${i + 1}`);
-      }
-
+        // Wait for container to be ready before creating next one
+        // Videos take longer to process
+        await waitForContainerReady(id, mediaItem.type === 'video');
+        return id;
+      });
       carouselItemIds.push(itemId);
-      console.log(`Created carousel item ${carouselItemIds.length}/${mediaItems.length} (${mediaItem.type}): ${itemId}`);
 
-      // Wait for container to be ready before creating next one
-      // Videos take longer to process
-      await waitForContainerReady(itemId, mediaItem.type === 'video');
-      
       // Additional small wait between items
       if (i < mediaItems.length - 1) {
         await new Promise(resolve => setTimeout(resolve, 2000)); // 2 seconds between items
@@ -577,6 +598,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     }
 
     console.log('Instagram carousel container created:', creationId);
+
+    // Step 2: Wait for the carousel container itself before publishing
+    await waitForContainerReady(creationId, hasVideo);
   } else {
     // Single media item - create a single container
     const mediaItem = mediaItems[0];
@@ -669,42 +693,43 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       apiHost
     });
 
-    const containerResponse = await fetch(
-      `${apiHost}/v18.0/${instagramAccountId}/media`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(containerPayload),
+    creationId = await withOneProcessingRetry(async () => {
+      const containerResponse = await fetch(
+        `${apiHost}/v18.0/${instagramAccountId}/media`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(containerPayload),
+        }
+      );
+
+      if (!containerResponse.ok) {
+        const errorText = await containerResponse.text();
+        console.error('Instagram container creation error:', {
+          status: containerResponse.status,
+          statusText: containerResponse.statusText,
+          error: errorText,
+          accountName: account.accountName
+        });
+        await handleContainerError(containerResponse, errorText);
       }
-    );
 
-    if (!containerResponse.ok) {
-      const errorText = await containerResponse.text();
-      console.error('Instagram container creation error:', {
-        status: containerResponse.status,
-        statusText: containerResponse.statusText,
-        error: errorText,
-        accountName: account.accountName
-      });
-      await handleContainerError(containerResponse, errorText);
-    }
+      const containerData = await containerResponse.json();
+      const id: string | undefined = containerData.id;
 
-    const containerData = await containerResponse.json();
-    creationId = containerData.id;
+      if (!id) {
+        throw new Error('Failed to get container ID from Instagram API');
+      }
 
-    if (!creationId) {
-      throw new Error('Failed to get container ID from Instagram API');
-    }
+      console.log('Instagram container created:', id);
 
-    console.log('Instagram container created:', creationId);
+      // Step 2: Wait for the container to be ready before publishing
+      await waitForContainerReady(id, hasVideo);
+      return id;
+    });
   }
-
-  // Step 2: Wait for container to be ready before publishing
-  // For carousels, we already waited for each item, but need to wait for the carousel container itself
-  // For single items, wait for the container to be ready
-  await waitForContainerReady(creationId, hasVideo);
 
   // Step 3: Publish the container
   const publishPayload = {
@@ -857,6 +882,32 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   return postId ? { postId, publishedUrl } : undefined;
 }
 
+
+/** A container that Instagram processed to `ERROR`; `statusDetail` is its own `status` text. */
+export class ContainerProcessingError extends PreflightRejectionError {
+  constructor(readonly statusDetail: string | undefined, message: string) {
+    super(message);
+  }
+}
+
+/**
+ * Meta's error codes that mean the file itself is outside the spec (image too
+ * large, unsupported image format, aspect ratio, unsupported video format):
+ * a new container of the same file fails the same way.
+ */
+const OUT_OF_SPEC_PROCESSING_CODES = ['2207004', '2207005', '2207009', '2207026'];
+
+/** Pause before the second container, so Instagram's processing is not asked again at once. */
+const PROCESSING_RETRY_DELAY_MS = 15_000;
+
+/**
+ * Whether a container's processing failure names a file problem. Anything
+ * else (a failed upload such as 2207085, or no code at all) is worth one
+ * new container.
+ */
+export function isOutOfSpecProcessingFailure(status: string | undefined): boolean {
+  return !!status && OUT_OF_SPEC_PROCESSING_CODES.some(code => status.includes(code));
+}
 
 /**
  * Instagram's container `status` when it says more than the bare status code,
