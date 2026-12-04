@@ -251,14 +251,36 @@ export function PostContentEditor({
     autoResize()
   }, [content, autoResize])
 
+  /**
+   * The whole white box reads as the text field, so a press on its empty
+   * space (the padding around the textarea, the gap beside the chips) puts
+   * the caret at the end of the caption. The textarea, the chips and anything
+   * that takes a click of its own keep it.
+   */
+  const focusCaptionFromBox = (event: React.MouseEvent<HTMLDivElement>) => {
+    const textarea = textareaRef.current
+    if (!textarea || textarea.disabled || event.button !== 0) return
+    const target = event.target
+    // React bubbles events out of portals (the mention list); only the box's
+    // own DOM counts.
+    if (!(target instanceof Element) || !event.currentTarget.contains(target)) return
+    if (target.closest('textarea, input, a, button, [role="link"], [data-caption-chip]')) return
+    event.preventDefault()
+    textarea.focus()
+    const end = textarea.value.length
+    textarea.setSelectionRange(end, end)
+  }
+
   return (
     <div className="flex flex-col">
       <div
         className={cn(
           "transition-colors duration-200 relative overflow-visible flex flex-col",
-          "bg-white"
+          "bg-white",
+          !isReadOnly && "cursor-text"
         )}
         style={{ minHeight: '150px' }}
+        onMouseDown={focusCaptionFromBox}
       >
         <div className="pt-3 pl-4 pb-4 pr-0.5 relative flex flex-col">
           {/* Mention chips bar */}
@@ -277,7 +299,8 @@ export function PostContentEditor({
                 return (
                   <span
                     key={`${tag.username}-${i}`}
-                    className="inline-flex items-center gap-1.5 pl-1 pr-1.5 py-0.5 rounded-full bg-band border border-rule font-sans text-[12px] font-semibold text-ink"
+                    data-caption-chip
+                    className="cursor-default inline-flex items-center gap-1.5 pl-1 pr-1.5 py-0.5 rounded-full bg-band border border-rule font-sans text-[12px] font-semibold text-ink"
                   >
                     <span className="relative flex-shrink-0">
                       <Avatar className="w-4 h-4 border border-rule">
