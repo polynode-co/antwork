@@ -124,6 +124,23 @@ describe('POST /api/v1/media {url}', () => {
     expect(ingest).not.toHaveBeenCalled()
   })
 
+  it('answers a multipart upload with the way to send a local file', async () => {
+    const form = new FormData()
+    form.append('file', new Blob([new Uint8Array(512)], { type: 'image/png' }), 'photo.png')
+    const req = new Request('https://antwork.io/api/v1/media', { method: 'POST', body: form })
+    expect(req.headers.get('content-type')).toMatch(/^multipart\/form-data/)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res = await POST(req as any)
+    expect(res.status).toBe(400)
+    const { error } = await res.json()
+    expect(error.code).toBe('invalid_body')
+    for (const part of ['`upload`', '{"upload"', '{"url"', '{"urls"', 'multipart/form-data', 'PUT', '`uploadUrl`', 'https://antwork.io/openapi.json']) {
+      expect(error.message).toContain(part)
+    }
+    expect(ingest).not.toHaveBeenCalled()
+    expect(mintUploadTicket).not.toHaveBeenCalled()
+  })
+
   it("refuses a post that is not the caller's, or not in the workspace, before fetching", async () => {
     for (const id of ['theirs', 'elsewhere', 'nope']) {
       const res = await post({ url: 'https://x/a.png', attachToPostIds: [id] })

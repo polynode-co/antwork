@@ -19,6 +19,18 @@ import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { checkMediaStorage } from '@/lib/media/storage-limit';
 import { MAX_INGEST_URLS, ingestUrlList, wantedUrls } from '@/lib/api-v1/ingest-urls';
 
+/**
+ * The answer to a body that is not a JSON object: a multipart form or the raw
+ * file bytes are the usual cause, so it names the way to send a file the
+ * caller holds (`upload`, then one `PUT` of the bytes) next to the two link
+ * sources.
+ */
+const NOT_JSON_BODY_MESSAGE =
+  'Body must be a JSON object with one source: `{"url": "https://..."}` (a public link the server fetches), ' +
+  '`{"urls": ["https://...", ...]}` (up to 10 links, in order) or `{"upload": {"filename": "...", "mimeType": "...", "size": <bytes>}}` ' +
+  '(a file you hold). This route does not take multipart/form-data or raw file bytes. To send a local file, POST the `upload` JSON, ' +
+  'then PUT the bytes to the `uploadUrl` in the answer. Spec: https://antwork.io/openapi.json, guide: https://antwork.io/docs/api/upload-media.';
+
 /** Posts one upload attaches to, as the agent's upload ticket. */
 const MAX_ATTACH_POSTS = MAX_TICKET_POSTS;
 
@@ -185,7 +197,7 @@ async function handlePost(request: NextRequest) {
       // mistake, answered by the 400 below.
       .catch(() => null)) as Record<string, unknown> | null;
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object: `{"url": "https://..."}`.', undefined, headers);
+      return apiError(400, 'invalid_request_error', 'invalid_body', NOT_JSON_BODY_MESSAGE, undefined, headers);
     }
     const hasUrl = body.url !== undefined;
     const hasUrls = body.urls !== undefined;
