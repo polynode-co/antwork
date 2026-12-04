@@ -1166,6 +1166,7 @@ export function ComposeActions({
                           action={
                             <button
                               type="button"
+                              data-options-field="pinterest-board"
                               onClick={() => openCreateBoardDialog(account)}
                               disabled={isReadOnly}
                               className={cn(
@@ -1479,6 +1480,7 @@ export function ComposeActions({
                       hint={t('tooltips.youtubeAudioLanguage')}
                     >
                       <Input
+                        data-options-field="youtube-language"
                         value={youtubeConfig.defaultAudioLanguage ?? ''}
                         onChange={(e) => onYoutubeConfigChange?.(account.id, { defaultAudioLanguage: e.target.value })}
                         placeholder={t('youtubeAudioLanguagePlaceholder')}

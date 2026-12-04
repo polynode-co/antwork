@@ -32,6 +32,7 @@ import { getPlatformLogo } from '@/lib/platform-utils'
 import { useVideoDurations } from '@/hooks/use-video-durations'
 import type { LiveReadiness } from './server-readiness'
 import { publishVerdictView } from './publish-verdict-view'
+import type { OptionsField } from './options-field'
 
 interface ComposeValidationInput {
   text?: string // Legacy prop name
@@ -104,6 +105,8 @@ export interface PlatformValidation {
   mediaError?: string
   configValid?: boolean
   configError?: string
+  /** The account setting that fixes `configError`, which the row opens. */
+  settingsField?: OptionsField
   /** `configError` is an image's aspect ratio, which a fitted copy fixes. */
   aspectRatio?: boolean
   /** A TikTok rule only the publisher refuses: blocks the whole send (see `onSendBlockChange`). */
@@ -432,6 +435,8 @@ export function useComposeValidation({
       // Validate platform-specific configuration
       let configValid = true
       let configError: string | undefined
+      // The account setting that fixes `configError`, where one does.
+      let settingsField: OptionsField | undefined
 
       // A pin needs a board. The composer picks the first one for the
       // author, so the send refuses only an account with none
@@ -439,6 +444,7 @@ export function useComposeValidation({
       if (send.pinterestNoBoard) {
         configValid = false
         configError = t('pinterestNoBoards')
+        settingsField = 'pinterest-board'
       }
 
       // TikTok's Direct Post rules. One problem is shown: the video's length,
@@ -478,6 +484,8 @@ export function useComposeValidation({
                 : send.tiktok?.code === 'branded_not_private'
               ? t('tiktokBrandedNotPrivate')
               : t('tiktokPrivacyRequired')
+          // The last two are the audience; the length and the picture are the file.
+          settingsField = tooLong || picture ? undefined : 'tiktok-audience'
         }
       }
 
@@ -490,6 +498,7 @@ export function useComposeValidation({
           configError = tagsProblem.code === 'too_long'
             ? t('youtubeTagsTooLong', { length: tagsProblem.length, max: tagsProblem.max })
             : t('youtubeTagsAngleBrackets')
+          settingsField = 'youtube-tags'
         }
       }
 
@@ -501,6 +510,7 @@ export function useComposeValidation({
         if (spokenLanguageProblem(language)) {
           configValid = false
           configError = t('youtubeLanguageInvalid', { value: String(language ?? '').trim().slice(0, 40) })
+          settingsField = 'youtube-language'
         }
       }
 
@@ -591,6 +601,7 @@ export function useComposeValidation({
         mediaError,
         configValid,
         configError,
+        settingsField,
         aspectRatio,
         sendBlock,
         titleNotice,
@@ -670,7 +681,7 @@ export function useComposeValidation({
   const platformIssues = React.useMemo(() => {
     return uniqueValidations
       .map((validation) => {
-        const issues: Array<{ tone: 'error' | 'notice'; message: string; fit?: boolean }> = []
+        const issues: Array<{ tone: 'error' | 'notice'; message: string; fit?: boolean; settings?: OptionsField }> = []
         if (!validation.textValid && validation.textError) {
           issues.push({ tone: 'error', message: validation.textError })
         }
@@ -678,7 +689,12 @@ export function useComposeValidation({
           issues.push({ tone: 'error', message: validation.mediaError })
         }
         if (!validation.configValid && validation.configError) {
-          issues.push({ tone: 'error', message: validation.configError, fit: validation.aspectRatio })
+          issues.push({
+            tone: 'error',
+            message: validation.configError,
+            fit: validation.aspectRatio,
+            settings: validation.settingsField,
+          })
         }
         // Advisory. Kept visually distinct from the errors above rather than
         // sharing their colour, because it does not block anything and reading
@@ -779,6 +795,14 @@ export function ComposeCounters({
   )
 }
 
+/** The label of the control that opens each setting, in `compose.validation`. */
+const SETTINGS_ACTION: Record<OptionsField, 'chooseAudience' | 'openBoards' | 'editTags' | 'editLanguage'> = {
+  'tiktok-audience': 'chooseAudience',
+  'pinterest-board': 'openBoards',
+  'youtube-tags': 'editTags',
+  'youtube-language': 'editLanguage',
+}
+
 /**
  * "Before it goes out": every selected account's state under the editor,
  * one row per account that needs something (blocks publishing, or worth
@@ -792,6 +816,7 @@ export function ReadinessList({
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
   onTailor,
   onFitMedia,
+  onOpenSettings,
   fittingMedia = false,
 }: {
   validation: ComposeValidation
@@ -799,6 +824,8 @@ export function ReadinessList({
   forkedTexts?: Record<string, string>
   onTailor?: (accountId: string) => void
   onFitMedia?: (accountId: string, mode: 'crop' | 'pad') => void
+  /** Opens the account's options (the rail, or the phone's drawer) on the field. */
+  onOpenSettings?: (accountId: string, field: OptionsField) => void
   fittingMedia?: boolean
 }) {
   const t = useTranslations('compose.validation')
@@ -866,6 +893,19 @@ export function ReadinessList({
                         className="font-sans text-[13px] font-semibold text-flame hover:underline disabled:opacity-50 disabled:no-underline"
                       >
                         {t('fitPad')}
+                      </button>
+                    </span>
+                  )}
+                  {/* The fix is an account setting: open that account's
+                      options with the field in focus. */}
+                  {issue.settings && onOpenSettings && (
+                    <span className="flex mt-1">
+                      <button
+                        type="button"
+                        onClick={() => onOpenSettings(v.platformId, issue.settings!)}
+                        className="font-sans text-[13px] font-semibold text-flame hover:underline"
+                      >
+                        {t(SETTINGS_ACTION[issue.settings])}
                       </button>
                     </span>
                   )}

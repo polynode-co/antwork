@@ -41,7 +41,7 @@ describe('the phone does not send what the server refuses', () => {
 
   it('reads the audience from the same server verdict as the checks, and opens its settings', () => {
     expect(canvas).toContain('serverReadiness?.[id]?.settingsRequired')
-    expect(canvas).toContain('setOptionsFocus({ accountId, id: Date.now() })')
+    expect(canvas).toContain("setOptionsFocus({ accountId, field: 'tiktok-audience', id: Date.now() })")
     expect(canvas).toContain('onChooseAudience={isReadOnly ? undefined : chooseAudience}')
   })
 })
