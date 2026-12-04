@@ -247,6 +247,17 @@ function xTooLong(post: ScheduledPost, account: Partial<XLimitAccount> | null | 
 }
 
 /**
+ * A failure the user has to act on: stored `failed` and not held to go out on
+ * its own (a YouTube upload waiting for the daily reset or a LinkedIn post
+ * held after the share limit, `waitingUntil`). The Needs you tab lists these
+ * and its red count counts the same ones.
+ */
+export function failedNeedsYou(post: ScheduledPost): boolean {
+  if (getPostOverallStatus(post) !== 'failed') return false
+  return waitingUntil(post as { status?: unknown; ourSideFailure?: unknown }) === null
+}
+
+/**
  * The "Needs you" tab: a failure, a send held for approval, a status the app
  * cannot place, a post its network will refuse for missing media, one that
  * will fail because its account needs reconnecting or because X holds the
@@ -260,9 +271,8 @@ export function needsYou(
   opts: { firstCommentLocked?: boolean } = {},
 ): boolean {
   const status = getPostOverallStatus(post)
-  // Waiting for YouTube's daily upload reset: it goes out on its own (`waitingUntil`).
-  if (status === 'failed' && waitingUntil(post as { status?: unknown; ourSideFailure?: unknown })) return false
-  if (status === 'failed' || status === 'pending_approval' || status === 'waiting_in_app' || status === 'unknown') return true
+  if (status === 'failed') return failedNeedsYou(post)
+  if (status === 'pending_approval' || status === 'waiting_in_app' || status === 'unknown') return true
   if (needsReconnect(post, account)) return true
   if (xTooLong(post, account)) return true
   if (firstCommentSkipped(post, account, opts.firstCommentLocked)) return true

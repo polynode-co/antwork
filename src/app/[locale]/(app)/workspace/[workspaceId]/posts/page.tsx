@@ -39,6 +39,7 @@ import { ApprovalBar } from '@/components/posts/tables/approval-bar'
 import { isAwaitingApproval } from '@/components/posts/shared/post-groups'
 import {
   buildSections,
+  failedNeedsYou,
   firstCommentSkipped,
   limitSections,
   needsReconnect,
@@ -216,9 +217,10 @@ export default function PostsPage() {
   }, [rows, openIdeas.length, firstCommentLocked])
   // Failed posts sit in Needs you with the ones waiting for approval; the tab
   // shows them as their own red count so a failure is never hidden behind a
-  // neutral number.
+  // neutral number. A post held to go out on its own is not listed there, so
+  // it is not counted either.
   const failedCount = React.useMemo(
-    () => rows.filter((r) => r.platformStatus === 'failed').length,
+    () => rows.filter((r) => failedNeedsYou(r.post)).length,
     [rows]
   )
   const draftedThisMonth = React.useMemo(() => splitIdeas(ideas, now).draftedThisMonth.length, [ideas, now])
