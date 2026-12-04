@@ -1884,6 +1884,9 @@ export function ComposeCanvas({
           editDate={editDate}
           editTime={editTime}
           onPublishModeChange={onPublishModeChange}
+          // The send button lives in the desktop top bar, so only this rail
+          // (not the phone drawer below) can cue it.
+          onSelectedPublishModeTap={sendButton ? cueSendButton : undefined}
           onScheduledDateChange={onScheduledDateChange}
           onScheduledTimeChange={onScheduledTimeChange}
           onEditDateChange={setEditDate}
@@ -2047,8 +2050,7 @@ export function ComposeCanvas({
                   scheduledTime={scheduledTime}
                   editDate={editDate}
                   editTime={editTime}
-                                                          onPublishModeChange={onPublishModeChange}
-                  onSelectedPublishModeTap={sendButton ? cueSendButton : undefined}
+                  onPublishModeChange={onPublishModeChange}
                   onScheduledDateChange={onScheduledDateChange}
                   onScheduledTimeChange={onScheduledTimeChange}
                   onEditDateChange={setEditDate}
