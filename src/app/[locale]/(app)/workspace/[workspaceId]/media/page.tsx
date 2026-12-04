@@ -26,7 +26,12 @@ import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { PageShell } from '@/components/ui/app-page'
 import { StorageService } from '@/services/storage-service'
-import { mediaDeleteOutcome } from '@/lib/media/delete-outcome'
+import {
+  formatPostDate,
+  mediaDeleteOutcome,
+  postsUsingFrom,
+  type MediaInUse,
+} from '@/lib/media/delete-outcome'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { DraftSelectionDialog } from '@/components/workspace/compose/draft-selection-dialog'
@@ -138,6 +143,7 @@ export default function MediaPage() {
     files: mediaFiles,
     loading,
     reload: loadMediaFiles,
+    setFiles: setLibraryFiles,
   } = useMediaLibrary(workspaceId, {
     enabled: Boolean(currentWorkspace),
     scope: 'media_page',
@@ -403,9 +409,9 @@ export default function MediaPage() {
    * the check that holds when this page's usage count is stale; deleting the
    * file first used to remove it whatever the server then said.
    *
-   * @returns false when the server refused because a post uses the file.
+   * @returns the posts that use the file when the server refused, else null.
    */
-  const deleteOne = async (mediaFile: MediaFile): Promise<boolean> => {
+  const deleteOne = async (mediaFile: MediaFile): Promise<MediaInUse | null> => {
     if (mediaFile.source === 'uploaded') {
       const token = await user?.getIdToken()
       const response = await fetch(`/api/workspace/${workspaceId}/media?mediaId=${mediaFile.id}`, {
@@ -413,12 +419,30 @@ export default function MediaPage() {
         headers: { Authorization: `Bearer ${token}` },
       })
       const outcome = mediaDeleteOutcome(response.status)
-      if (outcome === 'in_use') return false
+      if (outcome === 'in_use') return { file: mediaFile, posts: await postsUsingFrom(response) }
       if (outcome === 'failed') throw await apiResponseError(response, 'Failed to delete media')
     }
     await StorageService.deletePostMedia(mediaFile.url)
-    return true
+    return null
   }
+
+  /** One refused file as a line: its name and the posts that still carry it. */
+  const describeInUse = ({ file, posts }: MediaInUse) =>
+    posts.length === 0
+      ? tToasts('inUseFileUnnamed', { name: file.name })
+      : tToasts('inUseFile', {
+      name: file.name,
+      count: posts.length,
+      posts: posts
+        .slice(0, 3)
+        .map((post) =>
+          tToasts('inUsePost', {
+            status: post.status || 'other',
+            date: post.scheduledFor ? formatPostDate(post.scheduledFor, locale) : '',
+          })
+        )
+        .join(', '),
+    })
 
   /** The selection bar's Delete and a row menu's Delete, one file or many. */
   const deleteFiles = async (files: MediaFile[]) => {
@@ -440,10 +464,24 @@ export default function MediaPage() {
     deletingRef.current = true
     setDeleting(true)
     try {
-      const deleted = await Promise.all(deletable.map(deleteOne))
-      const blocked = blockedHere + deleted.filter((ok) => !ok).length
-      if (blocked > 0) toast.error(tToasts('cannotDeleteSome', { count: blocked }))
-      if (deleted.some(Boolean)) toast.success(tToasts('deleteSuccess'))
+      const results = await Promise.all(deletable.map(deleteOne))
+      const refused = results.filter((r): r is MediaInUse => r !== null)
+      const blocked = blockedHere + refused.length
+      if (refused.length > 0) {
+        // The page counted these as unused and the server found posts using
+        // them: mark them used now, so they leave "Unused" before the reload
+        // answers, and say which posts hold each one.
+        const used = new Map(refused.map((r) => [r.file.id, Math.max(1, r.posts.length)]))
+        setLibraryFiles((current) =>
+          current.map((file) => (used.has(file.id) ? { ...file, usedInPosts: used.get(file.id)! } : file))
+        )
+        toast.error(tToasts('cannotDeleteSome', { count: blocked }), {
+          description: refused.slice(0, 3).map(describeInUse).join('\n'),
+        })
+      } else if (blocked > 0) {
+        toast.error(tToasts('cannotDeleteSome', { count: blocked }))
+      }
+      if (results.length > refused.length) toast.success(tToasts('deleteSuccess'))
       setMany(
         files.map((file) => file.id),
         false

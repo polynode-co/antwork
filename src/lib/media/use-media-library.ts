@@ -6,6 +6,7 @@ import { reportHandledError } from '@/lib/error-reporting'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { resolveMediaKind, type MediaKind } from './media-display'
+import { countMediaUsage, mediaUsageKey } from './usage-key'
 
 /**
  * A workspace's media, as both the library page and the compose picker need it.
@@ -24,7 +25,10 @@ export interface LibraryMediaFile {
   size: number
   uploadedAt: Date
   uploadedBy: string
-  /** Posts in this workspace whose `mediaUrls` include this file. */
+  /**
+   * Posts in this workspace whose `mediaUrls` include this file, matched on
+   * its storage path (`mediaUsageKey`).
+   */
   usedInPosts: number
   /** Where it came from. Only an `uploaded` file has a document to delete. */
   source: 'uploaded' | 'post'
@@ -108,30 +112,34 @@ export function useMediaLibrary(
         })
       }
 
-      // 2. Media referenced by posts, so usage counts are real rather than
-      //    whatever the document last recorded.
+      // 2. Media referenced by the posts this tab has read. The route already
+      //    counted the library files against every post; this list adds the
+      //    files that are on a post but were never uploaded here. Matched on
+      //    the storage path (`mediaUsageKey`), as the server matches: a post
+      //    keeps the same file under a different query string.
       const workspacePosts = scheduledPosts.filter((p) => p.workspaceId === workspaceId)
-      const usage = new Map<string, { count: number; post: (typeof scheduledPosts)[0] }>()
+      const counts = countMediaUsage(workspacePosts)
+      const firstSeen = new Map<string, { url: string; post: (typeof scheduledPosts)[0] }>()
       workspacePosts.forEach((post) => {
         post.content?.mediaUrls?.forEach((url) => {
-          const existing = usage.get(url)
-          if (existing) existing.count++
-          else usage.set(url, { count: 1, post })
+          const key = mediaUsageKey(url)
+          if (key && !firstSeen.has(key)) firstSeen.set(key, { url, post })
         })
       })
 
-      // 3. Apply those counts to the uploaded files.
+      // 3. A library file counts as used when either count says so: the
+      //    route's is current, this tab's may know a post the route has not
+      //    seen yet (saved from this tab a moment ago).
       uploaded.forEach((file) => {
-        const hit = usage.get(file.url)
-        if (hit) {
-          file.usedInPosts = hit.count
-          usage.delete(file.url)
-        }
+        const key = mediaUsageKey(file.url)
+        file.usedInPosts = Math.max(file.usedInPosts, counts.get(key) ?? 0)
+        firstSeen.delete(key)
       })
 
       // 4. Whatever is left is on a post but not in the library.
       const fromPosts: LibraryMediaFile[] = []
-      for (const [url, data] of Array.from(usage.entries())) {
+      for (const [key, { url, post }] of Array.from(firstSeen.entries())) {
+        const data = { count: counts.get(key) ?? 1, post }
         try {
           const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
           const decodedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
