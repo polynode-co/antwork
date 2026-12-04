@@ -61,7 +61,7 @@ type SocialConnectContext = {
   accountCount?: number
   /** Instagram and Facebook only: which Meta flow completed it (`login_type`). */
   loginType?: MetaLoginType
-  /** The picker granted only accounts already connected here (YouTube: `same_channel_again`). */
+  /** The connect granted only accounts already connected here (YouTube: `same_channel_again`, TikTok: `same_account_again`). */
   connectedNote?: ConnectedNote
 }
 

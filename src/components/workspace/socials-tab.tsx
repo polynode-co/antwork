@@ -503,6 +503,21 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         loadSocialAccounts();
         return;
       }
+      // TikTok the same: it connects whoever is logged in to it in this
+      // browser. The description already says to switch there first, so the
+      // action goes straight to TikTok's authorization page (`hinted`).
+      if (success === 'tiktok_connected' && alreadyConnectedAs) {
+        toast.warning(tSwitch('alreadyConnected', { handle: alreadyConnectedAs }), {
+          duration: 30000,
+          description: tSwitch('tiktokHint'),
+          action: {
+            label: tSwitch('action'),
+            onClick: () => useDifferentAccountRef.current('tiktok', { hinted: true }),
+          },
+        });
+        loadSocialAccounts();
+        return;
+      }
 
       switch (success) {
         case 'x_connected':
