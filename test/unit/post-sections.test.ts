@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { ScheduledPost } from '@/types/database'
 import { daysUntil } from '@/components/posts/shared/post-groups'
 import {
   buildSections,
+  failedNeedsYou,
   firstCommentSkipped,
   formatWhen,
   goesOutAt,
@@ -286,6 +289,40 @@ describe('needs you', () => {
     expect(needsYou(post({ id: 'tt', platform: 'tiktok' }))).toBe(true)
     expect(needsYou(post({ id: 'li' }))).toBe(false)
     expect(needsYou(post({ id: 'd', status: 'draft' }))).toBe(false)
+  })
+
+  it('counts in its red badge only the failures it lists, never a post held to go out on its own', () => {
+    const failedAs = (id: string, ourSideFailure?: Record<string, unknown>) =>
+      post({
+        id,
+        status: 'failed',
+        platform: 'youtube',
+        platformStatus: { youtube: { status: 'failed', errorMessage: 'no', actionableAdvice: '' } },
+        ...(ourSideFailure ? { ourSideFailure } : {}),
+      } as Partial<ScheduledPost> & { id: string })
+    const soon = new Date(Date.now() + 3_600_000).toISOString()
+    const waiting = [
+      failedAs('y1', { kind: 'youtube_upload_quota', retryAfter: soon, firstAt: new Date().toISOString() }),
+      failedAs('y2', { kind: 'youtube_upload_quota', retryAfter: soon }),
+      failedAs('l1', { kind: 'linkedin_share_limit', retryAfter: soon }),
+    ]
+    const badge = (posts: ScheduledPost[]) => posts.filter(failedNeedsYou).length
+    const listed = (posts: ScheduledPost[]) => posts.filter((p) => needsYou(p) && failedNeedsYou(p)).length
+
+    expect(badge(waiting)).toBe(0)
+    expect(listed(waiting)).toBe(0)
+    const withOne = [...waiting, failedAs('f')]
+    expect(badge(withOne)).toBe(1)
+    expect(listed(withOne)).toBe(1)
+    // A draft or a scheduled post is never a failure.
+    expect(failedNeedsYou(post({ id: 'd', status: 'draft' }))).toBe(false)
+    expect(failedNeedsYou(post({ id: 's' }))).toBe(false)
+
+    const page = readFileSync(
+      join(process.cwd(), 'src/app/[locale]/(app)/workspace/[workspaceId]/posts/page.tsx'),
+      'utf8',
+    )
+    expect(page).toContain('rows.filter((r) => failedNeedsYou(r.post)).length')
   })
 
   it('takes a queued post whose first comment the network will refuse (#3402)', () => {
