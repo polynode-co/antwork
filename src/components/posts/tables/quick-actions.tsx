@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { reportClientFailure } from '@/lib/client-failure'
 import { offerUploadLimitSchedule, uploadLimitEarliest } from '@/components/posts/shared/upload-limit-offer'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
+import { offerTikTokAudience, tiktokAudienceRefusal } from '@/components/posts/shared/tiktok-audience-offer'
 import { sayAlreadyPublished } from '@/components/posts/shared/already-published-toast'
 import { publishTargetOf, usePublishFollower } from '@/components/posts/use-publish-follower'
 import { isAlreadyPublishedRefusal } from '@/lib/posts/already-published'
@@ -84,6 +85,8 @@ type Outcome = {
   postLimit?: boolean
   /** Refused because the post already went out: the row was a stale copy (#3613). */
   alreadyPublished?: boolean
+  /** Refused because no TikTok audience is chosen: the post to open where it is chosen. */
+  tiktokAudience?: string | null
 }
 
 /**
@@ -143,6 +146,7 @@ function useQuickActions({
           uploadLimit: ok ? null : uploadLimitEarliest(data),
           postLimit: !ok && isPostLimitRefusal(data),
           alreadyPublished: !ok && isAlreadyPublishedRefusal(data),
+          tiktokAudience: ok ? null : tiktokAudienceRefusal(data, id),
         }
       }),
     )
@@ -161,8 +165,20 @@ function useQuickActions({
     }
     if (failed.length === 0) return
     const message = failed.find((o) => o.message)?.message || fallback
+    const audience = failed.find((o) => o.tiktokAudience)?.tiktokAudience
     if (failed.some((o) => o.postLimit)) offerPostLimit(message)
+    else if (audience) offerAudience(audience)
     else toast.error(message)
+  }
+
+  /** No TikTok audience chosen: said in the web app's words, with the way to choose it. */
+  function offerAudience(postId: string) {
+    offerTikTokAudience({
+      message: tDetails('tiktokAudience'),
+      workspaceId: byId(postId)?.workspaceId ?? lead?.workspaceId,
+      postId,
+      label: tDetails('tiktokAudienceAction'),
+    })
   }
 
   /** The monthly post limit's toast, with the composer's billing link. */

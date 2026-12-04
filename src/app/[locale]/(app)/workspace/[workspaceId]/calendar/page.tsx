@@ -19,6 +19,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { heldForApproval } from '@/components/posts/shared/approval'
 import { COMPOSE_DAY_PARAM, toDateInputValue } from '@/lib/compose/schedule-time'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
+import { offerTikTokAudience, tiktokAudienceRefusal } from '@/components/posts/shared/tiktok-audience-offer'
 import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
 import {
   calendarPosts,
@@ -475,6 +476,16 @@ export default function WorkspaceCalendar() {
             message: (data as { error?: string }).error || t('toasts.failedToReschedule'),
             workspaceId: post.workspaceId,
             label: tDetails('postLimitUpgrade'),
+          })
+          return
+        }
+        // No TikTok audience chosen: the way to choose it, in the web app's words.
+        if (tiktokAudienceRefusal(data, postId)) {
+          offerTikTokAudience({
+            message: tDetails('tiktokAudience'),
+            workspaceId: post.workspaceId,
+            postId,
+            label: tDetails('tiktokAudienceAction'),
           })
           return
         }

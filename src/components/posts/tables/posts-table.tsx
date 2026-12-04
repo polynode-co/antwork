@@ -48,6 +48,7 @@ import { SchedulePostModal } from '../dialogs/schedule-post-modal'
 import { ReconnectBadge } from '../shared/reconnect-badge'
 import { heldForApproval } from '../shared/approval'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '../shared/post-limit-offer'
+import { offerTikTokAudience, tiktokAudienceRefusal } from '../shared/tiktok-audience-offer'
 import { sayAlreadyPublished } from '../shared/already-published-toast'
 import { isAlreadyPublishedRefusal } from '@/lib/posts/already-published'
 import { publishTargetOf, usePublishFollower } from '../use-publish-follower'
@@ -924,6 +925,13 @@ function RowActions({
           message: data.error || tToasts('failedPostNow'),
           workspaceId: post.workspaceId,
           label: tDetails('postLimitUpgrade'),
+        })
+      } else if (tiktokAudienceRefusal(data, post.id)) {
+        offerTikTokAudience({
+          message: tDetails('tiktokAudience'),
+          workspaceId: post.workspaceId,
+          postId: post.id,
+          label: tDetails('tiktokAudienceAction'),
         })
       } else {
         toast.error(data.error || tToasts('failedPostNow'))

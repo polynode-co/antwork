@@ -4682,6 +4682,8 @@
       "noReading": "Sin lectura este día",
       "retryQuota": "Has usado todas las publicaciones de este ciclo de facturación, así que esta no se ha reintentado.",
       "postLimitUpgrade": "Ver planes",
+      "tiktokAudience": "Antes, elige quién puede ver este vídeo de TikTok",
+      "tiktokAudienceAction": "Elegir audiencia",
       "supportPlaceholder": "¿Qué intentabas hacer? (opcional)",
       "supportSend": "Enviar",
       "supportSending": "Enviando…",

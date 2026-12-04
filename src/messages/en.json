@@ -4682,6 +4682,8 @@
       "noReading": "No reading this day",
       "retryQuota": "You've used every post in this billing cycle, so this one wasn't retried.",
       "postLimitUpgrade": "See plans",
+      "tiktokAudience": "Choose who can see this TikTok video first",
+      "tiktokAudienceAction": "Choose audience",
       "supportPlaceholder": "What were you trying to do? (optional)",
       "supportSend": "Send",
       "supportSending": "Sending…",

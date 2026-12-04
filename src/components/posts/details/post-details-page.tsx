@@ -36,6 +36,11 @@ import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
 import { offerUploadLimitSchedule, uploadLimitEarliest } from '@/components/posts/shared/upload-limit-offer'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
+import {
+  offerTikTokAudience,
+  rewordTikTokAudience,
+  tiktokAudienceRefusal,
+} from '@/components/posts/shared/tiktok-audience-offer'
 import { reportHandledError } from '@/lib/error-reporting'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -479,6 +484,10 @@ function PostDetails({
       tp('linkCopied'),
     )
 
+  /** No TikTok audience chosen: said in the web app's words, with the way to choose it on that version. */
+  const offerAudience = (postId: string, message = t('tiktokAudience'), description?: React.ReactNode) =>
+    offerTikTokAudience({ message, description, workspaceId: post.workspaceId, postId, label: t('tiktokAudienceAction') })
+
   const handleRetry = async () => {
     if (!user) return
     setRetrying(true)
@@ -507,6 +516,8 @@ function PostDetails({
         })
       } else if (isPostLimitRefusal(data)) {
         offerPostLimitUpgrade({ message: t('retryQuota'), workspaceId: post.workspaceId, label: t('postLimitUpgrade') })
+      } else if (tiktokAudienceRefusal(data, post.id)) {
+        offerAudience(post.id)
       } else {
         toast.error(data.message || data.error || t('retryFailed'))
       }
@@ -544,7 +555,9 @@ function PostDetails({
               },
         ),
       })
-      const data = await response.json()
+      // A version refused for its TikTok audience says so in the web app's words.
+      const data = rewordTikTokAudience(await response.json(), t('tiktokAudience'))
+      const audience = tiktokAudienceRefusal(data, post.id)
       if (many) {
         const answer = readBatchByVersion(data, ids, labels)
         if (answer.held.length > 0) {
@@ -569,6 +582,8 @@ function PostDetails({
           )
           if (isPostLimitRefusal(data)) {
             offerPostLimitUpgrade({ message, description, workspaceId: post.workspaceId, label: t('postLimitUpgrade') })
+          } else if (audience) {
+            offerAudience(audience, message, description)
           } else {
             toast.error(message, { description })
           }
@@ -591,6 +606,8 @@ function PostDetails({
           workspaceId: post.workspaceId,
           label: t('postLimitUpgrade'),
         })
+      } else if (audience) {
+        offerAudience(audience)
       } else {
         toast.error(data.error || tToasts('failedPostNow'))
       }
