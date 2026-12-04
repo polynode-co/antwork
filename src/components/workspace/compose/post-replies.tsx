@@ -17,6 +17,7 @@ import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/t
 import { firstCommentAccessKey } from '@/lib/access/flags'
 import { useAuth } from '@/components/auth/auth-context'
 import { useFirstCommentLocked } from '@/hooks/use-first-comment-locked'
+import { useAutoGrow } from '@/hooks/use-auto-grow'
 
 /**
  * What goes out after the post, under the post (#2992): the first comment
@@ -31,7 +32,21 @@ import { useFirstCommentLocked } from '@/hooks/use-first-comment-locked'
  */
 
 const replyBoxClass =
-  'w-full min-w-0 resize-none rounded-[4px] border border-rule bg-white px-2.5 py-2 font-sans text-[13.5px] leading-5 text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink disabled:opacity-50 disabled:cursor-not-allowed'
+  'w-full min-w-0 resize-none overflow-y-hidden rounded-[4px] border border-rule bg-white px-2.5 py-2 font-sans text-[13.5px] leading-5 text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink disabled:opacity-50 disabled:cursor-not-allowed'
+
+/** A reply box stops growing here (about 16 lines) and scrolls. */
+export const REPLY_BOX_MAX_HEIGHT = 340
+
+/**
+ * A reply's text box: two lines when empty, and as tall as its text once it
+ * has some, like the caption box above it, so a thread an AI drafted opens
+ * with every reply readable.
+ */
+function ReplyBox({ value, ...props }: Omit<React.ComponentProps<'textarea'>, 'value' | 'rows' | 'className'> & { value: string }) {
+  const ref = React.useRef<HTMLTextAreaElement>(null)
+  useAutoGrow(ref, value, REPLY_BOX_MAX_HEIGHT)
+  return <textarea ref={ref} value={value} rows={2} className={replyBoxClass} {...props} />
+}
 
 function Counter({ count, max }: { count: number; max: number }) {
   return (
@@ -101,7 +116,7 @@ function ThreadReplies({
                   />
                 </span>
               </span>
-              <textarea
+              <ReplyBox
                 value={part}
                 onChange={(e) => {
                   const next = [...parts]
@@ -109,10 +124,8 @@ function ThreadReplies({
                   onChange(next)
                 }}
                 placeholder={t('thread.placeholder')}
-                rows={2}
                 disabled={disabled}
                 aria-label={t('thread.partLabel', { number: index + 2 })}
-                className={replyBoxClass}
               />
             </div>
           </div>
@@ -196,16 +209,14 @@ function FirstComment({
             />
           </span>
         </span>
-        <textarea
+        <ReplyBox
           value={text}
           onChange={(e) => onChange(e.target.value)}
           placeholder={t('firstCommentPlaceholder')}
           maxLength={max || undefined}
-          rows={2}
           disabled={disabled || locked}
           aria-label={t('firstComment')}
           autoFocus={opened && text.length === 0}
-          className={replyBoxClass}
         />
         {!available && notYet}
         {available && locked && (

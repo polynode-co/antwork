@@ -8,6 +8,7 @@ import { SocialAccount, UserTag } from '@/types/database'
 import { plainTextHardCap } from '@/lib/platforms/common/text-validations'
 import { MentionAutocomplete, type CompanyLookupResult, type MentionCompany } from './mention-autocomplete'
 import { useAuth } from '@/components/auth/auth-context'
+import { useAutoGrow } from '@/hooks/use-auto-grow'
 import { mentionLinking } from '@/lib/platforms/common/mention-rules'
 import { findTaggedMentions, mentionAt, mentionSpansForView, tagProfileUrl, tagsForPlatforms } from '@/lib/posts/tagged-mentions'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
@@ -238,18 +239,8 @@ export function PostContentEditor({
     }, 0)
   }
 
-  // Auto-resize textarea to fit content
-  const autoResize = React.useCallback(() => {
-    const textarea = textareaRef.current
-    if (textarea) {
-      textarea.style.height = 'auto'
-      textarea.style.height = `${textarea.scrollHeight}px`
-    }
-  }, [])
-
-  React.useEffect(() => {
-    autoResize()
-  }, [content, autoResize])
+  // The caption box grows with its text; so do the reply boxes under it (`post-replies.tsx`).
+  useAutoGrow(textareaRef, content)
 
   /**
    * The whole white box reads as the text field, so a press on its empty
