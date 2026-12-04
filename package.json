@@ -116,7 +116,7 @@
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
-    "@firebase/rules-unit-testing": "^5.0.2",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@jest/globals": "^30.5.2",
     "@posthog/nextjs-config": "^1.12.2",
     "@types/jest": "^29.5.12",
