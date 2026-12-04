@@ -259,6 +259,11 @@ export interface PostUsingMedia {
  * so a URL comparison finds nothing, every time. Queried by `workspaceId`
  * alone and filtered in memory, so it needs no composite index.
  *
+ * A deleted post does not hold a file: deleting a published post only sets
+ * `deletedAt` (`deletePostWithCascade`), and that post can no longer be seen
+ * or edited, so counting it left the file impossible to delete. The library
+ * delete removes only the library doc; the storage blob stays either way.
+ *
  * Best-effort: a failed lookup returns [] and the delete proceeds, as in
  * Python. The storage blob survives a deleted library doc either way.
  */
@@ -280,6 +285,7 @@ export async function findPostsUsingMedia(
     const using: PostUsingMedia[] = [];
     for (const doc of snap.docs) {
       const data = doc.data() as Record<string, unknown>;
+      if (data.deletedAt) continue;
       const content = (data.content as { mediaUrls?: unknown } | undefined) ?? {};
       const urls = Array.isArray(content.mediaUrls) ? content.mediaUrls : [];
       if (urls.some((u) => mediaUsageKey(u) === target)) {
@@ -321,7 +327,12 @@ export async function withCurrentUsage(
   let usage: Map<string, number>;
   try {
     const snap = await getAdminDb().collection('posts').where('workspaceId', '==', workspaceId).get();
-    usage = countMediaUsage(snap.docs.map((doc) => doc.data() as { content?: { mediaUrls?: unknown } }));
+    // Deleted posts skipped, as the delete check skips them.
+    usage = countMediaUsage(
+      snap.docs
+        .map((doc) => doc.data() as { content?: { mediaUrls?: unknown }; deletedAt?: unknown })
+        .filter((post) => !post.deletedAt),
+    );
   } catch (error) {
     // error-reporting: log-only — the list still loads with the stored counts,
     // and the server refuses deleting a file in use regardless.
