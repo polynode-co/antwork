@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Median views per TikTok video by day posted</title>
+  <desc id="d">Monday 154, Tuesday 216, Wednesday 228, Thursday 153, Friday 167, Sunday 219. Median of each account's median, 746 videos from 64 accounts, 90 days to 4 December 2026, local time. Saturday had fewer than 30 accounts and is not shown.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Median views per video, by day posted</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">TikTok, typical account</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="276" x2="780" y2="276"/>
+      <line x1="70" y1="222" x2="780" y2="222"/>
+      <line x1="70" y1="168" x2="780" y2="168"/>
+      <line x1="70" y1="114" x2="780" y2="114"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="280">50</text>
+      <text x="60" y="226">100</text>
+      <text x="60" y="172">150</text>
+      <text x="60" y="118">200</text>
+      <text x="60" y="64">250</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="91" y="163.7" width="60" height="166.3"/>
+      <rect x="395" y="164.8" width="60" height="165.2"/>
+      <rect x="496" y="149.6" width="60" height="180.4"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="192" y="96.7" width="60" height="233.3"/>
+      <rect x="294" y="83.8" width="60" height="246.2"/>
+      <rect x="699" y="93.5" width="60" height="236.5"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="121" y="155.7">154</text>
+      <text x="222" y="88.7">216</text>
+      <text x="324" y="75.8">228</text>
+      <text x="425" y="156.8">153</text>
+      <text x="526" y="141.6">167</text>
+      <text x="729" y="85.5">219</text>
+    </g>
+    <text x="628" y="322" font-size="11" fill="#999999" text-anchor="middle">no data</text>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="121" y="352">Mon</text>
+      <text x="222" y="352" font-weight="700" fill="#1A1A1A">Tue</text>
+      <text x="324" y="352" font-weight="700" fill="#1A1A1A">Wed</text>
+      <text x="425" y="352">Thu</text>
+      <text x="526" y="352">Fri</text>
+      <text x="628" y="352" fill="#999999">Sat</text>
+      <text x="729" y="352" font-weight="700" fill="#1A1A1A">Sun</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Antwork engagement benchmarks: 746 videos from 64 TikTok accounts, 90 days to 4 Dec 2026. Views are TikTok's own view count.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Day in each account's own time zone, median of each account's median. Saturday had under 30 accounts: not shown.</text>
+  </g>
+</svg>
