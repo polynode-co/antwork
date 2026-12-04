@@ -5,8 +5,16 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
+import { claimCronLease } from '@/lib/cron-lease';
 
 export const dynamic = 'force-dynamic';
+
+const TOKEN_REFRESH_JOB = 'token_refresh';
+/**
+ * Longer than any run takes, short of the next night's run: a run that dies
+ * without releasing the lease blocks only a re-run within this window.
+ */
+const TOKEN_REFRESH_LEASE_MS = 60 * 60 * 1000;
 
 /**
  * Background token refresh endpoint
@@ -25,9 +33,39 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const daysAhead = parseInt(searchParams.get('daysAhead') || '7', 10);
     
+    // One run at a time. A second call while a run is in progress (a
+    // scheduler retry, a duplicate delivery, a manual run) would refresh the
+    // same accounts again, and a network that rotates refresh tokens refuses
+    // the slower of the two calls, marking a working connection as needing
+    // reconnection. The second call does nothing and says so.
+    const lease = await claimCronLease(TOKEN_REFRESH_JOB, TOKEN_REFRESH_LEASE_MS);
+    if (!lease) {
+      log.info('token refresh skipped: a run is already in progress', {
+        event: 'cron_run_skipped',
+        job: 'token_refresh',
+        reason: 'already_running',
+      });
+      return NextResponse.json({ success: true, skipped: 'already_running' });
+    }
+
     log.info('token refresh starting', { job: 'token_refresh', days_ahead: daysAhead });
-    
-    const result = await refreshExpiringTokens(daysAhead);
+
+    let result: Awaited<ReturnType<typeof refreshExpiringTokens>>;
+    try {
+      result = await refreshExpiringTokens(daysAhead);
+    } finally {
+      try {
+        await lease.release();
+      } catch (releaseError) {
+        // error-reporting: log-only — the lease expires on its own within
+        // TOKEN_REFRESH_LEASE_MS, so a failed release only delays a manual
+        // re-run; the run's own outcome is what this route reports.
+        log.warn('token refresh lease release failed', {
+          job: 'token_refresh',
+          error: releaseError instanceof Error ? releaseError.message : String(releaseError),
+        });
+      }
+    }
 
     // One event per connection that died, so the thing the counters below
     // cannot express — WHICH users lost WHICH platform — is countable and
