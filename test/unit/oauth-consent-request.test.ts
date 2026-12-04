@@ -59,7 +59,10 @@ describe('fetchConsentRequest', () => {
   it('asks the server by request id', async () => {
     const fetchImpl = jest.fn(async () => jsonResponse(200, { client_id: 'c1', client_name: 'Claude' }))
     const load = await fetchConsentRequest('https://api.antwork.io', 'a b', fetchImpl as unknown as typeof fetch)
-    expect(fetchImpl).toHaveBeenCalledWith('https://api.antwork.io/oauth/consent-request?request=a%20b')
+    // Never answered from the browser's cache: a decided request is gone.
+    expect(fetchImpl).toHaveBeenCalledWith('https://api.antwork.io/oauth/consent-request?request=a%20b', {
+      cache: 'no-store',
+    })
     expect(load).toMatchObject({ status: 'ok', info: { clientId: 'c1', clientName: 'Claude' } })
   })
 

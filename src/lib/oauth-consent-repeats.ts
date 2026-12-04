@@ -39,6 +39,12 @@ export interface ConsentView {
   /** Epoch ms the request dies, or null when the link carried no deadline. */
   expiresAt: number | null
   decided: boolean
+  /**
+   * Set once the server accepted an Allow, with the name the page showed: a
+   * revisit of this request then says the app is connected, not that the
+   * request expired (the server has no request left to describe).
+   */
+  approvedClientName?: string
 }
 
 /**
@@ -92,6 +98,17 @@ export function markDecided(history: ConsentView[], code: string): ConsentView[]
   return history.map((v) => (v.code === code ? { ...v, decided: true } : v))
 }
 
+/** The history with this request marked approved, under the client name the page showed. */
+export function markApproved(history: ConsentView[], code: string, clientName: string): ConsentView[] {
+  return history.map((v) => (v.code === code ? { ...v, decided: true, approvedClientName: clientName } : v))
+}
+
+/** The client name an approval of this request was recorded under, or null when it was never approved here. */
+export function approvedClientName(history: ConsentView[], code: string): string | null {
+  const name = history.find((v) => v.code === code)?.approvedClientName
+  return typeof name === 'string' ? name : null
+}
+
 function isConsentView(v: unknown): v is ConsentView {
   if (!v || typeof v !== 'object') return false
   const o = v as Record<string, unknown>
@@ -101,7 +118,8 @@ function isConsentView(v: unknown): v is ConsentView {
     (o.uid === null || typeof o.uid === 'string') &&
     typeof o.viewedAt === 'number' &&
     (o.expiresAt === null || typeof o.expiresAt === 'number') &&
-    typeof o.decided === 'boolean'
+    typeof o.decided === 'boolean' &&
+    (o.approvedClientName === undefined || typeof o.approvedClientName === 'string')
   )
 }
 
