@@ -73,4 +73,16 @@ describe('"When to publish" switch', () => {
     expect(canvas).toMatch(/onSelectedPublishModeTap=\{sendButton \? cueSendButton : undefined\}/)
     expect(canvas).toMatch(/cue=\{sendCue\}/)
   })
+
+  // The send button exists only on desktop, so the cue has to reach the
+  // desktop rail. Wired only into the phone drawer, where `sendButton` is
+  // always null, the press did nothing anywhere.
+  it('reaches the desktop rail, the one sidebar that renders beside the send button', () => {
+    const sidebars = canvas.split('<ComposeSidebar').slice(1)
+    expect(sidebars).toHaveLength(2)
+    const [desktop, phoneDrawer] = sidebars.map((s) => s.slice(0, s.indexOf('/>')))
+    expect(desktop).toContain('onSelectedPublishModeTap={sendButton ? cueSendButton : undefined}')
+    expect(phoneDrawer).not.toContain('onSelectedPublishModeTap')
+    expect(canvas.indexOf('<ComposeSidebar')).toBeLessThan(canvas.indexOf('<Drawer open={mobileDrawerOpen}'))
+  })
 })
