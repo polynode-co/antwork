@@ -211,6 +211,23 @@ export function isThreadsContainerNotReady(message: string): boolean {
   return message.includes('4279009')
 }
 
+export const INSTAGRAM_CONTAINER_NOT_READY_ADVICE =
+  "Instagram was still processing this media when Antwork went to publish it, so nothing was posted. Nothing in the post needs changing: Antwork tries again automatically, and if Instagram is still processing it after the last try, publish it again in a few minutes.";
+
+/** What the Instagram publisher throws when a container is still processing after its wait. */
+export const INSTAGRAM_CONTAINER_NOT_READY = 'Instagram container not ready'
+
+/**
+ * An Instagram container that was still processing: either our own wait ran
+ * out with it `IN_PROGRESS` (`INSTAGRAM_CONTAINER_NOT_READY`, thrown instead of
+ * publishing it), or `media_publish` answered code 9007, subcode 2207027,
+ * "Media ID is not available". Not about the post: a later attempt, with a new
+ * container, publishes it, so the route retries it rather than failing it.
+ */
+export function isInstagramContainerNotReady(message: string): boolean {
+  return message.includes('2207027') || message.includes(INSTAGRAM_CONTAINER_NOT_READY)
+}
+
 /**
  * Instagram blocking an action on the account: 403, code 4, subcode 2207051,
  * "Application request limit reached" with a localised "action blocked to
@@ -635,6 +652,10 @@ export function parsePlatformError(
   // would be read as a bad media file on a post that may have none.
   else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
     actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
+  }
+  // Before the 400 branch, for the reason on `isInstagramContainerNotReady`.
+  else if (platform === 'instagram' && isInstagramContainerNotReady(errorMessage)) {
+    actionableAdvice = INSTAGRAM_CONTAINER_NOT_READY_ADVICE;
   }
   // Before the 401/403 auth branch, for the reason on `isPinterestAppAccessRefused`.
   else if (platform === 'pinterest' && isPinterestAppAccessRefused(errorMessage)) {
