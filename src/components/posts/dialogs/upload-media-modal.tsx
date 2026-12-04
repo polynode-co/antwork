@@ -16,7 +16,7 @@ import {
   type MediaSortKey,
   type MediaTypeTab,
 } from '@/components/media/media-toolbar'
-import { formatBytes, resolveMediaKind } from '@/lib/media/media-display'
+import { formatBytes, mediaDisplayUrl, resolveMediaKind } from '@/lib/media/media-display'
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
 import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
 import { checkDurationSeconds } from '@/lib/platforms/common/video-duration-check'
@@ -191,6 +191,13 @@ export function UploadMediaModal({
     })
   }, [])
 
+  /**
+   * The library video playing over the grid. Pressing a card selects it, so a
+   * video's play mark plays it here instead, inside the dialog: a viewer
+   * portalled outside it would count as a click outside and close the picker.
+   */
+  const [playing, setPlaying] = useState<LibraryMediaFile | null>(null)
+
   // Reopening starts clean. Carrying a stale selection across a cancel means
   // the next Add silently attaches something chosen in a previous visit.
   useEffect(() => {
@@ -199,6 +206,7 @@ export function UploadMediaModal({
       clearUploads()
       setQuery('')
       setTypeTab('all')
+      setPlaying(null)
     }
   }, [open, clearUploads])
 
@@ -484,6 +492,8 @@ export function UploadMediaModal({
             usageLabel={file.usedInPosts > 0 ? tMedia('usage', { count: file.usedInPosts }) : tMedia('unused')}
             onOpen={() => toggle(file.id)}
             onToggleSelect={() => toggle(file.id)}
+            onPlay={() => setPlaying(file)}
+            playLabel={t('playVideo', { name: file.name })}
             onMeasure={(size) =>
               setDimensions((prev) => (prev[file.id] ? prev : { ...prev, [file.id]: size }))
             }
@@ -510,6 +520,13 @@ export function UploadMediaModal({
           'shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden',
           '[&>button:last-child]:hidden'
         )}
+        onEscapeKeyDown={(event) => {
+          // Escape stops the video first; a second one closes the picker.
+          if (playing) {
+            event.preventDefault()
+            setPlaying(null)
+          }
+        }}
         {...dropHandlers}
       >
         {/* Header */}
@@ -644,6 +661,47 @@ export function UploadMediaModal({
             </RaisedButton>
           </div>
         </div>
+
+        {playing && (
+          <div
+            role="region"
+            aria-label={playing.name}
+            className="absolute inset-0 z-20 flex flex-col bg-[#141311]/95"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setPlaying(null)
+            }}
+          >
+            <div className="shrink-0 flex items-center justify-between gap-4 px-[22px] py-[17px]">
+              <span className="min-w-0 truncate font-sans text-[13px] font-semibold text-white" title={playing.name}>
+                {playing.name}
+              </span>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setPlaying(null)}
+                aria-label={t('closeVideo')}
+                className="shrink-0 flex items-center justify-center w-[32px] h-[32px] rounded-[4px] border-[1.5px] border-white/30 hover:border-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame"
+              >
+                <X className="w-[15px] h-[15px] text-white" />
+              </button>
+            </div>
+            <div
+              className="flex-1 min-h-0 flex items-center justify-center px-[22px] pb-[22px]"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) setPlaying(null)
+              }}
+            >
+              <video
+                key={playing.id}
+                src={mediaDisplayUrl(playing.url)}
+                controls
+                autoPlay
+                playsInline
+                className="max-h-full max-w-full rounded-[4px] bg-black"
+              />
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   )

@@ -6404,7 +6404,9 @@
       "fits": "fits all platforms",
       "misfit": "{count, plural, one {# file will not fit your accounts} other {# files will not fit your accounts}}"
     },
-    "addFiles": "{count, plural, =0 {Add files} one {Add 1 file} other {Add # files}}"
+    "addFiles": "{count, plural, =0 {Add files} one {Add 1 file} other {Add # files}}",
+    "playVideo": "Play {name}",
+    "closeVideo": "Close video"
   },
   "media": {
     "title": "Media",
