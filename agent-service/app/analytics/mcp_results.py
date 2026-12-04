@@ -198,6 +198,9 @@ _EXPECTED_CODES = frozenset(
         "post_in_other_workspace",
         # A draft sent from the web app under a new id; the answer names it.
         "post_replaced",
+        # `get_post` / `delete_post` on a saved idea's id (#3442): the answer
+        # names the idea calls to make instead, as "Post not found" did before.
+        "is_an_idea",
         # The transport's body limit (`main.py`) refusing a request bigger
         # than any file we accept. Its code is the HTTP status:
         # `read_tool_outcome` below.
