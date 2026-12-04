@@ -1829,6 +1829,16 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     return await _stamp_connections(result, wid)
 
 
+# `source` is advertised as its three values, so a model picks one instead of
+# inventing "platform" or "connected". The argument stays a plain string: a
+# value outside the list still reaches `_discovery_args_error`, whose refusal
+# names the way on, rather than a pydantic `literal_error` dump.
+_SourceArg = Annotated[
+    str,
+    WithJsonSchema({"type": "string", "enum": ["own", "search", "account"]}),
+]
+
+
 @mcp.tool(annotations=_annot("Fetch recent posts from social platforms", read_only=True, open_world=True))
 @requires("read")
 async def fetch_platform_posts(
@@ -1836,7 +1846,7 @@ async def fetch_platform_posts(
     account_id: str | None = None,
     max_posts: int | None = None,
     workspace_id: str | None = None,
-    source: str = "own",
+    source: _SourceArg = "own",
     query: str | None = None,
     handle: str | None = None,
     since_days: int | None = None,
@@ -2002,7 +2012,10 @@ def _discovery_args_error(
 ) -> str | None:
     """Why a `fetch_platform_posts` call's discovery arguments cannot run, or None."""
     if source not in _DISCOVERY_SOURCES:
-        return 'source is "own", "search" or "account".'
+        return (
+            'source is "own", "search" or "account". For the connected accounts\' own posts, leave source out'
+            ' (it defaults to "own"), with account_id or platform to pick them.'
+        )
     if source == "own":
         if query is None and handle is None:
             return 'since_days goes with source="search" or "account".' if since_days is not None else None

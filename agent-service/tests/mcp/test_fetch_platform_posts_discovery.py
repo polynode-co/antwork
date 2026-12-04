@@ -85,6 +85,28 @@ def test_unknown_source_and_out_of_range_days_are_refused():
     assert _call(platform="x", source="search", query="ai", since_days=90)[0]["error"] == "invalid_arguments"
 
 
+def test_source_is_advertised_as_its_three_values():
+    by_name = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    schema = by_name["fetch_platform_posts"].input_schema["properties"]["source"]
+    assert schema["enum"] == list(server._DISCOVERY_SOURCES)
+    assert schema["default"] == "own"
+
+
+def test_an_invented_source_reaches_the_refusal_that_names_the_default():
+    # "connected" with an own account_id meant the account's own posts.
+    result, calls = _call(account_id="acc-1", source="connected", since_days=7)
+    assert result["error"] == "invalid_arguments"
+    assert 'source is "own", "search" or "account"' in result["message"]
+    assert "leave source out" in result["message"]
+    assert calls["own"] == [] and calls["discovery"] == []
+
+
+def test_an_invented_source_passes_argument_validation():
+    # The enum is advertised, not enforced, so the tool's own refusal answers.
+    tool = next(t for t in server.mcp._tool_manager.list_tools() if t.name == "fetch_platform_posts")
+    assert tool.fn_metadata.arg_model.model_validate({"source": "platform"}).source == "platform"
+
+
 def test_discovery_arguments_on_own_are_refused():
     result, calls = _call(platform="x", query="ai")
     assert result["error"] == "invalid_arguments"
