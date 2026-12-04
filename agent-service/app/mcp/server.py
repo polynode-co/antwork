@@ -2401,11 +2401,14 @@ async def get_post(
         post_ids: Several Antwork posts to read at once, instead of post_id.
             Not with account_id.
         account_id: The connected account whose own post `post_id` is, for
-            its comments. One post_id per call.
+            its comments. One post_id per call. Leave it out to read Antwork
+            posts, by post_id or post_ids.
     """
     if account_id:
         if post_ids is not None or not post_id:
-            return {"error": "invalid_arguments", "message": "With account_id, pass one post_id: the id fetch_platform_posts gave the post, or its link. post_ids does not apply with account_id, so read each of the account's posts in its own call."}
+            # AIs reading Antwork posts by post_ids added account_id as well, and
+            # the refusal only told them to read one post per call (#3447).
+            return {"error": "invalid_arguments", "message": "account_id is only for comments on one of the account's own network posts, and post_ids does not combine with it. To read Antwork posts by post_ids, call get_post again without account_id. For an account's own post's comments, pass one post_id per call: the id fetch_platform_posts gave it, or its link."}
         return await _account_post_comments(account_id, post_id, workspace_id)
     if post_ids is not None:
         # Agents checked a queue or verified approved drafts one get_post per post: one call

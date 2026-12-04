@@ -289,6 +289,16 @@ def test_get_post_says_account_id_takes_one_post_id_and_no_post_ids():
     assert "One post_id per call." in desc
 
 
+async def test_get_post_account_id_with_post_ids_names_both_ways_out(monkeypatch):
+    # AIs reading Antwork posts by post_ids added account_id; their next good call dropped it.
+    monkeypatch.setattr(server, "_get_posts_via_next", lambda *a, **k: pytest.fail("refused before any read"))
+    out = await server.get_post(post_ids=["a", "b"], account_id="acc1")
+    assert out["error"] == "invalid_arguments"
+    assert "without account_id" in out["message"]
+    assert "one post_id per call" in out["message"]
+    assert "Leave it out to read Antwork posts, by post_id or post_ids." in _description("get_post")
+
+
 async def test_reply_with_account_id_answers_an_outside_post(monkeypatch):
     calls = []
 
