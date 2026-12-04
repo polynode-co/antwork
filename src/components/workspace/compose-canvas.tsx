@@ -22,6 +22,7 @@ import { MediaSources } from './compose/media-sources'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
+import type { OptionsField, OptionsFocus } from './compose/options-field'
 import { useEdgeResize } from '@/hooks/use-edge-resize'
 import { ComposeActions } from './compose/compose-actions'
 import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewRow, MobilePreviewSheet, MobileScheduleSheet, blockedTargets, useMobileSendBlock } from '@/components/workspace/compose/mobile-compose'
@@ -1282,7 +1283,7 @@ export function ComposeCanvas({
   // Deep-link focus (`?focus=media|settings|schedule|publish`). The page asks once the
   // post is loaded; each request id is honoured once.
   const [datePickerOpenSignal, setDatePickerOpenSignal] = React.useState(0)
-  const [optionsFocus, setOptionsFocus] = React.useState<{ accountId?: string; id: number } | null>(null)
+  const [optionsFocus, setOptionsFocus] = React.useState<OptionsFocus | null>(null)
   const handledFocusRef = React.useRef<number | null>(null)
   React.useEffect(() => {
     if (!focusRequest || mode !== 'compose' || handledFocusRef.current === focusRequest.id) return
@@ -1384,9 +1385,22 @@ export function ComposeCanvas({
   // The way to the audience on a phone: the per-account options drawer,
   // opened on that account (as `?focus=settings` does).
   const chooseAudience = React.useCallback((accountId: string) => {
-    setOptionsFocus({ accountId, id: Date.now() })
+    setOptionsFocus({ accountId, field: 'tiktok-audience', id: Date.now() })
     setMobileDrawerOpen(true)
   }, [])
+  // A blocker's fix that is an account setting ("Before it goes out"): the
+  // phone's options drawer, or the rail's Options tab, on that field. The
+  // rail shows the options of the account open in the editor, so it moves to
+  // this one when another account's tab is open.
+  const openAccountSettings = React.useCallback((accountId: string, field: OptionsField) => {
+    setOptionsFocus({ accountId, field, id: Date.now() })
+    if (isMobileDevice) {
+      setMobileDrawerOpen(true)
+      return
+    }
+    setActiveAccount(current => (current && current !== accountId ? accountId : current))
+    setComposeSidebarCollapsed(false)
+  }, [isMobileDevice, setComposeSidebarCollapsed])
   // Nothing chosen can go out: the schedule sheet says why and does not send.
   const mobileScheduleBlockedReason = useMobileSendBlock(editPlatforms, mobileBlocked, sendBlockedReason)
   const mobileScheduleBlockedRef = React.useRef(mobileScheduleBlockedReason)
@@ -1852,6 +1866,7 @@ export function ComposeCanvas({
               forkedTexts={forkedTexts}
               onTailor={isReadOnly ? undefined : handleTailor}
               onFitMedia={isReadOnly ? undefined : handleFitMedia}
+              onOpenSettings={isReadOnly ? undefined : openAccountSettings}
               fittingMedia={fittingMedia}
             />
           )}

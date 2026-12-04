@@ -79,6 +79,7 @@ export function YouTubeTagsField({
       }
     >
       <Input
+        data-options-field="youtube-tags"
         value={text}
         onChange={(e) => {
           const next = e.target.value

@@ -131,6 +131,7 @@ export function TiktokOptionsFields({
           disabled={isReadOnly || privacyOptions.length === 0}
         >
           <SelectTrigger
+            data-options-field="tiktok-audience"
             className={cn(
               (isReadOnly || privacyOptions.length === 0) && 'opacity-50 cursor-not-allowed'
             )}

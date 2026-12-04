@@ -20,6 +20,7 @@ import type { GoogleBusinessCtaConfig, InstagramReelConfig } from '@/hooks/use-p
 
 import { FIRST_COMMENT_PLATFORMS } from '@/lib/platforms/common/first-comment'
 import { optionNeedsAttention } from './platform-option'
+import { focusOptionsField, type OptionsFocus } from './options-field'
 
 // Platforms whose accounts have a block in ComposeActions' options panel. Every
 // platform that takes a first comment has one, for that field; Google Business
@@ -128,10 +129,11 @@ interface ComposeSidebarProps {
   datePickerOpenSignal?: number
   onDatePickerOpened?: () => void
   /**
-   * `?focus=settings`: switch to the Options tab and bring this account's
-   * block into view. Acknowledged through `onOptionsFocusHandled` once done.
+   * `?focus=settings`, or a blocker's fix: switch to the Options tab and
+   * bring this account's block into view, focusing `field` when given.
+   * Acknowledged through `onOptionsFocusHandled` once done.
    */
-  optionsFocus?: { accountId?: string; id: number } | null
+  optionsFocus?: OptionsFocus | null
   onOptionsFocusHandled?: () => void
 }
 
@@ -305,12 +307,26 @@ export function ComposeSidebar({
       return
     }
     setRailTab('options')
-    // After the tab renders its panel.
-    const raf = requestAnimationFrame(() => {
+    // After the tab renders its panel. A folded section is unfolded first,
+    // and its field focused on the frame after.
+    let raf = requestAnimationFrame(() => {
       const block = railRef.current?.querySelector<HTMLElement>(
         `[data-options-account="${CSS.escape(account.id)}"]`
       )
-      block?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      if (!block) {
+        onOptionsFocusHandled?.()
+        return
+      }
+      const head = block.querySelector<HTMLButtonElement>(':scope > button[aria-expanded="false"]')
+      if (optionsFocus.field && head) {
+        head.click()
+        raf = requestAnimationFrame(() => {
+          focusOptionsField(block, optionsFocus.field)
+          onOptionsFocusHandled?.()
+        })
+        return
+      }
+      focusOptionsField(block, optionsFocus.field)
       onOptionsFocusHandled?.()
     })
     return () => cancelAnimationFrame(raf)
