@@ -3,6 +3,9 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { PenLine } from 'lucide-react'
+import { Link } from '@/i18n/routing'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
@@ -85,8 +88,13 @@ export function AccountPosts({
           setLimit(PAGE)
         }}
         empty={
-          <div className="rounded-[6px] border border-rule bg-white py-14 text-center font-sans text-[13px] text-ink-muted">
-            {t('noMatches')}
+          // The table gets no filter here, so an empty table means the account has no posts.
+          <div className="flex flex-col items-center gap-3 rounded-[6px] border border-rule bg-white py-14 text-center font-sans text-[13px] text-ink-muted">
+            <span>{t('accountEmpty')}</span>
+            <Link href={`/workspace/${workspaceId}/compose`} className={flatButtonClass('neutral', 'sm')}>
+              <PenLine className="h-3.5 w-3.5" aria-hidden />
+              {t('accountEmptyAction')}
+            </Link>
           </div>
         }
       />

@@ -4996,6 +4996,8 @@
     "searchPlaceholder": "Buscar publicaciones",
     "allAccounts": "Todas las cuentas",
     "noMatches": "Ninguna publicación coincide con estos filtros.",
+    "accountEmpty": "Esta cuenta aún no tiene publicaciones.",
+    "accountEmptyAction": "Escribir una publicación",
     "attention": {
       "title": "{count, plural, one {# publicación no se publicó} other {# publicaciones no se publicaron}}",
       "subtitle": "Vuelve a intentarlo, o abre una para corregirla antes.",

@@ -4996,6 +4996,8 @@
     "searchPlaceholder": "Search posts",
     "allAccounts": "All accounts",
     "noMatches": "No posts match these filters.",
+    "accountEmpty": "No posts for this account yet.",
+    "accountEmptyAction": "Write a post",
     "attention": {
       "title": "{count, plural, one {# post didn't publish} other {# posts didn't publish}}",
       "subtitle": "Retry them, or open one to fix it first.",
