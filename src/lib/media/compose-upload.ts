@@ -1,5 +1,6 @@
 import { apiResponseError } from '@/lib/client-failure'
 import type { UploadPauseGate } from '@/lib/media/upload-pause'
+import { whileUploading } from '@/lib/media/upload-leave-guard'
 
 /**
  * Upload a file from Compose and register it in the media library, with a
@@ -162,7 +163,13 @@ type ComposeUploadArgs = {
   pause?: UploadPauseGate
 }
 
-export async function uploadAndRegisterComposeMedia(args: ComposeUploadArgs): Promise<string> {
+export function uploadAndRegisterComposeMedia(args: ComposeUploadArgs): Promise<string> {
+  // Leaving the page before the library write lands loses the file, so the
+  // browser asks first until both halves settle (#3745).
+  return whileUploading(() => uploadAndRegister(args))
+}
+
+async function uploadAndRegister(args: ComposeUploadArgs): Promise<string> {
   const fetchImpl = args.fetchImpl ?? fetch
   const url = await uploadUnlessPaused(args)
   // The library write waits for the gate too: a request a hidden page drops

@@ -14,6 +14,7 @@ import { DatabaseService } from '@/services/database-service'
 import { auth as firebaseAuth } from '@/lib/firebase'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
+import { whileUploading } from '@/lib/media/upload-leave-guard'
 import { accountsMissingRequiredText } from '@/lib/posts/text-requirement'
 import { ScheduledPost, UserTag } from '@/types/database'
 import { mergeUserTags } from '@/lib/posts/user-tags'
@@ -1157,7 +1158,9 @@ export default function ComposePage() {
 
     let newUrls: string[]
     try {
-      newUrls = await Promise.all(uploadPromises)
+      // The browser asks before a reload or close until every file is in
+      // the library: leaving mid-upload loses it (#3745).
+      newUrls = await whileUploading(() => Promise.all(uploadPromises))
     } catch (error) {
       // The plan's media storage is full: say so with the plan link here,
       // whatever the calling flow then toasts about the save itself.
