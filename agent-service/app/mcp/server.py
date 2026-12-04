@@ -6903,7 +6903,10 @@ async def _attach_media_via_next(
         if reason == "post_not_found":
             return await _post_not_found(post_id, user_wid)
         if reason == "post_already_published":
-            return _published_post_refusal({"status": "published"}, post_id)
+            refusal = _published_post_refusal({"status": "published"}, post_id) or {}
+            # A media change on a live post is refused whatever the list; the
+            # model asking was most often freeing a library file the post holds.
+            return {**refusal, "nextStep": f"{_PUBLISHED_MEDIA_STAYS} {refusal.get('nextStep', '')}".strip()}
         if reason == "idea_refused":
             return {**(miss.get("refusal") or {}), "postId": post_id, "notAttached": True}
         if reason == "publish_blocked":
@@ -8556,7 +8559,8 @@ async def delete_media(
     This removes the Firestore record. The file in storage may still exist
     but will no longer appear in the media library. `media_ids` deletes up
     to 50 in one call, each answered in `media`; one still on a post answers
-    `media_in_use` with its `usedInPosts` and the rest still go.
+    `media_in_use` with its `usedInPosts` and a `nextStep` (a published post's
+    media cannot be detached), and the rest still go.
 
     Args:
         media_id: The media item ID to delete.
@@ -8597,15 +8601,7 @@ async def _delete_media_via_next(media_id: str, workspace_id: str | None, *, sta
         # error-reporting: log-only — not this workspace's file, or still on a post.
         payload = refusal.payload
         if payload.get("error") == "media_in_use":
-            in_use = payload.get("usedInPosts") or []
-            return {
-                "error": "media_in_use",
-                "message": (
-                    f"{payload.get('name') or 'That file'} is attached to "
-                    f"{len(in_use)} post(s). Remove it from them first, then delete it."
-                ),
-                "usedInPosts": in_use,
-            }
+            return _media_in_use_refusal(payload)
         return {"error": "Media not found."}
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
@@ -8616,6 +8612,54 @@ async def _delete_media_via_next(media_id: str, workspace_id: str | None, *, sta
         return {"error": f"Failed to delete media {media_id}."}
     done = {"success": True, "deletedMediaId": media_id}
     return await _stamp_connections(done, user_wid) if stamp else done
+
+
+#: What a file held by a published post can still become. attach_media refuses
+#: any media change on a live post, so "remove it from the post first" could not
+#: be carried out there.
+_PUBLISHED_MEDIA_STAYS = (
+    "Media cannot be detached from a published post. To free the file, either keep it, or, only if the user "
+    "agrees, delete_post on that post without delete_from_platforms: it removes Antwork's record and the "
+    "live post stays on the network."
+)
+
+
+def _media_in_use_refusal(payload: dict[str, Any]) -> dict[str, Any]:
+    """`delete_media`'s `media_in_use`, with a next step that fits the posts holding the file.
+
+    A draft or scheduled post can have the file taken off with attach_media; a
+    published one cannot, so it is named apart with what is possible instead.
+    """
+    in_use = payload.get("usedInPosts") or []
+    name = payload.get("name") or "That file"
+    published = [
+        str(p.get("id"))
+        for p in in_use
+        if isinstance(p, dict) and p.get("status") == "published" and p.get("id")
+    ]
+    others = len(in_use) - len(published)
+    detach = (
+        "Take it off the draft or scheduled post(s) with attach_media (that post's media_urls without it), "
+        "then delete it."
+    )
+    if not published:
+        message = f"{name} is attached to {len(in_use)} post(s). Remove it from them first, then delete it."
+        next_step = detach
+    else:
+        held = f"{len(published)} published post(s)"
+        if others:
+            held += f" and {others} draft or scheduled post(s)"
+        message = f"{name} is attached to {held}."
+        next_step = _PUBLISHED_MEDIA_STAYS + (f" {detach}" if others else "")
+    refusal: dict[str, Any] = {
+        "error": "media_in_use",
+        "message": message,
+        "nextStep": next_step,
+        "usedInPosts": in_use,
+    }
+    if published:
+        refusal["publishedPostIds"] = published
+    return refusal
 
 
 # ---------------------------------------------------------------------------
