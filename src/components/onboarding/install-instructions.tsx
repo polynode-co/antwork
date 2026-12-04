@@ -16,33 +16,45 @@ import type { McpClientMeta, InstallMethod, WalkthroughMedia } from '@/lib/mcp-i
  *  step: the last thing we can observe before the third party takes over. */
 export type OnInstallAttempt = (method: InstallMethod['kind']) => void
 
+/** Copies `value` and shows "copied" for a moment. One instance can back more
+ *  than one control (a command box and its icon), so either shows the tick. */
+function useCopy(value: string, onCopied?: () => void) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      onCopied?.()
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // error-reporting: log-only — clipboard access is permission-gated;
+      // the command stays on screen for the user to select manually.
+    }
+  }
+  return { copied, copy }
+}
+
 function CopyButton({
   value,
   label,
   iconOnly = false,
   onCopied,
+  state,
 }: {
   value: string
   label: string
   iconOnly?: boolean
   onCopied?: () => void
+  /** A copy state shared with another control; without it the button keeps its own. */
+  state?: ReturnType<typeof useCopy>
 }) {
   const t = useTranslations('aiNative.installInstructions')
-  const [copied, setCopied] = useState(false)
+  const own = useCopy(value, onCopied)
+  const { copied, copy } = state ?? own
   return (
     <button
       type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value)
-          setCopied(true)
-          onCopied?.()
-          setTimeout(() => setCopied(false), 1800)
-        } catch {
-          // error-reporting: log-only — clipboard access is permission-gated;
-          // the command stays on screen for the user to select manually.
-        }
-      }}
+      onClick={copy}
       aria-label={copied ? t('copied') : label}
       title={copied ? t('copied') : label}
       className={
@@ -144,22 +156,12 @@ function InstallAction({
 
   if (install.kind === 'command') {
     return (
-      <div className="flex flex-col gap-1.5 w-full">
-        <FieldLabel>{tMessages(install.descriptionKey)}</FieldLabel>
-        <div className="rounded-[4px] border-[1.5px] border-rule-strong bg-ink relative">
-          <pre className="px-4 py-3 pr-14 font-mono text-[12.5px] text-paper overflow-x-auto whitespace-pre">
-            <code>$ {install.command}</code>
-          </pre>
-          <div className="absolute top-2 right-2">
-            <CopyButton
-              value={install.command}
-              label={t('copy')}
-              iconOnly
-              onCopied={() => onAttempt?.('command')}
-            />
-          </div>
-        </div>
-      </div>
+      <CommandBox
+        command={install.command}
+        label={tMessages(install.descriptionKey)}
+        copyLabel={t('copy')}
+        onCopied={() => onAttempt?.('command')}
+      />
     )
   }
 
@@ -195,6 +197,50 @@ function InstallAction({
   }
 
   return null
+}
+
+/** A text selection made inside `el`, which a click ending a drag leaves. */
+function selectsTextIn(el: HTMLElement): boolean {
+  const selection = window.getSelection()
+  if (!selection || selection.isCollapsed || !selection.toString()) return false
+  return selection.anchorNode != null && el.contains(selection.anchorNode)
+}
+
+/** A shell command in a dark box. A tap anywhere on the box copies it, as the
+ *  corner icon does; a drag that selects part of it is left as a selection. */
+function CommandBox({
+  command,
+  label,
+  copyLabel,
+  onCopied,
+}: {
+  command: string
+  label: string
+  copyLabel: string
+  onCopied?: () => void
+}) {
+  const state = useCopy(command, onCopied)
+  return (
+    <div className="flex flex-col gap-1.5 w-full">
+      <FieldLabel>{label}</FieldLabel>
+      <div className="rounded-[4px] border-[1.5px] border-rule-strong bg-ink relative">
+        <pre
+          data-copy-command
+          title={copyLabel}
+          onClick={(e) => {
+            if (selectsTextIn(e.currentTarget)) return
+            void state.copy()
+          }}
+          className="px-4 py-3 pr-14 font-mono text-[12.5px] text-paper overflow-x-auto whitespace-pre cursor-pointer"
+        >
+          <code>$ {command}</code>
+        </pre>
+        <div className="absolute top-2 right-2">
+          <CopyButton value={command} label={copyLabel} iconOnly state={state} />
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function DeeplinkCopyAction({
