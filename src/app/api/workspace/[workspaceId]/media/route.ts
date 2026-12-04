@@ -3,7 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { countMedia, deleteMedia, listAllMedia, registerMedia } from '@/lib/media/library';
+import { countMedia, deleteMedia, listAllMedia, registerMedia, withCurrentUsage } from '@/lib/media/library';
 import { checkMediaStorage, storageRefusalForWeb, workspaceOwnerStorage } from '@/lib/media/storage-limit';
 
 /**
@@ -54,8 +54,10 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       return NextResponse.json({ usedBytes, limitBytes, limitGb });
     }
 
-    // Get all media for this workspace
-    const media = await listAllMedia(workspaceId);
+    // Usage counted here from the posts, not by the browser from the post
+    // list it read when the page opened, so what the page offers to delete
+    // is what DELETE below accepts.
+    const media = await withCurrentUsage(workspaceId, await listAllMedia(workspaceId));
 
     return NextResponse.json({ media });
   } catch (error) {

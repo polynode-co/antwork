@@ -2,6 +2,7 @@ import { FieldPath, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { decodeListCursor, encodeListCursor } from '@/lib/posts/list-posts';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
+import { countMediaUsage, mediaUsageKey } from '@/lib/media/usage-key';
 
 /**
  * The workspace media library: the `media` collection, one doc per file.
@@ -273,7 +274,7 @@ export async function findPostsUsingMedia(
       return at?.toDate ? at.toDate().toISOString() : null;
     });
   if (!workspaceId || !mediaUrl) return [];
-  const target = mediaUrl.split('?')[0];
+  const target = mediaUsageKey(mediaUrl);
   try {
     const snap = await getAdminDb().collection('posts').where('workspaceId', '==', workspaceId).get();
     const using: PostUsingMedia[] = [];
@@ -281,7 +282,7 @@ export async function findPostsUsingMedia(
       const data = doc.data() as Record<string, unknown>;
       const content = (data.content as { mediaUrls?: unknown } | undefined) ?? {};
       const urls = Array.isArray(content.mediaUrls) ? content.mediaUrls : [];
-      if (urls.some((u) => String(u).split('?')[0] === target)) {
+      if (urls.some((u) => mediaUsageKey(u) === target)) {
         using.push({
           id: doc.id,
           status: String(data.status ?? ''),
@@ -297,6 +298,37 @@ export async function findPostsUsingMedia(
     console.warn('[media-library] findPostsUsingMedia failed:', error instanceof Error ? error.message : error);
     return [];
   }
+}
+
+/**
+ * Each library item with `usedInPosts` counted now from the workspace's posts,
+ * matched as the delete check matches (`mediaUsageKey`).
+ *
+ * The stored `usedInPosts` is written as 0 at upload and never updated, and
+ * the browser's own count comes from a post list read when the page opened: a
+ * file attached since (an AI tool attaching it through MCP) read as unused,
+ * and Delete was then refused. One read of the workspace's posts, the same
+ * query the delete check runs.
+ *
+ * Best-effort: when the posts cannot be read the stored values stand, and the
+ * delete check still refuses a file in use.
+ */
+export async function withCurrentUsage(
+  workspaceId: string,
+  media: Array<Record<string, unknown>>,
+): Promise<Array<Record<string, unknown>>> {
+  if (!media.length) return media;
+  let usage: Map<string, number>;
+  try {
+    const snap = await getAdminDb().collection('posts').where('workspaceId', '==', workspaceId).get();
+    usage = countMediaUsage(snap.docs.map((doc) => doc.data() as { content?: { mediaUrls?: unknown } }));
+  } catch (error) {
+    // error-reporting: log-only — the list still loads with the stored counts,
+    // and the server refuses deleting a file in use regardless.
+    console.warn('[media-library] usage count failed:', error instanceof Error ? error.message : error);
+    return media;
+  }
+  return media.map((item) => ({ ...item, usedInPosts: usage.get(mediaUsageKey(item.url)) ?? 0 }));
 }
 
 export type DeleteMediaResult =
