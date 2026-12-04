@@ -1321,6 +1321,18 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote(`${API_OPTIONS_NOTE} \`options.instagram.collaborators\`; the same refusals as \`invalid_option\`.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },
   {
+    id: 'instagram_ai_label',
+    group: 'platforms',
+    label: "Label an Instagram post as AI-generated (Instagram's AI info label)",
+    web: okNote(
+      'An "AI-generated" toggle per Instagram account in the composer, off by default; the post details page says when it is on. Sent as the container\'s `is_ai_generated=true` on a feed image, a Reel, a story or the carousel container (never its children); off, the parameter is left out (`instagram/ai-label.ts`).',
+      'src/components/workspace/compose/compose-actions.tsx',
+      COMPOSE_SIDEBAR,
+    ),
+    mcp: okNote('`platform_options.aiGenerated`, a `postSettings` bool (default false) on create_post and update_post.', 'create_post', 'update_post'),
+    api: okNote(`${API_OPTIONS_NOTE} \`options.instagram.aiGenerated\`.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+  },
+  {
     id: 'tiktok_settings',
     group: 'platforms',
     label: 'TikTok post settings (privacy level, interactions, disclosure)',

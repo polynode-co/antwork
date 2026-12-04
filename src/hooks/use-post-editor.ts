@@ -14,8 +14,9 @@ import type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/cr
 /**
  * `coverUrl`: the Reel's cover image (Instagram's `cover_url`).
  * `collaborators`: Instagram usernames invited as co-authors (a Collab post, `instagram/collaborators.ts`).
+ * `aiGenerated`: Instagram's AI info label (`instagram/ai-label.ts`), off by default.
  */
-export type InstagramReelConfig = { postToGrid?: boolean; coverUrl?: string; collaborators?: string[] }
+export type InstagramReelConfig = { postToGrid?: boolean; coverUrl?: string; collaborators?: string[]; aiGenerated?: boolean }
 /** `reel` is Facebook only (#3217); an Instagram reel is `timeline` with a video. */
 export type MetaPublishType = 'timeline' | 'story' | 'reel'
 export type InstagramFacebookPostConfig = { publishType?: MetaPublishType }
@@ -280,6 +281,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (reelConfig?.collaborators?.length && postConfig?.publishType !== 'story') {
           metadata.collaborators = reelConfig.collaborators
         }
+        // Instagram's AI info label (`instagram/ai-label.ts`); off is not stored.
+        if (reelConfig?.aiGenerated) metadata.aiGenerated = true
       } else if (platform === 'facebook') {
         const postConfig = instagramFacebookPostConfigs[accountId]
         if (postConfig?.publishType) metadata.publishType = postConfig.publishType
@@ -402,11 +405,12 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         const collaborators = Array.isArray(m.collaborators)
           ? m.collaborators.filter((c): c is string => typeof c === 'string' && c !== '')
           : []
-        if (m.postToGrid !== undefined || typeof m.coverUrl === 'string' || collaborators.length) {
+        if (m.postToGrid !== undefined || typeof m.coverUrl === 'string' || collaborators.length || m.aiGenerated === true) {
           newInstagramReelConfigs[accountId] = {
             ...(m.postToGrid !== undefined ? { postToGrid: m.postToGrid as boolean } : {}),
             ...(typeof m.coverUrl === 'string' ? { coverUrl: m.coverUrl } : {}),
             ...(collaborators.length ? { collaborators } : {}),
+            ...(m.aiGenerated === true ? { aiGenerated: true } : {}),
           }
         }
         if (m.publishType !== undefined) newInstagramFacebookPostConfigs[accountId] = { publishType: m.publishType as MetaPublishType }

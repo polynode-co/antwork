@@ -1066,6 +1066,16 @@ export function ComposeActions({
                         />
                       )}
 
+                      {platform === 'instagram' && onInstagramReelConfigChange && (
+                        <PlatformOptionToggle
+                          label={t('instagramAiGenerated')}
+                          hint={t('tooltips.instagramAiGenerated')}
+                          checked={instagramReelConfigs[account.id]?.aiGenerated === true}
+                          disabled={isReadOnly}
+                          onCheckedChange={(checked) => onInstagramReelConfigChange(account.id, { aiGenerated: checked })}
+                        />
+                      )}
+
                       {platform === 'instagram' && onUserTagsChange && (
                         <InstagramTagsField
                           workspaceId={workspaceId}

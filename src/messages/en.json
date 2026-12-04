@@ -4480,6 +4480,7 @@
       "content": "Content",
       "noPlatforms": "No platforms assigned",
       "collaborators": "Collaborators: {names}. Each one has to accept the invite on Instagram.",
+      "instagramAiLabel": "Labeled as AI-generated: Instagram shows its AI info label on the post.",
       "firstComment": "First comment",
       "firstCommentPosted": "Posted as a comment right after the post went live.",
       "firstCommentPending": "Posted as a comment once the post goes live.",
@@ -5807,6 +5808,7 @@
         "firstComment": "Posted as a comment on the post right after it goes live. Useful for a link or hashtags you want out of the caption. If the network refuses it, the post still counts as published.",
         "firstCommentYoutube": "Posted as a comment on the video right after it goes live. Links in comments on YouTube Shorts are not clickable; on regular videos they are. If YouTube refuses it, the video still counts as published.",
         "instagramCover": "The image the Reel shows on your profile and in feeds, instead of a frame from the video.",
+        "instagramAiGenerated": "Turn on if the image or video was made or edited with AI. Instagram shows its AI info label on the post.",
         "facebookReelCover": "A JPEG or PNG, ideally 9:16, shown instead of a frame from the video. If Facebook refuses it, the Reel still goes out with its own frame.",
         "gbpButton": "A button under the update on Google Search and Maps. Every button but Call now opens the link you give."
       },
@@ -5905,6 +5907,7 @@
       "coverUploadFailed": "The image didn't upload. Try again.",
       "youtubeThumbnail": "Custom thumbnail",
       "instagramCover": "Reel cover",
+      "instagramAiGenerated": "AI-generated",
       "facebookReelCover": "Reel cover",
       "gbpButton": "Button",
       "gbpButtonNone": "No button",
