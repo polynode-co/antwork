@@ -79,6 +79,22 @@ export interface ScheduledEditResult {
   rejected: { accountId: string; postId?: string; error: ApiResponseError }[]
 }
 
+/**
+ * Whether an in-place save of a scheduled post must not start: several
+ * versions, and at least one fails the composer's checks (`false` in
+ * `validations`, as the account cards mark it).
+ *
+ * `saveScheduledEdit` writes the versions in turn and stops at the first
+ * refusal, so a press that the send button labelled "Update 1 of 4" wrote
+ * the versions before the refused one and none after it. A version could be
+ * saved without the media the others kept. The composer blocks the press
+ * instead, with the reason. A draft send (`draftSend`) is exempt: there a
+ * refused version fails alone and stays a draft.
+ */
+export function blocksInPlaceSave(accountIds: readonly string[], validations: Readonly<Record<string, boolean>>): boolean {
+  return accountIds.length > 1 && accountIds.some(id => validations[id] === false)
+}
+
 export async function saveScheduledEdit(input: ScheduledEditInput): Promise<ScheduledEditResult> {
   const draftSend = input.draftSend === true
   const plan: DraftSendPlan = draftSend

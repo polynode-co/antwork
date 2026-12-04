@@ -60,7 +60,7 @@ import {
   type AnswerBook,
 } from '@/components/workspace/compose/server-readiness'
 import { createPostChecker } from '@/components/workspace/compose/post-checker'
-import { saveScheduledEdit } from '@/components/workspace/compose/scheduled-edit'
+import { blocksInPlaceSave, saveScheduledEdit } from '@/components/workspace/compose/scheduled-edit'
 import { selectionForLoadedPost } from '@/components/workspace/compose/loaded-selection'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
@@ -194,7 +194,14 @@ export default function ComposePage() {
   const followPublish = usePublishFollower(workspaceId)
   const tUnsaved = useTranslations('compose.unsavedChanges')
   const tCompose = useTranslations('compose.editor')
-  
+  const tActions = useTranslations('compose.actions')
+  // Each selected account's verdict from the canvas's checks: an in-place save
+  // of a scheduled post refuses to start while one fails (`handleUpdateScheduled`).
+  const platformValidationsRef = React.useRef<Record<string, boolean>>({})
+  const handlePlatformValidationsChange = useCallback((validations: Record<string, boolean>) => {
+    platformValidationsRef.current = validations
+  }, [])
+
   const { currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
   // Sidebar removed - always use expanded layout
@@ -2475,6 +2482,15 @@ export default function ComposePage() {
       toast.error(tToasts('selectAtLeastOnePlatform'))
       return
     }
+    // Every version is written in turn and the first refusal stops the save,
+    // so one failing version would leave the ones before it saved and the
+    // rest not (a version could keep its text without its media). Nothing is
+    // written until each one passes. A draft send is different: a refused
+    // version fails alone and stays a draft (`draftSend`).
+    if (!sendDraft && blocksInPlaceSave(selectedPlatforms, platformValidationsRef.current)) {
+      toast.error(tActions('disabledReasons.everyVersionValid'))
+      return
+    }
     const wanted = publishNow
       ? publishNowTime()
       : useComposerTime && (publishMode === 'schedule' || sendDraft) && scheduledDate && scheduledTime
@@ -2648,7 +2664,7 @@ export default function ComposePage() {
     } finally {
       setBusy(false)
     }
-  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, handleSuccess, tToasts, tOutcome, tAlreadyPublished, router])
+  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, handleSuccess, tToasts, tActions, tOutcome, tAlreadyPublished, router])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {
@@ -3316,6 +3332,8 @@ export default function ComposePage() {
               googleBusinessCtas={googleBusinessCtas}
               onGoogleBusinessCtaChange={handleGoogleBusinessCtaChange}
               isScheduledPost={loadedPostStatus === 'scheduled'}
+              savesVersionsTogether={Boolean(draftId) && (editsScheduledSet || loadedPostStatus === 'scheduled')}
+              onPlatformValidationsChange={handlePlatformValidationsChange}
               // Only while the box is blank: that is the moment someone who
               // came for AI-written posts is looking for the button that is
               // not here. Once they are typing, they know what this page is.

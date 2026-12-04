@@ -5828,6 +5828,7 @@
         "noAccountsConnected": "Conecta una cuenta social primero para publicar",
         "noPlatformSelected": "Selecciona al menos una plataforma para publicar",
         "contentValidationFailed": "Corrige los errores de contenido antes de publicar",
+        "everyVersionValid": "Una publicación programada guarda todas sus versiones juntas. Corrige las cuentas marcadas o quítalas primero.",
         "noDateTimeSelected": "Selecciona una fecha y hora para programar",
         "timeInPast": "Esa hora ya pasó. Elige una posterior.",
         "currentlySavingDraft": "Por favor espera mientras se guarda el borrador",
