@@ -81,6 +81,26 @@ describe('withCurrentUsage (the web list route)', () => {
     expect(item.usedInPosts).toBe(refusing.length)
   })
 
+  it('does not count a deleted post, and the delete check agrees', async () => {
+    postDocs = [
+      { workspaceId: 'ws', status: 'published', deletedAt: { seconds: 1 }, content: { mediaUrls: [POST_URL] } },
+    ]
+    const [item] = await withCurrentUsage('ws', [{ id: 'm1', url: LIBRARY_URL, usedInPosts: 1 }])
+    expect(item.usedInPosts).toBe(0)
+    await expect(findPostsUsingMedia('ws', LIBRARY_URL)).resolves.toEqual([])
+  })
+
+  it('still refuses a file a live post holds next to a deleted one', async () => {
+    postDocs = [
+      { workspaceId: 'ws', status: 'published', deletedAt: { seconds: 1 }, content: { mediaUrls: [POST_URL] } },
+      { workspaceId: 'ws', status: 'draft', content: { mediaUrls: [POST_URL] } },
+    ]
+    const refusing = await findPostsUsingMedia('ws', LIBRARY_URL)
+    expect(refusing.map((p) => p.id)).toEqual(['p1'])
+    const [item] = await withCurrentUsage('ws', [{ id: 'm1', url: LIBRARY_URL }])
+    expect(item.usedInPosts).toBe(1)
+  })
+
   it('reads an unattached file as unused, whatever the stored count says', async () => {
     postDocs = [{ workspaceId: 'ws', content: { mediaUrls: [] } }]
     const [item] = await withCurrentUsage('ws', [{ id: 'm1', url: LIBRARY_URL, usedInPosts: 3 }])
