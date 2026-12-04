@@ -89,6 +89,18 @@ type Body = Record<string, unknown>;
 type ReadinessSource = { platform: string; accountId: string; text: string; mediaUrls: string[]; platformMetadata: unknown; userTags?: unknown };
 
 /** A `createPosts` target as a `post_result`, with what it still needs and its composer links. */
+/**
+ * `tiktok_privacy_required` as an API caller is told it. The dispatch guard's
+ * sentence (`TIKTOK_PRIVACY_MESSAGE`) is written for the composer and MCP and
+ * names no field, so a caller retried the same request. This one names the two
+ * shapes that carry the owner's choices; the audience stays theirs per post.
+ */
+const TIKTOK_PRIVACY_API_MESSAGE =
+  "TikTok will not take this post without an audience, and the account owner chooses it for each post, so the `accounts` form cannot send it. " +
+  'Send it as a `posts[]` entry with the TikTok settings in that entry\'s `options` (sent without them, it answers `tiktok_choices_needed` with ' +
+  "this account's choices to ask the owner), or create it as a draft and pass the owner's choices as `tiktokSettings` to " +
+  'POST /api/v1/posts/{id}/publish or /schedule.';
+
 async function resultRow(
   p: CreatePostsResult['posts'][number],
   workspaceId: string,
@@ -119,7 +131,7 @@ async function resultRow(
     // `duplicate` is MCP-only (`refuseDuplicates`); this route never asks for it.
     status: p.status === 'queued' ? 'accepted' : p.status === 'duplicate' ? 'rejected' : p.status,
     reason: p.reason ?? null,
-    message: p.error ?? null,
+    message: p.reason === 'tiktok_privacy_required' ? TIKTOK_PRIVACY_API_MESSAGE : (p.error ?? null),
     readiness,
     // Accepted, but held for a person to approve: not queued to publish yet.
     ...(p.pendingApproval ? { pendingApproval: true } : {}),
