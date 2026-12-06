@@ -11,6 +11,7 @@ import { classifyAuthFailure } from '@/lib/auth-error';
 import { getInAppBrowser } from '@/lib/in-app-browser';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { isTouchDevice } from '@/lib/touch-device';
+import { afterLoadIdle } from '@/lib/after-first-paint';
 
 // The Web OAuth 2.0 client ID (NOT the Firebase web apiKey). Supplied per
 // environment via env var; One Tap stays inert until it's set.
@@ -163,35 +164,44 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
       id.prompt();
     };
 
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${GSI_SRC}"]`);
-    if (existing) {
-      if (window.google?.accounts?.id) init();
-      else existing.addEventListener('load', init, { once: true });
-      return;
-    }
+    const load = () => {
+      const existing = document.querySelector<HTMLScriptElement>(`script[src="${GSI_SRC}"]`);
+      if (existing) {
+        if (window.google?.accounts?.id) init();
+        else existing.addEventListener('load', init, { once: true });
+        return;
+      }
 
-    const script = document.createElement('script');
-    script.src = GSI_SRC;
-    script.async = true;
-    script.defer = true;
-    // Deliberately NOT `script.crossOrigin = 'anonymous'`, tempting as it is:
-    // it would de-anonymise GSI's "Script error.", but this endpoint does not
-    // support CORS. Verified 2026-08-02, with
-    // Origin and Sec-Fetch-Mode: cors set:
-    //
-    //   GET https://accounts.google.com/gsi/client
-    //   cross-origin-resource-policy: cross-origin   <- present
-    //   access-control-allow-origin:                 <- ABSENT
-    //
-    // CORP permits embedding; it does not satisfy a CORS request. Setting
-    // crossOrigin puts the browser in CORS mode, and with no
-    // Access-Control-Allow-Origin the script is blocked outright — `init`
-    // never runs, `prompt()` never fires, and One Tap vanishes from every
-    // public page with nothing in the console but a load failure.
-    script.onload = init;
-    document.head.appendChild(script);
+      const script = document.createElement('script');
+      script.src = GSI_SRC;
+      script.async = true;
+      script.defer = true;
+      // Deliberately NOT `script.crossOrigin = 'anonymous'`, tempting as it is:
+      // it would de-anonymise GSI's "Script error.", but this endpoint does not
+      // support CORS. Verified 2026-08-02, with
+      // Origin and Sec-Fetch-Mode: cors set:
+      //
+      //   GET https://accounts.google.com/gsi/client
+      //   cross-origin-resource-policy: cross-origin   <- present
+      //   access-control-allow-origin:                 <- ABSENT
+      //
+      // CORP permits embedding; it does not satisfy a CORS request. Setting
+      // crossOrigin puts the browser in CORS mode, and with no
+      // Access-Control-Allow-Origin the script is blocked outright — `init`
+      // never runs, `prompt()` never fires, and One Tap vanishes from every
+      // public page with nothing in the console but a load failure.
+      script.onload = init;
+      document.head.appendChild(script);
+    };
+
+    // Not at hydration: Google's script (~100 KB) and its prompt iframe then
+    // ran among the page's own first tasks, on every public page, for a
+    // prompt that can wait a second. After `load` and an idle moment instead,
+    // and never started by a tap, which would put it inside that tap (#3746).
+    const cancelLoad = afterLoadIdle(load);
 
     return () => {
+      cancelLoad();
       // Dismiss any open prompt when leaving the page.
       window.google?.accounts?.id?.cancel();
     };

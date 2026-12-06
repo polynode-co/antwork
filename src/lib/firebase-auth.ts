@@ -19,6 +19,7 @@ import {
   initializeAuth,
 } from "firebase/auth";
 import { getConfig } from "./config";
+import { startsPopupHelper } from "./popup-sign-in-routes";
 
 // Get environment-specific Firebase configuration with error handling
 let app;
@@ -57,8 +58,15 @@ try {
   // list: Firebase picks a persistence by an availability probe at init, while
   // the tab is still visible, and would select it again and fail later mid-write.
   //
-  // `browserPopupRedirectResolver` is required — `initializeAuth` does not
-  // install a default resolver, and `signInWithPopup` fails without one.
+  // `browserPopupRedirectResolver` is required for `signInWithPopup`, and
+  // `initializeAuth` installs none by default. It is given here only on the
+  // pages with a Google sign-in button (`startsPopupHelper`); everywhere else
+  // `signInWithGoogle` passes it with the call. Given at init on a phone or in
+  // Safari, Firebase loads its popup helper straight away (Google's gapi
+  // script and the auth domain's iframe, ~130 KB) so a later popup opens
+  // without waiting. Every marketing page did that after hydration for a
+  // button it does not have, and on Android the iframe can share the page's
+  // main thread (#3746).
   //
   // This module is evaluated on the server too, where the browser persistences
   // are not real class definitions and `initializeAuth` throws
@@ -74,7 +82,9 @@ try {
             browserSessionPersistence,
             inMemoryPersistence,
           ],
-          popupRedirectResolver: browserPopupRedirectResolver,
+          ...(startsPopupHelper(window.location.pathname)
+            ? { popupRedirectResolver: browserPopupRedirectResolver }
+            : {}),
         });
 
   // `npm run dev:emu` only: Auth on the local emulator (Firestore's is in

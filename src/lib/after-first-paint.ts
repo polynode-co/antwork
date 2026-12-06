@@ -54,6 +54,21 @@ type PaintWindow = Pick<Window, 'addEventListener' | 'removeEventListener' | 'se
  * painted. Returns a cleanup that cancels it.
  */
 export function afterFirstPaint(start: () => void, win: PaintWindow = window): () => void {
+  return whenShown(start, win, true)
+}
+
+/**
+ * Run `start` once, after the window's `load` event and the next idle moment,
+ * or `LOAD_TIMEOUT_MS` after the call. Unlike `afterFirstPaint`, a tap or key
+ * press does not start it early: for work that is heavy and optional (Google's
+ * One Tap script, ~100 KB), which started from a tap would run inside that
+ * tap's frame and make the interaction itself slow (INP, #3746).
+ */
+export function afterLoadIdle(start: () => void, win: PaintWindow = window): () => void {
+  return whenShown(start, win, false)
+}
+
+function whenShown(start: () => void, win: PaintWindow, onInteraction: boolean): () => void {
   let done = false
   let idleHandle: number | undefined
   let idleTimer: ReturnType<PaintWindow['setTimeout']> | undefined
@@ -79,15 +94,44 @@ export function afterFirstPaint(start: () => void, win: PaintWindow = window): (
     if (idleTimer !== undefined) win.clearTimeout(idleTimer)
     if (idleHandle !== undefined) win.cancelIdleCallback?.(idleHandle)
     win.removeEventListener('load', onLoad)
-    for (const name of INTERACTIONS) win.removeEventListener(name, fire, true)
+    if (onInteraction) for (const name of INTERACTIONS) win.removeEventListener(name, fire, true)
   }
 
-  for (const name of INTERACTIONS) win.addEventListener(name, fire, { capture: true, passive: true })
+  if (onInteraction) for (const name of INTERACTIONS) win.addEventListener(name, fire, { capture: true, passive: true })
   if (win.document.readyState === 'complete') onLoad()
   else win.addEventListener('load', onLoad)
 
   return () => {
     done = true
     stop()
+  }
+}
+
+/** A hidden tab never paints: past this, `afterNextPaint` runs its task anyway. */
+export const NEXT_PAINT_CAP_MS = 100
+
+type NextPaintWindow = Pick<Window, 'setTimeout' | 'clearTimeout'> & {
+  requestAnimationFrame?: Window['requestAnimationFrame']
+}
+
+/**
+ * Run `task` once the frame the browser is about to draw has been drawn: the
+ * next animation frame, then a task after it. A click handler that calls this
+ * lets the page answer the tap first, and the work runs outside the
+ * interaction that INP measures (#3746). A tab that went to the background
+ * (a link opened a new one) draws no frames, so `NEXT_PAINT_CAP_MS` runs it
+ * regardless.
+ */
+export function afterNextPaint(task: () => void, win: NextPaintWindow = window): void {
+  let done = false
+  const run = () => {
+    if (done) return
+    done = true
+    win.clearTimeout(cap)
+    task()
+  }
+  const cap = win.setTimeout(run, NEXT_PAINT_CAP_MS)
+  if (typeof win.requestAnimationFrame === 'function') {
+    win.requestAnimationFrame(() => win.setTimeout(run, 0))
   }
 }
