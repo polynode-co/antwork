@@ -5,6 +5,7 @@ import { getConfig } from '@/lib/config'
 // The SDK comes through the ready gate, never a static import: it loads after
 // the page has painted (posthog-lazy.ts).
 import { whenPostHogReady } from '@/lib/posthog-ready'
+import { afterNextPaint } from '@/lib/after-first-paint'
 import { EVENTS, type EventName } from '@/lib/events'
 import { normalizeAuthMethod } from '@/lib/auth-method'
 
@@ -17,8 +18,35 @@ export function trackEvent(eventName: EventName, parameters?: Record<string, unk
   // finished initializing — events fired during auth resolution and app startup
   // were racing init and being lost.
   if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-    whenPostHogReady((posthog) => posthog.capture(eventName, parameters))
+    // Stamped now, captured after the next paint: most events come from click
+    // handlers, and the SDK's capture (properties, before_send, the replay's
+    // bookkeeping) ran inside the tap, adding to its INP on a phone (#3746).
+    const timestamp = new Date()
+    deferCapture(() => whenPostHogReady((posthog) => posthog.capture(eventName, parameters, { timestamp })))
   }
+}
+
+/** Captures waiting for the next paint, in call order. */
+const pendingCaptures: Array<() => void> = []
+let flushListening = false
+
+function flushCaptures(): void {
+  while (pendingCaptures.length > 0) pendingCaptures.shift()!()
+}
+
+function deferCapture(capture: () => void): void {
+  pendingCaptures.push(capture)
+  if (pendingCaptures.length === 1) afterNextPaint(flushCaptures)
+  if (flushListening || typeof document === 'undefined' || typeof window.addEventListener !== 'function') return
+  flushListening = true
+  // A page that unloads before the next paint (a same-tab link) still sends
+  // what it captured: flushed while the SDK's own pagehide send can take it.
+  // Capture phase, so this runs before the SDK's listeners on the same target.
+  const flushWhenHidden = () => {
+    if (document.visibilityState === 'hidden') flushCaptures()
+  }
+  document.addEventListener('visibilitychange', flushWhenHidden, { capture: true })
+  window.addEventListener('pagehide', flushCaptures, { capture: true })
 }
 
 export { normalizeAuthMethod }

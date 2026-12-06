@@ -56,7 +56,14 @@ export function BlogCover({
 }) {
   return (
     <div className={cn('relative overflow-hidden bg-band', className)} style={aspect ? { aspectRatio: String(aspect) } : undefined}>
-      {image ? <Image src={image} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" /> : <CoverPlaceholder />}
+      {/* `priority` preloads the cover, and on a phone it is the post's LCP:
+          `fetchPriority` puts it ahead of the page's ~30 script chunks, which
+          otherwise share the connection with it (#3746). */}
+      {image ? (
+        <Image src={image} alt={alt} fill sizes={sizes} priority={priority} fetchPriority={priority ? 'high' : undefined} className="object-cover" />
+      ) : (
+        <CoverPlaceholder />
+      )}
     </div>
   );
 }

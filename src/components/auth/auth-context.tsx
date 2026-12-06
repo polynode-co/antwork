@@ -5,6 +5,7 @@ import { reportClientFailure } from '@/lib/client-failure';
 import {
   User,
   signInWithPopup,
+  browserPopupRedirectResolver,
   signInWithCredential,
   GoogleAuthProvider,
   signOut,
@@ -552,7 +553,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Sign in with Google (popup)
   const signInWithGoogle = async (): Promise<UserCredential> => {
-    const result = await signInWithPopup(auth, googleProvider);
+    // The resolver with the call: Auth is set up without one outside the
+    // sign-in pages (`popup-sign-in-routes.ts`), and the popup needs it.
+    const result = await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
 
     // Check if user is allowed (for both new and existing users)
     if (result.user?.email) {
