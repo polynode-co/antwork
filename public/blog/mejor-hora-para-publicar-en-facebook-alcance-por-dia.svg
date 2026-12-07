@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Alcance mediano por publicación de Facebook según el día de publicación</title>
+  <desc id="d">Martes 3, miércoles 5, jueves 3, viernes 3, sábado 6, domingo 5. Mediana de la mediana de cada cuenta, 861 publicaciones de 72 cuentas de Facebook, 90 días hasta el 7 de diciembre de 2026, en la zona horaria de cada espacio de trabajo. El lunes tuvo menos de 30 cuentas y no tiene cifra.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Personas alcanzadas por publicación (mediana), según el día</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">Facebook, cuenta típica</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="262.5" x2="780" y2="262.5"/>
+      <line x1="70" y1="195" x2="780" y2="195"/>
+      <line x1="70" y1="127.5" x2="780" y2="127.5"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="266.5">2</text>
+      <text x="60" y="199">4</text>
+      <text x="60" y="131.5">6</text>
+      <text x="60" y="64">8</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="190.14" y="228.75" width="64" height="101.25"/>
+      <rect x="291.57" y="161.25" width="64" height="168.75"/>
+      <rect x="393" y="228.75" width="64" height="101.25"/>
+      <rect x="494.43" y="228.75" width="64" height="101.25"/>
+      <rect x="697.29" y="161.25" width="64" height="168.75"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="595.86" y="127.5" width="64" height="202.5"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="10" fill="#999999" text-anchor="middle">
+      <text x="120.71" y="296">menos de 30</text>
+      <text x="120.71" y="309">cuentas</text>
+    </g>
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="222.14" y="220.75">3</text>
+      <text x="323.57" y="153.25">5</text>
+      <text x="425" y="220.75">3</text>
+      <text x="526.43" y="220.75">3</text>
+      <text x="627.86" y="119.5">6</text>
+      <text x="729.29" y="153.25">5</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="120.71" y="352" fill="#999999">Lun</text>
+      <text x="222.14" y="352">Mar</text>
+      <text x="323.57" y="352">Mié</text>
+      <text x="425" y="352">Jue</text>
+      <text x="526.43" y="352">Vie</text>
+      <text x="627.86" y="352" font-weight="700" fill="#1A1A1A">Sáb</text>
+      <text x="729.29" y="352">Dom</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Benchmarks de interacción de Antwork: 861 publicaciones de 72 cuentas de Facebook, 90 días hasta el 7 dic. 2026. Alcance = personas que la vieron.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Día en la zona horaria de cada espacio de trabajo (UTC si no hay), mediana de la mediana de cada cuenta. Lunes: menos de 30 cuentas.</text>
+  </g>
+</svg>
