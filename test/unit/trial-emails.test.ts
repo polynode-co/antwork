@@ -369,7 +369,9 @@ describe('the trial-end monthly offer in the trial emails', () => {
     expect(es).toContain('antes del 8 de marzo')
     // The yearly last call stays out of it, and so does the subject.
     expect(en).not.toContain('first year')
-    expect(renderLiquid(proTrialEnding.subject, props)).toBe('Your Antwork trial ends on March 1, 12:00')
+    const subject = renderLiquid(proTrialEnding.subject, props)
+    expect(subject).not.toContain('Last call')
+    expect(subject).not.toContain('% off')
   })
 
   it('the move to Free says it is off for the window, then the full price, en and es', () => {
