@@ -267,7 +267,7 @@ async function contextPosts(workspaceId: string, accounts: Doc[], limit: number)
           // error-reporting: log-only — a platform read (or the stored-posts
           // query behind a personal LinkedIn); drafting proceeds with less
           // context to imitate, as in the agent.
-          console.warn(`[post-context] recent posts unavailable for ${account.platform}:`, error instanceof Error ? error.message : error);
+          console.warn('[post-context] recent posts unavailable for %s:', account.platform, error instanceof Error ? error.message : error);
         }
       }),
   );

@@ -56,7 +56,7 @@ export async function readCachedComments(postId: string, key: CacheKey, now = Da
     return { page, cachedAt: doc.cachedAt?.toDate() ?? new Date(now) };
   } catch (error) {
     // error-reporting: log-only — a cache read that fails is a miss; the live read follows.
-    console.warn(`[comments] cache read failed for post ${postId}:`, error);
+    console.warn('[comments] cache read failed for post %s:', postId, error);
     return null;
   }
 }
@@ -72,7 +72,7 @@ export async function writeCachedComments(postId: string, key: CacheKey, page: C
     await getAdminDb().collection(COMMENT_CACHE_COLLECTION).doc(postId).set(doc);
   } catch (error) {
     // error-reporting: log-only — best-effort write; the next read goes to the network.
-    console.warn(`[comments] cache write failed for post ${postId}:`, error);
+    console.warn('[comments] cache write failed for post %s:', postId, error);
   }
 }
 
@@ -81,6 +81,6 @@ export async function invalidateCachedComments(postId: string): Promise<void> {
     await getAdminDb().collection(COMMENT_CACHE_COLLECTION).doc(postId).delete();
   } catch (error) {
     // error-reporting: log-only — the copy expires on its own within the TTL.
-    console.warn(`[comments] cache invalidation failed for post ${postId}:`, error);
+    console.warn('[comments] cache invalidation failed for post %s:', postId, error);
   }
 }

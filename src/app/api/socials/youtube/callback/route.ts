@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { connectActorId } from '@/lib/client-links/actor';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
@@ -293,7 +294,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Generate a unique session ID for storing temporary OAuth data
-    const sessionId = `youtube_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+    const sessionId = `youtube_${Date.now()}_${randomUUID()}`;
 
     // Store OAuth data temporarily in Firestore (expires in 10 minutes).
     // See linkedin/callback for the reauthAccountId rationale.

@@ -87,7 +87,7 @@ export function verifyMcpConnectToken(
 export const SOCIAL_CONNECT_TTL_SECONDS = 900;
 
 function b64url(buffer: Buffer): string {
-  return buffer.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return buffer.toString('base64url');
 }
 
 /**

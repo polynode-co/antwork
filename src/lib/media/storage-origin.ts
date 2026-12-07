@@ -67,3 +67,14 @@ export function storageObjectPathFromDownloadUrl(raw: string): string | null {
     return null;
   }
 }
+
+/**
+ * A public Google Cloud Storage URL: `https://storage.googleapis.com/<bucket>/…`
+ * or the virtual-hosted `https://<bucket>.storage.googleapis.com/…`. Parsed, so
+ * `https://evil.example/storage.googleapis.com` is not one.
+ */
+export function isGcsPublicUrl(raw: string | null | undefined): boolean {
+  const url = raw ? parse(raw) : null;
+  if (!url || url.protocol !== 'https:') return false;
+  return url.hostname === 'storage.googleapis.com' || url.hostname.endsWith('.storage.googleapis.com');
+}

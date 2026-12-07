@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
 
     // Extract the path from Firebase Storage URL
     // Format: https://firebasestorage.googleapis.com/v0/b/bucket-name/o/path%2Fto%2Ffile.mp4?alt=media&token=...
-    const pathMatch = mediaUrl.match(/\/o\/(.+?)(\?|$)/);
+    const pathMatch = mediaUrl.match(/\/o\/([^?]+)/);
     if (!pathMatch || !pathMatch[1]) {
       return NextResponse.json(
         { error: 'Invalid Firebase Storage URL format' },

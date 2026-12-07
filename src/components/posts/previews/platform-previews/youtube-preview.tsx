@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin'
 import React, { useState, useRef, useEffect, useMemo } from 'react'
 import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -70,7 +71,7 @@ export const YouTubePreview = React.memo(function YouTubePreview({ post, account
     }
     
     // If it's a Firebase Storage URL and we're still loading, wait for signed URL
-    const isFirebaseStorageUrl = firstMedia.startsWith('https://firebasestorage.googleapis.com')
+    const isFirebaseStorageUrl = isStorageDownloadUrl(firstMedia)
     const mediaIsLoading = videoLoadingStates.get(firstMedia) ?? false
     
     if (isFirebaseStorageUrl && mediaIsLoading) {
@@ -150,7 +151,7 @@ export const YouTubePreview = React.memo(function YouTubePreview({ post, account
                   loop
                   muted
                   autoPlay
-                  crossOrigin={videoUrl.startsWith('blob:') || !videoUrl.startsWith('https://firebasestorage.googleapis.com') ? 'anonymous' : undefined}
+                  crossOrigin={videoUrl.startsWith('blob:') || !isStorageDownloadUrl(videoUrl) ? 'anonymous' : undefined}
                   onPlay={handleVideoPlay}
                   onPause={handleVideoPause}
                   onError={(e) => {
@@ -167,7 +168,7 @@ export const YouTubePreview = React.memo(function YouTubePreview({ post, account
                       videoUrls,
                       videoSignedUrls: Array.from(videoSignedUrls.entries()),
                       isBlobUrl: videoUrl.startsWith('blob:'),
-                      isFirebaseUrl: videoUrl.startsWith('https://firebasestorage.googleapis.com')
+                      isFirebaseUrl: isStorageDownloadUrl(videoUrl)
                     })
                   }}
                   onLoadedData={() => {

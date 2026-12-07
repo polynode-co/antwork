@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin'
 import React, { useState, useRef, useEffect, useMemo } from 'react'
 import Image from 'next/image'
 import { Heart, MessageCircle, Bookmark, Share2, Play, Search, Plus, Home, Users, MessageSquare, User } from 'lucide-react'
@@ -56,7 +57,7 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
     }
     
     // If it's a Firebase Storage URL and we're still loading, wait for signed URL
-    const isFirebaseStorageUrl = firstMedia.startsWith('https://firebasestorage.googleapis.com')
+    const isFirebaseStorageUrl = isStorageDownloadUrl(firstMedia)
     const mediaIsLoading = videoLoadingStates.get(firstMedia) ?? false
     
     if (isFirebaseStorageUrl && mediaIsLoading) {
@@ -155,7 +156,7 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
                   loop
                   muted
                   autoPlay
-                  crossOrigin={videoUrl.startsWith('blob:') || !videoUrl.startsWith('https://firebasestorage.googleapis.com') ? 'anonymous' : undefined}
+                  crossOrigin={videoUrl.startsWith('blob:') || !isStorageDownloadUrl(videoUrl) ? 'anonymous' : undefined}
                   onPlay={handleVideoPlay}
                   onPause={handleVideoPause}
                   onEnded={handleVideoEnded}
@@ -172,7 +173,7 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
                       hasVideos,
                       videoUrls,
                       videoSignedUrls: Array.from(videoSignedUrls.entries()),
-                      isFirebaseUrl: videoUrl.startsWith('https://firebasestorage.googleapis.com')
+                      isFirebaseUrl: isStorageDownloadUrl(videoUrl)
                     })
                   }}
                   onLoadedData={() => {

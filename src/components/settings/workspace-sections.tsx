@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { ChevronsUpDown, Globe, Loader2, Trash2, Upload } from 'lucide-react'
@@ -66,7 +67,7 @@ export const stripProtocol = (raw: string): string => raw.trim().replace(/^https
 /** Firebase Storage logos go through the proxy, as everywhere else in the app. */
 export function proxiedLogo(url: string | null | undefined): string | null {
   if (!url) return null
-  return url.includes('firebasestorage.googleapis.com') ? `/api/image/proxy?url=${encodeURIComponent(url)}` : url
+  return isStorageDownloadUrl(url) ? `/api/image/proxy?url=${encodeURIComponent(url)}` : url
 }
 
 /** The workspace's mark: its logo, or its initial on ink. */

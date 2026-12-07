@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl, isGcsPublicUrl } from '@/lib/media/storage-origin'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
@@ -206,8 +207,8 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, loo
                 const profileImageUrl = account.profileImageUrl
                   ? getImageUrl(account.profileImageUrl) || account.profileImageUrl
                   : null
-                const isStoredInGCS = account.profileImageUrl?.includes('storage.googleapis.com') ||
-                  account.profileImageUrl?.includes('firebasestorage.googleapis.com')
+                const isStoredInGCS = isGcsPublicUrl(account.profileImageUrl) ||
+                  isStorageDownloadUrl(account.profileImageUrl ?? '')
 
                 return (
                   <CommandItem

@@ -134,13 +134,28 @@ export async function postWebhook(
   throw new SlackError(`Slack answered HTTP ${res.status}${text ? `: ${text}` : ''}`, code, res.status === 429 || res.status >= 500);
 }
 
+/** A `response_url` Slack sent, parsed: https on hooks.slack.com, default port, or null. */
+export function slackResponseUrl(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' || url.hostname !== 'hooks.slack.com' || url.port !== '' || url.username || url.password) return null;
+    return url.href;
+  } catch {
+    // error-reporting: log-only — a response_url that will not parse is not Slack's.
+    return null;
+  }
+}
+
 /** Answer a click or a command later, through the `response_url` Slack gave with it. */
 export async function respondTo(responseUrl: string | undefined, body: Record<string, unknown>, fetchFn: typeof fetch = fetch): Promise<void> {
-  if (!responseUrl?.startsWith('https://hooks.slack.com/')) return;
-  await fetchFn(responseUrl, {
+  const url = slackResponseUrl(responseUrl);
+  if (!url) return;
+  await fetchFn(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
+    redirect: 'manual',
     signal: AbortSignal.timeout(TIMEOUT_MS),
   }).catch(() => {
     // error-reporting: log-only — the click's outcome is already written; only Slack's echo of it was lost.

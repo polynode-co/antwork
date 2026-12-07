@@ -41,7 +41,7 @@ async function readImageSize(file: { download(o: { start: number; end: number })
 }
 
 async function readFacts(url: string, imageSize: boolean): Promise<MediaFacts | null> {
-  const match = extractFirebaseStorageUrl(url)?.match(/\/o\/(.+?)(?:\?|$)/);
+  const match = extractFirebaseStorageUrl(url)?.match(/\/o\/([^?]+)/);
   if (!match?.[1]) return null;
   const file = getAdminStorage().bucket().file(decodeURIComponent(match[1]));
   const [metadata] = await file.getMetadata();

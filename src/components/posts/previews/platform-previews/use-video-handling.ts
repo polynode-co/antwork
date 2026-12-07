@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin'
 import { useState, useEffect } from 'react'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
@@ -153,7 +154,7 @@ export function useVideoHandling(
 
       for (const url of videoUrls) {
         // Only fetch signed URLs for Firebase Storage URLs (not blob URLs)
-        if (url.startsWith('https://firebasestorage.googleapis.com')) {
+        if (isStorageDownloadUrl(url)) {
           loadingStates.set(url, true)
           try {
             const response = await fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`, {

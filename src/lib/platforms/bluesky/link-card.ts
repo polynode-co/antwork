@@ -1,4 +1,5 @@
 import { ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
+import { decodeHtmlEntities } from '@/lib/html-entities';
 import { prepareImageForBluesky, type PreparedImage } from './media';
 
 /**
@@ -30,14 +31,7 @@ const FETCH_HEADERS = {
 };
 
 function decodeEntities(value: string): string {
-  return value
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-    .trim();
+  return decodeHtmlEntities(value).trim();
 }
 
 /** `<meta property|name="key" content="...">`, either attribute order. */

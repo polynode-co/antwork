@@ -18,6 +18,16 @@ describe('Mastodon character count', () => {
     expect(weightedLength('mastodon', 'https://a.io and https://b.io')).toBe(23 + 5 + 23)
   })
 
+  it('keeps trailing punctuation outside the link, in linear time', () => {
+    expect(weightedLength('mastodon', 'see https://a.io/x).')).toBe(4 + 23 + 2)
+    // A long run of punctuation inside a link: the old `[…]+$` regex retried it
+    // from every position.
+    const bangs = `https://a.io/${'!'.repeat(20000)}x`
+    const started = Date.now()
+    expect(weightedLength('mastodon', bangs)).toBe(23)
+    expect(Date.now() - started).toBeLessThan(1000)
+  })
+
   it('counts a bare domain letter by letter, as Mastodon does', () => {
     expect(weightedLength('mastodon', 'antwork.io')).toBe(10)
   })

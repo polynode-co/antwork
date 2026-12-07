@@ -116,7 +116,7 @@ function listOf(all: string[], locale: Locale): string {
 
 function absolute(href: string, campaign: string): string {
   const url = href.startsWith('/') ? `${SITE}${href}` : href
-  return url.startsWith(SITE) ? withUtm(url, { campaign, content: 'item' }) : url
+  return url === SITE || url.startsWith(`${SITE}/`) ? withUtm(url, { campaign, content: 'item' }) : url
 }
 
 const SANS = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"

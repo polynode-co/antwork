@@ -1,3 +1,5 @@
+import { decodeHtmlEntities } from '@/lib/html-entities'
+
 /**
  * What a paste or a drop carries, read the same way on every surface that adds
  * media (composer, media picker, media library page).
@@ -52,13 +54,6 @@ function named(file: File, index: number, now: number): File {
   return new File([file], `pasted-image-${now}-${index}.${ext}`, { type: file.type })
 }
 
-const decodeEntities = (value: string) =>
-  value
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
 
 /**
  * The https `src` of the only `<img>` in `html`, when the html is nothing but
@@ -73,13 +68,13 @@ export function singleImageSrc(html: string): string | null {
     .replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, '')
   const tags = Array.from(body.matchAll(/<img\b[^>]*>/gi))
   if (tags.length !== 1) return null
-  const text = decodeEntities(body.replace(/<[^>]*>/g, '')).replace(/&nbsp;| /g, '').trim()
+  const text = decodeHtmlEntities(body.replace(/<[^>]*>/g, '')).replace(/&nbsp;| /g, '').trim()
   if (text) return null
   const src = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tags[0][0])
   const raw = src ? (src[1] ?? src[2] ?? src[3] ?? '') : ''
   if (!raw) return null
   try {
-    const url = new URL(decodeEntities(raw.trim()))
+    const url = new URL(decodeHtmlEntities(raw.trim()))
     return url.protocol === 'https:' ? url.toString() : null
   } catch {
     // error-reporting: log-only — a malformed src is simply not an image link.

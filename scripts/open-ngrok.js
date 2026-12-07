@@ -6,7 +6,7 @@
  */
 
 const http = require('http');
-const { exec } = require('child_process');
+const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -117,21 +117,22 @@ function getNgrokUrl() {
 
 function copyToClipboard(url) {
   return new Promise((resolve, reject) => {
-    // Use macOS 'pbcopy' to copy to clipboard
-    exec(`echo "${url}" | pbcopy`, (error) => {
+    // macOS 'pbcopy' reads the URL on stdin: no shell, so the URL is never parsed as a command.
+    const child = execFile('pbcopy', (error) => {
       if (error) {
         // Non-critical, just warn
         console.warn(`Could not copy to clipboard: ${error.message}`);
       }
       resolve();
     });
+    child.stdin.end(url);
   });
 }
 
 function openBrowser(url) {
   return new Promise((resolve, reject) => {
-    // Use macOS 'open' command
-    exec(`open "${url}"`, (error) => {
+    // macOS 'open', with the URL as an argument rather than shell text.
+    execFile('open', [url], (error) => {
       if (error) {
         console.error(`Failed to open browser: ${error.message}`);
         reject(error);

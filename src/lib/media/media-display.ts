@@ -1,3 +1,5 @@
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin'
+
 /**
  * Pure display helpers for the media library.
  *
@@ -61,7 +63,7 @@ export function mediaDisplayUrl(url: string): string {
     if (url.startsWith('http') || url.startsWith('/')) return url
     return `/${url}`
   }
-  if (url.includes('firebasestorage.googleapis.com')) {
+  if (isStorageDownloadUrl(url)) {
     return `/api/image/proxy?url=${encodeURIComponent(url)}`
   }
   return url

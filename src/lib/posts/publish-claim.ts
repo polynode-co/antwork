@@ -79,6 +79,6 @@ export async function releasePublishClaim(postId: string, platform: string): Pro
       .update({ [`${PUBLISH_CLAIMS_FIELD}.${platform}`]: FieldValue.delete() });
   } catch (error) {
     // error-reporting: log-only — the claim expires on its own (PUBLISH_CLAIM_TTL_MS).
-    console.warn(`[publish-claim] release failed for ${postId}/${platform}:`, error instanceof Error ? error.message : error);
+    console.warn('[publish-claim] release failed for %s/%s:', postId, platform, error instanceof Error ? error.message : error);
   }
 }

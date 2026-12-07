@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
 import { connectActorId } from '@/lib/client-links/actor';
 import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
@@ -308,7 +309,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Generate a unique session ID for storing temporary OAuth data
-    const sessionId = `linkedin_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+    const sessionId = `linkedin_${Date.now()}_${randomUUID()}`;
     const expiresAt = Timestamp.fromDate(new Date(Date.now() + expires_in * 1000));
 
     // Store OAuth data temporarily in Firestore (expires in 10 minutes)

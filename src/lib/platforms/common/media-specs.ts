@@ -715,6 +715,18 @@ export function platformSupportsMediaType(platform: string, mediaType: MediaType
 }
 
 /**
+ * The still-encoded object path of a download URL: what sits between the first
+ * `/o/` and the `?` after it, or null. Index scans, not a `/o/([^?]+)\?`
+ * regex, which retries from every `/o/` and is quadratic on a crafted URL.
+ */
+function encodedObjectPath(url: string): string | null {
+  const start = url.indexOf('/o/');
+  if (start === -1) return null;
+  const end = url.indexOf('?', start + 3);
+  return end > start + 3 ? url.slice(start + 3, end) : null;
+}
+
+/**
  * Find media URLs whose detected type is not supported by the target platform.
  * Media URLs with an undetectable type are ignored (we can't validate what we can't classify).
  */
@@ -725,8 +737,8 @@ export function findUnsupportedMediaForPlatform(
   const unsupported: Array<{ url: string; mediaType: MediaType }> = [];
   for (const url of mediaUrls) {
     const storageUrl = extractFirebaseStorageUrl(url) || url;
-    const pathMatch = storageUrl.match(/\/o\/(.+?)\?/);
-    const path = pathMatch?.[1] ? decodeURIComponent(pathMatch[1]) : storageUrl;
+    const encodedPath = encodedObjectPath(storageUrl);
+    const path = encodedPath ? decodeURIComponent(encodedPath) : storageUrl;
     const mediaType = detectMediaTypeFromPath(path);
     if (!mediaType) continue;
     if (!platformSupportsMediaType(platform, mediaType)) {
@@ -786,15 +798,15 @@ export function findMediaMixProblemForUrls(platform: string, mediaUrls: string[]
     platform,
     mediaUrls.map(url => {
       const storageUrl = extractFirebaseStorageUrl(url) || url;
-      const pathMatch = storageUrl.match(/\/o\/(.+?)\?/);
+      const encodedPath = encodedObjectPath(storageUrl);
       let path = storageUrl.split('?')[0];
-      if (pathMatch?.[1]) {
+      if (encodedPath) {
         try {
-          path = decodeURIComponent(pathMatch[1]);
+          path = decodeURIComponent(encodedPath);
         } catch {
           // error-reporting: log-only — an undecodable path keeps its raw
           // form; the extension test still runs on it.
-          path = pathMatch[1];
+          path = encodedPath;
         }
       }
       return detectMediaTypeFromPath(path);
@@ -876,10 +888,9 @@ export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
         if (isStorageDownloadUrl(decodedUrl)) {
           return decodedUrl;
         }
-        if (decodedUrl.includes('storage.googleapis.com')) {
-          const converted = convertGcsToFirebaseStorageUrl(decodedUrl);
-          if (converted) return converted;
-        }
+        // Parses the host itself: null for anything but storage.googleapis.com.
+        const converted = convertGcsToFirebaseStorageUrl(decodedUrl);
+        if (converted) return converted;
       }
     } catch (error) {
       // error-reporting: log-only — URL parsing probe; null means "not a storage
@@ -888,12 +899,9 @@ export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
     }
   }
 
-  // GCS public URL: https://storage.googleapis.com/bucket-name/path/to/file
-  if (mediaUrl.includes('storage.googleapis.com')) {
-    return convertGcsToFirebaseStorageUrl(mediaUrl);
-  }
-
-  return null;
+  // GCS public URL: https://storage.googleapis.com/bucket-name/path/to/file.
+  // The converter checks the parsed host and answers null for anything else.
+  return convertGcsToFirebaseStorageUrl(mediaUrl);
 }
 
 /**

@@ -831,7 +831,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // error-reporting: log-only — attribution is never worth a failed publish.
       // An unreadable workspace doc means the post ships exactly as written,
       // which is the same outcome as the setting being off.
-      console.warn(`[publish] link tagging skipped for ${postId}:`, error);
+      console.warn('[publish] link tagging skipped for %s:', postId, error);
     }
 
     // YouTube: one of today's uploads from our project's shared allowance,
@@ -927,7 +927,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // used none of the allowance.
       if (isPreflightRejection(rawErr)) await returnYouTubeUploadSlot(adminDb, youtubeSlotDay);
       const publishError = rawErr instanceof Error ? rawErr : new Error(String(rawErr));
-      console.error(`Publish error for ${platform} on post ${postId}:`, publishError);
+      console.error('Publish error for %s on post %s:', platform, postId, publishError);
 
       const parsed = parsePlatformError(publishError, platform, account.accountName);
       // Facebook refusing the Page token (`isFacebookPageTokenMismatch`): the
@@ -1440,7 +1440,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       } catch (error) {
         // error-reporting: log-only — the comment is already on the network (or
         // refused); losing the record of it costs a status line, not a post.
-        console.warn(`[publish] could not record the first comment outcome for ${postId}:`, error);
+        console.warn('[publish] could not record the first comment outcome for %s:', postId, error);
       }
       if (firstCommentOutcome.status === 'failed') {
         await captureServer(post.ownerId, EVENTS.FIRST_COMMENT_FAILED, {

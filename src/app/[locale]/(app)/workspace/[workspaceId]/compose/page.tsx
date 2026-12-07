@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin'
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client';
@@ -1097,7 +1098,7 @@ export default function ComposePage() {
     // Filter out files that are already uploaded (have Firebase URLs)
     const filesToUpload = files.filter(file => {
       // If preview is a Firebase URL, it's already uploaded
-      return !(file.preview?.startsWith('http') && file.preview.includes('firebasestorage.googleapis.com'))
+      return !isStorageDownloadUrl(file.preview ?? '')
     })
 
     if (filesToUpload.length === 0) {
@@ -1170,7 +1171,7 @@ export default function ComposePage() {
     
     // Combine existing Firebase URLs with newly uploaded ones
     const existingUrls = files
-      .filter(file => file.preview?.startsWith('http') && file.preview.includes('firebasestorage.googleapis.com'))
+      .filter(file => isStorageDownloadUrl(file.preview ?? ''))
       .map(file => file.preview!)
     
     return [...existingUrls, ...newUrls]

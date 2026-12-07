@@ -1,7 +1,7 @@
 const lookupMock = jest.fn()
 jest.mock('node:dns/promises', () => ({ lookup: (...a: unknown[]) => lookupMock(...a) }))
 
-import { pinnedLookup, ssrfSafePost, SsrfError } from '@/lib/ssrf-safe-fetch'
+import { assertPublicUrl, pinnedLookup, ssrfSafePost, SsrfError } from '@/lib/ssrf-safe-fetch'
 
 function run(host: string, all: boolean): Promise<{ err: Error | null; address: unknown }> {
   return new Promise((resolve) => pinnedLookup(host, { all }, (err, address) => resolve({ err, address })))
@@ -20,6 +20,31 @@ describe('ssrfSafePost', () => {
     'not a url',
   ])('refuses %s before connecting', async (url) => {
     await expect(ssrfSafePost(url, '{}')).rejects.toBeInstanceOf(SsrfError)
+    expect(lookupMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('assertPublicUrl on IP literals', () => {
+  beforeEach(() => lookupMock.mockReset())
+
+  it.each([
+    'https://127.0.0.1/',
+    'https://0x7f.1/', // URL normalises it to 127.0.0.1
+    'https://[::1]/',
+    'https://[::ffff:127.0.0.1]/', // URL keeps it as [::ffff:7f00:1]
+    'https://[::ffff:a9fe:a9fe]/', // 169.254.169.254, IPv4-mapped
+    'https://[64:ff9b::a00:1]/', // NAT64 to 10.0.0.1
+    'https://[fd00::1]/',
+    'https://[fe80::1]/',
+    'https://100.64.0.1/',
+    'https://198.18.0.1/',
+  ])('refuses %s without a DNS lookup', async (url) => {
+    await expect(assertPublicUrl(url)).rejects.toBeInstanceOf(SsrfError)
+    expect(lookupMock).not.toHaveBeenCalled()
+  })
+
+  it.each(['https://8.8.8.8/', 'https://[2606:4700:4700::1111]/'])('lets the public literal %s through', async (url) => {
+    await expect(assertPublicUrl(url)).resolves.toBeInstanceOf(URL)
     expect(lookupMock).not.toHaveBeenCalled()
   })
 })

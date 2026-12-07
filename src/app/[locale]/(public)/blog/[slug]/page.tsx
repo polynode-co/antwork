@@ -42,7 +42,7 @@ function externalSources(content: string): { label: string; href: string }[] {
       // error-reporting: log-only — a malformed link in a post is skipped from the sources list
       continue;
     }
-    if (seen.has(href) || host.endsWith('antwork.io')) continue;
+    if (seen.has(href) || host === 'antwork.io' || host.endsWith('.antwork.io')) continue;
     seen.add(href);
     out.push({ label: `${m[1]} (${host})`, href });
   }

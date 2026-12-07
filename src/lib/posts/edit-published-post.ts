@@ -239,7 +239,7 @@ export async function editPublishedPost(input: EditPublishedPostInput): Promise<
     // token, post removed on their side, its own validation). A product
     // outcome, returned to the user with the platform's words.
     const message = error instanceof Error ? error.message : String(error);
-    console.warn(`[live-edit] ${platform} refused the edit of post ${postId}:`, message);
+    console.warn('[live-edit] %s refused the edit of post %s:', platform, postId, message);
     // Pinterest refusing Antwork's app, not the token: its raw JSON told the
     // user nothing and read as a defect (#3231). A reconnect cannot fix it.
     if (platform === 'pinterest' && isPinterestAppAccessRefused(message)) {

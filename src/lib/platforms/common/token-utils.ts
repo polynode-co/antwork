@@ -90,7 +90,7 @@ export async function ensureValidToken(
     // classifies the account as needing reconnection. Reporting here would file
     // an issue for every expired token, which is a product outcome and not a
     // defect.
-    console.error(`Failed to refresh ${platform} token:`, error);
+    console.error('Failed to refresh %s token:', platform, error);
     return account.accessToken;
   }
 }

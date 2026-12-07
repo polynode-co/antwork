@@ -163,7 +163,14 @@ const GRAPHEME_COUNTED = new Set<string>(rules.graphemeCounted as string[]);
  */
 const GRAPHEME_URL_LENGTH = rules.graphemeUrlLength as Record<string, number>;
 const SCHEMED_URL = /https?:\/\/[^\s<>"']+/gi;
-const TRAILING_PUNCTUATION = /[.,:;!?)\]}'"]+$/;
+const TRAILING_PUNCTUATION = new Set('.,:;!?)]}\'"');
+
+/** The run of trailing punctuation a link does not count, scanned from the end (a `[…]+$` regex is quadratic on a long run of it). */
+function trailingPunctuation(url: string): string {
+  let start = url.length;
+  while (start > 0 && TRAILING_PUNCTUATION.has(url[start - 1])) start--;
+  return url.slice(start);
+}
 const REMOTE_MENTION = /(?<![=/\w])@([a-z0-9_]+(?:[a-z0-9_.-]+[a-z0-9_]+)?)@[\w.-]+\w/gi;
 
 /** `text` as Mastodon measures it: each link as `urlLength` x's, remote mentions without their server. */
@@ -171,7 +178,7 @@ function mastodonCountable(text: string, urlLength: number): string {
   const placeholder = 'x'.repeat(urlLength);
   return text
     .replace(SCHEMED_URL, (url) => {
-      const tail = url.match(TRAILING_PUNCTUATION)?.[0] ?? '';
+      const tail = trailingPunctuation(url);
       return placeholder + tail;
     })
     .replace(REMOTE_MENTION, '@$1');

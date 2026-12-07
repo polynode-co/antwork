@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin'
 import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
@@ -15,7 +16,7 @@ interface MediaPreviewDialogProps {
 
 // Handle image URL - check if it needs proxy
 const getImageUrl = (url: string): string => {
-  const isFirebaseStorage = url.includes('firebasestorage.googleapis.com')
+  const isFirebaseStorage = isStorageDownloadUrl(url)
   const isProxyUrl = url.includes('/api/image/proxy-external') || url.includes('/api/image/proxy')
 
   if (isProxyUrl) {

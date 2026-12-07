@@ -52,6 +52,25 @@ async function readError(response: Response, operation: string): Promise<GoogleB
   return new GoogleBusinessApiError(response.status, googleStatus, detail.slice(0, 500), operation);
 }
 
+/**
+ * The URL, if it is an https Google API URL, else a throw. The calls build
+ * their path from stored ids (`locations/…`, a post's name); this keeps a
+ * malformed one from sending the account's bearer token anywhere but Google.
+ */
+export function googleApiUrl(raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    // error-reporting: log-only — the throw below is the signal
+    throw new Error('Google Business Profile request URL does not parse');
+  }
+  if (url.protocol !== 'https:' || !url.hostname.endsWith('.googleapis.com') || url.port !== '') {
+    throw new Error(`Google Business Profile request refused for host ${url.hostname}`);
+  }
+  return url.href;
+}
+
 /** One authenticated call; throws `GoogleBusinessApiError` on any non-2xx. */
 export async function googleBusinessRequest<T>(
   url: string,
@@ -59,7 +78,7 @@ export async function googleBusinessRequest<T>(
   operation: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetch(googleApiUrl(url), {
     method: init.method ?? 'GET',
     headers: {
       Authorization: `Bearer ${accessToken}`,

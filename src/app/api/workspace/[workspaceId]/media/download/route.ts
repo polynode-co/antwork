@@ -106,7 +106,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       }
     }
     
-    const pathMatch = url?.match(/\/o\/(.+?)(\?|$)/);
+    const pathMatch = url?.match(/\/o\/([^?]+)/);
     
     if (!pathMatch || !pathMatch[1]) {
       return NextResponse.json(
