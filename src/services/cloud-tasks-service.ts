@@ -54,7 +54,7 @@ export class CloudTasksService {
    */
   private static dispatchLocally(postId: string, platform: string): void {
     const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
-    console.log(`Cloud Tasks is not configured: publishing ${postId} through ${base} now (Firebase emulators)`);
+    console.log('Cloud Tasks is not configured: publishing %s through %s now (Firebase emulators)', postId, base);
     fetch(`${base}/api/posts/publish/${platform}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local-dev' },
@@ -62,7 +62,7 @@ export class CloudTasksService {
     }).catch((error: unknown) => {
       // error-reporting: log-only — emulator-only stand-in for Cloud Tasks; the
       // publish route records its own outcome on the post.
-      console.warn(`Local publish of ${postId} did not reach ${base}:`, error);
+      console.warn('Local publish of %s did not reach %s:', postId, base, error);
     });
   }
 
@@ -121,8 +121,10 @@ export class CloudTasksService {
         this.dispatchLocally(postId, platform);
       } else {
         console.log(
-          `Cloud Tasks is not configured: ${postId} is stored as scheduled for ${scheduledFor.toISOString()}, ` +
-            'and nothing will publish it at that time (Firebase emulators, no CLOUD_TASKS_POSTS_SCHEDULER_QUEUE)'
+          'Cloud Tasks is not configured: %s is stored as scheduled for %s, and nothing will publish it ' +
+            'at that time (Firebase emulators, no CLOUD_TASKS_POSTS_SCHEDULER_QUEUE)',
+          postId,
+          scheduledFor.toISOString()
         );
       }
       return `${DEFERRED_TASK_PREFIX}${postId}`;
