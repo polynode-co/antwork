@@ -24,8 +24,9 @@ out
 dist
 build
 
-# Environment variables
+# Environment variables and credentials
 .env
+.secrets
 .env.local
 .env.development.local
 .env.test.local

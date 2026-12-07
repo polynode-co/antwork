@@ -62,9 +62,26 @@ npm run dev:emu        # Next.js, the agent service and the Firebase emulators
 
 That is enough for the emulators. For a real deployment, also fill in `.env` with your Firebase project, Resend, Stripe (or switch billing off, below) and your platform apps.
 
+### Docker Compose
+
+`compose.yaml` runs the same stack in containers, with nothing installed but Docker: the app, the agent service with the MCP server, and a scheduler container that calls `/api/cron/publish-due` every minute (see **Publishing scheduled posts** below). It reads the same `.env` and `agent-service/.env`, so copy them from the examples and fill in the two secrets first, as above. Pick one of two profiles:
+
+```bash
+# Try it out on the Firebase emulators, no cloud account
+docker compose --profile emulators up --build
+
+# Your own Firebase project
+docker compose --profile firebase-project up --build -d
+```
+
+- **`emulators`** adds a container with the Firestore, Auth and Storage emulators as `demo-antwork`, and runs the app as a development server, because the app only talks to the emulators outside a production build. The first page takes a while to compile. Data is kept in the `emulator-data` volume (`docker compose --profile emulators down -v` starts over). Sign in as below: the sign-in link is in `docker compose logs emulators`. Seed demo data from your machine with `npm install` and `npm run dev:emu:seed -- --email=you@example.com`. The app and agent share the emulator container's network, so after changing `compose.yaml` restart the whole profile, not one service.
+- **`firebase-project`** builds the production image of the app. Fill in your project in `.env` and `agent-service/.env` (see **Your own Firebase project** above), set `CRON_SECRET`, and save a service account key for the project (Firestore, Authentication and Storage admin) as `.secrets/google-credentials.json`, or point `GOOGLE_CREDENTIALS_FILE` in `.env` at it. `NEXT_PUBLIC_*` values are build args, so rebuild after changing one.
+
+Both publish the app on http://localhost:3000 and the agent on http://localhost:8081, bound to localhost; put a reverse proxy with TLS in front for anything public, and set `APP_URL` and `AGENT_URL` to its origins.
+
 **Sign in** at http://localhost:3000/login with any email. No email is sent: the Auth emulator prints the sign-in link in the `dev:emu` output (the `[EMU]` lines). Open it in the same browser. "Continue with Google" opens the emulator's own account picker instead.
 
-**Demo data**, after signing in once: `npm run dev:emu:seed -- --email=you@example.com` adds a workspace with connected accounts, posts and metrics. The seeded accounts hold no platform tokens, so a publish fails at the network, and the LinkedIn one is marked as needing a reconnect on purpose.
+**Demo data**, after signing in once: `npm run dev:emu:seed -- --email=you@example.com` adds a workspace with connected accounts, posts and metrics. The seeded accounts hold no platform tokens, so a publish is refused with a reconnect prompt before it reaches the network, and the LinkedIn one is marked as needing a reconnect on purpose.
 
 **Connect an MCP client** to http://localhost:8081/mcp. Without `AGENT_URL` the agent advertises its localhost origin, which a client on the same machine can sign in through; a remote client needs `AGENT_URL` set to a public origin (an ngrok domain). The CLI in `packages/cli`:
 
