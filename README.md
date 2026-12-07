@@ -34,28 +34,45 @@ Self-hosting is supported on a best-effort basis: there is no support contract a
 
 **You bring your own platform apps.** Antwork's hosted version publishes through its own developer app on each network. A self-hosted copy needs its own app on every network you want (X, Meta for Facebook, Instagram and Threads, LinkedIn, TikTok, Google for YouTube and Business Profile, Pinterest, a Telegram bot, and so on), and some networks review apps before they can post for anyone other than you. Put each app's keys in `.env`.
 
-You also need:
+You need:
 
-- Node 26 (the version in `Dockerfile` and the CI checks) and Python 3.12 with [uv](https://docs.astral.sh/uv/)
+- Node 26 (the version in `Dockerfile` and the CI checks) and Python 3.12 or later with [uv](https://docs.astral.sh/uv/)
 - For the Firebase emulators, a Java runtime (11 or later); `dev:emu` fetches a pinned `firebase-tools` through `npx`. Or your own Firebase project (Firestore and Authentication; see above)
-- Google Cloud Tasks for scheduled publishing (publishing now works without it)
-- [Resend](https://resend.com) for notification emails (sign-in links are sent by Firebase)
-- Stripe for plans and billing. Running with billing switched off is not a supported mode yet
+
+Optional on the emulators, needed for a real deployment:
+
+- [ngrok](https://ngrok.com), for a public URL: platform OAuth callbacks and MCP clients that are not on your machine (claude.ai, ChatGPT) need one. Without it `dev:emu` runs on localhost only
+- Google Cloud Tasks for publishing. Without a queue, on the emulators, "publish now" runs in the app's own process, and a scheduled post is saved as scheduled but nothing publishes it when its time comes
+- [Resend](https://resend.com) for notification emails (sign-in links are sent by Firebase, and the Auth emulator prints them)
+- Stripe and the Stripe CLI for plans and billing. Without `STRIPE_SECRET_KEY` the app runs and the webhook listener stays off; running a deployment with billing switched off is not a supported mode yet
 
 ```bash
 git clone https://github.com/polynode-co/antwork.git && cd antwork
 npm install
-cp .env.example .env                        # fill in Firebase, Resend and your platform apps
+cp .env.example .env
 cp agent-service/.env.example agent-service/.env
+openssl rand -base64 48   # paste into MCP_CONNECT_SECRET in .env (dev:emu hands it to the agent too)
+openssl rand -base64 48   # paste into OAUTH_JWT_SECRET in agent-service/.env
 cd agent-service && uv sync --extra dev && cd ..
 
 npm run dev:emu        # Next.js, the agent service and the Firebase emulators
-npm run dev:emu:seed -- --email=you@example.com   # optional demo data, after signing in once
+```
+
+That is enough for the emulators. For a real deployment, also fill in `.env` with your Firebase project, Resend, Stripe and your platform apps.
+
+**Sign in** at http://localhost:3000/login with any email. No email is sent: the Auth emulator prints the sign-in link in the `dev:emu` output (the `[EMU]` lines). Open it in the same browser. "Continue with Google" opens the emulator's own account picker instead.
+
+**Demo data**, after signing in once: `npm run dev:emu:seed -- --email=you@example.com` adds a workspace with connected accounts, posts and metrics. The seeded accounts hold no platform tokens, so a publish fails at the network, and the LinkedIn one is marked as needing a reconnect on purpose.
+
+**Connect an MCP client** to http://localhost:8081/mcp. Without `AGENT_URL` the agent advertises its localhost origin, which a client on the same machine can sign in through; a remote client needs `AGENT_URL` set to a public origin (an ngrok domain). The CLI in `packages/cli`:
+
+```bash
+npm run cli:build
+ANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js login
+ANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js tools
 ```
 
 **Turn off the marketing site** with `ANTWORK_SELF_HOSTED=true` in `.env`. Antwork's landing page, pricing, blog, comparisons and the other marketing routes then redirect to sign-in, and so does `/`. The app, the docs and the API are unchanged. It is read at request time, so no rebuild is needed.
-
-`dev:emu` also starts an ngrok tunnel (platform OAuth callbacks need a public URL) and the Stripe CLI listener, so install both first. Then point your MCP client at the agent service's `/mcp` endpoint, or use the CLI in `packages/cli`.
 
 ## Development
 

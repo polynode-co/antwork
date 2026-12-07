@@ -22,8 +22,17 @@ const { spawn, execSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { readEnv, ngrokDomain, agentPort } = require('./lib/dev-env');
+const { readEnv, ngrokDomain, agentPort, hasCommand } = require('./lib/dev-env');
 const { superviseChild } = require('./lib/child-shutdown');
+
+if (!hasCommand('ngrok')) {
+  console.log(
+    'ngrok is not installed, so no tunnels: the app and the agent are on localhost only.\n' +
+      'That covers the emulators and an MCP client on this machine. Platform OAuth\n' +
+      'callbacks and remote MCP clients need a public URL (https://ngrok.com).'
+  );
+  process.exit(0);
+}
 
 const appUrl = readEnv('APP_URL');
 let domain = null;

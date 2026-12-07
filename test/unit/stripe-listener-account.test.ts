@@ -37,10 +37,14 @@ describe('stripe listener account binding', () => {
     expect(fn.slice(0, 400)).toContain("['.env.local', '.env']")
   })
 
-  it('refuses to start with no key instead of falling back to the CLI account', () => {
-    // Starting anyway is the whole bug: it looks like it worked.
-    const guard = SOURCE.slice(SOURCE.indexOf('const app = loadAppStripeKey()'))
-    expect(guard.slice(0, 700)).toContain('process.exit(1)')
+  it('does not start with no key instead of falling back to the CLI account', () => {
+    // Starting anyway is the whole bug: it looks like it worked. With no key
+    // it steps aside (exit 0, so a stack without Stripe runs), before any
+    // `stripe` process exists.
+    const guardAt = SOURCE.indexOf('const app = loadAppStripeKey()')
+    const guard = SOURCE.slice(guardAt, guardAt + 400)
+    expect(guard).toMatch(/if \(!app\) \{[\s\S]*?process\.exit\(0\)/)
+    expect(guardAt).toBeLessThan(SOURCE.indexOf("spawn('stripe'"))
   })
 
   it('prints the account it resolved to', () => {

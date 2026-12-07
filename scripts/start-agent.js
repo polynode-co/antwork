@@ -50,17 +50,22 @@ try {
   process.exit(1);
 }
 
-const agentUrl = readEnv('AGENT_URL');
+// Unset, the agent's own default is Antwork's production origin, and an MCP
+// client that follows OAuth discovery signs in there instead of here. This
+// process is on localhost, so that is the origin to advertise until `.env`
+// names a public one: an MCP client on this machine signs in with no tunnel.
+const configuredAgentUrl = readEnv('AGENT_URL');
+const agentUrl = configuredAgentUrl || `http://localhost:${PORT}`;
 const appUrl = readEnv('APP_URL');
 
-if (!agentUrl) {
+if (!configuredAgentUrl) {
   console.warn(
     [
       '',
-      '  ⚠️  AGENT_URL is not set, so the agent will advertise its PRODUCTION',
-      '     origin in OAuth discovery and an MCP client will not reach this',
-      '     process. Local tool calls over http still work; the OAuth flow',
-      '     does not. Set AGENT_URL to your reserved agent ngrok domain.',
+      `  ⚠️  AGENT_URL is not set, so the agent advertises ${agentUrl}.`,
+      '     An MCP client on this machine can sign in; one elsewhere',
+      '     (claude.ai, ChatGPT) needs a public origin. Set AGENT_URL to',
+      '     your reserved agent ngrok domain for that.',
       '',
     ].join('\n')
   );
@@ -116,10 +121,8 @@ Object.assign(env, emulatorEnv());
 // startup line printed the ngrok origin while discovery advertised localhost
 // and claude.ai's "Couldn't register with the sign-in service" was the only
 // symptom. One value, under every name the agent will look for it.
-if (agentUrl) {
-  env.AGENT_SERVICE_URL = agentUrl;
-  env.OAUTH_ISSUER = agentUrl;
-}
+env.AGENT_SERVICE_URL = agentUrl;
+env.OAUTH_ISSUER = agentUrl;
 if (appUrl) env.NEXTJS_PUBLIC_URL = appUrl;
 
 // Every log line reads `"app_env": "unknown"` without this, and the error
@@ -139,7 +142,21 @@ if (!env.MCP_CONNECT_SECRET) {
   );
 }
 
-console.log(`🐍 agent-service on :${PORT}${agentUrl ? ` (public ${agentUrl})` : ''}`);
+// `app/oauth/jwt_utils.py` signs MCP access tokens with it and has no default,
+// so without it every MCP sign-in ends in a 500 at the token exchange.
+if (!env.OAUTH_JWT_SECRET) {
+  console.warn(
+    [
+      '',
+      '  ⚠️  OAUTH_JWT_SECRET is not set, so an MCP client cannot finish',
+      '     signing in (the token exchange fails). Set it in',
+      '     agent-service/.env: openssl rand -base64 48',
+      '',
+    ].join('\n')
+  );
+}
+
+console.log(`🐍 agent-service on :${PORT} (public ${agentUrl})`);
 
 /**
  * `detached: true` puts uv, uvicorn's reload supervisor and the server it forks

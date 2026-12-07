@@ -108,11 +108,21 @@ function displaySecretInfo(secret, configured) {
 }
 
 async function main() {
+  // No key first: a stack without Stripe (a fresh clone on the emulators) has
+  // nothing to listen for, whether or not the CLI is installed. And never
+  // start keyless: the CLI would fall back to whatever account `stripe login`
+  // last authorised, which may not be the account this app talks to, and a
+  // listener on the wrong account receives nothing and reports no error.
+  const app = loadAppStripeKey();
+  if (!app) {
+    console.log('No STRIPE_SECRET_KEY in .env.local or .env, so no Stripe webhook listener.');
+    console.log('Billing webhooks are not forwarded; the rest of the app runs.\n');
+    process.exit(0);
+  }
+
   console.log('🚀 Starting Stripe webhook listener...');
   console.log(`📡 Forwarding webhooks to: http://${WEBHOOK_ENDPOINT}\n`);
 
-  // Check if Stripe CLI is available
-  // Check if Stripe CLI is available first
   const { execSync } = require('child_process');
   try {
     execSync('stripe --version', { stdio: 'pipe' });
@@ -120,16 +130,6 @@ async function main() {
     console.error('\n❌ Stripe CLI not found!');
     console.error('   Install it with: brew install stripe/stripe-cli/stripe');
     console.error('   Or download from: https://stripe.com/docs/stripe-cli\n');
-    process.exit(1);
-  }
-
-  const app = loadAppStripeKey();
-  if (!app) {
-    console.error('\n❌ No STRIPE_SECRET_KEY in .env.local or .env');
-    console.error('   Refusing to start: without it the CLI would fall back to');
-    console.error('   whatever account `stripe login` last authorised, which may');
-    console.error('   not be the account this app talks to. A listener on the');
-    console.error('   wrong account receives nothing and reports no error.\n');
     process.exit(1);
   }
 

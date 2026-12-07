@@ -209,7 +209,14 @@ async function waitForNgrok() {
 async function main() {
   // First wait for Next.js to be ready
   await waitForNextJS();
-  
+
+  // No ngrok, no tunnel to wait for (`start-ngrok.js` stepped aside): open
+  // the app where it is.
+  if (!require('./lib/dev-env').hasCommand('ngrok')) {
+    await openBrowser(NEXTJS_URL).catch(() => {});
+    return;
+  }
+
   // Then wait for ngrok and open browser
   await waitForNgrok();
 }
