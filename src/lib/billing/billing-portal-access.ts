@@ -54,3 +54,25 @@ export function hasBillingToManage(subscription: BillingPortalSubject | null | u
 export function hasPlanPage(subscription: BillingPortalSubject | null | undefined): boolean {
   return subscription?.billingModel === 'plans' && Boolean(subscription.plans) && !subscription.billingOff
 }
+
+/**
+ * Whether the Plan & billing section of Settings should send this person on
+ * to `/billing` (the portal or Connections) because they have no plan page.
+ *
+ * The section reads the app shell's copy of the subscription, which is cached
+ * for the session; `/billing` reads a fresh one. When the two disagree (a
+ * copy taken before a new account's plan was set up, still cached), sending
+ * the person to `/billing` on the cached copy loops: `/billing` sees the plan
+ * page and sends them straight back. So a cached "no plan page" is only acted
+ * on once a fresh read (`readFresh`, which also updates the shell's copy)
+ * agrees. If that read fails, `readFresh` answers the copy it still holds, and
+ * the person goes on to `/billing` as before: `/billing` reads for itself.
+ */
+export async function shouldLeavePlanSection(
+  cached: BillingPortalSubject | null | undefined,
+  readFresh: () => Promise<BillingPortalSubject | null | undefined>
+): Promise<boolean> {
+  if (!cached || hasPlanPage(cached)) return false
+  const fresh = await readFresh()
+  return Boolean(fresh) && !hasPlanPage(fresh)
+}

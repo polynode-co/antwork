@@ -135,7 +135,8 @@ interface SubscriptionContextType {
   subscription: UserSubscription | null;
   loading: boolean;
   error: string | null;
-  refreshSubscription: () => Promise<void>;
+  /** Reads the subscription again and answers the copy held afterwards. */
+  refreshSubscription: () => Promise<UserSubscription | null>;
   lastFetched: number | null;
 }
 
@@ -159,7 +160,13 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
     };
   });
 
-  const [subscription, setSubscription] = useState<UserSubscription | null>(cachedInit?.subscription ?? null);
+  const [subscription, setSubscriptionState] = useState<UserSubscription | null>(cachedInit?.subscription ?? null);
+  // Mirror of `subscription`, so a refresh can answer what it read.
+  const subscriptionRef = useRef(subscription);
+  const setSubscription = useCallback((next: UserSubscription | null) => {
+    subscriptionRef.current = next;
+    setSubscriptionState(next);
+  }, []);
   const [loading, setLoading] = useState(!cachedInit);
   const [error, setError] = useState<string | null>(null);
   const [lastFetched, setLastFetched] = useState<number | null>(cachedInit?.timestamp ?? null);
@@ -247,7 +254,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       setLoading(false);
       fetchingRef.current = false;
     }
-  }, []); // Stable — reads user from ref
+  }, [setSubscription]); // Stable — reads user from ref
 
   const fetchSubscription = useCallback(
     (showLoading = true): Promise<PollOutcome> => {
@@ -266,7 +273,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   // syncs from Stripe, then refreshes), so its answer may be stale: wait for
   // it, then read again. Skipping here left the page on the old plan after
   // Checkout until a reload.
-  const refreshSubscription = useCallback(async (): Promise<void> => {
+  const refreshSubscription = useCallback(async (): Promise<UserSubscription | null> => {
     if (inFlightRef.current) {
       await inFlightRef.current.catch(
         // error-reporting: log-only — that fetch reports its own failure; this
@@ -275,6 +282,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       );
     }
     await fetchSubscription(false);
+    return subscriptionRef.current;
   }, [fetchSubscription]);
 
   // Track user UID to react only to actual user changes (not ref changes)
@@ -320,7 +328,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
         setLastFetched(null);
       }
     }
-  }, [userId, fetchSubscription]);
+  }, [userId, fetchSubscription, setSubscription]);
 
   // Effect: Background refresh when cache is stale (60s check, 5 min staleness).
   // Paused while the tab is hidden or offline, backs off on failure, and runs
