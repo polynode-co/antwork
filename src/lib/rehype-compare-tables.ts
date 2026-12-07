@@ -10,6 +10,8 @@ import { NOT_STATED_CELLS } from '@/lib/article-content';
  *   the real thing and there is no second copy of the data to drift.
  * - a cell that reads exactly "Not stated" / "No indicado" becomes the muted
  *   chip.
+ * - in the Open source column, "Yes, AGPL-3.0" / "Sí, …" gets a check and
+ *   ink weight, and a plain "No" is muted, so the two open tools stand out.
  * - the row whose first cell is Antwork gets the accent fill and an OURS chip.
  * - a first-cell link gets a small "Source ↗" (or "Docs ↗" for ours) label.
  *
@@ -30,6 +32,10 @@ export interface CompareTableLabels {
   source: string;
   docs: string;
 }
+
+/** The column the compare tables use for a tool's licence. */
+const OPEN_SOURCE_HEADERS = ['Open source', 'Código abierto'];
+const OPEN_SOURCE_YES = /^(Yes|Sí),/;
 
 const textOf = (node: HastNode): string =>
   node.type === 'text' ? node.value ?? '' : (node.children ?? []).map(textOf).join('');
@@ -66,6 +72,8 @@ function dressTable(table: HastNode, labels: CompareTableLabels) {
         if (i === 0) return;
         if (NOT_STATED_CELLS.includes(text)) {
           td.children = [el('span', 'cmp-na', text)];
+        } else if (OPEN_SOURCE_HEADERS.includes(headers[i] ?? '')) {
+          td.children = [el('span', OPEN_SOURCE_YES.test(text) ? 'cmp-val cmp-yes' : 'cmp-val cmp-no', text)];
         } else {
           // One box for the value, so the phone layout (label | value) does
           // not split "text (link) text" into three flex items.

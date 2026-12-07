@@ -127,8 +127,10 @@ describe('/automate link graph', () => {
     // Every page the footer's directory names has to exist, or the one link
     // on every page goes to a 404.
     it('the footer directory links to pages that exist', () => {
+      // Twelve cells: eleven pages on this site and the repository (`REPOSITORY_URL`).
       const hrefs = [...read(FOOTER).matchAll(/href: '([^']+)'/g)].map((m) => m[1])
-      expect(hrefs.length).toBe(12)
+      expect(hrefs.length).toBe(11)
+      expect(read(FOOTER)).toContain("key: 'github', href: REPOSITORY_URL")
       for (const href of hrefs) {
         const dir = join(root, 'src/app/[locale]/(public)', href)
         const dynamicHub = join(root, 'src/app/[locale]/(public)/automate/[client]/page.tsx')

@@ -257,6 +257,27 @@ export const marketingAnalytics = {
   },
 }
 
+/** Where on the site a repository or self-hosting link sits (`github_link_clicked`). */
+export type GitHubLinkLocation =
+  | 'header'
+  | 'header_mobile'
+  | 'header_menu'
+  | 'hero_repo'
+  | 'hero_self_host'
+  | 'footer_github'
+  | 'footer_self_host'
+  | 'landing_repo_card'
+  | 'landing_code_link'
+  | 'landing_guide_link'
+  | 'landing_copy_command'
+  | 'pricing_note'
+
+export const openSourceAnalytics = {
+  githubLinkClicked: (location: GitHubLinkLocation, target: 'repo' | 'guide') => {
+    trackEvent(EVENTS.GITHUB_LINK_CLICKED, { location, target })
+  },
+}
+
 export type StartCtaPlacement =
   | 'hero'
   | 'final'

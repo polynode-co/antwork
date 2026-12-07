@@ -9,7 +9,7 @@ import { SectionSeen } from '@/components/landing/section-seen'
 import { fill, type L } from '@/components/socials/socials-content'
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { LandingPlans } from '@/components/pricing/landing-plans'
-import { OpenSourceLine } from '@/components/pricing/open-source-line'
+import { SelfHostNote } from '@/components/pricing/self-host-note'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
@@ -29,6 +29,10 @@ import { NetworkConstellation } from './network-constellation'
 import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, networkHref, orbitAgents, orbitNetworks } from './constellation-marks'
 import { RevealScope, Typed } from './motion'
 import { WhoArt } from './who-art'
+import { OpenSourceBody } from './open-source-section'
+import { GitHubMark } from '@/components/open-source/github-mark'
+import { TrackedRepoLink } from '@/components/open-source/tracked-repo-link'
+import { REPOSITORY_URL } from '@/lib/repository'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 // The strip under the prompt names the same agents as the orbit rings.
@@ -139,20 +143,26 @@ function Section({
   id,
   label,
   title,
+  titleAccent,
+  labelTone = 'text-ink-soft',
   sub,
   children,
 }: {
   id?: string
   label: string
   title: string
+  /** Words of `title` under the highlighter stroke. */
+  titleAccent?: string
+  /** The kicker's colour; Open source's is the accent, as its frame has it. */
+  labelTone?: string
   sub?: string
   children: React.ReactNode
 }) {
   return (
     <section id={id} className={cn('relative scroll-mt-24 pt-24 md:pt-[110px]', PAD)}>
       <div className="mx-auto flex max-w-[1120px] flex-col items-center">
-        <span className={cn(LABEL, 'text-ink-soft')}>[{label}]</span>
-        <h2 className={cn(H2, 'mt-3.5 text-center')}>{title}</h2>
+        <span className={cn(LABEL, labelTone)}>[{label}]</span>
+        <h2 className={cn(H2, 'mt-3.5 text-center')}>{titleAccent ? <AccentedTitle text={title} accent={titleAccent} /> : title}</h2>
         {sub && <p className="mt-3.5 max-w-[620px] text-center text-[16px] leading-[1.55] text-ink-soft"><Rich text={sub} /></p>}
         <div className="mt-12 md:mt-14 w-full">{children}</div>
       </div>
@@ -195,7 +205,17 @@ function listOf(names: string[], and: string): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`
 }
 
-export function LandingV5({ locale }: { locale: string }) {
+export function LandingV5({
+  locale,
+  stars = null,
+  github,
+}: {
+  locale: string
+  /** The repository's star count once it is shown (`getShownStars`), else null. */
+  stars?: number | null
+  /** The GitHub button's labels (`aiNative.header.github`). */
+  github: { star: string; starOnGitHub: string; aria: string }
+}) {
   const es = locale === 'es'
   const vars = {
     // The Free/Pro/Business figures (`{free}`, `{builderPrice}`, …).
@@ -234,6 +254,29 @@ export function LandingV5({ locale }: { locale: string }) {
                 platforms={ALL_NETWORKS.map((p) => ({ id: p, name: PLATFORM_NAMES[p], href: networkHref(p) }))}
               />
             </div>
+            {/* Open source, one line (antwork.pen "OS 2 · Hero"): the repository,
+                the self-hosting guide, and the hosted version as the default. */}
+            <p className="mt-5 flex flex-wrap items-center justify-center gap-x-[7px] gap-y-1 text-[13px] leading-[1.5] md:text-[14px]">
+              <TrackedRepoLink
+                href={REPOSITORY_URL}
+                location="hero_repo"
+                className="inline-flex items-center gap-[7px] font-semibold text-ink hover:text-flame"
+              >
+                <GitHubMark className="h-[15px] w-[15px] shrink-0" />
+                {t(C.openSourceLine.repo)}
+              </TrackedRepoLink>
+              <span aria-hidden className="text-[#8C857D]">·</span>
+              <TrackedRepoLink
+                href="/docs/self-hosting"
+                internal
+                location="hero_self_host"
+                target="guide"
+                className="text-ink hover:text-flame hover:underline hover:underline-offset-4"
+              >
+                {t(C.openSourceLine.selfHost)}
+              </TrackedRepoLink>
+              <span className="text-ink-soft">{t(C.openSourceLine.cloud)}</span>
+            </p>
             {/* How you start: one line the visitor pastes into their own agent, which reads /setup. */}
             <div className="mt-6 flex max-w-full flex-col items-center gap-2.5 text-[14px] text-ink">
               <span>{t(C.setup.lead)}</span>
@@ -385,7 +428,7 @@ export function LandingV5({ locale }: { locale: string }) {
               <p className="text-[13px] text-ink-soft">
                 {t(C.pricing.note)} <span className="font-semibold text-ink">{t(C.pricing.noteStrong)}</span>
               </p>
-              <OpenSourceLine />
+              <SelfHostNote className="mt-4" />
               <Link href={'/pricing' as never} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink hover:text-flame">
                 {t(C.pricing.fullLink)}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -420,6 +463,32 @@ export function LandingV5({ locale }: { locale: string }) {
               </Link>
             </div>
           </div>
+        </Section>
+
+        {/* Open source: read the code, run it yourself, or use the hosted copy. */}
+        <SectionSeen section="open_source" />
+        <Section
+          id="open-source"
+          label={t(C.openSource.label)}
+          title={t(C.openSource.title)}
+          titleAccent={t(C.openSource.titleAccent)}
+          labelTone="text-flame"
+          sub={t(C.openSource.sub)}
+        >
+          <OpenSourceBody
+            stars={stars}
+            copy={{
+              points: C.openSource.points.map((p) => ({ icon: p.icon, title: t(p.title), body: t(p.body) })),
+              repoDescription: t(C.openSource.repoDescription),
+              terminalCaption: t(C.openSource.terminalCaption),
+              terminalCaptionShort: t(C.openSource.terminalCaptionShort),
+              copy: t(C.openSource.copy),
+              copied: t(C.openSource.copied),
+              guideLink: t(C.openSource.guideLink),
+              codeLink: t(C.openSource.codeLink),
+              github,
+            }}
+          />
         </Section>
 
         {/* FAQ, and the same questions as FAQPage data. */}

@@ -226,7 +226,7 @@ export function DesktopMenuItem({
   }
 
   const highlighted = open || current
-  const size = scrolled ? 'py-1.5 text-[13px]' : 'py-2 text-[14px]'
+  const size = scrolled ? 'xl:whitespace-nowrap py-1.5 text-[13px]' : 'xl:whitespace-nowrap py-2 text-[14px]'
 
   return (
     <div

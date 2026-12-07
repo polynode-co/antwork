@@ -6,7 +6,7 @@ import { PlanGroups } from '@/components/pricing/plan-groups';
 import { PlanCompare } from '@/components/pricing/plan-compare';
 import { PricingFaq } from '@/components/pricing/pricing-faq';
 import { PricingHeader } from '@/components/pricing/pricing-header';
-import { OpenSourceLine } from '@/components/pricing/open-source-line';
+import { SelfHostNote } from '@/components/pricing/self-host-note';
 import type { Interval } from '@/components/pricing/plan-prices';
 import { planMoneyVars } from '@/lib/billing/plan-copy-vars';
 import { useDisplayCurrency } from '@/components/pricing/use-display-currency';
@@ -47,7 +47,7 @@ export default function PricingPage() {
         {/* Wider than the text sections so each of the four cards keeps a readable width. */}
         <section className={`${GUTTER} mx-auto max-w-[1600px] pt-8 pb-24`}>
           <PlanGroups interval={interval} onIntervalChange={setBillingInterval} />
-          <OpenSourceLine className="mt-8" />
+          <SelfHostNote className="mt-8" />
         </section>
 
         {/* As wide as the cards above it, so the two read as one block. */}

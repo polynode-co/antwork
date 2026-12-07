@@ -1102,6 +1102,10 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
     background: theme('colors.ink.DEFAULT');
     color: #fff;
   }
+  /* The Open source column: a check on the yes, the no stays quiet. */
+  .cmp-table .cmp-yes { font-weight: 600; color: theme('colors.ink.DEFAULT'); white-space: nowrap; }
+  .cmp-table .cmp-yes::before { content: '✓'; margin-right: 6px; color: theme('colors.flame.DEFAULT'); font-weight: 400; }
+  .cmp-table .cmp-no { color: theme('colors.ink.warm'); }
   .cmp-table .cmp-na {
     background: theme('colors.band');
     border: 1px solid theme('colors.rule.strong');

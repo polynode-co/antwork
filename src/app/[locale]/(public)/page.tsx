@@ -1,6 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, personStructuredData, softwareApplicationStructuredData, webSiteStructuredData } from '@/lib/seo';
@@ -11,6 +11,7 @@ import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { LandingV5, landingFooterCta } from '@/components/landing/v5/landing-v5';
 import { IntlScope } from '@/i18n/intl-scope';
 import { landingInter, plusJakartaSans } from '@/lib/fonts-landing';
+import { getShownStars } from '@/lib/github-stars';
 
 // Prerendered like the other public pages. It was rendered per request while
 // it carried the Firestore-backed wall of testimonials, which this page no
@@ -45,6 +46,8 @@ export default async function LandingPage({
 }) {
   const { locale } = await params
   setRequestLocale(locale);
+  const [stars, tHeader] = await Promise.all([getShownStars(), getTranslations({ locale, namespace: 'aiNative.header' })]);
+  const github = { star: tHeader('github.star'), starOnGitHub: tHeader('github.starOnGitHub'), aria: tHeader('github.aria') };
 
   return (
     <IntlScope scope="home" locale={locale}>
@@ -55,7 +58,7 @@ export default async function LandingPage({
         <HashScroll />
         <LandingHeader />
         <main>
-          <LandingV5 locale={locale} />
+          <LandingV5 locale={locale} stars={stars} github={github} />
         </main>
         <LandingFooter cta={landingFooterCta(locale)} />
 

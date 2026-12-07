@@ -11331,6 +11331,12 @@
           "skills": "Agent skills",
           "troubleshooting": "Troubleshooting"
         }
+      },
+      "github": {
+        "star": "Star",
+        "starOnGitHub": "Star on GitHub",
+        "aria": "Antwork on GitHub",
+        "headerLabel": "Star on GitHub"
       }
     },
     "footer": {
@@ -11390,19 +11396,19 @@
           "name": "Blog",
           "caption": "Guides · Changelog"
         },
-        "privacy": {
-          "name": "Privacy",
-          "caption": "How we handle your data",
-          "captionShort": "How we handle data"
+        "github": {
+          "name": "GitHub",
+          "caption": "Open source"
         },
-        "terms": {
-          "name": "Terms",
-          "caption": "The small print"
+        "selfHost": {
+          "name": "Self-host",
+          "caption": "AGPL-3.0 · Docker"
         }
       },
       "brand": "Antwork",
       "builtBy": "Built by Iker",
-      "openSource": "Open source on GitHub",
+      "privacy": "Privacy",
+      "terms": "Terms",
       "cookieSettings": "Cookie settings",
       "copyright": "© {year} Polynode Technologies, SL"
     },
@@ -11664,8 +11670,9 @@
       "description": "Start free with {free} accounts and grow to {agency} and beyond. Every plan works with Claude, ChatGPT or any AI agent.",
       "cta": "Start free",
       "openSource": {
-        "line": "Antwork is open source under AGPL-3.0: use the hosted version, free to start, or",
-        "link": "run it yourself"
+        "title": "Self-host it for free.",
+        "body": "Antwork is open source (AGPL-3.0): run your own copy with Docker. You bring the servers.",
+        "link": "Self-hosting guide"
       },
       "faqHeadline": "Frequently asked questions",
       "faq": {

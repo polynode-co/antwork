@@ -698,8 +698,8 @@ export const EVENTS = {
   TOOL_RESULT_COPIED: 'tool_result_copied',
   TOOL_CTA_CLICKED: 'tool_cta_clicked',
 
-  // Landing scroll reach. Fires once per page view when the pricing or FAQ
-  // section scrolls into view; `section` is the only property. Before v4 the
+  // Landing scroll reach. Fires once per page view when the pricing, open
+  // source or FAQ section scrolls into view; `section` is the only property. Before v4 the
   // pricing section sat ~7,500px down, far below the fold.
   LANDING_SECTION_VIEWED: 'landing_section_viewed',
   // A marketing "start" button was clicked. `placement` says which one on the
@@ -713,6 +713,13 @@ export const EVENTS = {
   // "Go to app" instead. Added 2026-11-04 because the v5 hero's button had no
   // event and autocapture could not tell it from the final CTA's.
   START_CTA_CLICKED: 'start_cta_clicked',
+  // A link to the public repository or the self-hosting guide was clicked.
+  // `location` says which: `header`, `header_mobile`, `header_menu` (the
+  // phone menu's row), `hero_repo`, `hero_self_host` (the line under the
+  // hero's prompt), `footer_github`, `footer_self_host`,
+  // `landing_repo_card`, `landing_code_link`, `landing_guide_link`,
+  // `landing_copy_command`, `pricing_note`; `target` is `repo` or `guide`.
+  GITHUB_LINK_CLICKED: 'github_link_clicked',
   TOOL_RELATED_TOOL_CLICKED: 'tool_related_tool_clicked',
 
   // Settings → Notifications. Emitted server-side by

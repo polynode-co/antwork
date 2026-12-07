@@ -89,3 +89,32 @@ describe('rehypeCompareTables', () => {
     expect(html).toContain('"value":"Source ↗"');
   });
 });
+
+describe('rehypeCompareTables, the Open source column', () => {
+  const text = (value: string) => ({ type: 'text', value });
+  const cell = (tagName: string, children: unknown[]) => ({ type: 'element', tagName, properties: {}, children });
+  const table = (head: string, yes: string) => ({
+    type: 'root',
+    children: [
+      cell('table', [
+        cell('thead', [cell('tr', [cell('th', [text('Tool')]), cell('th', [text(head)])])]),
+        cell('tbody', [
+          cell('tr', [cell('td', [text('Antwork')]), cell('td', [text(yes)])]),
+          cell('tr', [cell('td', [text('Buffer')]), cell('td', [text('No')])]),
+        ]),
+      ]),
+    ],
+  });
+
+  // "Sí" ends in a non-ASCII letter, which a `\b` after it would not match.
+  it.each([
+    ['Open source', 'Yes, AGPL-3.0'],
+    ['Código abierto', 'Sí, AGPL-3.0'],
+  ])('checks the yes and mutes the no (%s)', (head, yes) => {
+    const tree = table(head, yes);
+    rehypeCompareTables({ ours: 'Ours', source: 'Source', docs: 'Docs' })()(tree as never);
+    const html = JSON.stringify(tree);
+    expect(html).toContain('"cmp-val cmp-yes"');
+    expect(html).toContain('"cmp-val cmp-no"');
+  });
+});
