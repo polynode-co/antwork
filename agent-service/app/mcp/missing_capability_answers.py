@@ -56,6 +56,21 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "Stickers, Link), or the link goes in the bio.",
     ),
     (
+        # 2026-12-07 (#3784): asks to publish a story heard "no tool does this".
+        # An ask about a link or sticker hears the rule above instead.
+        (
+            r"^(?![\s\S]*\b(link|sticker)s?\b)[\s\S]*\bstor(y|ies)\b",
+            r"\b(instagram|ig|facebook|fb)\b",
+        ),
+        "Instagram and Facebook Stories are built in: create_post on that account with "
+        "platform_options={\"publishType\": \"story\"} and one image or one video attached "
+        "(one story per file, so several stories are several posts), then schedule_post or "
+        "publish_post as usual; on Instagram, people tagged on it go in user_tags. A story "
+        "shows no caption: the post's text is kept in Antwork, not published. Antwork does "
+        "not add text overlays, stickers or music: they have to be in the image or video "
+        "already, or the user adds them in the network's app.",
+    ),
+    (
         # 2026-12-01 (#3676): Meta removed the Groups API in April 2024. Both
         # words, side by side, so other uses of "group" don't match. Ahead of
         # the profile rule so an ask that also edits a Page still hears it.
