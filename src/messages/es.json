@@ -7293,7 +7293,7 @@
         "step2Title": "Cámbiala si es personal",
         "step2Body": "Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador. Es gratis, lleva unos 30 segundos y conservas tus publicaciones y seguidores.",
         "step3Title": "Conecta",
-        "step3Body": "Pulsa Conectar Instagram, o el inicio de sesión de Instagram si no tienes portfolio empresarial.",
+        "step3Body": "Pulsa Conectar Instagram, o el inicio de sesión de Instagram si no tienes portfolio empresarial. El inicio de sesión de Instagram usa la cuenta abierta en instagram.com en este navegador: para conectar otra, cambia de cuenta o cierra sesión allí antes.",
         "guide": "Cambia Instagram a una cuenta profesional"
       },
       "threads": {
@@ -7310,7 +7310,7 @@
         "step1Title": "Ten una página",
         "step1Body": "Necesitas control total de la página, no solo acceso parcial.",
         "step2Title": "Conecta",
-        "step2Body": "Pulsa Conectar Facebook. Cuando Facebook pregunte qué páginas puede usar Antwork, marca las tuyas.",
+        "step2Body": "Pulsa Conectar Facebook. Meta te preguntará qué páginas compartir: marca todas las que quieras, también las que ya compartiste antes. Si Meta dice que ya iniciaste sesión, elige \"Editar configuración anterior\" para ver las páginas.",
         "step3Title": "Elige las páginas",
         "step3Body": "De vuelta en Antwork, marca las páginas en las que publica este espacio de trabajo.",
         "guide": "Crear una página o conseguir acceso"
@@ -15082,7 +15082,11 @@
       "noPage": "No hace falta una página de Facebook.",
       "switched": "Ya la he cambiado, continuar a Instagram",
       "guide": "Abrir la guía completa",
-      "checkpoint": "Si Instagram pregunta \"¿Eres tú?\" y no avanza, cierra esa página. Escribe instagram.com en la barra de direcciones de este navegador e inicia sesión ahí (apruébalo en la app de Instagram si te lo pide), y vuelve a abrir este enlace. Con la sesión ya iniciada en este navegador, Instagram se salta la comprobación y muestra la pantalla de Permitir."
+      "checkpoint": "Si Instagram pregunta \"¿Eres tú?\" y no avanza, cierra esa página. Escribe instagram.com en la barra de direcciones de este navegador e inicia sesión ahí (apruébalo en la app de Instagram si te lo pide), y vuelve a abrir este enlace. Con la sesión ya iniciada en este navegador, Instagram se salta la comprobación y muestra la pantalla de Permitir.",
+      "account": "Instagram conecta la cuenta abierta en instagram.com en este navegador. Para conectar otra, cambia de cuenta o cierra sesión allí antes."
+    },
+    "facebook": {
+      "pages": "Meta te preguntará qué páginas compartir: marca todas las que quieras, también las que ya compartiste antes. Si Meta dice que ya iniciaste sesión, elige \"Editar configuración anterior\" para ver las páginas."
     },
     "tiktok": {
       "login": "Si el inicio de sesión de TikTok no te devuelve aquí, cierra esa página. Escribe tiktok.com en la barra de direcciones de este navegador e inicia sesión ahí primero, y vuelve a abrir este enlace. Con la sesión ya iniciada en este navegador, TikTok pasa directamente a la pantalla de Autorizar."

@@ -268,6 +268,16 @@ export default function ConnectHandoffPage() {
         {platform === 'instagram' && (
           <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">{t('instagram.checkpoint')}</p>
         )}
+        {/* Instagram's login uses whoever is signed in on instagram.com, so a
+            second account connects only after switching there. */}
+        {platform === 'instagram' && (
+          <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">{t('instagram.account')}</p>
+        )}
+        {/* After a first grant Meta reuses the Pages ticked then; the connect
+            asks for the picker again, and this says to tick every Page. */}
+        {platform === 'facebook' && (
+          <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">{t('facebook.pages')}</p>
+        )}
         {/* TikTok's web log-in can stall the same way and never reach our
             callback (#3547, #3593); logging in at tiktok.com first gets past it. */}
         {platform === 'tiktok' && (
