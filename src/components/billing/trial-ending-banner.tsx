@@ -9,7 +9,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { PAID_PLAN_NAMES, PLANS, parsePaidPlan } from '@/lib/billing/entitlements'
+import { PAID_PLAN_NAMES, PLANS, parsePaidPlan, publicPlanId } from '@/lib/billing/entitlements'
 import { billingHref } from '@/lib/billing/billing-link'
 import { planPrice } from '@/lib/billing/currency'
 import { monthlyOfferPrice } from '@/lib/billing/trial-end-offer'
@@ -35,6 +35,20 @@ export interface TrialBannerData {
   accountsToPause?: number
   /** The review bonus, inside a trial while the user is eligible (`billing/review-bonus.ts`). */
   reviewOffer?: ReviewOfferData | null
+  /** The first month off, in the trial's last 2 days (`billing/trial-end-offer.ts`). */
+  monthlyOffer?: TrialOfferData | null
+}
+
+/**
+ * The trial's first month off (`billing/trial-end-offer.ts`), from 2 days
+ * before the trial ends to 48 hours after: its percentage, deadline, the
+ * plan quoted, and the yearly offer alongside (`null`: the yearly list price).
+ */
+export interface TrialOfferData {
+  percentOff: number
+  endsAt: string
+  planId: string
+  yearlyPercentOff: number | null
 }
 
 /** After the trial (#3234) or a cancelled plan (#3399): what Free keeps, from `/api/billing/trial-status`'s `ended`. */
@@ -48,11 +62,8 @@ export interface TrialEndedData {
   postsUsed: number
   postsLimit: number | null
   postsResetAt: string | null
-  /**
-   * The first month off a monthly plan, inside its window after the trial
-   * (`trial-end-offer.ts`, behind the `trial-end-monthly-offer` flag).
-   */
-  monthlyOffer?: { percentOff: number; endsAt: string } | null
+  /** The first month off a monthly plan, up to 48 hours after the trial (`trial-end-offer.ts`). */
+  monthlyOffer?: TrialOfferData | null
 }
 
 interface TrialStatusData {
@@ -285,6 +296,84 @@ function useTrialBannerViewed(uid: string | undefined, data: TrialBannerData | n
   }, [uid, endsAt, kind, planId, visible])
 }
 
+const offerShownKey = (uid: string, endsAt: string) => `antwork:trial-offer-shown:${uid}:${endsAt}`
+
+/** `trial_offer_shown` (`placement: banner`), once per offer deadline per browser. */
+function useTrialOfferShown(uid: string | undefined, offer: TrialOfferData | null, visible: boolean) {
+  const endsAt = offer?.endsAt
+  const percent = offer?.percentOff
+  useEffect(() => {
+    if (!uid || !endsAt || !visible) return
+    const key = offerShownKey(uid, endsAt)
+    try {
+      if (window.localStorage.getItem(key) === '1') return
+      window.localStorage.setItem(key, '1')
+    } catch {
+      // error-reporting: log-only — storage blocked; the event may repeat on the next page.
+    }
+    return whenPostHogReady((posthog) => {
+      posthog.capture(EVENTS.TRIAL_OFFER_SHOWN, {
+        placement: 'banner',
+        percent_off: percent,
+        hours_to_deadline: Math.max(0, Math.round((Date.parse(endsAt) - Date.now()) / 3_600_000)),
+      })
+    })
+  }, [uid, endsAt, percent, visible])
+}
+
+/**
+ * The offer's line and its two links, straight to Checkout: the monthly plan
+ * with the first month off, and the yearly plan with its own offer (or its
+ * list price), so the monthly discount never pulls anyone away from yearly.
+ * `phase` is before the trial's end (`ending`) or after it (`ended`).
+ */
+function useTrialOfferCopy(offer: TrialOfferData | null, phase: 'ending' | 'ended') {
+  const t = useTranslations('plans.trialOffer')
+  const locale = useLocale()
+  const { subscription } = useSubscriptionContext()
+  const currency = useDisplayCurrency(subscription?.plans?.currency ?? null)
+  if (!offer) return null
+  const plan = parsePaidPlan(offer.planId) ?? 'builder'
+  const vars = {
+    plan: PAID_PLAN_NAMES[plan],
+    percent: offer.percentOff,
+    price: money(usd(monthlyOfferPrice(offer.percentOff, currency, plan)), locale, currency),
+    full: money(usd(planPrice(plan, 'month', currency)), locale, currency),
+    deadline: formatTrialEnd(offer.endsAt, locale),
+  }
+  const start = (interval: 'month' | 'year') => `/pricing?start=${publicPlanId(plan)}&interval=${interval}`
+  return {
+    line: t(phase === 'ending' ? 'ending' : 'ended', vars),
+    monthly: { href: start('month'), label: t('monthlyCta', { percent: offer.percentOff }) },
+    yearly: {
+      href: start('year'),
+      label:
+        offer.yearlyPercentOff !== null
+          ? t('yearlyOffer', { percent: offer.yearlyPercentOff })
+          : t('yearlyList', {
+              price: money(usd(planPrice(plan, 'year', currency)), locale, currency),
+              save: PLANS.yearlyDiscountPercent,
+            }),
+    },
+  }
+}
+
+function TrialOfferLinks({ copy }: { copy: NonNullable<ReturnType<typeof useTrialOfferCopy>> }) {
+  return (
+    <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+      <Link
+        href={copy.monthly.href as never}
+        className="font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
+      >
+        {copy.monthly.label}
+      </Link>
+      <Link href={copy.yearly.href as never} className="font-sans text-[12px] text-ink-soft hover:text-ink hover:underline">
+        {copy.yearly.label}
+      </Link>
+    </span>
+  )
+}
+
 /**
  * The trial's last days, on every workspace page: when it ends, to the
  * minute on this browser's clock, and what the drop to Free will do to this
@@ -336,6 +425,9 @@ export function TrialEndingBanner() {
     // so the page never shows the warning twice.
     (!!pathname?.includes('/settings') && params.get('section') === 'billing')
   useTrialBannerViewed(user?.uid, data, !hiddenHere && !!data?.showBanner && !dismissed)
+  const offer = data?.showBanner ? (data.monthlyOffer ?? null) : null
+  const offerCopy = useTrialOfferCopy(offer, 'ending')
+  useTrialOfferShown(user?.uid, offer, !hiddenHere && !dismissed)
 
   if (!user) return null
   if (hiddenHere) return null
@@ -375,15 +467,20 @@ export function TrialEndingBanner() {
       <div role="status" className="flex items-center gap-3 border-b border-[#F3D9A6] bg-[#FDF3DF] px-4 py-2.5 sm:px-6">
         <Clock className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden />
         <p className="min-w-0 flex-1 font-sans text-[13px] text-ink">
+          {offerCopy && <span className="font-semibold text-[#C2410C]">{offerCopy.line}</span>}{' '}
           <span className="font-semibold">{titleOf(data)}</span>{' '}
           <span className="text-ink-soft">{consequence}</span>
         </p>
-        <Link
-          href={href as never}
-          className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
-        >
-          {cta}
-        </Link>
+        {offerCopy ? (
+          <TrialOfferLinks copy={offerCopy} />
+        ) : (
+          <Link
+            href={href as never}
+            className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
+          >
+            {cta}
+          </Link>
+        )}
         <button
           type="button"
           onClick={dismiss}
@@ -438,9 +535,8 @@ function TrialEndedBanner({
 }) {
   const t = useTranslations('plans.trialEndedBanner')
   const locale = useLocale()
-  const { subscription } = useSubscriptionContext()
-  const currency = useDisplayCurrency(subscription?.plans?.currency ?? null)
   const offer = ended.monthlyOffer ?? null
+  const offerCopy = useTrialOfferCopy(offer, 'ended')
   // The offer is news even to someone who dismissed the explainer, so it has its own key.
   const key = endedDismissKey(uid, ended.endedAt) + (offer ? ':monthly-offer' : '')
   // Read on first render: this mounts only after the client fetched `ended`,
@@ -453,6 +549,8 @@ function TrialEndedBanner({
       return false
     }
   })
+
+  useTrialOfferShown(uid, offer, !dismissed)
 
   if (dismissed) return null
 
@@ -484,37 +582,23 @@ function TrialEndedBanner({
               ? [t('postsFull', { limit, date: resetOn })]
               : [t('postsLeft', { left: Math.max(0, limit - ended.postsUsed), limit })]),
         ]
-  // The first month off, with its end, leads; its link opens Pro on Plan & billing.
-  const offerLine = offer
-    ? t('monthlyOffer', {
-        plan: PAID_PLAN_NAMES.builder,
-        percent: offer.percentOff,
-        date: new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', { month: 'long', day: 'numeric' }).format(
-          new Date(offer.endsAt)
-        ),
-        price: money(usd(monthlyOfferPrice(offer.percentOff, currency)), locale, currency),
-        full: money(usd(planPrice('builder', 'month', currency)), locale, currency),
-      })
-    : null
   const target = trialEndedLink(ended, workspaceId)
-  const link = offer
-    ? {
-        href: billingHref({ plan: 'builder', reason: 'trial', workspaceId }),
-        label: t('monthlyOfferCta', { percent: offer.percentOff }),
-      }
-    : { href: target.href, label: t(target.label) }
-
+  // The first month off, with its deadline, leads; its links open Checkout.
   return (
     <div role="status" className="flex items-center gap-3 border-b border-rule bg-band px-4 py-2.5 sm:px-6">
       <Info className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
       <p className="min-w-0 flex-1 font-sans text-[13px] text-ink">
         <span className="font-semibold">{t(ended.kind === 'plan' ? 'titlePlan' : 'title', { plan: ended.planName })}</span>{' '}
-        {offerLine && <span className="font-semibold text-[#C2410C]">{offerLine}</span>}{' '}
+        {offerCopy && <span className="font-semibold text-[#C2410C]">{offerCopy.line}</span>}{' '}
         <span className="text-ink-soft">{parts.join(' ')}</span>
       </p>
-      <Link href={link.href as never} className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline">
-        {link.label}
-      </Link>
+      {offerCopy ? (
+        <TrialOfferLinks copy={offerCopy} />
+      ) : (
+        <Link href={target.href as never} className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline">
+          {t(target.label)}
+        </Link>
+      )}
       <button
         type="button"
         onClick={dismiss}

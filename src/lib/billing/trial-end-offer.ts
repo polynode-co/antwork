@@ -1,27 +1,29 @@
-import { PLANS, activePersonalOffer, activeYearlyOffer, isComped, millis, trialEnd, type PaidPlan } from './entitlements';
+import { PLANS, activePersonalOffer, isComped, millis, trialEnd, trialPlanOf, type PaidPlan } from './entitlements';
 import { planPrice, type PlanCurrency } from './currency';
+import { getTrialOfferCouponId } from './plans-price-ids';
 
 /**
- * The trial-end monthly offer: a discount on the first month of a monthly
- * Pro or Business plan, for someone whose no-card trial has just ended,
- * during `windowDays` from that end. Once per person: the trial happens once,
- * and anyone who has ever had a paid subscription is out.
+ * The trial's first-month offer: a discount on the first month of a monthly
+ * Pro or Business plan, for someone on a no-card trial who has published at
+ * least one post. It opens `OPENS_BEFORE_END_MS` before the trial's real end
+ * (which already counts the review bonus days) and closes
+ * `CLOSES_AFTER_END_MS` after it, so someone who comes back after the "trial
+ * ended" email can still take it. Once per account: anyone who has paid
+ * before, or redeemed it (`trialOfferRedeemedAt`), is out, and the trial
+ * happens once, so the window does too.
  *
- * Like the launch offer, its terms live in the environment, not in the
- * repository: `TRIAL_END_MONTHLY_OFFER` holds
+ * The Stripe coupon (`duration: once`) is per environment, like the price
+ * ids: `trialOffer.couponId` in `config/stripe/plans-price-ids.<env>.json`,
+ * written by the infrastructure repo. Missing, there is no offer anywhere.
+ * Its `applies_to` is the product, so only a monthly checkout ever gets it
+ * (`createProCheckoutSession`), and once per account. The percentage is the
+ * coupon's own (`trial-end-offer-server.ts` reads it), so the banner, the
+ * emails and Checkout can never disagree.
  *
- *   {"couponId": "<Stripe coupon id, duration once>", "percentOff": <1-100>,
- *    "windowDays": <days, default 7>, "endsAt": "<ISO time>"}
- *
- * Unset, empty, malformed or without a coupon id, there is no offer and
- * nothing changes. `endsAt` closes it for everyone: a window still running
- * then is cut short. The coupon is created in Stripe separately.
- *
- * Shown and applied only with the PostHog flag `trial-end-monthly-offer` on
- * for the person (`trial-end-offer-server.ts`), and never next to another
- * offer: the founding, Black Friday or launch offer, or a personal one, wins.
+ * It runs next to the yearly offers: the banner and the emails show the
+ * yearly path alongside, which keeps its own offer. A discount granted by
+ * hand (`personalOffer`) on a monthly plan wins over it.
  */
-export const TRIAL_END_MONTHLY_OFFER_FLAG = 'trial-end-monthly-offer';
 
 /** What `pro_checkout_started` and `pro_subscribed` say (`offer`) when the coupon went on. */
 export const TRIAL_END_MONTHLY_OFFER_KIND = 'trial_end_monthly';
@@ -29,50 +31,30 @@ export const TRIAL_END_MONTHLY_OFFER_KIND = 'trial_end_monthly';
 /** The plans the offer discounts, monthly only. */
 export const TRIAL_END_OFFER_PLANS: readonly PaidPlan[] = ['builder', 'business'];
 
-const DAY = 86_400_000;
-const DEFAULT_WINDOW_DAYS = 7;
+/** The plan the banner and the emails quote: the trial's, when the offer discounts it, else Pro. */
+export function trialOfferPlan(user: Record<string, unknown> | undefined): PaidPlan {
+  const plan = trialPlanOf(user);
+  return TRIAL_END_OFFER_PLANS.includes(plan) ? plan : 'builder';
+}
 
+const HOUR = 3_600_000;
+/** The window opens this long before the trial ends: its last 2 days. */
+export const OPENS_BEFORE_END_MS = 48 * HOUR;
+/** And closes this long after. */
+export const CLOSES_AFTER_END_MS = 48 * HOUR;
+
+/** The user-document field that records the redemption, set when the discounted subscription goes live. */
+export const TRIAL_OFFER_REDEEMED_FIELD = 'trialOfferRedeemedAt';
+
+/** The coupon's id for this environment (`plans-price-ids.<env>.json`), or `null` when there is none (and so no offer). */
+export function trialOfferCouponId(): string | null {
+  return getTrialOfferCouponId();
+}
+
+/** The coupon's id and percentage, as Stripe holds it. */
 export interface TrialEndMonthlyOfferConfig {
   couponId: string;
   percentOff: number;
-  windowDays: number;
-  /** Epoch ms. */
-  endsAt: number;
-}
-
-let warnedFor: string | null = null;
-
-/** The offer `raw` describes (default `process.env.TRIAL_END_MONTHLY_OFFER`), or `null`. */
-export function trialEndMonthlyOfferConfig(
-  raw: string | undefined = process.env.TRIAL_END_MONTHLY_OFFER
-): TrialEndMonthlyOfferConfig | null {
-  if (!raw || !raw.trim()) return null;
-  let value: Record<string, unknown> | null = null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    value = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    // error-reporting: log-only — a malformed setting means no offer; warned once below.
-    value = null;
-  }
-  const couponId = typeof value?.couponId === 'string' ? value.couponId.trim() : '';
-  const percentOff = typeof value?.percentOff === 'number' ? value.percentOff : NaN;
-  const windowDays = value?.windowDays === undefined ? DEFAULT_WINDOW_DAYS : value.windowDays;
-  const endsAt = typeof value?.endsAt === 'string' ? Date.parse(value.endsAt) : NaN;
-  if (
-    !couponId ||
-    !(percentOff > 0 && percentOff < 100) ||
-    typeof windowDays !== 'number' ||
-    !(windowDays > 0) ||
-    !Number.isFinite(endsAt)
-  ) {
-    if (warnedFor !== raw) {
-      warnedFor = raw;
-      console.warn('[billing] TRIAL_END_MONTHLY_OFFER is set but not a valid offer; there is no trial-end offer');
-    }
-    return null;
-  }
-  return { couponId, percentOff, windowDays, endsAt };
 }
 
 /** The offer one person gets: its coupon, percentage and window. */
@@ -80,10 +62,12 @@ export interface TrialEndMonthlyOffer {
   kind: typeof TRIAL_END_MONTHLY_OFFER_KIND;
   couponId: string;
   percentOff: number;
-  /** Epoch ms: the trial's end. */
+  /** Epoch ms: when the window opened. */
   startsAt: number;
-  /** Epoch ms: `windowDays` later, or the offer's own end if sooner. */
+  /** Epoch ms: the deadline, `CLOSES_AFTER_END_MS` after the trial's end. */
   endsAt: number;
+  /** Epoch ms: the trial's end. */
+  trialEndsAt: number;
 }
 
 /**
@@ -95,34 +79,74 @@ export function hasEverPaid(user: Record<string, unknown> | undefined): boolean 
   return (typeof user?.proSubscriptionId === 'string' && user.proSubscriptionId !== '') || millis(user?.proPlanEndedAt) !== null;
 }
 
+/** Took the offer already: the one redemption an account gets. */
+export function hasRedeemedTrialOffer(user: Record<string, unknown> | undefined): boolean {
+  return millis(user?.[TRIAL_OFFER_REDEEMED_FIELD]) !== null;
+}
+
+/** The window around a trial that ends at `trialEndMs`. */
+export function trialOfferWindow(trialEndMs: number): { startsAt: number; endsAt: number } {
+  return { startsAt: trialEndMs - OPENS_BEFORE_END_MS, endsAt: trialEndMs + CLOSES_AFTER_END_MS };
+}
+
 /**
- * This person's window, before the flag is asked: from the trial's end for
- * `windowDays`, cut at the offer's `endsAt`. `null` for someone who has paid,
- * is comped, never had a trial, or holds another offer now (founding, Black
- * Friday, launch, or a personal monthly one).
- *
- * `upcoming` also answers for a trial still running, whose window opens at
- * its end (the "your trial ends soon" email announces it); without it the
- * window must be open at `nowMs`, as for a checkout or a banner.
+ * Why someone gets the offer now, or why not. `hasPublished` is the one fact
+ * the user document does not hold (a post count); pass `true` to ask
+ * everything else first.
+ */
+export type TrialOfferEligibility =
+  | 'eligible'
+  | 'no_coupon'
+  | 'no_trial'
+  | 'paid'
+  | 'comped'
+  | 'redeemed'
+  | 'personal_offer'
+  | 'not_open'
+  | 'closed'
+  | 'no_published_post';
+
+export function trialOfferEligibility(
+  user: Record<string, unknown> | undefined,
+  nowMs: number,
+  hasPublished: boolean,
+  couponId: string | null = trialOfferCouponId()
+): TrialOfferEligibility {
+  if (!couponId) return 'no_coupon';
+  if (!user) return 'no_trial';
+  if (isComped(user)) return 'comped';
+  if (hasEverPaid(user)) return 'paid';
+  if (hasRedeemedTrialOffer(user)) return 'redeemed';
+  // Only a stored trial counts: someone who never had one has no window.
+  const end = trialEnd(user);
+  if (end === null) return 'no_trial';
+  const { startsAt, endsAt } = trialOfferWindow(end);
+  if (nowMs < startsAt) return 'not_open';
+  if (nowMs >= endsAt) return 'closed';
+  if (activePersonalOffer(user, 'month', nowMs) !== null) return 'personal_offer';
+  if (!hasPublished) return 'no_published_post';
+  return 'eligible';
+}
+
+/**
+ * This person's offer at `nowMs` with the coupon `config`, or `null`: see
+ * `trialOfferEligibility`.
  */
 export function trialEndMonthlyOfferFor(
   user: Record<string, unknown> | undefined,
-  nowMs: number = Date.now(),
-  opts: { upcoming?: boolean; config?: TrialEndMonthlyOfferConfig | null } = {}
+  nowMs: number,
+  config: TrialEndMonthlyOfferConfig | null,
+  hasPublished: boolean
 ): TrialEndMonthlyOffer | null {
-  const config = opts.config === undefined ? trialEndMonthlyOfferConfig() : opts.config;
-  if (!config || !user) return null;
-  if (hasEverPaid(user) || isComped(user)) return null;
-  const startsAt = trialEnd(user);
-  if (startsAt === null) return null;
-  const endsAt = Math.min(startsAt + config.windowDays * DAY, config.endsAt);
-  if (startsAt >= endsAt) return null;
-  const open = nowMs >= startsAt && nowMs < endsAt;
-  const ahead = opts.upcoming === true && nowMs < startsAt;
-  if (!open && !ahead) return null;
-  // Another offer wins: the yearly ones, or a discount granted by hand.
-  if (activeYearlyOffer(user, nowMs) !== null || activePersonalOffer(user, 'month', nowMs) !== null) return null;
-  return { kind: TRIAL_END_MONTHLY_OFFER_KIND, couponId: config.couponId, percentOff: config.percentOff, startsAt, endsAt };
+  if (!config || trialOfferEligibility(user, nowMs, hasPublished, config.couponId) !== 'eligible') return null;
+  const end = trialEnd(user)!;
+  return {
+    kind: TRIAL_END_MONTHLY_OFFER_KIND,
+    couponId: config.couponId,
+    percentOff: config.percentOff,
+    ...trialOfferWindow(end),
+    trialEndsAt: end,
+  };
 }
 
 /** A plan's first month with the offer, in `currency` (cents rounded): what the banner and Plan & billing quote. */
@@ -133,9 +157,4 @@ export function monthlyOfferPrice(percentOff: number, currency: PlanCurrency, pl
 /** A plan's first month with the offer, and its list price, in USD (the emails quote Pro). */
 export function trialEndOfferPrices(percentOff: number, plan: PaidPlan = 'builder'): { priceUsd: number; fullUsd: number } {
   return { priceUsd: monthlyOfferPrice(percentOff, 'usd', plan), fullUsd: PLANS[plan].monthlyUsd };
-}
-
-/** On for `true` (a boolean rollout) or `test` (an experiment's variant), like `trial-price-copy`. */
-export function trialEndOfferFlagOn(value: string | boolean | undefined | null): boolean {
-  return value === true || value === 'test';
 }

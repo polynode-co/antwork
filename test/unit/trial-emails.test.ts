@@ -337,52 +337,66 @@ describe('pro-trial-ending update email', () => {
   })
 })
 
-describe('the trial-end monthly offer in the trial emails', () => {
-  // What the sweep sends with the flag on (`trialEndOfferFacts`); invented percentage.
+describe('the trial first-month offer in the trial emails', () => {
+  // What the sweep sends (`trialEndOfferFacts`); invented percentage.
   const offer = {
     monthly_offer_active: true,
-    offer_percent: 25,
-    monthly_offer_days: 7,
+    monthly_offer_percent: 25,
+    monthly_offer_plan_id: 'pro',
+    monthly_offer_plan_name: 'Pro',
     monthly_offer_price_en: '$14.25',
     monthly_offer_price_es: '14,25 $',
     monthly_offer_full_en: '$19',
     monthly_offer_full_es: '19 $',
-    monthly_offer_ends_on_en: 'March 8',
-    monthly_offer_ends_on_es: '8 de marzo',
+    monthly_offer_deadline_at_en: 'March 3 at 13:00 (Madrid time)',
+    monthly_offer_deadline_at_es: '3 de marzo a las 13:00 (hora de Madrid)',
+    monthly_offer_yearly_percent: null,
   }
   const base = {
     trial_plan_name: 'Pro',
+    trial_plan_id: 'pro',
     trial_end_at_en: 'March 1, 12:00',
     trial_end_at_es: '1 de marzo, 12:00',
     founding_offer_active: false,
     offer_percent: null,
     accounts: 1,
   }
+  const yearlyList = `$${PLANS.builder.yearlyUsd}/year, save ${PLANS.yearlyDiscountPercent}%`
 
-  it('the ending notice says what the first month costs once the trial ends, en and es', () => {
+  it('the ending notice leads with it: price, exact deadline, a monthly button and the yearly path, en and es', () => {
     const props = { ...base, ...offer }
     const en = renderLiquid(proTrialEnding.text, props, 'en')
-    expect(en).toContain('When your trial ends, your first month of Pro is 25% off: $14.25 instead of $19.')
-    expect(en).toContain('by March 8')
+    expect(en).toContain('Upgrade before your trial ends: 25% off your first month of Pro, $14.25 instead of $19.')
+    expect(en).toContain('The offer ends on March 3 at 13:00 (Madrid time)')
+    expect(en).toMatch(/Get 25% off monthly: https:\/\/antwork\.io\/pricing\?start=pro&interval=month&.*utm_campaign=pro-trial-ending/)
+    expect(en).toContain(`or yearly at ${yearlyList}: https://antwork.io/pricing?start=pro&interval=year`)
     const es = renderLiquid(proTrialEnding.text, props, 'es')
-    expect(es).toContain('Cuando termine tu prueba, tu primer mes de Pro tiene un 25% de descuento: 14,25 $ en lugar de 19 $.')
-    expect(es).toContain('antes del 8 de marzo')
-    // The yearly last call stays out of it, and so does the subject.
-    expect(en).not.toContain('first year')
-    const subject = renderLiquid(proTrialEnding.subject, props)
-    expect(subject).not.toContain('Last call')
-    expect(subject).not.toContain('% off')
+    expect(es).toContain('Mejora antes de que termine tu prueba: un 25% de descuento en tu primer mes de Pro, 14,25 $ en lugar de 19 $.')
+    expect(es).toContain('La oferta termina el 3 de marzo a las 13:00 (hora de Madrid)')
+    expect(es).toContain('Mensual con un 25% menos: https://antwork.io/es/pricing?start=pro&interval=month')
+    const html = renderLiquid(proTrialEnding.html, props, 'en')
+    expect(html).toContain('Get 25% off monthly')
+    expect(html).toContain('March 3 at 13:00 (Madrid time)')
   })
 
-  it('the move to Free says it is off for the window, then the full price, en and es', () => {
+  it('with a yearly offer open too, the yearly link names its own percentage', () => {
+    const props = { ...base, ...offer, founding_offer_active: true, offer_percent: 40, founding_offer_days_left: 2, monthly_offer_yearly_percent: 40 }
+    const en = renderLiquid(proTrialEnding.text, props, 'en')
+    expect(en).toContain('25% off your first month of Pro')
+    expect(en).toContain('or 40% off your first year: https://antwork.io/pricing?start=pro&interval=year')
+    expect(renderLiquid(proTrialEnding.text, props, 'es')).toContain('o un 40% menos el primer año')
+  })
+
+  it('the move to Free says there is still time, with the same deadline, en and es', () => {
     const props = { ...base, ...offer }
-    expect(renderLiquid(proTrialEnded.text, props, 'en')).toContain(
-      'Your first month of Pro is 25% off for 7 days: $14.25, then $19/month.'
-    )
+    const en = renderLiquid(proTrialEnded.text, props, 'en')
+    expect(en).toContain('Still time: 25% off your first month of Pro, $14.25 instead of $19.')
+    expect(en).toContain('The offer ends on March 3 at 13:00 (Madrid time)')
+    expect(en).toContain('utm_campaign=pro-trial-ended')
     expect(renderLiquid(proTrialEnded.text, props, 'es')).toContain(
-      'Tu primer mes de Pro tiene un 25% de descuento durante 7 días: 14,25 $, y después 19 $ al mes.'
+      'Aún estás a tiempo: un 25% de descuento en tu primer mes de Pro, 14,25 $ en lugar de 19 $.'
     )
-    expect(renderLiquid(proTrialEnded.html, props, 'en')).toContain('25% off for 7 days')
+    expect(renderLiquid(proTrialEnded.html, props, 'en')).toContain('Get 25% off monthly')
   })
 
   it('without the offer on the event, neither email mentions it', () => {

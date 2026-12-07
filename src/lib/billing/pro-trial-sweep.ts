@@ -28,7 +28,7 @@ import {
 } from './pro-subscription';
 import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
 import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline';
-import { trialEndOfferPrices } from './trial-end-offer';
+import { trialEndOfferPrices, trialOfferPlan } from './trial-end-offer';
 import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
 import { REVIEW_BONUS_DAYS } from './review-bonus';
 import { reviewBonusEligibilityFor } from './review-bonus-server';
@@ -37,33 +37,49 @@ import { money } from '@/lib/emails/lifecycle/trial-copy';
 const DAY = 86_400_000;
 
 /**
- * The trial-end monthly offer, as the trial emails print it
- * (`monthly_offer_active` and `offer_percent`, Pro's first month and list
- * price in each language, the window's length and end), for a person the
- * flag is on for. `upcoming` for the "ends soon" notice, whose window opens at
- * the trial's end. Empty when there is no offer, so the emails stay as before.
+ * The trial's first month off (`trial-end-offer.ts`), as the trial emails
+ * print it (`trial-offer-block.ts`): its percentage, the plan quoted, that
+ * plan's first month and list price in each language, the deadline on the
+ * reader's clock, and the yearly offer that runs alongside. Empty when there
+ * is no offer for this person now, so the emails stay as before. A send that
+ * carries it is the email's `trial_offer_shown`.
  */
 export async function trialEndOfferFacts(
   userId: string,
   user: FirebaseFirestore.DocumentData,
   nowMs: number,
-  upcoming: boolean
+  timeZone: string
 ): Promise<Record<string, unknown>> {
-  const offer = await resolveTrialEndMonthlyOffer(userId, user, nowMs, { upcoming });
+  const offer = await resolveTrialEndMonthlyOffer(userId, user, nowMs);
   if (!offer) return {};
-  const { priceUsd, fullUsd } = trialEndOfferPrices(offer.percentOff);
+  const plan = trialOfferPlan(user);
+  const { priceUsd, fullUsd } = trialEndOfferPrices(offer.percentOff, plan);
   return {
     monthly_offer_active: true,
-    offer_percent: offer.percentOff,
-    monthly_offer_days: Math.ceil((offer.endsAt - Math.max(nowMs, offer.startsAt)) / DAY),
+    monthly_offer_percent: offer.percentOff,
+    monthly_offer_plan_id: publicPlanId(plan),
+    monthly_offer_plan_name: PAID_PLAN_NAMES[plan],
     monthly_offer_price_en: money('en', priceUsd),
     monthly_offer_price_es: money('es', priceUsd),
     monthly_offer_full_en: money('en', fullUsd),
     monthly_offer_full_es: money('es', fullUsd),
     monthly_offer_ends_at: new Date(offer.endsAt).toISOString(),
-    ...emailDates('monthly_offer_ends_on', offer.endsAt, nowMs),
+    ...localMomentFacts('monthly_offer_deadline', offer.endsAt, timeZone, nowMs),
+    monthly_offer_yearly_percent: activeYearlyOffer(user, nowMs)?.percentOff ?? null,
   };
 }
+
+/** `trial_offer_shown` for an email that carries the offer. */
+async function captureOfferEmail(userId: string, email: 'trial_ending' | 'trial_ended', facts: Record<string, unknown>, nowMs: number) {
+  if (facts.monthly_offer_active !== true) return;
+  await captureServer(userId, EVENTS.TRIAL_OFFER_SHOWN, {
+    placement: 'email',
+    email,
+    percent_off: facts.monthly_offer_percent,
+    hours_to_deadline: Math.max(0, Math.round((Date.parse(String(facts.monthly_offer_ends_at)) - nowMs) / 3_600_000)),
+  });
+}
+
 /**
  * The "your trial ends soon" moment, in days before the end: day 5 of a
  * 7-day trial. A trial shorter than this gets the notice on its first sweep.
@@ -241,9 +257,8 @@ async function noticeFacts(
   // percentage (`offer_percent`), which differs between them.
   const offer = activeYearlyOffer(user, nowMs);
   const offerEnd = offer?.endsAt ?? null;
-  // With no yearly offer, the first month off that opens when the trial ends
-  // (behind its flag); it never runs next to another offer.
-  const monthly = offer ? {} : await trialEndOfferFacts(userId, user, nowMs, true);
+  // The first month off, open in the trial's last 2 days, next to any yearly offer.
+  const monthly = await trialEndOfferFacts(userId, user, nowMs, timeZone);
   return {
     props: {
       days_left: Math.ceil((endMs - nowMs) / DAY),
@@ -394,6 +409,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
           review_bonus_available: review === 'eligible',
           review_bonus_days: REVIEW_BONUS_DAYS,
         });
+        await captureOfferEmail(doc.id, 'trial_ending', props, nowMs);
         await doc.ref.update({
           proTrialEndingNotifiedAt: Timestamp.fromMillis(nowMs),
           // What the notice told them, so a later sweep can tell whether it got worse.
@@ -409,14 +425,15 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
         const held = await holdPostsOverFree({ userId: doc.id, user, fromMs: nowMs });
         // Read after the move, so the count is against Free's cap: the email
         // says when posting resumes for someone already past it this month.
-        const [posts, active, split, monthlyOffer] = await Promise.all([
+        const [posts, active, split, timeZone] = await Promise.all([
           getPostQuotaSnapshot(doc.id),
           countBillableAccounts(doc.id),
           // After the pause: the accounts it kept and paused, by name.
           freeAccountSplitFacts(doc.id),
-          // The first month off, open from now for its window (behind its flag).
-          trialEndOfferFacts(doc.id, user, nowMs, false),
+          userTimeZone(user, doc.id),
         ]);
+        // The first month off, still open for 48 hours after the end.
+        const monthlyOffer = await trialEndOfferFacts(doc.id, user, nowMs, timeZone);
         await captureServer(
           doc.id,
           EVENTS.PRO_TRIAL_ENDED,
@@ -443,6 +460,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
           },
           { set: { billing_model: 'plans', plan_tier: 'free' } }
         );
+        await captureOfferEmail(doc.id, 'trial_ended', monthlyOffer, nowMs);
         await doc.ref.update({ proTrialEndedAt: Timestamp.fromMillis(nowMs) });
         ended += 1;
       }

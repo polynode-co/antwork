@@ -297,7 +297,7 @@ export const YEARLY_SAVE_PERCENT = PLANS.yearlyDiscountPercent
  * event property such as `trial_plan_id`): one branch per paid plan, every
  * figure from `PLANS`.
  */
-function priceByPlanId(locale: Locale, idExpr: string, interval: 'month' | 'year'): string {
+export function priceByPlanId(locale: Locale, idExpr: string, interval: 'month' | 'year'): string {
   const branches = PAID_PLANS.map((plan, i) => {
     const amount = interval === 'month' ? PLANS[plan].monthlyUsd : PLANS[plan].yearlyUsd
     return `{% ${i === 0 ? 'if' : 'elsif'} ${idExpr} == '${publicPlanId(plan)}' %}${money(locale, amount)}`

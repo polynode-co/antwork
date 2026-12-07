@@ -1,51 +1,64 @@
-import { getPostHogServerClient } from '@/lib/posthog-server-client';
+import Stripe from 'stripe';
+import { stripeSecretKey } from './billing-off';
+import { hasPublishedPost } from './review-bonus-server';
 import {
-  TRIAL_END_MONTHLY_OFFER_FLAG,
   trialEndMonthlyOfferFor,
-  trialEndOfferFlagOn,
+  trialOfferCouponId,
+  trialOfferEligibility,
   type TrialEndMonthlyOffer,
+  type TrialEndMonthlyOfferConfig,
 } from './trial-end-offer';
 
-/** How long a flag answer may take before the offer is left out. */
-const FLAG_TIMEOUT_MS = 2_000;
+/** How long the coupon's terms are kept between reads: one Stripe call per instance per ten minutes. */
+const COUPON_CACHE_MS = 10 * 60_000;
 
-/**
- * Whether the `trial-end-monthly-offer` flag is on for this person, asked of
- * PostHog from the server. Off when PostHog is not configured, slow or
- * failing: the offer is an addition, so not knowing means no offer.
- */
-export async function trialEndOfferFlag(userId: string): Promise<boolean> {
-  const posthog = getPostHogServerClient();
-  if (!posthog) return false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const value = await Promise.race([
-      posthog.getFeatureFlag(TRIAL_END_MONTHLY_OFFER_FLAG, userId),
-      new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => resolve(undefined), FLAG_TIMEOUT_MS);
-      }),
-    ]);
-    return trialEndOfferFlagOn(value);
-  } catch (error) {
-    // error-reporting: log-only — no flag answer means no offer, the page and the checkout carry on at list price.
-    console.warn('[billing] trial-end offer flag unavailable:', error);
-    return false;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+let cached: { couponId: string; at: number; config: TrialEndMonthlyOfferConfig | null } | null = null;
+
+/** Forget the cached coupon (tests). */
+export function resetTrialOfferCouponCache(): void {
+  cached = null;
 }
 
 /**
- * The trial-end monthly offer this person gets (`trialEndMonthlyOfferFor`),
- * with the flag asked last so only someone inside a window costs a request.
+ * The coupon's id and percentage, read from Stripe: `null` when it is
+ * missing, no longer redeemable, or not a percentage off. Not knowing means
+ * no offer, so a Stripe failure leaves the page and the checkout at list price.
+ */
+export async function trialOfferCoupon(
+  couponId: string | null = trialOfferCouponId(),
+  nowMs: number = Date.now()
+): Promise<TrialEndMonthlyOfferConfig | null> {
+  if (!couponId) return null;
+  if (cached && cached.couponId === couponId && nowMs - cached.at < COUPON_CACHE_MS) return cached.config;
+  const secretKey = stripeSecretKey();
+  if (!secretKey) return null;
+  let config: TrialEndMonthlyOfferConfig | null = null;
+  try {
+    const coupon = await new Stripe(secretKey, { apiVersion: '2026-11-18.endive' }).coupons.retrieve(couponId);
+    const percentOff = coupon.percent_off ?? 0;
+    config = coupon.valid && percentOff > 0 && percentOff < 100 ? { couponId: coupon.id, percentOff } : null;
+    if (!config) console.warn('[billing] the trial first-month coupon is not a redeemable percentage off; no offer');
+  } catch (error) {
+    // error-reporting: log-only — no coupon answer means no offer; the next read asks again.
+    console.warn('[billing] trial first-month coupon unavailable:', error);
+    return null;
+  }
+  cached = { couponId, at: nowMs, config };
+  return config;
+}
+
+/**
+ * The trial's first-month offer this person gets now
+ * (`trialEndMonthlyOfferFor`), asking for the published-post count and the
+ * coupon only once the user document alone says they are inside a window.
  */
 export async function resolveTrialEndMonthlyOffer(
   userId: string,
   user: Record<string, unknown> | undefined,
-  nowMs: number = Date.now(),
-  opts: { upcoming?: boolean } = {}
+  nowMs: number = Date.now()
 ): Promise<TrialEndMonthlyOffer | null> {
-  const offer = trialEndMonthlyOfferFor(user, nowMs, opts);
-  if (!offer) return null;
-  return (await trialEndOfferFlag(userId)) ? offer : null;
+  const couponId = trialOfferCouponId();
+  if (trialOfferEligibility(user, nowMs, true, couponId) !== 'eligible') return null;
+  const [published, config] = await Promise.all([hasPublishedPost(userId), trialOfferCoupon(couponId, nowMs)]);
+  return trialEndMonthlyOfferFor(user, nowMs, config, published);
 }

@@ -15987,9 +15987,14 @@
       "choose": "Choose accounts",
       "connect": "Connect an account",
       "plans": "See plans",
-      "dismiss": "Dismiss",
-      "monthlyOffer": "Your first month of {plan} is {percent}% off until {date}: {price}, then {full}/month.",
-      "monthlyOfferCta": "Get {percent}% off"
+      "dismiss": "Dismiss"
+    },
+    "trialOffer": {
+      "ending": "Upgrade before your trial ends: {percent}% off your first month of {plan}, {price} instead of {full}. Offer ends {deadline}.",
+      "ended": "Still time: {percent}% off your first month of {plan}, {price} instead of {full}. Offer ends {deadline}.",
+      "monthlyCta": "Get {percent}% off monthly",
+      "yearlyOffer": "or {percent}% off your first year",
+      "yearlyList": "or yearly at {price}/year, save {save}%"
     },
     "billing": {
       "plan": {

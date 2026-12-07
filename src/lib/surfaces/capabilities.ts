@@ -1496,6 +1496,21 @@ export const CAPABILITIES: readonly Capability[] = [
     api: absent('A review bonus is a one-time step for a trial user, not something an integration does.', '#3775'),
   },
   {
+    id: 'trial_first_month_offer',
+    group: 'limits',
+    label: "The trial's first month off a monthly plan, from 2 days before the trial ends to 48 hours after, once per account",
+    web: okNote(
+      'The trial banner and the "you are on Free" banner name it with its deadline and link straight to the monthly Checkout, with the yearly plan beside it; Plan & billing shows it too. Checkout applies the coupon only inside the window, on a monthly Pro or Business plan, for an account that never redeemed it (`billing/trial-end-offer.ts`).',
+      'GET /api/billing/trial-status',
+      'src/components/billing/trial-ending-banner.tsx',
+    ),
+    mcp: absent(
+      'A price offer is shown where the person pays (the app and the trial emails). Any upgrade link an assistant hands over opens the same Checkout, which applies the offer by itself inside the window.',
+      '#3780',
+    ),
+    api: absent('A trial offer is for the person paying, not something an integration does.', '#3780'),
+  },
+  {
     id: 'partner_earnings',
     group: 'limits',
     label: "See a partner's link, code, clicks, sign-ups, paying customers and earnings",
