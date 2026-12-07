@@ -627,6 +627,21 @@ async def test_upload_on_claude_ai_names_the_exact_setting(env):
         context.set_client_name(None)
 
 
+async def test_upload_on_claude_code_names_the_cloud_environment_setting(env):
+    # A Claude Code cloud session or routine sets reachable domains in its
+    # environment's network access, not in claude.ai's chat settings.
+    context.set_client_name("claude-code")
+    try:
+        hint = (await server.add_media(upload=server.UploadRequest()))["ifUploadBlocked"]
+    finally:
+        context.set_client_name(None)
+    assert "Claude Code cloud session or routine" in hint
+    assert "Network access: Limited > Allowed domains > add api.antwork.io" in hint
+    assert "told of the block" in hint and "`mediaUrl`" in hint
+    other = (await server.add_media(upload=server.UploadRequest()))["ifUploadBlocked"]
+    assert "Allowed domains" not in other and "told of the block" in other
+
+
 def test_claude_ai_draft_that_needs_media_says_how_to_add_it():
     context.set_client_name("claude-ai")
     try:
