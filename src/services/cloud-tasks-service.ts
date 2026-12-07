@@ -1,5 +1,6 @@
 import { CloudTasksClient } from '@google-cloud/tasks';
 import { DEFERRED_TASK_PREFIX, isDeferredTaskName, needsDeferredTask } from '@/lib/posts/schedule-window';
+import { publishNowWithoutQueue, publishesWithoutQueue } from '@/lib/posts/queueless-publish';
 
 const client = new CloudTasksClient();
 
@@ -34,36 +35,17 @@ export class CloudTasksService {
   }
 
   /**
-   * The local stack on the Firebase emulators (`npm run dev:emu`) with no
-   * queue configured, which is how a fresh clone runs. A scheduled post is
-   * then stored with the `deferred:<postId>` sentinel and no task, the way a
-   * post beyond Cloud Tasks' window is: it shows as scheduled, it can be
-   * rescheduled or cancelled, and nothing publishes it when its time comes.
-   * Publish now still publishes, through `dispatchLocally`.
-   * Only on the emulators: a deployed copy missing its queue still throws.
+   * No queue configured, on the Firebase emulators (`npm run dev:emu`, how a
+   * fresh clone runs) or on a self-hosted copy with `CRON_SECRET`
+   * (`publishesWithoutQueue`). A scheduled post is then stored with the
+   * `deferred:<postId>` sentinel and no task, the way a post beyond Cloud
+   * Tasks' window is: it shows as scheduled, it can be rescheduled or
+   * cancelled, and `/api/cron/publish-due` publishes it once its time has
+   * come. Publish now sends the first delivery at once
+   * (`publishNowWithoutQueue`). Anywhere else a missing queue still throws.
    */
-  private static withoutQueueOnEmulators(): boolean {
-    return !this.queue && Boolean(process.env.FIRESTORE_EMULATOR_HOST);
-  }
-
-  /**
-   * Publish now on the emulators with no queue: the request Cloud Tasks would
-   * have sent, sent from here without waiting for it, as the task's zero delay
-   * would. `local-dev` is the token `oidc-auth.ts` accepts off Cloud Run
-   * outside production, the same one the agent sends.
-   */
-  private static dispatchLocally(postId: string, platform: string): void {
-    const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
-    console.log('Cloud Tasks is not configured: publishing %s through %s now (Firebase emulators)', postId, base);
-    fetch(`${base}/api/posts/publish/${platform}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local-dev' },
-      body: JSON.stringify({ postId }),
-    }).catch((error: unknown) => {
-      // error-reporting: log-only — emulator-only stand-in for Cloud Tasks; the
-      // publish route records its own outcome on the post.
-      console.warn('Local publish of %s did not reach %s:', postId, base, error);
-    });
+  private static withoutQueue(): boolean {
+    return !this.queue && publishesWithoutQueue();
   }
 
   /**
@@ -116,13 +98,13 @@ export class CloudTasksService {
     platform: string,
     publishNow: boolean = false,
   ): Promise<string> {
-    if (this.withoutQueueOnEmulators()) {
+    if (this.withoutQueue()) {
       if (publishNow) {
-        this.dispatchLocally(postId, platform);
+        console.log('Cloud Tasks is not configured: publishing %s now', postId);
+        await publishNowWithoutQueue(postId, platform, scheduledFor);
       } else {
         console.log(
-          'Cloud Tasks is not configured: %s is stored as scheduled for %s, and nothing will publish it ' +
-            'at that time (Firebase emulators, no CLOUD_TASKS_POSTS_SCHEDULER_QUEUE)',
+          'Cloud Tasks is not configured: %s is stored as scheduled for %s; /api/cron/publish-due publishes it then',
           postId,
           scheduledFor.toISOString()
         );
@@ -450,11 +432,17 @@ export class CloudTasksService {
       serviceUrl = `https://${serviceUrl}`;
     }
 
-    const isLocalhost = serviceUrl.includes('localhost') || serviceUrl.includes('127.0.0.1');
-    if (isLocalhost) {
-      serviceUrl = 'https://dev.antwork.io';
-      console.log('Local development detected: Using dev environment URL for Cloud Tasks:', serviceUrl);
-      console.log('💡 Tip: Set APP_URL to your ngrok URL for local Cloud Tasks testing');
+    // A localhost target is kept as given: tasks are never sent to another
+    // deployment on a guess. It used to be swapped for Antwork's own dev host,
+    // which would have sent a self-hosted copy's publish tasks to Antwork's
+    // dev service. Cloud Tasks cannot reach localhost, so say so; a local run
+    // with a real queue sets CLOUD_TASKS_TARGET_URL to a public URL (an ngrok
+    // domain, or the deployment it shares a database with).
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(serviceUrl)) {
+      console.warn(
+        'Cloud Tasks target %s is localhost, which Cloud Tasks cannot reach; set CLOUD_TASKS_TARGET_URL to a public URL',
+        serviceUrl
+      );
     }
 
     return serviceUrl;

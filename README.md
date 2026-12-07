@@ -42,7 +42,7 @@ You need:
 Optional on the emulators, needed for a real deployment:
 
 - [ngrok](https://ngrok.com), for a public URL: platform OAuth callbacks and MCP clients that are not on your machine (claude.ai, ChatGPT) need one. Without it `dev:emu` runs on localhost only
-- Google Cloud Tasks for publishing. Without a queue, on the emulators, "publish now" runs in the app's own process, and a scheduled post is saved as scheduled but nothing publishes it when its time comes
+- A scheduler that calls the app once a minute, for scheduled posts (see **Publishing scheduled posts** below). Google Cloud Tasks is not needed
 - [Resend](https://resend.com) for notification emails (sign-in links are sent by Firebase, and the Auth emulator prints them)
 - Stripe and the Stripe CLI for plans and billing. Without `STRIPE_SECRET_KEY` the app runs and the webhook listener stays off; running a deployment with billing switched off is not a supported mode yet
 
@@ -71,6 +71,14 @@ npm run cli:build
 ANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js login
 ANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js tools
 ```
+
+**Publishing scheduled posts.** Antwork's hosted version publishes through Google Cloud Tasks. Without a queue (`CLOUD_TASKS_POSTS_SCHEDULER_QUEUE` empty), "publish now" goes out at once, and a scheduled post goes out when something calls `/api/cron/publish-due` after its time. Call it every minute from any scheduler (system cron, a CI schedule, a hosted cron service), with a random `CRON_SECRET` of at least 32 characters set in `.env` (`openssl rand -base64 48`):
+
+```bash
+* * * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://your-antwork.example/api/cron/publish-due
+```
+
+Each call publishes the posts that are due and tries again, a few minutes apart, a post that failed for a reason that may pass (the network was down, for example); after five attempts the post is marked failed. Between calls nothing publishes, so a post goes out up to a minute late. On the emulators `CRON_SECRET` can stay empty and any bearer token works: `curl -H "Authorization: Bearer local-dev" http://localhost:3000/api/cron/publish-due`.
 
 **Turn off the marketing site** with `ANTWORK_SELF_HOSTED=true` in `.env`. Antwork's landing page, pricing, blog, comparisons and the other marketing routes then redirect to sign-in, and so does `/`. The app, the docs and the API are unchanged. It is read at request time, so no rebuild is needed.
 

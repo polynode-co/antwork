@@ -2,6 +2,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { DEFERRED_TASK_PREFIX, isDeferredTaskName, needsDeferredTask } from './schedule-window';
+import { publishesWithoutQueue } from './queueless-publish';
 
 /**
  * Mint the Cloud Task of every scheduled post that was too far out for one.
@@ -25,6 +26,9 @@ export interface DeferredMintRun {
 }
 
 export async function mintDueDeferredTasks(now: Date = new Date()): Promise<DeferredMintRun> {
+  // Without a queue every scheduled post is deferred, and
+  // `/api/cron/publish-due` sends it when it is due (`queueless-publish.ts`).
+  if (publishesWithoutQueue()) return { deferred: 0, minted: 0, skipped: 0 };
   const db = getAdminDb();
   const snap = await db
     .collection('posts')
