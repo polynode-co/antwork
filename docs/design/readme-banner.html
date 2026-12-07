@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  Source of docs/readme-banner.jpg and docs/readme-banner-dark.jpg (2560×840 each). Render both
+  from the repo root at 2× with headless Chrome; `?dark` switches to the dark theme:
+
+    chrome --headless --hide-scrollbars --allow-file-access-from-files --window-size=1280,420 \
+      --force-device-scale-factor=2 --virtual-time-budget=8000 --screenshot=banner.png \
+      "file://$PWD/docs/design/readme-banner.html"
+    sips -s format jpeg -s formatOptions 85 banner.png --out docs/readme-banner.jpg
+    # same again with "file://$PWD/docs/design/readme-banner.html?dark" → docs/readme-banner-dark.jpg
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Antwork README banner</title>
+    <style>
+      @font-face { font-family: "Plus Jakarta Sans"; src: url("../../src/fonts/plus-jakarta-sans-latin-variable.woff2") format("woff2"); font-weight: 200 800; }
+      @font-face { font-family: "JetBrains Mono"; src: url("../../src/fonts/jetbrains-mono-latin-variable.woff2") format("woff2"); font-weight: 100 800; }
+      @font-face { font-family: "Inter"; src: url("../../src/fonts/inter-latin-variable.woff2") format("woff2"); font-weight: 100 900; }
+      /* The landing's palette (src/lib/colors.ts): paper, ink, one flame accent. */
+      :root {
+        --bg: #fffef9;
+        --grid: #f1eee6;
+        --fg: #141311;
+        --soft: #555555;
+        --rule: #d8d3c9;
+        --flame: #ff6d1f;
+        --mark: rgb(255 109 31 / 0.32);
+        --chip: #fffef9;
+      }
+      .dark {
+        --bg: #141311;
+        --grid: #1f1d1a;
+        --fg: #f4f1ea;
+        --soft: #a8a29a;
+        --rule: #3a3733;
+        --mark: rgb(255 109 31 / 0.42);
+        --chip: #141311;
+      }
+      * { box-sizing: border-box; margin: 0; }
+      body {
+        width: 1280px;
+        height: 420px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        -webkit-font-smoothing: antialiased;
+      }
+      .banner { position: relative; width: 1280px; height: 420px; overflow: hidden; }
+      /* The hero's squared paper, faded out behind the text. */
+      .grid {
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 40px),
+          repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 40px);
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 40%, #000 70%);
+      }
+      .art {
+        position: absolute;
+        right: -48px;
+        top: 50%;
+        width: 600px;
+        transform: translateY(-46%);
+        /* Fade the ground line and plant out before they reach the chips. */
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 6%, #000 30%);
+      }
+      /* The illustration is drawn for paper: invert its lightness, keep its hues. */
+      .dark .art { filter: invert(1) hue-rotate(180deg) brightness(1.05); }
+      .frame { position: absolute; inset: 0; border: 1px solid var(--rule); }
+      .copy {
+        position: absolute;
+        left: 64px;
+        top: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+      }
+      .kicker { font-size: 13px; font-weight: 500; color: var(--flame); }
+      .brand { display: flex; align-items: center; gap: 16px; margin-top: 24px; }
+      .brand img { height: 72px; }
+      .wordmark {
+        font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+        font-size: 76px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+      .tagline {
+        margin-top: 22px;
+        font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+        font-size: 34px;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+      }
+      .tagline span {
+        background: linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 90%, transparent 90%);
+        padding: 0 0.06em;
+      }
+      .chips { display: flex; gap: 9px; margin-top: 30px; }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 11px;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--soft);
+        background: var(--chip);
+        border: 1px solid var(--rule);
+        white-space: nowrap;
+      }
+      .chip.live { color: var(--fg); border-color: var(--flame); font-weight: 600; }
+      .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--flame); }
+    </style>
+    <script>
+      if (location.search.includes("dark")) {
+        document.documentElement.classList.add("dark");
+        // The mark's ant head is ink; on the dark ground it takes the text colour.
+        addEventListener("DOMContentLoaded", () => {
+          const mark = document.querySelector(".brand img");
+          const xhr = new XMLHttpRequest();
+          xhr.open("GET", mark.src, false);
+          xhr.send();
+          const svg = xhr.responseText.replace(/#1D1D1D/gi, "#F4F1EA");
+          mark.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        });
+      }
+    </script>
+  </head>
+  <body>
+    <div class="banner">
+      <div class="grid"></div>
+      <img class="art" src="../../public/illustrations/publish-everywhere.svg" alt="" />
+      <div class="copy">
+        <div class="mono kicker">[ Open-source AI social media manager · antwork.io ]</div>
+        <div class="brand">
+          <img src="../../public/logo.svg" alt="" />
+          <span class="wordmark">Antwork</span>
+        </div>
+        <div class="tagline">The social media scheduler <span>your AI runs.</span></div>
+        <div class="chips">
+          <span class="mono chip live"><span class="dot"></span>Works in Claude · ChatGPT</span>
+          <span class="mono chip">14 networks</span>
+          <span class="mono chip">MCP · CLI · API</span>
+          <span class="mono chip">Open source · AGPL-3.0</span>
+        </div>
+      </div>
+      <div class="frame"></div>
+    </div>
+  </body>
+</html>
