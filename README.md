@@ -6,6 +6,8 @@ The social media scheduler your AI runs. Connect Claude, ChatGPT or any MCP clie
 
 Hosted at [antwork.io](https://antwork.io), free to start. This repository is the whole product, under the [AGPL-3.0](LICENSE).
 
+<p align="center"><img src="public/changelog/2026-11/versions.gif" width="768" alt="Claude, with Antwork connected, is asked to announce a spring menu on LinkedIn, X and Instagram for Thursday. It calls create_post and answers with one post in three versions, each written for its network and scheduled for Thursday at 09:00."></p>
+
 ## What it does
 
 - **An MCP server for social media.** 23 tools to draft, schedule, publish, measure and reply, plus Autopilot routines your AI runs on a schedule.
@@ -109,4 +111,4 @@ Antwork is copyright Polynode Technologies, SL, and licensed under the [GNU Affe
 
 The licence covers the code only. The Antwork name, logo and brand assets are not licensed for reuse: a fork or a hosted copy must use its own name and branding. See [TRADEMARKS.md](TRADEMARKS.md).
 
-Security issues: see [SECURITY.md](SECURITY.md).
+Security issues: see [SECURITY.md](SECURITY.md). Taking part in the project: see the [Code of Conduct](CODE_OF_CONDUCT.md).

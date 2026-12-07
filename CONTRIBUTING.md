@@ -2,6 +2,8 @@
 
 Thanks for helping. Bug fixes, network quirks and docs are the most useful contributions. For a new feature, open an issue first so we can agree on the shape before you build it.
 
+Everyone taking part in this project, in issues, pull requests and discussions, follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Pull requests
 
 1. Fork, branch from `dev`, and open the pull request against `dev`.
