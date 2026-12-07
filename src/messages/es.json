@@ -15888,7 +15888,9 @@
       "postsPlan": "Entonces {count, plural, one {# post programado vuelve} other {# posts programados vuelven}} a borradores{kept, plural, =0 {} one {, # sigue programado} other {, # siguen programados}}. Mantén {plan} y no se mueve ninguno.",
       "accounts": "Entonces {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Al mejorar el plan {count, plural, one {vuelve} other {vuelven}}.",
       "free": "Entonces pasas al plan Free: {accounts} cuentas y {posts} posts al mes.",
+      "freeNoAnalytics": "Entonces pasas al plan Free: {accounts} cuentas, {posts} posts al mes, sin analíticas.",
       "cta": "Mantener {plan}",
+      "ctaPrice": "Mantener {plan} · {price}/mes",
       "dismiss": "Cerrar",
       "connectPause": "Aviso: el {when}, cuando termine tu prueba de {plan}, {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Mantén {plan} y no se pausa nada."
     },
@@ -15981,6 +15983,8 @@
         "monthly": "Mensual",
         "yearly": "Anual",
         "yearlySave": "-{percent}%",
+        "yearlySaveMoney": "Ahorra {amount}",
+        "yearlySavesPlan": "El anual ahorra {amount}",
         "yearlyOffer": "-{percent}% 1er año",
         "pricesMonthly": "Precios mensuales",
         "pricesYearly": "Anual, por mes",

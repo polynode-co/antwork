@@ -25,8 +25,11 @@ export function PlanChangeTable({
   current,
   highlighted,
   actionFor,
+  yearlySavingLine,
 }: {
   interval: Interval;
+  /** "Yearly saves $48" per paid plan (`trial-price-copy`); absent, no line. */
+  yearlySavingLine?: (plan: CardPlan) => string | null;
   /** The yearly offer's percent, shown as the yearly first-year price. */
   offerPercent: number | null;
   /** The tinted column: the plan paid for, the trial's, the comp's, or Free. */
@@ -58,6 +61,7 @@ export function PlanChangeTable({
             offerPercent,
             yourPlanLabel: t('yourPlan'),
             firstYearLine: (first, full) => t('firstYearThen', { first, full }),
+            yearlySavingLine,
           }}
         />
       </div>
@@ -67,6 +71,7 @@ export function PlanChangeTable({
         {CARD_PLANS.map((plan) => {
           const action = actionFor(plan);
           const p = price(plan);
+          const saving = yearlySavingLine?.(plan) ?? null;
           return (
             <div key={plan} className={cn('flex items-center gap-3 px-4 py-3', colClass(plan))}>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -83,6 +88,7 @@ export function PlanChangeTable({
                     t('gb', { gb: PLANS[plan].mediaStorageGb }),
                   ].join(' · ')}
                 </span>
+                {saving && <span className="font-sans text-[11.5px] text-flame">{saving}</span>}
               </div>
               {action && action.tone !== 'current' && <PlanActionButton action={action} className="shrink-0" />}
               {action && action.tone === 'current' && (

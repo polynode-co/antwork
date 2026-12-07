@@ -413,6 +413,10 @@ export const EVENTS = {
   /** After the notice, the drop got worse: more accounts to pause or posts to move. Once. */
   PRO_TRIAL_ENDING_UPDATED: 'pro_trial_ending_updated',
   PRO_TRIAL_ENDED: 'pro_trial_ended',
+  // The in-app countdown banner (`trial-ending-banner.tsx`) was on screen,
+  // once per trial end per tab session, with `days_left`, `kind` and
+  // `price_copy` (the `trial-price-copy` flag's arm).
+  TRIAL_BANNER_VIEWED: 'trial_banner_viewed',
   // A paid plan went live and the posts the drop to Free moved to draft
   // (`trialHeldAt`) went back on schedule: `restored`, `past`, `still_paused`,
   // `refused` (`billing/restore-held-posts.ts`).
