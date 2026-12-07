@@ -11401,6 +11401,7 @@
       },
       "brand": "Antwork",
       "builtBy": "Hecho por Iker",
+      "openSource": "Código abierto en GitHub",
       "cookieSettings": "Configuración de cookies",
       "copyright": "© {year} Polynode Technologies, SL"
     },
@@ -11661,6 +11662,10 @@
       "headline": "Precios flexibles para cada tamaño",
       "description": "Empieza gratis con {free} cuentas y crece hasta {agency} y más. Todos los planes funcionan con Claude, ChatGPT o cualquier agente de IA.",
       "cta": "Empieza gratis",
+      "openSource": {
+        "line": "Antwork es de código abierto con licencia AGPL-3.0: usa la versión alojada, gratis para empezar, o",
+        "link": "instálalo en tu propio servidor"
+      },
       "faqHeadline": "Preguntas frecuentes",
       "faq": {
         "q1": {
@@ -12623,6 +12628,11 @@
         "name": "Límites",
         "lede": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir. Cuentas, límites diarios y de cola, tamaños de subida y estados.",
         "meta": "Límites de los planes · derivado del código"
+      },
+      "selfHosting": {
+        "name": "Autoalojamiento",
+        "lede": "Antwork es de código abierto con licencia AGPL-3.0. Qué supone ejecutar tu propia copia y dónde están las instrucciones.",
+        "meta": "Sin garantías de soporte · AGPL-3.0"
       },
       "index": {
         "name": "Resumen",
@@ -16182,6 +16192,63 @@
         "webhook": "Cada post al publicarse, con un enlace."
       }
     }
+  },
+  "docsSelfHosting": {
+    "meta": {
+      "title": "Autoalojar Antwork: ejecuta tu propia copia",
+      "description": "Antwork es de código abierto con licencia AGPL-3.0. Qué supone autoalojarlo (sin garantías de soporte, tus propias apps en cada red, Firebase, Cloud Tasks, Stripe) y dónde están las instrucciones completas."
+    },
+    "header": {
+      "title": "Autoalojamiento",
+      "subtitle": "El código de Antwork es público con licencia AGPL-3.0 y puedes ejecutar tu propia copia. La versión alojada es la forma más fácil de usarlo y es gratis para empezar."
+    },
+    "breadcrumbRoot": "Docs",
+    "toc": "En esta página",
+    "sections": [
+      {
+        "id": "open-source",
+        "title": "Antwork es de código abierto",
+        "body": [
+          "La app web, el servidor MCP y la API REST están en un único repositorio público en GitHub, con licencia AGPL-3.0. La CLI `antwork`, en el mismo repositorio, es MIT.",
+          "Puedes leer el código, cambiarlo y ejecutarlo tú mismo. Si ofreces una copia modificada como servicio a otras personas, la AGPL-3.0 te pide que les ofrezcas su código fuente."
+        ],
+        "links": [{ "to": "repository", "label": "El repositorio en GitHub" }]
+      },
+      {
+        "id": "best-effort",
+        "title": "Soporte sin garantías",
+        "body": [
+          "Una copia autoalojada no tiene contrato de soporte, y la versión alojada en antwork.io recibe las novedades primero. Si quieres usar Antwork sin mantener servidores, usa la versión alojada: empieza gratis."
+        ]
+      },
+      {
+        "id": "what-it-takes",
+        "title": "Qué necesitas",
+        "items": [
+          "Todo funciona en tu ordenador con los emuladores de Firebase, sin proyecto de Firebase ni cuenta de Google Cloud.",
+          "Desplegarlo en tu propio proyecto de Firebase requiere hoy un pequeño cambio en el código; el README dice en qué archivo.",
+          "Necesitas tu propia app de desarrollador en cada red en la que quieras publicar (X, Meta, LinkedIn, TikTok, Google, Pinterest, etc.), y algunas redes revisan la app antes de que pueda publicar para alguien que no seas tú.",
+          "Las publicaciones programadas usan Google Cloud Tasks, los emails de aviso usan Resend y los planes usan Stripe. Publicar al momento no necesita Cloud Tasks.",
+          "`ANTWORK_SELF_HOSTED=true` desactiva las páginas de marketing y mantiene la app, la documentación y la API."
+        ]
+      },
+      {
+        "id": "instructions",
+        "title": "Las instrucciones",
+        "body": [
+          "Los requisitos, los comandos y los detalles están en un solo sitio, la sección \"Running it yourself\" del README (en inglés), para que nunca se separen del código."
+        ],
+        "links": [{ "to": "readme", "label": "Running it yourself, en el README" }]
+      },
+      {
+        "id": "name",
+        "title": "El nombre y el logo",
+        "body": [
+          "La licencia cubre el código, no el nombre, el logo ni otros elementos de marca de Antwork. Un fork o una copia que alojes para otras personas usa su propio nombre y su propia marca; la política de marcas explica qué abarca."
+        ],
+        "links": [{ "to": "trademarks", "label": "Política de marcas (en inglés)" }]
+      }
+    ]
   },
   "docsAutopilot": {
     "meta": {

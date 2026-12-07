@@ -11401,6 +11401,7 @@
       },
       "brand": "Antwork",
       "builtBy": "Built by Iker",
+      "openSource": "Open source on GitHub",
       "cookieSettings": "Cookie settings",
       "copyright": "© {year} Polynode Technologies, SL"
     },
@@ -11661,6 +11662,10 @@
       "headline": "Flexible pricing for every size",
       "description": "Start free with {free} accounts and grow to {agency} and beyond. Every plan works with Claude, ChatGPT or any AI agent.",
       "cta": "Start free",
+      "openSource": {
+        "line": "Antwork is open source under AGPL-3.0: use the hosted version, free to start, or",
+        "link": "run it yourself"
+      },
       "faqHeadline": "Frequently asked questions",
       "faq": {
         "q1": {
@@ -12623,6 +12628,11 @@
         "name": "Limits",
         "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, daily and queue limits, upload sizes and post statuses.",
         "meta": "Plan limits · derived from the code"
+      },
+      "selfHosting": {
+        "name": "Self-hosting",
+        "lede": "Antwork is open source under AGPL-3.0. What running your own copy involves, and where the instructions are.",
+        "meta": "Best effort · AGPL-3.0"
       },
       "index": {
         "name": "Overview",
@@ -16182,6 +16192,63 @@
         "webhook": "Every post as it goes live, with a link to it."
       }
     }
+  },
+  "docsSelfHosting": {
+    "meta": {
+      "title": "Self-hosting Antwork: run your own copy",
+      "description": "Antwork is open source under AGPL-3.0. What self-hosting involves (best effort, your own network apps, Firebase, Cloud Tasks, Stripe) and where the full instructions are."
+    },
+    "header": {
+      "title": "Self-hosting",
+      "subtitle": "Antwork's code is public under AGPL-3.0, and you can run your own copy. The hosted version is the easiest way to use it and is free to start."
+    },
+    "breadcrumbRoot": "Docs",
+    "toc": "On this page",
+    "sections": [
+      {
+        "id": "open-source",
+        "title": "Antwork is open source",
+        "body": [
+          "The web app, the MCP server and the REST API are one public repository on GitHub, licensed under AGPL-3.0. The `antwork` CLI in the same repository is MIT.",
+          "You can read the code, change it and run it yourself. If you run a changed copy as a service for other people, AGPL-3.0 asks you to offer them its source."
+        ],
+        "links": [{ "to": "repository", "label": "The repository on GitHub" }]
+      },
+      {
+        "id": "best-effort",
+        "title": "Supported on a best-effort basis",
+        "body": [
+          "There is no support contract for a self-hosted copy, and the hosted version at antwork.io gets new features first. If you want Antwork without running servers, use the hosted version: it starts free."
+        ]
+      },
+      {
+        "id": "what-it-takes",
+        "title": "What it takes",
+        "items": [
+          "The whole stack runs on your machine against the Firebase emulators, with no Firebase project and no Google Cloud account.",
+          "Deploying on your own Firebase project currently needs a small code edit; the README says which file.",
+          "You bring your own developer app on every network you want to post to (X, Meta, LinkedIn, TikTok, Google, Pinterest and so on), and some networks review an app before it can post for anyone other than you.",
+          "Scheduled posts use Google Cloud Tasks, notification emails use Resend, and plans use Stripe. A post published right away does not need Cloud Tasks.",
+          "`ANTWORK_SELF_HOSTED=true` turns off the marketing pages and keeps the app, the docs and the API."
+        ]
+      },
+      {
+        "id": "instructions",
+        "title": "The instructions",
+        "body": [
+          "The requirements, the commands and the details are kept in one place, the README's \"Running it yourself\" section, so they never drift from the code."
+        ],
+        "links": [{ "to": "readme", "label": "Running it yourself, in the README" }]
+      },
+      {
+        "id": "name",
+        "title": "The name and logo",
+        "body": [
+          "The licence covers the code, not the Antwork name, logo or other brand assets. A fork or a copy you host for other people uses its own name and branding; the trademark policy says what that covers."
+        ],
+        "links": [{ "to": "trademarks", "label": "Trademark policy" }]
+      }
+    ]
   },
   "docsAutopilot": {
     "meta": {

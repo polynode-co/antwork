@@ -3,11 +3,13 @@ import { Link } from '@/i18n/routing'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { CookieSettingsButton } from '@/components/analytics/cookie-banner'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
+import { REPOSITORY_URL } from '@/lib/repository'
 
 /**
  * The public footer, "Footer M1" in antwork-footer.pen: a kicker, a directory
  * of twelve pages with a mono caption each, the meadow illustration, and one
- * mono line with the credit, cookie settings, the copyright and EN / ES.
+ * mono line with the credit, the source-code link, cookie settings, the
+ * copyright and EN / ES.
  *
  * A server component with no client state of its own, so none of its copy
  * reaches the browser bundle; the cookie button and the language switch are
@@ -132,7 +134,7 @@ export function SiteFooter() {
           />
         </div>
 
-        {/* Its two inline links carry a faint underline: in a line of text,
+        {/* Its inline links carry a faint underline: in a line of text,
             colour alone does not mark a link (WCAG 1.4.1). */}
         {/* One mono line over the foot of the picture from xl, where it fits on
             one line in both languages; below that, the same items stacked under
@@ -148,7 +150,17 @@ export function SiteFooter() {
                 className="underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#F4F2EE] hover:decoration-flame"
               >
                 {t('builtBy')}
-              </Link>
+              </Link>{' '}
+              ·{' '}
+              {/* The source is public under AGPL-3.0: every public page says so here. */}
+              <a
+                href={REPOSITORY_URL}
+                target="_blank"
+                rel="noopener"
+                className="underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#F4F2EE] hover:decoration-flame"
+              >
+                {t('openSource')}
+              </a>
             </span>
           </p>
           <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:gap-[18px]">

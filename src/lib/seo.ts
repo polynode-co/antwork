@@ -4,6 +4,7 @@ import { listingProfiles } from "@/lib/distribution/listings"
 import { PAID_PLANS, PAID_PLAN_NAMES, PLANS } from "@/lib/billing/entitlements"
 import platformRules from "@/lib/platforms/common/platform-rules.json"
 import { isMarkdownPage, markdownPathFor } from "@/lib/page-markdown/paths"
+import { REPOSITORY_URL } from "@/lib/repository"
 
 /** The networks the home description names after "Instagram, TikTok, YouTube and", from the rules file, so a new platform moves it. */
 const MORE_NETWORKS = Object.keys(platformRules.textLimits).length - 3
@@ -329,9 +330,9 @@ export const organizationStructuredData = (locale: string = 'en') => {
     // ledger so a new listing lands here by being recorded, not by remembering.
     "sameAs": [
       siteConfig.links.twitter,
-      // The public Claude Code plugin repo: a profile we own, unlike the
+      // The public source repository (AGPL-3.0): a profile we own, unlike the
       // directory listings below.
-      "https://github.com/polynode-co/antwork",
+      REPOSITORY_URL,
       ...listingProfiles(),
     ],
     // Named by `@id` rather than inlined, so the Person emitted on /about and

@@ -3,7 +3,7 @@ title: "4 Best Postiz Alternatives in 2026 (MCP and Pricing Checked)"
 seoTitle: "4 Best Postiz Alternatives in 2026 (MCP Checked)"
 description: "Postiz is open source with an MCP server. These are the alternatives if you want a free tier, no server to run, deeper analytics or a pure API: Antwork, Buffer, Metricool and Ayrshare, each checked against the vendor's own pages on 10 October 2026."
 date: "2026-10-10"
-updated: "2026-10-21"
+updated: "2026-12-07"
 author: "Iker G."
 tags: ["postiz alternative", "MCP", "comparison", "social media tools"]
 tableHeading: "The alternatives compared"
@@ -11,10 +11,10 @@ itemCount: 4
 itemNoun: "alternatives"
 tldr:
   - "Postiz is an open-source (AGPL-3.0) scheduler with a hosted MCP server on every plan. Hosted plans start at $29 a month for 5 channels after a 7-day trial; there is no free hosted tier. You can self-host it, though Postiz says agent features ship to the hosted platform first."
-  - "Antwork is the hosted option built only for posting from Claude or ChatGPT: no server to run, OAuth sign-in, free for 2 accounts and 10 posts a month, or $19 a month on Pro for 5 accounts and unlimited posts."
+  - "Antwork is the hosted option built only for posting from Claude or ChatGPT: no server to run, OAuth sign-in, free for 2 accounts and 10 posts a month, or $19 a month on Pro for 5 accounts and unlimited posts. It is open source too (AGPL-3.0); self-hosting it is best effort, and you bring your own developer app on each network."
   - "Buffer and Metricool both run official MCP servers included on their Free plans. Buffer is the simple scheduler with 12 networks; Metricool is the analytics suite with competitors and ads reporting."
   - "Ayrshare is a social media API for developers with an MCP server that takes a Bearer API key, so it suits Claude Code and Cursor rather than claude.ai. Plans start at $149 a month."
-  - "Stay on Postiz if you want to self-host, need 30+ networks, or want image and video generation in the same tool."
+  - "Stay on Postiz if you need 30+ networks or want image and video generation in the same tool. Both Postiz and Antwork are open source under AGPL-3.0 and can be self-hosted."
 faqs:
   - question: "What is a good alternative to Postiz?"
     answer: "It depends on why you are leaving. For a free tier with no server to run, Antwork (2 accounts and 10 posts a month), Buffer (3 channels, 10 scheduled posts each) or Metricool (1 brand, 20 posts a month). For analytics and competitor research, Metricool. For a developer API to build on, Ayrshare. All four have MCP servers."
@@ -26,6 +26,8 @@ faqs:
     answer: "Antwork, Buffer and Metricool all sign in with OAuth, so they work as connectors in claude.ai. Ayrshare's MCP server authenticates only with a static Bearer header, and Ayrshare says a personal custom connector in claude.ai or Claude Desktop cannot send one."
   - question: "Is there a hosted Postiz alternative so I don't run a server?"
     answer: "Yes. Antwork, Buffer and Metricool are hosted services with remote MCP servers; you paste a URL or pick them from a directory and sign in. Postiz's own hosted plans also mean no server to run, from $29 a month."
+  - question: "Is there an open-source alternative to Postiz?"
+    answer: "Yes. Antwork is open source too, under AGPL-3.0, with its code on GitHub (github.com/polynode-co/antwork). Self-hosting it is best effort: there is no support contract, the hosted version gets features first, and you bring your own developer app on every network. The hosted version at antwork.io is free to start."
 published: true
 ---
 
@@ -45,7 +47,8 @@ For every social media MCP server side by side, see [the social media MCP server
 - **A simple scheduler app with an MCP on the free plan:** [Buffer](#buffer).
 - **Analytics, competitors and ads reporting your AI can query:** [Metricool](#metricool).
 - **An API to build social posting into your own product:** [Ayrshare](#ayrshare).
-- **Self-hosting, 30+ networks or AI images and video:** stay on [Postiz](#when-to-stay-on-postiz).
+- **Open source you can self-host:** [Postiz](#when-to-stay-on-postiz) or [Antwork](#antwork), both AGPL-3.0.
+- **30+ networks or AI images and video:** stay on [Postiz](#when-to-stay-on-postiz).
 
 ## What you are comparing against: Postiz
 
@@ -73,9 +76,11 @@ Prices are monthly unless noted. Vendors change pricing without notice, so open 
 
 **Best for:** people who want to post from Claude or ChatGPT without running anything. Antwork is a hosted MCP server at `https://api.antwork.io/mcp`: you add the URL as a connector (in ChatGPT, connect it from [its directory listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80)), sign in with OAuth, and connect your social accounts. There is no API key, no server and no Docker. Before drafting, your AI reads up to 15 of the account's recent posts with their engagement, so drafts start from how that account already writes. A campaign sends a separate post to each account, each with its own text, and every draft comes back in the chat with a link into Antwork's composer.
 
+Antwork is also [open source on GitHub](https://github.com/polynode-co/antwork) under AGPL-3.0. The hosted version is the main path; [running it yourself](/docs/self-hosting) is supported on a best-effort basis, and a self-hosted copy needs its own developer app on every network.
+
 **Pricing:** [free for {{freeAccounts}} accounts and {{freePosts}} posts a month; Pro is {{proPrice}} a month or {{proYearlyPrice}} a year for {{proAccounts}} accounts and unlimited posts; Business is {{businessPrice}} a month or {{businessYearlyPrice}} a year for {{businessAccounts}} accounts; Scale is {{scalePrice}} a month or {{scaleYearlyPrice}} a year for {{scaleAccounts}} accounts; Agency is {{agencyPrice}} a month or {{agencyYearlyPrice}} a year for {{agencyAccounts}} accounts, with client approvals and a private review link per client](/pricing). It publishes to LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube and Pinterest, and connects to Claude, ChatGPT, Claude Code, Codex, Cursor, VS Code, Windsurf and Gemini CLI.
 
-**Limitations against Postiz:** not open source and not self-hostable; {{platformCount}} networks against Postiz's 30+; no image or video generation; no inbox.
+**Limitations against Postiz:** self-hosting is best effort, with no support contract, and features reach the hosted version first; {{platformCount}} networks against Postiz's 30+; no image or video generation; no inbox.
 
 ### Buffer
 
@@ -103,6 +108,6 @@ Prices are monthly unless noted. Vendors change pricing without notice, so open 
 
 ## When to stay on Postiz
 
-Postiz is the right answer if you want the code: you can read it, self-host it and keep your data on your own server. It is also the widest here, with 30+ networks, and its custom MCP connector includes image generation, video generation and clipping that none of the alternatives above offer. If you are happy paying from $29 a month for the hosted version, you also skip running a server.
+Postiz is a good answer if you want the code: you can read it, self-host it and keep your data on your own server. Antwork's code is public under AGPL-3.0 as well, with self-hosting on a best-effort basis. Postiz is also the widest here, with 30+ networks, and its custom MCP connector includes image generation, video generation and clipping that none of the alternatives above offer. If you are happy paying from $29 a month for the hosted version, you also skip running a server.
 
 The alternatives win when you want a free hosted tier (Antwork, Buffer, Metricool), deeper analytics (Metricool), or an AI-first workflow where drafts start from each account's own posts and come back in the chat (Antwork).

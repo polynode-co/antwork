@@ -102,6 +102,7 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/platforms', key: 'platforms', icon: DOCS_ICON.platforms },
       { href: '/docs/instagram-professional', key: 'instagramProfessional', icon: DOCS_ICON.instagramProfessional },
       { href: '/docs/limits', key: 'limits', icon: DOCS_ICON.limits },
+      { href: '/docs/self-hosting', key: 'selfHosting', icon: DOCS_ICON.selfHosting },
     ],
   },
   {

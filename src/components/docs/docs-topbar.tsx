@@ -5,6 +5,7 @@ import { KeyRound } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { DocsSearchTrigger, type DocsSearchEntry } from '@/components/docs/docs-search'
+import { REPOSITORY_URL } from '@/lib/repository'
 
 /**
  * The docs' own top bar, in place of the marketing header.
@@ -17,7 +18,7 @@ import { DocsSearchTrigger, type DocsSearchEntry } from '@/components/docs/docs-
  * No changelog link: /changelog is product news, not reference, so it lives
  * in the site footer with the blog.
  */
-const GITHUB_URL = 'https://github.com/polynode-co/antwork'
+const GITHUB_URL = REPOSITORY_URL
 
 export function DocsTopBar({ searchEntries }: { searchEntries: DocsSearchEntry[] }) {
   const t = useTranslations('docsChrome')
