@@ -15,6 +15,7 @@ import pytest
 
 from app.analytics import mcp_results
 from app.mcp import context, server
+from app.storage import firebase_storage
 from app.uploads import tickets
 
 WID = "ws-1"
@@ -87,13 +88,13 @@ def env(monkeypatch):
     )
     monkeypatch.setattr(server.nextjs_client, "register_media", register)
     monkeypatch.setattr(server, "_measure_video_duration", no_probe)
-    def fetch_and_store(wid, source_url, *, prefix="logo", admit=None):
-        # The downloaded file is 2048 bytes; the owner's storage is asked first.
+    def stream_and_store(wid, source_url, *, prefix="upload", admit=None, deadline=None):
+        # A ChatGPT attachment of 2048 bytes; the owner's storage is asked first.
         if admit is not None and not admit(2048):
             return server.UrlUploadFailure("storage_limit_reached", size=2048)
-        return URL
+        return firebase_storage.StoredMedia(URL, "image/png", 2048)
 
-    monkeypatch.setattr(server, "fetch_and_upload_from_url", fetch_and_store)
+    monkeypatch.setattr(server, "stream_url_to_storage", stream_and_store)
     monkeypatch.setattr(server.nextjs_client, "check_media_storage", lambda w, *, actor_id, size: None)
     monkeypatch.setattr(server.nextjs_client, "mint_upload_ticket", mint)
     server.url_fetch_limiter._hits.clear()
@@ -167,7 +168,7 @@ async def test_a_file_reference_without_a_url_gets_the_refusal_not_a_schema_erro
     model = _tools()["add_media"].fn_metadata.arg_model
     parsed = model.model_validate({"file": file}).file
     assert parsed.download_url == ""
-    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: pytest.fail("must not fetch"))
+    monkeypatch.setattr(server, "stream_url_to_storage", lambda *a, **k: pytest.fail("must not fetch"))
     result = await server.add_media(file=parsed, attach_to_post_ids=["p1"])
     assert "did not send a fetchable file reference" in result["error"]
     assert result["recoverable"] is True
@@ -336,7 +337,7 @@ async def test_file_registers_its_declared_type_and_name(env):
     ],
 )
 async def test_file_keeps_the_host_allowlist(env, monkeypatch, download_url):
-    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: pytest.fail("must not fetch"))
+    monkeypatch.setattr(server, "stream_url_to_storage", lambda *a, **k: pytest.fail("must not fetch"))
     result = await server.add_media(file=_chatgpt_file(download_url), attach_to_post_ids=["p1"])
     assert "did not send a fetchable file reference" in result["error"]
     assert result["recoverable"] is True
@@ -352,9 +353,69 @@ async def test_file_from_openai_blob_storage_is_fetched(env):
 
 
 async def test_file_store_failure_names_the_caps(env, monkeypatch):
-    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: server.UrlUploadFailure("too_large"))
+    monkeypatch.setattr(server, "stream_url_to_storage", lambda *a, **k: server.UrlUploadFailure("too_large"))
     result = await _file()
-    assert "10 MB for images" in result["error"]
+    assert "10 MB for images, 1 GB for video and PDF" in result["error"]
+
+
+async def test_file_over_the_video_cap_names_the_1_gb_limit(env, monkeypatch):
+    cap = server.upload_size_cap_for_mime("video/mp4")
+    monkeypatch.setattr(
+        server,
+        "stream_url_to_storage",
+        lambda *a, **k: server.UrlUploadFailure("too_large", size=cap + 1, max_size=cap),
+    )
+    result = await _file()
+    assert result["code"] == "too_large"
+    assert "is 1 GB" in result["error"]
+    assert env["registered"] == []
+
+
+async def test_file_streams_with_a_deadline_and_records_the_sniffed_type(env, monkeypatch):
+    seen: dict = {}
+
+    def stream(wid, source_url, *, prefix, admit, deadline):
+        seen.update(wid=wid, url=source_url, deadline=deadline)
+        return firebase_storage.StoredMedia(URL, "video/mp4", 600 * 1024 * 1024)
+
+    monkeypatch.setattr(server, "stream_url_to_storage", stream)
+    result = await _file()
+    assert result["success"] is True
+    assert seen["url"].startswith("https://files.oaiusercontent.com/")
+    assert seen["deadline"] is not None
+    assert env["registered"][0]["size"] == 600 * 1024 * 1024
+    assert env["registered"][0]["mime_type"] == "video/mp4"
+
+
+async def test_a_transfer_the_call_gave_up_on_is_deleted_when_it_lands(env, monkeypatch):
+    import asyncio
+    import time
+
+    deleted: list[str] = []
+    monkeypatch.setattr(server, "_CHATGPT_FILE_SECONDS", -44.9)  # the outer wait: 0.1 s
+    monkeypatch.setattr(server, "delete_stored_media", deleted.append)
+
+    def slow_stream(*a, **k):
+        time.sleep(0.3)
+        return firebase_storage.StoredMedia(URL, "video/mp4", 5000)
+
+    monkeypatch.setattr(server, "stream_url_to_storage", slow_stream)
+    result = await _file(attach_to_post_ids=["p1"])
+    assert result["code"] == "transfer_timeout"
+    for _ in range(50):
+        if deleted:
+            break
+        await asyncio.sleep(0.05)
+    assert deleted == [URL]
+    assert env["registered"] == [] and env["appended"] == []
+
+
+async def test_file_too_slow_to_copy_routes_to_the_media_page(env, monkeypatch):
+    monkeypatch.setattr(server, "stream_url_to_storage", lambda *a, **k: server.UrlUploadFailure("transfer_timeout"))
+    result = await _file()
+    assert result["code"] == "transfer_timeout"
+    assert "Media page" in result["error"] and "nothing was stored" in result["error"]
+    assert "transfer_timeout" in mcp_results._EXPECTED_CODES
 
 
 # --- url: SSRF-safe fetch failures and the rate limit ---------------------------

@@ -18,7 +18,7 @@ import httpx
 from firebase_admin import storage
 
 from app.config import FIREBASE_STORAGE_BUCKET
-from app.storage.safe_fetch import BlockedUrl, ResponseTooLarge, safe_get
+from app.storage.safe_fetch import BlockedUrl, ResponseTooLarge, safe_get, safe_stream
 
 # Upload ceilings, from the generated mirror of the web app's
 # `platform-rules.json` (`uploadLimits`). One definition for the web's media
@@ -521,6 +521,137 @@ def upload_from_url(
     """`fetch_and_upload_from_url` for callers that only need the URL or None."""
     result = fetch_and_upload_from_url(workspace_id, source_url, prefix=prefix)
     return result if isinstance(result, str) else None
+
+
+def _declared_length(resp: httpx.Response) -> int | None:
+    """The response's Content-Length, or None when absent or not a number.
+
+    Only ever a hint: the running total is what holds a stream to its cap.
+    """
+    raw = resp.headers.get("content-length")
+    try:
+        return int(raw) if raw is not None else None
+    except ValueError:
+        # error-reporting: log-only — a malformed header is the host's; the
+        # running total still enforces the cap.
+        return None
+
+
+def _abort_quietly(upload: StreamingMediaUpload | None) -> None:
+    if upload is not None:
+        upload.abort()
+
+
+def stream_url_to_storage(
+    workspace_id: str,
+    source_url: str,
+    *,
+    prefix: str = "upload",
+    admit: Callable[[int], bool] | None = None,
+    deadline: float | None = None,
+) -> StoredMedia | UrlUploadFailure:
+    """Stream the file at *source_url* straight into the workspace media folder.
+
+    For `add_media(file=...)`, whose ChatGPT attachment can be a video or PDF
+    up to `videoPdfBytes`: unlike `fetch_and_upload_from_url`, the body is
+    never held whole. The first bytes decide the type (`classify_media_head`),
+    the per-type cap (`upload_size_cap_for_mime`) applies to the declared
+    length and then to the running total, and the bytes go to a GCS resumable
+    upload `STREAM_CHUNK_BYTES` at a time, as `PUT /uploads/{token}` does.
+
+    *admit* is asked with the declared length before storage opens (when the
+    host sends one) and with the real size before the object is finalized;
+    `False` answers `storage_limit_reached`. *deadline* is a
+    `time.monotonic()` value: past it the transfer stops with
+    `transfer_timeout`. Every refusal or failure after storage opened cancels
+    the upload, so nothing partial is left in the bucket.
+    """
+    host = _url_host_only(source_url)
+    upload: StreamingMediaUpload | None = None
+
+    def late() -> bool:
+        return deadline is not None and time.monotonic() > deadline
+
+    try:
+        with httpx.Client(timeout=30) as client, safe_stream(client, source_url) as resp:
+            if resp.status_code != 200:
+                # error-reporting: log-only — the host's answer, not our code.
+                logger.warning("stream_url_to_storage: %s -> %d", host, resp.status_code)
+                return UrlUploadFailure("remote_http_error", status=resp.status_code)
+            declared = _declared_length(resp)
+            chunks = resp.iter_bytes()
+            head = bytearray()
+            ended = False
+            while len(head) < SNIFF_HEAD_BYTES:
+                try:
+                    head += next(chunks)
+                except StopIteration:
+                    # error-reporting: log-only — the end of the body, not a failure.
+                    ended = True
+                    break
+            if not head:
+                return UrlUploadFailure("empty_file", size=0)
+            content_type = classify_media_head(bytes(head))
+            if isinstance(content_type, UrlUploadFailure):
+                logger.warning("stream_url_to_storage: %s refused (%s)", host, content_type.code)
+                return content_type
+            if ended and len(head) < MIN_MEDIA_BYTES:
+                return UrlUploadFailure("empty_file", size=len(head))
+            cap = upload_size_cap_for_mime(content_type) or _MAX_BYTES_IMAGE
+            if (declared is not None and declared > cap) or len(head) > cap:
+                logger.info("stream_url_to_storage: %s declared %s bytes over %d", host, declared, cap)
+                return UrlUploadFailure("too_large", size=declared or len(head), max_size=cap)
+            if admit is not None and declared is not None and not admit(declared):
+                # error-reporting: log-only — the owner's plan, answered with a code.
+                return UrlUploadFailure("storage_limit_reached", size=declared)
+
+            upload = StreamingMediaUpload(workspace_id, content_type, prefix=prefix)
+            pending = bytearray(head)
+            total = len(head)
+            for chunk in () if ended else chunks:
+                total += len(chunk)
+                if total > cap:
+                    _abort_quietly(upload)
+                    logger.info("stream_url_to_storage: %s passed the %d-byte cap", host, cap)
+                    return UrlUploadFailure("too_large", max_size=cap)
+                if late():
+                    _abort_quietly(upload)
+                    logger.warning("stream_url_to_storage: %s too slow, stopped at %d bytes", host, total)
+                    return UrlUploadFailure("transfer_timeout", size=declared)
+                pending += chunk
+                if len(pending) >= STREAM_CHUNK_BYTES:
+                    upload.write(bytes(pending))
+                    pending.clear()
+            if total < MIN_MEDIA_BYTES:
+                _abort_quietly(upload)
+                return UrlUploadFailure("empty_file", size=total)
+            if admit is not None and total != declared and not admit(total):
+                _abort_quietly(upload)
+                return UrlUploadFailure("storage_limit_reached", size=total)
+            if pending:
+                upload.write(bytes(pending))
+            url = upload.finish()
+        logger.info("stream_url_to_storage: stored %d bytes (%s) from %s", total, content_type, host)
+        return StoredMedia(url, content_type, total)
+    except BlockedUrl as exc:
+        # error-reporting: log-only — a refused redirect hop is the host's.
+        logger.warning("stream_url_to_storage: refused %s: %s", host, exc)
+        _abort_quietly(upload)
+        return UrlUploadFailure("blocked_url")
+    except httpx.TimeoutException as exc:
+        # error-reporting: log-only — a slow third-party host; the partial upload is cancelled.
+        logger.warning("stream_url_to_storage: fetch timed out for %s: %s", host, type(exc).__name__)
+        _abort_quietly(upload)
+        return UrlUploadFailure("fetch_timeout")
+    except httpx.HTTPError as exc:
+        # error-reporting: log-only — the host dropped the download; the partial upload is cancelled.
+        logger.warning("stream_url_to_storage: fetch failed for %s: %s", host, type(exc).__name__)
+        _abort_quietly(upload)
+        return UrlUploadFailure("fetch_failed")
+    except Exception:
+        logger.exception("stream_url_to_storage: storing the file from %s failed", host)
+        _abort_quietly(upload)
+        return UrlUploadFailure("storage_failed")
 
 
 # ---------------------------------------------------------------------------
