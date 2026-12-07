@@ -215,9 +215,27 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "custom instructions, where every chat sees them.",
     ),
     (
-        (r"\b(avatar|voiceover|animated|graphics?|timed text|generate .{0,30}(video|image))\b",),
-        "Antwork does not make images or videos: it publishes the file it is given. Make it "
-        "in another tool (or with this AI, if it can), then add_media puts it on the post.",
+        # 2026-12-07 (#3758): asks to generate or edit video (narrated, AI video,
+        # clip cutting, a still turned into an MP4) hear the next step, not only
+        # the refusal. "Create a post with a video" is publishing, so not here.
+        (
+            r"\b(avatars?|voice-?overs?|narrat\w*|animated|animations?|graphics?|timed text|"
+            r"(ai|text)[- ](to[- ])?(generated )?(videos?|images?|clips?)|"
+            r"(generat\w*|render\w*|produc\w*) .{0,40}(videos?|images?|clips?|mp4|shorts|reels?)|"
+            r"mak\w* (a |an |the |some |my )?(\w+ ){0,3}(videos?|clips?|images?|shorts|mp4)|"
+            r"(video|clip) edit\w*|"
+            r"(edit\w*|cut\w*|trim\w*|splic\w*|clip\w*) (up )?(the |a |my |this |long |short |\w+ ){0,3}"
+            r"(videos?|clips?|footage|recordings?)(?! (titles?|descriptions?|captions?|tags?))|"
+            r"(convert\w*|turn\w*) .{0,40}(images?|photos?|pictures?|stills?) .{0,30}(into|to) .{0,20}(mp4|videos?|clips?)|"
+            r"(images?|photos?|stills?)[- ]to[- ](mp4|videos?))\b",
+        ),
+        "Antwork does not make or edit images or videos (no generating, voiceover, cutting "
+        "clips or turning an image into an MP4): it publishes the file it is given. The next "
+        "step: make the file with this AI's own image or video tool, if it has one, or in "
+        "another app, then hand it to Antwork with add_media (a file attached in this chat, "
+        "a public https URL or share link, or an upload for files over 100 MB) with "
+        "attach_to_post_ids=[the post], and draft, schedule or publish that post as usual. "
+        "Shorts, Reels and TikToks are vertical 9:16 video.",
     ),
     (
         (r"\bfacebook\b", r"\breels?\b"),

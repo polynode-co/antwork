@@ -53,8 +53,8 @@ REAL_ASKS = [
     ("A post went to the wrong Facebook Page; fix the connection", "Connections, the account, Disconnect"),
     ("Choose which accounts stay active and reactivate a paused one", "chooseActiveUrl"),
     ("Store brand guidelines in the workspace", "custom instructions"),
-    ("Generate a TikTok video with an animated avatar and voiceover", "does not make images or videos"),
-    ("Make quote graphics and schedule them", "does not make images or videos"),
+    ("Generate a TikTok video with an animated avatar and voiceover", "does not make or edit images or videos"),
+    ("Make quote graphics and schedule them", "does not make or edit images or videos"),
     ("Publish Facebook Reels", '"publishType": "reel"'),
     ("Auto-reply to Facebook comments without approval", "no unattended auto-reply"),
     ("Mark imported drafts as already published", "cannot mark posts as already published"),
@@ -89,6 +89,42 @@ def test_tiktok_sound_asks_hear_the_send_to_app_choice(ask):
 
 def test_a_dm_inbox_still_hears_about_direct_messages():
     assert "direct messages" in answer_for("Read my Instagram inbox")
+
+
+# #3758: asks to make or edit video hear the next step, add_media.
+VIDEO_MAKING_ASKS = [
+    "Generate a full narrated video (voiceover, images, editing) for a YouTube channel every day",
+    "Generate a realistic 9:16 AI video with a Spanish voiceover for a YouTube Short",
+    "Make viral short clips for TikTok/Reels/Shorts: tools that cut, generate or edit video",
+    "Convert an uploaded image to a short vertical MP4 for a TikTok draft",
+    "Need a video editing tool to trim my recording",
+    "Cut a long video into clips",
+    "Text-to-video for an Instagram Reel",
+]
+
+
+@pytest.mark.parametrize("ask", VIDEO_MAKING_ASKS)
+def test_video_making_asks_hear_to_make_the_file_then_add_media(ask):
+    text = answer_for(ask)
+    assert not text.startswith("No Antwork tool does this today"), text
+    assert "does not make or edit images or videos" in text
+    assert "add_media" in text
+    assert "attach_to_post_ids" in text
+
+
+def test_publishing_and_youtube_edits_do_not_hear_about_making_video():
+    for ask in [
+        "Create a post with a video for TikTok",
+        "Publish my video as a Reel",
+        "Edit YouTube video titles and make playlists",
+        "Edit the title of a published YouTube video and add SRT captions",
+        *(
+            ask
+            for ask, _expected in [*CASES, *REAL_ASKS]
+            if _expected != "does not make or edit images or videos"
+        ),
+    ]:
+        assert "does not make or edit" not in answer_for(ask), ask
 
 
 @pytest.mark.parametrize(("ask", "expected"), REAL_ASKS)
