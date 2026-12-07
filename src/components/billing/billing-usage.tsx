@@ -129,11 +129,18 @@ export function BillingUsage({ plans, postsResetOn, shortDate }: {
               icon={<Image src="/x-logo.svg" alt="" width={14} height={14} className="h-3.5 w-3.5 shrink-0" />}
               label={t('xPosts')}
               value={n(usage.posts)}
-              of={usage.fairUseCeiling !== null ? t('of', { limit: n(usage.fairUseCeiling) }) : null}
-              meter={usage.fairUseCeiling !== null ? { used: usage.posts, limit: usage.fairUseCeiling, warn: true } : null}
-              foot={usage.fairUseCeiling !== null ? t('left', { count: Math.max(0, usage.fairUseCeiling - usage.posts) }) : t('noLimit')}
+              // A plan with no X posts included (a lifetime plan) has no meter: each X post is a credit.
+              of={usage.fairUseCeiling ? t('of', { limit: n(usage.fairUseCeiling) }) : null}
+              meter={usage.fairUseCeiling ? { used: usage.posts, limit: usage.fairUseCeiling, warn: true } : null}
+              foot={
+                usage.fairUseCeiling === 0
+                  ? t('creditsOnly')
+                  : usage.fairUseCeiling !== null
+                    ? t('left', { count: Math.max(0, usage.fairUseCeiling - usage.posts) })
+                    : t('noLimit')
+              }
             />
-            {usage.linksAllowed && usage.linkPostsIncluded !== null && (
+            {usage.linksAllowed && !!usage.linkPostsIncluded && (
               <UsageRow
                 icon={<RowIcon icon={Link2} />}
                 label={t('xLinkPosts')}

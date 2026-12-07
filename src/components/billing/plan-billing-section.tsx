@@ -72,6 +72,8 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
   const tier = plans.tier;
   /** A comp at a plan (`compPlan`): shown as that plan, on the house, with nothing to buy, switch or cancel. */
   const compPlan: PaidPlan | null = isPaidPlan(tier) && plans.comped === true ? tier : null;
+  /** A lifetime plan (AppSumo codes, #2878): read as a comp at the plan it mirrors, with its own lines. */
+  const lifetime = compPlan !== null && plans.lifetime === true;
   /** The plan a live subscription pays for. */
   const paid: PaidPlan | null = isPaidPlan(tier) && compPlan === null ? tier : null;
   /** The plan the running trial gives (Pro unless another was chosen). */
@@ -525,7 +527,9 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
   const features = copy.features(listPlan, interval);
   const description = paid
     ? t('plan.descPaid')
-    : compPlan || tier === 'comped'
+    : lifetime
+      ? t('plan.descLifetime')
+      : compPlan || tier === 'comped'
       ? t('plan.descComped')
       : tier === 'trial'
         ? t('plan.descTrial')
@@ -601,9 +605,11 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
                   ? t('plan.billed', { period: plans.proInterval ?? 'month', count: PLANS[paid].accounts })
                   : trialPlan
                     ? t('plan.trialSub', { count: PLANS[trialPlan].accounts })
-                    : compPlan || tier === 'comped'
-                      ? t('plan.compedSub')
-                      : t('plan.freeSub')}
+                    : lifetime
+                      ? t('plan.lifetimeSub', { codes: plans.lifetimeCodes ?? 1, max: PLANS.lifetime.maxCodes })
+                      : compPlan || tier === 'comped'
+                        ? t('plan.compedSub')
+                        : t('plan.freeSub')}
               </span>
             </div>
 
@@ -616,6 +622,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
                 </>
               )}
               {(compPlan || tier === 'comped') && <BigFigure figure={copy.money('0')} unit={t('plan.perMonth')} />}
+              {lifetime && <MonoLine>{t('plan.lifetimeX')}</MonoLine>}
               {tier === 'free' && (
                 <>
                   <BigFigure figure={copy.money('0')} unit={t('plan.perMonth')} />

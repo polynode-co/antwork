@@ -10,6 +10,7 @@ import {
   type YearlyOffer,
   activeGraceEnd,
   isPaidPlan,
+  lifetimeCodesOf,
   resolvePlanEntitlements,
   trialStatus,
   type PaidPlan,
@@ -34,6 +35,13 @@ export interface PlansSummary {
    * as that plan's tier with this set. Nothing to buy, switch or cancel.
    */
   comped: boolean;
+  /**
+   * A lifetime plan (AppSumo codes, #2878): `tier` is the plan it mirrors and
+   * `comped` is set. `lifetimeCodes` is how many codes it holds (1 to 3), 0
+   * on any other plan.
+   */
+  lifetime?: boolean;
+  lifetimeCodes?: number;
   accountLimit: number | null;
   accountsUsed: number;
   /** Accounts paused above the tier's limit (`pausedAccountBillingFields`). */
@@ -164,6 +172,8 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
     return {
       tier: entitlements.tier,
       comped: entitlements.comped,
+      lifetime: entitlements.lifetime === true,
+      lifetimeCodes: entitlements.lifetime ? lifetimeCodesOf(data) : 0,
       accountLimit: entitlements.accountLimit,
       accountsUsed,
       accountsPaused,

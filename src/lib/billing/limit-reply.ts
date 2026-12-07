@@ -205,16 +205,23 @@ export function limitReply(
     // it, X post credits pay for each one at what X charges (#2877). Other
     // networks still post.
     const when = vars.resetsAt ? ` on ${vars.resetsAt.toISOString().slice(0, 10)}` : '';
+    // A lifetime plan includes no X posts (#2878): every one is a credit, and nothing resets.
+    const creditsOnly = vars.limit === 0;
     userMessage =
-      `You've used the ${vars.limit} X posts your plan includes this month, so I can't schedule this X post right now. ` +
-      `Your other networks aren't affected, and X posting resets with your billing cycle${when}. ` +
+      (creditsOnly
+        ? `Your plan posts to X with X post credits, one per post, and none are left, so I can't schedule this X post right now. ` +
+          `Your other networks aren't affected. `
+        : `You've used the ${vars.limit} X posts your plan includes this month, so I can't schedule this X post right now. ` +
+          `Your other networks aren't affected, and X posting resets with your billing cycle${when}. `) +
       (vars.creditsOnSale
         ? `To keep posting on X now, buy X post credits (one per post, at what X charges us: ${xCreditsPackLine('post')}) here: ${billingUrl(`mcp_${kind}`, { workspaceId: vars.workspaceId })}#x-link-credits, or a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`
         : `For more X posts, a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`);
   } else if (kind === 'x_link_credits') {
     const included = vars.limit ? `${vars.limit} X link posts` : 'X link posts';
     userMessage =
-      `X charges about 13 times more for a post with a link, and the ${included} included in your plan this month are used, so I can't post this one with its link right now. ` +
+      (vars.limit === 0
+        ? `X charges about 13 times more for a post with a link, and your plan posts each one with an X link credit, with none left, so I can't post this one with its link right now. `
+        : `X charges about 13 times more for a post with a link, and the ${included} included in your plan this month are used, so I can't post this one with its link right now. `) +
       `I can post it without the link (your profile bio is the usual place for it), or you can buy X link credits (one per link post, at what X charges us: ${xCreditsPackLine('link')}) here: ${upgradeUrl}. ${CARRY_ON}`;
   } else if (kind === 'comments') {
     userMessage =

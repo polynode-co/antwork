@@ -206,6 +206,9 @@ describe('users', () => {
     ['xPostCredits', 1000],
     ['proScheduledPlan', 'agency'],
     ['currentPeriodStart', new Date('2099-01-01')],
+    // A lifetime plan (#2878): three code ids are Scale.
+    ['appsumoCodes', ['a', 'b', 'c']],
+    ['lifetimeSince', new Date('2020-01-01')],
     // The legacy billing model's entitlement: with an active status, a paid plan.
     ['plan', 'pro'],
     ['plan', 'free'],
@@ -225,6 +228,7 @@ describe('users', () => {
     ['freeGraceEndsAt', new Date('2099-01-01')],
     ['xLinkCredits', 1000],
     ['xPostCredits', 1000],
+    ['appsumoCodes', ['a', 'b', 'c']],
   ])('denies creating a profile that already carries %s', async (field, value) => {
     await assertFails(
       setDoc(doc(asUser(env, OUTSIDER), `users/${OUTSIDER}`), {

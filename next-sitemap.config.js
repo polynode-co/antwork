@@ -165,6 +165,10 @@ module.exports = {
     '/client/*',
     '/en/client/*',
     '/es/client/*',
+    // The AppSumo redeem page (#2878): for buyers holding a code, never indexed.
+    '/appsumo',
+    '/en/appsumo',
+    '/es/appsumo',
     // src/app/manifest.ts is a metadata route, not a page: the build manifest
     // lists it like one, so it is excluded by name (#3503).
     '/manifest.webmanifest',
@@ -341,6 +345,8 @@ module.exports = {
           // Auth surfaces are noindex, and several have no crawlable content at
           // all (client-only token handoffs).
           '/login',
+          // The AppSumo redeem page (#2878), for buyers holding a code: noindex.
+          '/appsumo',
         ];
 
         // The top-level `exclude` list does NOT apply to additionalPaths, so

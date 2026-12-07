@@ -6077,6 +6077,7 @@
       "xThreadInvalid": "Este hilo no puede publicarse así: mantén cada publicación en 280 caracteres como máximo, y un enlace en una sola publicación (X cobra cada publicación con enlace).",
       "xFairUseReached": "Tu plan incluye {limit} publicaciones en X por ciclo de facturación, y ya están usadas. Compra créditos de publicaciones de X en Facturación (al precio que nos cobra X) o espera a que se renueve tu ciclo. Tus otras redes no se ven afectadas.",
       "xLinkCreditsNeeded": "Las {limit} publicaciones de X con enlace incluidas en tu plan este ciclo ya están usadas. Compra créditos de enlaces de X en Facturación o quita el enlace.",
+      "xCreditsOnly": "Tu plan de por vida publica en X con créditos de X, uno por publicación (una publicación con enlace usa un crédito de enlace de X), y no te quedan. Compra créditos de X en Facturación, al precio que X nos cobra. Tus otras redes no se ven afectadas.",
       "tooManyMentions": "Instagram permite {limit} @menciones por texto y este tiene {count}. Quita {overBy}.",
       "tooManyCashtags": "X permite un cashtag ($SÍMBOLO) por publicación y esta tiene {count}. Quita {overBy}.",
       "mentionsOverLimit": "{platform} no puede publicar tantas @menciones. Quita algunas.",
@@ -15970,6 +15971,7 @@
         "descFree": "Lo que tienes ahora y lo que añade el siguiente plan.",
         "descTrial": "Tu prueba, cuándo termina y qué pasa después.",
         "descComped": "Tu plan, por cuenta de la casa.",
+        "descLifetime": "Tu plan de por vida de AppSumo. Aquí no pagas nada, nunca.",
         "yourPlan": "Tu plan",
         "yourTrial": "Tu prueba",
         "billed": "Facturado {period, select, year {anualmente} other {mensualmente}} · {count, plural, one {# cuenta social} other {# cuentas sociales}}",
@@ -15979,6 +15981,8 @@
         "trialSub": "{count, plural, one {# cuenta social} other {# cuentas sociales}} · sin tarjeta",
         "trialEnds": "Termina el {date} · después Free",
         "compedSub": "Por cuenta de la casa, sin tarjeta",
+        "lifetimeSub": "De por vida, {codes} de {max} códigos de AppSumo",
+        "lifetimeX": "Las publicaciones en X usan créditos de X, que compras abajo",
         "renews": "Se renueva el {date}",
         "perMonth": "al mes",
         "perYear": "al año",
@@ -16020,6 +16024,7 @@
         "left": "{count, plural, one {queda #} other {quedan #}}",
         "gbLeft": "quedan {amount} GB",
         "noLimit": "Sin límite",
+        "creditsOnly": "Cada publicación en X usa un crédito",
         "included": "Incluido",
         "paidOnly": "En todos los planes de pago",
         "paused": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} por encima del límite de tu plan.",
@@ -16782,6 +16787,71 @@
         ]
       }
     ]
+  },
+  "appsumo": {
+    "meta": {
+      "title": "Canjea tu código de AppSumo",
+      "description": "Canjea tu código de AppSumo por el plan de por vida de Antwork: Pro, Business o Scale, un código por nivel."
+    },
+    "hero": {
+      "label": "Oferta de por vida de AppSumo",
+      "title": "Canjea tu código de AppSumo",
+      "description": "Cada código que canjeas sube tu cuenta un plan, de por vida: un código es Pro, dos son Business y tres son Scale. Regístrate o inicia sesión, introduce tu código y el plan es tuyo."
+    },
+    "redeem": {
+      "title": "Canjear un código",
+      "loading": "Comprobando si has iniciado sesión…",
+      "signedOut": "Primero regístrate o inicia sesión, con el email con el que quieres usar Antwork. Vuelves directamente aquí para introducir tu código.",
+      "signUp": "Crear tu cuenta",
+      "signIn": "Ya tengo cuenta",
+      "codeKept": "Guardamos tu código para cuando vuelvas.",
+      "codeLabel": "Tu código de AppSumo",
+      "anotherLabel": "Otro código de AppSumo",
+      "submit": "Canjear código",
+      "working": "Canjeando…",
+      "signedInAs": "Canjeando para {email}",
+      "success": "Tienes {plan} de por vida ({codes} de {max} códigos).",
+      "nextCode": "¿Tienes otro código? Canjéalo aquí para subir a {plan}.",
+      "top": "Es el plan de por vida más grande.",
+      "openApp": "Abrir Antwork",
+      "errors": {
+        "invalid": "Ese no es un código válido de Antwork. Compáralo con el código de tu compra en AppSumo (empieza por AW-) y vuelve a intentarlo.",
+        "used": "Este código ya se canjeó en otra cuenta. Si crees que es un error, escríbenos desde el email con el que lo compraste.",
+        "already_yours": "Este código ya está en tu cuenta.",
+        "refunded": "Este código se reembolsó en AppSumo, así que no se puede canjear.",
+        "limit_reached": "Tu cuenta ya tiene 3 códigos, el máximo que se acumula: tienes Scale, el plan de por vida más grande.",
+        "has_subscription": "Ahora mismo pagas un plan. Cancélalo primero en la página de Facturación (sigue hasta el final del periodo pagado) y luego canjea tu código.",
+        "rate_limited": "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.",
+        "unknown": "Algo ha fallado al canjear tu código. Vuelve a intentarlo en un momento."
+      }
+    },
+    "tiers": {
+      "title": "Lo que desbloquean tus códigos",
+      "codes": "{count, plural, one {# código} other {# códigos}}",
+      "detail": "{accounts} cuentas sociales, {gb} GB de archivos"
+    },
+    "included": {
+      "items": [
+        "Publicaciones ilimitadas en todas las redes salvo X",
+        "Redacta, programa y publica desde Claude, ChatGPT y otros asistentes de IA, o desde la app web",
+        "Analíticas, comentarios, publicaciones recurrentes, el buscador de publicaciones virales, webhooks y miembros del equipo",
+        "Las futuras mejoras de tu plan, sin pagar nada más"
+      ]
+    },
+    "steps": {
+      "title": "Cómo canjearlo",
+      "items": [
+        "Compra la oferta en AppSumo y copia tu código.",
+        "Haz clic en Redeem en AppSumo, o ven a esta página.",
+        "Crea tu cuenta de Antwork, o inicia sesión en la que ya tienes.",
+        "Introduce tu código y haz clic en Canjear código.",
+        "¿Tienes más códigos? Canjea cada uno aquí: dos códigos son Business y tres son Scale."
+      ]
+    },
+    "x": {
+      "title": "Sobre X",
+      "body": "X cobra por cada publicación a través de su API, así que las publicaciones en X no entran en la oferta. Cuando quieras publicar en X, compra créditos de X a precio de coste en la página de Facturación: un crédito por publicación. Todas las demás redes funcionan sin comprar nada."
+    }
   },
   "partners": {
     "meta": {

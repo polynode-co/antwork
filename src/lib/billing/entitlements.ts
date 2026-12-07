@@ -92,6 +92,33 @@ export function billsExtraAccounts(plan: unknown): plan is ExtraAccountPlan {
   return isPaidPlan(plan) && 'extraAccountMonthlyUsd' in PLANS[plan];
 }
 
+/**
+ * The lifetime plan (#2878): AppSumo codes, one payment each, never billed
+ * here. Codes stack on the account that redeems them (`appsumoCodes`, the
+ * redeemed codes' ids, written only by `billing/appsumo.ts`): one is Pro, two
+ * Business, three Scale (`PLANS.lifetime.plans`). Each is that plan's
+ * accounts, storage and features, with no X posts included
+ * (`PLANS.lifetime.x`): X bills Antwork per post, so every X post spends an X
+ * credit, sold at cost. No Agency tier, and no extra accounts.
+ */
+export type LifetimePlan = 'builder' | 'business' | 'scale';
+
+export const LIFETIME_PLANS = PLANS.lifetime.plans as readonly LifetimePlan[];
+
+/** How many codes the account holds now, at most `PLANS.lifetime.maxCodes`. */
+export function lifetimeCodesOf(user: Record<string, unknown> | undefined): number {
+  const codes = user?.appsumoCodes;
+  if (!Array.isArray(codes)) return 0;
+  const held = codes.filter((c) => typeof c === 'string' && c !== '').length;
+  return Math.min(held, PLANS.lifetime.maxCodes);
+}
+
+/** The plan the account's codes give, or null without one. */
+export function lifetimePlanOf(user: Record<string, unknown> | undefined): LifetimePlan | null {
+  const codes = lifetimeCodesOf(user);
+  return codes > 0 ? (LIFETIME_PLANS[codes - 1] ?? null) : null;
+}
+
 /** The Agency features, one flag each in every plan's `features` in `plans.json`. */
 export type PlanFeature = keyof typeof plans.free.features;
 
@@ -132,6 +159,12 @@ export interface PlanEntitlements {
    * cancel.
    */
   comped: boolean;
+  /**
+   * A lifetime plan (AppSumo codes, #2878): `tier` is the plan it mirrors and
+   * `comped` is set, as nothing is billed, but X is credits only. Absent on
+   * every other plan.
+   */
+  lifetime?: boolean;
   /** The connected-account limit. `null` = unlimited (a comp). */
   accountLimit: AccountAllowance;
   /** Posts scheduled or published per calendar month. `null` = unlimited. */
@@ -249,12 +282,14 @@ export function compPlanOf(user: Record<string, unknown> | undefined): PaidPlan 
 }
 
 /**
- * Whether the user is comped: at a plan (`compPlan`), or unlimited
- * (`accountAllowance: null`). Everyone is, while billing is off (`billing-off.ts`).
+ * Whether the user is comped: at a plan (`compPlan`), on a lifetime plan
+ * (`lifetimePlanOf`), or unlimited (`accountAllowance: null`). Everyone is, while billing is off (`billing-off.ts`).
  */
 export function isComped(user: Record<string, unknown> | undefined): boolean {
   if (isBillingOff()) return true;
   if (compPlanOf(user) !== null) return true;
+  // A lifetime plan is paid once, on AppSumo: here it is never billed either.
+  if (lifetimePlanOf(user) !== null) return true;
   return Boolean(user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null);
 }
 
@@ -411,7 +446,7 @@ export function activeTrialEnd(
 
 /**
  * Paid limits right now (the higher daily caps): a paid plan, a comp at a
- * plan, or inside the trial. Legacy and usage users never carry these fields, so this is safe to
+ * plan, a lifetime plan, or inside the trial. Legacy and usage users never carry these fields, so this is safe to
  * ask about anyone.
  */
 export function hasProAccess(
@@ -419,7 +454,12 @@ export function hasProAccess(
   nowMs: number = Date.now()
 ): boolean {
   if (isBillingOff()) return true;
-  return hasPaidPro(user) || compPlanOf(user) !== null || activeTrialEnd(user, nowMs) !== null;
+  return (
+    hasPaidPro(user) ||
+    compPlanOf(user) !== null ||
+    lifetimePlanOf(user) !== null ||
+    activeTrialEnd(user, nowMs) !== null
+  );
 }
 
 /**
@@ -471,6 +511,10 @@ const ALL_FEATURES = Object.fromEntries(PLAN_FEATURES.map((f) => [f, true])) as 
  * limit belongs to the tier, and an old per-account override must not cut a
  * paying user below their plan.
  *
+ * A lifetime plan (AppSumo codes) comes after a live subscription and before
+ * the trial, which it replaces: the plan it mirrors, `comped` and `lifetime`
+ * set, X through credits only.
+ *
  * While billing is off (`billing-off.ts`) every user is the unlimited comp,
  * whatever their document says.
  */
@@ -506,6 +550,20 @@ export function resolvePlanEntitlements(
   }
   const paid = paidPlanOf(user);
   if (paid) return { tier: paid, comped: false, ...planLimits(paid), trialEndsAt: null, trialPlan: null };
+  // A live subscription wins over a lifetime plan: it is what the owner pays
+  // for, and redeeming refuses one that is not ending (`billing/appsumo.ts`).
+  const lifetime = lifetimePlanOf(user);
+  if (lifetime) {
+    return {
+      tier: lifetime,
+      comped: true,
+      lifetime: true,
+      ...planLimits(lifetime),
+      x: { ...PLANS.lifetime.x },
+      trialEndsAt: null,
+      trialPlan: null,
+    };
+  }
   const trialEndsAt = activeTrialEnd(user, nowMs, createdAtMs);
   if (trialEndsAt !== null) {
     // The trial is the trial plan's limits and features (Pro unless another
@@ -538,3 +596,12 @@ export function planHasFeature(entitlements: PlanEntitlements, feature: PlanFeat
   return entitlements.features[feature] === true;
 }
 
+
+/**
+ * Whether X posts may carry a link at all: Free's links need a paid plan
+ * (`x_link_requires_paid`). A plan with no X posts included (a lifetime plan)
+ * posts every X post, a link post included, with a credit.
+ */
+export function xLinksAllowed(x: XLimits): boolean {
+  return x.linkPostsPerMonth !== 0 || x.fairUsePostsPerMonth === 0;
+}

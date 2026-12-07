@@ -65,6 +65,15 @@ describe('publishVerdictView', () => {
     })
   })
 
+  it('reads a plan with no X posts included (a lifetime plan, #2878) as needing X credits', () => {
+    expect(publishVerdictView(verdict({ blockers: [{ code: 'x_fair_use_reached', limit: 0, used: 0 }] })).x).toEqual({
+      problem: 'credits_only',
+    })
+    expect(publishVerdictView(verdict({ blockers: [{ code: 'x_link_credits_needed', limit: 0, used: 0 }] })).x).toEqual({
+      problem: 'credits_only',
+    })
+  })
+
   it('reads each verdict by its code', () => {
     const view = publishVerdictView(verdict({
       blockers: [{ code: 'text_required' }, { code: 'pinterest_board_required' }],
