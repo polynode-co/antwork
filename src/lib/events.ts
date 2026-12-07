@@ -423,6 +423,16 @@ export const EVENTS = {
   // once per trial end per tab session, with `days_left`, `kind` and
   // `price_copy` (the `trial-price-copy` flag's arm).
   TRIAL_BANNER_VIEWED: 'trial_banner_viewed',
+  // The review bonus (`billing/review-bonus.ts`): 3 more trial days, once, for
+  // an honest review. `review_offer_shown` once per tab session the card was
+  // on screen; `review_offer_clicked` with `site` (`testimonial` or an
+  // external site's id); `review_bonus_granted` with `site`, `has_link`,
+  // `days`, from the server when the trial end moved. `testimonial_submitted`
+  // is any in-app testimonial (`rating`, `review_bonus`: it granted the bonus).
+  REVIEW_OFFER_SHOWN: 'review_offer_shown',
+  REVIEW_OFFER_CLICKED: 'review_offer_clicked',
+  REVIEW_BONUS_GRANTED: 'review_bonus_granted',
+  TESTIMONIAL_SUBMITTED: 'testimonial_submitted',
   // A paid plan went live and the posts the drop to Free moved to draft
   // (`trialHeldAt`) went back on schedule: `restored`, `past`, `still_paused`,
   // `refused` (`billing/restore-held-posts.ts`).

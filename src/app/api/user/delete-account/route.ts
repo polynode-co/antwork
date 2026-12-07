@@ -13,6 +13,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { parseDeletionReason } from '@/lib/account-deletion-reasons';
 import { isBillingOff, stripeSecretKey } from '@/lib/billing/billing-off';
+import { REVIEW_BONUSES_COLLECTION } from '@/lib/billing/review-bonus';
 
 /**
  * User-initiated account deletion endpoint
@@ -309,6 +310,9 @@ async function deleteUserAccountData(userId: string, db: FirebaseFirestore.Fires
   // Delete user preferences
   const preferencesRef = db.collection('userPreferences').doc(userId);
   batch.delete(preferencesRef);
+
+  // The review bonus record (`billing/review-bonus.ts`): it holds the email and the review link.
+  batch.delete(db.collection(REVIEW_BONUSES_COLLECTION).doc(userId));
 
   await batch.commit();
 }

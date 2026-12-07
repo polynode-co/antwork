@@ -30,6 +30,8 @@ import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
 import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline';
 import { trialEndOfferPrices } from './trial-end-offer';
 import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
+import { REVIEW_BONUS_DAYS } from './review-bonus';
+import { reviewBonusEligibilityFor } from './review-bonus-server';
 import { money } from '@/lib/emails/lifecycle/trial-copy';
 
 const DAY = 86_400_000;
@@ -381,8 +383,17 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
           if (await maybeSendUpdate(doc, user, endMs, nowMs, facts, createdAtMs)) updated += 1;
           continue;
         }
-        const { props, stakes } = await noticeFacts(doc.id, user, endMs, nowMs, createdAtMs);
-        await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDING, { ...facts, ...props });
+        const [{ props, stakes }, review] = await Promise.all([
+          noticeFacts(doc.id, user, endMs, nowMs, createdAtMs),
+          // The review bonus, still open to them: the email offers it in one line.
+          reviewBonusEligibilityFor(doc.id, user, nowMs),
+        ]);
+        await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDING, {
+          ...facts,
+          ...props,
+          review_bonus_available: review === 'eligible',
+          review_bonus_days: REVIEW_BONUS_DAYS,
+        });
         await doc.ref.update({
           proTrialEndingNotifiedAt: Timestamp.fromMillis(nowMs),
           // What the notice told them, so a later sweep can tell whether it got worse.

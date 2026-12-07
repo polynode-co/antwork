@@ -13,7 +13,7 @@ import {
   emailStats,
 } from '../parts'
 import { plural, type Locale } from './blocks'
-import { bilingualEmail, upgradeLink, type LocalizedEmail } from './shell'
+import { bilingualEmail, upgradeLink, withUtm, type LocalizedEmail } from './shell'
 import {
   FREE_KEEPS_CONTENT,
   outgrowsTrialPlan,
@@ -107,6 +107,13 @@ const keepsAdds = (locale: Locale) => freeKeepsProAddsItems(locale, `{{ ${P}.fre
 /** Capitalise a list item for its own line ("2 accounts", "Unlimited posts"). */
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+/**
+ * The review bonus is still open to this reader (`review_bonus_available`,
+ * from the sweep, `billing/review-bonus.ts`): one closing line offers its
+ * days for an honest testimonial.
+ */
+const REVIEW = `${P}.review_bonus_available and ${P}.review_bonus_days`
+
 /** Something on Free differs from the trial: a paused account, a moved post, or posts past the cap. */
 const CHANGES = `${P}.accounts_over_free > 0 or ${P}.posts_to_drafts > 0 or ${P}.posts_over_free > 0`
 
@@ -138,6 +145,8 @@ const COPY = {
     cta: `{% if ${outgrowsTrialPlan(P)} %}Move to {{ ${P}.recommended_plan }}{% else %}Keep {{ ${P}.trial_plan_name }}{% endif %}`,
     perMonth: ` · ${pitchedPrice('en', P, 'month')}/month`,
     yearly: yearlyLinkLabel('en', P),
+    review: `<strong>Get {{ ${P}.review_bonus_days }} more days: leave a review.</strong> Write a short, honest testimonial of Antwork, good or bad, and your trial runs {{ ${P}.review_bonus_days }} days longer. The days do not depend on what you write.`,
+    reviewCta: 'Write a short testimonial',
     alt: 'Happy on Free? You do not need to do anything.',
     human: 'Not sure which plan fits? Reply to this email. It goes to Iker, who reads every one.',
     reason: 'You get this because your Antwork trial is ending.',
@@ -169,6 +178,8 @@ const COPY = {
     cta: `{% if ${outgrowsTrialPlan(P)} %}Pasar a {{ ${P}.recommended_plan }}{% else %}Mantener {{ ${P}.trial_plan_name }}{% endif %}`,
     perMonth: ` · ${pitchedPrice('es', P, 'month')}/mes`,
     yearly: yearlyLinkLabel('es', P),
+    review: `<strong>Consigue {{ ${P}.review_bonus_days }} días más: deja tu opinión.</strong> Escribe una opinión breve y sincera sobre Antwork, buena o mala, y tu prueba dura {{ ${P}.review_bonus_days }} días más. Los días no dependen de lo que escribas.`,
+    reviewCta: 'Escribir una opinión breve',
     alt: '¿Te basta el plan Free? No tienes que hacer nada.',
     human: '¿No sabes qué plan te encaja? Responde a este correo. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque tu prueba de Antwork está terminando.',
@@ -215,6 +226,11 @@ function render(locale: Locale): LocalizedEmail {
   )
   // Without an offer, a second link beside the button: the same plan, yearly.
   const yearlyUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'pick-plan-yearly' }, pitchedPlan(P, 'id'), 'year')
+  // The review bonus's testimonial page, marked so it says the days do not depend on the words.
+  const reviewUrl = withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/testimonial?from=review-bonus`, {
+    campaign: CAMPAIGN,
+    content: 'review-bonus',
+  })
   const list = (items: string[]) => items.map((i) => `<div style="margin:0 0 4px;">· ${cap(i)}</div>`).join('')
   const keepsBox = emailBox(emailSectionLabel(c.keepsLabel) + list(keeps) + `<div style="margin:0 0 4px;">· ${c.content}</div>`, { ...BOX.white, margin: '0' })
   const addsBox = emailBox(emailSectionLabel(c.addsLabel, '#C2410C') + list(adds), { ...BOX.peach, margin: '0' })
@@ -243,6 +259,7 @@ function render(locale: Locale): LocalizedEmail {
           emailButtonWith(emailButton(url, `${c.cta}${c.perMonth}`), emailArrowLink(yearlyUrl, c.yearly)) +
           emailSmall(c.alt)
       ),
+      `{% if ${REVIEW} %}${emailText(c.review)}${emailArrowLink(reviewUrl, c.reviewCta)}{% endif %}`,
     ].join('\n'),
     text: plainText(
       [
@@ -252,7 +269,8 @@ function render(locale: Locale): LocalizedEmail {
           offerBranch(
             `${keepsText}\n\n${addsText}\n\n${c.prices}\n\n${c.cta}: ${url}\n\n${c.alt}`,
             `${addsText}\n\n${keepsText}\n\n${c.cta}${c.perMonth}: ${url}\n${c.yearly}: ${yearlyUrl}\n\n${c.alt}`
-          ),
+          ) +
+          `{% if ${REVIEW} %}\n\n${c.review}\n${c.reviewCta}: ${reviewUrl}{% endif %}`,
       ].join('\n')
     ),
   }

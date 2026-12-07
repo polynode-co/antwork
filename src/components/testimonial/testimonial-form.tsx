@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { ArrowRight, Check, Loader2, Lock, Quote, Star } from 'lucide-react'
@@ -10,6 +11,9 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { RaisedButton, raisedClass } from '@/components/ui/raised-button'
 import { TestimonialCard } from '@/components/testimonial/testimonial-card'
 import { TESTIMONIAL_LIMITS } from '@/lib/testimonial-limits'
+import { REVIEW_BONUS_DAYS } from '@/lib/billing/review-bonus'
+import { formatEnd } from '@/components/billing/review-bonus-card'
+import { clearTrialStatusCache } from '@/components/billing/trial-ending-banner'
 
 /**
  * Per-field rejection copy, keyed by the `field` the route names.
@@ -50,6 +54,10 @@ export function TestimonialForm() {
   const [rating, setRating] = useState(5)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  // Came from the review bonus card or email: the page says the days do not depend on what is written.
+  const fromReviewBonus = useSearchParams().get('from') === 'review-bonus'
+  // The trial's new end, when this testimonial granted the review bonus.
+  const [bonusEndsAt, setBonusEndsAt] = useState<string | null>(null)
 
   const profileName = userProfile?.displayName || user?.displayName || ''
   const email = user?.email || userProfile?.email || ''
@@ -104,6 +112,15 @@ export function TestimonialForm() {
         return
       }
 
+      const result = (await res
+        .json()
+        // error-reporting: log-only — the testimonial is saved; only the bonus line is missing.
+        .catch(() => null)) as { reviewBonus?: { trialEndsAt?: string } | null } | null
+      const endsAt = result?.reviewBonus?.trialEndsAt ?? null
+      if (endsAt) {
+        setBonusEndsAt(endsAt)
+        clearTrialStatusCache(user.uid)
+      }
       setSubmitted(true)
     } catch {
       // error-reporting: log-only — a dropped connection or an offline tab,
@@ -162,6 +179,11 @@ export function TestimonialForm() {
                 <p className="font-sans text-[15px] leading-[23px] text-[#555555]">
                   {t('thanksBody')}
                 </p>
+                {bonusEndsAt && (
+                  <p className="font-sans text-[15px] leading-[23px] font-semibold text-[#1A1A1A]">
+                    {t('reviewBonusGranted', { days: REVIEW_BONUS_DAYS, date: formatEnd(bonusEndsAt, locale) })}
+                  </p>
+                )}
               </div>
               <Link
                 href={appHref}
@@ -182,6 +204,11 @@ export function TestimonialForm() {
                   {t('title')}
                 </h1>
                 <p className="font-sans text-[15px] leading-[23px] text-[#555555]">{t('intro')}</p>
+                {fromReviewBonus && (
+                  <p className="font-sans text-[13.5px] leading-[21px] text-[#555555]">
+                    {t('reviewBonusNote', { days: REVIEW_BONUS_DAYS })}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-[14px]">

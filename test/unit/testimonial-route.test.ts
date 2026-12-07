@@ -18,6 +18,7 @@ import { sendAdminNotice } from '@/lib/admin-notice'
 import { verifyAuthOrRespond } from '@/lib/api-auth'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 import { TESTIMONIAL_LIMITS } from '@/lib/testimonial-limits'
+import { grantReviewBonus } from '@/lib/billing/review-bonus-server'
 
 type WrittenDoc = Record<string, unknown>
 const set = jest.fn(async (_doc: WrittenDoc) => undefined)
@@ -31,6 +32,11 @@ jest.mock('@/lib/api-auth', () => ({
   verifyAuthOrRespond: jest.fn(async () => ({ userId: 'uid-123' })),
 }))
 jest.mock('@/lib/admin-notice', () => ({ sendAdminNotice: jest.fn(async () => undefined) }))
+jest.mock('@/lib/billing/review-bonus-server', () => ({
+  grantReviewBonus: jest.fn(async () => ({ ok: false, reason: 'not_in_trial' })),
+}))
+jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
+jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async (_e: unknown, _s: string, o: { body?: unknown } = {}) =>
     new Response(JSON.stringify(o.body ?? {}), { status: 500 })
@@ -39,6 +45,7 @@ jest.mock('@/lib/api-error', () => ({
 
 const notify = sendAdminNotice as jest.Mock
 const auth = verifyAuthOrRespond as jest.Mock
+const grant = grantReviewBonus as jest.Mock
 
 const VALID = {
   name: 'Marta Ruiz',
@@ -70,6 +77,27 @@ describe('POST /api/testimonials', () => {
     expect(res.status).toBe(200)
     expect(set).toHaveBeenCalledTimes(1)
     expect(written()).toMatchObject({ name: 'Marta Ruiz', role: 'Founder', rating: 5, source: 'form' })
+  })
+
+  it('grants the review bonus on submission, whatever the rating, and says the new end', async () => {
+    grant.mockResolvedValueOnce({ ok: true, trialEndsAt: Date.UTC(2026, 11, 12) })
+    const res = await post({ ...VALID, rating: 1 })
+    expect(res.status).toBe(200)
+    expect(grant).toHaveBeenCalledWith('uid-123', { site: 'testimonial', link: null })
+    expect(await res.json()).toEqual({ ok: true, reviewBonus: { trialEndsAt: '2026-12-12T00:00:00.000Z' } })
+  })
+
+  it('answers no bonus when the account is not eligible', async () => {
+    const res = await post(VALID)
+    expect(await res.json()).toEqual({ ok: true, reviewBonus: null })
+  })
+
+  it('keeps the testimonial when the bonus fails', async () => {
+    grant.mockRejectedValueOnce(new Error('firestore down'))
+    const res = await post(VALID)
+    expect(res.status).toBe(200)
+    expect(set).toHaveBeenCalledTimes(1)
+    expect(await res.json()).toEqual({ ok: true, reviewBonus: null })
   })
 
   it('refuses an unauthenticated caller', async () => {

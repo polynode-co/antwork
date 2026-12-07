@@ -1,5 +1,6 @@
 'use client'
 
+import { Suspense } from 'react'
 import { TestimonialForm } from '@/components/testimonial/testimonial-form'
 
 /**
@@ -11,5 +12,10 @@ import { TestimonialForm } from '@/components/testimonial/testimonial-form'
  * the sidebar, and it is a single form with one thing to do on it.
  */
 export default function TestimonialPage() {
-  return <TestimonialForm />
+  // The form reads `?from=` (`useSearchParams`), which needs a Suspense boundary to prerender.
+  return (
+    <Suspense>
+      <TestimonialForm />
+    </Suspense>
+  )
 }

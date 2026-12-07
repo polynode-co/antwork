@@ -45,7 +45,9 @@ service cloud.firestore {
           // The account's channel, written once by the server at signup.
           'acquisition',
           // A lifetime plan: the AppSumo codes this account redeemed (#2878).
-          'appsumoCodes', 'lifetimeSince']) &&
+          'appsumoCodes', 'lifetimeSince',
+          // The review bonus's once-per-account latch (`billing/review-bonus.ts`).
+          'reviewBonusGrantedAt', 'reviewBonusSite']) &&
         (!('billingModel' in request.resource.data) ||
          request.resource.data.billingModel == 'usage') &&
         // `plan` is read as the entitlement on the legacy billing model
@@ -83,7 +85,7 @@ service cloud.firestore {
                    'compPlan', 'freeGraceEndsAt', 'foundingOfferEndsAt', 'personalOffer', 'xLinkCredits', 'xPostCredits',
                    'proScheduledPlan', 'proScheduledInterval', 'currentPeriodStart',
                    'referredBy', 'referredAt', 'partner', 'partnerReferral', 'acquisition',
-                   'appsumoCodes', 'lifetimeSince']) &&
+                   'appsumoCodes', 'lifetimeSince', 'reviewBonusGrantedAt', 'reviewBonusSite']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
       
@@ -320,6 +322,12 @@ service cloud.firestore {
     // AppSumo codes (#2878): each code's hash and state. Server-only, both
     // ways: redemption goes through /api/appsumo/redeem.
     match /appsumo_codes/{codeId} {
+      allow read, write: if false;
+    }
+
+    // Review bonuses (src/lib/billing/review-bonus.ts): one record per granted
+    // bonus, read by the admin list. Server-only, both ways.
+    match /review_bonuses/{userId} {
       allow read, write: if false;
     }
 
