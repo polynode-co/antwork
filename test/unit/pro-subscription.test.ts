@@ -105,6 +105,9 @@ const stripeCalls: string[] = []
 let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
 let subscriptionUpdates: Array<Record<string, unknown>> = []
 let listedSubscriptions: Array<Record<string, unknown>> = []
+/** Customers Stripe holds under an email, as `customers.list({ email })` answers. */
+let customersByEmail: Record<string, string[]> = {}
+const customerLists: string[] = []
 const coupons: Record<string, Record<string, unknown>> = {
   'grandfathered-pro-500': { id: 'grandfathered-pro-500', amount_off: 1000 },
   half: { id: 'half', percent_off: 50 },
@@ -128,6 +131,10 @@ jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
     customers: {
       retrieve: async () => checkoutCustomer,
+      list: async (params: { email: string }) => {
+        customerLists.push(params.email)
+        return { data: (customersByEmail[params.email] ?? []).map((id) => ({ id })) }
+      },
       update: async (_id: string, params: Record<string, unknown>) => {
         customerUpdates.push(params)
       },
@@ -142,7 +149,9 @@ jest.mock('stripe', () =>
     },
     subscriptions: {
       retrieve: async () => { stripeCalls.push('retrieve'); return liveSubscription },
-      list: async () => ({ data: listedSubscriptions }),
+      list: async (params: { customer: string }) => ({
+        data: listedSubscriptions.filter((sub) => !sub.customer || sub.customer === params.customer),
+      }),
       update: async (_id: string, params: Record<string, unknown>) => {
         stripeCalls.push('subscription.update')
         subscriptionUpdates.push(params)
@@ -314,6 +323,8 @@ beforeEach(() => {
   subscriptionUpdates = []
   liveSubscription = { id: 'sub_1', items: { data: [] } }
   listedSubscriptions = []
+  customersByEmail = {}
+  customerLists.length = 0
   previewInvoice = { amount_due: 1691, total: 1691, currency: 'usd' }
   checkoutCalls.length = 0
   existingCustomer = 'cus_1'
@@ -972,8 +983,34 @@ describe('refreshProSubscription', () => {
   it('mirrors a paid plan the webhook never delivered', async () => {
     userDoc = { stripeCustomerId: 'cus_1' }
     listedSubscriptions = [listed('sub_live', 'active', 2)]
-    expect(await refreshProSubscription('u1')).toBe(true)
+    expect(await refreshProSubscription('u1')).toEqual({ found: true, live: true })
     expect(userDoc).toMatchObject({ proSubscriptionId: 'sub_live', proStatus: 'active', proPlan: 'builder' })
+  })
+
+  it("finds a first plan by the account's email, before any customer is stored", async () => {
+    // Checkout made the customer from the email; nothing has recorded it yet.
+    userDoc = { email: 'a@example.test' }
+    customersByEmail = { 'a@example.test': ['cus_a', 'cus_b'] }
+    listedSubscriptions = [
+      { ...listed('sub_first', 'active', 2), customer: 'cus_a' },
+      { ...listed('sub_second', 'active', 3), customer: 'cus_b' },
+      { ...listed('sub_someone_else', 'active', 4, 'u2'), customer: 'cus_b' },
+    ]
+    expect(await refreshProSubscription('u1')).toEqual({ found: true, live: true })
+    expect(userDoc).toMatchObject({ proSubscriptionId: 'sub_second', stripeCustomerId: 'cus_b', proPlan: 'builder' })
+  })
+
+  it('asks by email only when no customer is stored', async () => {
+    userDoc = { stripeCustomerId: 'cus_1', email: 'a@example.test' }
+    listedSubscriptions = [listed('sub_live', 'active', 2)]
+    await refreshProSubscription('u1')
+    expect(customerLists).toHaveLength(0)
+  })
+
+  it('says a plan that never completed is not live', async () => {
+    userDoc = { stripeCustomerId: 'cus_1' }
+    listedSubscriptions = [listed('sub_unpaid', 'incomplete', 2)]
+    expect(await refreshProSubscription('u1')).toEqual({ found: true, live: false })
   })
 
   it("prefers the live one, and ignores other flows and other users' subscriptions", async () => {
@@ -989,10 +1026,12 @@ describe('refreshProSubscription', () => {
   })
 
   it('does nothing without a Stripe customer or a plan subscription', async () => {
-    expect(await refreshProSubscription('u1')).toBe(false)
+    expect(await refreshProSubscription('u1')).toEqual({ found: false, live: false })
+    userDoc = { email: 'nobody@example.test' }
+    expect(await refreshProSubscription('u1')).toEqual({ found: false, live: false })
     userDoc = { stripeCustomerId: 'cus_1' }
     listedSubscriptions = [listed('sub_accounts', 'active', 1, 'u1', 'account_billing')]
-    expect(await refreshProSubscription('u1')).toBe(false)
+    expect(await refreshProSubscription('u1')).toEqual({ found: false, live: false })
     expect(userUpdates).toHaveLength(0)
   })
 })

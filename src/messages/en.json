@@ -15873,6 +15873,7 @@
         "failed": "That did not work. Try again in a moment.",
         "portalFailed": "Could not open billing. Try again in a moment.",
         "updated": "Your plan is updated.",
+        "confirming": "Payment received. Your plan shows here once Stripe confirms it, usually within a minute. Reload this page to check.",
         "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
       },
       "panel": {

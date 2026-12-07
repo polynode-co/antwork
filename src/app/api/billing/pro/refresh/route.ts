@@ -6,7 +6,8 @@ import { refreshProSubscription } from '@/lib/billing/pro-subscription';
 
 /**
  * Mirror the caller's plan subscription from Stripe now, rather than when the
- * webhook arrives. Called by the plan page on load. Answers `{ found }`.
+ * webhook arrives. Called by the plan page on load. Answers `{ found, live }`:
+ * a plan subscription was mirrored, and it is one in force.
  */
 export async function POST(request: NextRequest) {
   let userId: string | undefined;
@@ -14,8 +15,8 @@ export async function POST(request: NextRequest) {
     const authResult = await verifyAuthOrRespond(request);
     if (authResult instanceof NextResponse) return authResult;
     userId = authResult.userId;
-    if ((await getBillingModel(userId)) !== 'plans') return NextResponse.json({ found: false });
-    return NextResponse.json({ found: await refreshProSubscription(userId) });
+    if ((await getBillingModel(userId)) !== 'plans') return NextResponse.json({ found: false, live: false });
+    return NextResponse.json(await refreshProSubscription(userId));
   } catch (error) {
     return serverErrorResponse(error, 'api.billing.pro.refresh', { distinctId: userId });
   }

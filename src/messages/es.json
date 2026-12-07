@@ -15873,6 +15873,7 @@
         "failed": "No ha funcionado. Inténtalo de nuevo en un momento.",
         "portalFailed": "No se pudo abrir la facturación. Inténtalo de nuevo en un momento.",
         "updated": "Tu plan está actualizado.",
+        "confirming": "Pago recibido. Tu plan aparecerá aquí cuando Stripe lo confirme, normalmente en menos de un minuto. Recarga esta página para comprobarlo.",
         "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
       },
       "panel": {
