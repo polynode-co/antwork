@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { initializeAdmin, canSignUrls, getAdminStorage } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { storageEmulatorOn } from '@/lib/media/storage-origin';
 
 /**
  * Authorize a storage object path for the caller. Without this, any subscribed
@@ -83,6 +84,12 @@ export async function GET(request: NextRequest) {
         { error: 'File not found in storage' },
         { status: 404 }
       );
+    }
+
+    // The Storage emulator (`dev:emu`) serves the URL as it is; making it
+    // "public" below would hand back a storage.googleapis.com address.
+    if (storageEmulatorOn()) {
+      return NextResponse.json({ signedUrl: mediaUrl, expiresIn: 3600, isOriginalUrl: true });
     }
 
     // Check if we can sign URLs (requires a service-account identity).

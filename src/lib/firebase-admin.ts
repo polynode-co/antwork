@@ -4,6 +4,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { GoogleAuth } from 'google-auth-library';
 import { getConfig } from './config';
+import { storageEmulatorOn } from './media/storage-origin';
 
 /**
  * Initialize Firebase Admin SDK
@@ -139,6 +140,9 @@ function getSigningIdentity(): Promise<string | null> {
  *     also the one this reported as unavailable.
  */
 export async function canSignUrls(): Promise<boolean> {
+  // The Storage emulator (`npm run dev:emu`) has no signed URLs: a signature
+  // would name the real bucket. Uploads go through the proxy route instead.
+  if (storageEmulatorOn()) return false;
   return (await getSigningIdentity()) !== null;
 }
 

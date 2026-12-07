@@ -29,6 +29,64 @@ _UPLOAD_LIMITS: dict[str, int] = json.loads(
 
 logger = logging.getLogger(__name__)
 
+_FIREBASE_STORAGE_HOST = "firebasestorage.googleapis.com"
+
+
+def _emulator_origin() -> str | None:
+    """The Storage emulator's origin under `npm run dev:emu`, else None.
+
+    `STORAGE_EMULATOR_HOST` comes from `scripts/lib/emulators.js`
+    (`http://127.0.0.1:9199`); google-cloud-storage reads the same variable.
+    """
+    host = os.environ.get("STORAGE_EMULATOR_HOST", "").strip().rstrip("/")
+    if not host:
+        return None
+    return host if "://" in host else f"http://{host}"
+
+
+_emulator_client = None
+
+
+def _bucket(name: str | None = None):
+    """A bucket on the Storage this process uses.
+
+    On the emulator, a client with anonymous credentials: the emulator checks
+    none, and a fresh clone has no Application Default Credentials for
+    `firebase_admin.storage` to load. Nothing then reaches a real bucket.
+    """
+    global _emulator_client
+    if _emulator_origin() is None:
+        return storage.bucket(name)
+    if _emulator_client is None:
+        from google.auth.credentials import AnonymousCredentials
+        from google.cloud import storage as gcs
+
+        _emulator_client = gcs.Client(
+            project=os.environ.get("GOOGLE_CLOUD_PROJECT") or "demo-project",
+            credentials=AnonymousCredentials(),
+        )
+    return _emulator_client.bucket(name or FIREBASE_STORAGE_BUCKET)
+
+
+def download_url(bucket_name: str, storage_path: str, token: str | None = None) -> str:
+    """The Firebase download URL of one object, on the emulator under `dev:emu`."""
+    origin = _emulator_origin() or f"https://{_FIREBASE_STORAGE_HOST}"
+    base = f"{origin}/v0/b/{bucket_name}/o/{quote(storage_path, safe='')}?alt=media"
+    return f"{base}&token={token}" if token else base
+
+
+def is_download_url(url: str) -> bool:
+    """Whether `url` is a Firebase download URL of the Storage this process uses."""
+    try:
+        parsed = urlparse(url or "")
+    except ValueError:
+        # error-reporting: log-only — an unparseable string is simply not one.
+        return False
+    if parsed.scheme == "https" and (parsed.hostname or "").lower() == _FIREBASE_STORAGE_HOST and not parsed.port:
+        return True
+    origin = _emulator_origin()
+    return origin is not None and f"{parsed.scheme}://{parsed.netloc}" == origin
+
 
 def _attach_download_token(blob) -> str | None:
     """Mint a Firebase Storage download token and persist it on blob metadata.
@@ -43,7 +101,12 @@ def _attach_download_token(blob) -> str | None:
     lacks storage.objects.update). Callers should handle the None case by
     returning a non-tokenized URL — `ensure_firebase_token` will fix it on
     read via a signed URL.
+
+    None on the Storage emulator, which refuses the metadata patch: there
+    `storage.rules` already serves `workspaces/**` without a token.
     """
+    if _emulator_origin() is not None:
+        return None
     try:
         token = str(uuid.uuid4())
         blob.metadata = {"firebaseStorageDownloadTokens": token}
@@ -80,7 +143,7 @@ def probe_video_duration_seconds(url: str) -> float | None:
     None as "do not block" — refusing a valid video because we could not
     measure it is worse than the late rejection this replaces.
     """
-    if not url or "firebasestorage.googleapis.com" not in url:
+    if not url or not is_download_url(url):
         return None
 
     m = re.search(r"/o/([^?]+)", url)
@@ -101,7 +164,7 @@ def probe_video_duration_seconds(url: str) -> float | None:
         return None
 
     try:
-        bucket = storage.bucket(bucket_name)
+        bucket = _bucket(bucket_name)
         blob = bucket.blob(storage_path)
         blob.reload()
         if blob.size and blob.size > _VIDEO_DOWNLOAD_CAP:
@@ -195,7 +258,7 @@ def ensure_firebase_token(url: str) -> str:
     bucket_name = bucket_match.group(1) if bucket_match else FIREBASE_STORAGE_BUCKET
 
     try:
-        bucket = storage.bucket(bucket_name)
+        bucket = _bucket(bucket_name)
         blob = bucket.blob(storage_path)
     except Exception:
         logger.exception("ensure_firebase_token: bucket/blob lookup failed for %s", url)
@@ -413,7 +476,7 @@ def store_bytes(
     storage_path = f"workspaces/{workspace_id}/media/{file_name}"
 
     try:
-        bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
+        bucket = _bucket(FIREBASE_STORAGE_BUCKET)
         blob = bucket.blob(storage_path)
         blob.upload_from_string(data, content_type=content_type)
     except Exception:
@@ -421,11 +484,8 @@ def store_bytes(
         return UrlUploadFailure("storage_failed")
     token = _attach_download_token(blob)
 
-    encoded_path = quote(storage_path, safe="")
-    base_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media"
-    download_url = f"{base_url}&token={token}" if token else base_url
     logger.info("store_bytes: stored %d bytes (%s) at %s", len(data), content_type, storage_path)
-    return StoredMedia(download_url, content_type, len(data))
+    return StoredMedia(download_url(bucket.name, storage_path, token), content_type, len(data))
 
 
 def delete_stored_media(url: str) -> None:
@@ -441,7 +501,7 @@ def delete_stored_media(url: str) -> None:
         logger.warning("delete_stored_media: not a workspace media object")
         return
     try:
-        storage.bucket(FIREBASE_STORAGE_BUCKET).blob(path).delete()
+        _bucket(FIREBASE_STORAGE_BUCKET).blob(path).delete()
     except Exception as exc:
         # error-reporting: log-only — an orphaned object costs storage, not the
         # user; the refusal the caller returns is what matters.
@@ -725,7 +785,7 @@ class StreamingMediaUpload:
             f"workspaces/{workspace_id}/media/"
             f"{prefix}-{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}.{ext}"
         )
-        self._bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
+        self._bucket = _bucket(FIREBASE_STORAGE_BUCKET)
         self._blob = self._bucket.blob(self.storage_path)
         self._writer = self._blob.open(
             "wb",
@@ -742,15 +802,11 @@ class StreamingMediaUpload:
     def finish(self) -> str:
         self._writer.close()
         token = _attach_download_token(self._blob)
-        encoded_path = quote(self.storage_path, safe="")
-        base_url = (
-            f"https://firebasestorage.googleapis.com/v0/b/{self._bucket.name}/o/{encoded_path}?alt=media"
-        )
         logger.info(
             "StreamingMediaUpload: stored %d bytes (%s) at %s",
             self.size, self.content_type, self.storage_path,
         )
-        return f"{base_url}&token={token}" if token else base_url
+        return download_url(self._bucket.name, self.storage_path, token)
 
     def abort(self) -> None:
         try:
