@@ -6,6 +6,7 @@ import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } 
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
 import { resolveEntitledPlan } from '@/lib/plan-limits';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { isBillingOff, stripeSecretKey } from '@/lib/billing/billing-off';
 
 const adminDb = getAdminDb();
 
@@ -207,8 +208,10 @@ export class SubscriptionService {
    */
   static async syncSubscriptionFromStripe(userId: string): Promise<UserSubscription | null> {
     try {
-      if (!process.env.STRIPE_SECRET_KEY) {
-        console.warn('[syncSubscriptionFromStripe] STRIPE_SECRET_KEY not configured');
+      const secretKey = stripeSecretKey();
+      if (!secretKey) {
+        // Billing off is the expected way to have no key; say nothing then.
+        if (!isBillingOff()) console.warn('[syncSubscriptionFromStripe] STRIPE_SECRET_KEY not configured');
         return null;
       }
 
@@ -238,7 +241,7 @@ export class SubscriptionService {
         }
       }
 
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      const stripe = new Stripe(secretKey, {
         apiVersion: '2026-11-18.endive',
       });
 

@@ -7,6 +7,7 @@ import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { billingContext } from '@/lib/billing/billing-context';
+import { isBillingOff } from '@/lib/billing/billing-off';
 import { trialNotice } from '@/lib/billing/trial-notice';
 import { xUsageForOwner } from '@/lib/posts/x-allowance';
 
@@ -41,15 +42,14 @@ async function handleGet(request: NextRequest) {
     const user = userSnap.data();
     const createdAtMs = userSnap.createTime ? userSnap.createTime.toMillis() : null;
     // What MCP `list_workspaces` returns as `account.billing`, plans users only.
-    const billing =
-      user && resolveBillingModel(user.billingModel, createdAtMs) === 'plans'
-        ? billingContext(user, Date.now(), createdAtMs)
-        : null;
+    const onPlans = Boolean(user) && resolveBillingModel(user?.billingModel, createdAtMs) === 'plans';
+    // No plan page or offers to describe while billing is off (`billing-off.ts`).
+    const billing = onPlans && !isBillingOff() ? billingContext(user, Date.now(), createdAtMs) : null;
     // MCP's `account.trialNotice`: the trial's end, in the same words.
     const notice = billing ? await trialNotice(ownerId, user, Date.now(), createdAtMs) : null;
     // MCP's `xUsage` (get_post_context): the X fair-use ceiling, link posts and credits.
     // error-reporting: log-only — optional figures; `xUsageUnavailable` logs and leaves them out.
-    const x = billing ? await xUsageForOwner(ownerId).catch(xUsageUnavailable) : null;
+    const x = onPlans ? await xUsageForOwner(ownerId).catch(xUsageUnavailable) : null;
 
     return NextResponse.json(
       {

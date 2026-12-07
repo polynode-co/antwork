@@ -1,6 +1,7 @@
 import plans from './plans.json';
 import { normalizeAccountAllowance, type AccountAllowance } from './account-allowance';
 import { activeLaunchOfferEnd, launchOffer } from './launch-offer';
+import { isBillingOff } from './billing-off';
 
 /**
  * What a user on the Free / Pro / Business / Scale / Agency plans may do, in one place.
@@ -247,8 +248,12 @@ export function compPlanOf(user: Record<string, unknown> | undefined): PaidPlan 
   return isPaidPlan(user?.compPlan) ? user.compPlan : null;
 }
 
-/** Whether the user is comped: at a plan (`compPlan`), or unlimited (`accountAllowance: null`). */
+/**
+ * Whether the user is comped: at a plan (`compPlan`), or unlimited
+ * (`accountAllowance: null`). Everyone is, while billing is off (`billing-off.ts`).
+ */
 export function isComped(user: Record<string, unknown> | undefined): boolean {
+  if (isBillingOff()) return true;
   if (compPlanOf(user) !== null) return true;
   return Boolean(user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null);
 }
@@ -413,6 +418,7 @@ export function hasProAccess(
   user: Record<string, unknown> | undefined,
   nowMs: number = Date.now()
 ): boolean {
+  if (isBillingOff()) return true;
   return hasPaidPro(user) || compPlanOf(user) !== null || activeTrialEnd(user, nowMs) !== null;
 }
 
@@ -464,15 +470,19 @@ const ALL_FEATURES = Object.fromEntries(PLAN_FEATURES.map((f) => [f, true])) as 
  * a subscription. A numeric allowance is ignored here: under plans the account
  * limit belongs to the tier, and an old per-account override must not cut a
  * paying user below their plan.
+ *
+ * While billing is off (`billing-off.ts`) every user is the unlimited comp,
+ * whatever their document says.
  */
 export function resolvePlanEntitlements(
   user: Record<string, unknown> | undefined,
   nowMs: number = Date.now(),
   createdAtMs?: number | null
 ): PlanEntitlements {
-  const comp = compPlanOf(user);
+  const off = isBillingOff();
+  const comp = off ? null : compPlanOf(user);
   if (comp) return { tier: comp, comped: true, ...planLimits(comp), trialEndsAt: null, trialPlan: null };
-  if (user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null) {
+  if (off || (user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null)) {
     return {
       tier: 'comped',
       comped: true,

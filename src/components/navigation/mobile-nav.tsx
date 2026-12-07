@@ -30,6 +30,7 @@ import { RequestFeatureModal } from '@/components/navigation/request-feature-mod
 import { WorkspaceSwitcher } from '@/components/navigation/app-sidebar'
 import { CreateWorkspaceModal } from '@/components/workspace/create-workspace-modal'
 import { useWorkspaceAccountCounts } from '@/hooks/use-workspace-account-counts'
+import { useSubscriptionContext } from '@/contexts/subscription-context'
 import { settingsHref } from '@/lib/settings/sections'
 import { cn } from '@/lib/utils'
 
@@ -163,6 +164,7 @@ function MoreSheet({
   const t = useTranslations('navigation')
   const ts = useTranslations('sidebar')
   const { counts: accountCounts } = useWorkspaceAccountCounts()
+  const { subscription } = useSubscriptionContext()
   const [createOpen, setCreateOpen] = useState(false)
   const items: Array<{ key: Section; icon: LucideIcon }> = [
     { key: 'analytics', icon: ChartColumn },
@@ -175,7 +177,10 @@ function MoreSheet({
   // Both land on the one Settings page; `?section=` picks the group.
   const settingsRows = [
     { key: 'workspace', label: t('workspaceSettings'), icon: Settings, href: settingsHref(workspaceId, 'workspace') },
-    { key: 'billing', label: t('planAndBilling'), icon: CreditCard, href: settingsHref(workspaceId, 'billing') },
+    // Not with billing off (`billing-off.ts`): there is no plan page.
+    ...(subscription?.billingOff
+      ? []
+      : [{ key: 'billing', label: t('planAndBilling'), icon: CreditCard, href: settingsHref(workspaceId, 'billing') }]),
   ]
 
   return (

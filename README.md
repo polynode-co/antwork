@@ -44,7 +44,7 @@ Optional on the emulators, needed for a real deployment:
 - [ngrok](https://ngrok.com), for a public URL: platform OAuth callbacks and MCP clients that are not on your machine (claude.ai, ChatGPT) need one. Without it `dev:emu` runs on localhost only
 - A scheduler that calls the app once a minute, for scheduled posts (see **Publishing scheduled posts** below). Google Cloud Tasks is not needed
 - [Resend](https://resend.com) for notification emails (sign-in links are sent by Firebase, and the Auth emulator prints them)
-- Stripe and the Stripe CLI for plans and billing. Without `STRIPE_SECRET_KEY` the app runs and the webhook listener stays off; running a deployment with billing switched off is not a supported mode yet
+- Stripe and the Stripe CLI for plans and billing, unless you switch billing off (below). Without `STRIPE_SECRET_KEY` the app runs and the webhook listener stays off
 
 ```bash
 git clone https://github.com/polynode-co/antwork.git && cd antwork
@@ -58,7 +58,7 @@ cd agent-service && uv sync --extra dev && cd ..
 npm run dev:emu        # Next.js, the agent service and the Firebase emulators
 ```
 
-That is enough for the emulators. For a real deployment, also fill in `.env` with your Firebase project, Resend, Stripe and your platform apps.
+That is enough for the emulators. For a real deployment, also fill in `.env` with your Firebase project, Resend, Stripe (or switch billing off, below) and your platform apps.
 
 **Sign in** at http://localhost:3000/login with any email. No email is sent: the Auth emulator prints the sign-in link in the `dev:emu` output (the `[EMU]` lines). Open it in the same browser. "Continue with Google" opens the emulator's own account picker instead.
 
@@ -81,6 +81,14 @@ ANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js tools
 Each call publishes the posts that are due and tries again, a few minutes apart, a post that failed for a reason that may pass (the network was down, for example); after five attempts the post is marked failed. Between calls nothing publishes, so a post goes out up to a minute late. On the emulators `CRON_SECRET` can stay empty and any bearer token works: `curl -H "Authorization: Bearer local-dev" http://localhost:3000/api/cron/publish-due`.
 
 **Turn off the marketing site** with `ANTWORK_SELF_HOSTED=true` in `.env`. Antwork's landing page, pricing, blog, comparisons and the other marketing routes then redirect to sign-in, and so does `/`. The app, the docs and the API are unchanged. It is read at request time, so no rebuild is needed.
+
+**Switch billing off** with `ANTWORK_BILLING_OFF=true` in `.env`, for a deployment without a Stripe account. Read at request time too. With it on:
+
+- every user gets an unlimited plan: no limit on accounts, posts, workspaces, teammates or media storage, and every feature (analytics, comments, webhooks, Autopilot, approvals, client links)
+- there is no trial: none is started, and no trial or offer email or banner goes out
+- Plan & billing, Invoices and every upgrade or checkout prompt are gone from the app, and `/billing` goes to Connections
+- MCP `list_workspaces` and REST `GET /v1/usage` describe the account as given for free (`comped`), with no billing link or offer
+- no Stripe client is ever created, even with `STRIPE_SECRET_KEY` set; `/api/stripe/*` and the checkout, plan-change, invoice, trial and X-credit routes under `/api/billing/*` answer 404; the billing jobs (`/api/cron/billing-reconcile`, `/api/cron/pro-trial-sweep`) do nothing
 
 ## Development
 

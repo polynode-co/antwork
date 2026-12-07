@@ -69,6 +69,11 @@ function Starter() {
     // A new account's summary may predate its record; its step needs none.
     if (!(cameFromSignIn && newAccount) && subscriptionLoading && !subscription) return;
     went.current = query;
+    // Billing off (`billing-off.ts`): no trial or checkout to start.
+    if (subscription?.billingOff) {
+      router.replace('/home');
+      return;
+    }
     const tier = subscription?.plans?.tier;
     const paying = isPaidPlan(tier);
     const step = pricingStartStep({

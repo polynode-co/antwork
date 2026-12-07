@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
+import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { parsePaidPlan } from '@/lib/billing/entitlements';
 import { chooseTrialPlan } from '@/lib/billing/choose-trial';
@@ -18,6 +19,8 @@ const REFUSALS = {
  * (`trial_used`: the browser goes to checkout instead).
  */
 export async function POST(request: NextRequest) {
+  const off = billingOffNotFound();
+  if (off) return off;
   let userId: string | undefined;
   try {
     const authResult = await verifyAuthOrRespond(request);

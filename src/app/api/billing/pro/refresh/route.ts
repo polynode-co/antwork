@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
+import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getBillingModel } from '@/lib/billing/billing-model';
 import { refreshProSubscription } from '@/lib/billing/pro-subscription';
@@ -9,6 +10,8 @@ import { refreshProSubscription } from '@/lib/billing/pro-subscription';
  * webhook arrives. Called by the plan page on load. Answers `{ found }`.
  */
 export async function POST(request: NextRequest) {
+  const off = billingOffNotFound();
+  if (off) return off;
   let userId: string | undefined;
   try {
     const authResult = await verifyAuthOrRespond(request);

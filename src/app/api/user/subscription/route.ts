@@ -6,6 +6,7 @@ import { getBillingModel } from '@/lib/billing/billing-model';
 import { getAccountAllowance } from '@/lib/billing/account-allowance-server';
 import { getPlansSummary } from '@/lib/billing/plans-summary';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { isBillingOff } from '@/lib/billing/billing-off';
 import { reportServerError } from '@/lib/server-error-reporting';
 
 /**
@@ -49,6 +50,27 @@ export async function GET(request: NextRequest) {
     }
 
     const { userId } = authResult;
+
+    // Billing off (`billing-off.ts`): no Stripe to ask, and everyone is the
+    // unlimited comp. `billingOff` tells the app shell to show no plan page,
+    // invoices or checkout.
+    if (isBillingOff()) {
+      return NextResponse.json({
+        userId,
+        stripeCustomerId: '',
+        subscriptionId: '',
+        subscriptionStatus: 'active',
+        plan: 'free',
+        cancelAtPeriodEnd: false,
+        billingModel: 'plans',
+        billingOff: true,
+        accountAllowance: null,
+        hasAccountSubscription: false,
+        plans: await getPlansSummary(userId),
+        isStale: false,
+        lastSyncedAt: null,
+      }, { status: 200 });
+    }
 
     // Get subscription data using SubscriptionService (uses Admin SDK)
     let subscription = await SubscriptionService.getUserSubscription(userId);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
+import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { hasPaidPro, isPaidPlan } from '@/lib/billing/entitlements';
@@ -13,6 +14,8 @@ import { isPlanPriceConfigured } from '@/lib/billing/plans-price-ids';
  * the renewal it waits for. Changes nothing.
  */
 export async function POST(request: NextRequest) {
+  const off = billingOffNotFound();
+  if (off) return off;
   let userId: string | undefined;
   try {
     const authResult = await verifyAuthOrRespond(request);

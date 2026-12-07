@@ -12,6 +12,7 @@ import { generateDeletionConfirmationCode } from '@/lib/deletion-confirmation-co
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { parseDeletionReason } from '@/lib/account-deletion-reasons';
+import { isBillingOff, stripeSecretKey } from '@/lib/billing/billing-off';
 
 /**
  * User-initiated account deletion endpoint
@@ -153,13 +154,14 @@ async function readDeletionContext(
  * This should be called before deleting Firestore data to ensure proper cleanup
  */
 async function deleteStripeCustomerData(userId: string): Promise<void> {
-  if (!process.env.STRIPE_SECRET_KEY) {
-    console.warn('STRIPE_SECRET_KEY not set, skipping Stripe customer deletion');
+  const secretKey = stripeSecretKey();
+  if (!secretKey) {
+    if (!isBillingOff()) console.warn('STRIPE_SECRET_KEY not set, skipping Stripe customer deletion');
     return;
   }
 
   try {
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+    const stripe = new Stripe(secretKey, {
       apiVersion: '2026-11-18.endive',
     });
 

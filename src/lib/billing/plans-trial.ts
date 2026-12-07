@@ -5,6 +5,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
 import { PLANS, trialEnd, trialPlanOf } from './entitlements';
 import { resolveBillingModel } from './billing-model';
+import { isBillingOff } from './billing-off';
 import { partnerProps } from '@/lib/partners/partner-code';
 
 /**
@@ -137,6 +138,8 @@ export async function stampSignupTrial(userId: string): Promise<void> {
  * event, every other sees `proTrialEndsAt` and does nothing. Never throws.
  */
 async function claimTrialStamp(userId: string, scope: string): Promise<void> {
+  // No billing, no trial (`billing-off.ts`): nothing is stamped or counted.
+  if (isBillingOff()) return;
   try {
     const db = getAdminDb();
     const ref = db.collection('users').doc(userId);
