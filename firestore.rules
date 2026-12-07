@@ -309,6 +309,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // The BeeL. invoice of each paid Stripe charge (billing/beel). Server-only.
+    match /beel_invoices/{chargeId} {
+      allow read, write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;
