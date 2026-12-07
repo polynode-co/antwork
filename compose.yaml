@@ -1,0 +1,175 @@
+# Antwork on Docker Compose. Two ways to run it, chosen with a profile:
+#
+#   docker compose --profile emulators up --build
+#       Try it out: the Firebase emulators as the demo-antwork project, no cloud
+#       account. Next.js runs as a development server (the app only uses the
+#       emulators outside a production build).
+#
+#   docker compose --profile firebase-project up --build -d
+#       Your own Firebase project, configured in .env and agent-service/.env,
+#       with the production image of the app.
+#
+# Both read .env and agent-service/.env (copy them from the .example files).
+# Each profile has the app (:3000), the agent service with the MCP server
+# (:8081) and a scheduler that calls /api/cron/publish-due every minute.
+# See "Docker Compose" in README.md.
+
+name: antwork
+
+x-scheduler: &scheduler
+  image: curlimages/curl:8.17.0
+  restart: unless-stopped
+  # Publishes the posts that are due, once a minute. A failed call (the app still
+  # starting, say) is logged and tried again at the next minute.
+  entrypoint:
+    - sh
+    - -c
+    - |
+      while true; do
+        curl -sS --max-time 50 -o /dev/null -w "publish-due: HTTP %{http_code}\n" \
+          -H "Authorization: Bearer $$CRON_SECRET" "$$PUBLISH_DUE_URL" || true
+        sleep 60
+      done
+
+services:
+  # ---------------------------------------------------------------------------
+  # Profile "emulators": no cloud account needed.
+  # ---------------------------------------------------------------------------
+
+  # Firestore, Auth and Storage emulators. The app and agent share this
+  # container's network, so 127.0.0.1 reaches the emulators from every process,
+  # as under `npm run dev:emu`; their ports are published here.
+  emulators:
+    profiles: [emulators]
+    build: docker/emulators
+    restart: unless-stopped
+    # The CLI exports the emulators' state on SIGINT; give it time to finish.
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:3000:3000" # app
+      - "127.0.0.1:8081:8081" # agent service (MCP)
+      - "127.0.0.1:8637:8637" # Firestore emulator
+      - "127.0.0.1:9099:9099" # Auth emulator
+      - "127.0.0.1:9199:9199" # Storage emulator
+    volumes:
+      - emulator-data:/srv/data
+      - ./firestore.rules:/srv/rules/firestore.rules:ro
+      - ./storage.rules:/srv/rules/storage.rules:ro
+
+  app-emulators:
+    profiles: [emulators]
+    build:
+      context: .
+      dockerfile: docker/app-dev.Dockerfile
+    restart: unless-stopped
+    network_mode: service:emulators
+    depends_on: [emulators]
+    env_file: .env
+    environment:
+      NEXT_PUBLIC_FIREBASE_EMULATORS: "1"
+      FIRESTORE_EMULATOR_HOST: 127.0.0.1:8637
+      FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      FIREBASE_STORAGE_EMULATOR_HOST: 127.0.0.1:9199
+      GOOGLE_CLOUD_PROJECT: demo-antwork
+      AGENT_SERVICE_URL: http://127.0.0.1:8081
+      NEXT_PUBLIC_AGENT_SERVICE_URL: ${AGENT_URL:-http://localhost:8081}
+
+  agent-emulators:
+    profiles: [emulators]
+    build: agent-service
+    restart: unless-stopped
+    network_mode: service:emulators
+    depends_on: [emulators]
+    env_file: agent-service/.env
+    environment:
+      FIRESTORE_EMULATOR_HOST: 127.0.0.1:8637
+      FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      STORAGE_EMULATOR_HOST: http://127.0.0.1:9199
+      GOOGLE_CLOUD_PROJECT: demo-antwork
+      APP_ENV: local
+      # Shared with the app, so it is read from the root .env.
+      MCP_CONNECT_SECRET: ${MCP_CONNECT_SECRET:-}
+      NEXTJS_INTERNAL_URL: http://127.0.0.1:3000
+      NEXTJS_PUBLIC_URL: ${APP_URL:-http://localhost:3000}
+      AGENT_SERVICE_URL: ${AGENT_URL:-http://localhost:8081}
+      OAUTH_ISSUER: ${AGENT_URL:-http://localhost:8081}
+    command: ["hypercorn", "--config", "python:app.hypercorn_config", "--bind", "0.0.0.0:8081", "app.main:app"]
+
+  scheduler-emulators:
+    <<: *scheduler
+    profiles: [emulators]
+    network_mode: service:emulators
+    depends_on: [app-emulators]
+    environment:
+      # On the emulators any bearer token is accepted when CRON_SECRET is empty.
+      CRON_SECRET: ${CRON_SECRET:-local-dev}
+      PUBLISH_DUE_URL: http://127.0.0.1:3000/api/cron/publish-due
+
+  # ---------------------------------------------------------------------------
+  # Profile "firebase-project": your own Firebase project.
+  # ---------------------------------------------------------------------------
+
+  app:
+    profiles: [firebase-project]
+    build:
+      context: .
+      # NEXT_PUBLIC_* values are built into the browser bundle, so they are
+      # build args, read from .env. Change one and rebuild (`up --build`).
+      args:
+        NEXT_PUBLIC_ENV: ${NEXT_PUBLIC_ENV:-prd}
+        NEXT_PUBLIC_PROJECT_ID: ${NEXT_PUBLIC_PROJECT_ID:-}
+        NEXT_PUBLIC_LOCATION: ${NEXT_PUBLIC_LOCATION:-}
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_SKIP_PAYMENT_STEP: ${NEXT_PUBLIC_SKIP_PAYMENT_STEP:-}
+        NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID:-}
+        NEXT_PUBLIC_GOOGLE_PICKER_API_KEY: ${NEXT_PUBLIC_GOOGLE_PICKER_API_KEY:-}
+        NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY:-}
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
+        NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:-}
+        NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:-}
+        NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
+        API_V1_BROWSER_ORIGIN: ${API_V1_BROWSER_ORIGIN:-}
+    restart: unless-stopped
+    depends_on: [agent]
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file: .env
+    environment:
+      AGENT_SERVICE_URL: http://agent:8080
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google-credentials
+    secrets: [google-credentials]
+
+  agent:
+    profiles: [firebase-project]
+    build: agent-service
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8080"
+    env_file: agent-service/.env
+    environment:
+      MCP_CONNECT_SECRET: ${MCP_CONNECT_SECRET:-}
+      NEXTJS_INTERNAL_URL: http://app:3000
+      NEXTJS_PUBLIC_URL: ${APP_URL:-http://localhost:3000}
+      AGENT_SERVICE_URL: ${AGENT_URL:-http://localhost:8081}
+      OAUTH_ISSUER: ${AGENT_URL:-http://localhost:8081}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google-credentials
+    secrets: [google-credentials]
+
+  scheduler:
+    <<: *scheduler
+    profiles: [firebase-project]
+    depends_on: [app]
+    environment:
+      CRON_SECRET: ${CRON_SECRET:-}
+      PUBLISH_DUE_URL: http://app:3000/api/cron/publish-due
+
+secrets:
+  # A service account key for your Firebase project (Firestore, Auth and Storage
+  # admin). Only the firebase-project profile reads it.
+  google-credentials:
+    file: ${GOOGLE_CREDENTIALS_FILE:-./.secrets/google-credentials.json}
+
+volumes:
+  emulator-data:

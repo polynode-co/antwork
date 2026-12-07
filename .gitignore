@@ -311,3 +311,5 @@ firestore-debug.log
 
 # AppSumo code files (scripts/appsumo.mjs): never committed.
 *appsumo-codes*.csv
+# compose.yaml: the service account key for the firebase-project profile.
+/.secrets/
