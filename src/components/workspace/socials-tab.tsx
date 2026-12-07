@@ -72,7 +72,7 @@ import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
 import { accountLimitReason, billingHref, recommendedPlan, type UpgradeReason } from '@/lib/billing/billing-link';
-import { billsExtraAccounts, isPaidPlan, PAID_PLAN_NAMES } from '@/lib/billing/entitlements';
+import { isPaidPlan, onPlanBillingExtras, PAID_PLAN_NAMES } from '@/lib/billing/entitlements';
 import { CONNECT_PARAM, RECONNECT_PARAM, isConnectComingSoon, parseConnectIntent, parseReconnectTarget } from '@/lib/connections/connect-intent';
 import {
   clearPendingConnect,
@@ -179,7 +179,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
   const atPlanLimit =
     plans !== null &&
-    !billsExtraAccounts(plans.tier) &&
+    !onPlanBillingExtras(plans) &&
     plans.accountLimit !== null &&
     connectedCount >= plans.accountLimit;
   // A trial's limit is its plan's: a Pro trial has its own line, a Business

@@ -8,12 +8,12 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { AppsumoRedeem } from '@/components/appsumo/appsumo-redeem';
 import { appsumoRedemptionEnabled, normalizeAppsumoCode } from '@/lib/billing/appsumo-codes';
-import { PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements';
+import { LIFETIME_TIERS, PAID_PLAN_NAMES } from '@/lib/billing/entitlements';
 
 /**
  * Where an AppSumo buyer lands after Redeem (#2878): sign up or in, enter the
  * code (or arrive with `?code=`), and the account's lifetime plan goes up one
- * tier per code, up to three. Not found while redemption is off here
+ * tier per code, up to four (`PLANS.lifetime.tiers`). Not found while redemption is off here
  * (`appsumoRedemptionEnabled`: on in dev, off in prd until the launch), and
  * never indexed: it is for buyers holding a code.
  */
@@ -75,21 +75,16 @@ export default async function AppsumoPage(props: {
         <section className="px-[18px] md:px-10 py-10 md:py-12 border-b border-rule">
           <div className="mx-auto flex w-full max-w-[880px] flex-col gap-5">
             <h2 className={H2}>{t('tiers.title')}</h2>
-            <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3 list-none p-0 m-0">
-              {PLANS.lifetime.plans.map((plan, i) => {
-                const p = PLANS[plan as 'builder' | 'business' | 'scale'];
-                return (
-                  <li key={plan} className="flex flex-col gap-1.5 rounded-[4px] border-[1.5px] border-[#D8D3C9] bg-band p-5">
-                    <span className="font-mono text-[11px] font-semibold text-flame">{t('tiers.codes', { count: i + 1 })}</span>
-                    <h3 className="font-ibm-plex text-[19px] font-bold text-ink">
-                      {PAID_PLAN_NAMES[plan as 'builder' | 'business' | 'scale']}
-                    </h3>
-                    <p className="font-sans text-[14px] leading-[22px] text-ink-soft">
-                      {t('tiers.detail', { accounts: p.accounts, gb: p.mediaStorageGb })}
-                    </p>
-                  </li>
-                );
-              })}
+            <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 list-none p-0 m-0">
+              {LIFETIME_TIERS.map((tier, i) => (
+                <li key={tier.plan} className="flex flex-col gap-1.5 rounded-[4px] border-[1.5px] border-[#D8D3C9] bg-band p-5">
+                  <span className="font-mono text-[11px] font-semibold text-flame">{t('tiers.codes', { count: i + 1 })}</span>
+                  <h3 className="font-ibm-plex text-[19px] font-bold text-ink">{PAID_PLAN_NAMES[tier.plan]}</h3>
+                  <p className="font-sans text-[14px] leading-[22px] text-ink-soft">
+                    {t('tiers.detail', { accounts: tier.accounts, gb: tier.mediaStorageGb })}
+                  </p>
+                </li>
+              ))}
             </ol>
             <ul className="flex flex-col gap-2.5 list-none p-0 m-0">
               {included.map((item) => (

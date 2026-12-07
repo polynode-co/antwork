@@ -16,7 +16,7 @@ import { APPSUMO_CODES, MAX_CODES_PER_REQUEST, appsumoCodeId, generateAppsumoCod
  * `status` (`unused`, `redeemed`, `refunded`), `batch`, and who redeemed it
  * and when. The account that redeems a code keeps its id in
  * `users/<uid>.appsumoCodes`; how many it holds is its lifetime plan
- * (`lifetimePlanOf`: one Pro, two Business, three Scale). Both change in one
+ * (`lifetimePlanOf`: one Pro, two Business, three Scale, four Agency). Both change in one
  * transaction, so a code is never on two accounts, and one account never
  * holds more than `PLANS.lifetime.maxCodes`.
  */

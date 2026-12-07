@@ -61,7 +61,7 @@ describe('POST /api/appsumo/redeem', () => {
     const code = await oneCode()
     const res = await redeem(request('/api/appsumo/redeem', { body: { code } }))
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ plan: 'pro', codes: 1, maxCodes: 3 })
+    expect(await res.json()).toEqual({ plan: 'pro', codes: 1, maxCodes: 4 })
   })
 
   it('names each refusal by its code', async () => {

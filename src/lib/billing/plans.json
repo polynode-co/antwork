@@ -179,12 +179,36 @@
     }
   },
   "lifetime": {
-    "plans": [
-      "builder",
-      "business",
-      "scale"
+    "tiers": [
+      {
+        "plan": "builder",
+        "accounts": 10,
+        "mediaStorageGb": 10
+      },
+      {
+        "plan": "business",
+        "accounts": 25,
+        "mediaStorageGb": 25
+      },
+      {
+        "plan": "scale",
+        "accounts": 50,
+        "mediaStorageGb": 50
+      },
+      {
+        "plan": "agency",
+        "accounts": 100,
+        "mediaStorageGb": 100
+      }
     ],
-    "maxCodes": 3,
+    "maxCodes": 4,
+    "features": {
+      "approvals": false,
+      "clientLinks": false,
+      "roles": false,
+      "reports": false,
+      "allClients": false
+    },
     "x": {
       "fairUsePostsPerMonth": 0,
       "linkPostsPerMonth": 0

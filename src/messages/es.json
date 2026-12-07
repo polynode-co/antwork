@@ -15983,6 +15983,13 @@
         "compedSub": "Por cuenta de la casa, sin tarjeta",
         "lifetimeSub": "De por vida, {codes} de {max} códigos de AppSumo",
         "lifetimeX": "Las publicaciones en X usan créditos de X, que compras abajo",
+        "lifetimeFeatures": {
+          "accounts": "{count, plural, one {# cuenta social} other {# cuentas sociales}}",
+          "storage": "{gb} GB de archivos",
+          "posts": "Publicaciones ilimitadas en todas las redes salvo X",
+          "tools": "Analíticas, comentarios y Autopilot",
+          "team": "Miembros del equipo y espacios de trabajo ilimitados"
+        },
         "renews": "Se renueva el {date}",
         "perMonth": "al mes",
         "perYear": "al año",
@@ -16791,12 +16798,12 @@
   "appsumo": {
     "meta": {
       "title": "Canjea tu código de AppSumo",
-      "description": "Canjea tu código de AppSumo por el plan de por vida de Antwork: Pro, Business o Scale, un código por nivel."
+      "description": "Canjea tu código de AppSumo por el plan de por vida de Antwork: Pro, Business, Scale o Agency, un código por nivel."
     },
     "hero": {
       "label": "Oferta de por vida de AppSumo",
       "title": "Canjea tu código de AppSumo",
-      "description": "Cada código que canjeas sube tu cuenta un plan, de por vida: un código es Pro, dos son Business y tres son Scale. Regístrate o inicia sesión, introduce tu código y el plan es tuyo."
+      "description": "Cada código que canjeas sube tu cuenta un plan, de por vida: un código es Pro, dos son Business, tres son Scale y cuatro son Agency. Regístrate o inicia sesión, introduce tu código y el plan es tuyo."
     },
     "redeem": {
       "title": "Canjear un código",
@@ -16819,7 +16826,7 @@
         "used": "Este código ya se canjeó en otra cuenta. Si crees que es un error, escríbenos desde el email con el que lo compraste.",
         "already_yours": "Este código ya está en tu cuenta.",
         "refunded": "Este código se reembolsó en AppSumo, así que no se puede canjear.",
-        "limit_reached": "Tu cuenta ya tiene 3 códigos, el máximo que se acumula: tienes Scale, el plan de por vida más grande.",
+        "limit_reached": "Tu cuenta ya tiene {max} códigos, el máximo que se acumula: tienes Agency, el plan de por vida más grande. Este código no se ha canjeado, así que sigue sin usar.",
         "has_subscription": "Ahora mismo pagas un plan. Cancélalo primero en la página de Facturación (sigue hasta el final del periodo pagado) y luego canjea tu código.",
         "rate_limited": "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.",
         "unknown": "Algo ha fallado al canjear tu código. Vuelve a intentarlo en un momento."
@@ -16834,7 +16841,7 @@
       "items": [
         "Publicaciones ilimitadas en todas las redes salvo X",
         "Redacta, programa y publica desde Claude, ChatGPT y otros asistentes de IA, o desde la app web",
-        "Analíticas, comentarios, publicaciones recurrentes, el buscador de publicaciones virales, webhooks y miembros del equipo",
+        "Analíticas, comentarios, Autopilot, publicaciones recurrentes, el buscador de publicaciones virales, webhooks, miembros del equipo y espacios de trabajo ilimitados",
         "Las futuras mejoras de tu plan, sin pagar nada más"
       ]
     },
@@ -16845,7 +16852,7 @@
         "Haz clic en Redeem en AppSumo, o ven a esta página.",
         "Crea tu cuenta de Antwork, o inicia sesión en la que ya tienes.",
         "Introduce tu código y haz clic en Canjear código.",
-        "¿Tienes más códigos? Canjea cada uno aquí: dos códigos son Business y tres son Scale."
+        "¿Tienes más códigos? Canjea cada uno aquí: dos códigos son Business, tres son Scale y cuatro son Agency."
       ]
     },
     "x": {

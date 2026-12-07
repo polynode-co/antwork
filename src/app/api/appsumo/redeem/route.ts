@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 /**
  * POST `{ code }`, signed in: redeem an AppSumo code for this account
  * (#2878), raising its lifetime plan one tier. Answers
- * `{ plan: 'pro' | 'business' | 'scale', codes, maxCodes }`, or a refusal
+ * `{ plan: 'pro' | 'business' | 'scale' | 'agency', codes, maxCodes }`, or a refusal
  * with `code` (`AppsumoRedeemError`): 400 for `invalid`, 409 for the rest.
  * Not found while redemption is off here (`appsumoRedemptionEnabled`).
  */

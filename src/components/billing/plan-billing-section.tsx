@@ -72,7 +72,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
   const tier = plans.tier;
   /** A comp at a plan (`compPlan`): shown as that plan, on the house, with nothing to buy, switch or cancel. */
   const compPlan: PaidPlan | null = isPaidPlan(tier) && plans.comped === true ? tier : null;
-  /** A lifetime plan (AppSumo codes, #2878): read as a comp at the plan it mirrors, with its own lines. */
+  /** A lifetime plan (AppSumo codes, #2878): read as a comp at the plan it is named after, with its own lines and checklist. */
   const lifetime = compPlan !== null && plans.lifetime === true;
   /** The plan a live subscription pays for. */
   const paid: PaidPlan | null = isPaidPlan(tier) && compPlan === null ? tier : null;
@@ -524,7 +524,17 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
       : trialPlan && listPlan === trialPlan
         ? t('plan.keepOn', { plan: tPage(`tier.${listPlan}`) })
         : t('plan.unlocks', { plan: tPage(`tier.${listPlan}`) });
-  const features = copy.features(listPlan, interval);
+  // A lifetime tier has its own accounts and storage, X through credits and
+  // none of the Agency-only features, so not the plan card it is named after.
+  const features = lifetime
+    ? [
+        t('plan.lifetimeFeatures.accounts', { count: plans.accountLimit ?? 0 }),
+        t('plan.lifetimeFeatures.storage', { gb: plans.mediaStorageGb ?? 0 }),
+        t('plan.lifetimeFeatures.posts'),
+        t('plan.lifetimeFeatures.tools'),
+        t('plan.lifetimeFeatures.team'),
+      ]
+    : copy.features(listPlan, interval);
   const description = paid
     ? t('plan.descPaid')
     : lifetime

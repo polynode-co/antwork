@@ -19,7 +19,7 @@ jest.mock('@/lib/billing/pro-subscription', () => ({ enforcePlanAccountLimit: je
 
 import { captureServer } from '@/lib/server-analytics'
 import { enforcePlanAccountLimit } from '@/lib/billing/pro-subscription'
-import { resolvePlanEntitlements } from '@/lib/billing/entitlements'
+import { PLANS, resolvePlanEntitlements } from '@/lib/billing/entitlements'
 import {
   APPSUMO_CODES,
   appsumoCodeId,
@@ -142,21 +142,25 @@ describe('redeeming', () => {
     expect(db.read(APPSUMO_CODES, appsumoCodeId(code) as string)).toMatchObject({ status: 'redeemed', redeemedBy: BUYER })
   })
 
-  it('stacks a second and a third code: Business, then Scale', async () => {
-    const codes = await stock(3)
+  it('stacks a second, third and fourth code: Business, Scale, then Agency', async () => {
+    const codes = await stock(4)
     await redeemAppsumoCode(BUYER, codes[0], NOW)
     expect(await redeemAppsumoCode(BUYER, codes[1], NOW)).toEqual({ plan: 'business', codes: 2 })
     expect(tierOf()).toBe('business')
     expect(await redeemAppsumoCode(BUYER, codes[2], NOW)).toEqual({ plan: 'scale', codes: 3 })
     expect(tierOf()).toBe('scale')
+    expect(await redeemAppsumoCode(BUYER, codes[3], NOW)).toEqual({ plan: 'agency', codes: 4 })
+    expect(tierOf()).toBe('agency')
+    expect(resolvePlanEntitlements(user(), NOW).accountLimit).toBe(100)
   })
 
-  it('refuses a fourth code and leaves it unused for someone else', async () => {
-    const codes = await stock(4)
-    for (const code of codes.slice(0, 3)) await redeemAppsumoCode(BUYER, code, NOW)
-    expect(await refusal(redeemAppsumoCode(BUYER, codes[3], NOW))).toBe('limit_reached')
-    expect(db.read(APPSUMO_CODES, appsumoCodeId(codes[3]) as string)?.status).toBe('unused')
-    expect(await redeemAppsumoCode(OTHER, codes[3], NOW)).toEqual({ plan: 'builder', codes: 1 })
+  it('refuses a fifth code and leaves it unused for someone else', async () => {
+    const codes = await stock(5)
+    for (const code of codes.slice(0, 4)) await redeemAppsumoCode(BUYER, code, NOW)
+    expect(await refusal(redeemAppsumoCode(BUYER, codes[4], NOW))).toBe('limit_reached')
+    expect(db.read(APPSUMO_CODES, appsumoCodeId(codes[4]) as string)?.status).toBe('unused')
+    expect(user().appsumoCodes).toHaveLength(4)
+    expect(await redeemAppsumoCode(OTHER, codes[4], NOW)).toEqual({ plan: 'builder', codes: 1 })
   })
 
   it('says a code is already on this account, or used by another', async () => {
@@ -231,6 +235,24 @@ describe('refunds', () => {
     expect(result).toMatchObject({ outcome: 'refunded', userId: BUYER, plan: 'pro' })
     expect(tierOf()).toBe('builder')
     expect(db.read(APPSUMO_CODES, appsumoCodeId(codes[1]) as string)?.status).toBe('refunded')
+  })
+
+  it('step down from four codes one tier at a time: Scale, Business, Pro, then Free', async () => {
+    const codes = await stock(4)
+    for (const code of codes) await redeemAppsumoCode(BUYER, code, NOW)
+    expect(tierOf()).toBe('agency')
+    const steps: Array<[string, string, number | null]> = [
+      ['scale', 'scale', 50],
+      ['business', 'business', 25],
+      ['pro', 'builder', 10],
+      ['free', 'free', PLANS.free.accounts],
+    ]
+    for (const [i, [plan, tier, accounts]] of steps.entries()) {
+      const [result] = await refundAppsumoCodes([codes[3 - i]], NOW + DAY)
+      expect(result).toMatchObject({ outcome: 'refunded', userId: BUYER, plan })
+      expect(tierOf()).toBe(tier)
+      expect(resolvePlanEntitlements(user(), NOW + DAY).accountLimit).toBe(accounts)
+    }
   })
 
   it('drop to Free from the last code, keeping everything else on the account', async () => {

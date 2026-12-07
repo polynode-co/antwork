@@ -6,6 +6,7 @@ import { Check, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context-lite'
 import { Link } from '@/i18n/routing'
 import { raisedButtonClass } from '@/components/ui/raised-button'
+import { LIFETIME_PLANS, PAID_PLAN_NAMES, PLANS, publicPlanId } from '@/lib/billing/entitlements'
 
 const EYEBROW = 'font-mono text-[10px] font-semibold tracking-[0.12em] text-[#8C857D] uppercase'
 const FIELD =
@@ -16,16 +17,19 @@ const FIELD =
 /** The refusals `/api/appsumo/redeem` names, each with its own message. */
 const ERRORS = ['invalid', 'used', 'already_yours', 'refunded', 'limit_reached', 'has_subscription', 'rate_limited'] as const
 
-/** The plan names, as `/api/appsumo/redeem` answers them. */
-const PLAN_NAMES: Record<string, string> = { pro: 'Pro', business: 'Business', scale: 'Scale' }
-const NEXT_PLAN: Record<string, string | undefined> = { pro: 'Business', business: 'Scale' }
+/** The lifetime tiers' names, keyed as `/api/appsumo/redeem` answers them (`pro`, not `builder`). */
+const TIER_NAMES = LIFETIME_PLANS.map((plan) => [publicPlanId(plan) as string, PAID_PLAN_NAMES[plan]] as const)
+const PLAN_NAMES: Record<string, string> = Object.fromEntries(TIER_NAMES)
+const NEXT_PLAN: Record<string, string | undefined> = Object.fromEntries(
+  TIER_NAMES.slice(0, -1).map(([id], i) => [id, TIER_NAMES[i + 1][1]])
+)
 
 /**
  * The redeem box on /appsumo (#2878). Signed out, it sends the buyer to sign
  * up or sign in and back here with the code kept (`returnUrl`). Signed in, it
  * redeems the code for this account (`POST /api/appsumo/redeem`); each code
- * raises the lifetime plan one tier, up to three, so after one it offers the
- * next.
+ * raises the lifetime plan one tier, up to `PLANS.lifetime.maxCodes` (four),
+ * so after one it offers the next.
  */
 export function AppsumoRedeem({ initialCode }: { initialCode: string }) {
   const t = useTranslations('appsumo.redeem')
@@ -54,7 +58,7 @@ export function AppsumoRedeem({ initialCode }: { initialCode: string }) {
         () => null
       )) as { plan?: string; codes?: number; maxCodes?: number; code?: string } | null
       if (res.ok && body?.plan) {
-        setDone({ plan: body.plan, codes: body.codes ?? 1, maxCodes: body.maxCodes ?? 3 })
+        setDone({ plan: body.plan, codes: body.codes ?? 1, maxCodes: body.maxCodes ?? PLANS.lifetime.maxCodes })
         setCode('')
       } else {
         setError(body?.code && (ERRORS as readonly string[]).includes(body.code) ? body.code : 'unknown')
@@ -128,7 +132,7 @@ export function AppsumoRedeem({ initialCode }: { initialCode: string }) {
           </label>
           {error && (
             <p role="alert" className="font-sans text-[14px] text-danger">
-              {t(`errors.${error}`)}
+              {t(`errors.${error}`, { max: PLANS.lifetime.maxCodes })}
             </p>
           )}
           <button type="submit" disabled={busy || !code.trim()} className={raisedButtonClass('primary', 'md', 'self-start')}>

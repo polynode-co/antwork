@@ -1,5 +1,5 @@
 import { getPlansSummary, type PlansSummary } from '@/lib/billing/plans-summary';
-import { billsExtraAccounts, PAID_PLAN_NAMES } from '@/lib/billing/entitlements';
+import { onPlanBillingExtras, PAID_PLAN_NAMES } from '@/lib/billing/entitlements';
 import { accountLimitReason, recommendedPlan } from '@/lib/billing/billing-link';
 import { billingUrl } from '@/lib/billing/limit-reply';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
@@ -33,10 +33,10 @@ export interface ConnectAccountLimit {
 }
 
 export function connectAccountLimitFrom(
-  summary: Pick<PlansSummary, 'tier' | 'trialPlan' | 'accountLimit' | 'accountsUsed' | 'accountsPaused'> | null,
+  summary: Pick<PlansSummary, 'tier' | 'lifetime' | 'trialPlan' | 'accountLimit' | 'accountsUsed' | 'accountsPaused'> | null,
   { workspaceId, isOwner }: { workspaceId: string; isOwner: boolean }
 ): ConnectAccountLimit | null {
-  if (!summary || summary.accountLimit === null || billsExtraAccounts(summary.tier)) return null;
+  if (!summary || summary.accountLimit === null || onPlanBillingExtras(summary)) return null;
   if (summary.accountsUsed < summary.accountLimit) return null;
   const reason = accountLimitReason(summary.tier, summary.trialPlan);
   const next = recommendedPlan(reason, summary.accountsUsed + summary.accountsPaused, summary.tier, summary.trialPlan);
