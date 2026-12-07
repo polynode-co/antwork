@@ -28,8 +28,40 @@ import {
 } from './pro-subscription';
 import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
 import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline';
+import { trialEndOfferPrices } from './trial-end-offer';
+import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
+import { money } from '@/lib/emails/lifecycle/trial-copy';
 
 const DAY = 86_400_000;
+
+/**
+ * The trial-end monthly offer, as the trial emails print it
+ * (`monthly_offer_active` and `offer_percent`, Pro's first month and list
+ * price in each language, the window's length and end), for a person the
+ * flag is on for. `upcoming` for the "ends soon" notice, whose window opens at
+ * the trial's end. Empty when there is no offer, so the emails stay as before.
+ */
+export async function trialEndOfferFacts(
+  userId: string,
+  user: FirebaseFirestore.DocumentData,
+  nowMs: number,
+  upcoming: boolean
+): Promise<Record<string, unknown>> {
+  const offer = await resolveTrialEndMonthlyOffer(userId, user, nowMs, { upcoming });
+  if (!offer) return {};
+  const { priceUsd, fullUsd } = trialEndOfferPrices(offer.percentOff);
+  return {
+    monthly_offer_active: true,
+    offer_percent: offer.percentOff,
+    monthly_offer_days: Math.ceil((offer.endsAt - Math.max(nowMs, offer.startsAt)) / DAY),
+    monthly_offer_price_en: money('en', priceUsd),
+    monthly_offer_price_es: money('es', priceUsd),
+    monthly_offer_full_en: money('en', fullUsd),
+    monthly_offer_full_es: money('es', fullUsd),
+    monthly_offer_ends_at: new Date(offer.endsAt).toISOString(),
+    ...emailDates('monthly_offer_ends_on', offer.endsAt, nowMs),
+  };
+}
 /**
  * The "your trial ends soon" moment, in days before the end: day 5 of a
  * 7-day trial. A trial shorter than this gets the notice on its first sweep.
@@ -207,6 +239,9 @@ async function noticeFacts(
   // percentage (`offer_percent`), which differs between them.
   const offer = activeYearlyOffer(user, nowMs);
   const offerEnd = offer?.endsAt ?? null;
+  // With no yearly offer, the first month off that opens when the trial ends
+  // (behind its flag); it never runs next to another offer.
+  const monthly = offer ? {} : await trialEndOfferFacts(userId, user, nowMs, true);
   return {
     props: {
       days_left: Math.ceil((endMs - nowMs) / DAY),
@@ -231,6 +266,7 @@ async function noticeFacts(
       founding_offer_active: offerEnd !== null,
       founding_offer_days_left: offerEnd !== null ? Math.ceil((offerEnd - nowMs) / DAY) : null,
       offer_percent: offer?.percentOff ?? null,
+      ...monthly,
     },
     stakes: { accounts, scheduledAfterEnd, accountsOverFree: overFree, postsToDrafts: hold.hold.length },
   };
@@ -362,11 +398,13 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
         const held = await holdPostsOverFree({ userId: doc.id, user, fromMs: nowMs });
         // Read after the move, so the count is against Free's cap: the email
         // says when posting resumes for someone already past it this month.
-        const [posts, active, split] = await Promise.all([
+        const [posts, active, split, monthlyOffer] = await Promise.all([
           getPostQuotaSnapshot(doc.id),
           countBillableAccounts(doc.id),
           // After the pause: the accounts it kept and paused, by name.
           freeAccountSplitFacts(doc.id),
+          // The first month off, open from now for its window (behind its flag).
+          trialEndOfferFacts(doc.id, user, nowMs, false),
         ]);
         await captureServer(
           doc.id,
@@ -390,6 +428,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
             // Had the founding offer, and it has run out (it ends with the
             // migration's trial): the email says so in one line.
             founding_offer_ended: Boolean(user.foundingOfferEndsAt) && activeFoundingOfferEnd(user, nowMs) === null,
+            ...monthlyOffer,
           },
           { set: { billing_model: 'plans', plan_tier: 'free' } }
         );

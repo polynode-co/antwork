@@ -17,6 +17,7 @@ import {
   type PlanTier,
 } from './entitlements';
 import { planCurrencyOf, type PlanCurrency } from './currency';
+import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
 
 function isoOf(value: unknown): string | null {
   if (value && typeof value === 'object' && 'toMillis' in value) {
@@ -103,6 +104,12 @@ export interface PlansSummary {
    * `launch-offer.ts`). What the plan pages show the discount from.
    */
   yearlyOffer: { kind: YearlyOffer['kind']; percentOff: number; endsAt: string } | null;
+  /**
+   * The first month off a monthly Pro or Business plan, inside its window
+   * after the trial (`trial-end-offer.ts`, behind the
+   * `trial-end-monthly-offer` flag). Never next to `yearlyOffer`.
+   */
+  monthlyOffer?: { percentOff: number; endsAt: string } | null;
   /** The Agency features the user's plan includes. */
   features: PlanEntitlements['features'];
   plans: {
@@ -149,6 +156,11 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
     const offerEnd = offerOpen ? activeFoundingOfferEnd(data) : null;
     const offer = offerOpen ? activeYearlyOffer(data) : null;
     const grace = entitlements.tier === 'free' ? activeGraceEnd(data) : null;
+    // Only someone on Free after their trial can hold it; the flag is asked only inside the window.
+    const monthly =
+      entitlements.tier === 'free' && !entitlements.comped && offer === null
+        ? await resolveTrialEndMonthlyOffer(userId, data, nowMs)
+        : null;
     return {
       tier: entitlements.tier,
       comped: entitlements.comped,
@@ -184,6 +196,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       yearlyOffer: offer
         ? { kind: offer.kind, percentOff: offer.percentOff, endsAt: new Date(offer.endsAt).toISOString() }
         : null,
+      monthlyOffer: monthly ? { percentOff: monthly.percentOff, endsAt: new Date(monthly.endsAt).toISOString() } : null,
       features: entitlements.features,
       plans: { builder: PLANS.builder, business: PLANS.business, scale: PLANS.scale, agency: PLANS.agency },
     };

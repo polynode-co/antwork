@@ -45,6 +45,11 @@ jest.mock('@/lib/server-analytics', () => ({
   },
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
+/** What PostHog answers for the `trial-end-monthly-offer` flag. */
+let offerFlag: boolean | undefined = undefined
+jest.mock('@/lib/posthog-server-client', () => ({
+  getPostHogServerClient: () => ({ getFeatureFlag: async () => offerFlag }),
+}))
 let postsInTrial = 14
 const trialWindows: Array<{ start: number; end: number }> = []
 jest.mock('@/lib/quota-helpers', () => ({
@@ -283,6 +288,70 @@ describe('the ending notice and the founding offer', () => {
     } finally {
       delete process.env.LAUNCH_OFFER
     }
+  })
+
+  describe('the trial-end monthly offer', () => {
+    // Invented values: the real terms are server configuration (TRIAL_END_MONTHLY_OFFER).
+    const CONFIG = JSON.stringify({ couponId: 'test-trial-end-coupon', percentOff: 25, windowDays: 7, endsAt: '2027-06-30T00:00:00Z' })
+    const price = Math.round(PLANS.builder.monthlyUsd * 75) / 100
+    const dollars = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`)
+    beforeEach(() => {
+      process.env.TRIAL_END_MONTHLY_OFFER = CONFIG
+      offerFlag = true
+    })
+    afterEach(() => {
+      delete process.env.TRIAL_END_MONTHLY_OFFER
+      offerFlag = undefined
+    })
+
+    it('the ending notice announces the window its end opens, with its prices', async () => {
+      users = [{ id: 'signup', data: { proTrialEndsAt: ts(NOW + DAY) } }]
+      await sweepProTrials(NOW)
+      expect(events[0].props).toMatchObject({
+        founding_offer_active: false,
+        monthly_offer_active: true,
+        offer_percent: 25,
+        monthly_offer_days: 7,
+        monthly_offer_price_en: dollars(price),
+        monthly_offer_full_en: dollars(PLANS.builder.monthlyUsd),
+        monthly_offer_ends_at: new Date(NOW + 8 * DAY).toISOString(),
+      })
+    })
+
+    it('the move to Free opens it, with the days left in the window', async () => {
+      users = [{ id: 'ended', data: { proTrialEndsAt: ts(NOW - DAY) } }]
+      await sweepProTrials(NOW)
+      expect(events[0]).toMatchObject({
+        event: 'pro_trial_ended',
+        props: { monthly_offer_active: true, offer_percent: 25, monthly_offer_days: 6 },
+      })
+    })
+
+    it('with the flag off, or without the setting, the events are as before', async () => {
+      offerFlag = false
+      users = [
+        { id: 'ending', data: { proTrialEndsAt: ts(NOW + DAY) } },
+        { id: 'ended', data: { proTrialEndsAt: ts(NOW - DAY) } },
+      ]
+      await sweepProTrials(NOW)
+      offerFlag = true
+      delete process.env.TRIAL_END_MONTHLY_OFFER
+      users = [
+        { id: 'ending2', data: { proTrialEndsAt: ts(NOW + DAY) } },
+        { id: 'ended2', data: { proTrialEndsAt: ts(NOW - DAY) } },
+      ]
+      await sweepProTrials(NOW)
+      expect(events).toHaveLength(4)
+      for (const { props } of events) expect(props.monthly_offer_active).toBeUndefined()
+      expect(events[0].props.offer_percent).toBeNull()
+    })
+
+    it('a yearly offer wins: the notice leads with it, and no monthly offer', async () => {
+      users = [{ id: 'founder', data: { proTrialEndsAt: ts(NOW + DAY), foundingOfferEndsAt: ts(NOW + 3 * DAY) } }]
+      await sweepProTrials(NOW)
+      expect(events[0].props).toMatchObject({ founding_offer_active: true, offer_percent: PLANS.foundingOffer.percentOff })
+      expect(events[0].props.monthly_offer_active).toBeUndefined()
+    })
   })
 
   it('names exactly how many queued posts the drop moves to draft, and why', async () => {

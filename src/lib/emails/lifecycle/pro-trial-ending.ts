@@ -70,6 +70,13 @@ const END_DAY = {
 }
 
 /**
+ * No yearly offer, and the first month of a monthly plan is off once the
+ * trial ends (`monthly_offer_active`, behind the `trial-end-monthly-offer`
+ * flag, `billing/trial-end-offer.ts`): one line says what it costs.
+ */
+const MONTHLY_OFFER = `${P}.monthly_offer_active and ${P}.offer_percent`
+
+/**
  * `ENDING_NOTICE_DAYS` before the trial ends (day 5 of a sign-up's
  * `PLANS.trialDays`). Names the plan tried and what the reader actually
  * used, then straight away what Free does to that (accounts that pause,
@@ -116,6 +123,7 @@ const COPY = {
     eyebrow: `Billing · Your {{ ${P}.trial_plan_name }} trial`,
     title: `Your ${TRIAL.en} ends on {{ ${P}.trial_end_at_en }}`,
     offer: `<strong>Last call: ${OFF}% off your first year ends in ${plural(`${P}.founding_offer_days_left`, '1 day', `{{ ${P}.founding_offer_days_left }} days`)}.</strong> Pick any yearly plan before then and the discount is applied at checkout, no code needed.`,
+    monthlyOffer: `<strong>When your trial ends, your first month of ${PAID_PLAN_NAMES.builder} is ${OFF}% off: {{ ${P}.monthly_offer_price_en }} instead of {{ ${P}.monthly_offer_full_en }}.</strong> Pick a monthly plan by {{ ${P}.monthly_offer_ends_on_en }} and the discount is applied at checkout, no code needed.`,
     used: `{% if ${P}.accounts > 0 %}During your trial you have scheduled or published ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, and you have ${plural(`${P}.accounts`, '1 account', `{{ ${P}.accounts }} accounts`)} connected.{% else %}You have not connected a social account yet. Free covers ${F.accounts}, so you can still connect one and start posting without paying.{% endif %}`,
     soFar: 'Your trial so far',
     postsStat: plural(`${P}.posts_in_trial`, 'post scheduled or published', 'posts scheduled or published'),
@@ -146,6 +154,7 @@ const COPY = {
     eyebrow: `Facturación · Tu prueba de {{ ${P}.trial_plan_name }}`,
     title: `Tu ${TRIAL.es} termina el {{ ${P}.trial_end_at_es }}`,
     offer: `<strong>Última oportunidad: tu ${OFF}% de descuento en el primer año termina en ${plural(`${P}.founding_offer_days_left`, '1 día', `{{ ${P}.founding_offer_days_left }} días`)}.</strong> Elige cualquier plan anual antes y el descuento se aplica al pagar, sin código.`,
+    monthlyOffer: `<strong>Cuando termine tu prueba, tu primer mes de ${PAID_PLAN_NAMES.builder} tiene un ${OFF}% de descuento: {{ ${P}.monthly_offer_price_es }} en lugar de {{ ${P}.monthly_offer_full_es }}.</strong> Elige un plan mensual antes del {{ ${P}.monthly_offer_ends_on_es }} y el descuento se aplica al pagar, sin código.`,
     used: `{% if ${P}.accounts > 0 %}Durante tu prueba has programado o publicado ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, y tienes ${plural(`${P}.accounts`, '1 cuenta conectada', `{{ ${P}.accounts }} cuentas conectadas`)}.{% else %}Todavía no has conectado ninguna red social. El plan Free incluye ${F.accounts}, así que puedes conectar una y empezar a publicar sin pagar.{% endif %}`,
     soFar: 'Tu prueba hasta ahora',
     postsStat: plural(`${P}.posts_in_trial`, 'post programado o publicado', 'posts programados o publicados'),
@@ -218,7 +227,7 @@ function render(locale: Locale): LocalizedEmail {
     body: [
       emailEyebrow(c.eyebrow),
       emailHeading(c.title),
-      `{% if ${OFFER} %}${emailText(c.offer)}{% endif %}`,
+      `{% if ${OFFER} %}${emailText(c.offer)}{% elsif ${MONTHLY_OFFER} %}${emailText(c.monthlyOffer)}{% endif %}`,
       emailText(c.used),
       planFitLine(locale, P, 'notice', (s) => emailText(s), false),
       `{% if ${P}.accounts > 0 or ${CHANGES} %}${panel}{% endif %}`,
@@ -238,7 +247,7 @@ function render(locale: Locale): LocalizedEmail {
     text: plainText(
       [
         c.title, '',
-        `{% if ${OFFER} %}${c.offer}\n\n{% endif %}${c.used}`, '',
+        `{% if ${OFFER} %}${c.offer}\n\n{% elsif ${MONTHLY_OFFER} %}${c.monthlyOffer}\n\n{% endif %}${c.used}`, '',
         `${planFitLine(locale, P, 'notice', (s) => `${s}\n\n`, false)}${consequences((s) => `${s}\n\n`)}` +
           offerBranch(
             `${keepsText}\n\n${addsText}\n\n${c.prices}\n\n${c.cta}: ${url}\n\n${c.alt}`,

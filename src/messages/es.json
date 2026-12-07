@@ -15929,7 +15929,9 @@
       "choose": "Elegir cuentas",
       "connect": "Conectar una cuenta",
       "plans": "Ver planes",
-      "dismiss": "Cerrar"
+      "dismiss": "Cerrar",
+      "monthlyOffer": "Tu primer mes de {plan} tiene un {percent}% de descuento hasta el {date}: {price}, y después {full} al mes.",
+      "monthlyOfferCta": "Obtener un {percent}% de descuento"
     },
     "billing": {
       "plan": {
@@ -15969,7 +15971,10 @@
         "switchToYearly": "Pasar a anual",
         "seeYearly": "Ver precios anuales",
         "blackFridayLabel": "Black Friday",
-        "endsIn": "· termina en {days} d {hours} h {minutes} min {seconds} s"
+        "endsIn": "· termina en {days} d {hours} h {minutes} min {seconds} s",
+        "monthlyLabel": "Oferta de fin de prueba",
+        "monthlyText": "Tu primer mes de {plan} tiene un {percent}% de descuento: {price}, y después {full} al mes. Elige un plan mensual antes del {date}.",
+        "seeMonthly": "Ver precios mensuales"
       },
       "usage": {
         "title": "Uso",

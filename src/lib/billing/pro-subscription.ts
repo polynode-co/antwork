@@ -16,6 +16,8 @@ import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { partnerCodeField, partnerProps } from '@/lib/partners/partner-code';
 import { getBillingModel } from './billing-model';
 import { launchOffer } from './launch-offer';
+import { TRIAL_END_MONTHLY_OFFER_KIND, TRIAL_END_OFFER_PLANS } from './trial-end-offer';
+import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
 import {
   PLANS,
   activePersonalOffer,
@@ -345,6 +347,32 @@ async function redeemablePersonalCoupon(
   }
 }
 
+/**
+ * The trial-end monthly offer's coupon (`trial-end-offer.ts`) for a monthly
+ * Pro or Business checkout inside this person's window, with the flag on and
+ * the coupon still redeemable in Stripe; else `null`, and the checkout goes
+ * on at list price.
+ */
+async function redeemableTrialEndCoupon(
+  stripe: Stripe,
+  userId: string,
+  user: Record<string, unknown> | undefined,
+  plan: PaidPlan,
+  interval: ProInterval
+): Promise<string | null> {
+  if (interval !== 'month' || !TRIAL_END_OFFER_PLANS.includes(plan)) return null;
+  const offer = await resolveTrialEndMonthlyOffer(userId, user);
+  if (!offer) return null;
+  try {
+    const coupon = await stripe.coupons.retrieve(offer.couponId);
+    return coupon.valid ? coupon.id : null;
+  } catch (error) {
+    // error-reporting: log-only — the checkout opens at list price, with the code field.
+    console.warn('[checkout] trial-end offer coupon unavailable:', error);
+    return null;
+  }
+}
+
 export async function createProCheckoutSession(input: {
   userId: string;
   userEmail: string;
@@ -402,17 +430,19 @@ export async function createProCheckoutSession(input: {
     lineItems.push({ price: getExtraAccountPriceId(input.plan, input.interval), quantity: extras });
   }
 
-  const metadata = { firebase_uid: input.userId, flow: PRO_PLAN_FLOW };
   // The founding, Black Friday or launch offer goes on by itself: the user never types a
   // code. Stripe takes either a discount or the promotion-code field, never
   // both, and the coupon is `duration: once`, so on a yearly price it is the
   // first year.
   const offer = input.interval === 'year' ? activeYearlyOffer(user) : null;
   // Then an offer granted to this account by hand, if its coupon still
-  // redeems; then a promotion code from a personal link. Either way the buyer
-  // types nothing; with none, the code field.
+  // redeems; then, on a monthly Pro or Business plan, the first month off
+  // for a trial that just ended (behind its flag); then a promotion code from
+  // a personal link. Either way the buyer types nothing; with none, the code field.
   const personal = offer ? null : await redeemablePersonalCoupon(stripe, user, input.interval);
-  const promotion = offer || personal ? null : await activePromotionCodeId(stripe, input.promoCode);
+  const trialEndCoupon =
+    offer || personal ? null : await redeemableTrialEndCoupon(stripe, input.userId, user, input.plan, input.interval);
+  const promotion = offer || personal || trialEndCoupon ? null : await activePromotionCodeId(stripe, input.promoCode);
   const discount: Pick<
     Stripe.Checkout.SessionCreateParams,
     'discounts' | 'allow_promotion_codes'
@@ -420,9 +450,18 @@ export async function createProCheckoutSession(input: {
     ? { discounts: [{ coupon: offer.couponId }] }
     : personal
       ? { discounts: [{ coupon: personal }] }
-      : promotion
-        ? { discounts: [{ promotion_code: promotion }] }
-        : { allow_promotion_codes: true };
+      : trialEndCoupon
+        ? { discounts: [{ coupon: trialEndCoupon }] }
+        : promotion
+          ? { discounts: [{ promotion_code: promotion }] }
+          : { allow_promotion_codes: true };
+  // The subscription carries which offer it was bought with, so
+  // `pro_subscribed` can say so when Stripe confirms it.
+  const metadata = {
+    firebase_uid: input.userId,
+    flow: PRO_PLAN_FLOW,
+    ...(trialEndCoupon ? { offer: TRIAL_END_MONTHLY_OFFER_KIND } : {}),
+  };
   // The partner program's code (#3401), for a customer nobody has yet; read
   // back on `checkout.session.completed` (`attributePartnerAtCheckout`).
   const partnerField = partnerCodeField(user, user?.preferredLocale === 'es' ? 'es' : 'en');
@@ -461,6 +500,8 @@ export async function createProCheckoutSession(input: {
     founding_offer: offer?.kind === 'founding',
     black_friday_offer: offer?.kind === 'black_friday',
     launch_offer: offer?.kind === 'launch',
+    // The trial-end first month off went on.
+    ...(trialEndCoupon ? { offer: TRIAL_END_MONTHLY_OFFER_KIND } : {}),
     // The currency the plan pages showed them, the one Checkout presents for
     // where they are (#3411). What they paid in is `pro_subscribed`'s.
     currency: input.currency ?? 'usd',
@@ -1107,6 +1148,8 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
         // currency (gbp, jpy, …) when Checkout converted the USD price, else
         // the same as `currency`.
         charged_currency: chargedCurrency(subscription),
+        // Bought with the trial-end first month off (set at checkout).
+        ...(subscription.metadata?.offer === TRIAL_END_MONTHLY_OFFER_KIND ? { offer: TRIAL_END_MONTHLY_OFFER_KIND } : {}),
         ...partnerProps(user),
       },
       { set: { billing_model: 'plans', plan_tier: plan ?? 'business', is_paying: true } }

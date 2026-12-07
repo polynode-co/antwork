@@ -16,6 +16,7 @@ import {
 } from '@/lib/billing/entitlements';
 import { accountIdsPausedOnFree } from '@/lib/billing/pro-subscription';
 import { planFreePostHold } from '@/lib/billing/trial-end-posts';
+import { resolveTrialEndMonthlyOffer } from '@/lib/billing/trial-end-offer-server';
 import { isValidTimeZone } from '@/lib/billing/trial-deadline';
 import { countBillableAccounts, countPausedAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
 
@@ -40,10 +41,13 @@ async function endedFacts(userId: string, user: Record<string, unknown>, nowMs: 
   const kind = planEndedMs !== null && (trialEndedMs === null || planEndedMs > trialEndedMs) ? 'plan' : 'trial';
   const endedMs = kind === 'plan' ? planEndedMs : trialEndedMs;
   if (endedMs === null || nowMs - endedMs > ENDED_DAYS * DAY) return null;
-  const [active, paused, posts] = await Promise.all([
+  const [active, paused, posts, monthlyOffer] = await Promise.all([
     countBillableAccounts(userId),
     countPausedAccounts(userId),
     getPostQuotaSnapshot(userId),
+    // The first month off a monthly plan, inside its window after the trial
+    // (behind the `trial-end-monthly-offer` flag): the banner names it and its end.
+    kind === 'trial' ? resolveTrialEndMonthlyOffer(userId, user, nowMs) : null,
   ]);
   return {
     kind,
@@ -55,6 +59,9 @@ async function endedFacts(userId: string, user: Record<string, unknown>, nowMs: 
     postsUsed: posts.used,
     postsLimit: posts.limit,
     postsResetAt: posts.cycle ? posts.cycle.end.toISOString() : null,
+    monthlyOffer: monthlyOffer
+      ? { percentOff: monthlyOffer.percentOff, endsAt: new Date(monthlyOffer.endsAt).toISOString() }
+      : null,
   };
 }
 

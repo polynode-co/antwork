@@ -336,3 +336,61 @@ describe('pro-trial-ending update email', () => {
     expect(proTrialEndingUpdate.html).toContain('{% else %}Mantener{% endif %}')
   })
 })
+
+describe('the trial-end monthly offer in the trial emails', () => {
+  // What the sweep sends with the flag on (`trialEndOfferFacts`); invented percentage.
+  const offer = {
+    monthly_offer_active: true,
+    offer_percent: 25,
+    monthly_offer_days: 7,
+    monthly_offer_price_en: '$14.25',
+    monthly_offer_price_es: '14,25 $',
+    monthly_offer_full_en: '$19',
+    monthly_offer_full_es: '19 $',
+    monthly_offer_ends_on_en: 'March 8',
+    monthly_offer_ends_on_es: '8 de marzo',
+  }
+  const base = {
+    trial_plan_name: 'Pro',
+    trial_end_at_en: 'March 1, 12:00',
+    trial_end_at_es: '1 de marzo, 12:00',
+    founding_offer_active: false,
+    offer_percent: null,
+    accounts: 1,
+  }
+
+  it('the ending notice says what the first month costs once the trial ends, en and es', () => {
+    const props = { ...base, ...offer }
+    const en = renderLiquid(proTrialEnding.text, props, 'en')
+    expect(en).toContain('When your trial ends, your first month of Pro is 25% off: $14.25 instead of $19.')
+    expect(en).toContain('by March 8')
+    const es = renderLiquid(proTrialEnding.text, props, 'es')
+    expect(es).toContain('Cuando termine tu prueba, tu primer mes de Pro tiene un 25% de descuento: 14,25 $ en lugar de 19 $.')
+    expect(es).toContain('antes del 8 de marzo')
+    // The yearly last call stays out of it, and so does the subject.
+    expect(en).not.toContain('first year')
+    const subject = renderLiquid(proTrialEnding.subject, props)
+    expect(subject).not.toContain('Last call')
+    expect(subject).not.toContain('% off')
+  })
+
+  it('the move to Free says it is off for the window, then the full price, en and es', () => {
+    const props = { ...base, ...offer }
+    expect(renderLiquid(proTrialEnded.text, props, 'en')).toContain(
+      'Your first month of Pro is 25% off for 7 days: $14.25, then $19/month.'
+    )
+    expect(renderLiquid(proTrialEnded.text, props, 'es')).toContain(
+      'Tu primer mes de Pro tiene un 25% de descuento durante 7 días: 14,25 $, y después 19 $ al mes.'
+    )
+    expect(renderLiquid(proTrialEnded.html, props, 'en')).toContain('25% off for 7 days')
+  })
+
+  it('without the offer on the event, neither email mentions it', () => {
+    for (const email of [proTrialEnding, proTrialEnded]) {
+      for (const locale of ['en', 'es'] as const) {
+        const out = renderLiquid(email.text, base, locale) + renderLiquid(email.html, base, locale)
+        expect(out).not.toMatch(/first month|primer mes/)
+      }
+    }
+  })
+})
