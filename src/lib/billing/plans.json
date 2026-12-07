@@ -202,13 +202,6 @@
       }
     ],
     "maxCodes": 4,
-    "features": {
-      "approvals": false,
-      "clientLinks": false,
-      "roles": false,
-      "reports": false,
-      "allClients": false
-    },
     "x": {
       "fairUsePostsPerMonth": 0,
       "linkPostsPerMonth": 0

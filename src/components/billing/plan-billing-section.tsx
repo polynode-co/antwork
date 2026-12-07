@@ -525,7 +525,8 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
         ? t('plan.keepOn', { plan: tPage(`tier.${listPlan}`) })
         : t('plan.unlocks', { plan: tPage(`tier.${listPlan}`) });
   // A lifetime tier has its own accounts and storage, X through credits and
-  // none of the Agency-only features, so not the plan card it is named after.
+  // no billed extras, so not the plan card it is named after. Lifetime Agency
+  // adds the Agency features.
   const features = lifetime
     ? [
         t('plan.lifetimeFeatures.accounts', { count: plans.accountLimit ?? 0 }),
@@ -533,6 +534,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
         t('plan.lifetimeFeatures.posts'),
         t('plan.lifetimeFeatures.tools'),
         t('plan.lifetimeFeatures.team'),
+        ...(tier === 'agency' ? [t('plan.lifetimeFeatures.agency')] : []),
       ]
     : copy.features(listPlan, interval);
   const description = paid

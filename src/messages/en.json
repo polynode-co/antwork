@@ -15988,7 +15988,8 @@
           "storage": "{gb} GB of media",
           "posts": "Unlimited posts on every network except X",
           "tools": "Analytics, comments and Autopilot",
-          "team": "Teammates and unlimited workspaces"
+          "team": "Teammates and unlimited workspaces",
+          "agency": "Client approvals, client links, roles and client reports"
         },
         "renews": "Renews {date}",
         "perMonth": "a month",
@@ -16835,7 +16836,8 @@
     "tiers": {
       "title": "What your codes unlock",
       "codes": "{count, plural, one {# code} other {# codes}}",
-      "detail": "{accounts} social accounts, {gb} GB of media"
+      "detail": "{accounts} social accounts, {gb} GB of media",
+      "agency": "Plus client approvals, client links, roles and client reports"
     },
     "included": {
       "items": [

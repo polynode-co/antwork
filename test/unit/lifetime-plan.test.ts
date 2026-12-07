@@ -5,6 +5,7 @@ import {
   billsExtraAccounts,
   hasProAccess,
   onPlanBillingExtras,
+  planHasFeature,
   isComped,
   lifetimeCodesOf,
   lifetimePlanOf,
@@ -19,8 +20,8 @@ import { capTierFromUser } from '@/lib/posts/daily-cap-limits'
  * The lifetime plan (#2878): AppSumo codes, stacked one to four on the
  * account that redeems them (`users/<uid>.appsumoCodes`, the redeemed codes'
  * ids). One code is Pro, two Business, three Scale, four Agency: 10, 25, 50
- * and 100 accounts and GB, the paid plans' posts and tools without the
- * Agency-only features, never billed, with no X posts included, so every X
+ * and 100 accounts and GB, the named plan's posts, tools and features (the
+ * Agency features on lifetime Agency), never billed, with no X posts included, so every X
  * post spends an X credit.
  */
 
@@ -95,12 +96,23 @@ describe('lifetime entitlements', () => {
     expect(e.trialEndsAt).toBeNull()
   })
 
-  it('give lifetime Agency none of the Agency-only features', () => {
+  it('give lifetime Agency the Agency features: approvals, client links, roles and reports', () => {
     const e = resolvePlanEntitlements(ltd(4), NOW)
-    expect(e.features).toEqual(PLANS.lifetime.features)
-    expect(Object.values(e.features).some(Boolean)).toBe(false)
+    expect(e.features).toEqual(PLANS.agency.features)
+    for (const feature of ['approvals', 'clientLinks', 'roles', 'reports'] as const) {
+      expect(planHasFeature(e, feature)).toBe(true)
+    }
     expect(e.analytics && e.comments && e.teammates).toBe(true)
     expect(e.workspaceLimit).toBeNull()
+    // Still the lifetime tier's 100 accounts, never billed extras.
+    expect(e.accountLimit).toBe(100)
+    expect(onPlanBillingExtras(e)).toBe(false)
+  })
+
+  it('keep the Agency features off the three lower tiers', () => {
+    for (const n of [1, 2, 3]) {
+      expect(Object.values(resolvePlanEntitlements(ltd(n), NOW).features).some(Boolean)).toBe(false)
+    }
   })
 
   it('include no X posts: X goes through credits only', () => {
