@@ -1,9 +1,19 @@
 import { emailButton, emailEyebrow, emailHeading, emailHero, emailPanel, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
-import { emailArrowLink, emailButtonWith, emailCheck, emailItem, emailSectionLabel } from '../parts'
+import { emailArrowLink, emailButtonWith, emailCheck, emailItem, emailSectionLabel, emailSmall } from '../parts'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, homeLink, upgradeLink, type LocalizedEmail } from './shell'
-import { draftReasons, keptReason, pitchedPlan, plainText, planFitLine } from './trial-copy'
+import {
+  YEARLY_SAVE_PERCENT,
+  draftReasons,
+  keptReason,
+  pitchedPlan,
+  pitchedPrice,
+  plainText,
+  planFitLine,
+  stoppedOnFreeItems,
+  yearlyLinkLabel,
+} from './trial-copy'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'pro-trial-ended'
@@ -35,7 +45,10 @@ const COPY = {
     eyebrow: 'Billing · Your plan',
     title: "You're on Free now",
     moved: 'What moved',
-    lead: `Your {{ ` + P + `.trial_plan_name }} trial has ended and your account is on <strong>Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month</strong>, at no cost. Analytics are on every paid plan.`,
+    lead: `Your {{ ` + P + `.trial_plan_name }} trial has ended and your account is on <strong>Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month</strong>, at no cost.`,
+    stopped: 'What stopped on Free',
+    price: `<strong>${pitchedPlan(P, 'name')} is ${pitchedPrice('en', P, 'month')} a month</strong>, or ${pitchedPrice('en', P, 'year')} a year (save ${YEARLY_SAVE_PERCENT}%).`,
+    yearly: yearlyLinkLabel('en', P),
     none: `You have not connected a social account yet. Free covers ${F.accounts}, so you can connect one and start posting without paying.`,
     paused: `{% if ${P}.paused_accounts_en != blank %}<strong>Paused: {{ ${P}.paused_accounts_en }}.</strong> Still active: {{ ${P}.kept_accounts_en }}${keptReason('en', P, 'past')}. Paused accounts stay connected but do not publish.{% else %}<strong>${plural(PAUSED, 'Your newest account is paused.', `{{ ${PAUSED} }} of your newest accounts are paused.`)}</strong> ${plural(PAUSED, 'It stays', 'They stay')} connected but ${plural(PAUSED, 'does', 'do')} not publish.{% endif %}`,
     drafts: `<strong>{% if ${MOVED} == 1 %}1 scheduled post went{% else %}{{ ${MOVED} }} scheduled posts went{% endif %} back to drafts</strong>${draftReasons('en', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'It keeps its', 'They keep their')} text, media and time.`,
@@ -61,7 +74,10 @@ const COPY = {
     eyebrow: 'Facturación · Tu plan',
     title: 'Ya estás en el plan Free',
     moved: 'Lo que ha cambiado',
-    lead: `Tu prueba de {{ ` + P + `.trial_plan_name }} ha terminado y tu cuenta está en el <strong>plan Free: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes</strong>, sin coste. Las analíticas están en todos los planes de pago.`,
+    lead: `Tu prueba de {{ ` + P + `.trial_plan_name }} ha terminado y tu cuenta está en el <strong>plan Free: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes</strong>, sin coste.`,
+    stopped: 'Lo que deja de funcionar en Free',
+    price: `<strong>${pitchedPlan(P, 'name')} cuesta ${pitchedPrice('es', P, 'month')} al mes</strong>, o ${pitchedPrice('es', P, 'year')} al año (ahorras un ${YEARLY_SAVE_PERCENT}%).`,
+    yearly: yearlyLinkLabel('es', P),
     none: `Todavía no has conectado ninguna red social. El plan Free incluye ${F.accounts}, así que puedes conectar una y empezar a publicar sin pagar.`,
     paused: `{% if ${P}.paused_accounts_es != blank %}<strong>En pausa: {{ ${P}.paused_accounts_es }}.</strong> ${plural(`${P}.kept_accounts`, 'Sigue activa', 'Siguen activas')}: {{ ${P}.kept_accounts_es }}${keptReason('es', P, 'past')}. Las cuentas en pausa siguen conectadas, pero no publican.{% else %}<strong>${plural(PAUSED, 'Tu cuenta más reciente está en pausa.', `{{ ${PAUSED} }} de tus cuentas más recientes están en pausa.`)}</strong> ${plural(PAUSED, 'Sigue conectada, pero no publica.', 'Siguen conectadas, pero no publican.')}{% endif %}`,
     drafts: `<strong>{% if ${MOVED} == 1 %}1 post programado volvió{% else %}{{ ${MOVED} }} posts programados volvieron{% endif %} a borradores</strong>${draftReasons('es', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'Conserva', 'Conservan')} el texto, los archivos y la hora.`,
@@ -106,6 +122,12 @@ function render(locale: Locale): LocalizedEmail {
   const onFreeText =
     `${hasAccounts}${c.onFree}\n{% if ${noPaused} %}- ${c.allActive}\n{% endif %}- ${c.publishes}\n` +
     `{% unless ${AT_CAP} %}- ${c.allowance}\n{% endunless %}{% if ${PAUSED} > 0 %}- ${c.choose}\n{% endif %}\n{% endif %}`
+  // Before a paid button: what Free took away, then the plan's price, monthly and yearly.
+  const yearlyUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'upgrade-yearly' }, pitchedPlan(P, 'id'), 'year')
+  const yearlyLink = emailArrowLink(yearlyUrl, c.yearly)
+  const stopped = stoppedOnFreeItems(locale)
+  const pitch = emailPanel(emailSectionLabel(c.stopped) + stopped.map((s) => emailItem(s)).join('')) + emailText(c.price)
+  const pitchText = `${c.stopped}\n${stopped.map((s) => `- ${s}\n`).join('')}\n${c.price}\n\n`
   return {
     subject: c.subject,
     preheader: c.preheader,
@@ -137,19 +159,21 @@ function render(locale: Locale): LocalizedEmail {
         ) +
         `{% endif %}`,
       `{% if ${OFFER_ENDED} %}${emailText(c.offer)}{% endif %}`,
-      `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}` +
-        `{% if ${PAUSED} > 0 %}${emailButtonWith(emailButton(reactivateUrl, c.reactivate), emailArrowLink(manage, c.manage))}{% else %}${emailButton(reactivateUrl, c.reactivate)}{% endif %}` +
+      // "Choose your accounts" takes the slot beside the button when an
+      // account was paused; the yearly link then goes on the line under it.
+      `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}${pitch}` +
+        `{% if ${PAUSED} > 0 %}${emailButtonWith(emailButton(reactivateUrl, c.reactivate), emailArrowLink(manage, c.manage))}${emailSmall(yearlyLink)}{% else %}${emailButtonWith(emailButton(reactivateUrl, c.reactivate), yearlyLink)}{% endif %}` +
         `{% elsif ${P}.accounts != blank and ${empty} %}${emailButtonWith(emailButton(connect, c.connect), emailArrowLink(compare, c.orPlan))}` +
-        `{% else %}${emailButton(upgrade, c.cta)}{% endif %}`,
+        `{% else %}${pitch}${emailButtonWith(emailButton(upgrade, c.cta), yearlyLink)}{% endif %}`,
     ].join('\n'),
     text: plainText(
       [
         c.title, '', c.lead, '',
         `${isEmpty}${c.none}\n\n{% endif %}{% if ${PAUSED} > 0 %}${c.paused}\n\n{% endif %}` +
           `{% if ${MOVED} > 0 %}${c.drafts}\n\n{% endif %}{% if ${AT_CAP} %}${c.posts}\n\n{% endif %}${onFreeText}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}` +
-          `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n${c.reactivate}: ${reactivateUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
+          `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n${pitchText}${c.reactivate}: ${reactivateUrl}\n${c.yearly}: ${yearlyUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
           `{% elsif ${P}.accounts != blank and ${empty} %}${c.connect}: ${connect}\n${c.orPlan}: ${compare}` +
-          `{% else %}${c.cta}: ${upgrade}{% endif %}`,
+          `{% else %}${pitchText}${c.cta}: ${upgrade}\n${c.yearly}: ${yearlyUrl}{% endif %}`,
       ].join('\n')
     ),
   }

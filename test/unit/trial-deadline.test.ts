@@ -19,7 +19,7 @@ jest.mock('@/lib/firebase-admin', () => ({
 
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(), linkAnonymousVisitor: jest.fn() }))
 
-import { isValidTimeZone, localMomentFacts, userTimeZone } from '@/lib/billing/trial-deadline'
+import { isValidTimeZone, localDayFacts, localMomentFacts, userTimeZone } from '@/lib/billing/trial-deadline'
 import { signupTimeZoneStamp } from '@/lib/signup-event'
 
 const END = Date.parse('2026-11-12T12:46:00Z')
@@ -47,6 +47,15 @@ it('adds the year only for a moment in a later year than the send, on the reader
   expect(localMomentFacts('end', nye, 'America/New_York', Date.parse('2026-12-30T12:00:00Z')).end_at_en).toBe(
     'December 31 at 22:00 (New York time)'
   )
+})
+
+it('gives the day alone on the reader\'s clock, which can differ from the UTC day', () => {
+  // 12:46 UTC on Nov 12 is already past midnight in Kiritimati (UTC+14).
+  expect(localDayFacts('trial_end', END, 'Pacific/Kiritimati')).toEqual({
+    trial_end_on_en: 'November 13',
+    trial_end_on_es: '13 de noviembre',
+  })
+  expect(localDayFacts('trial_end', END, 'Not/AZone').trial_end_on_en).toBe('November 12')
 })
 
 it('falls back to UTC, and says UTC', () => {

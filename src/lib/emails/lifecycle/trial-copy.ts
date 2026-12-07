@@ -1,4 +1,4 @@
-import { PAID_PLANS, PAID_PLAN_NAMES, PLANS, type PaidPlan } from '../../billing/entitlements'
+import { PAID_PLANS, PAID_PLAN_NAMES, PLANS, publicPlanId, type PaidPlan } from '../../billing/entitlements'
 import { usd } from '../../billing/plan-copy-vars'
 import { plural, type Locale } from './blocks'
 
@@ -270,6 +270,51 @@ export function freeKeepsProAddsItems(locale: Locale, freePosts: string): { keep
   if (p.teammates && !f.teammates) adds.push(es ? 'compañeros sin coste extra' : 'teammates at no extra cost')
   return { keeps, adds }
 }
+
+/**
+ * What stops when a trial drops to Free, for the trial-ended email: only the
+ * Pro features Free does not have (`PLANS`), in the reader's language.
+ */
+export function stoppedOnFreeItems(locale: Locale): string[] {
+  const f = PLANS.free
+  const p = PLANS.builder
+  const es = locale === 'es'
+  const items: string[] = []
+  if (p.postsPerMonth === null && f.postsPerMonth !== null) {
+    items.push(es ? `Posts ilimitados: ahora son ${f.postsPerMonth} al mes` : `Unlimited posts: now ${f.postsPerMonth} a month`)
+  }
+  if (p.analytics && !f.analytics) items.push(es ? 'Analíticas de cada post' : 'Analytics on every post')
+  if (p.comments && !f.comments) items.push(es ? 'Comentarios: leerlos, responderlos y un primer comentario' : 'Comments: reading, replying and a first comment')
+  if (p.recurring && !f.recurring) items.push(es ? 'Posts recurrentes' : 'Recurring posts')
+  return items
+}
+
+/** The yearly plan's saving over twelve monthly payments, in percent (`plans.json`). */
+export const YEARLY_SAVE_PERCENT = PLANS.yearlyDiscountPercent
+
+/**
+ * A paid plan's list price as Liquid, picked by its public id (`idExpr`, an
+ * event property such as `trial_plan_id`): one branch per paid plan, every
+ * figure from `PLANS`.
+ */
+function priceByPlanId(locale: Locale, idExpr: string, interval: 'month' | 'year'): string {
+  const branches = PAID_PLANS.map((plan, i) => {
+    const amount = interval === 'month' ? PLANS[plan].monthlyUsd : PLANS[plan].yearlyUsd
+    return `{% ${i === 0 ? 'if' : 'elsif'} ${idExpr} == '${publicPlanId(plan)}' %}${money(locale, amount)}`
+  })
+  return `${branches.join('')}{% endif %}`
+}
+
+/** The list price of the plan the email pitches ({@link pitchedPlan}), monthly or yearly. */
+export const pitchedPrice = (locale: Locale, P: string, interval: 'month' | 'year') =>
+  `{% if ${outgrowsTrialPlan(P)} %}${priceByPlanId(locale, `${P}.recommended_plan_id`, interval)}` +
+  `{% else %}${priceByPlanId(locale, `${P}.trial_plan_id`, interval)}{% endif %}`
+
+/** "or $180/year, save 20%": the link to the pitched plan's yearly Checkout. */
+export const yearlyLinkLabel = (locale: Locale, P: string) =>
+  locale === 'es'
+    ? `o ${pitchedPrice('es', P, 'year')} al año, ahorras un ${YEARLY_SAVE_PERCENT}%`
+    : `or ${pitchedPrice('en', P, 'year')}/year, save ${YEARLY_SAVE_PERCENT}%`
 
 /** The line under Free's list: nothing they made goes anywhere. */
 export const FREE_KEEPS_CONTENT = {

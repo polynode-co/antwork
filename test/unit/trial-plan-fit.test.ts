@@ -197,3 +197,110 @@ describe('trial-ended email, rendered', () => {
     expect(r.en).not.toContain('covers')
   })
 })
+
+/**
+ * With no offer open, the trial emails lead with what the paid plan adds and
+ * put its monthly price on the button, its yearly price and saving on a link
+ * beside it; every figure from `plans.json`.
+ */
+describe('trial emails without an offer: the price and a yearly link', () => {
+  const pro = PLANS.builder
+  const biz = PLANS.business
+  const save = PLANS.yearlyDiscountPercent
+
+  it('ending: "Pro adds" before "Free keeps", the price on the button, then the yearly link, then "Happy on Free?"', () => {
+    const r = render(proTrialEnding.html, notice(3))
+    expect(r.en).toContain(`Keep Pro · $${pro.monthlyUsd}/month`)
+    expect(r.es).toContain(`Mantener Pro · ${pro.monthlyUsd} $/mes`)
+    expect(r.en).toContain(`or $${pro.yearlyUsd}/year, save ${save}%`)
+    expect(r.es).toContain(`o ${pro.yearlyUsd} $ al año, ahorras un ${save}%`)
+    const order = ['Pro adds', 'Free keeps', `Keep Pro · $${pro.monthlyUsd}/month`, `or $${pro.yearlyUsd}/year`, 'Happy on Free?']
+    const at = order.map((s) => r.en.indexOf(s))
+    expect(at.every((n) => n > -1)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    // The every-plan price line is the offer's; without it the button carries the price.
+    expect(r.en).not.toContain('Business $')
+    // The monthly button keeps its link and its attribution; the yearly link has its own.
+    expect(r.enRaw).toContain('/pricing?start=pro&amp;interval=month')
+    expect(r.enRaw).toMatch(/utm_content=pick-plan(?!-)/)
+    expect(r.enRaw).toContain('/pricing?start=pro&amp;interval=year')
+    expect(r.enRaw).toContain('utm_content=pick-plan-yearly')
+    expect(r.esRaw).toContain('/es/pricing?start=pro&amp;interval=year')
+  })
+
+  it('ending: prices the plan that holds every account when the trial plan is too small', () => {
+    const r = render(proTrialEnding.html, notice(7))
+    expect(r.en).toContain(`Move to Business · $${biz.monthlyUsd}/month`)
+    expect(r.en).toContain(`or $${biz.yearlyUsd}/year, save ${save}%`)
+    expect(r.enRaw).toContain('/pricing?start=business&amp;interval=year')
+  })
+
+  it('ending: names the day on the reader\'s clock in the subject, else the UTC day', () => {
+    const subject = (props: Record<string, unknown>, locale: 'en' | 'es') => renderLiquid(proTrialEnding.subject, props, locale)
+    const props = { ...notice(3), trial_end_on_en: 'November 13', trial_end_on_es: '13 de noviembre', trial_ends_on_en: 'November 12', trial_ends_on_es: '12 de noviembre' }
+    expect(subject(props, 'en')).toBe('Your Pro trial ends November 13: keep unlimited posts and analytics')
+    expect(subject(props, 'es')).toBe('Tu prueba de Pro termina el 13 de noviembre: conserva posts ilimitados y analíticas')
+    expect(subject({ ...props, trial_end_on_en: undefined }, 'en')).toContain('ends November 12:')
+  })
+
+  it('ending: the offer variant is unchanged, Free keeps first and every plan priced', () => {
+    const r = render(proTrialEnding.html, { ...notice(3), founding_offer_active: true, offer_percent: PLANS.foundingOffer.percentOff, founding_offer_days_left: 2 })
+    expect(r.en.indexOf('Free keeps')).toBeLessThan(r.en.indexOf('Pro adds'))
+    expect(r.en).toContain(`Business $${biz.monthlyUsd} a month`)
+    expect(r.en).not.toContain('save')
+    expect(r.enRaw).not.toContain('pick-plan-yearly')
+  })
+
+  it('ending: the plain-text twin carries the price and both links', () => {
+    const plain = renderLiquid(proTrialEnding.text, notice(3), 'en')
+    expect(plain.indexOf('Pro adds')).toBeLessThan(plain.indexOf('Free keeps'))
+    expect(plain).toContain(`Keep Pro · $${pro.monthlyUsd}/month: https://antwork.io/pricing?start=pro&interval=month`)
+    expect(plain).toContain(`or $${pro.yearlyUsd}/year, save ${save}%: https://antwork.io/pricing?start=pro&interval=year`)
+  })
+
+  const ended = (accounts: number, paused: number) => ({
+    ...base,
+    accounts,
+    accounts_paused: paused,
+    posts_moved_to_drafts: 0,
+    posts_moved_over_cap: 0,
+    posts_moved_paused: 0,
+    founding_offer_ended: false,
+    ...planFitFacts(accounts, 'builder'),
+  })
+
+  it('ended: lists what stopped on Free, then the price, with the monthly button and a yearly link', () => {
+    const r = render(proTrialEnded.html, ended(2, 0))
+    expect(r.en).toContain('What stopped on Free')
+    expect(r.es).toContain('Lo que deja de funcionar en Free')
+    for (const item of [`Unlimited posts: now ${PLANS.free.postsPerMonth} a month`, 'Analytics on every post', 'Comments', 'Recurring posts']) {
+      expect(r.en).toContain(item)
+    }
+    expect(r.en).toContain(`Pro is $${pro.monthlyUsd} a month, or $${pro.yearlyUsd} a year (save ${save}%).`)
+    expect(r.es).toContain(`Pro cuesta ${pro.monthlyUsd} $ al mes, o ${pro.yearlyUsd} $ al año (ahorras un ${save}%).`)
+    expect(r.en.indexOf('What stopped on Free')).toBeLessThan(r.en.indexOf('Continue with Pro'))
+    expect(r.enRaw).toMatch(/utm_content=upgrade(?!-)/)
+    expect(r.enRaw).toContain('/pricing?start=pro&amp;interval=year')
+    expect(r.enRaw).toContain('utm_content=upgrade-yearly')
+    expect(r.en).toContain(`or $${pro.yearlyUsd}/year, save ${save}%`)
+  })
+
+  it('ended: with paused accounts, the price is the plan that brings them back, and the yearly link stays', () => {
+    const r = render(proTrialEnded.html, ended(7, 5))
+    expect(r.en).toContain(`Business is $${biz.monthlyUsd} a month, or $${biz.yearlyUsd} a year (save ${save}%).`)
+    expect(r.en).toContain('Reactivate everything')
+    expect(r.en).toContain('Choose your accounts')
+    expect(r.enRaw).toContain('/pricing?start=business&amp;interval=year')
+  })
+
+  it('ended: with nothing connected, the ask stays "connect", with no price', () => {
+    // The test renderer has no `unless`, which the Free panel uses, so read the branch itself.
+    for (const body of [proTrialEnded.html, proTrialEnded.text]) {
+      const start = body.indexOf('{% elsif event.properties.accounts != blank and event.properties.accounts == 0 %}')
+      const connectBranch = body.slice(start, body.indexOf('{% else %}', start))
+      expect(connectBranch).toContain('utm_content=connect')
+      expect(connectBranch).not.toContain('What stopped on Free')
+      expect(connectBranch).not.toContain('upgrade-yearly')
+    }
+  })
+})
