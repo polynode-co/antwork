@@ -29,7 +29,9 @@
  *   npm run dev:emu:seed -- --email=demo@nighthawk.test --clean
  */
 
-const PROJECT = 'antwork-app-dev-01'
+import { createRequire } from 'node:module'
+
+const { PROJECT } = createRequire(import.meta.url)('./lib/emulators.js')
 const FIRESTORE = 'http://127.0.0.1:8637'
 const AUTH = 'http://127.0.0.1:9099'
 const BASE = `${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents`

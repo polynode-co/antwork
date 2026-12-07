@@ -18,8 +18,8 @@
  *                                 at compile time, so it has to be in the env
  *                                 `next dev` is spawned with.
  *
- * NOT emulated: Storage (media stays in the dev bucket; signed URLs need a real
- * one), Cloud Tasks (a scheduled publish is queued in the dev project and calls
+ * NOT emulated: Storage (the bucket is the demo project's, which does not exist,
+ * so media uploads fail here), Cloud Tasks (a scheduled publish is queued in the dev project and calls
  * APP_URL back, which lands here through the tunnel), and composite indexes —
  * the Firestore emulator does not enforce them, so a query missing one passes
  * here and fails on dev. Rules ARE enforced: `firebase.json` points at
@@ -33,10 +33,12 @@ const HOST = '127.0.0.1';
 /**
  * The project the emulators run as. It has to equal the browser SDK's
  * `projectId`, or the client and the Admin SDK read two different emulated
- * databases and every document written by one is missing from the other. Local
- * dev always uses the dev config (`src/lib/config.ts`).
+ * databases and every document written by one is missing from the other: on the
+ * emulators that is `EMULATOR_PROJECT_ID` in `src/lib/config.ts`, whatever
+ * `.env` says (test/unit/firebase-web-config.test.ts holds the two together).
+ * A `demo-` project is one Firebase never resolves to a real one.
  */
-const PROJECT = 'antwork-app-dev-01';
+const PROJECT = 'demo-antwork';
 
 function emulatorsRequested() {
   return process.env.USE_FIREBASE_EMULATORS === '1';
