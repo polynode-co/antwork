@@ -4,12 +4,19 @@ import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { CookieSettingsButton } from '@/components/analytics/cookie-banner'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 import { REPOSITORY_URL } from '@/lib/repository'
+import { formatStars, getShownStars } from '@/lib/github-stars'
+import { TrackedRepoLink } from '@/components/open-source/tracked-repo-link'
+import type { GitHubLinkLocation } from '@/lib/analytics'
 
 /**
  * The public footer, "Footer M1" in antwork-footer.pen: a kicker, a directory
  * of twelve pages with a mono caption each, the meadow illustration, and one
- * mono line with the credit, the source-code link, cookie settings, the
+ * mono line with the credit, Privacy and Terms, cookie settings, the
  * copyright and EN / ES.
+ *
+ * Since 2026-12-07 (antwork.pen "OS 4 · Footer") the repository and the
+ * self-hosting guide have their own cells, and Privacy and Terms moved down
+ * to the bottom line.
  *
  * A server component with no client state of its own, so none of its copy
  * reaches the browser bundle; the cookie button and the language switch are
@@ -28,15 +35,21 @@ type DirectoryKey =
   | 'pricing'
   | 'compare'
   | 'blog'
-  | 'privacy'
-  | 'terms'
+  | 'github'
+  | 'selfHost'
 
 /**
  * Twelve pages in the design's order. Four source hubs are named here; the
  * header's menus list every other source and network, and `/automate`,
  * `/socials`, `/docs` and `/compare` link to the rest.
  */
-const DIRECTORY: ReadonlyArray<{ key: DirectoryKey; href: string; short?: boolean }> = [
+const DIRECTORY: ReadonlyArray<{
+  key: DirectoryKey
+  href: string
+  short?: boolean
+  /** Counted as `github_link_clicked`; `external` opens the repository. */
+  track?: { location: GitHubLinkLocation; target: 'repo' | 'guide'; external?: boolean }
+}> = [
   { key: 'claude', href: '/automate/claude' },
   { key: 'chatgpt', href: '/automate/chatgpt', short: true },
   { key: 'claudeCode', href: '/automate/claude-code', short: true },
@@ -47,9 +60,18 @@ const DIRECTORY: ReadonlyArray<{ key: DirectoryKey; href: string; short?: boolea
   { key: 'pricing', href: '/pricing', short: true },
   { key: 'compare', href: '/compare', short: true },
   { key: 'blog', href: '/blog' },
-  { key: 'privacy', href: '/privacy', short: true },
-  { key: 'terms', href: '/terms' },
+  { key: 'github', href: REPOSITORY_URL, track: { location: 'footer_github', target: 'repo', external: true } },
+  { key: 'selfHost', href: '/docs/self-hosting', track: { location: 'footer_self_host', target: 'guide' } },
 ]
+
+/** " · ★ 312" after the GitHub cell's caption, once the count is shown. */
+async function StarSuffix() {
+  const stars = await getShownStars()
+  return stars === null ? null : <> · ★ {formatStars(stars)}</>
+}
+
+const BAR_LINK =
+  'underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#F4F2EE] hover:decoration-flame'
 
 /** The illustration's own size: the box keeps this ratio from md up. */
 const ART_W = 1584
@@ -80,14 +102,12 @@ export function SiteFooter() {
           aria-label={t('navLabel')}
           className="mt-9 grid w-full max-w-[960px] grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:mt-12 lg:grid-cols-4 lg:gap-y-10"
         >
-          {DIRECTORY.map(({ key, href, short }) => {
+          {DIRECTORY.map(({ key, href, short, track }) => {
             const caption = t(`directory.${key}.caption`, { more, moreShort })
-            return (
-              <Link
-                key={key}
-                href={href as never}
-                className="group flex flex-col items-center gap-[9px] rounded-[2px] text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-flame"
-              >
+            const className =
+              'group flex flex-col items-center gap-[9px] rounded-[2px] text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-flame'
+            const body = (
+              <>
                 <span className="font-ibm-plex text-[22px] font-medium leading-[1.3] tracking-[-0.8px] text-[#F4F2EE] transition-colors group-hover:text-flame md:text-[28px]">
                   {t(`directory.${key}.name`)}
                 </span>
@@ -100,7 +120,27 @@ export function SiteFooter() {
                   ) : (
                     caption
                   )}
+                  {key === 'github' && <StarSuffix />}
                 </span>
+              </>
+            )
+            if (track) {
+              return (
+                <TrackedRepoLink
+                  key={key}
+                  href={href}
+                  location={track.location}
+                  target={track.target}
+                  internal={!track.external}
+                  className={className}
+                >
+                  {body}
+                </TrackedRepoLink>
+              )
+            }
+            return (
+              <Link key={key} href={href as never} className={className}>
+                {body}
               </Link>
             )
           })}
@@ -145,22 +185,17 @@ export function SiteFooter() {
           <p className="flex flex-col gap-1.5 xl:flex-row xl:items-center xl:gap-2">
             <span>
               {t('brand')} ·{' '}
-              <Link
-                href={'/about' as never}
-                className="underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#F4F2EE] hover:decoration-flame"
-              >
+              <Link href={'/about' as never} className={BAR_LINK}>
                 {t('builtBy')}
               </Link>{' '}
               ·{' '}
-              {/* The source is public under AGPL-3.0: every public page says so here. */}
-              <a
-                href={REPOSITORY_URL}
-                target="_blank"
-                rel="noopener"
-                className="underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#F4F2EE] hover:decoration-flame"
-              >
-                {t('openSource')}
-              </a>
+              <Link href={'/privacy' as never} className={BAR_LINK}>
+                {t('privacy')}
+              </Link>{' '}
+              ·{' '}
+              <Link href={'/terms' as never} className={BAR_LINK}>
+                {t('terms')}
+              </Link>
             </span>
           </p>
           <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:gap-[18px]">

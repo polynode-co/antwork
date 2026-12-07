@@ -1,4 +1,5 @@
 import { siteNav } from '@/lib/site-nav'
+import { getShownStars } from '@/lib/github-stars'
 import { LandingHeaderView } from './landing-header-view'
 
 /**
@@ -13,8 +14,12 @@ import { LandingHeaderView } from './landing-header-view'
  * So a client component cannot import this. A client page takes it from a
  * server parent instead: rendered beside it by the page (`/blog` and its
  * `BlogSearch`) or from its route's layout (`/pricing`, `/data-deletion-request`).
+ *
+ * The GitHub button's star count is read here too (`getShownStars`, cached an
+ * hour), so the browser never calls GitHub.
  */
-export function LandingHeader() {
+export async function LandingHeader() {
   const { sourceGroups, networks } = siteNav()
-  return <LandingHeaderView nav={{ sourceGroups, networks }} />
+  const stars = await getShownStars()
+  return <LandingHeaderView nav={{ sourceGroups, networks }} stars={stars} />
 }

@@ -9,7 +9,7 @@ import { EVENTS } from '@/lib/events'
  * enters the viewport. On the landing it measures how many visitors reach
  * pricing and the FAQ, the number the v4 redesign was built to move.
  */
-export function SectionSeen({ section }: { section: 'pricing' | 'faq' }) {
+export function SectionSeen({ section }: { section: 'pricing' | 'open_source' | 'faq' }) {
   const ref = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {

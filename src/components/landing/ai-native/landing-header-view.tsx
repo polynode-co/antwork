@@ -4,7 +4,7 @@ import React from 'react'
 import Image from 'next/image'
 import { Link, usePathname, useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, CreditCard, LogOut, Menu, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CreditCard, LogOut, Menu, X } from 'lucide-react'
 import { DesktopMenuItem, DesktopMenuPanel, MobileMenuAccordion, type HeaderNav, type MenuId } from './header-menus'
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
@@ -16,6 +16,11 @@ import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { raisedClass } from '@/components/ui/raised-button'
 import { useScrolled } from './use-scrolled'
 import { loginHrefFor } from '@/lib/connections/automate-intent'
+import { GitHubStarButton } from '@/components/open-source/github-star-button'
+import { GitHubMark } from '@/components/open-source/github-mark'
+import { TrackedRepoLink } from '@/components/open-source/tracked-repo-link'
+import { REPOSITORY_URL } from '@/lib/repository'
+import { formatStars } from '@/lib/github-stars'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,8 +35,13 @@ import {
  * The header's client half. `LandingHeader` (`landing-header.tsx`) renders it
  * with the menu lists resolved on the server; import that, not this.
  */
-export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
+export function LandingHeaderView({ nav, stars = null }: { nav: HeaderNav; stars?: number | null }) {
   const t = useTranslations('aiNative.header')
+  // The GitHub button (antwork.pen "OS 1 · Header"): "Star on GitHub" until
+  // the repository passes the star threshold, then "Star" and the count.
+  // The bar's label is `github.headerLabel`: shorter than the menu row's in
+  // Spanish, where the nav labels leave the least room.
+  const githubLabels = { star: t('github.star'), starOnGitHub: t('github.headerLabel'), aria: t('github.aria') }
   const tNav = useTranslations('navigation')
   const [open, setOpen] = React.useState(false)
   const { user, userProfile, loading, logout } = useAuth()
@@ -149,7 +159,7 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
           className={cn(
             // The landing's 1120px column, so the logo and the button stand on
             // the hero grid's ruled edges instead of 80px outside them.
-            'mx-auto w-full max-w-[1120px] flex items-center justify-between gap-6 md:gap-10',
+            'mx-auto w-full max-w-[1120px] flex items-center justify-between gap-6 xl:gap-8',
             'transition-[padding] duration-200',
             scrolled ? 'py-[13px] md:py-[11px]' : 'py-[13px] md:py-[19px]'
           )}
@@ -210,6 +220,7 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
                   aria-current={current ? 'page' : undefined}
                   className={cn(
                     'rounded-[4px] font-sans transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flame focus-visible:ring-offset-2',
+                    'xl:whitespace-nowrap',
                     scrolled ? 'px-[11px] py-1.5 text-[13px]' : 'px-[13px] py-2 text-[14px]',
                     current
                       ? 'bg-flame-tint text-ink font-semibold'
@@ -226,6 +237,7 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
           <div className="hidden lg:flex items-center gap-3 shrink-0">
             {/* No language switch here: the locale follows the browser, and
                 the footer and the phone menu carry it. */}
+            <GitHubStarButton stars={stars} location="header" labels={githubLabels} labelFromXl />
             {isAuthed ? (
               <>
                 <Link
@@ -347,6 +359,7 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
           {/* Mobile actions — the CTA stays out of the menu, because it is the
               one thing someone might have come to press. */}
           <div className="flex lg:hidden items-center gap-2.5 shrink-0">
+            <GitHubStarButton stars={stars} location="header_mobile" labels={githubLabels} compact />
             <Link
               href={isAuthed ? '/home' : loginHref}
               onClick={() => marketingAnalytics.startCtaClicked('nav_mobile', isAuthed)}
@@ -414,6 +427,22 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
               </Link>
             )
           })}
+
+          {/* The repository, as its own row (decision 10 on "OS · Decisions"). */}
+          <TrackedRepoLink
+            href={REPOSITORY_URL}
+            location="header_menu"
+            className="flex items-center justify-between gap-3 px-3 py-3.5 rounded-[4px] font-sans text-[16px] text-ink border-b border-rule"
+          >
+            <span className="flex items-center gap-2.5">
+              <GitHubMark className="w-4 h-4 shrink-0" />
+              {t('github.starOnGitHub')}
+            </span>
+            <span className="flex items-center gap-2 font-mono text-[12.5px] text-ink-soft">
+              {stars !== null && formatStars(stars)}
+              <ArrowUpRight className="w-[15px] h-[15px] shrink-0 text-[#8C857D]" />
+            </span>
+          </TrackedRepoLink>
 
           {isAuthed ? (
             <>

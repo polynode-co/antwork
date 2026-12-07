@@ -11331,6 +11331,12 @@
           "skills": "Skills para agentes",
           "troubleshooting": "Solución de problemas"
         }
+      },
+      "github": {
+        "star": "Estrella",
+        "starOnGitHub": "Estrella en GitHub",
+        "aria": "Antwork en GitHub",
+        "headerLabel": "GitHub"
       }
     },
     "footer": {
@@ -11390,19 +11396,19 @@
           "name": "Blog",
           "caption": "Guías · Novedades"
         },
-        "privacy": {
-          "name": "Privacidad",
-          "caption": "Cómo tratamos tus datos",
-          "captionShort": "Tus datos"
+        "github": {
+          "name": "GitHub",
+          "caption": "Código abierto"
         },
-        "terms": {
-          "name": "Términos",
-          "caption": "La letra pequeña"
+        "selfHost": {
+          "name": "Alójalo tú",
+          "caption": "AGPL-3.0 · Docker"
         }
       },
       "brand": "Antwork",
       "builtBy": "Hecho por Iker",
-      "openSource": "Código abierto en GitHub",
+      "privacy": "Privacidad",
+      "terms": "Términos",
       "cookieSettings": "Configuración de cookies",
       "copyright": "© {year} Polynode Technologies, SL"
     },
@@ -11664,8 +11670,9 @@
       "description": "Empieza gratis con {free} cuentas y crece hasta {agency} y más. Todos los planes funcionan con Claude, ChatGPT o cualquier agente de IA.",
       "cta": "Empieza gratis",
       "openSource": {
-        "line": "Antwork es de código abierto con licencia AGPL-3.0: usa la versión alojada, gratis para empezar, o",
-        "link": "instálalo en tu propio servidor"
+        "title": "Alójalo gratis.",
+        "body": "Antwork es de código abierto (AGPL-3.0): ejecuta tu propia copia con Docker. Los servidores los pones tú.",
+        "link": "Guía para alojarlo"
       },
       "faqHeadline": "Preguntas frecuentes",
       "faq": {
