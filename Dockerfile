@@ -1,8 +1,8 @@
 # Pinned to a patch release so a Node upgrade is a reviewed change. Node 26 is the
-# Active LTS line (since 2026-10-28); 26.13.1 is the 2026-11-11 security release
-# (HTTP/2 and TLS CVEs) and carries the Brotli fix (CVE-2026-111497) from 26.12.1.
-# Bump it on each Node security release.
-FROM node:26.13.1-alpine AS base
+# Active LTS line (since 2026-10-28); 26.14.0 (2026-11-30) keeps the fixes of the
+# 26.13.1 security release (HTTP/2 and TLS CVEs) and of 26.12.1 (Brotli,
+# CVE-2026-111497). Bump it on each Node security release.
+FROM node:26.14.0-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
