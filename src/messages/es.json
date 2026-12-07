@@ -12601,13 +12601,8 @@
   "docsIndex": {
     "meta": {
       "title": "Documentación de Antwork",
-      "description": "Documentación para desarrolladores de Antwork: el servidor MCP con su catálogo de tools y OAuth, la CLI, la API REST con claves de API y lo que acepta cada plataforma."
+      "description": "Documentación de Antwork: conecta tu IA por MCP, la CLI, la API REST y los webhooks, los límites de cada red y cómo ejecutar Antwork por tu cuenta."
     },
-    "eyebrow": "Documentación",
-    "titleLead": "Tres formas de entrar,",
-    "titleAccent": "un solo servidor",
-    "lede": "Conecta el asistente que ya usas, usa la CLI o llama a la API REST desde tu propio servidor. Las tres llegan a las mismas cuentas, ven los mismos datos y respetan los mismos límites de cada plataforma.",
-    "readCta": "Leer la documentación",
     "surfaces": {
       "mcp": {
         "name": "Servidor MCP",
@@ -12846,12 +12841,37 @@
         "name": "El piloto automático no se ejecutó",
         "lede": "Cada motivo por el que no se ejecutó una rutina, y cómo se arregla.",
         "meta": "Piloto automático"
+      },
+      "shLocal": {
+        "name": "Ejecútalo en local",
+        "lede": "Todo Antwork en tu máquina con los emuladores de Firebase: qué necesitas, los comandos, el inicio de sesión y los datos de demo.",
+        "meta": "dev:emu · sin cuenta en la nube"
+      },
+      "shFirebase": {
+        "name": "Tu propio proyecto de Firebase",
+        "lede": "Conecta una copia autoalojada a tu propio proyecto de Firebase, configurado en .env.",
+        "meta": "Firestore · Authentication"
+      },
+      "shApps": {
+        "name": "Tus propias apps de cada red",
+        "lede": "Una copia autoalojada publica a través de tu propia app de desarrollador en cada red.",
+        "meta": "X · Meta · LinkedIn · TikTok · Google"
+      },
+      "shScheduling": {
+        "name": "Publicación programada",
+        "lede": "Publica los posts programados sin Cloud Tasks: cualquier programador de tareas llama a la app una vez por minuto.",
+        "meta": "/api/cron/publish-due"
+      },
+      "shConfig": {
+        "name": "Referencia de configuración",
+        "lede": "Lo que una copia autoalojada lee de .env: secretos, Firebase, programación, facturación y la web comercial.",
+        "meta": ".env · agent-service/.env"
+      },
+      "shUpgrades": {
+        "name": "Actualizaciones",
+        "lede": "Cómo pasar una copia autoalojada a una versión más reciente.",
+        "meta": "main · novedades"
       }
-    },
-    "groups": {
-      "ways": "Conéctalo",
-      "rules": "A qué están sujetos los tres",
-      "more": "Ir más lejos"
     },
     "sections": {
       "start": "Primeros pasos",
@@ -12859,9 +12879,9 @@
       "rest": "API REST",
       "tools": "Herramientas",
       "reference": "Referencia",
-      "help": "Solución de problemas"
-    },
-    "developersLink": "¿Construyes sobre la API? Lo que Antwork resuelve en cada plataforma"
+      "help": "Solución de problemas",
+      "selfHosting": "Autoalojamiento"
+    }
   },
   "docsLimits": {
     "meta": {
@@ -14526,7 +14546,6 @@
     }
   },
   "docsChrome": {
-    "brandTag": "DOCS",
     "docsCrumb": "Docs",
     "breadcrumbLabel": "Ruta de navegación",
     "copyPage": "Copiar página como Markdown",
@@ -14539,7 +14558,6 @@
     "scope": "Permiso",
     "required": "obligatorio",
     "menu": "Docs",
-    "apiKeyCta": "Obtener una clave de API",
     "help": {
       "title": "¿Algo no cuadra?",
       "body": "Si el producto no se comporta como dicen estos docs, hay un error en uno de los dos.",
@@ -16213,7 +16231,12 @@
           "La app web, el servidor MCP y la API REST están en un único repositorio público en GitHub, con licencia AGPL-3.0. La CLI `antwork`, en el mismo repositorio, es MIT.",
           "Puedes leer el código, cambiarlo y ejecutarlo tú mismo. Si ofreces una copia modificada como servicio a otras personas, la AGPL-3.0 te pide que les ofrezcas su código fuente."
         ],
-        "links": [{ "to": "repository", "label": "El repositorio en GitHub" }]
+        "links": [
+          {
+            "to": "repository",
+            "label": "El repositorio en GitHub"
+          }
+        ]
       },
       {
         "id": "best-effort",
@@ -16226,20 +16249,58 @@
         "id": "what-it-takes",
         "title": "Qué necesitas",
         "items": [
-          "Todo funciona en tu ordenador con los emuladores de Firebase, sin proyecto de Firebase ni cuenta de Google Cloud.",
-          "Desplegarlo en tu propio proyecto de Firebase requiere hoy un pequeño cambio en el código; el README dice en qué archivo.",
-          "Necesitas tu propia app de desarrollador en cada red en la que quieras publicar (X, Meta, LinkedIn, TikTok, Google, Pinterest, etc.), y algunas redes revisan la app antes de que pueda publicar para alguien que no seas tú.",
-          "Las publicaciones programadas usan Google Cloud Tasks, los emails de aviso usan Resend y los planes usan Stripe. Publicar al momento no necesita Cloud Tasks.",
-          "`ANTWORK_SELF_HOSTED=true` desactiva las páginas de marketing y mantiene la app, la documentación y la API."
+          "Todo Antwork funciona en tu máquina con los emuladores de Firebase, sin proyecto de Firebase y sin cuenta de Google Cloud.",
+          "Tu propio proyecto de Firebase se configura en `.env`, sin tocar código.",
+          "Necesitas tu propia app de desarrollador en cada red en la que quieras publicar (X, Meta, LinkedIn, TikTok, Google, Pinterest, etc.), y algunas redes revisan la app antes de dejarla publicar para alguien que no seas tú.",
+          "Los posts programados necesitan algo que llame a la app una vez por minuto; Google Cloud Tasks es opcional. Los emails de aviso usan Resend, y los planes usan Stripe salvo que desactives la facturación.",
+          "`ANTWORK_SELF_HOSTED=true` desactiva las páginas comerciales y mantiene la app, la documentación y la API."
+        ]
+      },
+      {
+        "id": "steps",
+        "title": "Paso a paso",
+        "body": [
+          "Cada paso de la sección \"Running it yourself\" del README tiene aquí su propia página."
+        ],
+        "links": [
+          {
+            "to": "/docs/self-hosting/run-locally",
+            "label": "Ejecútalo en local"
+          },
+          {
+            "to": "/docs/self-hosting/firebase",
+            "label": "Tu propio proyecto de Firebase"
+          },
+          {
+            "to": "/docs/self-hosting/platform-apps",
+            "label": "Tus propias apps de cada red"
+          },
+          {
+            "to": "/docs/self-hosting/scheduled-publishing",
+            "label": "Publicación programada"
+          },
+          {
+            "to": "/docs/self-hosting/configuration",
+            "label": "Referencia de configuración"
+          },
+          {
+            "to": "/docs/self-hosting/upgrades",
+            "label": "Actualizaciones"
+          }
         ]
       },
       {
         "id": "instructions",
         "title": "Las instrucciones",
         "body": [
-          "Los requisitos, los comandos y los detalles están en un solo sitio, la sección \"Running it yourself\" del README (en inglés), para que nunca se separen del código."
+          "La sección \"Running it yourself\" del README es la fuente de estas páginas, y cambia con el código."
         ],
-        "links": [{ "to": "readme", "label": "Running it yourself, en el README" }]
+        "links": [
+          {
+            "to": "readme",
+            "label": "Running it yourself, en el README"
+          }
+        ]
       },
       {
         "id": "name",
@@ -16247,9 +16308,340 @@
         "body": [
           "La licencia cubre el código, no el nombre, el logo ni otros elementos de marca de Antwork. Un fork o una copia que alojes para otras personas usa su propio nombre y su propia marca; la política de marcas explica qué abarca."
         ],
-        "links": [{ "to": "trademarks", "label": "Política de marcas (en inglés)" }]
+        "links": [
+          {
+            "to": "trademarks",
+            "label": "Política de marcas (en inglés)"
+          }
+        ]
       }
-    ]
+    ],
+    "topics": {
+      "local": {
+        "meta": {
+          "title": "Ejecuta Antwork en local con los emuladores de Firebase",
+          "description": "Ejecuta todo Antwork en tu máquina con los emuladores de Firebase: requisitos, comandos, inicio de sesión, datos de demo y cómo conectar un cliente MCP."
+        },
+        "header": {
+          "title": "Ejecútalo en local",
+          "subtitle": "Todo Antwork en tu máquina con los emuladores de Firebase. No necesitas proyecto de Firebase ni cuenta de Google Cloud."
+        },
+        "sections": [
+          {
+            "id": "requirements",
+            "title": "Qué necesitas",
+            "items": [
+              "Node 26 (la versión del `Dockerfile` y de las comprobaciones de CI) y Python 3.12 o posterior con uv.",
+              "Un entorno de Java (11 o posterior) para los emuladores de Firebase: Firestore, Auth y Storage, así que los archivos también se quedan en tu máquina. Las subidas pasan por la app, hasta 32 MB por archivo. `dev:emu` descarga una versión fija de `firebase-tools` con `npx`."
+            ]
+          },
+          {
+            "id": "start",
+            "title": "Instala y arranca",
+            "code": "git clone https://github.com/polynode-co/antwork.git && cd antwork\nnpm install\ncp .env.example .env\ncp agent-service/.env.example agent-service/.env\nopenssl rand -base64 48   # pégalo en MCP_CONNECT_SECRET en .env (dev:emu también se lo pasa al agente)\nopenssl rand -base64 48   # pégalo en OAUTH_JWT_SECRET en agent-service/.env\ncd agent-service && uv sync --extra dev && cd ..\n\nnpm run dev:emu        # Next.js, el servicio del agente y los emuladores de Firebase",
+            "after": [
+              "Con eso basta para los emuladores."
+            ]
+          },
+          {
+            "id": "sign-in",
+            "title": "Inicia sesión",
+            "body": [
+              "Abre http://localhost:3000/login y entra con cualquier email. No se envía ningún email: el emulador de Auth escribe el enlace de acceso en la salida de `dev:emu` (las líneas `[EMU]`). Ábrelo en el mismo navegador. \"Continuar con Google\" abre en su lugar el selector de cuentas del propio emulador."
+            ]
+          },
+          {
+            "id": "demo-data",
+            "title": "Datos de demo",
+            "body": [
+              "Después de entrar una vez, `npm run dev:emu:seed -- --email=you@example.com` añade un espacio de trabajo con cuentas conectadas, posts y métricas. Las cuentas de demo no tienen tokens de ninguna red, así que una publicación falla en la red, y la de LinkedIn aparece a propósito como pendiente de reconectar."
+            ]
+          },
+          {
+            "id": "mcp-client",
+            "title": "Conecta un cliente MCP",
+            "body": [
+              "Apunta el cliente a http://localhost:8081/mcp. Sin `AGENT_URL`, el agente anuncia su origen localhost, a través del cual puede iniciar sesión un cliente de la misma máquina; un cliente remoto necesita `AGENT_URL` con un origen público (un dominio de ngrok). La CLI de `packages/cli`:"
+            ],
+            "code": "npm run cli:build\nANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js login\nANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js tools"
+          },
+          {
+            "id": "optional",
+            "title": "Opcional aquí, necesario en un despliegue real",
+            "items": [
+              "ngrok, para tener una URL pública: los callbacks de OAuth de las redes y los clientes MCP que no están en tu máquina (claude.ai, ChatGPT) la necesitan. Sin ella, `dev:emu` solo funciona en localhost.",
+              "Un programador de tareas que llame a la app una vez por minuto, para los posts programados. No hace falta Google Cloud Tasks.",
+              "Resend para los emails de aviso (los enlaces de acceso los envía Firebase, y el emulador de Auth los escribe en la salida).",
+              "Stripe y la CLI de Stripe para planes y facturación, salvo que desactives la facturación. Sin `STRIPE_SECRET_KEY` la app funciona y el receptor de webhooks queda apagado."
+            ],
+            "links": [
+              {
+                "to": "/docs/self-hosting/scheduled-publishing",
+                "label": "Publicación programada"
+              },
+              {
+                "to": "/docs/self-hosting/configuration",
+                "label": "Referencia de configuración"
+              }
+            ]
+          }
+        ]
+      },
+      "firebase": {
+        "meta": {
+          "title": "Autoaloja Antwork en tu propio proyecto de Firebase",
+          "description": "Configura en .env una copia autoalojada de Antwork para tu propio proyecto de Firebase: la configuración de la app web, el servicio del agente y los argumentos de Docker."
+        },
+        "header": {
+          "title": "Tu propio proyecto de Firebase",
+          "subtitle": "Una copia autoalojada usa tu proyecto de Firebase para Firestore y Authentication. Se configura en `.env`, sin tocar código."
+        },
+        "sections": [
+          {
+            "id": "app",
+            "title": "La app web",
+            "body": [
+              "En `.env`, pon `NEXT_PUBLIC_ENV=prd`, `NEXT_PUBLIC_PROJECT_ID` con el id de tu proyecto y los valores `NEXT_PUBLIC_FIREBASE_*` con la configuración de tu app web (consola de Firebase, Configuración del proyecto, Tus apps)."
+            ]
+          },
+          {
+            "id": "agent",
+            "title": "El servicio del agente",
+            "body": [
+              "En `agent-service/.env`, pon `GOOGLE_CLOUD_PROJECT` y `FIREBASE_STORAGE_BUCKET`."
+            ]
+          },
+          {
+            "id": "docker",
+            "title": "Al construir una imagen",
+            "body": [
+              "Los valores `NEXT_PUBLIC_*` se incluyen en el código del navegador, así que una build de Docker los recibe como build args."
+            ]
+          },
+          {
+            "id": "emulators",
+            "title": "Con los emuladores",
+            "body": [
+              "Con los emuladores no se lee nada de esto: funcionan como el proyecto `demo-antwork`, que Firebase nunca asocia a uno real."
+            ],
+            "links": [
+              {
+                "to": "/docs/self-hosting/run-locally",
+                "label": "Ejecútalo en local"
+              }
+            ]
+          }
+        ]
+      },
+      "apps": {
+        "meta": {
+          "title": "Autoalojamiento de Antwork: tus propias apps de cada red",
+          "description": "Una copia autoalojada de Antwork publica a través de tu propia app de desarrollador en cada red social. Qué apps necesitas y dónde van sus claves."
+        },
+        "header": {
+          "title": "Tus propias apps de cada red",
+          "subtitle": "La versión alojada de Antwork publica a través de su propia app de desarrollador en cada red. Una copia autoalojada necesita las suyas."
+        },
+        "sections": [
+          {
+            "id": "which",
+            "title": "Una app en cada red que quieras",
+            "body": [
+              "Crea una app de desarrollador en cada red en la que quieras publicar: X, Meta para Facebook, Instagram y Threads, LinkedIn, TikTok, Google para YouTube y Business Profile, Pinterest, un bot de Telegram, etc."
+            ]
+          },
+          {
+            "id": "review",
+            "title": "Revisión de la app",
+            "body": [
+              "Algunas redes revisan la app antes de dejarla publicar para alguien que no seas tú."
+            ]
+          },
+          {
+            "id": "keys",
+            "title": "Dónde van las claves",
+            "body": [
+              "Pon las claves de cada app en `.env`. `.env.example` nombra cada variable."
+            ],
+            "links": [
+              {
+                "to": "envExample",
+                "label": ".env.example en GitHub"
+              }
+            ]
+          }
+        ]
+      },
+      "scheduling": {
+        "meta": {
+          "title": "Autoalojamiento de Antwork: publica los posts programados",
+          "description": "Publica los posts programados de una copia autoalojada de Antwork sin Google Cloud Tasks: llama a /api/cron/publish-due una vez por minuto desde cualquier programador de tareas."
+        },
+        "header": {
+          "title": "Publicación programada",
+          "subtitle": "La versión alojada de Antwork publica con Google Cloud Tasks. Una copia autoalojada puede usar cualquier programador de tareas."
+        },
+        "sections": [
+          {
+            "id": "without-a-queue",
+            "title": "Sin cola",
+            "body": [
+              "Con `CLOUD_TASKS_POSTS_SCHEDULER_QUEUE` vacío, \"publicar ahora\" sale al momento, y un post programado sale cuando algo llama a `/api/cron/publish-due` después de su hora."
+            ]
+          },
+          {
+            "id": "every-minute",
+            "title": "Llámalo cada minuto",
+            "body": [
+              "Usa cualquier programador de tareas (el cron del sistema, una tarea programada de CI, un servicio de cron alojado), con un `CRON_SECRET` aleatorio de al menos 32 caracteres en `.env` (`openssl rand -base64 48`):"
+            ],
+            "code": "* * * * * curl -fsS -H \"Authorization: Bearer $CRON_SECRET\" https://your-antwork.example/api/cron/publish-due"
+          },
+          {
+            "id": "retries",
+            "title": "Qué hace cada llamada",
+            "body": [
+              "Cada llamada publica los posts que tocan y vuelve a intentar, con unos minutos de separación, un post que falló por un motivo que puede pasar (la red estaba caída, por ejemplo); tras cinco intentos el post queda como fallido. Entre llamadas no se publica nada, así que un post puede salir hasta un minuto tarde."
+            ]
+          },
+          {
+            "id": "emulators",
+            "title": "Con los emuladores",
+            "body": [
+              "`CRON_SECRET` puede quedarse vacío y vale cualquier token:"
+            ],
+            "code": "curl -H \"Authorization: Bearer local-dev\" http://localhost:3000/api/cron/publish-due"
+          }
+        ]
+      },
+      "config": {
+        "meta": {
+          "title": "Autoalojamiento de Antwork: referencia de configuración",
+          "description": "Los ajustes de .env que lee una copia autoalojada de Antwork: secretos, Firebase, la URL pública del agente, programación, email, facturación y la web comercial."
+        },
+        "header": {
+          "title": "Referencia de configuración",
+          "subtitle": "Lo que una copia autoalojada lee de `.env` y `agent-service/.env`. `.env.example` lista todas las variables."
+        },
+        "sections": [
+          {
+            "id": "secrets",
+            "title": "Secretos",
+            "items": [
+              "`MCP_CONNECT_SECRET` en `.env`: un valor aleatorio (`openssl rand -base64 48`). `dev:emu` también se lo pasa al agente.",
+              "`OAUTH_JWT_SECRET` en `agent-service/.env`: un valor aleatorio, generado igual."
+            ]
+          },
+          {
+            "id": "firebase",
+            "title": "Firebase",
+            "items": [
+              "`NEXT_PUBLIC_ENV=prd`, `NEXT_PUBLIC_PROJECT_ID` y los valores `NEXT_PUBLIC_FIREBASE_*` en `.env`.",
+              "`GOOGLE_CLOUD_PROJECT` y `FIREBASE_STORAGE_BUCKET` en `agent-service/.env`."
+            ],
+            "links": [
+              {
+                "to": "/docs/self-hosting/firebase",
+                "label": "Tu propio proyecto de Firebase"
+              }
+            ]
+          },
+          {
+            "id": "agent",
+            "title": "La dirección del servidor MCP",
+            "items": [
+              "`AGENT_URL`: el origen público del servicio del agente. Sin él, el agente anuncia su origen localhost, a través del cual solo puede iniciar sesión un cliente de la misma máquina."
+            ]
+          },
+          {
+            "id": "publishing",
+            "title": "Publicación",
+            "items": [
+              "`CLOUD_TASKS_POSTS_SCHEDULER_QUEUE`: vacío para publicar los posts programados con `/api/cron/publish-due` en lugar de Cloud Tasks.",
+              "`CRON_SECRET`: al menos 32 caracteres aleatorios; el programador de tareas lo envía como token."
+            ],
+            "links": [
+              {
+                "to": "/docs/self-hosting/scheduled-publishing",
+                "label": "Publicación programada"
+              }
+            ]
+          },
+          {
+            "id": "billing",
+            "title": "Facturación",
+            "items": [
+              "`STRIPE_SECRET_KEY`: Stripe para planes y facturación. Sin ella la app funciona y el receptor de webhooks queda apagado.",
+              "`ANTWORK_BILLING_OFF=true`, para un despliegue sin cuenta de Stripe. Todos los usuarios tienen un plan ilimitado con todas las funciones, no hay prueba gratuita, desaparecen las páginas de facturación y los avisos de mejora de plan, y no se crea ningún cliente de Stripe aunque haya `STRIPE_SECRET_KEY`. Se lee en cada petición."
+            ]
+          },
+          {
+            "id": "site",
+            "title": "La web comercial",
+            "items": [
+              "`ANTWORK_SELF_HOSTED=true`: la página de inicio de Antwork, los precios, el blog, las comparativas y las demás rutas comerciales redirigen al inicio de sesión, igual que `/`. La app, la documentación y la API no cambian. Se lee en cada petición, así que no hace falta volver a construir."
+            ]
+          },
+          {
+            "id": "everything-else",
+            "title": "Todo lo demás",
+            "body": [
+              "Las claves de tus apps de cada red, Resend y el resto están en `.env.example`, cada una con su comentario."
+            ],
+            "links": [
+              {
+                "to": "envExample",
+                "label": ".env.example en GitHub"
+              }
+            ]
+          }
+        ]
+      },
+      "upgrades": {
+        "meta": {
+          "title": "Autoalojamiento de Antwork: actualizaciones",
+          "description": "Pasa una copia autoalojada de Antwork a una versión más reciente: dónde están las versiones, los comandos y qué ha cambiado."
+        },
+        "header": {
+          "title": "Actualizaciones",
+          "subtitle": "Una copia autoalojada se actualiza descargando una versión más reciente e instalando de nuevo."
+        },
+        "sections": [
+          {
+            "id": "releases",
+            "title": "Dónde están las versiones",
+            "body": [
+              "Los cambios llegan primero a la rama `dev`. Cada versión adelanta `main` hasta `dev`, así que `main` es el código publicado: síguela en una copia que use más gente."
+            ]
+          },
+          {
+            "id": "upgrade",
+            "title": "Actualiza",
+            "code": "git checkout main\ngit pull\nnpm install\ncd agent-service && uv sync && cd ..",
+            "after": [
+              "Después reinicia la app y el servicio del agente. Los valores `NEXT_PUBLIC_*` se incluyen en el código del navegador, así que un despliegue con Docker vuelve a construir su imagen."
+            ]
+          },
+          {
+            "id": "changes",
+            "title": "Qué ha cambiado",
+            "body": [
+              "Las novedades cuentan lo que ha cambiado para quien usa Antwork, y el historial del repositorio tiene cada cambio."
+            ],
+            "links": [
+              {
+                "to": "/changelog",
+                "label": "Novedades"
+              },
+              {
+                "to": "repository",
+                "label": "El repositorio en GitHub"
+              }
+            ]
+          }
+        ]
+      }
+    }
   },
   "docsAutopilot": {
     "meta": {
@@ -16562,6 +16954,157 @@
       "h": "h",
       "m": "m",
       "s": "s"
+    }
+  },
+  "docsNav": {
+    "tabsLabel": "Secciones de la documentación",
+    "tabs": {
+      "start": "Primeros pasos",
+      "tools": "Herramientas y agentes",
+      "api": "Referencia de la API",
+      "selfHosting": "Autoalojamiento",
+      "changelog": "Novedades"
+    },
+    "groups": {
+      "start": "Primeros pasos",
+      "tools": "Herramientas y agentes",
+      "networks": "Redes",
+      "selfHosting": "Autoalojamiento",
+      "project": "Proyecto"
+    },
+    "items": {
+      "overview": "Introducción",
+      "quickstart": "Inicio rápido",
+      "connectAi": "Conecta tu IA",
+      "connectAccounts": "Conecta tus cuentas",
+      "limits": "Planes y límites",
+      "troubleshooting": "Solución de problemas",
+      "integrationTools": "Herramientas de integración",
+      "mcp": "Servidor MCP",
+      "cli": "CLI",
+      "api": "API REST",
+      "noCode": "Zapier, Make, n8n",
+      "claudeCode": "Claude Code",
+      "agents": "Agentes de IA",
+      "autopilot": "Rutinas de Autopilot",
+      "webhooks": "Webhooks",
+      "linkedin": "LinkedIn",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "x": "X",
+      "allNetworks": "Las {count} redes →",
+      "selfHosting": "Introducción",
+      "shLocal": "Ejecútalo en local",
+      "shFirebase": "Tu propio proyecto de Firebase",
+      "shApps": "Tus propias apps de cada red",
+      "shScheduling": "Publicación programada",
+      "shConfig": "Referencia de configuración",
+      "shUpgrades": "Actualizaciones",
+      "contributing": "Cómo contribuir",
+      "security": "Seguridad",
+      "licence": "Licencia y marcas",
+      "changelog": "Novedades"
+    }
+  },
+  "docsHome": {
+    "breadcrumb": "Documentación",
+    "hero": {
+      "title": "¿En qué te ayudamos?",
+      "subtitle": "Guías del producto alojado, de la API y de cómo ejecutar Antwork por tu cuenta.",
+      "searchPlaceholder": "Busca guías, herramientas y endpoints",
+      "try": "Prueba"
+    },
+    "suggestions": {
+      "connectClaude": "Conectar Claude",
+      "scheduleApi": "Programar un post con la API",
+      "selfHostFirebase": "Autoalojar en tu propio Firebase",
+      "webhooks": "Webhooks"
+    },
+    "tools": {
+      "eyebrow": "Herramientas y agentes",
+      "title": "Todas las formas de manejar Antwork",
+      "all": "Todas las herramientas",
+      "items": {
+        "mcp": {
+          "title": "Servidor MCP",
+          "body": "{count} herramientas para Claude, ChatGPT y cualquier cliente MCP"
+        },
+        "cli": {
+          "title": "CLI",
+          "body": "Redacta, programa y añade archivos desde un terminal"
+        },
+        "api": {
+          "title": "API REST",
+          "body": "Lo mismo por HTTP, con una especificación OpenAPI"
+        },
+        "noCode": {
+          "title": "Zapier, Make, n8n",
+          "body": "Flujos sin código sobre la API pública"
+        },
+        "claudeCode": {
+          "title": "Claude Code",
+          "body": "Publica lo que has lanzado sin salir de tu repositorio"
+        },
+        "agents": {
+          "title": "Agentes de IA",
+          "body": "Skills y AGENTS.md para agentes de código"
+        },
+        "autopilot": {
+          "title": "Autopilot",
+          "body": "Rutinas que tu IA ejecuta según un horario"
+        },
+        "webhooks": {
+          "title": "Webhooks",
+          "body": "Entérate cuando un post se publica o falla"
+        }
+      }
+    },
+    "guides": {
+      "eyebrow": "Guías más leídas",
+      "items": {
+        "connectClaude": "Conecta Claude a Antwork",
+        "autopilot": "Pon tu IA a trabajar con un horario",
+        "media": "Sube archivos desde tu IA",
+        "scheduleApi": "Programa posts con la API REST",
+        "slack": "Aprueba borradores desde Slack",
+        "platforms": "Límites de cada red"
+      },
+      "meta": {
+        "guide": "Guía",
+        "api": "API",
+        "reference": "Referencia"
+      }
+    },
+    "selfHost": {
+      "eyebrow": "Autoalojamiento",
+      "title": "Ejecuta todo el producto por tu cuenta",
+      "body": "AGPL-3.0. Empieza en local con los emuladores de Firebase y pasa después a tu propio proyecto.",
+      "ready": "Funciona en local, sin cuenta en la nube",
+      "bring": [
+        "Tu propio proyecto de Firebase",
+        "Tus propias apps de cada red",
+        "Un programador de tareas, Resend, Stripe"
+      ],
+      "cta": "Guía de autoalojamiento"
+    },
+    "index": {
+      "eyebrow": "Índice",
+      "title": "Todos los temas",
+      "allTools": "Las {count} herramientas",
+      "allEndpoints": "Todos los endpoints",
+      "columns": {
+        "start": "Primeros pasos",
+        "mcp": "Servidor MCP",
+        "rest": "API REST",
+        "tools": "Herramientas y agentes",
+        "selfHosting": "Autoalojamiento",
+        "project": "Proyecto"
+      }
+    },
+    "footer": {
+      "edit": "Edita esta página en GitHub",
+      "note": "Antwork es de código abierto con licencia AGPL-3.0 · Alojado en antwork.io"
     }
   }
 }

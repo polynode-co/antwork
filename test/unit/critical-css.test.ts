@@ -53,7 +53,7 @@ describe('the public pages’ inline CSS (#3355)', () => {
     // Each of these appears only in page files under src/app/[locale]/(public)/
     // (the /automate templates, pricing, compare, docs). Given to Tailwind as
     // paths, those files matched nothing and these were missing.
-    const pageOnly = ['.min-w-\\[700px\\]', '.border-separate', '.scroll-mt-20', '.lg\\:text-\\[58px\\]', '.w-\\[304px\\]']
+    const pageOnly = ['.min-w-\\[700px\\]', '.border-separate', '.scroll-mt-20', '.lg\\:text-\\[58px\\]', '.w-\\[264px\\]']
     expect(pageOnly.filter((selector) => !css.includes(selector))).toEqual([])
   })
 
