@@ -312,6 +312,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // The BeeL. invoice of each paid Stripe charge (billing/beel). Server-only.
+    match /beel_invoices/{chargeId} {
+      allow read, write: if false;
+    }
+
     // AppSumo codes (#2878): each code's hash and state. Server-only, both
     // ways: redemption goes through /api/appsumo/redeem.
     match /appsumo_codes/{codeId} {
