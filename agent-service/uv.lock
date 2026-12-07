@@ -66,7 +66,7 @@ requires-dist = [
     { name = "opentelemetry-exporter-gcp-trace", specifier = ">=1.14.0" },
     { name = "opentelemetry-sdk", specifier = ">=1.25.0" },
     { name = "pillow", specifier = ">=10.0.0" },
-    { name = "posthog", specifier = ">=7.87.2,<8" },
+    { name = "posthog", specifier = ">=7.87.2,<9" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.1.1" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=1.4.0" },
@@ -95,15 +95,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/6b/5c/685e6633917e101e5dcb62b9dd76946cbb57c26e133bae9e0cd36033c0a9/attrs-25.4.0.tar.gz", hash = "sha256:16d5969b87f0859ef33a48b35d55ac1be6e42ae49d5e853b597db70c35c57e11", size = 934251, upload-time = "2025-10-06T13:54:44.725Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/3a/2a/7cc015f5b9f5db42b7d48157e23356022889fc354a2813c15934b7cb5c0e/attrs-25.4.0-py3-none-any.whl", hash = "sha256:adcf7e2a1fb3b36ac48d97835bb6d8ade15b8dcce26aba8bf1d14847b57a3373", size = 67615, upload-time = "2025-10-06T13:54:43.17Z" },
-]
-
-[[package]]
-name = "backoff"
-version = "2.2.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/47/d7/5bbeb12c44d7c4f2fb5b56abce497eb5ed9f34d85701de869acedd602619/backoff-2.2.1.tar.gz", hash = "sha256:03f829f5bb1923180821643f8753b0502c3b682293992485b0eef2807afa5cba", size = 17001, upload-time = "2022-10-05T19:19:32.061Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/df/73/b6e24bd22e6720ca8ee9a85a0c4a2971af8497d8f3193fa05390cbd46e09/backoff-2.2.1-py3-none-any.whl", hash = "sha256:63579f9a0628e06278f7e47b7d7d5b6ce20dc65c5e96a6f3ca99a6adca0396e8", size = 15148, upload-time = "2022-10-05T19:19:30.546Z" },
 ]
 
 [[package]]
@@ -1050,17 +1041,16 @@ wheels = [
 
 [[package]]
 name = "posthog"
-version = "7.87.2"
+version = "8.11.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "backoff" },
     { name = "distro" },
     { name = "requests" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1e/b8/82452353335f4d183b7f8bd572e4899b65d99c0ded3b832f7c210fb24fd8/posthog-7.87.2.tar.gz", hash = "sha256:ccbb9e5e152c34ee383efa469f454c7bd6d1caee1c658be124aa499817b593a5", size = 936747, upload-time = "2026-11-12T11:03:20.977Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a8/76/320f1fccde92cceb55ba2bc309a8e065bb79dd2c5dc681c6efbfebd20423/posthog-8.11.1.tar.gz", hash = "sha256:a776f6ca8fb9e1bbaaa6791d701e093ccb9ee13d3eae9194de115c8ab347d642", size = 577013, upload-time = "2026-12-03T16:04:21.611Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fe/4b/23a502eccafe6e37228a787410600f0b948a5c22c98dec08de3ca54ea7df/posthog-7.87.2-py3-none-any.whl", hash = "sha256:ee4464016f11dde75e114781c334491bd15780628e843cbadfac60648e5bb461", size = 1081715, upload-time = "2026-11-12T11:03:19.157Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/e4/03dd14e5b25203175180a5c6398eba27d73d20125f474a65235a58714332/posthog-8.11.1-py3-none-any.whl", hash = "sha256:7667fd64e925e3201dfe2898f317d09e7983f404bcac21c7863d73ea9d33ac22", size = 658952, upload-time = "2026-12-03T16:04:19.898Z" },
 ]
 
 [[package]]
