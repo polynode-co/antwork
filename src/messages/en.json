@@ -15888,7 +15888,9 @@
       "postsPlan": "Then {count, plural, one {# scheduled post goes} other {# scheduled posts go}} back to drafts{kept, plural, =0 {} one {, # stays scheduled} other {, # stay scheduled}}. Keep {plan} and none of them move.",
       "accounts": "Then {count, plural, one {# account pauses} other {# accounts pause}} on Free. Upgrading brings {count, plural, one {it} other {them}} back.",
       "free": "Then you move to Free: {accounts} accounts and {posts} posts a month.",
+      "freeNoAnalytics": "Then you move to Free: {accounts} accounts, {posts} posts a month, no analytics.",
       "cta": "Keep {plan}",
+      "ctaPrice": "Keep {plan} · {price}/mo",
       "dismiss": "Dismiss",
       "connectPause": "Heads up: on {when}, when your {plan} trial ends, {count, plural, one {# account pauses} other {# accounts pause}} on Free. Keep {plan} and nothing pauses."
     },
@@ -15981,6 +15983,8 @@
         "monthly": "Monthly",
         "yearly": "Yearly",
         "yearlySave": "-{percent}%",
+        "yearlySaveMoney": "Saves {amount}",
+        "yearlySavesPlan": "Yearly saves {amount}",
         "yearlyOffer": "-{percent}% 1st year",
         "pricesMonthly": "Monthly prices",
         "pricesYearly": "Yearly, per month",

@@ -60,6 +60,11 @@ export interface PlanCompareBilling {
   yourPlanLabel: string;
   /** "$90 the first year, then $180", under a yearly price with the offer applied. */
   firstYearLine: (first: string, full: string) => string;
+  /**
+   * "Yearly saves $48" under a paid plan's price (`trial-price-copy`), or
+   * null for none. Absent: no row, as before the flag.
+   */
+  yearlySavingLine?: (plan: CardPlan) => string | null;
 }
 
 export function PlanCompare({ interval, billing }: { interval: Interval; billing?: PlanCompareBilling }) {
@@ -194,6 +199,12 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                           ? copy.t('billedYearly', { total: copy.money(price.yearTotal) })
                           : copy.t('orYearly', { total: copy.money(price.yearTotal) })}
                     </span>
+                    {/* Every column keeps the row, so the actions below still line up. */}
+                    {billing?.yearlySavingLine && (
+                      <span className={'min-h-[15px] pt-0.5 font-sans text-[11.5px] text-flame'}>
+                        {billing.yearlySavingLine(plan)}
+                      </span>
+                    )}
                     {!embedded && (
                       <div data-md-skip className="mt-auto pt-5">
                         <PlanHeaderAction plan={plan} interval={interval} />

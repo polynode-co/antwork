@@ -11,6 +11,13 @@ import { useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { PLANS, parsePaidPlan } from '@/lib/billing/entitlements'
 import { billingHref } from '@/lib/billing/billing-link'
+import { planPrice } from '@/lib/billing/currency'
+import { money, usd } from '@/lib/billing/plan-copy-vars'
+import { TRIAL_PRICE_COPY_FLAG, trialPriceCopyOn, useTrialPriceCopy } from '@/lib/billing/trial-price-copy'
+import { useSubscriptionContext } from '@/contexts/subscription-context'
+import { useDisplayCurrency } from '@/components/pricing/use-display-currency'
+import { whenPostHogReady } from '@/lib/posthog-ready'
+import { EVENTS } from '@/lib/events'
 
 export interface TrialBannerData {
   /** A trial's end, or a paid plan the user cancelled (#3399): both drop to Free the same way. */
@@ -184,6 +191,8 @@ export function useTrialTitle(): (data: TrialBannerData) => string {
 /** What the end does, in one sentence: posts back to drafts, accounts paused, or the move to Free. */
 export function useTrialConsequence(): (data: TrialBannerData) => string {
   const t = useTranslations('plans.trialBanner')
+  // `trial-price-copy`: the move to Free also says what stops (analytics).
+  const priceCopy = useTrialPriceCopy()
   return (data) => {
     const posts = data.postsToDrafts ?? 0
     const accounts = data.accountsToPause ?? 0
@@ -193,8 +202,65 @@ export function useTrialConsequence(): (data: TrialBannerData) => string {
         : t('posts', { count: posts, kept: data.postsKept ?? 0 })
       : accounts > 0
         ? t('accounts', { count: accounts })
-        : t('free', { accounts: PLANS.free.accounts, posts: PLANS.free.postsPerMonth ?? 0 })
+        : t(priceCopy && !PLANS.free.analytics ? 'freeNoAnalytics' : 'free', {
+            accounts: PLANS.free.accounts,
+            posts: PLANS.free.postsPerMonth ?? 0,
+          })
   }
+}
+
+const DAY_MS = 86_400_000
+
+/** Whole days until the end, counting a part-day as one: what `trial_banner_viewed` carries. */
+export function trialDaysLeft(endsAt: string, nowMs: number): number {
+  return Math.max(0, Math.ceil((Date.parse(endsAt) - nowMs) / DAY_MS))
+}
+
+const viewedKey = (uid: string, endsAt: string) => `antwork:trial-banner-viewed:${uid}:${endsAt}`
+
+/**
+ * `trial_banner_viewed`, once per trial end per tab session (the banner
+ * mounts on every workspace page), so the `trial-price-copy` arms can be
+ * compared on how many who saw it went on to keep the plan. Sent once the
+ * flags have loaded, so `price_copy` (and PostHog's own
+ * `$feature/trial-price-copy`) is the arm the person actually saw.
+ */
+function useTrialBannerViewed(uid: string | undefined, data: TrialBannerData | null, visible: boolean) {
+  const endsAt = data?.endsAt
+  const kind = data?.kind ?? 'trial'
+  const planId = data?.planId
+  useEffect(() => {
+    if (!uid || !endsAt || !visible) return
+    const key = viewedKey(uid, endsAt)
+    try {
+      if (window.sessionStorage.getItem(key) === '1') return
+    } catch {
+      // error-reporting: log-only — storage blocked; the event may repeat on the next page.
+    }
+    let sent = false
+    let stopFlags: (() => void) | undefined
+    const stopWaiting = whenPostHogReady((posthog) => {
+      stopFlags = posthog.onFeatureFlags(() => {
+        if (sent) return
+        sent = true
+        try {
+          window.sessionStorage.setItem(key, '1')
+        } catch {
+          // error-reporting: log-only — storage blocked; the event may repeat on the next page.
+        }
+        posthog.capture(EVENTS.TRIAL_BANNER_VIEWED, {
+          days_left: trialDaysLeft(endsAt, Date.now()),
+          kind,
+          plan: planId,
+          price_copy: trialPriceCopyOn(posthog.getFeatureFlag(TRIAL_PRICE_COPY_FLAG)),
+        })
+      })
+    })
+    return () => {
+      stopWaiting()
+      stopFlags?.()
+    }
+  }, [uid, endsAt, kind, planId, visible])
 }
 
 /**
@@ -237,15 +303,32 @@ export function TrialEndingBanner() {
     }
   }, [user, data])
 
+  const priceCopy = useTrialPriceCopy()
+  const { subscription } = useSubscriptionContext()
+  const currency = useDisplayCurrency(subscription?.plans?.currency ?? null)
+  const locale = useLocale()
+
+  const hiddenHere =
+    !!pathname?.includes('/compose') ||
+    // Plan & billing folds the same facts into its plan box (antwork.pen w3qBo),
+    // so the page never shows the warning twice.
+    (!!pathname?.includes('/settings') && params.get('section') === 'billing')
+  useTrialBannerViewed(user?.uid, data, !hiddenHere && !!data?.showBanner && !dismissed)
+
   if (!user) return null
-  if (pathname?.includes('/compose')) return null
-  // Plan & billing folds the same facts into its plan box (antwork.pen w3qBo),
-  // so the page never shows the warning twice.
-  if (pathname?.includes('/settings') && params.get('section') === 'billing') return null
+  if (hiddenHere) return null
   if (!data && ended) return <TrialEndedBanner ended={ended} uid={user.uid} workspaceId={currentWorkspace?.id} />
   if (!data?.showBanner || dismissed) return null
 
   const consequence = consequenceOf(data)
+  // `trial-price-copy`: a trial's button names what keeping it costs a month
+  // ("Keep Pro · $19/mo"). A cancelled plan's price is whatever its
+  // subscription bills, so it keeps the bare label.
+  const trialPlan = parsePaidPlan(data.planId)
+  const cta =
+    priceCopy && data.kind !== 'plan' && trialPlan
+      ? t('ctaPrice', { plan: data.planName, price: money(usd(planPrice(trialPlan, 'month', currency)), locale, currency) })
+      : t('cta', { plan: data.planName })
   // A cancelled plan is kept on the plan page ("Keep <plan>"); a trial's link opens its plan.
   const href =
     data.kind === 'plan'
@@ -272,7 +355,7 @@ export function TrialEndingBanner() {
         href={href as never}
         className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
       >
-        {t('cta', { plan: data.planName })}
+        {cta}
       </Link>
       <button
         type="button"

@@ -26,6 +26,7 @@ import { usePlanCopy } from '@/components/pricing/plan-copy';
 import { PlanMark } from '@/components/pricing/plan-mark';
 import { planCardPrice, type CardPlan, type Interval } from '@/components/pricing/plan-prices';
 import { useTrialConsequence, useTrialEnding, useTrialTitle } from './trial-ending-banner';
+import { useTrialPriceCopy, yearlySaving } from '@/lib/billing/trial-price-copy';
 import { formatMinor, useSwitchPreview } from './use-switch-preview';
 import { BillingUsage } from './billing-usage';
 import { IntervalSwitch, PlanActionButton, PlanChangeTable, type PlanAction } from './plan-change-table';
@@ -99,6 +100,16 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
   const trialEnding = useTrialEnding({ announce: false });
   const trialConsequence = useTrialConsequence();
   const trialTitle = useTrialTitle();
+  // `trial-price-copy`: the yearly saving in money, per plan, in place of the bare percent.
+  const priceCopy = useTrialPriceCopy();
+  const savingOf = (plan: PaidPlan) => copy.money(usd(yearlySaving(plan, copy.currency)));
+  /** The plan the toggle's saving names: the one paid for, the trial's, else the first paid plan. */
+  const togglePlan: PaidPlan = paid ?? trialPlan ?? compPlan ?? 'builder';
+  // Off while the yearly offer applies: its own first-year line says what it takes off.
+  const yearlySavingLine =
+    priceCopy && offerPercent === null
+      ? (plan: CardPlan) => (isPaidPlan(plan) ? t('change.yearlySavesPlan', { amount: savingOf(plan) }) : null)
+      : undefined;
 
   // Ask Stripe on every visit rather than trusting the webhook to have
   // landed: back from Checkout it usually has not yet, and on dev it never
@@ -717,7 +728,9 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
             save={
               offerPercent !== null
                 ? t('change.yearlyOffer', { percent: offerPercent })
-                : t('change.yearlySave', { percent: PLAN_COPY_VARS.yearlySave })
+                : priceCopy
+                  ? t('change.yearlySaveMoney', { amount: savingOf(togglePlan) })
+                  : t('change.yearlySave', { percent: PLAN_COPY_VARS.yearlySave })
             }
           />
         }
@@ -728,6 +741,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
           current={currentColumn}
           highlighted={focus.plan}
           actionFor={actionFor}
+          yearlySavingLine={yearlySavingLine}
         />
       </SettingsSection>
 
