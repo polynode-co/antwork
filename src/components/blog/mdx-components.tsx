@@ -3,6 +3,7 @@ import Link from 'next/link';
 import React from 'react';
 import { CodeBlock } from '@/components/blog/code-block';
 import { TryPrompt } from '@/components/blog/try-prompt';
+import { PersonQuote } from '@/components/blog/person-quote';
 import { slugifyHeading } from '@/lib/article-content';
 import { cn } from '@/lib/utils';
 
@@ -256,6 +257,8 @@ export function createMdxComponents(variant: 'blog' | 'compare', labels: MdxLabe
         </div>
       </div>
     ),
+
+    PersonQuote,
 
     TryPrompt: (props: { prompt: string; label?: string; hint?: string }) => (
       <TryPrompt {...props} surface={variant} />
