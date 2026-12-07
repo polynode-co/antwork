@@ -15905,7 +15905,9 @@
       "choose": "Choose accounts",
       "connect": "Connect an account",
       "plans": "See plans",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "monthlyOffer": "Your first month of {plan} is {percent}% off until {date}: {price}, then {full}/month.",
+      "monthlyOfferCta": "Get {percent}% off"
     },
     "billing": {
       "plan": {
@@ -15945,7 +15947,10 @@
         "switchToYearly": "Switch to yearly",
         "seeYearly": "See yearly prices",
         "blackFridayLabel": "Black Friday",
-        "endsIn": "· ends in {days}d {hours}h {minutes}m {seconds}s"
+        "endsIn": "· ends in {days}d {hours}h {minutes}m {seconds}s",
+        "monthlyLabel": "Trial offer",
+        "monthlyText": "Your first month of {plan} is {percent}% off: {price}, then {full} a month. Pick a monthly plan by {date}.",
+        "seeMonthly": "See monthly prices"
       },
       "usage": {
         "title": "Usage",

@@ -9,9 +9,10 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { PLANS, parsePaidPlan } from '@/lib/billing/entitlements'
+import { PAID_PLAN_NAMES, PLANS, parsePaidPlan } from '@/lib/billing/entitlements'
 import { billingHref } from '@/lib/billing/billing-link'
 import { planPrice } from '@/lib/billing/currency'
+import { monthlyOfferPrice } from '@/lib/billing/trial-end-offer'
 import { money, usd } from '@/lib/billing/plan-copy-vars'
 import { TRIAL_PRICE_COPY_FLAG, trialPriceCopyOn, useTrialPriceCopy } from '@/lib/billing/trial-price-copy'
 import { useSubscriptionContext } from '@/contexts/subscription-context'
@@ -44,6 +45,11 @@ export interface TrialEndedData {
   postsUsed: number
   postsLimit: number | null
   postsResetAt: string | null
+  /**
+   * The first month off a monthly plan, inside its window after the trial
+   * (`trial-end-offer.ts`, behind the `trial-end-monthly-offer` flag).
+   */
+  monthlyOffer?: { percentOff: number; endsAt: string } | null
 }
 
 interface TrialStatusData {
@@ -409,11 +415,16 @@ function TrialEndedBanner({
 }) {
   const t = useTranslations('plans.trialEndedBanner')
   const locale = useLocale()
+  const { subscription } = useSubscriptionContext()
+  const currency = useDisplayCurrency(subscription?.plans?.currency ?? null)
+  const offer = ended.monthlyOffer ?? null
+  // The offer is news even to someone who dismissed the explainer, so it has its own key.
+  const key = endedDismissKey(uid, ended.endedAt) + (offer ? ':monthly-offer' : '')
   // Read on first render: this mounts only after the client fetched `ended`,
   // so there is no server render to disagree with.
   const [dismissed, setDismissed] = useState(() => {
     try {
-      return window.localStorage.getItem(endedDismissKey(uid, ended.endedAt)) === '1'
+      return window.localStorage.getItem(key) === '1'
     } catch {
       // error-reporting: log-only — storage blocked; the banner shows.
       return false
@@ -425,7 +436,7 @@ function TrialEndedBanner({
   const dismiss = () => {
     setDismissed(true)
     try {
-      window.localStorage.setItem(endedDismissKey(uid, ended.endedAt), '1')
+      window.localStorage.setItem(key, '1')
     } catch {
       // error-reporting: log-only — storage blocked; dismissed until the next page.
     }
@@ -450,14 +461,32 @@ function TrialEndedBanner({
               ? [t('postsFull', { limit, date: resetOn })]
               : [t('postsLeft', { left: Math.max(0, limit - ended.postsUsed), limit })]),
         ]
+  // The first month off, with its end, leads; its link opens Pro on Plan & billing.
+  const offerLine = offer
+    ? t('monthlyOffer', {
+        plan: PAID_PLAN_NAMES.builder,
+        percent: offer.percentOff,
+        date: new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', { month: 'long', day: 'numeric' }).format(
+          new Date(offer.endsAt)
+        ),
+        price: money(usd(monthlyOfferPrice(offer.percentOff, currency)), locale, currency),
+        full: money(usd(planPrice('builder', 'month', currency)), locale, currency),
+      })
+    : null
   const target = trialEndedLink(ended, workspaceId)
-  const link = { href: target.href, label: t(target.label) }
+  const link = offer
+    ? {
+        href: billingHref({ plan: 'builder', reason: 'trial', workspaceId }),
+        label: t('monthlyOfferCta', { percent: offer.percentOff }),
+      }
+    : { href: target.href, label: t(target.label) }
 
   return (
     <div role="status" className="flex items-center gap-3 border-b border-rule bg-band px-4 py-2.5 sm:px-6">
       <Info className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
       <p className="min-w-0 flex-1 font-sans text-[13px] text-ink">
         <span className="font-semibold">{t(ended.kind === 'plan' ? 'titlePlan' : 'title', { plan: ended.planName })}</span>{' '}
+        {offerLine && <span className="font-semibold text-[#C2410C]">{offerLine}</span>}{' '}
         <span className="text-ink-soft">{parts.join(' ')}</span>
       </p>
       <Link href={link.href as never} className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline">

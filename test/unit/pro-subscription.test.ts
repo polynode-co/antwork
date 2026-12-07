@@ -96,6 +96,11 @@ jest.mock('@/lib/server-analytics', () => ({
   },
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
+/** What PostHog answers for the `trial-end-monthly-offer` flag. */
+let offerFlag: string | boolean | undefined = undefined
+jest.mock('@/lib/posthog-server-client', () => ({
+  getPostHogServerClient: () => ({ getFeatureFlag: async () => offerFlag }),
+}))
 const stripeCalls: string[] = []
 let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
 let subscriptionUpdates: Array<Record<string, unknown>> = []
@@ -105,6 +110,7 @@ const coupons: Record<string, Record<string, unknown>> = {
   half: { id: 'half', percent_off: 50 },
   'half-first-month': { id: 'half-first-month', percent_off: 50, valid: true },
   spent: { id: 'spent', percent_off: 50, valid: false },
+  'test-trial-end-coupon': { id: 'test-trial-end-coupon', percent_off: 25, valid: true },
 }
 let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
 const previewCalls: Array<Record<string, unknown>> = []
@@ -1110,6 +1116,88 @@ describe('createProCheckoutSession: the launch offer', () => {
     await start('month')
     expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'test-launch-coupon' }])
     expect(checkoutCalls[1].discounts).toBeUndefined()
+  })
+})
+
+describe('createProCheckoutSession: the trial-end monthly offer', () => {
+  // Invented values: the real terms are server configuration (TRIAL_END_MONTHLY_OFFER).
+  const CONFIG = JSON.stringify({ couponId: 'test-trial-end-coupon', percentOff: 25, windowDays: 7, endsAt: '2031-12-31T00:00:00Z' })
+  const trialEndsAt = Date.parse('2031-03-01T12:00:00Z')
+  const inside = trialEndsAt + 2 * DAY
+  const start = (interval: 'month' | 'year', plan: 'builder' | 'business' | 'scale' = 'builder') =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan, interval })
+  beforeEach(() => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    process.env.TRIAL_END_MONTHLY_OFFER = CONFIG
+    offerFlag = true
+    existingCustomer = null
+    userDoc = { proTrialEndsAt: at(trialEndsAt) }
+  })
+  afterEach(() => {
+    delete process.env.TRIAL_END_MONTHLY_OFFER
+    offerFlag = undefined
+    jest.useRealTimers()
+  })
+
+  it('a monthly Pro or Business checkout in the window takes the coupon, tagged on the subscription and the event', async () => {
+    await start('month')
+    await start('month', 'business')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'test-trial-end-coupon' }])
+    expect(checkoutCalls[0].allow_promotion_codes).toBeUndefined()
+    expect(checkoutCalls[1].discounts).toEqual([{ coupon: 'test-trial-end-coupon' }])
+    expect((checkoutCalls[0].subscription_data as { metadata: Record<string, string> }).metadata.offer).toBe('trial_end_monthly')
+    const started = eventProps.filter((p) => p.event === 'pro_checkout_started')
+    expect(started.map((p) => p.offer)).toEqual(['trial_end_monthly', 'trial_end_monthly'])
+  })
+
+  it('a yearly checkout, or a plan above Business, is at list price', async () => {
+    await start('year')
+    await start('month', 'scale')
+    expect(checkoutCalls[0].discounts).toBeUndefined()
+    expect(checkoutCalls[1].discounts).toBeUndefined()
+    expect(eventProps.filter((p) => p.event === 'pro_checkout_started').every((p) => p.offer === undefined)).toBe(true)
+    expect((checkoutCalls[0].subscription_data as { metadata: Record<string, string> }).metadata.offer).toBeUndefined()
+  })
+
+  it('with the flag off, the setting missing or the coupon gone, nothing changes', async () => {
+    offerFlag = false
+    await start('month')
+    offerFlag = true
+    delete process.env.TRIAL_END_MONTHLY_OFFER
+    await start('month')
+    process.env.TRIAL_END_MONTHLY_OFFER = JSON.stringify({ ...JSON.parse(CONFIG), couponId: 'no-such-coupon' })
+    await start('month')
+    for (const call of checkoutCalls) {
+      expect(call.discounts).toBeUndefined()
+      expect(call.allow_promotion_codes).toBe(true)
+    }
+  })
+
+  it('after the window, or for someone who has paid before, nothing changes', async () => {
+    jest.setSystemTime(trialEndsAt + 7 * DAY + 1)
+    await start('month')
+    jest.setSystemTime(inside)
+    userDoc = { proTrialEndsAt: at(trialEndsAt), proSubscriptionId: 'sub_old', proStatus: 'canceled' }
+    await start('month')
+    expect(checkoutCalls.map((c) => c.discounts)).toEqual([undefined, undefined])
+  })
+
+  it('a personal monthly offer wins', async () => {
+    userDoc = { proTrialEndsAt: at(trialEndsAt), personalOffer: { couponId: 'half-first-month', endsAt: at(inside + DAY) } }
+    await start('month')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'half-first-month' }])
+    expect(eventProps.find((p) => p.event === 'pro_checkout_started')?.offer).toBeUndefined()
+  })
+
+  it('pro_subscribed says so when the subscription was bought with it', async () => {
+    jest.useRealTimers()
+    await syncProSubscription({
+      id: 'sub_1',
+      status: 'active',
+      metadata: { flow: 'pro_plan', firebase_uid: 'u1', offer: 'trial_end_monthly' },
+      items: { data: [{ price: { id: 'price_builder_m' }, current_period_end: 1_900_000_000 }] },
+    } as never)
+    expect(eventProps.find((p) => p.event === 'pro_subscribed')?.offer).toBe('trial_end_monthly')
   })
 })
 

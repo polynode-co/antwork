@@ -1,5 +1,5 @@
 import { emailButton, emailEyebrow, emailHeading, emailHero, emailPanel, emailText } from '../../email-layout'
-import { PLANS } from '../../billing/entitlements'
+import { PAID_PLAN_NAMES, PLANS } from '../../billing/entitlements'
 import { emailArrowLink, emailButtonWith, emailCheck, emailItem, emailSectionLabel, emailSmall } from '../parts'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, homeLink, upgradeLink, type LocalizedEmail } from './shell'
@@ -25,6 +25,15 @@ const F = PLANS.free
 
 /** Had the founding offer, and it ran out with the trial: one line says so, nothing more. */
 const OFFER_ENDED = `${P}.founding_offer_ended`
+
+/**
+ * The first month of a monthly plan is off for a few days from the trial's
+ * end (`monthly_offer_active`, behind the `trial-end-monthly-offer` flag,
+ * `billing/trial-end-offer.ts`): one line says what it costs, and for how long.
+ */
+const MONTHLY_OFFER = `${P}.monthly_offer_active and ${P}.offer_percent`
+const OFF = `{{ ${P}.offer_percent }}`
+const OFFER_DAYS = `${P}.monthly_offer_days`
 
 const PAUSED = `${P}.accounts_paused`
 /** This month already used Free's posts, so new ones wait. */
@@ -54,6 +63,7 @@ const COPY = {
     drafts: `<strong>{% if ${MOVED} == 1 %}1 scheduled post went{% else %}{{ ${MOVED} }} scheduled posts went{% endif %} back to drafts</strong>${draftReasons('en', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'It keeps its', 'They keep their')} text, media and time.`,
     posts: `You have already scheduled or published {{ ${P}.posts_this_month }} posts this month, Free's ${F.postsPerMonth}, so <strong>new posts wait until {{ ${P}.posts_reset_on_en }}</strong>. Upgrade to keep posting now.`,
     offer: 'Your founding offer ended with the trial. The plans are there at their usual price whenever you need more.',
+    monthlyOffer: `<strong>Your first month of ${PAID_PLAN_NAMES.builder} is ${OFF}% off for ${plural(OFFER_DAYS, '1 day', `{{ ${OFFER_DAYS} }} days`)}: {{ ${P}.monthly_offer_price_en }}, then {{ ${P}.monthly_offer_full_en }}/month.</strong> Pick a monthly plan by {{ ${P}.monthly_offer_ends_on_en }} and the discount is applied at checkout, no code needed.`,
     onFree: 'What still works on Free',
     allActive: `<strong>${plural(ACCOUNTS, 'Your account stays active', `Your {{ ${ACCOUNTS} }} accounts stay active`)}</strong>, because Free covers ${F.accounts}.`,
     publishes: `<strong>What still publishes:</strong> every post scheduled on an active account goes out at its time, and your AI keeps drafting, scheduling and publishing through Antwork as before.`,
@@ -83,6 +93,7 @@ const COPY = {
     drafts: `<strong>{% if ${MOVED} == 1 %}1 post programado volvió{% else %}{{ ${MOVED} }} posts programados volvieron{% endif %} a borradores</strong>${draftReasons('es', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'Conserva', 'Conservan')} el texto, los archivos y la hora.`,
     posts: `Este mes ya has programado o publicado {{ ${P}.posts_this_month }} posts, los ${F.postsPerMonth} del plan Free, así que <strong>los nuevos esperan hasta el {{ ${P}.posts_reset_on_es }}</strong>. Mejora el plan para seguir publicando ya.`,
     offer: 'Tu oferta fundadora terminó con la prueba. Los planes siguen ahí a su precio normal cuando necesites más.',
+    monthlyOffer: `<strong>Tu primer mes de ${PAID_PLAN_NAMES.builder} tiene un ${OFF}% de descuento durante ${plural(OFFER_DAYS, '1 día', `{{ ${OFFER_DAYS} }} días`)}: {{ ${P}.monthly_offer_price_es }}, y después {{ ${P}.monthly_offer_full_es }} al mes.</strong> Elige un plan mensual antes del {{ ${P}.monthly_offer_ends_on_es }} y el descuento se aplica al pagar, sin código.`,
     onFree: 'Lo que sigue funcionando en Free',
     allActive: `<strong>${plural(ACCOUNTS, 'Tu cuenta sigue activa', `Tus {{ ${ACCOUNTS} }} cuentas siguen activas`)}</strong>, porque el plan Free incluye ${F.accounts}.`,
     publishes: `<strong>Lo que sigue publicándose:</strong> cada post programado en una cuenta activa sale a su hora, y tu IA sigue redactando, programando y publicando con Antwork como antes.`,
@@ -136,6 +147,7 @@ function render(locale: Locale): LocalizedEmail {
       emailEyebrow(c.eyebrow),
       emailHeading(c.title),
       emailText(c.lead),
+      `{% if ${MONTHLY_OFFER} %}${emailText(c.monthlyOffer)}{% endif %}`,
       `${isEmpty}${emailText(c.none)}{% endif %}`,
       // What the drop did to this account, one row each, only the rows that apply.
       `{% if ${PAUSED} > 0 or ${MOVED} > 0 or ${AT_CAP} %}` +
@@ -169,7 +181,7 @@ function render(locale: Locale): LocalizedEmail {
     text: plainText(
       [
         c.title, '', c.lead, '',
-        `${isEmpty}${c.none}\n\n{% endif %}{% if ${PAUSED} > 0 %}${c.paused}\n\n{% endif %}` +
+        `{% if ${MONTHLY_OFFER} %}${c.monthlyOffer}\n\n{% endif %}${isEmpty}${c.none}\n\n{% endif %}{% if ${PAUSED} > 0 %}${c.paused}\n\n{% endif %}` +
           `{% if ${MOVED} > 0 %}${c.drafts}\n\n{% endif %}{% if ${AT_CAP} %}${c.posts}\n\n{% endif %}${onFreeText}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}` +
           `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n${pitchText}${c.reactivate}: ${reactivateUrl}\n${c.yearly}: ${yearlyUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
           `{% elsif ${P}.accounts != blank and ${empty} %}${c.connect}: ${connect}\n${c.orPlan}: ${compare}` +

@@ -26,6 +26,7 @@ import { usePlanCopy } from '@/components/pricing/plan-copy';
 import { PlanMark } from '@/components/pricing/plan-mark';
 import { planCardPrice, type CardPlan, type Interval } from '@/components/pricing/plan-prices';
 import { useTrialConsequence, useTrialEnding, useTrialTitle } from './trial-ending-banner';
+import { monthlyOfferPrice } from '@/lib/billing/trial-end-offer';
 import { useTrialPriceCopy, yearlySaving } from '@/lib/billing/trial-price-copy';
 import { formatMinor, useSwitchPreview } from './use-switch-preview';
 import { BillingUsage } from './billing-usage';
@@ -77,6 +78,8 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
   const trialPlan: PaidPlan | null = tier === 'trial' ? (plans.trialPlan ?? 'builder') : null;
   const offer = plans.yearlyOffer ?? null;
   const offerPercent = offer?.percentOff ?? null;
+  /** The first month off a monthly plan after the trial; never shown next to a yearly offer. */
+  const monthlyOffer = plans.monthlyOffer ?? null;
   const [interval, setBillingInterval] = useState<Interval>(
     // A payer opens on their own period; the founding offer, which only
     // yearly takes, opens on yearly; anyone else on monthly, as on /pricing.
@@ -703,6 +706,41 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
                   className={flatButtonClass('neutral', 'sm', 'self-start sm:self-auto')}
                 >
                   {paid ? t('offer.switchToYearly') : t('offer.seeYearly')}
+                </button>
+              ) : null}
+            </div>
+          )}
+
+          {offerPercent === null && monthlyOffer && (
+            <div className="flex flex-col gap-3 bg-flame-tint px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="min-w-0 font-sans text-[13px] leading-[19px] text-ink">
+                <span className="mr-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-flame">
+                  [{t('offer.monthlyLabel')}]
+                </span>
+                {t('offer.monthlyText', {
+                  plan: tPage('tier.builder'),
+                  percent: monthlyOffer.percentOff,
+                  price: copy.money(usd(monthlyOfferPrice(monthlyOffer.percentOff, copy.currency))),
+                  full: copy.money(usd(planPrice('builder', 'month', copy.currency))),
+                  date: shortDate(monthlyOffer.endsAt),
+                })}{' '}
+                <OfferCountdown
+                  endsAt={monthlyOffer.endsAt}
+                  className="font-mono text-[11px] text-flame"
+                  format={(left) => t('offer.endsIn', { ...left })}
+                />
+              </p>
+              {interval !== 'month' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBillingInterval('month');
+                    scrollToTable();
+                  }}
+                  disabled={busy !== null}
+                  className={flatButtonClass('neutral', 'sm', 'self-start sm:self-auto')}
+                >
+                  {t('offer.seeMonthly')}
                 </button>
               ) : null}
             </div>
