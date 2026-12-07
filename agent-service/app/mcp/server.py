@@ -1872,6 +1872,11 @@ async def fetch_platform_posts(
     Instagram and TikTok page back through older posts: an entry with
     `nextCursor` has more, and `cursor` set to it reads that account's next
     page. Other networks return their newest posts only, with no cursor.
+    A YouTube video scheduled in Studio comes back `scheduled: true` with
+    `scheduledFor` (when YouTube publishes it) and `publishedAt` null: it is
+    not live, so never present it as published, and scheduling the same video
+    again would duplicate it. `postCount` counts published posts only;
+    `scheduledCount` the scheduled ones.
     A post's `id` with its `accountId` reads its comments, get_post(post_id=id,
     account_id=...), and answers them, reply_to_comment(account_id=...),
     except on TikTok, Pinterest, Google Business Profile, Slack, Discord,

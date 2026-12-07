@@ -1105,7 +1105,12 @@ export const schemas: { [name: string]: JsonSchema } = {
           properties: {
             id: { type: 'string' },
             text: { type: 'string' },
-            publishedAt: { type: ['string', 'null'] },
+            publishedAt: { type: ['string', 'null'], description: 'When it was published; null on a scheduled post.' },
+            scheduled: {
+              const: true,
+              description: 'YouTube only: a video scheduled in Studio, not published yet. Absent on every published post.',
+            },
+            scheduledFor: { type: 'string', description: 'With `scheduled`: when YouTube will publish it, ISO 8601.' },
             engagementMetrics: { type: ['object', 'null'] },
             mediaType: { type: ['string', 'null'] },
             permalink: { type: ['string', 'null'] },
@@ -1118,7 +1123,8 @@ export const schemas: { [name: string]: JsonSchema } = {
           },
         },
       },
-      postCount: { type: 'integer' },
+      postCount: { type: 'integer', description: 'Published posts in `posts`; scheduled ones are not counted.' },
+      scheduledCount: { type: 'integer', description: 'Scheduled YouTube videos in `posts`, when there are any.' },
     },
   },
   PlatformPostsFetch: {

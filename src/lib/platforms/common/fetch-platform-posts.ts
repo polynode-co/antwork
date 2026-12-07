@@ -42,7 +42,14 @@ export interface PlatformPostRow {
    */
   id: string
   text: string
+  /** When it was published; null for a scheduled post, which is not published yet. */
   publishedAt: string | unknown
+  /**
+   * A post the network holds but has not published yet, with the time it
+   * will: YouTube videos scheduled in Studio. Absent on every published post.
+   */
+  scheduled?: true
+  scheduledFor?: string
   engagementMetrics: unknown
   mediaType: unknown
   permalink: unknown
@@ -50,7 +57,17 @@ export interface PlatformPostRow {
   mediaUrls?: string[]
 }
 
-type DraftCache = { posts?: unknown[]; requested?: number; fetchedAt?: number }
+/** Whether a row is a scheduled post rather than a published one. */
+export function isScheduledRow(post: unknown): boolean {
+  return (post as Partial<PlatformPostRow> | null)?.scheduled === true
+}
+
+/** How many of a read's rows are published posts: a scheduled one is listed, not counted. */
+export function publishedRowCount(posts: unknown[]): number {
+  return posts.filter((post) => !isScheduledRow(post)).length
+}
+
+type DraftCache ={ posts?: unknown[]; requested?: number; fetchedAt?: number }
 
 /**
  * The networks whose own-post reads page back past the newest posts (#3366).
@@ -273,7 +290,9 @@ export async function fetchPlatformPosts(input: {
     // Fetchers leave `id` (an Antwork document id) empty; the network's is what comments are read by.
     id: post.platformPostId || post.id,
     text: post.text,
-    publishedAt: post.publishedAt?.toISOString?.() ?? post.publishedAt,
+    ...(post.scheduledFor
+      ? { publishedAt: null, scheduled: true as const, scheduledFor: post.scheduledFor.toISOString() }
+      : { publishedAt: post.publishedAt?.toISOString?.() ?? post.publishedAt }),
     engagementMetrics: post.engagementMetrics || null,
     mediaType: post.mediaType,
     permalink: post.permalink,

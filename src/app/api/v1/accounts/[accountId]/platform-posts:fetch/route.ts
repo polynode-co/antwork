@@ -9,6 +9,7 @@ import {
   fetchPlatformPosts,
   fetchUnsupportedReason,
   INVALID_CURSOR_MESSAGE,
+  publishedRowCount,
 } from '@/lib/platforms/common/fetch-platform-posts';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
@@ -211,11 +212,15 @@ async function handlePost(
       // (disconnected, moved); answered like the checks above.
       return apiError(409, 'invalid_request_error', 'account_inactive', outcome.message, undefined, headers);
     }
+    // Published posts only: a YouTube video scheduled in Studio is listed
+    // (`scheduled: true`) and counted apart.
+    const published = publishedRowCount(outcome.posts);
     return NextResponse.json(
       {
         ...entry,
         posts: outcome.posts,
-        postCount: outcome.posts.length,
+        postCount: published,
+        ...(outcome.posts.length > published ? { scheduledCount: outcome.posts.length - published } : {}),
         ...(outcome.fetchedAt ? { cachedAt: outcome.fetchedAt } : {}),
         ...(outcome.nextCursor ? { nextCursor: outcome.nextCursor } : {}),
       },

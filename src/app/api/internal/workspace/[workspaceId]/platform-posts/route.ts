@@ -15,8 +15,10 @@ import { fetchWorkspacePlatformPosts } from '@/lib/platforms/common/workspace-pl
  *
  * Body: { actorId, platform?, accountId?, maxPosts, cursor? }
  * 200:  { accounts: [{accountId, platform, accountName, accountHandle, unsupported?, unsupportedReason?, posts, postCount,
- *         nextCursor?}], totalPosts, activeAccounts } — `nextCursor` on an Instagram or TikTok account with older posts;
- *       sent back as `cursor`, it reads that account's next page.
+ *         scheduledCount?, nextCursor?}], totalPosts, activeAccounts } — `nextCursor` on an Instagram or TikTok account
+ *       with older posts; sent back as `cursor`, it reads that account's next page. `postCount` and `totalPosts`
+ *       count published posts; a YouTube video scheduled in Studio is listed with `scheduled: true` and counted in
+ *       `scheduledCount`.
  * 400:  { error: 'invalid_cursor', message } — a cursor no read of that account returned.
  * 404:  { error: 'no_connected_account', message } — nothing matches; the tool returns `message`. For a
  *       platform with no account, also `platform`, `connectedPlatforms`, `connectUrl`, `copyUrl`

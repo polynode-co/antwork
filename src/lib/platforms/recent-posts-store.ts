@@ -42,6 +42,8 @@ export function refreshAfterMs(platform: string): number {
 /** A platform fetch reduced to what Home stores. */
 export function toRecentPosts(posts: PlatformPost[], now: number): RecentPost[] {
   const mapped: RecentPost[] = posts
+    // A YouTube video scheduled in Studio is not published yet.
+    .filter(p => !p.scheduledFor)
     .map(p => {
       const publishedAt = p.publishedAt instanceof Date ? p.publishedAt.toISOString() : String(p.publishedAt ?? '')
       const m = p.engagementMetrics ?? {}
