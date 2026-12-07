@@ -587,6 +587,14 @@ async def test_upload_blocked_hint_names_our_host_and_the_fallback(env, monkeypa
     assert result["libraryUrl"] == "https://antwork.io/workspace/ws-1/media"
 
 
+async def test_upload_answer_says_a_web_page_cannot_send_it(env):
+    # The agent service answers a browser's preflight for the upload address 400.
+    instruction = (await server.add_media(upload=server.UploadRequest()))["instruction"]
+    assert "A web page cannot send it" in instruction
+    assert "save it to disk and PUT it with curl" in instruction
+    assert "add_media(urls=[...])" in instruction and "`mediaUrl`" in instruction
+
+
 async def test_upload_on_chatgpt_points_at_the_file_argument(env):
     # A ChatGPT sandbox cannot reach the upload address; `file` is the way in.
     context.set_client_name("openai-mcp")

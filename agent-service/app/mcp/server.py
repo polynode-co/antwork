@@ -8413,7 +8413,10 @@ async def _add_upload_address(
             "The JSON it prints is the result: the stored file's mediaId and url, "
             "and which posts it was attached to (attached / notAttached). No "
             "further Antwork call is needed. The address works once. For several "
-            "files, read `severalFiles` first."
+            "files, read `severalFiles` first. A web page cannot send it: a "
+            "browser fetch or XHR is refused. If the file is only in a browser, "
+            "save it to disk and PUT it with curl, pass a public link as "
+            "add_media(urls=[...]), or the user adds it at the post's `mediaUrl`."
         ),
         # 17 videos PUT at once over one connection (2026-11-27, #3537): 9 were
         # still arriving at the 900 s request timeout and got a bare 408, with
