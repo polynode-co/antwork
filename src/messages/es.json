@@ -13084,6 +13084,8 @@
     "sentEyebrow": "Testimonio enviado",
     "thanksTitle": "Gracias por tu testimonio.",
     "thanksBody": "Lo leeremos y, si queremos destacarlo en antwork.io, te escribiremos antes de publicarlo. Puedes volver a esta página cuando quieras para editarlo.",
+    "reviewBonusNote": "Escríbelo con sinceridad, para bien o para mal: tus {days} días extra de prueba no dependen de lo que escribas ni de cómo valores Antwork.",
+    "reviewBonusGranted": "Hemos añadido {days} días a tu prueba: ahora termina el {date}.",
     "goToApp": "Ir a la app",
     "errors": {
       "name": "Un nombre, hasta {max} caracteres.",
@@ -15948,6 +15950,20 @@
       "ctaPrice": "Mantener {plan} · {price}/mes",
       "dismiss": "Cerrar",
       "connectPause": "Aviso: el {when}, cuando termine tu prueba de {plan}, {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Mantén {plan} y no se pausa nada."
+    },
+    "reviewOffer": {
+      "title": "Consigue {days} días más de prueba.",
+      "body": "Deja una opinión sincera sobre Antwork, buena o mala. Los días no dependen de lo que escribas ni de tu valoración.",
+      "reviewOn": "Opinar en {site}",
+      "testimonial": "Escribir una opinión breve aquí",
+      "leftReviewHint": "¿Ya la has dejado en {site}? Pega el enlace si lo tienes.",
+      "leftReview": "Ya dejé mi opinión",
+      "linkLabel": "Enlace a tu opinión (opcional)",
+      "linkPlaceholder": "Enlace a tu opinión (opcional)",
+      "granted": "Gracias. Tu prueba termina ahora el {date}.",
+      "invalidLink": "Ese enlace no es una dirección web.",
+      "error": "No se pudieron añadir los días. Inténtalo de nuevo en un momento.",
+      "dismiss": "Cerrar"
     },
     "trialEndedBanner": {
       "title": "Tu prueba de {plan} ha terminado y ya estás en el plan Free.",

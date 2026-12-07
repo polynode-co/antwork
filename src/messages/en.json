@@ -13084,6 +13084,8 @@
     "sentEyebrow": "Testimonial sent",
     "thanksTitle": "Thanks for your testimonial.",
     "thanksBody": "We'll read it, and if we'd like to feature it on antwork.io, we'll email you before it goes live. You can come back to this page any time to edit it.",
+    "reviewBonusNote": "Write it honestly, good or bad: your {days} extra trial days don't depend on what you write or how you rate Antwork.",
+    "reviewBonusGranted": "We've added {days} days to your trial: it now ends on {date}.",
     "goToApp": "Go to app",
     "errors": {
       "name": "A name, up to {max} characters.",
@@ -15948,6 +15950,20 @@
       "ctaPrice": "Keep {plan} · {price}/mo",
       "dismiss": "Dismiss",
       "connectPause": "Heads up: on {when}, when your {plan} trial ends, {count, plural, one {# account pauses} other {# accounts pause}} on Free. Keep {plan} and nothing pauses."
+    },
+    "reviewOffer": {
+      "title": "Get {days} more trial days.",
+      "body": "Leave an honest review of Antwork, good or bad. The days don't depend on what you write or how you rate it.",
+      "reviewOn": "Review on {site}",
+      "testimonial": "Write a short testimonial here",
+      "leftReviewHint": "Left your review on {site}? Paste its link if you have it.",
+      "leftReview": "I left my review",
+      "linkLabel": "Link to your review (optional)",
+      "linkPlaceholder": "Link to your review (optional)",
+      "granted": "Thank you. Your trial now ends on {date}.",
+      "invalidLink": "That link is not a web address.",
+      "error": "The days could not be added. Try again in a moment.",
+      "dismiss": "Dismiss"
     },
     "trialEndedBanner": {
       "title": "Your {plan} trial ended, so you're on Free.",

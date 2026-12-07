@@ -19,6 +19,7 @@ import { useSubscriptionContext } from '@/contexts/subscription-context'
 import { useDisplayCurrency } from '@/components/pricing/use-display-currency'
 import { whenPostHogReady } from '@/lib/posthog-ready'
 import { EVENTS } from '@/lib/events'
+import { ReviewBonusCard, type ReviewOfferData } from '@/components/billing/review-bonus-card'
 
 export interface TrialBannerData {
   /** A trial's end, or a paid plan the user cancelled (#3399): both drop to Free the same way. */
@@ -32,6 +33,8 @@ export interface TrialBannerData {
   postsOnPausedAccounts?: number
   postsKept?: number
   accountsToPause?: number
+  /** The review bonus, inside a trial while the user is eligible (`billing/review-bonus.ts`). */
+  reviewOffer?: ReviewOfferData | null
 }
 
 /** After the trial (#3234) or a cancelled plan (#3399): what Free keeps, from `/api/billing/trial-status`'s `ended`. */
@@ -77,6 +80,19 @@ export function noteAccountConnected(): void {
     window.sessionStorage.setItem(CONNECTED_KEY, String(Date.now()))
   } catch {
     // error-reporting: log-only — storage blocked; the event below still reaches a mounted banner.
+  }
+  window.dispatchEvent(new Event(CONNECTED_EVENT))
+}
+
+/**
+ * The trial's end moved (the review bonus): the next read refetches instead
+ * of serving the cached countdown, and a mounted banner reloads now.
+ */
+export function clearTrialStatusCache(uid: string): void {
+  try {
+    window.sessionStorage.removeItem(cacheKey(uid))
+  } catch {
+    // error-reporting: log-only — storage blocked; the cache expires in ten minutes.
   }
   window.dispatchEvent(new Event(CONNECTED_EVENT))
 }
@@ -324,7 +340,11 @@ export function TrialEndingBanner() {
   if (!user) return null
   if (hiddenHere) return null
   if (!data && ended) return <TrialEndedBanner ended={ended} uid={user.uid} workspaceId={currentWorkspace?.id} />
-  if (!data?.showBanner || dismissed) return null
+  // The review bonus card, under the countdown when both show.
+  const review = data?.reviewOffer ? (
+    <ReviewBonusCard offer={data.reviewOffer} onGranted={() => clearTrialStatusCache(user.uid)} />
+  ) : null
+  if (!data?.showBanner || dismissed) return review
 
   const consequence = consequenceOf(data)
   // `trial-price-copy`: a trial's button names what keeping it costs a month
@@ -351,27 +371,30 @@ export function TrialEndingBanner() {
   }
 
   return (
-    <div role="status" className="flex items-center gap-3 border-b border-[#F3D9A6] bg-[#FDF3DF] px-4 py-2.5 sm:px-6">
-      <Clock className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden />
-      <p className="min-w-0 flex-1 font-sans text-[13px] text-ink">
-        <span className="font-semibold">{titleOf(data)}</span>{' '}
-        <span className="text-ink-soft">{consequence}</span>
-      </p>
-      <Link
-        href={href as never}
-        className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
-      >
-        {cta}
-      </Link>
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label={t('dismiss')}
-        className="shrink-0 rounded-[4px] p-1 text-ink-soft hover:bg-white/60 hover:text-ink"
-      >
-        <X className="h-3.5 w-3.5" aria-hidden />
-      </button>
-    </div>
+    <>
+      <div role="status" className="flex items-center gap-3 border-b border-[#F3D9A6] bg-[#FDF3DF] px-4 py-2.5 sm:px-6">
+        <Clock className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden />
+        <p className="min-w-0 flex-1 font-sans text-[13px] text-ink">
+          <span className="font-semibold">{titleOf(data)}</span>{' '}
+          <span className="text-ink-soft">{consequence}</span>
+        </p>
+        <Link
+          href={href as never}
+          className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
+        >
+          {cta}
+        </Link>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label={t('dismiss')}
+          className="shrink-0 rounded-[4px] p-1 text-ink-soft hover:bg-white/60 hover:text-ink"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      </div>
+      {review}
+    </>
   )
 }
 

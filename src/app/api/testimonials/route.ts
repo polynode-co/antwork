@@ -6,6 +6,11 @@ import { rateLimit } from '@/lib/rate-limit';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { TESTIMONIALS_COLLECTION, type TestimonialDoc } from '@/lib/testimonials';
 import { TESTIMONIAL_LIMITS, type TestimonialField } from '@/lib/testimonial-limits';
+import { TESTIMONIAL_SITE } from '@/lib/billing/review-bonus';
+import { grantReviewBonus } from '@/lib/billing/review-bonus-server';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 
 /**
  * Testimonial submission. Signed in only.
@@ -131,6 +136,22 @@ export async function POST(request: NextRequest) {
 
     await db.collection(TESTIMONIALS_COLLECTION).doc(userId).set(doc);
 
+    // The review bonus (`billing/review-bonus.ts`): a trial user who writes
+    // one gets more trial days, once, whatever the words or the rating say.
+    // A failure here never fails the testimonial, which is already saved.
+    let reviewBonus: { trialEndsAt: string } | null = null;
+    try {
+      const granted = await grantReviewBonus(userId, { site: TESTIMONIAL_SITE, link: null });
+      if (granted.ok) reviewBonus = { trialEndsAt: new Date(granted.trialEndsAt).toISOString() };
+    } catch (error) {
+      await reportServerError(error, 'api.testimonials.review_bonus', { distinctId: userId });
+    }
+    await captureServer(userId, EVENTS.TESTIMONIAL_SUBMITTED, {
+      rating,
+      locale,
+      review_bonus: reviewBonus !== null,
+    });
+
     // The heads-up to Iker, through PostHog (`admin-notice.ts`), with the full
     // text: "is this real and do I want it on the landing page" is answerable
     // from the email. It ends with the exact command that publishes it:
@@ -157,7 +178,7 @@ export async function POST(request: NextRequest) {
       ].join('\n'),
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, reviewBonus });
   } catch (error) {
     // `$exception`: someone wrote something and was told it arrived. The causes
     // are all ours — Firestore credentials, rules, quota.

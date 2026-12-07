@@ -18,6 +18,7 @@ import { accountIdsPausedOnFree } from '@/lib/billing/pro-subscription';
 import { planFreePostHold } from '@/lib/billing/trial-end-posts';
 import { resolveTrialEndMonthlyOffer } from '@/lib/billing/trial-end-offer-server';
 import { isValidTimeZone } from '@/lib/billing/trial-deadline';
+import { reviewOfferFor } from '@/lib/billing/review-bonus-server';
 import { countBillableAccounts, countPausedAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
 
 export const dynamic = 'force-dynamic';
@@ -91,7 +92,9 @@ async function dropFacts(userId: string, user: Record<string, unknown>, endMs: n
  * when it changed, so the emails print the end on the same clock as the
  * banner. Answers `{ trial: null }` outside a trial; the counts only inside
  * its last `BANNER_DAYS` days, so a page view early in a trial reads nothing
- * beyond the user document.
+ * beyond the user document. Inside a trial it also carries `reviewOffer`, the
+ * review bonus card, which costs one capped post count from its first day on
+ * until the bonus is granted.
  */
 export async function GET(request: NextRequest) {
   let userId: string | undefined;
@@ -123,15 +126,22 @@ export async function GET(request: NextRequest) {
     if (!user || endMs === null) return NextResponse.json({ trial: null });
 
     const plan = status === 'active' ? trialPlanOf(user) : paid!;
+    const banner = endMs - nowMs <= BANNER_DAYS * DAY;
+    const [reviewOffer, drop] = await Promise.all([
+      // The review bonus card (`billing/review-bonus.ts`), inside a trial only.
+      status === 'active' ? reviewOfferFor(userId, user, nowMs) : null,
+      banner ? dropFacts(userId, user, endMs) : null,
+    ]);
     const base = {
       kind: status === 'active' ? 'trial' : 'plan',
       endsAt: new Date(endMs).toISOString(),
       planId: publicPlanId(plan),
       planName: PAID_PLAN_NAMES[plan],
+      ...(status === 'active' ? { reviewOffer } : {}),
     };
-    if (endMs - nowMs > BANNER_DAYS * DAY) return NextResponse.json({ trial: { ...base, showBanner: false } });
+    if (!drop) return NextResponse.json({ trial: { ...base, showBanner: false } });
 
-    return NextResponse.json({ trial: { ...base, showBanner: true, ...(await dropFacts(userId, user, endMs)) } });
+    return NextResponse.json({ trial: { ...base, showBanner: true, ...drop } });
   } catch (error) {
     return serverErrorResponse(error, 'api.billing.trial_status', { distinctId: userId });
   }
