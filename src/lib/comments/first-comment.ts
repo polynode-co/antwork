@@ -45,6 +45,8 @@ export function firstCommentFailureMessage(platform: string, reason: FirstCommen
       return `The post went out, but the first comment is over ${name}'s ${firstCommentMax(platform)}-character limit, so it was not posted.`;
     case 'no_post_id':
       return `The post went out, but ${name} returned no post id to comment on.`;
+    case 'not_ready':
+      return `The post went out, but ${name} was still processing it and did not take the first comment. Paste it as a comment on the post.`;
     case 'unexpected':
       return 'The post went out, but the first comment could not be sent.';
     default:
@@ -94,6 +96,18 @@ export function firstCommentReconnectNote(platform: string): string {
 }
 
 /**
+ * Waits, in seconds, before each new try when the network answers "no such
+ * post" to a post it has just published. LinkedIn does not show a video post
+ * to the comments API until it has processed the video, and answers 404 until
+ * then. About four minutes in all, well inside the publish request's timeout.
+ */
+export const NOT_READY_RETRY_DELAYS_SECONDS: Record<string, readonly number[]> = {
+  linkedin: [10, 20, 30, 60, 60, 60],
+};
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
  * Post the first comment. Never throws: the publish already succeeded, and
  * nothing here may undo that.
  */
@@ -103,8 +117,10 @@ export async function postFirstComment(input: {
   platformPostId: string | undefined;
   text: string;
   publishType?: unknown;
+  /** Tests pass a stub, so the waits for a post still processing take no time. */
+  wait?: (ms: number) => Promise<void>;
 }): Promise<FirstCommentOutcome> {
-  const { platform, account, platformPostId, text, publishType } = input;
+  const { platform, account, platformPostId, text, publishType, wait = sleep } = input;
   const fail = (reason: FirstCommentFailure): FirstCommentOutcome => ({
     status: 'failed',
     reason,
@@ -122,9 +138,23 @@ export async function postFirstComment(input: {
   // Code points, as the settings check counts them (`draft-input.ts`).
   if (max !== undefined && Array.from(text).length > max) return fail('too_long');
 
+  const delays = NOT_READY_RETRY_DELAYS_SECONDS[platform] ?? [];
   try {
-    const comment = await commenter.adapter.replyToComment!(account, platformPostId, null, text);
-    return { status: 'posted', ...(comment.id ? { commentId: comment.id } : {}) };
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const comment = await commenter.adapter.replyToComment!(account, platformPostId, null, text);
+        return { status: 'posted', ...(comment.id ? { commentId: comment.id } : {}) };
+      } catch (error) {
+        // error-reporting: log-only — a 404 on a post still processing is waited out;
+        // anything else goes to the outer catch, and a last 404 is recorded as `not_ready`.
+        if (!isCommentsPlatformError(error) || error.kind !== 'not_found') throw error;
+        if (attempt >= delays.length) {
+          console.warn(`[first-comment] ${platform} post ${platformPostId} was still not commentable:`, error);
+          return fail(delays.length > 0 ? 'not_ready' : 'platform_rejected');
+        }
+        await wait(delays[attempt] * 1000);
+      }
+    }
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
     if (isCommentsPlatformError(error) || timedOut) {

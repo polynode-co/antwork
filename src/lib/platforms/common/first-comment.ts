@@ -52,6 +52,12 @@ export type FirstCommentFailure =
   | 'missing_permission'
   /** The network answered with some other refusal. */
   | 'platform_rejected'
+  /**
+   * The network still answered "no such post" after every wait: LinkedIn
+   * does not show a video post to the comments API until it has processed the
+   * video. The user pastes the comment by hand.
+   */
+  | 'not_ready'
   /** Over the platform's comment limit. The composer and the settings check stop this; an old draft may not. */
   | 'too_long'
   /** The publisher returned no id to comment on. */
