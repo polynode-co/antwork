@@ -11,6 +11,7 @@ import { whenPostHogReady } from '@/lib/posthog-ready'
 import { surfaceFor } from '@/lib/surface'
 import { posthogAnalytics } from '@/lib/analytics'
 import {
+  applyRegionConsent,
   COOKIE_SETTINGS_EVENT,
   needsConsentAnswer,
   recordConsentChoice,
@@ -57,10 +58,12 @@ export function CookieBanner() {
       if (!needsConsentAnswer(posthog)) return
       // Only where the law asks for consent (lib/consent-region.ts). If the
       // check fails, ask.
-      void visitorRegion().then(({ consent }) => {
+      // Elsewhere the provider has already opted in at init, before the first
+      // pageview; this only covers an SDK started by the crash path.
+      void visitorRegion().then((region) => {
         if (cancelled) return
-        if (consent) setUnanswered(true)
-        else posthog.opt_in_capturing({ captureEventName: false })
+        if (region.consent) setUnanswered(true)
+        else applyRegionConsent(posthog, region)
       })
     })
     const reopen = () => setReopened(true)

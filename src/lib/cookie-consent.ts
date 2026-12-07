@@ -37,8 +37,27 @@ const ENGAGE_EVENTS = ['scroll', 'pointerdown', 'keydown'] as const
 export const COOKIE_SETTINGS_EVENT = 'antwork:cookie-settings'
 
 /** True while the visitor has given no answer. */
-export function needsConsentAnswer(client: ConsentClient): boolean {
+export function needsConsentAnswer(client: Pick<ConsentClient, 'get_explicit_consent_status'>): boolean {
   return client.get_explicit_consent_status() === 'pending'
+}
+
+/**
+ * Outside the countries that require consent the cookie goes on without
+ * asking. The SDK's own `loaded` calls this, before it registers anything and
+ * before the ready gate releases the queued pageview (`posthog-provider.tsx`),
+ * so that visitor's first pageview already carries the persisted identity.
+ *
+ * Order matters twice: an opt-in from cookieless resets the SDK (posthog-js
+ * `opt_in_capturing`), which drops super properties and the stored first touch
+ * registered before it, and a pageview captured before it is cookieless and
+ * never joins the person the visitor becomes. A visitor who has answered, or
+ * who is in a consent country, is left as they are.
+ */
+export function applyRegionConsent(
+  client: Pick<ConsentClient, 'get_explicit_consent_status' | 'opt_in_capturing'>,
+  region: { consent: boolean }
+): void {
+  if (!region.consent && needsConsentAnswer(client)) client.opt_in_capturing({ captureEventName: false })
 }
 
 /**
