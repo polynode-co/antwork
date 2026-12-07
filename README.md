@@ -30,7 +30,7 @@ Self-hosting is supported on a best-effort basis: there is no support contract a
 
 **What works today, as is:** the whole stack on your machine against the Firebase emulators (`npm run dev:emu`, below). No Firebase project and no Google Cloud account are needed for that.
 
-**Your own Firebase project currently needs a code edit.** The Firebase web config is not read from `.env` yet: `src/lib/config.ts` accepts only `NEXT_PUBLIC_ENV=dev` or `prd` and hard-codes Antwork's own two Firebase projects for them. To deploy on your project, replace the `firebase` block and `projectId` of the `prd` branch in `src/lib/config.ts` with your project's web config, and set `GOOGLE_CLOUD_PROJECT` for the agent service. Making this env-driven is planned.
+**Your own Firebase project is configured in `.env`.** Set `NEXT_PUBLIC_ENV=prd`, `NEXT_PUBLIC_PROJECT_ID` to your project id and the `NEXT_PUBLIC_FIREBASE_*` values to your web app's config (Firebase console, Project settings, Your apps), then `GOOGLE_CLOUD_PROJECT` and `FIREBASE_STORAGE_BUCKET` in `agent-service/.env`. `NEXT_PUBLIC_*` values are built into the browser bundle, so a Docker build takes them as build args. On the emulators none of this is read: they run as the `demo-antwork` project, which Firebase never resolves to a real one.
 
 **You bring your own platform apps.** Antwork's hosted version publishes through its own developer app on each network. A self-hosted copy needs its own app on every network you want (X, Meta for Facebook, Instagram and Threads, LinkedIn, TikTok, Google for YouTube and Business Profile, Pinterest, a Telegram bot, and so on), and some networks review apps before they can post for anyone other than you. Put each app's keys in `.env`.
 
