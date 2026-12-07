@@ -5,7 +5,8 @@ import { usePathname, useSearchParams } from 'next/navigation'
 // Types only: the SDK itself is a separate chunk (`loadPostHog`), fetched
 // once the page has painted (#3355, posthog-lazy.ts).
 import type { PostHog as PostHogClient } from 'posthog-js'
-import { visitorRegion } from '@/lib/visitor-region'
+import { visitorRegion, type VisitorRegion } from '@/lib/visitor-region'
+import { applyRegionConsent } from '@/lib/cookie-consent'
 import { getConfig } from '@/lib/config'
 import { surfaceFor } from '@/lib/surface'
 import { createBeforeSend } from '@/lib/posthog-before-send'
@@ -53,14 +54,17 @@ export function PostHog() {
       Promise.all([loadPostHog(), visitorRegion()])
         // Init in a task of its own: evaluating the SDK's chunk and
         // initializing it back to back was one ~180 ms task on a throttled phone.
-        .then(([posthog]) => new Promise<PostHogClient>((resolve) => setTimeout(() => resolve(posthog), 0)))
-        .then((posthog) => {
+        .then(
+          ([posthog, region]) =>
+            new Promise<[PostHogClient, VisitorRegion]>((resolve) => setTimeout(() => resolve([posthog, region]), 0))
+        )
+        .then(([posthog, region]) => {
           if (posthog.__loaded) {
             // Already initialized (a remount, or the crash path): `loaded` will not fire again.
             markPostHogReady(posthog)
             return
           }
-          init(posthog, apiKey)
+          initPostHog(posthog, apiKey, region)
         })
         .catch((error) => {
           // error-reporting: log-only — the analytics chunk did not load (ad blocker,
@@ -83,7 +87,8 @@ export function PostHog() {
   return null
 }
 
-function init(posthog: PostHogClient, apiKey: string) {
+/** Exported for `posthog-first-pageview-identity.test.ts`, which runs it against the real SDK. */
+export function initPostHog(posthog: PostHogClient, apiKey: string, region: VisitorRegion) {
     const config = getConfig()
     const landingUrl = readLandingUrl()
     posthog.init(apiKey, {
@@ -101,6 +106,11 @@ function init(posthog: PostHogClient, apiKey: string) {
         if (process.env.NODE_ENV === 'development') {
           posthog.debug() // Enable debug mode in development
         }
+        // First, outside the consent countries: the cookie, before anything
+        // is registered or captured. The opt-in resets a cookieless SDK, and
+        // the queued pageview runs at `markPostHogReady` below; any later and
+        // that first pageview went out cookieless, as its own visitor.
+        applyRegionConsent(posthog, region)
         // Register `surface` here, not in PostHogPageView. Registering it
         // alongside the pageview capture meant everything the SDK sends on its
         // own — autocapture, $pageleave, $web_vitals, $identify — fired before
@@ -184,8 +194,8 @@ function init(posthog: PostHogClient, apiKey: string) {
       // (components/analytics/cookie-banner.tsx), PostHog stores nothing in the
       // browser and counts visits with its server-side cookieless hash.
       // Accepting turns on the cookie, identify and session replay; "No thanks"
-      // stays cookieless. Outside the consent countries the banner opts in
-      // without asking. Needs cookieless tracking enabled in the PostHog project
+      // stays cookieless. Outside the consent countries `loaded` opts in
+      // without asking (applyRegionConsent). Needs cookieless tracking enabled in the PostHog project
       // settings, or the cookieless events are dropped.
       cookieless_mode: 'on_reject',
       opt_out_capturing_by_default: true,
