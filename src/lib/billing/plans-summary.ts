@@ -114,9 +114,9 @@ export interface PlansSummary {
    */
   yearlyOffer: { kind: YearlyOffer['kind']; percentOff: number; endsAt: string } | null;
   /**
-   * The first month off a monthly Pro or Business plan, inside its window
-   * after the trial (`trial-end-offer.ts`, behind the
-   * `trial-end-monthly-offer` flag). Never next to `yearlyOffer`.
+   * The first month off a monthly Pro or Business plan, from the trial's
+   * last 2 days to 48 hours after it (`trial-end-offer.ts`), next to any
+   * `yearlyOffer`. `endsAt` is the deadline.
    */
   monthlyOffer?: { percentOff: number; endsAt: string } | null;
   /** The Agency features the user's plan includes. */
@@ -165,9 +165,10 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
     const offerEnd = offerOpen ? activeFoundingOfferEnd(data) : null;
     const offer = offerOpen ? activeYearlyOffer(data) : null;
     const grace = entitlements.tier === 'free' ? activeGraceEnd(data) : null;
-    // Only someone on Free after their trial can hold it; the flag is asked only inside the window.
+    // The trial's first month off, from its last 2 days to 48 hours after it,
+    // next to any yearly offer: only a trial, or Free after it, can hold it.
     const monthly =
-      entitlements.tier === 'free' && !entitlements.comped && offer === null
+      (entitlements.tier === 'trial' || entitlements.tier === 'free') && !entitlements.comped
         ? await resolveTrialEndMonthlyOffer(userId, data, nowMs)
         : null;
     return {

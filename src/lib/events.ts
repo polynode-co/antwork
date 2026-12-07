@@ -392,8 +392,8 @@ export const EVENTS = {
   // `trial_plan_switched` a trial moved to another plan, same end date
   // (`from`, `to`). `plan_accounts_paused` counts accounts paused above a
   // tier's limit. `pro_checkout_started` and `pro_subscribed` carry
-  // `offer: 'trial_end_monthly'` when the trial-end first month off went on
-  // (`billing/trial-end-offer.ts`, flag `trial-end-monthly-offer`).
+  // `offer: 'trial_end_monthly'` when the trial's first month off went on
+  // (`billing/trial-end-offer.ts`).
   // X link credits (`x-link-credits.ts`): a pack's checkout opened, and the
   // credits added once Stripe confirmed the payment (`packs`, `credits`).
   X_LINK_CREDITS_CHECKOUT_STARTED: 'x_link_credits_checkout_started',
@@ -429,6 +429,17 @@ export const EVENTS = {
   // external site's id); `review_bonus_granted` with `site`, `has_link`,
   // `days`, from the server when the trial end moved. `testimonial_submitted`
   // is any in-app testimonial (`rating`, `review_bonus`: it granted the bonus).
+  // The trial's first month off (`billing/trial-end-offer.ts`), from 2 days
+  // before the trial ends to 48 hours after. `trial_offer_shown` with
+  // `placement` (`banner` once per deadline per browser, `email` when the
+  // trial ending or ended email carries it; not `surface`, which every event
+  // already carries as app, mcp or api); `trial_offer_clicked` from the server
+  // when a checkout opens inside the window, with `plan` (`monthly` or
+  // `yearly`) and `placement` (`email` or `app`); `trial_offer_redeemed` when
+  // the discounted subscription went live (the account's one redemption).
+  TRIAL_OFFER_SHOWN: 'trial_offer_shown',
+  TRIAL_OFFER_CLICKED: 'trial_offer_clicked',
+  TRIAL_OFFER_REDEEMED: 'trial_offer_redeemed',
   REVIEW_OFFER_SHOWN: 'review_offer_shown',
   REVIEW_OFFER_CLICKED: 'review_offer_clicked',
   REVIEW_BONUS_GRANTED: 'review_bonus_granted',

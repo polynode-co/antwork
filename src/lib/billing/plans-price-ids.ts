@@ -36,6 +36,8 @@ interface PlansPriceIds {
   agency?: PriceSet;
   agencyExtraAccount?: PriceSet;
   retired?: RetiredPrices;
+  /** The trial's first-month coupon (`trial-end-offer.ts`); missing until it exists in this environment. */
+  trialOffer?: { couponId?: string | null };
 }
 
 /**
@@ -97,6 +99,15 @@ function pick(set: PriceSet | undefined, interval: ProInterval, label: string): 
     );
   }
   return id;
+}
+
+/**
+ * The Stripe coupon of the trial's first month off in this environment, or
+ * `null` when the file has none: then there is no offer anywhere.
+ */
+export function getTrialOfferCouponId(): string | null {
+  const id = raw.trialOffer?.couponId;
+  return typeof id === 'string' && id.trim() ? id.trim() : null;
 }
 
 /** @throws if Terraform has not been applied in this environment yet. */

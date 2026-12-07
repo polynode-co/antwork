@@ -25,7 +25,7 @@ import { flatButtonClass } from '@/components/ui/flat-button';
 import { usePlanCopy } from '@/components/pricing/plan-copy';
 import { PlanMark } from '@/components/pricing/plan-mark';
 import { planCardPrice, type CardPlan, type Interval } from '@/components/pricing/plan-prices';
-import { useTrialConsequence, useTrialEnding, useTrialTitle } from './trial-ending-banner';
+import { formatTrialEnd, useTrialConsequence, useTrialEnding, useTrialTitle } from './trial-ending-banner';
 import { monthlyOfferPrice } from '@/lib/billing/trial-end-offer';
 import { useTrialPriceCopy, yearlySaving } from '@/lib/billing/trial-price-copy';
 import { formatMinor, useSwitchPreview } from './use-switch-preview';
@@ -735,7 +735,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
             </div>
           )}
 
-          {offerPercent === null && monthlyOffer && (
+          {monthlyOffer && (
             <div className="flex flex-col gap-3 bg-flame-tint px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="min-w-0 font-sans text-[13px] leading-[19px] text-ink">
                 <span className="mr-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-flame">
@@ -746,7 +746,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
                   percent: monthlyOffer.percentOff,
                   price: copy.money(usd(monthlyOfferPrice(monthlyOffer.percentOff, copy.currency))),
                   full: copy.money(usd(planPrice('builder', 'month', copy.currency))),
-                  date: shortDate(monthlyOffer.endsAt),
+                  date: formatTrialEnd(monthlyOffer.endsAt, locale),
                 })}{' '}
                 <OfferCountdown
                   endsAt={monthlyOffer.endsAt}

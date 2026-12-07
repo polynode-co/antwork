@@ -219,8 +219,10 @@ describeInfra('the Pro, Business, Scale and Agency prices are the ones Stripe ch
         readFileSync(join(process.cwd(), `config/stripe/plans-price-ids.${env}.json`), 'utf8')
       )
       // xLinkCredits is the one-off X link credits pack (#2608), not a plan;
-      // `retired` holds prices no longer sold, keyed by the same plans.
-      const plans = Object.keys(ids).filter((key) => key !== 'xLinkCredits' && key !== 'retired').sort()
+      // `retired` holds prices no longer sold, keyed by the same plans; `trialOffer` is a coupon, not a price.
+      const plans = Object.keys(ids)
+        .filter((key) => key !== 'xLinkCredits' && key !== 'retired' && key !== 'trialOffer')
+        .sort()
       expect(plans).toEqual(['agency', 'agencyExtraAccount', 'builder', 'business', 'scale'])
       for (const retired of Object.keys(ids.retired ?? {})) expect(plans).toContain(retired)
     }

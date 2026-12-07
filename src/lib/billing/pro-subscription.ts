@@ -16,7 +16,12 @@ import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { partnerCodeField, partnerProps } from '@/lib/partners/partner-code';
 import { getBillingModel } from './billing-model';
 import { launchOffer } from './launch-offer';
-import { TRIAL_END_MONTHLY_OFFER_KIND, TRIAL_END_OFFER_PLANS } from './trial-end-offer';
+import {
+  TRIAL_END_MONTHLY_OFFER_KIND,
+  TRIAL_END_OFFER_PLANS,
+  TRIAL_OFFER_REDEEMED_FIELD,
+  type TrialEndMonthlyOffer,
+} from './trial-end-offer';
 import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
 import {
   PLANS,
@@ -351,27 +356,24 @@ async function redeemablePersonalCoupon(
 }
 
 /**
- * The trial-end monthly offer's coupon (`trial-end-offer.ts`) for a monthly
- * Pro or Business checkout inside this person's window, with the flag on and
- * the coupon still redeemable in Stripe; else `null`, and the checkout goes
- * on at list price.
+ * The trial's first-month offer (`trial-end-offer.ts`) for this person now:
+ * inside the window around the trial's end, eligible, never redeemed, and
+ * the coupon still redeemable in Stripe; else `null`. Checked here at
+ * checkout time, whatever the page or email showed.
  */
-async function redeemableTrialEndCoupon(
+async function trialOfferAtCheckout(
   stripe: Stripe,
   userId: string,
-  user: Record<string, unknown> | undefined,
-  plan: PaidPlan,
-  interval: ProInterval
-): Promise<string | null> {
-  if (interval !== 'month' || !TRIAL_END_OFFER_PLANS.includes(plan)) return null;
+  user: Record<string, unknown> | undefined
+): Promise<TrialEndMonthlyOffer | null> {
   const offer = await resolveTrialEndMonthlyOffer(userId, user);
   if (!offer) return null;
   try {
     const coupon = await stripe.coupons.retrieve(offer.couponId);
-    return coupon.valid ? coupon.id : null;
+    return coupon.valid ? offer : null;
   } catch (error) {
     // error-reporting: log-only — the checkout opens at list price, with the code field.
-    console.warn('[checkout] trial-end offer coupon unavailable:', error);
+    console.warn('[checkout] trial first-month coupon unavailable:', error);
     return null;
   }
 }
@@ -443,8 +445,14 @@ export async function createProCheckoutSession(input: {
   // for a trial that just ended (behind its flag); then a promotion code from
   // a personal link. Either way the buyer types nothing; with none, the code field.
   const personal = offer ? null : await redeemablePersonalCoupon(stripe, user, input.interval);
+  // The trial's first month off is asked about on both periods, so a yearly
+  // pick from inside its window counts as a click on the offer too; only a
+  // monthly Pro or Business checkout takes its coupon.
+  const trialOffer = personal ? null : await trialOfferAtCheckout(stripe, input.userId, user);
   const trialEndCoupon =
-    offer || personal ? null : await redeemableTrialEndCoupon(stripe, input.userId, user, input.plan, input.interval);
+    trialOffer && !offer && input.interval === 'month' && TRIAL_END_OFFER_PLANS.includes(input.plan)
+      ? trialOffer.couponId
+      : null;
   const promotion = offer || personal || trialEndCoupon ? null : await activePromotionCodeId(stripe, input.promoCode);
   const discount: Pick<
     Stripe.Checkout.SessionCreateParams,
@@ -495,6 +503,18 @@ export async function createProCheckoutSession(input: {
     })
   );
   if (!session.url) throw new Error('Stripe returned a checkout session without a url');
+
+  if (trialOffer) {
+    await captureServer(input.userId, EVENTS.TRIAL_OFFER_CLICKED, {
+      plan: input.interval === 'month' ? 'monthly' : 'yearly',
+      plan_tier: input.plan,
+      discounted: trialEndCoupon !== null,
+      // An email's link carries its campaign; everything else came from the app.
+      placement: input.campaign ? 'email' : 'app',
+      ...(input.campaign ? { campaign: input.campaign } : {}),
+      hours_to_deadline: Math.max(0, Math.round((trialOffer.endsAt - Date.now()) / 3_600_000)),
+    });
+  }
 
   await captureServer(input.userId, EVENTS.PRO_CHECKOUT_STARTED, {
     plan: input.plan,
@@ -1139,6 +1159,11 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     ...(subscription.status === 'active' && trialEnd(user) !== null && trialEnd(user)! > Date.now()
       ? { proTrialEndsAt: Timestamp.now() }
       : {}),
+    // Bought with the trial's first month off: the account's one redemption,
+    // so the offer never shows or applies again.
+    ...(live && subscription.metadata?.offer === TRIAL_END_MONTHLY_OFFER_KIND && !user?.[TRIAL_OFFER_REDEEMED_FIELD]
+      ? { [TRIAL_OFFER_REDEEMED_FIELD]: Timestamp.now() }
+      : {}),
     // A live yearly plan has had its first year, with the founding offer or
     // without: the offer is spent, so a yearly-monthly-yearly round trip
     // cannot take the 50% twice.
@@ -1172,6 +1197,13 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
       },
       { set: { billing_model: 'plans', plan_tier: plan ?? 'business', is_paying: true } }
     );
+  }
+  if (live && !wasLive && subscription.metadata?.offer === TRIAL_END_MONTHLY_OFFER_KIND && !user?.[TRIAL_OFFER_REDEEMED_FIELD]) {
+    await captureServer(userId, EVENTS.TRIAL_OFFER_REDEEMED, {
+      plan: 'monthly',
+      plan_tier: plan,
+      currency: subscription.currency,
+    });
   }
   if (!live && wasLive) {
     await captureServer(

@@ -15987,9 +15987,14 @@
       "choose": "Elegir cuentas",
       "connect": "Conectar una cuenta",
       "plans": "Ver planes",
-      "dismiss": "Cerrar",
-      "monthlyOffer": "Tu primer mes de {plan} tiene un {percent}% de descuento hasta el {date}: {price}, y después {full} al mes.",
-      "monthlyOfferCta": "Obtener un {percent}% de descuento"
+      "dismiss": "Cerrar"
+    },
+    "trialOffer": {
+      "ending": "Mejora antes de que termine tu prueba: {percent}% de descuento en tu primer mes de {plan}, {price} en lugar de {full}. La oferta termina el {deadline}.",
+      "ended": "Aún estás a tiempo: {percent}% de descuento en tu primer mes de {plan}, {price} en lugar de {full}. La oferta termina el {deadline}.",
+      "monthlyCta": "Mensual con un {percent}% menos",
+      "yearlyOffer": "o un {percent}% menos el primer año",
+      "yearlyList": "o anual a {price}/año, ahorra un {save}%"
     },
     "billing": {
       "plan": {
