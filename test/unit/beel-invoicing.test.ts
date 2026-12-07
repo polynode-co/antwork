@@ -216,6 +216,8 @@ describe('the invoice payload', () => {
 describe('issuing through BeeL.', () => {
   let refunds: Array<Partial<Stripe.Refund>>
   let exchangeRate: number
+  let buyerOverride: Json
+  let taxOverride: Json | null
   const stripe = {
     charges: {
       retrieve: jest.fn(async (id: string) => ({ id, status: 'succeeded', amount: 2299, currency: 'usd', created: CREATED, customer: 'cus_1', payment_intent: 'pi_1', balance_transaction: 'txn_1', billing_details: {} })),
@@ -223,10 +225,16 @@ describe('issuing through BeeL.', () => {
     balanceTransactions: { retrieve: jest.fn(async () => ({ currency: 'eur', exchange_rate: exchangeRate })) },
     invoicePayments: { list: jest.fn(async () => ({ data: [{ invoice: 'in_1' }] })) },
     invoices: {
-      retrieve: jest.fn(async () => ({ id: 'in_1', customer_name: 'Ana López', customer_email: 'ana@example.com', customer_address: { line1: 'Calle Mayor 1', line2: null, postal_code: '28001', city: 'Madrid', state: 'Madrid', country: 'ES' }, customer_tax_ids: [] })),
+      retrieve: jest.fn(async () => ({ id: 'in_1', customer_name: 'Ana López', customer_email: 'ana@example.com', customer_address: { line1: 'Calle Mayor 1', line2: null, postal_code: '28001', city: 'Madrid', state: 'Madrid', country: 'ES' }, customer_tax_ids: [], ...buyerOverride })),
       listLineItems: jest.fn(() =>
         (async function* () {
-          yield { description: '1 × Pro (at $19.00 / month)', quantity: 1, amount: 1900, discount_amounts: [], taxes: [{ amount: 399, taxable_amount: 1900, tax_behavior: 'exclusive', taxability_reason: 'standard_rated', tax_rate_details: { tax_rate: 'txr_1' } }] }
+          yield {
+            description: '1 × Pro (at $19.00 / month)',
+            quantity: 1,
+            amount: 1900,
+            discount_amounts: [],
+            taxes: [taxOverride ?? { amount: 399, taxable_amount: 1900, tax_behavior: 'exclusive', taxability_reason: 'standard_rated', tax_rate_details: { tax_rate: 'txr_1' } }],
+          }
         })()
       ),
     },
@@ -265,7 +273,25 @@ describe('issuing through BeeL.', () => {
     refunds = []
     failNext = null
     exchangeRate = 0.925
+    buyerOverride = {}
+    taxOverride = null
     jest.clearAllMocks()
+  })
+
+  it('keeps a charge it will not decide for an admin, and issues it once the buyer is identified', async () => {
+    buyerOverride = { customer_name: 'Sam Lee', customer_address: { line1: '1 Main St', line2: null, postal_code: '73301', city: 'Austin', state: 'TX', country: 'US' } }
+    taxOverride = { amount: 0, taxable_amount: 1900, tax_behavior: 'exclusive', taxability_reason: 'not_collecting', tax_rate_details: null }
+    expect(await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })).toEqual({ status: 'needs_attention', correctives: 0 })
+    expect(beel.createOnce).not.toHaveBeenCalled()
+    expect(db.docs.get('beel_invoices/ch_1')).toMatchObject({ status: 'needs_attention', reason: 'unidentified_buyer_not_subject' })
+
+    buyerOverride = { ...buyerOverride, customer_tax_ids: [{ type: 'us_ein', value: '12-3456789' }] }
+    expect(await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })).toEqual({ status: 'issued', correctives: 0 })
+    expect(created[0].body).toMatchObject({
+      type: 'STANDARD',
+      recipient: { alternative_id: { type: 'OTHER_DOCUMENT', number: '123456789', country_code: 'US' } },
+      lines: [{ exemption_reason: 'NO_SUJETA_LOCALIZACION', main_tax: { percentage: 0 } }],
+    })
   })
 
   it('issues one invoice per charge, however often the webhook arrives', async () => {

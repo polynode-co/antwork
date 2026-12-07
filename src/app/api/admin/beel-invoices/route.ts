@@ -12,8 +12,9 @@ import { beelInvoicesNeedingAction, syncChargeInvoices } from '@/lib/billing/bee
  *
  * GET  → `{ rows }`, one per charge.
  * POST `{ chargeId }` → runs that charge again (invoice, then any missing
- *      correctives); `{ all: true }` runs every failed or pending one. Safe to
- *      repeat: nothing is issued twice.
+ *      correctives), a `needs_attention` one read again from Stripe;
+ *      `{ all: true }` runs every failed or pending one. Safe to repeat:
+ *      nothing is issued twice.
  */
 
 export const dynamic = 'force-dynamic';

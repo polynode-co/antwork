@@ -277,7 +277,13 @@ export function planInvoice(facts: ChargeFacts): InvoicePlan {
     };
   }
 
-  const lines: IssuedLine[] = classified.map(({ notSubject: _n, ...line }) => line);
+  const lines: IssuedLine[] = classified.map((line) => ({
+    description: line.description,
+    base: line.base,
+    percentage: line.percentage,
+    regimeKey: line.regimeKey,
+    exemption: line.exemption,
+  }));
   const note = originalChargeNote(facts);
   return {
     kind: 'issue',

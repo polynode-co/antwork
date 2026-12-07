@@ -238,7 +238,9 @@ export async function syncChargeInvoices(stripe: Stripe, chargeId: string, deps:
   const ref = db.collection(BEEL_INVOICES).doc(chargeId);
   let record = (await ref.get()).data() as BeelInvoiceRecord | undefined;
 
-  if (!record || record.status === 'pending' || record.status === 'failed') {
+  // Anything not issued is planned again: a failure is retried, and a charge
+  // that waited for an admin is read again from Stripe (a tax ID added since).
+  if (!record || record.status !== 'issued') {
     const stripeInvoiceId = record?.stripeInvoiceId ?? (await stripeInvoiceIdForCharge(stripe, charge));
     if (!stripeInvoiceId) return { skipped: 'no_invoice' };
     const facts = await readChargeFacts(stripe, charge, stripeInvoiceId, deps.ecb);
