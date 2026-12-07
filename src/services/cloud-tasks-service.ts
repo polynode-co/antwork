@@ -34,6 +34,39 @@ export class CloudTasksService {
   }
 
   /**
+   * The local stack on the Firebase emulators (`npm run dev:emu`) with no
+   * queue configured, which is how a fresh clone runs. A scheduled post is
+   * then stored with the `deferred:<postId>` sentinel and no task, the way a
+   * post beyond Cloud Tasks' window is: it shows as scheduled, it can be
+   * rescheduled or cancelled, and nothing publishes it when its time comes.
+   * Publish now still publishes, through `dispatchLocally`.
+   * Only on the emulators: a deployed copy missing its queue still throws.
+   */
+  private static withoutQueueOnEmulators(): boolean {
+    return !this.queue && Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+  }
+
+  /**
+   * Publish now on the emulators with no queue: the request Cloud Tasks would
+   * have sent, sent from here without waiting for it, as the task's zero delay
+   * would. `local-dev` is the token `oidc-auth.ts` accepts off Cloud Run
+   * outside production, the same one the agent sends.
+   */
+  private static dispatchLocally(postId: string, platform: string): void {
+    const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    console.log(`Cloud Tasks is not configured: publishing ${postId} through ${base} now (Firebase emulators)`);
+    fetch(`${base}/api/posts/publish/${platform}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local-dev' },
+      body: JSON.stringify({ postId }),
+    }).catch((error: unknown) => {
+      // error-reporting: log-only — emulator-only stand-in for Cloud Tasks; the
+      // publish route records its own outcome on the post.
+      console.warn(`Local publish of ${postId} did not reach ${base}:`, error);
+    });
+  }
+
+  /**
    * The OIDC audience Cloud Tasks signs for. Normally the task URL. With IAP
    * on the target service (dev), IAP admits a service account only with the
    * audience it expects, so terraform sets `M2M_TOKEN_AUDIENCE` there. The
@@ -83,6 +116,18 @@ export class CloudTasksService {
     platform: string,
     publishNow: boolean = false,
   ): Promise<string> {
+    if (this.withoutQueueOnEmulators()) {
+      if (publishNow) {
+        this.dispatchLocally(postId, platform);
+      } else {
+        console.log(
+          `Cloud Tasks is not configured: ${postId} is stored as scheduled for ${scheduledFor.toISOString()}, ` +
+            'and nothing will publish it at that time (Firebase emulators, no CLOUD_TASKS_POSTS_SCHEDULER_QUEUE)'
+        );
+      }
+      return `${DEFERRED_TASK_PREFIX}${postId}`;
+    }
+
     this.validateConfig();
 
     if (!SUPPORTED_PLATFORMS.includes(platform as SupportedPlatform)) {
@@ -384,7 +429,8 @@ export class CloudTasksService {
     newScheduledFor: Date,
     platform: string,
   ): Promise<string> {
-    this.validateConfig();
+    // `cancelScheduledPost` and `schedulePost` each check the config for the
+    // task they touch, so a deferred post on the emulators reschedules too.
     if (oldTaskName) {
       await this.cancelScheduledPost(oldTaskName);
     }

@@ -92,4 +92,18 @@ function agentEnv() {
   return require('dotenv').parse(fs.readFileSync(full));
 }
 
-module.exports = { ROOT, readEnv, ngrokDomain, agentPort, agentEnv };
+/**
+ * Whether `name` is on PATH. ngrok and the Stripe CLI are optional for a
+ * stack on the emulators, so their scripts step aside when absent instead of
+ * failing with a message about something else.
+ */
+function hasCommand(name) {
+  try {
+    require('child_process').execSync(`command -v ${name}`, { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+module.exports = { ROOT, readEnv, ngrokDomain, agentPort, agentEnv, hasCommand };
