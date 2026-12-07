@@ -60,7 +60,15 @@ jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: () => db }))
 
 import { eurRateForCharge, ecbEurPer, parseEcbXml, toEur, formatOriginal } from '@/lib/billing/beel/exchange-rate'
 import { planCorrective, planInvoice, type ChargeFacts } from '@/lib/billing/beel/invoice-payload'
-import { beelConfig, syncChargeInvoices, type BeelCompanyInvoices } from '@/lib/billing/beel/beel-invoicing'
+import {
+  adminOutcome,
+  beelConfig,
+  beelInvoicesNeedingAction,
+  complianceCheck,
+  syncBeelInvoicesAwaitingAnswer,
+  syncChargeInvoices,
+  type BeelCompanyInvoices,
+} from '@/lib/billing/beel/beel-invoicing'
 
 const DAY = '2026-12-01'
 const CREATED = Date.parse(`${DAY}T12:00:00Z`) / 1000
@@ -264,7 +272,15 @@ describe('issuing through BeeL.', () => {
     list: jest.fn(async ({ external_ref }) => ({
       invoices: correctives.filter((c) => c.body.external_ref === external_ref).map((_c, i) => ({ id: `beel_corr_${i + 1}`, type: 'CORRECTIVE' })),
     })),
+    // Like BeeL. under TicketBAI: each invoice's `compliance`, accepted unless a test says otherwise.
+    get: jest.fn(async (id: string) => ({ id, compliance: [tbai(compliance[id] ?? 'FULFILLED')] })),
   }
+  let compliance: Record<string, string>
+  const tbai = (status: string) => ({
+    type: 'TICKETBAI',
+    status,
+    system_status: { FULFILLED: 'ticketbai:CORRECTO', IN_PROGRESS: 'ticketbai:PENDIENTE', REJECTED: 'ticketbai:NO_GENERADO' }[status] ?? null,
+  })
 
   beforeEach(() => {
     db = new MemoryFirestore()
@@ -275,6 +291,7 @@ describe('issuing through BeeL.', () => {
     exchangeRate = 0.925
     buyerOverride = {}
     taxOverride = null
+    compliance = {}
     jest.clearAllMocks()
   })
 
@@ -340,6 +357,79 @@ describe('issuing through BeeL.', () => {
     await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })
     expect(beel.createCorrective).not.toHaveBeenCalled()
     expect(db.docs.get('beel_invoices/ch_1')).toMatchObject({ correctives: { re_1: { status: 'issued', beelInvoiceId: 'beel_corr_1' } } })
+  })
+
+  it("reads the tax system's answer back, and keeps reading it until it is final", async () => {
+    compliance = { beel_inv_1: 'IN_PROGRESS' }
+    await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })
+    expect(db.docs.get('beel_invoices/ch_1')).toMatchObject({
+      status: 'issued',
+      compliance: { state: 'pending', systems: [{ type: 'TICKETBAI', status: 'IN_PROGRESS', systemStatus: 'ticketbai:PENDIENTE' }] },
+      complianceIssue: 'pending',
+    })
+
+    compliance = {}
+    await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })
+    expect(db.docs.get('beel_invoices/ch_1')).toMatchObject({ compliance: { state: 'accepted' }, complianceIssue: null })
+    await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })
+    expect(beel.get).toHaveBeenCalledTimes(2) // a final answer is not read again
+  })
+
+  it("reads a corrective's answer once TicketBAI gives it, from the nightly sweep", async () => {
+    await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })
+    compliance = { beel_corr_1: 'IN_PROGRESS' }
+    refunds = [{ id: 're_1', status: 'succeeded', amount: 2299, reason: null, created: CREATED }]
+    expect(await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })).toEqual({ status: 'issued', correctives: 1 })
+    expect(db.docs.get('beel_invoices/ch_1')).toMatchObject({ correctives: { re_1: { status: 'issued', compliance: { state: 'pending' } } }, complianceIssue: 'pending' })
+
+    compliance = { beel_corr_1: 'REJECTED' }
+    expect(await syncBeelInvoicesAwaitingAnswer(stripe, { invoices: beel, ecb })).toEqual({ checked: 1, failed: 0 })
+    expect(correctives).toHaveLength(1)
+    expect(db.docs.get('beel_invoices/ch_1')).toMatchObject({ correctives: { re_1: { compliance: { state: 'rejected' } } }, complianceIssue: 'rejected' })
+    expect(await syncBeelInvoicesAwaitingAnswer(stripe, { invoices: beel, ecb })).toEqual({ checked: 0, failed: 0 })
+  })
+
+  it('lists a corrective TicketBAI rejected as failed, not done', async () => {
+    await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })
+    compliance = { beel_corr_1: 'REJECTED' }
+    refunds = [{ id: 're_1', status: 'succeeded', amount: 2299, reason: null, created: CREATED }]
+    await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })
+    expect(db.docs.get('beel_invoices/ch_1')).toMatchObject({
+      status: 'issued',
+      complianceIssue: 'rejected',
+      correctives: { re_1: { status: 'issued', compliance: { state: 'rejected', systems: [{ systemStatus: 'ticketbai:NO_GENERADO' }] } } },
+    })
+    const rows = await beelInvoicesNeedingAction()
+    expect(rows).toEqual([expect.objectContaining({ id: 'ch_1', outcome: 'failed' })])
+  })
+
+  it('counts an answer it could not read as still due, and reads it on the next run', async () => {
+    ;(beel.get as jest.Mock).mockRejectedValueOnce(new Error('BeeL. unreachable'))
+    expect(await syncChargeInvoices(stripe, 'ch_1', { invoices: beel, ecb })).toEqual({ status: 'issued', correctives: 0 })
+    expect(db.docs.get('beel_invoices/ch_1')).not.toHaveProperty('compliance')
+    expect(db.docs.get('beel_invoices/ch_1')).toMatchObject({ complianceIssue: 'pending' })
+    await syncBeelInvoicesAwaitingAnswer(stripe, { invoices: beel, ecb })
+    expect(db.docs.get('beel_invoices/ch_1')).toMatchObject({ compliance: { state: 'accepted' }, complianceIssue: null })
+  })
+})
+
+describe('the compliance state', () => {
+  it('is the worst answer of any system', () => {
+    expect(complianceCheck([]).state).toBe('none')
+    expect(complianceCheck(null).state).toBe('none')
+    expect(complianceCheck([{ type: 'TICKETBAI', status: 'FULFILLED' }]).state).toBe('accepted')
+    expect(complianceCheck([{ type: 'TICKETBAI', status: 'CANCELLED' }]).state).toBe('accepted')
+    expect(complianceCheck([{ type: 'SII', status: 'FULFILLED_NEEDS_FIX' }]).state).toBe('needs_fix')
+    expect(complianceCheck([{ type: 'TICKETBAI', status: 'NOT_SUBMITTED' }]).state).toBe('pending')
+    expect(complianceCheck([{ type: 'TICKETBAI', status: 'IN_PROGRESS' }, { type: 'X', status: 'REJECTED' }]).state).toBe('rejected')
+  })
+
+  it('makes a charge failed on the admin list when a tax system rejected any of its invoices', () => {
+    const base = { chargeId: 'ch_1', stripeInvoiceId: 'in_1', customerId: null, currency: 'eur', amount: 100, rate: { rate: 1, source: 'none' as const, date: DAY }, status: 'issued' as const }
+    expect(adminOutcome({ ...base, compliance: { state: 'accepted', systems: [] } })).toBe('done')
+    expect(adminOutcome({ ...base, compliance: { state: 'pending', systems: [] } })).toBe('waiting')
+    expect(adminOutcome({ ...base, correctives: { re_1: { status: 'issued', amount: 100, compliance: { state: 'rejected', systems: [] } } } })).toBe('failed')
+    expect(adminOutcome({ ...base, status: 'failed' })).toBe('failed')
   })
 })
 

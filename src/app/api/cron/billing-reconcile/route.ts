@@ -9,7 +9,9 @@ import { syncExtraAccounts } from '@/lib/billing/pro-subscription';
 import { abandonedAccountFields } from '@/lib/socials/account-billing';
 import { captureAccountCheckoutAbandoned } from '@/lib/billing-analytics';
 import { log } from '@/lib/log';
-import { isBillingOff } from '@/lib/billing/billing-off';
+import { isBillingOff, stripeSecretKey } from '@/lib/billing/billing-off';
+import { syncBeelInvoicesAwaitingAnswer } from '@/lib/billing/beel/beel-invoicing';
+import Stripe from 'stripe';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,6 +64,7 @@ export async function GET(request: NextRequest) {
     const repaired = await reconcileQuantities(dryRun);
     const released = await releaseStalePending(dryRun);
     const plansExtras = await reconcilePlansExtras(dryRun);
+    const beelInvoices = await reconcileBeelInvoices(dryRun);
 
     // `cron_run_completed` and a `job` label deliberately, NOT a bespoke event
     // name: that is the shape `google_logging_metric.cron_run_count` already
@@ -80,6 +83,8 @@ export async function GET(request: NextRequest) {
       failed: repaired.failed,
       releasedPending: released,
       plansExtrasChanged: plansExtras.changed,
+      beelInvoicesChecked: beelInvoices.checked,
+      beelInvoicesFailed: beelInvoices.failed,
     });
 
     return NextResponse.json({
@@ -90,6 +95,7 @@ export async function GET(request: NextRequest) {
       failed: repaired.failed,
       releasedPending: released,
       plansExtrasChanged: plansExtras.changed,
+      beelInvoices,
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.billing_reconcile', {
@@ -236,6 +242,23 @@ async function releaseStalePending(dryRun: boolean): Promise<number> {
   }
 
   return released;
+}
+
+/**
+ * BeeL. invoices still waiting on their tax system (TicketBAI answers minutes
+ * after an invoice is issued): read the answers that came in, and issue the
+ * refund correctives that waited for them (`billing/beel/beel-invoicing.ts`).
+ * Failures stay on each charge's record, for the admin list.
+ */
+async function reconcileBeelInvoices(dryRun: boolean): Promise<{ checked: number; failed: number }> {
+  const key = stripeSecretKey();
+  if (dryRun || !key) return { checked: 0, failed: 0 };
+  try {
+    return await syncBeelInvoicesAwaitingAnswer(new Stripe(key, { apiVersion: '2026-11-18.endive' }));
+  } catch (error) {
+    await reportServerError(error, 'billing.reconcile_beel_invoices', {});
+    return { checked: 0, failed: 0 };
+  }
 }
 
 /**
