@@ -117,12 +117,19 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
   }
   if (refusal.code === 'x_fair_use_reached') {
     const x = refusal.xAllowance;
+    // A lifetime plan includes no X posts (#2878): each one is a credit.
+    if (x?.limit === 0) {
+      return 'This account owner\'s plan posts to X with X post credits, one per post, and has none left. X charges Antwork for every post, so this X post waits for more credits (sold at cost on the plan page). Other networks are not affected.';
+    }
     // Past the ceiling each X post spends an X post credit (#2877), sold at cost.
     const credits = creditsPassCeiling() ? ', X post credits (one per post past it, sold at cost on the plan page)' : '';
     return `This account owner has posted ${x?.used ?? 'the'} X posts this billing cycle, all their plan includes${x ? ` (${x.limit})` : ''}, and has no X post credits left. X charges Antwork for every post, so more X posts wait for the cycle to reset${x ? ` on ${x.resetsAt.toISOString().slice(0, 10)}` : ''}${credits} or a larger plan. Other networks are not affected.`;
   }
   if (refusal.code === 'x_link_credits_needed') {
     const x = refusal.xAllowance;
+    if (x?.limit === 0) {
+      return 'This account owner\'s plan posts X posts with a link with X link credits, one per post, and has none left, because X charges about 13 times more for a post with a link. Buy X link credits (sold at cost on the plan page) to post it with its link, or post it without the link (your profile bio is the usual place for it).';
+    }
     return `The X posts with a link included in this plan${x ? ` (${x.limit} per billing cycle)` : ''} are used, because X charges about 13 times more for a post with a link. Buy X link credits (sold at cost on the plan page) to post it with its link, or post it without the link (your profile bio is the usual place for it).`;
   }
   if (refusal.code === 'duplicate_post') {

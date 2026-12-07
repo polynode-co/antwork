@@ -757,6 +757,18 @@ export function accountLimitErrorCode(error: unknown): string {
     : 'social_account_limit_reached';
 }
 
+/**
+ * A lifetime plan (AppSumo codes, #2878) at its account limit: the next tier
+ * is one more code, not a subscription. Scale is the top; no extra accounts.
+ */
+function lifetimeAccountLimitMessage(tier: PlanEntitlements['tier'], limit: number): string {
+  const name = tier === 'scale' ? 'Scale' : tier === 'business' ? 'Business' : 'Pro';
+  const next = tier === 'builder' ? 'business' : tier === 'business' ? 'scale' : null;
+  return next
+    ? `Your ${name} lifetime plan includes ${limit} social accounts. Redeem another AppSumo code at /appsumo to move up to ${next === 'scale' ? 'Scale' : 'Business'} (${PLANS[next].accounts} accounts).`
+    : `Your ${name} lifetime plan includes ${limit} social accounts, the most a lifetime plan holds. Disconnect an account to connect another.`;
+}
+
 export async function checkSocialAccountLimit(
   userId: string,
   adding = 1,
@@ -829,8 +841,9 @@ export async function checkSocialAccountLimit(
     // A trial reads as the plan it gives ("Your Business trial includes 10").
     const limitedPlan = entitlements.tier === 'trial' ? entitlements.trialPlan : entitlements.tier;
     const what = entitlements.tier === 'trial' ? 'trial' : 'plan';
-    const message =
-      limitedPlan === 'free'
+    const message = entitlements.lifetime
+      ? lifetimeAccountLimitMessage(entitlements.tier, planLimit)
+      : limitedPlan === 'free'
         ? `Your Free plan includes ${planLimit} social accounts. Upgrade to Pro for ${PLANS.builder.accounts}, or Business for ${PLANS.business.accounts}.`
         : limitedPlan === 'business'
           ? `Your Business ${what} includes ${planLimit} social accounts. Upgrade to Scale to connect up to ${PLANS.scale.accounts}.`

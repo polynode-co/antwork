@@ -49,6 +49,8 @@ export interface PublishVerdictView {
     | { problem: 'links_need_paid' }
     | { problem: 'fair_use'; limit: number; used: number }
     | { problem: 'link_credits'; limit: number }
+    /** A plan with no X posts included (a lifetime plan): every X post needs a credit, and none is left. */
+    | { problem: 'credits_only' }
     /** A thread that cannot go out whole (`invalid_thread`): a part over 280, or links in more than one post. */
     | { problem: 'thread' }
     | null
@@ -145,6 +147,7 @@ function xView(
   linkCredits: Record<string, string | number> | undefined
 ): PublishVerdictView['x'] {
   if (linksNeedPaid) return { problem: 'links_need_paid' }
+  if ((fairUse && Number(fairUse.limit) === 0) || (linkCredits && Number(linkCredits.limit) === 0)) return { problem: 'credits_only' }
   if (fairUse && Number(fairUse.limit) > 0) return { problem: 'fair_use', limit: Number(fairUse.limit), used: Number(fairUse.used) }
   if (linkCredits) return { problem: 'link_credits', limit: Number(linkCredits.limit) || 0 }
   return null

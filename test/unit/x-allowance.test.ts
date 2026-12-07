@@ -240,3 +240,17 @@ describe('X thread chains (#2722)', () => {
     expect((await check({ postId: 'p1', units: 3 }))?.refusal).toBeNull()
   })
 })
+
+describe('a lifetime plan (#2878): every X post is a credit', () => {
+  const ltd = { billingModel: 'plans', appsumoCodes: ['code0'] }
+
+  it('refuses the first X post of the cycle without a credit', async () => {
+    expect((await check({ owner: ltd }))?.refusal).toBe('x_fair_use_reached')
+  })
+
+  it('spends one X post credit for a plain post, one link credit for a link post', async () => {
+    expect((await check({ owner: { ...ltd, xPostCredits: 1 } }))?.spend).toEqual({ post: 1, link: 0 })
+    expect((await check({ link: true, owner: { ...ltd, xLinkCredits: 1 } }))?.spend).toEqual({ post: 0, link: 1 })
+    expect((await check({ link: true, owner: { ...ltd, xPostCredits: 9 } }))?.refusal).toBe('x_link_credits_needed')
+  })
+})

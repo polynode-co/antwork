@@ -1463,6 +1463,21 @@ export const CAPABILITIES: readonly Capability[] = [
     api: missing('No invoice listing on /api/v1; billing stays in the web app.'),
   },
   {
+    id: 'appsumo_redeem',
+    group: 'limits',
+    label: 'Redeem an AppSumo code for the lifetime plan (codes stack: Pro, Business, Scale)',
+    web: okNote(
+      'The /appsumo page, signed in: one code raises the lifetime plan one tier, up to three (`redeemAppsumoCode`). Behind `APPSUMO_REDEMPTION` (on in dev). Refunded codes are taken back by an admin (`scripts/appsumo.mjs refunds`).',
+      'POST /api/appsumo/redeem',
+      'src/components/appsumo/appsumo-redeem.tsx',
+    ),
+    mcp: absent(
+      'A buyer redeems where AppSumo sends them, the web page, signed in to the account the plan goes on; the connector drafts and sends posts.',
+      '#2878',
+    ),
+    api: absent('Redeeming is a one-time step for a buyer, not something an integration does.', '#2878'),
+  },
+  {
     id: 'partner_earnings',
     group: 'limits',
     label: "See a partner's link, code, clicks, sign-ups, paying customers and earnings",

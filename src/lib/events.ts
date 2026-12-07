@@ -438,6 +438,11 @@ export const EVENTS = {
   // Within the hour after it: the queue past Free went back to draft, as at a trial's end.
   FREE_GRACE_ENDED: 'free_grace_ended',
   PLAN_ACCOUNTS_PAUSED: 'plan_accounts_paused',
+  // AppSumo codes (`billing/appsumo.ts`, #2878): a code redeemed on /appsumo,
+  // which raises the lifetime plan (`plan`: pro, business, scale; `codes`: 1 to
+  // 3), and a refunded code taken back (`plan` after it, `free` from the last).
+  LIFETIME_CODE_REDEEMED: 'lifetime_code_redeemed',
+  LIFETIME_CODE_REFUNDED: 'lifetime_code_refunded',
   // The owner picked which accounts their plan keeps active (Connections, `choose-active-accounts.ts`).
   ACTIVE_ACCOUNTS_CHOSEN: 'active_accounts_chosen',
 

@@ -69,9 +69,14 @@ export class PartnerFirestore {
             createTime: d && created !== undefined ? Timestamp.fromMillis(created) : undefined,
           }
         },
-        async set(doc: Json) {
-          if (!db.col(name).has(id)) db.created.set(`${name}/${id}`, Date.now())
-          db.col(name).set(id, { ...doc })
+        async set(doc: Json, opts?: { merge?: boolean }) {
+          const prev = db.col(name).get(id)
+          if (!prev) db.created.set(`${name}/${id}`, Date.now())
+          db.col(name).set(id, opts?.merge && prev ? applyPatch(prev, doc) : { ...doc })
+        },
+        async create(doc: Json) {
+          if (db.col(name).has(id)) throw new Error(`partner-firestore: ${name}/${id} already exists`)
+          await ref.set(doc)
         },
         async update(patch: Json) {
           const prev = db.col(name).get(id)
@@ -107,10 +112,25 @@ export class PartnerFirestore {
     }
   }
 
+  /** A write batch: its writes wait for `commit`, then apply in order. */
+  batch() {
+    const writes: Array<() => Promise<void>> = []
+    return {
+      create: (ref: { create: (d: Json) => Promise<void> }, doc: Json) => void writes.push(() => ref.create(doc)),
+      set: (ref: { set: (d: Json, o?: { merge?: boolean }) => Promise<void> }, doc: Json, opts?: { merge?: boolean }) =>
+        void writes.push(() => ref.set(doc, opts)),
+      update: (ref: { update: (d: Json) => Promise<void> }, patch: Json) => void writes.push(() => ref.update(patch)),
+      async commit() {
+        for (const write of writes) await write()
+      },
+    }
+  }
+
   async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
     const tx = {
       get: (target: { get: () => Promise<unknown> }) => target.get(),
-      set: (ref: { set: (d: Json) => Promise<void> }, doc: Json) => void ref.set(doc),
+      set: (ref: { set: (d: Json, o?: { merge?: boolean }) => Promise<void> }, doc: Json, opts?: { merge?: boolean }) =>
+        void ref.set(doc, opts),
       update: (ref: { update: (d: Json) => Promise<void> }, patch: Json) => void ref.update(patch),
     }
     return fn(tx)

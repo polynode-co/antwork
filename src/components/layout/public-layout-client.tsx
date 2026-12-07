@@ -9,8 +9,8 @@ import { BlackFridayBar } from '@/components/promo/black-friday';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 
 // Flows a visitor is in the middle of (connecting an AI or an account, signing
-// in, a client link) never carry the Black Friday bar.
-const NO_PROMO = /\/(oauth|client|connect|auth|login|reset-password|verify-email)(\/|$)/;
+// in, a client link, redeeming an AppSumo code) never carry the Black Friday bar.
+const NO_PROMO = /\/(oauth|client|connect|auth|login|reset-password|verify-email|appsumo)(\/|$)/;
 
 // Lightweight client wrapper for public pages: only the providers a marketing
 // page actually needs, avoiding the heavy Firestore/workspace context.

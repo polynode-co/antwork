@@ -308,3 +308,6 @@ sessions.db
 .emulator-data/
 firebase-debug.log
 firestore-debug.log
+
+# AppSumo code files (scripts/appsumo.mjs): never committed.
+*appsumo-codes*.csv

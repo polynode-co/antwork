@@ -177,5 +177,17 @@
       "usd": 5.07,
       "eur": 5.07
     }
+  },
+  "lifetime": {
+    "plans": [
+      "builder",
+      "business",
+      "scale"
+    ],
+    "maxCodes": 3,
+    "x": {
+      "fairUsePostsPerMonth": 0,
+      "linkPostsPerMonth": 0
+    }
   }
 }
