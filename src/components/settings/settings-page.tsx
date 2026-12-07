@@ -31,7 +31,7 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
 import { usePlanName } from '@/hooks/use-plan-name'
 import { localeConfig } from '@/i18n/config'
-import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
+import { hasBillingToManage, hasPlanPage, shouldLeavePlanSection } from '@/lib/billing/billing-portal-access'
 import { reopenCookieSettings } from '@/lib/cookie-consent'
 import { MAX_WORKSPACE_SEATS } from '@/lib/workspaces/seat-limit'
 import { resolveLocalZone } from '@/lib/timezones'
@@ -219,15 +219,23 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
 /**
  * The Plan & billing group: the plan section for anyone on the plans, read
  * from the subscription the app shell already holds. Anyone else has no plan
- * page; `/billing` sends them on (the Stripe portal, or Connections).
+ * page; `/billing` sends them on (the Stripe portal, or Connections), but
+ * only once a fresh read agrees: `/billing` reads fresh too, and acting on a
+ * stale cached copy sent people back and forth between the two.
  */
 function BillingPanel() {
   const router = useRouter()
-  const { subscription, loading } = useSubscriptionContext()
+  const { subscription, loading, refreshSubscription } = useSubscriptionContext()
   const onPlans = hasPlanPage(subscription)
+  const checking = useRef(false)
   useEffect(() => {
-    if (!loading && subscription && !onPlans) router.replace('/billing')
-  }, [loading, subscription, onPlans, router])
+    if (loading || !subscription || onPlans || checking.current) return
+    checking.current = true
+    void shouldLeavePlanSection(subscription, refreshSubscription).then((leave) => {
+      if (leave) router.replace('/billing')
+      else checking.current = false
+    })
+  }, [loading, subscription, onPlans, refreshSubscription, router])
   if (!onPlans || !subscription?.plans) return <BrandedLoading />
   return <PlanBillingSection initial={subscription.plans} />
 }

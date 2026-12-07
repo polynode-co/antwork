@@ -6,7 +6,7 @@
  * check alone shows them a link to a portal with nothing in it.
  */
 
-import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
+import { hasBillingToManage, hasPlanPage, shouldLeavePlanSection } from '@/lib/billing/billing-portal-access'
 
 describe('hasBillingToManage', () => {
   it('hides it from a free user whose record says active', () => {
@@ -57,5 +57,33 @@ describe('the plans', () => {
     expect(hasPlanPage({ billingModel: 'plans', plans: { tier: 'free' } })).toBe(true)
     expect(hasPlanPage({ billingModel: 'plans', plans: null })).toBe(false)
     expect(hasPlanPage({ billingModel: 'usage' })).toBe(false)
+  })
+})
+
+describe('shouldLeavePlanSection', () => {
+  // A copy cached before a new account's plan existed, and the fresh answer.
+  const cachedNoPlan = { billingModel: 'plans', plans: null }
+  const freshPlan = { billingModel: 'plans', plans: { tier: 'free' } }
+
+  it('stays on the plan section when the fresh read has a plan page (the /billing loop)', async () => {
+    const readFresh = jest.fn(async () => freshPlan)
+    await expect(shouldLeavePlanSection(cachedNoPlan, readFresh)).resolves.toBe(false)
+    expect(readFresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('still sends a real non-plans account on to /billing', async () => {
+    const usage = { billingModel: 'usage', stripeCustomerId: 'cus_1', hasAccountSubscription: true }
+    await expect(shouldLeavePlanSection(usage, async () => usage)).resolves.toBe(true)
+  })
+
+  it('does not read again when the cached copy already has a plan page', async () => {
+    const readFresh = jest.fn(async () => cachedNoPlan)
+    await expect(shouldLeavePlanSection(freshPlan, readFresh)).resolves.toBe(false)
+    expect(readFresh).not.toHaveBeenCalled()
+  })
+
+  it('goes nowhere without a subscription', async () => {
+    await expect(shouldLeavePlanSection(null, async () => null)).resolves.toBe(false)
+    await expect(shouldLeavePlanSection(cachedNoPlan, async () => null)).resolves.toBe(false)
   })
 })
