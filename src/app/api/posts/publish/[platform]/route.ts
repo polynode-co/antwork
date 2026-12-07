@@ -20,6 +20,7 @@ import {
 import { postFirstComment } from '@/lib/comments/first-comment';
 import { foldHashtags, HASHTAG_FIELD_PLATFORMS } from '@/lib/posts/fold-hashtags';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
+import { verifyCronSecretRequest } from '@/lib/cron-secret';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSentToApp, PlatformSuccess } from '@/types/database';
 import { TIKTOK_SEND_TO_APP } from '@/lib/platforms/tiktok/post-settings';
 import {
@@ -395,7 +396,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
   // and there was no way to find which post died.
   let failedPostId: string | undefined;
   try {
-    if (!(await verifyGoogleOidcRequest())) {
+    // `CRON_SECRET`: a self-hosted copy with no queue, whose
+    // `/api/cron/publish-due` sends this request (`queueless-publish.ts`).
+    if (!(await verifyGoogleOidcRequest()) && !(await verifyCronSecretRequest())) {
       // Only for a real dispatch. This route is reachable on the public
       // hostname, so logging every rejected POST would let any passing scanner
       // feed the publish-failure metric and trip the >3/hour alert. The Cloud Tasks

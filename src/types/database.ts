@@ -389,6 +389,13 @@ export interface ScheduledPost {
   /** The task that died, from `X-CloudTasks-TaskName`. Last trace it existed. */
   deadLetteredTaskName?: string | null;
   /**
+   * A copy with no Cloud Tasks queue (`publishesWithoutQueue`): the last
+   * delivery `/api/cron/publish-due` sent for this post's current
+   * `scheduledFor` (`for`), its attempt and when. Stands in for the queue's
+   * own retry count; a new `scheduledFor` starts again at attempt 0.
+   */
+  queuelessDispatch?: { for: Date; attempt: number; at: Date };
+  /**
    * Set when the post failed for good on Antwork's side in a way that clears
    * by itself once we fix it (`isRecoverableOnOurSide`, e.g. our X app's
    * monthly spend cap). The hourly retry-our-side-failures cron requeues it
