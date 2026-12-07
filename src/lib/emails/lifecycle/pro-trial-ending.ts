@@ -15,7 +15,6 @@ import { plural, type Locale } from './blocks'
 import { bilingualEmail, upgradeLink, type LocalizedEmail } from './shell'
 import {
   FREE_KEEPS_CONTENT,
-  OFFER_PERCENT,
   outgrowsTrialPlan,
   pausedOnFreeLine,
   pitchedPlan,
@@ -44,15 +43,18 @@ const TRIAL = {
 }
 
 const F = PLANS.free
-const OFF = OFFER_PERCENT
+/** The open offer's own percentage (`offer_percent`): founding, Black Friday and launch offers differ. */
+const OFF = `{{ ${P}.offer_percent }}`
 
 /**
  * A yearly offer is still open (`founding_offer_active`): the founding offer,
- * or any trial inside the Black Friday window (`PLANS.blackFridayOffer`,
- * 23-30 Nov; the sweep sets the same prop from `activeYearlyOffer`). The
- * email then leads with its last call; everyone else gets the plain reminder.
+ * any trial inside the Black Friday window (`PLANS.blackFridayOffer`,
+ * 23-30 Nov) or a launch offer; the sweep sets the prop from
+ * `activeYearlyOffer`, with that offer's percentage. The email then leads
+ * with its last call; everyone else, and an event without the percentage,
+ * gets the plain reminder.
  */
-const OFFER = `${P}.founding_offer_active`
+const OFFER = `${P}.founding_offer_active and ${P}.offer_percent`
 const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}{% else %}${plain}{% endif %}`
 
 /**

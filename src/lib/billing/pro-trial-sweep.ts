@@ -202,9 +202,11 @@ async function noticeFacts(
   const hold = await planFreePostHold({ userId, user, fromMs: endMs, pausingAccountIds: new Set(pausing) });
   const overFree = Math.max(0, accounts - PLANS.free.accounts);
   // The offer a yearly checkout would take now: the founding offer, or inside
-  // the Black Friday window any trial (not paying), so a trial ending then
-  // leads with it. The copy reads the same for both.
-  const offerEnd = activeYearlyOffer(user, nowMs)?.endsAt ?? null;
+  // the Black Friday window any trial (not paying), or a launch offer, so a
+  // trial ending then leads with it. The copy quotes the offer's own
+  // percentage (`offer_percent`), which differs between them.
+  const offer = activeYearlyOffer(user, nowMs);
+  const offerEnd = offer?.endsAt ?? null;
   return {
     props: {
       days_left: Math.ceil((endMs - nowMs) / DAY),
@@ -226,6 +228,7 @@ async function noticeFacts(
       // The email leads with the offer's last call when it is still open.
       founding_offer_active: offerEnd !== null,
       founding_offer_days_left: offerEnd !== null ? Math.ceil((offerEnd - nowMs) / DAY) : null,
+      offer_percent: offer?.percentOff ?? null,
     },
     stakes: { accounts, scheduledAfterEnd, accountsOverFree: overFree, postsToDrafts: hold.hold.length },
   };
@@ -573,6 +576,8 @@ export async function sweepFreeGrace(
         // The recommended plan's first year with the founding offer.
         recommended_plan_price_first_year: (yearly * (100 - PLANS.foundingOffer.percentOff)) / 100,
         founding_offer_active: offerEnd !== null,
+        // Only the founding offer here, so the trial facts' offer gives way to it.
+        offer_percent: offerEnd !== null ? PLANS.foundingOffer.percentOff : null,
         percent_off: PLANS.foundingOffer.percentOff,
         ...(offerEnd !== null ? { offer_ends_at: new Date(offerEnd).toISOString(), ...emailDates('offer_ends_on', offerEnd) } : {}),
       });

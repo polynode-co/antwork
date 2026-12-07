@@ -4,6 +4,7 @@ import { proTrialEnded } from '@/lib/emails/lifecycle/pro-trial-ended'
 import { LIFECYCLE_EMAILS } from '@/lib/emails/lifecycle'
 import { PAID_PLANS, PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
 import { usd } from '@/lib/billing/plan-copy-vars'
+import { renderLiquid } from '../utils/liquid'
 
 /**
  * The trial and founding-offer emails: every price from `PLANS`, the offer's
@@ -75,14 +76,34 @@ describe('founding-offer-ending email', () => {
 })
 
 describe('pro-trial-ending email', () => {
-  it('leads with the last call when the founding offer is open, else the plain reminder', () => {
+  it('leads with the last call when an offer is open, else the plain reminder', () => {
     expect(proTrialEnding.subject).toContain(
-      `{% if event.properties.founding_offer_active %}Last call: ${OFF}% off your first year ends in {% if event.properties.founding_offer_days_left == 1 %}1 day{% else %}{{ event.properties.founding_offer_days_left }} days{% endif %}{% else %}Your Antwork trial ends on {{ event.properties.trial_end_at_en }}{% endif %}`
+      `{% if event.properties.founding_offer_active and event.properties.offer_percent %}Last call: {{ event.properties.offer_percent }}% off your first year ends in {% if event.properties.founding_offer_days_left == 1 %}1 day{% else %}{{ event.properties.founding_offer_days_left }} days{% endif %}{% else %}Your Antwork trial ends on {{ event.properties.trial_end_at_en }}{% endif %}`
     )
     for (const body of bodies(proTrialEnding)) {
-      expect(body).toContain(`{% if event.properties.founding_offer_active %}`)
-      expect(body).toContain(`Last call: ${OFF}% off your first year ends in`)
+      expect(body).toContain(`{% if event.properties.founding_offer_active and event.properties.offer_percent %}`)
+      expect(body).toContain('Last call: {{ event.properties.offer_percent }}% off your first year ends in')
     }
+  })
+
+  // A launch offer (or Black Friday's) sets the same flag with its own
+  // percentage; the email quotes whichever one the sweep sent.
+  it("states the open offer's own percentage, and drops the offer without one", () => {
+    const LAUNCH = OFF === 35 ? 40 : 35
+    const props = { founding_offer_active: true, founding_offer_days_left: 3, offer_percent: LAUNCH, trial_end_at_en: 'Dec 9, 10:00', trial_end_at_es: '9 dic, 10:00' }
+    for (const locale of ['en', 'es'] as const) {
+      const subject = renderLiquid(proTrialEnding.subject, props, locale)
+      const text = renderLiquid(proTrialEnding.text, props, locale)
+      for (const out of [subject, text]) {
+        expect(out).toContain(`${LAUNCH}%`)
+        expect(out).not.toContain(`${OFF}%`)
+      }
+    }
+    expect(renderLiquid(proTrialEnding.subject, props)).toBe(`Last call: ${LAUNCH}% off your first year ends in 3 days`)
+    // An event from before the percentage was sent: the plain reminder, no number.
+    const { offer_percent: _omit, ...old } = props
+    expect(renderLiquid(proTrialEnding.subject, old)).toBe('Your Antwork trial ends on Dec 9, 10:00')
+    expect(renderLiquid(proTrialEnding.text, old)).not.toContain('% off')
   })
 
   // The daily sweep sends it one to two days before the end, so a count of
