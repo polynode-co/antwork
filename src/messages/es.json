@@ -15988,7 +15988,8 @@
           "storage": "{gb} GB de archivos",
           "posts": "Publicaciones ilimitadas en todas las redes salvo X",
           "tools": "Analíticas, comentarios y Autopilot",
-          "team": "Miembros del equipo y espacios de trabajo ilimitados"
+          "team": "Miembros del equipo y espacios de trabajo ilimitados",
+          "agency": "Aprobaciones del cliente, enlaces de cliente, roles e informes de cliente"
         },
         "renews": "Se renueva el {date}",
         "perMonth": "al mes",
@@ -16835,7 +16836,8 @@
     "tiers": {
       "title": "Lo que desbloquean tus códigos",
       "codes": "{count, plural, one {# código} other {# códigos}}",
-      "detail": "{accounts} cuentas sociales, {gb} GB de archivos"
+      "detail": "{accounts} cuentas sociales, {gb} GB de archivos",
+      "agency": "Además, aprobaciones del cliente, enlaces de cliente, roles e informes de cliente"
     },
     "included": {
       "items": [

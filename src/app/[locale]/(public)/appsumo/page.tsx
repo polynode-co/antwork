@@ -83,6 +83,9 @@ export default async function AppsumoPage(props: {
                   <p className="font-sans text-[14px] leading-[22px] text-ink-soft">
                     {t('tiers.detail', { accounts: tier.accounts, gb: tier.mediaStorageGb })}
                   </p>
+                  {tier.plan === 'agency' && (
+                    <p className="font-sans text-[14px] leading-[22px] text-ink-soft">{t('tiers.agency')}</p>
+                  )}
                 </li>
               ))}
             </ol>

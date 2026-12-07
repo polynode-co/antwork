@@ -108,11 +108,12 @@ export function onPlanBillingExtras(plan: { tier: unknown; lifetime?: boolean })
  * redeemed codes' ids, written only by `billing/appsumo.ts`): one is Pro, two
  * Business, three Scale, four Agency (`PLANS.lifetime.tiers`). A tier is
  * named after a plan and has that plan's posts, analytics, comments,
- * Autopilot, teammates and workspaces, but its own accounts and storage
- * (10, 25, 50 and 100 of each), none of the Agency-only features
- * (`PLANS.lifetime.features`), and no X posts included (`PLANS.lifetime.x`):
- * X bills Antwork per post, so every X post spends an X credit, sold at
- * cost. No extra accounts: the top tier stops at its limit.
+ * Autopilot, teammates, workspaces and features (lifetime Agency has the
+ * Agency features: client approvals, client links, roles and reports), but
+ * its own accounts and storage (10, 25, 50 and 100 of each), and no X posts
+ * included (`PLANS.lifetime.x`): X bills Antwork per post, so every X post
+ * spends an X credit, sold at cost. No extra accounts: the top tier stops at
+ * its limit (`onPlanBillingExtras`).
  */
 export type LifetimePlan = PaidPlan;
 
@@ -190,7 +191,7 @@ export interface PlanEntitlements {
    * A lifetime plan (AppSumo codes, #2878): `tier` is the plan the tier is
    * named after and `comped` is set, as nothing is billed, but the accounts
    * and storage are the tier's own (`PLANS.lifetime.tiers`), there are no
-   * Agency-only features and X is credits only. Absent on every other plan.
+   * billed extra accounts and X is credits only. Absent on every other plan.
    */
   lifetime?: boolean;
   /** The connected-account limit. `null` = unlimited (a comp). */
@@ -590,7 +591,6 @@ export function resolvePlanEntitlements(
       ...planLimits(lifetime),
       accountLimit: tier.accounts,
       mediaStorageGb: tier.mediaStorageGb,
-      features: { ...PLANS.lifetime.features },
       x: { ...PLANS.lifetime.x },
       trialEndsAt: null,
       trialPlan: null,
