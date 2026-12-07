@@ -16,11 +16,11 @@
  * account picker, where any email works.
  */
 
-const { spawn, execSync } = require('child_process');
+const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { ROOT } = require('./lib/dev-env');
-const { superviseChild } = require('./lib/child-shutdown');
+const { superviseChild, spawnOutsideTree } = require('./lib/child-shutdown');
 const { emulatorsRequested, PROJECT } = require('./lib/emulators');
 
 if (!emulatorsRequested()) {
@@ -63,8 +63,10 @@ if (fs.existsSync(path.join(dataDir, 'firebase-export-metadata.json'))) {
 }
 
 console.log(`🧪 Firebase emulators for ${PROJECT} (state in .emulator-data/)`);
-// NOT detached, unlike the agent. The CLI exports on SIGINT and then stops its
-// own Java child, the same as Ctrl+C in a bare terminal; the long grace is for
-// that export, which the default 4s would cut off halfway through.
-const child = spawn('npx', args, { cwd: ROOT, stdio: 'inherit' });
+// Outside this process's tree, so that the one SIGINT the CLI gets is the one
+// `superviseChild` forwards. The CLI exports on SIGINT and then stops its own
+// Java child; when Ctrl+C or concurrently's tree-kill reached the Java process
+// directly, it died mid-export and every run started from an empty database.
+// The long grace is for that export, which the default 4s would cut off.
+const child = spawnOutsideTree('npx', args, { cwd: ROOT });
 superviseChild(child, { name: 'firebase emulators', graceMs: 20_000 });
