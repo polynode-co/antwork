@@ -2,6 +2,7 @@ import { emailButton, emailEyebrow, emailHeading, emailHero, emailPanel, emailTe
 import { PAID_PLAN_NAMES, PLANS } from '../../billing/entitlements'
 import {
   BOX,
+  emailArrowLink,
   emailBox,
   emailButtonWith,
   emailColumns,
@@ -18,11 +19,13 @@ import {
   outgrowsTrialPlan,
   pausedOnFreeLine,
   pitchedPlan,
+  pitchedPrice,
   plainText,
   freeKeepsProAddsItems,
   planFitLine,
   planPricesLine,
   postsToDraftsLine,
+  yearlyLinkLabel,
 } from './trial-copy'
 import type { LifecycleEmail } from './types'
 
@@ -56,6 +59,15 @@ const OFF = `{{ ${P}.offer_percent }}`
  */
 const OFFER = `${P}.founding_offer_active and ${P}.offer_percent`
 const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}{% else %}${plain}{% endif %}`
+
+/**
+ * The end's day on the reader's clock (`trial_end_on_*`), for the subject; an
+ * event from before that property falls back to the UTC day.
+ */
+const END_DAY = {
+  en: `{% if ${P}.trial_end_on_en != blank %}{{ ${P}.trial_end_on_en }}{% else %}{{ ${P}.trial_ends_on_en }}{% endif %}`,
+  es: `{% if ${P}.trial_end_on_es != blank %}{{ ${P}.trial_end_on_es }}{% else %}{{ ${P}.trial_ends_on_es }}{% endif %}`,
+}
 
 /**
  * `ENDING_NOTICE_DAYS` before the trial ends (day 5 of a sign-up's
@@ -95,7 +107,7 @@ const COPY = {
   en: {
     subject: offerBranch(
       `Last call: ${OFF}% off your first year ends in ${plural(`${P}.founding_offer_days_left`, '1 day', `{{ ${P}.founding_offer_days_left }} days`)}`,
-      'Your Antwork trial ends on {{ ' + P + '.trial_end_at_en }}'
+      `Your {{ ${P}.trial_plan_name }} trial ends ${END_DAY.en}: keep unlimited posts and analytics`
     ),
     preheader: offerBranch(
       'After that, Antwork is back to its usual price. Here is what you used, and what changes on Free.',
@@ -116,6 +128,8 @@ const COPY = {
     content: FREE_KEEPS_CONTENT.en,
     prices: planPricesLine('en', { proDetail: false }),
     cta: `{% if ${outgrowsTrialPlan(P)} %}Move to {{ ${P}.recommended_plan }}{% else %}Keep {{ ${P}.trial_plan_name }}{% endif %}`,
+    perMonth: ` · ${pitchedPrice('en', P, 'month')}/month`,
+    yearly: yearlyLinkLabel('en', P),
     alt: 'Happy on Free? You do not need to do anything.',
     human: 'Not sure which plan fits? Reply to this email. It goes to Iker, who reads every one.',
     reason: 'You get this because your Antwork trial is ending.',
@@ -123,7 +137,7 @@ const COPY = {
   es: {
     subject: offerBranch(
       `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en ${plural(`${P}.founding_offer_days_left`, '1 día', `{{ ${P}.founding_offer_days_left }} días`)}`,
-      'Tu prueba de Antwork termina el {{ ' + P + '.trial_end_at_es }}'
+      `Tu prueba de {{ ${P}.trial_plan_name }} termina el ${END_DAY.es}: conserva posts ilimitados y analíticas`
     ),
     preheader: offerBranch(
       'Después, Antwork vuelve a su precio normal. Esto es lo que has usado y lo que cambia en el plan Free.',
@@ -144,6 +158,8 @@ const COPY = {
     content: FREE_KEEPS_CONTENT.es,
     prices: planPricesLine('es', { proDetail: false }),
     cta: `{% if ${outgrowsTrialPlan(P)} %}Pasar a {{ ${P}.recommended_plan }}{% else %}Mantener {{ ${P}.trial_plan_name }}{% endif %}`,
+    perMonth: ` · ${pitchedPrice('es', P, 'month')}/mes`,
+    yearly: yearlyLinkLabel('es', P),
     alt: '¿Te basta el plan Free? No tienes que hacer nada.',
     human: '¿No sabes qué plan te encaja? Responde a este correo. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque tu prueba de Antwork está terminando.',
@@ -188,7 +204,13 @@ function render(locale: Locale): LocalizedEmail {
       emailSectionLabel(c.changes) +
       consequences((s) => emailItem(s))
   )
+  // Without an offer, a second link beside the button: the same plan, yearly.
+  const yearlyUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'pick-plan-yearly' }, pitchedPlan(P, 'id'), 'year')
   const list = (items: string[]) => items.map((i) => `<div style="margin:0 0 4px;">· ${cap(i)}</div>`).join('')
+  const keepsBox = emailBox(emailSectionLabel(c.keepsLabel) + list(keeps) + `<div style="margin:0 0 4px;">· ${c.content}</div>`, { ...BOX.white, margin: '0' })
+  const addsBox = emailBox(emailSectionLabel(c.addsLabel, '#C2410C') + list(adds), { ...BOX.peach, margin: '0' })
+  const keepsText = `${c.keepsLabel}: ${keeps.join(', ')}. ${c.content}`
+  const addsText = `${c.addsLabel}: ${adds.join(', ')}.`
   return {
     subject: c.subject,
     preheader: c.preheader,
@@ -200,23 +222,28 @@ function render(locale: Locale): LocalizedEmail {
       emailText(c.used),
       planFitLine(locale, P, 'notice', (s) => emailText(s), false),
       `{% if ${P}.accounts > 0 or ${CHANGES} %}${panel}{% endif %}`,
-      emailColumns(
-        emailBox(emailSectionLabel(c.keepsLabel) + list(keeps) + `<div style="margin:0 0 4px;">· ${c.content}</div>`, { ...BOX.white, margin: '0' }),
-        emailBox(emailSectionLabel(c.addsLabel, '#C2410C') + list(adds), { ...BOX.peach, margin: '0' })
+      // With the offer, every plan's price above the button. Without it, what
+      // the paid plan adds leads, and the button carries its monthly price
+      // with the yearly one beside it.
+      offerBranch(
+        emailColumns(keepsBox, addsBox) +
+          emailSmall(c.prices) +
+          '<div style="height:20px;line-height:20px;font-size:0;">&nbsp;</div>' +
+          emailButtonWith(emailButton(url, c.cta), c.alt),
+        emailColumns(addsBox, keepsBox) +
+          emailButtonWith(emailButton(url, `${c.cta}${c.perMonth}`), emailArrowLink(yearlyUrl, c.yearly)) +
+          emailSmall(c.alt)
       ),
-      emailSmall(c.prices),
-      '<div style="height:20px;line-height:20px;font-size:0;">&nbsp;</div>',
-      emailButtonWith(emailButton(url, c.cta), c.alt),
     ].join('\n'),
     text: plainText(
       [
         c.title, '',
         `{% if ${OFFER} %}${c.offer}\n\n{% endif %}${c.used}`, '',
-        `${planFitLine(locale, P, 'notice', (s) => `${s}\n\n`, false)}${consequences((s) => `${s}\n\n`)}${c.keepsLabel}: ${keeps.join(', ')}. ${c.content}`, '',
-        `${c.addsLabel}: ${adds.join(', ')}.`, '',
-        c.prices, '',
-        `${c.cta}: ${url}`, '',
-        c.alt,
+        `${planFitLine(locale, P, 'notice', (s) => `${s}\n\n`, false)}${consequences((s) => `${s}\n\n`)}` +
+          offerBranch(
+            `${keepsText}\n\n${addsText}\n\n${c.prices}\n\n${c.cta}: ${url}\n\n${c.alt}`,
+            `${addsText}\n\n${keepsText}\n\n${c.cta}${c.perMonth}: ${url}\n${c.yearly}: ${yearlyUrl}\n\n${c.alt}`
+          ),
       ].join('\n')
     ),
   }

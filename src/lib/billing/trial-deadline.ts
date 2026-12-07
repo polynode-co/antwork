@@ -73,3 +73,17 @@ export function localMomentFacts(prefix: string, ms: number, tz: string, sentMs?
   const es = `${part('es-ES', day)} a las ${time} (${city === 'UTC' ? 'UTC' : `hora de ${city}`})`;
   return { [`${prefix}_at_en`]: en, [`${prefix}_at_es`]: es, [`${prefix}_time_zone`]: zone };
 }
+
+/**
+ * The same moment's day alone, on the reader's clock, for a subject line where
+ * the minute is too long: `<prefix>_on_en` "November 12", `<prefix>_on_es`
+ * "12 de noviembre". Not `emailDates`, which reads the day in UTC.
+ */
+export function localDayFacts(prefix: string, ms: number, tz: string, sentMs?: number): Record<string, string> {
+  const zone = isValidTimeZone(tz) ? tz : 'UTC';
+  const day: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', ...(laterYear(ms, sentMs, zone) ? { year: 'numeric' } : {}), timeZone: zone };
+  return {
+    [`${prefix}_on_en`]: new Intl.DateTimeFormat('en-US', day).format(ms),
+    [`${prefix}_on_es`]: new Intl.DateTimeFormat('es-ES', day).format(ms),
+  };
+}

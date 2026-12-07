@@ -27,7 +27,7 @@ import {
   scheduledPostsOnPausingAccounts,
 } from './pro-subscription';
 import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
-import { localMomentFacts, userTimeZone } from './trial-deadline';
+import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline';
 
 const DAY = 86_400_000;
 /**
@@ -215,6 +215,8 @@ async function noticeFacts(
       // The exact end on the reader's clock: the sweep runs hourly, so
       // the queue is cut within the hour after this.
       ...localMomentFacts('trial_end', endMs, timeZone),
+      // The day alone, on the same clock, for the subject line.
+      ...localDayFacts('trial_end', endMs, timeZone),
       accounts,
       accounts_over_free: overFree,
       ...split,

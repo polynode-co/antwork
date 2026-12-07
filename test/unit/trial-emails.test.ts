@@ -78,7 +78,7 @@ describe('founding-offer-ending email', () => {
 describe('pro-trial-ending email', () => {
   it('leads with the last call when an offer is open, else the plain reminder', () => {
     expect(proTrialEnding.subject).toContain(
-      `{% if event.properties.founding_offer_active and event.properties.offer_percent %}Last call: {{ event.properties.offer_percent }}% off your first year ends in {% if event.properties.founding_offer_days_left == 1 %}1 day{% else %}{{ event.properties.founding_offer_days_left }} days{% endif %}{% else %}Your Antwork trial ends on {{ event.properties.trial_end_at_en }}{% endif %}`
+      `{% if event.properties.founding_offer_active and event.properties.offer_percent %}Last call: {{ event.properties.offer_percent }}% off your first year ends in {% if event.properties.founding_offer_days_left == 1 %}1 day{% else %}{{ event.properties.founding_offer_days_left }} days{% endif %}{% else %}Your {{ event.properties.trial_plan_name }} trial ends {% if event.properties.trial_end_on_en != blank %}{{ event.properties.trial_end_on_en }}{% else %}{{ event.properties.trial_ends_on_en }}{% endif %}: keep unlimited posts and analytics{% endif %}`
     )
     for (const body of bodies(proTrialEnding)) {
       expect(body).toContain(`{% if event.properties.founding_offer_active and event.properties.offer_percent %}`)
@@ -90,7 +90,7 @@ describe('pro-trial-ending email', () => {
   // percentage; the email quotes whichever one the sweep sent.
   it("states the open offer's own percentage, and drops the offer without one", () => {
     const LAUNCH = OFF === 35 ? 40 : 35
-    const props = { founding_offer_active: true, founding_offer_days_left: 3, offer_percent: LAUNCH, trial_end_at_en: 'Dec 9, 10:00', trial_end_at_es: '9 dic, 10:00' }
+    const props = { founding_offer_active: true, founding_offer_days_left: 3, offer_percent: LAUNCH, trial_plan_name: 'Pro', trial_end_on_en: 'December 9', trial_end_at_en: 'Dec 9, 10:00', trial_end_at_es: '9 dic, 10:00' }
     for (const locale of ['en', 'es'] as const) {
       const subject = renderLiquid(proTrialEnding.subject, props, locale)
       const text = renderLiquid(proTrialEnding.text, props, locale)
@@ -102,7 +102,7 @@ describe('pro-trial-ending email', () => {
     expect(renderLiquid(proTrialEnding.subject, props)).toBe(`Last call: ${LAUNCH}% off your first year ends in 3 days`)
     // An event from before the percentage was sent: the plain reminder, no number.
     const { offer_percent: _omit, ...old } = props
-    expect(renderLiquid(proTrialEnding.subject, old)).toBe('Your Antwork trial ends on Dec 9, 10:00')
+    expect(renderLiquid(proTrialEnding.subject, old)).toBe('Your Pro trial ends December 9: keep unlimited posts and analytics')
     expect(renderLiquid(proTrialEnding.text, old)).not.toContain('% off')
   })
 
