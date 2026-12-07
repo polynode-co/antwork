@@ -1,5 +1,6 @@
 import { getAdminStorage } from '@/lib/firebase-admin';
 import { pdfToPng } from 'pdf-to-png-converter';
+import sharp from 'sharp';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshXToken, isXTokenExpired } from './token';
@@ -22,6 +23,21 @@ import {
 } from '../common/thread-chain';
 
 const X_MAX_IMAGES_PER_POST = 4;
+
+/**
+ * More than one frame. A GIF sharp cannot read counts as animated: X's own
+ * GIF processing then decides, and its refusal names the file.
+ */
+async function isAnimatedGif(buffer: Buffer): Promise<boolean> {
+  try {
+    const { pages } = await sharp(buffer, { animated: true }).metadata();
+    return (pages ?? 1) > 1;
+  } catch (error) {
+    // error-reporting: log-only — an unreadable GIF goes to X as animated
+    console.warn('Could not read GIF frames:', error);
+    return true;
+  }
+}
 
 /**
  * Read total page count via pdfjs-dist (a transitive dep of pdf-to-png-converter).
@@ -72,17 +88,32 @@ async function renderPdfPagesToPng(
 }
 
 /**
- * Upload video to X using chunked upload flow (INIT → APPEND → FINALIZE → STATUS)
- * Required because X API v2 simple upload only supports images.
+ * Upload a video or an animated GIF to X using the chunked upload flow
+ * (INIT → APPEND → FINALIZE → STATUS).
+ *
+ * A GIF goes this way too, as `tweet_gif`: X processes animated GIFs
+ * asynchronously, and a GIF sent through the simple upload as `tweet_image`
+ * gets a media id that X then refuses on the post with "Your media IDs are
+ * invalid". The STATUS poll below waits for processing to succeed before the
+ * id is attached.
  * Docs: https://docs.x.com/x-api/media/quickstart/media-upload-chunked
  */
-async function uploadVideoChunked(
+async function uploadChunkedToX(
   accessToken: string,
   readChunk: (start: number, end: number) => Promise<Buffer>,
   contentType: string,
   totalBytes: number,
-  account: SocialAccount
+  account: SocialAccount,
+  mediaCategory: 'tweet_video' | 'tweet_gif',
+  fileLabel: string
 ): Promise<string> {
+  const isGif = mediaCategory === 'tweet_gif';
+  // A GIF's refusal names the file, so the advice says which file to replace
+  // (`mediaFileRefusalAdvice`); a video keeps the step in its message.
+  const stepFailed = (step: string, status: number, errorText: string): Error =>
+    isGif
+      ? mediaFileAnswerError('X', fileLabel, status, errorText)
+      : new Error(`X chunked upload ${step} failed (${status}): ${errorText}`);
   // X documents 5 MB as the chunked-upload max per segment, but their gateway
   // returns 413 once the multipart envelope (boundary + form fields) pushes
   // the request over 5 MB total. Stay 1 MB under the documented cap so the
@@ -125,7 +156,7 @@ async function uploadVideoChunked(
 
   // Step 1: INITIALIZE — start the upload session
   // Docs: https://docs.x.com/x-api/media/initialize-media-upload
-  console.log('📤 [Chunked] INITIALIZE: Starting video upload...', { contentType, totalBytes });
+  console.log('📤 [Chunked] INITIALIZE: Starting upload...', { contentType, totalBytes, mediaCategory });
 
   const initResult = await makeRequest('https://api.x.com/2/media/upload/initialize', {
     method: 'POST',
@@ -133,7 +164,7 @@ async function uploadVideoChunked(
     body: JSON.stringify({
       media_type: contentType,
       total_bytes: totalBytes,
-      media_category: 'tweet_video',
+      media_category: mediaCategory,
     }),
   }, token);
   token = initResult.token;
@@ -144,7 +175,7 @@ async function uploadVideoChunked(
     if (initResult.response.status === 401 || initResult.response.status === 403) {
       throw new Error(`X Media upload auth error (${initResult.response.status}): ${errorText}`);
     }
-    throw new Error(`X chunked upload INITIALIZE failed (${initResult.response.status}): ${errorText}`);
+    throw stepFailed('INITIALIZE', initResult.response.status, errorText);
   }
 
   const initData = await initResult.response.json();
@@ -182,7 +213,7 @@ async function uploadVideoChunked(
     if (!appendResult.response.ok) {
       const errorText = await appendResult.response.text();
       console.error(`❌ [Chunked] APPEND segment ${segmentIndex} failed:`, errorText);
-      throw new Error(`X chunked upload APPEND failed (${appendResult.response.status}): ${errorText}`);
+      throw stepFailed('APPEND', appendResult.response.status, errorText);
     }
     console.log(`  ✓ Chunk ${segmentIndex + 1} uploaded`);
   }
@@ -201,7 +232,7 @@ async function uploadVideoChunked(
   if (!finalizeResult.response.ok) {
     const errorText = await finalizeResult.response.text();
     console.error('❌ [Chunked] FINALIZE failed:', errorText);
-    throw new Error(`X chunked upload FINALIZE failed (${finalizeResult.response.status}): ${errorText}`);
+    throw stepFailed('FINALIZE', finalizeResult.response.status, errorText);
   }
 
   const finalizeData = await finalizeResult.response.json();
@@ -243,7 +274,11 @@ async function uploadVideoChunked(
 
       if (info.state === 'failed') {
         const errorMsg = info.error?.message || 'Video processing failed';
-        console.error('❌ [Chunked] Video processing failed:', errorMsg);
+        console.error('❌ [Chunked] Media processing failed:', errorMsg);
+        if (isGif) {
+          // Final: X will not take this GIF however often it is sent.
+          throw mediaFileRefused('X', fileLabel, `X could not process this animated GIF: ${errorMsg.replace(/[()]/g, '')}`);
+        }
         throw new Error(`X video processing failed: ${errorMsg}`);
       }
 
@@ -383,6 +418,8 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
   // the first file that fails throws, so a retry cannot post a thread twice.
   // Uploaded media is not visible until a tweet uses it.
   const mediaIds: string[] = [];
+  /** The animated GIFs among them, named in X's refusal of the post (below). */
+  const gifLabels: string[] = [];
   const mediaUrls = post.content?.mediaUrls ?? [];
 
   if (mediaUrls.length > 0) {
@@ -528,7 +565,23 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
 
         let mediaId: string;
 
-        if (isVideo) {
+        if (!isVideo && contentType === 'image/gif' && await isAnimatedGif(fileBuffer)) {
+          // Animated GIFs take the chunked upload as `tweet_gif` and wait for
+          // X's processing; see `uploadChunkedToX`. A one-frame GIF is a still
+          // image and keeps the simple upload below.
+          console.log('📤 Uploading animated GIF to X via chunked upload...', { size: fileBuffer.length });
+          const gifBytes = fileBuffer;
+          mediaId = await uploadChunkedToX(
+            account.accessToken,
+            async (start, end) => gifBytes.subarray(start, end),
+            contentType,
+            gifBytes.length,
+            account,
+            'tweet_gif',
+            label
+          );
+          gifLabels.push(label);
+        } else if (isVideo) {
           // Videos require chunked upload: INIT → APPEND → FINALIZE → STATUS
           // Docs: https://docs.x.com/x-api/media/quickstart/media-upload-chunked
           console.log('📤 Uploading video to X via chunked upload...', {
@@ -537,17 +590,19 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           });
 
           const videoBytes = fileBuffer;
-          mediaId = await uploadVideoChunked(
+          mediaId = await uploadChunkedToX(
             account.accessToken,
             streamVideo
               ? async (start, end) => (await file.download({ start, end: end - 1 }))[0]
               : async (start, end) => videoBytes.subarray(start, end),
             contentType,
             streamVideo ? size : fileBuffer.length,
-            account
+            account,
+            'tweet_video',
+            label
           );
         } else {
-          // Images/GIFs use simple upload
+          // Still images (and one-frame GIFs) use simple upload
           console.log('📤 Uploading image to X Media API v2...', {
             contentType,
             size: fileBuffer.length
@@ -614,6 +669,11 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
       // Surface common auth errors more clearly
       if (response.status === 401 || response.status === 403) {
         throw new Error(`X API auth error (${response.status}): token may be expired or missing scopes. ${errorText}`);
+      }
+      // X refused the media of a post carrying an animated GIF: name the GIF,
+      // so the advice says which file to replace instead of "your media files".
+      if (payload.media && gifLabels.length > 0 && /media ids are invalid/i.test(errorText)) {
+        throw new Error(`X refused ${gifLabels.join(', ')} (${response.status}): ${errorText}`);
       }
       throw new Error(`X API error (${response.status}): ${errorText}`);
     }
