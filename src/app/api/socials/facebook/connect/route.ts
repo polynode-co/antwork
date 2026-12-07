@@ -9,6 +9,7 @@ import { FACEBOOK_AUTO_BUSINESS, FACEBOOK_DECLINE_GUIDE, FACEBOOK_PAGE_RECOVERY 
 import { recentlyFoundNoFacebookPages } from '@/lib/socials/facebook-no-pages';
 import { facebookDialogUrl } from '@/lib/socials/facebook-connect-dialog';
 import { facebookLoginVariant } from '@/lib/socials/facebook-login-variant';
+import { shouldRepickFacebookPages } from '@/lib/socials/facebook-repick-pages';
 
 /** The Connections panels whose retry may name itself as `recovery`. */
 const PANEL_RECOVERIES = [FACEBOOK_PAGE_RECOVERY, FACEBOOK_DECLINE_GUIDE] as const;
@@ -86,9 +87,15 @@ export async function GET(request: NextRequest) {
   //
   // The exception is an explicit account switch, where showing the login screen
   // is the point: without it Facebook hands back whoever is logged in.
+  //
+  // A new connect from someone Meta already holds a grant for also gets
+  // `rerequest`: otherwise Meta reuses the Pages ticked the first time and
+  // a second Page can never be added (`facebook-repick-pages.ts`).
+  const repickPages =
+    !switchAccount && !reauthenticate && (await shouldRepickFacebookPages({ userId, workspaceId }));
   const authType = switchAccount
     ? forceLoginParams('facebook').auth_type
-    : reauthenticate ? 'rerequest' : null;
+    : reauthenticate || repickPages ? 'rerequest' : null;
 
   // One id for the whole connect, so the plain leg and the business leg the
   // callback may add read as one attempt in the funnel.

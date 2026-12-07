@@ -141,10 +141,10 @@ describe('connect routes', () => {
     }
   })
 
-  it('facebook reauthenticates only for an explicit switch, rerequests on reconnect', () => {
+  it('facebook reauthenticates only for an explicit switch, rerequests on reconnect or a repeat grant', () => {
     const route = read('src/app/api/socials/facebook/connect/route.ts')
     expect(route).toContain("forceLoginParams('facebook').auth_type")
-    expect(route).toContain("reauthenticate ? 'rerequest' : null")
+    expect(route).toContain("reauthenticate || repickPages ? 'rerequest' : null")
   })
 
   it('tiktok sends disable_auto_auth only on the switch path', () => {
