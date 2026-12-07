@@ -12,8 +12,8 @@ import { beelInvoicesNeedingAction, syncChargeInvoices } from '@/lib/billing/bee
  *
  * GET  → `{ rows }`, one per charge, each with its `outcome`: `failed` (the
  *      invoice or a corrective failed in BeeL., or its tax system such as
- *      TicketBAI rejected it), `needs_attention`, or `waiting` (an answer from
- *      the tax system, or a corrective waiting for it, is still due).
+ *      TicketBAI rejected it), `needs_attention`, or `waiting` (the answer of
+ *      the tax system is still due).
  * POST `{ chargeId }` → runs that charge again (invoice, then any missing
  *      correctives), a `needs_attention` one read again from Stripe;
  *      `{ all: true }` runs every failed or pending one. Safe to repeat:
