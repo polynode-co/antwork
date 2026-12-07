@@ -1,3 +1,5 @@
+<p align="center"><a href="https://antwork.io"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme-banner-dark.jpg"><img src="docs/readme-banner.jpg" alt="Antwork, the open-source AI social media manager: the social media scheduler your AI runs. Works in Claude and ChatGPT, 14 networks, MCP, CLI and API, open source under AGPL-3.0."></picture></a></p>
+
 # Antwork
 
 The social media scheduler your AI runs. Connect Claude, ChatGPT or any MCP client, and your AI drafts, schedules and publishes posts across your accounts, in each account's own voice. The web app covers the calendar, media library and analytics.
