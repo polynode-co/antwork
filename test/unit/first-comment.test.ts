@@ -15,9 +15,9 @@ import {
   firstCommentMax,
   supportsFirstComment,
 } from '@/lib/platforms/common/first-comment'
-import { firstCommentCommenter, postFirstComment } from '@/lib/comments/first-comment'
+import { NOT_READY_RETRY_DELAYS_SECONDS, firstCommentCommenter, postFirstComment } from '@/lib/comments/first-comment'
 import { mastodonComments } from '@/lib/platforms/mastodon/comments'
-import { commentActor } from '@/lib/platforms/linkedin/comments'
+import { commentActor, linkedinComments } from '@/lib/platforms/linkedin/comments'
 import { CommentsPlatformError } from '@/lib/comments/types'
 import { normalizePlatformOptions } from '@/lib/posts/draft-input'
 import { reportServerError } from '@/lib/server-error-reporting'
@@ -116,6 +116,57 @@ describe('postFirstComment', () => {
     jest.spyOn(mastodonComments, 'replyToComment').mockRejectedValueOnce(new CommentsPlatformError('mastodon', 'rejected', 422, 'dup'))
     await expect(postFirstComment(base)).resolves.toMatchObject({ status: 'failed', reason: 'platform_rejected' })
     expect(reportServerError).not.toHaveBeenCalled()
+  })
+
+  const stubWait = () => jest.fn<Promise<void>, [number]>(async () => undefined)
+
+  describe('a LinkedIn post still processing (404 until LinkedIn has the video ready)', () => {
+    const linkedin = {
+      id: 'acc-l', platform: 'linkedin', accountId: '123', accountType: 'personal', accountName: 'Me', accessToken: 'tok', isActive: true,
+    } as unknown as SocialAccount
+    const li = { platform: 'linkedin', account: linkedin, platformPostId: 'urn:li:ugcPost:1', text: 'Repo: https://a.io' }
+    const notFound = () => new CommentsPlatformError('linkedin', 'not_found', 404, 'Received error for urn:li:ugcPost:1')
+    const posted = { id: 'urn:li:comment:(urn:li:ugcPost:1,9)', parentId: null, author: { name: 'Me', handle: null, avatarUrl: null }, text: li.text, createdAt: null, canReply: true }
+
+    it('waits and tries again until LinkedIn takes it', async () => {
+      const spy = jest.spyOn(linkedinComments, 'replyToComment')
+        .mockRejectedValueOnce(notFound())
+        .mockRejectedValueOnce(notFound())
+        .mockResolvedValueOnce(posted)
+      const wait = stubWait()
+      await expect(postFirstComment({ ...li, wait })).resolves.toEqual({ status: 'posted', commentId: posted.id })
+      expect(spy).toHaveBeenCalledTimes(3)
+      expect(wait.mock.calls.map(([ms]) => ms)).toEqual([10_000, 20_000])
+    })
+
+    it('gives up after about four minutes as not_ready, telling the user to paste it', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+      const spy = jest.spyOn(linkedinComments, 'replyToComment').mockRejectedValue(notFound())
+      const wait = stubWait()
+      const outcome = await postFirstComment({ ...li, wait })
+      expect(outcome).toMatchObject({ status: 'failed', reason: 'not_ready' })
+      expect((outcome as { message: string }).message).toMatch(/Paste it as a comment/)
+      const delays = NOT_READY_RETRY_DELAYS_SECONDS.linkedin
+      expect(spy).toHaveBeenCalledTimes(delays.length + 1)
+      expect(delays.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(300)
+      expect(reportServerError).not.toHaveBeenCalled()
+    })
+
+    it('does not wait on any other refusal', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+      jest.spyOn(linkedinComments, 'replyToComment').mockRejectedValueOnce(new CommentsPlatformError('linkedin', 'rejected', 422, 'no'))
+      const wait = stubWait()
+      await expect(postFirstComment({ ...li, wait })).resolves.toMatchObject({ status: 'failed', reason: 'platform_rejected' })
+      expect(wait).not.toHaveBeenCalled()
+    })
+  })
+
+  it('does not wait on a 404 from a network that answers it at once', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    jest.spyOn(mastodonComments, 'replyToComment').mockRejectedValueOnce(new CommentsPlatformError('mastodon', 'not_found', 404, 'gone'))
+    const wait = stubWait()
+    await expect(postFirstComment({ ...base, wait })).resolves.toMatchObject({ status: 'failed', reason: 'platform_rejected' })
+    expect(wait).not.toHaveBeenCalled()
   })
 
   it('reports our own defect as an exception, and still never throws', async () => {
