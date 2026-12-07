@@ -16,6 +16,7 @@ import {
   FileText,
   Globe,
   LogOut,
+  Plug,
   Shield,
   User,
   Users,
@@ -45,6 +46,7 @@ import { cn, getInitials } from '@/lib/utils'
 import { WorkspaceMembersSection, useWorkspaceMembers } from '@/components/workspace/workspace-members-section'
 import { WorkspaceApprovalsSection } from '@/components/workspace/workspace-approvals-section'
 import { GroupLabel, InitialsDisc } from './settings-ui'
+import { ConnectedAppsSection } from './connected-apps-section'
 import {
   DeleteAccountSection,
   LanguageSection,
@@ -182,6 +184,7 @@ export function SettingsPage({
                 <LanguageSection />
                 <NotificationsSection prefs={prefs} />
                 <PrivacySection workspaceId={workspaceId} />
+                <ConnectedAppsSection workspaceId={workspaceId} />
                 <DeleteAccountSection />
               </>
             ) : (
@@ -205,6 +208,7 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
   language: Globe,
   notifications: Bell,
   privacy: Shield,
+  apps: Plug,
   workspace: User,
   members: Users,
   approvals: CircleCheck,
@@ -404,6 +408,7 @@ function MobileIndex({
         {link('language', <Globe className={iconClass} aria-hidden />, t('nav.language'), value(localeConfig[locale as keyof typeof localeConfig]?.label))}
         {link('notifications', <Bell className={iconClass} aria-hidden />, t('nav.notifications'), value(prefsOn === null ? null : t('notifications.onCount', { count: prefsOn }).toLowerCase()))}
         {link('privacy', <Shield className={iconClass} aria-hidden />, t('nav.privacy'))}
+        {link('apps', <Plug className={iconClass} aria-hidden />, t('nav.apps'))}
       </div>
 
       <GroupLabel className="pt-2">{t('groupWorkspace')}</GroupLabel>

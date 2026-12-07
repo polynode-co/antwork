@@ -598,7 +598,7 @@
         "tokens": {
           "title": "Tokens OAuth",
           "items": [
-            "Los access tokens son JWTs de corta duración verificados localmente en cada petición — sin lookup en Firestore por llamada.",
+            "Los access tokens son JWTs firmados de corta duración, y cada petición comprueba además que la conexión a la que pertenecen no se ha revocado.",
             "Los refresh tokens se almacenan cifrados en reposo en nuestro backend y están vinculados al cliente OAuth de origen.",
             "Los tokens se revocan inmediatamente al desconectar el conector (en el host de IA o en Antwork → Ajustes → Apps conectadas)."
           ]
@@ -945,7 +945,7 @@
       "lifecycle": [
         "Los access tokens son JWTs que duran una hora.",
         "Los refresh tokens son de larga duración y se guardan en el servidor. Grant `refresh_token` estándar.",
-        "Revoca vía el endpoint estándar `/oauth/revoke` (RFC 7009) o desde Settings → Connected AIs en tu dashboard de Antwork. La revocación es inmediata, para el refresh token y para cada access token de esa conexión.",
+        "Revoca vía el endpoint estándar `/oauth/revoke` (RFC 7009) o desde Ajustes → Apps conectadas en tu dashboard de Antwork. La revocación es inmediata, para el refresh token y para cada access token de esa conexión.",
         "Cada cliente MCP (Claude desktop, Claude Code, Cursor, …) recibe su propio token. Revocar uno no afecta a los demás."
       ],
       "discoveryTitle": "Endpoints de discovery",
@@ -4202,6 +4202,7 @@
         "language": "Idioma",
         "notifications": "Notificaciones por email",
         "privacy": "Privacidad y datos",
+        "apps": "Apps conectadas",
         "members": "Miembros",
         "approvals": "Aprobaciones y enlaces de cliente",
         "billing": "Plan y facturación",
@@ -4284,6 +4285,29 @@
         "cookiesLabel": "Preferencias de cookies",
         "cookiesHint": "Analítica y grabación de sesiones en antwork.io. Las cookies necesarias están siempre activas.",
         "cookiesCta": "Cambiar la configuración de cookies"
+      },
+      "apps": {
+        "title": "Apps conectadas",
+        "description": "Los asistentes de IA desde los que iniciaste sesión en Antwork. Cada uno actúa por ti hasta que lo revoques.",
+        "count": "{count} conectadas",
+        "loading": "Cargando tus apps conectadas…",
+        "loadFailed": "No se han podido cargar tus apps conectadas. Recarga la página para volver a intentarlo.",
+        "empty": "No hay ningún asistente de IA conectado a tu cuenta.",
+        "unknownClient": "App sin nombre",
+        "connected": "Conectada el {date}",
+        "lastUsed": "último uso {ago}",
+        "revoke": "Revocar",
+        "revokeNamed": "Revocar {name}",
+        "confirmTitle": "¿Revocar {name}?",
+        "confirmBody": "{name} pierde el acceso a tu cuenta ahora: su próxima petición se rechaza y no puede renovar su sesión. Para volver a usarlo, conéctalo de nuevo desde {name}.",
+        "cancel": "Cancelar",
+        "confirm": "Revocar acceso",
+        "revoking": "Revocando…",
+        "revoked": "{name} ya no tiene acceso.",
+        "revokeFailed": "No se ha podido revocar {name}. Inténtalo de nuevo.",
+        "apiKeysLabel": "Claves de API",
+        "apiKeysHint": "Las claves de la API REST y de las automatizaciones se ven y se revocan en Desarrolladores.",
+        "apiKeysCta": "Claves de API"
       },
       "deleteAccount": {
         "title": "Eliminar cuenta",
@@ -11965,7 +11989,7 @@
     },
     "authorizing": "Autorizando",
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
-    "trustCopy": "Revócalo cuando quieras en Ajustes → Aplicaciones conectadas.",
+    "trustCopy": "Revócalo cuando quieras en Ajustes → Apps conectadas.",
     "authorizedEyebrow": "Autorizado",
     "authorizedTitle": "Conexión activa.",
     "authorizedBody": "<name>{client}</name> ya puede comunicarse con tu espacio de Antwork. Puedes cerrar esta pestaña y volver a la aplicación.",
