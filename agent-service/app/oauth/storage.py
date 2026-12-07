@@ -599,6 +599,12 @@ def verify_refresh_token_detailed(token: str) -> RefreshVerification:
     if now > expires_at:
         get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
         return RefreshVerification(data=None, reason="expired", **owner)
+    # Ended from Antwork's Settings → Connected apps (`DELETE
+    # /api/user/mcp-clients/[clientId]`): every token of the grant carries it,
+    # and none gets the rotation grace below, because the user asked for the
+    # connection to stop now, not for a concurrent refresh to finish.
+    if data.get("disconnected_at"):
+        return RefreshVerification(data=None, reason="disconnected", **owner)
     # Check if token was soft-revoked (rotated) but still within grace period
     revoked_at = data.get("revoked_at")
     if revoked_at:

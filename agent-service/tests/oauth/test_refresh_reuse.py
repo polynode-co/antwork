@@ -180,6 +180,50 @@ class TestReuseDetectionStillHolds:
         assert storage.verify_refresh_token_detailed(t0).reason == "rotated"
 
 
+def _disconnect_from_settings(db: _DB, user_id: str, client_id: str) -> None:
+    """What `DELETE /api/user/mcp-clients/[clientId]` writes on every token of the grant."""
+    now = datetime.now(timezone.utc)
+    for doc in db.tokens.values():
+        if doc["user_id"] == user_id and doc["client_id"] == client_id:
+            doc.setdefault("revoked_at", now)
+            doc["disconnected_at"] = now
+            doc.pop("rotated_to", None)
+
+
+class TestDisconnectedFromSettings:
+    """Settings → Connected apps ends the grant at once: no rotation grace."""
+
+    def test_refresh_is_refused_even_inside_the_grace(self, db):
+        t0 = _issue(db)
+        t1 = _refresh(t0)["refresh_token"]
+        _disconnect_from_settings(db, "uid-1", "mcp_codex")
+
+        for token in (t0, t1):
+            verification = storage.verify_refresh_token_detailed(token)
+            assert verification.reason == "disconnected"
+            assert verification.user_id == "uid-1"
+            with pytest.raises(HTTPException):
+                _refresh(token)
+
+    def test_access_tokens_of_the_grant_stop(self, db):
+        t0 = _issue(db)
+        t1 = _refresh(t0)["refresh_token"]
+        assert storage.grant_is_live(storage.grant_id(t0))
+        _disconnect_from_settings(db, "uid-1", "mcp_codex")
+        storage._grant_cache.clear()
+
+        assert not storage.grant_is_live(storage.grant_id(t0))
+        assert not storage.grant_is_live(storage.grant_id(t1))
+
+    def test_another_users_grant_on_the_same_client_is_untouched(self, db):
+        t0 = _issue(db)
+        storage.store_refresh_token("other", "uid-2", "mcp_codex", "read write")
+        _disconnect_from_settings(db, "uid-1", "mcp_codex")
+
+        assert storage.verify_refresh_token_detailed(t0).reason == "disconnected"
+        assert storage.verify_refresh_token_detailed("other").ok
+
+
 class _FormRequest:
     def __init__(self, form: dict):
         self.headers = {"content-type": "application/x-www-form-urlencoded"}

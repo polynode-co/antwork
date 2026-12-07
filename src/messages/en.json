@@ -598,7 +598,7 @@
         "tokens": {
           "title": "OAuth tokens",
           "items": [
-            "Access tokens are short-lived JWTs verified locally on every request — no Firestore lookup per call.",
+            "Access tokens are short-lived signed JWTs, and every request also checks that the connection they belong to has not been revoked.",
             "Refresh tokens are stored encrypted at rest in our backend and are bound to the originating OAuth client.",
             "Tokens are revoked immediately when you disconnect the connector (in the AI host or in Antwork → Settings → Connected apps)."
           ]
@@ -945,7 +945,7 @@
       "lifecycle": [
         "Access tokens are JWTs that last one hour.",
         "Refresh tokens are long-lived and stored server-side. Standard `refresh_token` grant.",
-        "Revoke via the standard `/oauth/revoke` endpoint (RFC 7009) or from Settings → Connected AIs in your Antwork dashboard. Revocation takes effect immediately, for the refresh token and every access token of that connection.",
+        "Revoke via the standard `/oauth/revoke` endpoint (RFC 7009) or from Settings → Connected apps in your Antwork dashboard. Revocation takes effect immediately, for the refresh token and every access token of that connection.",
         "Each MCP client (Claude desktop, Claude Code, Cursor, …) gets its own token. Revoking one client does not affect others."
       ],
       "discoveryTitle": "Discovery endpoints",
@@ -4202,6 +4202,7 @@
         "language": "Language",
         "notifications": "Email notifications",
         "privacy": "Privacy & data",
+        "apps": "Connected apps",
         "members": "Members",
         "approvals": "Approvals & client links",
         "billing": "Plan & billing",
@@ -4284,6 +4285,29 @@
         "cookiesLabel": "Cookie preferences",
         "cookiesHint": "Analytics and session replay on antwork.io. Necessary cookies are always on.",
         "cookiesCta": "Change cookie settings"
+      },
+      "apps": {
+        "title": "Connected apps",
+        "description": "AI assistants you signed in to Antwork from. Each acts for you until you revoke it.",
+        "count": "{count} connected",
+        "loading": "Loading your connected apps…",
+        "loadFailed": "Your connected apps could not be loaded. Reload the page to try again.",
+        "empty": "No AI assistant is connected to your account.",
+        "unknownClient": "Unnamed app",
+        "connected": "Connected {date}",
+        "lastUsed": "last used {ago}",
+        "revoke": "Revoke",
+        "revokeNamed": "Revoke {name}",
+        "confirmTitle": "Revoke {name}?",
+        "confirmBody": "{name} loses access to your account now: its next request is refused and it cannot renew its sign-in. To use it again, connect it again from {name}.",
+        "cancel": "Cancel",
+        "confirm": "Revoke access",
+        "revoking": "Revoking…",
+        "revoked": "{name} no longer has access.",
+        "revokeFailed": "{name} could not be revoked. Try again.",
+        "apiKeysLabel": "API keys",
+        "apiKeysHint": "Keys for the REST API and automations are listed and revoked under Developer.",
+        "apiKeysCta": "API keys"
       },
       "deleteAccount": {
         "title": "Delete account",

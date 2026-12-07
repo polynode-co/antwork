@@ -23,6 +23,11 @@ function millis(value: unknown): number {
   return new Date(value as string).getTime();
 }
 
+/** Drop this instance's live answers, after a disconnect ends a grant here. */
+export function forgetOAuthGrants(): void {
+  liveUntil.clear();
+}
+
 export async function isOAuthGrantLive(grant: string): Promise<boolean> {
   const now = Date.now();
   if ((liveUntil.get(grant) ?? 0) > now) return true;

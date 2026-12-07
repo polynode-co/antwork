@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { isLiveToken, timestampMillis } from '@/lib/oauth-ai-connections';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,21 +38,27 @@ export async function GET(request: NextRequest) {
     // Note: the agent's 30s rotation grace period is for concurrent refresh
     // requests, not "still connected" — once revoked_at is set we treat the
     // client as disconnected immediately for gating purposes.
+    // The agent stores a Firestore Timestamp: `timestampMillis` reads it, where
+    // `new Date(timestamp)` was an invalid date that compared as "not expired".
     const nowMs = Date.now();
     const liveClientIds = new Set<string>();
     for (const doc of tokensSnap.docs) {
       const data = doc.data();
-      if (data.revoked_at) continue;
-      // The agent stores a Firestore Timestamp. `new Date(timestamp)` is an
-      // invalid date, which compared as "not expired" for every token.
-      const expires = data.expires_at;
-      const expiresAt = !expires
-        ? 0
-        : typeof expires.toDate === 'function'
-          ? expires.toDate().getTime()
-          : new Date(expires).getTime();
-      if (!(expiresAt > nowMs)) continue;
+      if (!isLiveToken(data, nowMs)) continue;
       if (typeof data.client_id === 'string' && data.client_id) liveClientIds.add(data.client_id);
+    }
+    // When this user connected each live client: its oldest unexpired token,
+    // because rotation keeps the earlier ones until they expire. The client's
+    // own `created_at` is when it registered, which a client shared by many
+    // users did long before this one signed in.
+    const connectedAt = new Map<string, number>();
+    for (const doc of tokensSnap.docs) {
+      const data = doc.data();
+      const clientId = data.client_id;
+      if (typeof clientId !== 'string' || !liveClientIds.has(clientId)) continue;
+      if (!(timestampMillis(data.expires_at) > nowMs)) continue;
+      const created = timestampMillis(data.created_at);
+      if (created && created < (connectedAt.get(clientId) ?? Infinity)) connectedAt.set(clientId, created);
     }
 
     const clientDocs =
@@ -70,6 +77,7 @@ export async function GET(request: NextRequest) {
           clientId: doc.id,
           clientName: data.client_name || 'Unknown Client',
           createdAt: data.created_at?.toDate?.()?.toISOString() || null,
+          connectedAt: connectedAt.has(doc.id) ? new Date(connectedAt.get(doc.id)!).toISOString() : null,
           lastActiveAt: own ? data.last_active_at?.toDate?.()?.toISOString() || null : null,
           // The app the agent saw on this client's requests (claude_code,
           // claude_web, chatgpt…). Tells Claude Code apart from claude.ai,

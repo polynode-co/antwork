@@ -61,8 +61,24 @@ describe('GET /api/user/mcp-clients', () => {
     clientDocs['chatgpt-1'] = { client_name: 'ChatGPT', created_at: ts('2026-11-18T12:00:20Z') }
 
     expect(await list()).toEqual([
-      { clientId: 'chatgpt-1', clientName: 'ChatGPT', createdAt: '2026-11-18T12:00:20.000Z', lastActiveAt: null, surface: null },
+      { clientId: 'chatgpt-1', clientName: 'ChatGPT', createdAt: '2026-11-18T12:00:20.000Z', connectedAt: null, lastActiveAt: null, surface: null },
     ])
+  })
+
+  it('says when this user connected: their oldest unexpired token, not the client registration', async () => {
+    tokens.push(
+      { user_id: 'user-1', client_id: 'c1', expires_at: ts(FUTURE), created_at: ts('2026-11-20T09:00:00Z') },
+      { user_id: 'user-1', client_id: 'c1', expires_at: ts(FUTURE), created_at: ts('2026-11-18T09:00:00Z'), revoked_at: ts('2026-11-20T09:00:00Z') },
+      { user_id: 'user-1', client_id: 'c1', expires_at: ts(PAST), created_at: ts('2026-10-01T09:00:00Z') }
+    )
+    clientDocs.c1 = { client_name: 'ChatGPT', created_at: ts('2026-01-01T00:00:00Z') }
+    expect((await list())[0]).toMatchObject({ connectedAt: '2026-11-18T09:00:00.000Z', createdAt: '2026-01-01T00:00:00.000Z' })
+  })
+
+  it('drops a grant ended from Settings', async () => {
+    tokens.push({ user_id: 'user-1', client_id: 'c1', expires_at: ts(FUTURE), disconnected_at: ts('2026-11-20T09:00:00Z') })
+    clientDocs.c1 = { client_name: 'Claude' }
+    expect(await list()).toEqual([])
   })
 
   it('never asks who a client was last used by to decide who is connected', async () => {

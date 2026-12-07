@@ -886,6 +886,25 @@ export const CAPABILITIES: readonly Capability[] = [
     api: absent('A disconnect can move the Stripe quantity, so it happens in the web app only.', 'AGENTS.md "Do NOT reintroduce": `disconnect_social_account` cut 2026-10-17'),
   },
   {
+    id: 'revoke_ai_connection',
+    group: 'accounts',
+    label: 'List the AI assistants signed in to the account and revoke one',
+    web: okNote(
+      'Settings · Connected apps (`?section=apps`): the user\'s own live OAuth grants, each with Revoke behind a confirmation. Revoke ends every token of that grant at once, without the rotation grace (`disconnected_at`), so its next MCP call and its refresh are refused (polynode-co/antwork.io#3755).',
+      'GET /api/user/mcp-clients',
+      'DELETE /api/user/mcp-clients/[clientId]',
+      'src/components/settings/connected-apps-section.tsx',
+    ),
+    mcp: absent(
+      'A connected client revokes its own grant through the standard `/oauth/revoke` (RFC 7009); revoking other clients is the account holder\'s act in the web app, and a tool would load into every session.',
+      'polynode-co/antwork.io#3755',
+    ),
+    api: absent(
+      'An API key belongs to the account holder and is revoked on Developer › API keys; the AI connections are OAuth grants the web app manages.',
+      'polynode-co/antwork.io#3755',
+    ),
+  },
+  {
     id: 'choose_active_accounts',
     group: 'accounts',
     label: 'Choose which accounts stay active when the plan holds fewer than are connected',

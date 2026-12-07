@@ -120,6 +120,10 @@ export const EVENTS = {
   // case is an app that keeps asking and can never receive the answer
   // (`repeat_note_shown`, see `oauth-consent-repeats.ts`).
   MCP_CONSENT_DISMISSED: 'mcp_consent_dismissed',
+  // An AI connection ended from Settings → Connected apps (`via: settings`).
+  // The agent service sends the same event for a client's own /oauth/revoke,
+  // so one event counts every deliberate disconnect.
+  AI_CLIENT_DISCONNECTED: 'ai_client_disconnected',
   // The first-account step the consent page opens for an account with nothing
   // to post to (see `first-account-setup.ts`). `state` is `pick` or
   // `connected`; the connect itself is `social_account_connected`, server-side.
