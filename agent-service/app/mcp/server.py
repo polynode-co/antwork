@@ -8255,8 +8255,34 @@ def _calling_from_claude_ai() -> bool:
     return client_surface(get_client_name()) == "claude_web"
 
 
-#: Clients that run on the user's machine, with the file on disk and a shell
-#: that can PUT it to an upload address.
+# Claude Code also runs in Anthropic's cloud (sessions at claude.ai/code and
+# routines), behind the environment's network policy rather than claude.ai's
+# chat setting, and there the PUT can be refused without a word reaching us.
+# The path is from the cloud environments page of the Claude Code docs
+# (checked 2026-12-07); a routine inherits its environment's policy.
+CLAUDE_CODE_CLOUD_NETWORK_PATH = (
+    "claude.ai/code > environment selector > the environment's settings > "
+    "Network access: Limited > Allowed domains > add {host} (or Full), then "
+    "Save changes"
+)
+
+
+def _claude_code_cloud_upload_note(host: str) -> str:
+    return (
+        "In a Claude Code cloud session or routine, the environment's network "
+        "access decides which domains are reachable; the user allows "
+        f"{host} once at {CLAUDE_CODE_CLOUD_NETWORK_PATH.format(host=host)}. "
+        "A routine uses its environment's policy on every run."
+    )
+
+
+def _calling_from_claude_code() -> bool:
+    return client_surface(get_client_name()) == "claude_code"
+
+
+#: Clients that usually run on the user's machine, with the file on disk and a
+#: shell that can PUT it to an upload address. Claude Code can also run in a
+#: cloud environment with a network allowlist (`_claude_code_cloud_upload_note`).
 TERMINAL_SURFACES = frozenset(
     {"antwork_cli", "claude_code", "codex", "cursor", "vscode", "gemini_cli", "antigravity_cli", "openclaw"}
 )
@@ -8442,10 +8468,17 @@ async def _add_upload_address(
             f"The upload goes to {upload_host}. If it cannot connect (a sandbox "
             "network allowlist), the user can allow that domain: on claude.ai "
             f"under {CLAUDE_AI_SETTINGS_PATH.format(host=upload_host)}, then retry "
-            f"the same command within {UPLOAD_TICKET_TTL // 60} minutes. Otherwise "
-            "the user adds the file "
+            f"the same command within {UPLOAD_TICKET_TTL // 60} minutes. "
+            + (
+                _claude_code_cloud_upload_note(upload_host) + " "
+                if _calling_from_claude_code()
+                else ""
+            )
+            + "Otherwise the user adds the file "
             "in Antwork: the post's `mediaUrl` opens it in the composer with media "
-            "open, and `libraryUrl` is the Media page."
+            "open, and `libraryUrl` is the Media page. A blocked upload leaves the "
+            "draft without its file, so the user is told of the block and given "
+            "the post's `mediaUrl`, also in a run nobody is watching."
         ),
         "libraryUrl": _workspace_page_url(wid, "media"),
         **({"chatgpt": CHATGPT_UPLOAD_NOTE} if _calling_from_chatgpt() else {}),
