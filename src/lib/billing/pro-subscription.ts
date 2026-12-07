@@ -861,28 +861,43 @@ export async function previewPaidPlanChange(
  * from Checkout sees the plan they paid for even when the webhook is late, or
  * cannot arrive at all (dev sits behind IAP, which answers Stripe with a 401).
  *
- * Only a subscription carrying this user's uid and the plans flow is taken,
- * newest first; the webhook's stale-event guard in `syncProSubscription`
- * applies here too. Returns whether one was found.
+ * A first plan has no stored customer yet: Checkout creates it from the email
+ * (`createProCheckoutSession`) and only the sync records it. So without one,
+ * the customers Stripe holds under the account's email are searched. Either
+ * way, only a subscription carrying this user's uid and the plans flow is
+ * taken, newest live one first; the webhook's stale-event guard in
+ * `syncProSubscription` applies here too. `found` says one was mirrored,
+ * `live` that it is a plan in force (not unpaid or ended).
  */
-export async function refreshProSubscription(userId: string): Promise<boolean> {
+export async function refreshProSubscription(userId: string): Promise<{ found: boolean; live: boolean }> {
   const user = (await getAdminDb().collection('users').doc(userId).get()).data();
-  const customer = user?.stripeCustomerId as string | undefined;
-  if (!customer) return false;
+  const stored = user?.stripeCustomerId as string | undefined;
+  const email = typeof user?.email === 'string' && user.email ? user.email : undefined;
   const stripe = stripeClient();
-  const list = await retryStripeCall(() =>
-    stripe.subscriptions.list({ customer, status: 'all', limit: 10 })
+  let customers: string[] = stored ? [stored] : [];
+  if (customers.length === 0 && email) {
+    const byEmail = await retryStripeCall(() => stripe.customers.list({ email, limit: 10 }));
+    customers = byEmail.data.map((customer) => customer.id);
+  }
+  if (customers.length === 0) return { found: false, live: false };
+  const lists = await Promise.all(
+    customers.map((customer) =>
+      retryStripeCall(() => stripe.subscriptions.list({ customer, status: 'all', limit: 10 }))
+    )
   );
-  const ours = list.data
+  const ours = lists
+    .flatMap((list) => list.data)
     .filter((sub) => isProPlanSubscription(sub) && sub.metadata?.firebase_uid === userId)
     .sort((a, b) => b.created - a.created);
   // A live one wins over a newer one that never completed or has ended.
-  const pick =
-    ours.find((sub) => ['active', 'trialing', 'past_due'].includes(sub.status)) ?? ours[0];
-  if (!pick) return false;
+  const pick = ours.find((sub) => LIVE_STATUSES.has(sub.status)) ?? ours[0];
+  if (!pick) return { found: false, live: false };
   await syncProSubscription(pick);
-  return true;
+  return { found: true, live: LIVE_STATUSES.has(pick.status) };
 }
+
+/** Statuses `refreshProSubscription` takes as a plan in force. */
+const LIVE_STATUSES = new Set<string>(['active', 'trialing', 'past_due']);
 
 /** A coupon's id, wherever this API version puts it on a discount. */
 function couponOf(discount: unknown): string | Stripe.Coupon | null {

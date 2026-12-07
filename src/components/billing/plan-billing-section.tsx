@@ -128,9 +128,14 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
           headers: { Authorization: `Bearer ${await user.getIdToken()}` },
         });
         if (!response.ok) throw await apiResponseError(response, 'Could not refresh the plan');
+        const { live } = (await response.json()) as { live?: boolean };
         if (cancelled) return;
         await refreshSubscription();
-        if (success === 'pro_started' || success === 'plan_changed') toast.success(tPage('toast.updated'));
+        // A switch (`plan_changed`) is done before the redirect. A new plan
+        // is only claimed once Stripe shows it in force; until then the
+        // payment is received but not yet on the account.
+        if (success === 'plan_changed' || (success === 'pro_started' && live)) toast.success(tPage('toast.updated'));
+        else if (success === 'pro_started') toast.message(tPage('toast.confirming'));
       } catch (error) {
         // The webhook remains the backstop; the section shows what it has.
         reportClientFailure(error, 'billing.plan_page_refresh');
