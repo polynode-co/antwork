@@ -62,7 +62,7 @@ import { getPlatformLogo } from '@/lib/platform-utils'
 import { PAID_PLAN_NAMES, PAID_PLANS, PLANS } from '@/lib/billing/entitlements'
 import { THREAD_MAX_EXTRA_PARTS } from '@/lib/platforms/common/thread-chain'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
-import { MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
+import { MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { PERPLEXITY_PLUGIN_DOWNLOAD_PATH, PERPLEXITY_PLUGIN_GITHUB_URL } from '@/lib/perplexity-plugin'
 import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
@@ -3861,8 +3861,8 @@ const X_PLAN_LINE: Record<AutomationLocale, string> = (() => {
       `enlaces incluidos, los créditos de X de la página de Facturación cubren el resto.`,
   }
 })()
-/** What a file attached in the ChatGPT chat can weigh: the link-fetch cap ("100 MB"). */
-const CHATGPT_FILE_CAP = formatUploadCap(MAX_URL_FETCH_UPLOAD_BYTES)
+/** What a video attached in the ChatGPT chat can weigh: streamed to storage, so the upload cap ("1 GB"). */
+const CHATGPT_FILE_CAP = formatUploadCap(MAX_VIDEO_PDF_UPLOAD_BYTES)
 
 
 /**
@@ -5194,8 +5194,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: 'Can I attach the video in ChatGPT?',
           answer:
             `Yes. A video you attach in the ChatGPT conversation, up to ${CHATGPT_FILE_CAP}, goes onto the post. ` +
-            `ChatGPT's mobile apps do not pass the file on, and a larger video, up to ${UPLOAD_CAP}, goes in through ` +
-            `the media link ChatGPT gives you with the draft, which opens the post in Antwork with the media picker open.`,
+            `ChatGPT's mobile apps do not pass the file on, so from a phone the video goes in through the media ` +
+            `link ChatGPT gives you with the draft, which opens the post in Antwork with the media picker open.`,
         },
         {
           question: 'What can I set on a TikTok post?',
@@ -5269,9 +5269,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: '¿Puedo adjuntar el vídeo en ChatGPT?',
           answer:
             `Sí. Un vídeo que adjuntas en la conversación de ChatGPT, de hasta ${CHATGPT_FILE_CAP}, va a la ` +
-            `publicación. Las apps móviles de ChatGPT no pasan el archivo, y un vídeo más grande, de hasta ` +
-            `${UPLOAD_CAP}, se añade desde el enlace de medios que te da ChatGPT con el borrador, que abre la ` +
-            `publicación en Antwork con el selector de medios abierto.`,
+            `publicación. Las apps móviles de ChatGPT no pasan el archivo, así que desde el móvil el vídeo se ` +
+            `añade desde el enlace de medios que te da ChatGPT con el borrador, que abre la publicación en ` +
+            `Antwork con el selector de medios abierto.`,
         },
         {
           question: '¿Qué puedo ajustar en una publicación de TikTok?',

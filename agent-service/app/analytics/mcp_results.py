@@ -318,6 +318,9 @@ _EXPECTED_CODES = frozenset(
         # `add_media(file=...)`: ChatGPT's short-lived download link expired or
         # was refused before the file was fetched; the user re-attaches it.
         "chatgpt_file_expired",
+        # `add_media(file=...)`: a ChatGPT attachment that did not finish
+        # copying to storage in time; the user uploads it on the Media page.
+        "transfer_timeout",
     }
 )
 

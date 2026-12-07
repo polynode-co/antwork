@@ -12911,7 +12911,7 @@
       "intro": "These ceilings apply to anything you upload, before the platform gets a say:",
       "image": "Images up to {size}",
       "video": "Video and PDF up to {size}",
-      "link": "Files your AI adds from a link or a ChatGPT attachment, up to {size}",
+      "link": "Files your AI adds from a link, up to {size}. A file attached in ChatGPT has the upload limits above",
       "storageTitle": "Media storage",
       "storage": "Your media library has room for {freeStorage} GB on Free, {builderStorage} GB on Pro, {businessStorage} GB on Business, {scaleStorage} GB on Scale and {agencyStorage} GB on Agency, counted across every workspace you own (teammates' uploads count toward the owner's plan). During a trial, the trial plan's storage applies.",
       "storageRefused": "An upload that would go past it is refused before anything is stored, with `storage_limit_reached`. Nothing already stored is deleted and every post keeps its media; deleting files you no longer need frees space at once.",

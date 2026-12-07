@@ -82,8 +82,8 @@ from app.storage.firebase_storage import (
     UrlUploadFailure,
     delete_stored_media,
     ensure_firebase_token,
-    fetch_and_upload_from_url,
     probe_video_duration_seconds,
+    stream_url_to_storage,
     upload_size_cap_for_mime,
 )
 from app.uploads.tickets import MAX_TICKET_POSTS, UPLOAD_REQUEST_TIMEOUT, UPLOAD_TICKET_TTL
@@ -7162,13 +7162,20 @@ def _mb(n: int) -> str:
 
 # Where a file past the link-fetch cap can still go. A link is fetched whole
 # into the agent's memory, so that path stops at `urlFetchBytes`; the upload
-# endpoint and the web app's Media page stream straight to storage and take
-# video and PDF up to `videoPdfBytes`, the same ceiling the web has.
+# endpoint, a ChatGPT attachment and the web app's Media page stream straight
+# to storage and take video and PDF up to `videoPdfBytes`, the web's ceiling.
 _BIG_FILE_HINT = (
     f"Video and PDF up to {_mb(upload_size_cap_for_mime('video/mp4') or 0)} can still be "
-    "added: from a shell or sandbox, `add_media(upload={})` and one curl; otherwise "
-    "ask the user to upload it on the Media page of the antwork.io web app, then "
-    "attach it with `list_media` + `add_media(media_ids=[...])`."
+    "added: attached in a ChatGPT chat, `add_media(file=...)`; from a shell or sandbox, "
+    "`add_media(upload={})` and one curl; otherwise ask the user to upload it on the "
+    "Media page of the antwork.io web app, then attach it with `list_media` + "
+    "`add_media(media_ids=[...])`."
+)
+
+#: The caps a ChatGPT attachment meets, as one phrase: the same as an upload's.
+_CHATGPT_FILE_CAPS = (
+    f"{_mb(upload_size_cap_for_mime('image/png') or 0)} for images, "
+    f"{_mb(upload_size_cap_for_mime('video/mp4') or 0)} for video and PDF"
 )
 
 
@@ -7185,17 +7192,26 @@ def _chatgpt_file_failure_response(failure: Any) -> dict[str, Any]:
     if code == "too_large":
         size = f" ({_mb(failure.size)})" if getattr(failure, "size", None) else ""
         cap = (
-            f"The limit for a ChatGPT attachment is {_mb(failure.max_size)}. "
+            f"The limit for this type of ChatGPT attachment is {_mb(failure.max_size)}. "
             if getattr(failure, "max_size", None)
-            else "The limits for a ChatGPT attachment are 10 MB for images, 100 MB for video and PDF. "
+            else f"The limits for a ChatGPT attachment are {_CHATGPT_FILE_CAPS}. "
         )
         return {
             "error": (
-                f"The file is too large to take from ChatGPT{size}. {cap}A bigger video or PDF (up to 1 GB) "
-                "can be uploaded on the Media page of the antwork.io web app, then attached with "
-                "`list_media` + `add_media(media_ids=[...])`."
+                f"The file is too large to take from ChatGPT{size}. {cap}Ask the user to make it "
+                "smaller (a shorter or compressed video, or a lighter export) and attach it again."
             ),
             "code": "too_large",
+        }
+    if code == "transfer_timeout":
+        return {
+            "error": (
+                f"The file did not finish copying from ChatGPT within {_CHATGPT_FILE_SECONDS // 60} "
+                "minutes, so nothing was stored. Ask the user to upload it on the Media page of the "
+                "antwork.io web app (`libraryUrl` from add_media or list_media), then attach it with "
+                "`list_media` + `add_media(media_ids=[...])`."
+            ),
+            "code": "transfer_timeout",
         }
     if code == "remote_http_error" or code in ("fetch_failed", "fetch_timeout"):
         status = getattr(failure, "status", None)
@@ -7614,7 +7630,7 @@ async def add_media(
 
     PNG, JPEG, GIF, WebP, AVIF images up to 10 MB (converted to the platform's
     format at publish, so never re-export one); MP4, MOV, WebM video and PDF up
-    to 1 GB by `upload`, 100 MB by `url` or `file`.
+    to 1 GB by `upload` or `file`, 100 MB by `url`.
 
     Shorts, Reels, TikToks and stories are vertical (9:16) video, made
     vertical from the start: a landscape video shrunk onto a blurred or padded
@@ -7775,13 +7791,30 @@ async def _stored_response(
     return response
 
 
+#: How long `add_media(file=...)` gives one ChatGPT attachment to reach
+#: storage: room for a 1 GB video at the speeds between OpenAI's file host and
+#: Cloud Storage, inside the service's 900 s request timeout. Past it the
+#: transfer is cancelled and the answer routes the file to the Media page.
+_CHATGPT_FILE_SECONDS = 240
+
+
+def _delete_abandoned_transfer(transfer: asyncio.Future) -> None:
+    """Delete a ChatGPT file that reached storage after its call gave up on it."""
+    if transfer.cancelled() or transfer.exception() is not None:
+        return
+    stored = transfer.result()
+    if not isinstance(stored, UrlUploadFailure):
+        # Off the event loop: the delete is a network call.
+        asyncio.get_running_loop().run_in_executor(None, delete_stored_media, stored.url)
+
+
 async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) -> dict[str, Any]:
     """`add_media(file=...)`: download a ChatGPT attachment server-side.
 
     The only local-file path on ChatGPT: its tool runtime has no shell holding
     the attachment, so an upload address has nothing to send. The bytes never
-    enter the conversation, so a 100 MB video costs the same context as a 10 KB
-    one.
+    enter the conversation, so a 1 GB video costs the same context as a 10 KB
+    one, and they stream to storage (`stream_url_to_storage`), never held whole.
 
     KNOWN LIMITATION: the ChatGPT mobile apps send a placeholder string with no
     URL, an OpenAI bug (openai/openai-apps-sdk-examples#185). The refusal below
@@ -7834,14 +7867,13 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
             "[MCP add_media file] workspace=%s file_id=%s mime=%s",
             wid, file.file_id, file.mime_type,
         )
-        # Asked once the file is downloaded and its size known, before it is
-        # stored: the owner's media storage (`checkMediaStorage`).
+        # The owner's media storage (`checkMediaStorage`): asked with the
+        # declared length before storage opens, and with the real size before
+        # the stored object is finalized.
         storage_refusal: dict[str, Any] = {}
-        downloaded: list[int] = []
         actor_id = get_user_id()
 
         def admit(size: int) -> bool:
-            downloaded.append(size)
             try:
                 nextjs_client.check_media_storage(wid, actor_id=actor_id, size=size)
             except nextjs_client.InternalRefusal as refusal:
@@ -7856,33 +7888,47 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
                 logger.warning("[MCP add_media file] storage check failed (%s)", type(exc).__name__)
             return True
 
-        try:
-            stored = await asyncio.wait_for(
-                asyncio.to_thread(
-                    fetch_and_upload_from_url, wid, file.download_url, prefix="upload", admit=admit
-                ),
-                timeout=120,
+        # Streamed to storage, never held whole, so video and PDF take the
+        # same `videoPdfBytes` ceiling as an upload. The transfer stops itself
+        # at its deadline and cancels the partial upload; the outer wait is
+        # only for a thread stuck past that in one network read.
+        deadline = time.monotonic() + _CHATGPT_FILE_SECONDS
+        transfer = asyncio.ensure_future(
+            asyncio.to_thread(
+                stream_url_to_storage, wid, file.download_url, prefix="upload", admit=admit, deadline=deadline
             )
-        except asyncio.TimeoutError:
+        )
+        try:
+            done, _ = await asyncio.wait({transfer}, timeout=_CHATGPT_FILE_SECONDS + 45)
+        except asyncio.CancelledError:
+            # error-reporting: log-only — re-raised; the cancellation is the
+            # caller's. The call went away (the client hung up): nobody will register
+            # what the thread stores, so it is deleted when it lands.
+            transfer.add_done_callback(_delete_abandoned_transfer)
+            raise
+        if not done:
             # error-reporting: log-only — no `exc_info`, so the bridge in
-            # `analytics/errors.py` leaves it alone. A slow fetch from
+            # `analytics/errors.py` leaves it alone. A stalled read from
             # OpenAI's file host is their latency, not a line of our code.
-            logger.error("[MCP add_media file] download timed out after 120s")
-            return {"error": "Downloading the file from ChatGPT timed out after 120 seconds."}
+            # The file this call gave up on never reaches the library, so a
+            # transfer that does finish later is deleted, not left behind.
+            transfer.add_done_callback(_delete_abandoned_transfer)
+            logger.error("[MCP add_media file] transfer still running after %ss", _CHATGPT_FILE_SECONDS + 45)
+            return _chatgpt_file_failure_response(UrlUploadFailure("transfer_timeout"))
+        stored = transfer.result()
 
         if storage_refusal:
             return _storage_refusal(wid, storage_refusal)
-        if not isinstance(stored, str):
+        if isinstance(stored, UrlUploadFailure):
             return _with_captions_hint(_chatgpt_file_failure_response(stored), file.mime_type, file.file_name)
-        url = stored
 
         return await _stored_response(
             wid,
-            url,
+            stored.url,
             post_ids,
-            file.mime_type or "application/octet-stream",
+            stored.content_type,
             file.file_name or None,
-            size=downloaded[-1] if downloaded else None,
+            size=stored.size,
             fileName=file.file_name,
         )
     except Exception as e:

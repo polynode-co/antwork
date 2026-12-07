@@ -113,30 +113,6 @@ def test_upload_from_url_keeps_its_none_contract(monkeypatch, no_store):
 # --- add_media(url=...): the reason reaches the model ------------------------
 
 
-@pytest.fixture
-def media_scope():
-    from app.mcp import context
-
-    token = context._scopes.set(frozenset({"read", "write", "media"}))
-    try:
-        yield
-    finally:
-        context._scopes.reset(token)
-
-
-async def _upload_with(failure: UrlUploadFailure) -> dict:
-    with (
-        patch.object(server, "_resolve_wid", side_effect=lambda _w: "ws"),
-        patch.object(server, "get_user_id", return_value="user-1"),
-        patch.object(server.url_fetch_limiter, "retry_after", return_value=0),
-        patch.object(server, "fetch_and_upload_from_url", return_value=failure),
-        patch.object(server.nextjs_client, "register_media", side_effect=AssertionError("must not register")),
-    ):
-        return await server.add_media(url="https://chatgpt.com/c/abc")
-
-
-
-
 # --- drive share links (resolved in Next.js, `src/lib/media/share-links.ts`) ---
 
 

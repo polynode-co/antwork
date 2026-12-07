@@ -12911,7 +12911,7 @@
       "intro": "Estos techos se aplican a lo que subes, antes de que la plataforma opine:",
       "image": "Imágenes hasta {size}",
       "video": "Vídeo y PDF hasta {size}",
-      "link": "Archivos que tu IA añade desde un enlace o un adjunto de ChatGPT, hasta {size}",
+      "link": "Archivos que tu IA añade desde un enlace, hasta {size}. Un archivo adjunto en ChatGPT tiene los límites de subida de arriba",
       "storageTitle": "Almacenamiento de medios",
       "storage": "Tu biblioteca de medios tiene sitio para {freeStorage} GB en Free, {builderStorage} GB en Pro, {businessStorage} GB en Business, {scaleStorage} GB en Scale y {agencyStorage} GB en Agency, sumando todos los espacios de trabajo de los que eres propietario (lo que suben tus compañeros cuenta para el plan del propietario). Durante una prueba se aplica el almacenamiento del plan de la prueba.",
       "storageRefused": "Una subida que lo superaría se rechaza antes de guardar nada, con `storage_limit_reached`. No se borra nada de lo ya guardado y cada publicación conserva sus medios; borrar archivos que ya no necesitas libera espacio al momento.",

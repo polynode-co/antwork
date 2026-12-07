@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import ipaddress
 import socket
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from urllib.parse import urljoin
 
@@ -88,11 +90,14 @@ def check_url(url: str) -> None:
     resolve_public(url)
 
 
-def safe_get(client: httpx.Client, url: str, *, max_bytes: int) -> Fetched:
-    """GET *url*, pinned to vetted IPs, checking every redirect hop.
+@contextmanager
+def safe_stream(client: httpx.Client, url: str) -> Iterator[httpx.Response]:
+    """GET *url* as `safe_get` does, yielding the final response unread.
 
-    Raises `BlockedUrl` for a refused hop, `ResponseTooLarge` past
-    `max_bytes`, and lets httpx errors propagate.
+    For a caller that must not hold the body: it reads `iter_bytes()` itself
+    and enforces its own size cap on the running total. Every redirect hop is
+    vetted the same way; the response is closed on exit. Raises `BlockedUrl`
+    for a refused hop and lets httpx errors propagate.
     """
     for _ in range(_MAX_REDIRECTS + 1):
         parsed, ip = resolve_public(url)
@@ -108,12 +113,23 @@ def safe_get(client: httpx.Client, url: str, *, max_bytes: int) -> Fetched:
             if resp.is_redirect and location:
                 url = urljoin(str(parsed), location)
                 continue
-            body = bytearray()
-            for chunk in resp.iter_bytes():
-                body += chunk
-                if len(body) > max_bytes:
-                    raise ResponseTooLarge(f"Body exceeds {max_bytes} bytes")
-            return Fetched(resp.status_code, resp.headers, bytes(body))
+            yield resp
+            return
         finally:
             resp.close()
     raise BlockedUrl(f"More than {_MAX_REDIRECTS} redirects")
+
+
+def safe_get(client: httpx.Client, url: str, *, max_bytes: int) -> Fetched:
+    """GET *url*, pinned to vetted IPs, checking every redirect hop.
+
+    Raises `BlockedUrl` for a refused hop, `ResponseTooLarge` past
+    `max_bytes`, and lets httpx errors propagate.
+    """
+    with safe_stream(client, url) as resp:
+        body = bytearray()
+        for chunk in resp.iter_bytes():
+            body += chunk
+            if len(body) > max_bytes:
+                raise ResponseTooLarge(f"Body exceeds {max_bytes} bytes")
+        return Fetched(resp.status_code, resp.headers, bytes(body))
