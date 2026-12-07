@@ -4,6 +4,7 @@
  */
 
 import { initializeAdmin, getAdminStorage } from '@/lib/firebase-admin';
+import { firebaseDownloadUrl } from '@/lib/media/storage-origin';
 
 /**
  * Download an image from an external URL and upload it to Firebase Storage
@@ -65,10 +66,7 @@ export async function downloadAndStoreImage(
     });
 
     // Construct Firebase Storage download URL (works without signing)
-    const bucketName = bucket.name;
-    const downloadUrl = `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodeURIComponent(storagePath)}?alt=media&token=${downloadToken}`;
-
-    return downloadUrl;
+    return firebaseDownloadUrl(bucket.name, storagePath, downloadToken);
   } catch (error) {
     // error-reporting: log-only — returns null and the caller keeps the original
     // remote URL

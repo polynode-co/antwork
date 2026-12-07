@@ -58,6 +58,7 @@ import {
   type ShareProvider,
 } from './share-links';
 import { checkMediaStorage, type StorageRefusal } from './storage-limit';
+import { firebaseDownloadUrl } from './storage-origin';
 
 const IMAGE_MAX_BYTES: number = rules.uploadLimits.imageBytes;
 /** A link is read whole into memory before it is stored, so it has its own, lower cap. */
@@ -317,7 +318,7 @@ export async function storeBytes(workspaceId: string, data: Buffer, contentType:
   await bucket.file(path).save(data, {
     metadata: { contentType, metadata: { firebaseStorageDownloadTokens: token } },
   });
-  return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
+  return firebaseDownloadUrl(bucket.name, path, token);
 }
 
 /** How long a fetched link's stored copy stands in for fetching it again. */

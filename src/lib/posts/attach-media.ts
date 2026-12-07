@@ -37,6 +37,7 @@ import { checkMediaForPublish, facebookReelProblem, mediaFileBlocker, storyVideo
 import { publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { dispatchRefusal } from './dispatch-guards';
 import { isDocumentId } from '@/lib/firestore-ids';
+import { STORAGE_EMULATOR_ORIGIN, storageEmulatorOn } from '@/lib/media/storage-origin';
 import type { AwaitingSendOutcome } from './awaiting-media';
 
 type Json = Record<string, unknown>;
@@ -189,6 +190,13 @@ function workspaceStoragePath(mediaUrl: string, workspaceId: string): string | n
   // urlsplit: leading C0 controls and spaces go, tabs and newlines anywhere go.
   const url = mediaUrl.replace(/^[\x00-\x20]+/, '').replace(/[\t\r\n]/g, '');
   const schemeEnd = url.indexOf(':');
+  // The local Storage emulator under `dev:emu` (`storage-origin.ts`).
+  if (storageEmulatorOn() && url.startsWith(`${STORAGE_EMULATOR_ORIGIN}/`)) {
+    const local = new URL(url);
+    const marker = local.pathname.indexOf('/o/');
+    const objectPath = marker === -1 ? '' : unquote(local.pathname.slice(marker + 3));
+    return objectPath.startsWith(`workspaces/${workspaceId}/`) ? objectPath : null;
+  }
   if (schemeEnd <= 0 || url.slice(0, schemeEnd).toLowerCase() !== 'https') return null;
   let rest = url.slice(schemeEnd + 1);
   if (!rest.startsWith('//')) return null;

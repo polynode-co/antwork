@@ -99,7 +99,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
         // error-reporting: log-only — a URL that will not parse is handled by the
         // fallback below
         // If URL parsing fails, try to extract Firebase Storage URL from the string
-        const firebaseUrlMatch = url.match(/https:\/\/firebasestorage\.googleapis\.com\/[^\s&]+/);
+        const firebaseUrlMatch = url.match(/(?:https:\/\/firebasestorage\.googleapis\.com|http:\/\/127\.0\.0\.1:9199)\/[^\s&]+/);
         if (firebaseUrlMatch) {
           url = firebaseUrlMatch[0];
         }

@@ -82,6 +82,7 @@ from app.storage.firebase_storage import (
     UrlUploadFailure,
     delete_stored_media,
     ensure_firebase_token,
+    is_download_url,
     probe_video_duration_seconds,
     stream_url_to_storage,
     upload_size_cap_for_mime,
@@ -3134,9 +3135,6 @@ def _draft_result_from_row(
     return result
 
 
-_LIBRARY_MEDIA_HOST = "firebasestorage.googleapis.com"
-
-
 async def _library_media_urls(wid: str, urls: list[str] | None) -> list[str] | dict[str, Any] | None:
     """`media_urls` as library URLs: a public link is fetched into the library first.
 
@@ -3153,7 +3151,7 @@ async def _library_media_urls(wid: str, urls: list[str] | None) -> list[str] | d
         if not isinstance(url, str) or not url.strip():
             continue
         url = url.strip()
-        if (urlparse(url).hostname or "").lower() == _LIBRARY_MEDIA_HOST:
+        if is_download_url(url):
             out.append(url)
             continue
         imported = await _add_from_url(wid, url, [])
@@ -8459,7 +8457,7 @@ def _is_workspace_storage_url(media_url: str, wid: str) -> bool:
     except ValueError:
         # error-reporting: log-only — an unparseable string is simply not one.
         return False
-    if parsed.scheme != "https" or (parsed.hostname or "").lower() != "firebasestorage.googleapis.com":
+    if not is_download_url(media_url):
         return False
     _, sep, encoded = parsed.path.partition("/o/")
     return bool(sep) and unquote(encoded).startswith(f"workspaces/{wid}/")

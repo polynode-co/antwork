@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 
 /**
- * Start the Firestore + Auth emulators for `npm run dev:emu`.
+ * Start the Firestore, Auth and Storage emulators for `npm run dev:emu`.
  *
  * Part of `dev:full` too, where it exits straight away: USE_FIREBASE_EMULATORS
  * is unset there, and one script list with a no-op beats two copies of it that
  * drift.
  *
  * State persists in `.emulator-data/` (gitignored) between runs, so the users
- * and workspaces you made yesterday are still there. `npm run dev:emu:reset`
+ * and workspaces you made yesterday are still there, and so are their media
+ * files. `npm run dev:emu:reset`
  * wipes it, which is how you get to be a brand-new signup again.
  *
  * Signing in: magic links are not emailed — the emulator prints the link in
@@ -50,7 +51,7 @@ const args = [
   'firebase-tools@13.35.1',
   'emulators:start',
   '--only',
-  'firestore,auth',
+  'firestore,auth,storage',
   '--project',
   PROJECT,
   '--export-on-exit',

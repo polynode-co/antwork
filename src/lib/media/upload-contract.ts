@@ -10,6 +10,7 @@
 
 import { randomBytes } from 'crypto';
 
+import { firebaseDownloadUrl } from '@/lib/media/storage-origin';
 import { uploadCapForFile } from '@/lib/media/upload-limits';
 
 export type UploadKind = 'media' | 'logo';
@@ -97,8 +98,5 @@ export function storageObjectPath(
  * tokenless media URL resolves without a download token.
  */
 export function publicMediaUrl(bucketName: string, path: string): string {
-  return (
-    `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/` +
-    `${encodeURIComponent(path)}?alt=media`
-  );
+  return firebaseDownloadUrl(bucketName, path);
 }

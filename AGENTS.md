@@ -27,7 +27,7 @@ Web, MCP and REST API (the `antwork` CLI is an MCP client, so it is the MCP colu
 |---|---|
 | Type-check | `npm run type-check` |
 | Build (Next only: does NOT type-check or lint) | `npm run build` |
-| Dev server / full stack on local Firestore + Auth emulators | `npm run dev` / `npm run dev:emu` (`dev:emu:reset` from zero; any email signs in; indexes not enforced) |
+| Dev server / full stack on local Firestore + Auth + Storage emulators | `npm run dev` / `npm run dev:emu` (`dev:emu:reset` from zero; any email signs in; indexes not enforced) |
 | Python quick syntax check | `python3 -c "import ast; ast.parse(open('agent-service/app/mcp/server.py').read())"` |
 | Python lint / tests | `cd agent-service && ruff check .` / `pytest` |
 | TS unit tests / E2E (real APIs, paid: only if asked) | `npm test` / `npm run test:e2e` |

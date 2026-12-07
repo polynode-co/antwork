@@ -6,19 +6,20 @@
 // loads (the auth providers), which reach it with `import('@/lib/firebase')`
 // (#3332, see ./firebase-auth).
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+import { connectStorageEmulator, getStorage } from "firebase/storage";
 import { auth, firebaseApp, googleProvider } from "./firebase-auth";
 
 const dbInstance = getFirestore(firebaseApp);
 const storageInstance = getStorage(firebaseApp);
 
-// `npm run dev:emu` only: Firestore on the local emulator (Auth's is in
-// ./firebase-auth). Storage is not emulated — media stays in the dev bucket.
+// `npm run dev:emu` only: Firestore and Storage on the local emulators (Auth's
+// is in ./firebase-auth). Ports match firebase.json.
 if (
   process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === "1" &&
   process.env.NODE_ENV !== "production"
 ) {
   connectFirestoreEmulator(dbInstance, "127.0.0.1", 8637);
+  connectStorageEmulator(storageInstance, "127.0.0.1", 9199);
 }
 
 export { auth, googleProvider };

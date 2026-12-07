@@ -37,7 +37,7 @@ Self-hosting is supported on a best-effort basis: there is no support contract a
 You need:
 
 - Node 26 (the version in `Dockerfile` and the CI checks) and Python 3.12 or later with [uv](https://docs.astral.sh/uv/)
-- For the Firebase emulators, a Java runtime (11 or later); `dev:emu` fetches a pinned `firebase-tools` through `npx`. Or your own Firebase project (Firestore and Authentication; see above)
+- For the Firebase emulators (Firestore, Auth and Storage, so media stays on your machine too; uploads there go through the app, up to 32 MB a file), a Java runtime (11 or later); `dev:emu` fetches a pinned `firebase-tools` through `npx`. Or your own Firebase project (Firestore and Authentication; see above)
 
 Optional on the emulators, needed for a real deployment:
 

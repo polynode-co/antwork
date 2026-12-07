@@ -100,4 +100,19 @@ describe('canSignUrls', () => {
     await expect(canSignUrls()).resolves.toBe(false)
     await expect(canSignUrls()).resolves.toBe(true)
   })
+
+  it('is false on the Storage emulator, even for a service account', async () => {
+    // A signature names the real bucket; under `dev:emu` uploads take the
+    // proxy route into the emulator instead.
+    mockGetCredentials.mockResolvedValue({ client_email: 'sa@p.iam.gserviceaccount.com' })
+    const saved = process.env.NEXT_PUBLIC_FIREBASE_EMULATORS
+    process.env.NEXT_PUBLIC_FIREBASE_EMULATORS = '1'
+    try {
+      const { canSignUrls } = await load()
+      await expect(canSignUrls()).resolves.toBe(false)
+    } finally {
+      if (saved === undefined) delete process.env.NEXT_PUBLIC_FIREBASE_EMULATORS
+      else process.env.NEXT_PUBLIC_FIREBASE_EMULATORS = saved
+    }
+  })
 })
