@@ -8944,10 +8944,13 @@ async def report_issue(
     except Exception:
         logger.exception("[MCP report_issue] failed")
         return {"error": "The report could not be sent. The user can write to iker.gonzalez@antwork.io."}
+    # Filed in the tracker, the reference is `AW-<n>` and the message promises
+    # an email once the fix is released; otherwise the plain acknowledgement.
     return {
         "reported": True,
         "reference": answer.get("reference"),
-        "message": "Reported to the Antwork team, who read every report. Let the user know.",
+        "message": answer.get("message")
+        or "Reported to the Antwork team, who read every report. Let the user know.",
     }
 
 

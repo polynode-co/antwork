@@ -3,6 +3,7 @@ import { sendAdminNotice } from '@/lib/admin-notice';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { rateLimit, releaseRateLimit } from '@/lib/rate-limit';
+import { fileReport, trackerReference } from '@/lib/issue-tracker/file-report';
 
 /**
  * An AI client reporting something that looks like an Antwork defect, from MCP
@@ -20,6 +21,14 @@ import { rateLimit, releaseRateLimit } from '@/lib/rate-limit';
  * The AI writes `whatHappened` and `expected` freely, so they can carry post
  * copy: they go into the email and the event, never into an `$exception`
  * (this is the product-event tier, not a defect our code detected).
+ *
+ * Each report is also filed in the private tracker (`fileReport`,
+ * `src/lib/issue-tracker/file-report.ts`): a new issue, or a comment on the
+ * open one holding the same problem. The AI then gets the tracker reference
+ * (`AW-<n>`) instead of the internal one, the email links the issue, and the
+ * reporter hears when the fix is released (`issue-tracker/fixed-reports.ts`).
+ * Without the tracker token, over its daily limits, or when GitHub fails, the
+ * report goes on exactly as above, unfiled.
  */
 
 export const ISSUE_TEXT_LIMIT = 2000;
@@ -48,11 +57,13 @@ export interface IssueReportInput {
   workspaceId?: string | null;
   clientName?: string | null;
   clientSurface?: string | null;
+  /** The agent service's build, for the tracker issue. */
+  agentRevision?: string | null;
   trail?: IssueTrailCall[];
 }
 
 export type IssueReportResult =
-  | { ok: true; reference: string; emailed: boolean; groupKey: string }
+  | { ok: true; reference: string; emailed: boolean; groupKey: string; filed: boolean; message: string }
   | { ok: false; code: 'invalid_arguments'; message: string };
 
 /** A name we put in a subject and a grouping key: a tool name or an error code, nothing a client can spell freely. */
@@ -118,6 +129,19 @@ export async function reportIssue(input: IssueReportInput): Promise<IssueReportR
 
   const client = input.clientName || input.clientSurface || 'unknown client';
 
+  const filing = await fileReport({
+    reference,
+    userId: input.userId,
+    whatHappened,
+    expected,
+    groupKey,
+    clientName: client,
+    workspaceId: input.workspaceId ?? null,
+    postId: input.postId ?? null,
+    agentRevision: input.agentRevision ?? null,
+    trail,
+  });
+
   await captureServer(
     input.userId,
     EVENTS.MCP_ISSUE_REPORTED,
@@ -131,6 +155,10 @@ export async function reportIssue(input: IssueReportInput): Promise<IssueReportR
       trail_length: trail.length,
       emailed,
       reference,
+      filed: filing.filed,
+      ...(filing.filed
+        ? { tracker_issue: trackerReference(filing.issueNumber), duplicate: filing.duplicate }
+        : { not_filed_reason: filing.reason }),
       what_happened: clip(whatHappened, 500),
     },
     undefined,
@@ -158,10 +186,34 @@ export async function reportIssue(input: IssueReportInput): Promise<IssueReportR
         ['Workspace', input.workspaceId],
         ['Post', input.postId],
         ['Reference', reference],
+        [
+          'Issue',
+          filing.filed
+            ? `${filing.url}${filing.duplicate ? ` (report ${filing.reports} of this problem)` : ''}`
+            : `not filed (${filing.reason})`,
+        ],
       ],
       body: `Recent tool calls (oldest first):\n\n${trailBody(trail)}`,
     });
   }
 
-  return { ok: true, reference, emailed, groupKey };
+  if (filing.filed) {
+    const tracked = trackerReference(filing.issueNumber);
+    return {
+      ok: true,
+      reference: tracked,
+      emailed,
+      groupKey,
+      filed: true,
+      message: `Reported to the Antwork team as ${tracked}. Tell the user: we'll look at it, and they will get an email when it is fixed.`,
+    };
+  }
+  return {
+    ok: true,
+    reference,
+    emailed,
+    groupKey,
+    filed: false,
+    message: 'Reported to the Antwork team, who read every report. Let the user know.',
+  };
 }

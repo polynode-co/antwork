@@ -10,8 +10,13 @@ import { sendAdminNotice } from '@/lib/admin-notice'
 import { captureServer } from '@/lib/server-analytics'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth'
+import { fileReport } from '@/lib/issue-tracker/file-report'
 
 jest.mock('@/lib/admin-notice', () => ({ sendAdminNotice: jest.fn(async () => undefined) }))
+jest.mock('@/lib/issue-tracker/file-report', () => ({
+  ...jest.requireActual('@/lib/issue-tracker/file-report'),
+  fileReport: jest.fn(async () => ({ filed: false, reason: 'unconfigured' })),
+}))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
 jest.mock('@/lib/api-error', () => ({
@@ -84,6 +89,29 @@ describe('reportIssue', () => {
     expect(sixth).toMatchObject({ emailed: false })
     const other = await reportIssue({ userId: 'someone', whatHappened: 'x', toolName: 'get_post', trail: [] })
     expect(other).toMatchObject({ emailed: true })
+  })
+
+  it('answers the tracker reference once filed, and still emails Iker with the issue', async () => {
+    ;(fileReport as jest.Mock).mockResolvedValueOnce({
+      filed: true,
+      issueNumber: 42,
+      url: 'https://github.com/polynode-co/antwork.io/issues/42',
+      duplicate: false,
+      reports: 1,
+    })
+    const out = await report()
+    expect(out).toMatchObject({ ok: true, reference: 'AW-42', filed: true, emailed: true })
+    expect(out.ok && out.message).toContain("we'll look at it")
+    expect(out.ok && out.message).not.toContain('github.com')
+    expect(notice.mock.calls[0][0].lines).toContainEqual(['Issue', 'https://github.com/polynode-co/antwork.io/issues/42'])
+    expect(capture).toHaveBeenCalledWith('u1', 'mcp_issue_reported', expect.objectContaining({ filed: true, tracker_issue: 'AW-42' }), undefined, { surface: 'mcp' })
+  })
+
+  it('keeps the plain acknowledgement when the report could not be filed', async () => {
+    const out = await report()
+    expect(out).toMatchObject({ ok: true, filed: false })
+    expect(out.ok && out.reference).toMatch(/^r_/)
+    expect(notice.mock.calls[0][0].lines).toContainEqual(['Issue', 'not filed (unconfigured)'])
   })
 
   it('refuses a report with nothing in it', async () => {
