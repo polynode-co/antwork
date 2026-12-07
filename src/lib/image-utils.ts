@@ -1,3 +1,5 @@
+import { isStorageDownloadUrl, isGcsPublicUrl } from '@/lib/media/storage-origin'
+
 /**
  * Utility functions for handling image URLs, especially Firebase Storage URLs
  * that require authentication.
@@ -15,7 +17,7 @@ export function getImageUrl(url: string | undefined | null): string | undefined 
 
   // Check if it's a Firebase Storage URL (private, needs proxy)
   // These URLs have format: https://firebasestorage.googleapis.com/v0/b/...
-  if (url.includes('firebasestorage.googleapis.com')) {
+  if (isStorageDownloadUrl(url)) {
     // Use proxy endpoint to handle authentication
     return `/api/image/proxy?url=${encodeURIComponent(url)}`
   }
@@ -23,7 +25,7 @@ export function getImageUrl(url: string | undefined | null): string | undefined 
   // Public Google Cloud Storage URLs (e.g., https://storage.googleapis.com/bucket/path)
   // These are public and don't need proxying - used for social profile images
   // Return as-is since they're publicly accessible
-  if (url.includes('storage.googleapis.com')) {
+  if (isGcsPublicUrl(url)) {
     return url
   }
 

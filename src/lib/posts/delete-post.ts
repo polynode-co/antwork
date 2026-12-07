@@ -76,7 +76,7 @@ async function deleteFlatMetricSnapshots(postId: string): Promise<number> {
   } catch (error) {
     // error-reporting: log-only — see the note above. The next run of the
     // backfill script reconciles, and the rows are analytics-only.
-    console.warn(`Failed to clear post_metric_snapshots for post ${postId}:`, error);
+    console.warn('Failed to clear post_metric_snapshots for post %s:', postId, error);
   }
   return total;
 }

@@ -725,7 +725,7 @@ export function findUnsupportedMediaForPlatform(
   const unsupported: Array<{ url: string; mediaType: MediaType }> = [];
   for (const url of mediaUrls) {
     const storageUrl = extractFirebaseStorageUrl(url) || url;
-    const pathMatch = storageUrl.match(/\/o\/(.+?)\?/);
+    const pathMatch = storageUrl.match(/\/o\/([^?]+)\?/);
     const path = pathMatch?.[1] ? decodeURIComponent(pathMatch[1]) : storageUrl;
     const mediaType = detectMediaTypeFromPath(path);
     if (!mediaType) continue;
@@ -786,7 +786,7 @@ export function findMediaMixProblemForUrls(platform: string, mediaUrls: string[]
     platform,
     mediaUrls.map(url => {
       const storageUrl = extractFirebaseStorageUrl(url) || url;
-      const pathMatch = storageUrl.match(/\/o\/(.+?)\?/);
+      const pathMatch = storageUrl.match(/\/o\/([^?]+)\?/);
       let path = storageUrl.split('?')[0];
       if (pathMatch?.[1]) {
         try {
@@ -876,10 +876,9 @@ export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
         if (isStorageDownloadUrl(decodedUrl)) {
           return decodedUrl;
         }
-        if (decodedUrl.includes('storage.googleapis.com')) {
-          const converted = convertGcsToFirebaseStorageUrl(decodedUrl);
-          if (converted) return converted;
-        }
+        // Parses the host itself: null for anything but storage.googleapis.com.
+        const converted = convertGcsToFirebaseStorageUrl(decodedUrl);
+        if (converted) return converted;
       }
     } catch (error) {
       // error-reporting: log-only — URL parsing probe; null means "not a storage
@@ -888,12 +887,9 @@ export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
     }
   }
 
-  // GCS public URL: https://storage.googleapis.com/bucket-name/path/to/file
-  if (mediaUrl.includes('storage.googleapis.com')) {
-    return convertGcsToFirebaseStorageUrl(mediaUrl);
-  }
-
-  return null;
+  // GCS public URL: https://storage.googleapis.com/bucket-name/path/to/file.
+  // The converter checks the parsed host and answers null for anything else.
+  return convertGcsToFirebaseStorageUrl(mediaUrl);
 }
 
 /**

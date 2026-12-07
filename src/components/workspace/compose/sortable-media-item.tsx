@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin'
 import React from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -89,7 +90,7 @@ export function SortableMediaItem({
 
   // Build PDF URL (proxy Firebase Storage URLs; use blob URLs directly)
   const pdfUrl = isPdf
-    ? (url.includes('firebasestorage.googleapis.com')
+    ? (isStorageDownloadUrl(url)
         ? `/api/image/proxy?url=${encodeURIComponent(url)}`
         : url)
     : url

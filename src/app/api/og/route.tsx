@@ -272,7 +272,7 @@ export async function GET(req: NextRequest) {
                   maxWidth: '540px',
                 }}
               >
-                {hero.subhead.replace('\n', ' ')}
+                {hero.subhead.replace(/\n/g, ' ')}
               </div>
 
               {/* The product story, as the hero tells it: drafted → scheduled → posted */}

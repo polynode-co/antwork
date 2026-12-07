@@ -83,6 +83,12 @@ describe('htmlFragmentToMarkdown', () => {
     ).toBe('| Row | Free |\n| --- | --- |\n| Storage | 1 GB |')
   })
 
+  it('escapes pipes and backslashes inside a table cell', () => {
+    expect(
+      htmlFragmentToMarkdown('<table><tr><th>Path</th></tr><tr><td>a|b C:\\</td></tr></table>', opts)
+    ).toBe('| Path |\n| --- |\n| a\\|b C:\\\\ |')
+  })
+
   it("honours the docs' data-md attributes", () => {
     const md = htmlFragmentToMarkdown(
       `<div><div data-md-text="\`POST /api/v1/posts\`"><span>POST</span></div>

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { connectActorId } from '@/lib/client-links/actor';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
@@ -137,7 +138,7 @@ export async function GET(request: NextRequest) {
     accounts = await withProfilePhotos(access_token, workspaceId, accounts);
 
     const expiresAt = googleBusinessExpiresAt(Boolean(refresh_token), expires_in);
-    const sessionId = `google_business_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+    const sessionId = `google_business_${Date.now()}_${randomUUID()}`;
     const sessionData: Record<string, unknown> = {
       platform: 'google_business',
       userId,

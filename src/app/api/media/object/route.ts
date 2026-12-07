@@ -36,7 +36,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Accepts both the tokenless `?alt=media` form and older tokened URLs.
-    const pathMatch = mediaUrl.match(/\/o\/(.+?)(\?|$)/);
+    const pathMatch = mediaUrl.match(/\/o\/([^?]+)/);
     if (!pathMatch || !pathMatch[1]) {
       return NextResponse.json(
         { error: 'Invalid Firebase Storage URL format' },

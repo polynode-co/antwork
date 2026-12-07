@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin'
 import React from 'react'
 import Image from 'next/image'
 import { Home, Search, Plus, MessageCircle, MoreHorizontal, PenLine, Play } from 'lucide-react'
@@ -106,7 +107,7 @@ export const PinterestPreview = React.memo(function PinterestPreview({ post, acc
               }
               
               // If it's a Firebase Storage URL and we're still loading, wait for signed URL
-              const isFirebaseStorageUrl = mediaUrl.startsWith('https://firebasestorage.googleapis.com')
+              const isFirebaseStorageUrl = isStorageDownloadUrl(mediaUrl)
               const mediaIsLoading = videoLoadingStates.get(mediaUrl) ?? false
               
               if (isFirebaseStorageUrl && mediaIsLoading) {

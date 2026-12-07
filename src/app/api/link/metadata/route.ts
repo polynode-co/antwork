@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ssrfSafeFetch, SsrfError } from '@/lib/ssrf-safe-fetch'
 import { limitByIp } from '@/lib/ip-rate-limit'
+import { decodeHtmlEntities } from '@/lib/html-entities'
 
 export const dynamic = 'force-dynamic'
 
@@ -238,16 +239,7 @@ function extractMetadataFromHtml(html: string, url: string, parsedUrl: URL): Nex
     // Convert relative URLs to absolute
     let imageUrl = ogImageMatch[1]
     // Decode HTML entities more thoroughly
-    imageUrl = imageUrl
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&#x27;/g, "'")
-      .replace(/&#x2F;/g, '/')
-      .replace(/&nbsp;/g, ' ')
-      .trim()
+    imageUrl = decodeHtmlEntities(imageUrl).replace(/\u00a0/g, ' ').trim()
     
     // Remove any remaining HTML entities
     imageUrl = imageUrl.replace(/&[#\w]+;/g, '')
@@ -280,12 +272,7 @@ function extractMetadataFromHtml(html: string, url: string, parsedUrl: URL): Nex
     }
     if (twitterImageMatch?.[1]) {
       const imageUrl = twitterImageMatch[1]
-      const decodedUrl = imageUrl
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
+      const decodedUrl = decodeHtmlEntities(imageUrl)
       
       if (decodedUrl.startsWith('http://') || decodedUrl.startsWith('https://')) {
         metadata.image = decodedUrl
@@ -301,11 +288,16 @@ function extractMetadataFromHtml(html: string, url: string, parsedUrl: URL): Nex
 
   // Try extracting from JSON-LD structured data (Facebook often uses this)
   if (!metadata.image) {
-    const jsonLdMatches = html.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)
-    if (jsonLdMatches) {
-      for (const jsonLd of jsonLdMatches) {
+    // Each block's body comes from the capture group, not from stripping the
+    // tags back off the match.
+    const jsonLdBodies = Array.from(
+      html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi),
+      (m) => m[1],
+    )
+    if (jsonLdBodies.length > 0) {
+      for (const jsonLd of jsonLdBodies) {
         try {
-          const jsonContent = jsonLd.replace(/<script[^>]*>/, '').replace(/<\/script>/, '').trim()
+          const jsonContent = jsonLd.trim()
           const parsed = JSON.parse(jsonContent)
           
           // Handle array or object

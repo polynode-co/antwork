@@ -139,7 +139,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // solved there rather than duplicated here.
       const message = error instanceof Error ? error.message : String(error);
       errors.push(message);
-      console.error(`Failed to delete ${platform} post ${platformPostId}:`, error);
+      console.error('Failed to delete %s post %s:', platform, platformPostId, error);
     }
 
     const successCount = allSucceeded ? 1 : 0;
@@ -159,7 +159,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       } catch (updateErr) {
         // error-reporting: log-only — bookkeeping on a delete that already
         // happened at the platform
-        console.warn(`Could not update platformDeletedAt.${platform} for post ${postId}:`, updateErr);
+        console.warn('Could not update platformDeletedAt.%s for post %s:', platform, postId, updateErr);
       }
     } else {
       // Persist the error so the UI / logs can show what went wrong.
@@ -174,12 +174,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       } catch (updateErr) {
         // error-reporting: log-only — bookkeeping on a delete that already
         // happened at the platform
-        console.warn(`Could not record platformDeletionError.${platform} for post ${postId}:`, updateErr);
+        console.warn('Could not record platformDeletionError.%s for post %s:', platform, postId, updateErr);
       }
     }
 
     if (!allSucceeded) {
-      console.error(`[delete/${platform}] Post ${postId} failed:`, errors);
+      console.error('[delete/%s] Post %s failed:', platform, postId, errors);
       // 200, not 4xx: Cloud Tasks retries every non-2xx, so the 400 this used
       // to return ran each refused delete three times. The
       // error is persisted above; a retry cannot change a platform's refusal.

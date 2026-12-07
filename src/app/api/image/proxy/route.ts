@@ -534,7 +534,7 @@ export async function GET(request: NextRequest) {
 
     // Check if it's a Google Cloud Storage URL
     // Format: https://storage.googleapis.com/bucket-name/path/to/file.webp
-    const gcsPathMatch = imageUrl.match(/storage\.googleapis\.com\/[^/]+\/(.+?)(\?|$)/);
+    const gcsPathMatch = imageUrl.match(/storage\.googleapis\.com\/[^/]+\/([^?]+)/);
 
     if (firebaseObjectPath) {
       path = firebaseObjectPath;

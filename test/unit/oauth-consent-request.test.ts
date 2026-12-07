@@ -84,6 +84,10 @@ describe('agentServiceUrl', () => {
     expect(agentServiceUrl('http://localhost:3000', '')).toBe('http://localhost:8081')
     expect(agentServiceUrl('https://dev.antwork.io', '')).toBe('https://api-dev.antwork.io')
     expect(agentServiceUrl('https://antwork.io', '')).toBe('https://api.antwork.io')
+    // The host is parsed, not searched: a look-alike origin is not dev or local.
+    expect(agentServiceUrl('https://dev.antwork.io.example.com', '')).toBe('https://api.antwork.io')
+    expect(agentServiceUrl('https://localhost.example.com', '')).toBe('https://api.antwork.io')
+    expect(agentServiceUrl('not a url', '')).toBe('https://api.antwork.io')
   })
 })
 

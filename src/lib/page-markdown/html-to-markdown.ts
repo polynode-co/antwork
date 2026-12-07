@@ -227,7 +227,8 @@ function tableRows(table: Element, opts: HtmlToMarkdownOptions): string[][] {
         rows.push(
           child.children
             .filter((c): c is Element => isElement(c) && isCell(c) && !skipped(c))
-            .map((cell) => clean(joinInline(cell.children, opts)).replace(/\|/g, '\\|'))
+            // Backslashes are escaped with the pipes: a cell ending in `\` must not escape the separator after it.
+            .map((cell) => clean(joinInline(cell.children, opts)).replace(/[\\|]/g, '\\$&'))
         )
       } else {
         visit(child)

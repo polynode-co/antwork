@@ -66,6 +66,6 @@ export async function deleteFromLinkedIn(
   // error-reporting: log-only — reads the error body only so it can go in
   // the message below; an unreadable body degrades that message, nothing more.
   const errorText = await response.text().catch(() => '');
-  console.error(`LinkedIn delete failed via /${endpointUsed} (${response.status}) for ${urn}:`, errorText || response.statusText);
+  console.error('LinkedIn delete failed via /%s (%s) for %s:', endpointUsed, response.status, urn, errorText || response.statusText);
   throw new Error(`LinkedIn delete failed (${response.status}): ${errorText || response.statusText}`);
 }

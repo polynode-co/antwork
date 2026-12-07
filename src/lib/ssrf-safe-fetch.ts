@@ -29,31 +29,42 @@ export class SsrfError extends Error {
 
 const BLOCKED_HOSTNAMES = new Set(['localhost', 'metadata.google.internal']);
 
+/**
+ * Every range a server-side fetch must not reach: private, loopback,
+ * link-local (incl. 169.254.169.254 metadata), CGNAT, benchmarking,
+ * documentation, multicast and reserved, for both families. `BlockList` checks
+ * an IPv4-mapped IPv6 address (`::ffff:127.0.0.1`, or its hex form
+ * `::ffff:7f00:1`) against the IPv4 rules.
+ */
+const PRIVATE_RANGES = (() => {
+  const list = new net.BlockList();
+  for (const [prefix, bits] of [
+    ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
+    ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
+    ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 3],
+  ] as const) {
+    list.addSubnet(prefix, bits, 'ipv4');
+  }
+  for (const [prefix, bits] of [
+    ['::', 96], // unspecified, loopback and the deprecated IPv4-compatible block
+    ['64:ff9b::', 96], ['64:ff9b:1::', 48], // NAT64: reaches IPv4 hosts through a translator
+    ['100::', 64], ['2001:db8::', 32], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8],
+  ] as const) {
+    list.addSubnet(prefix, bits, 'ipv6');
+  }
+  return list;
+})();
+
 function isPrivateIp(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    if (a === 0 || a === 10 || a === 127) return true; // this-host, private, loopback
-    if (a === 169 && b === 254) return true; // link-local (incl. 169.254.169.254 metadata)
-    if (a === 172 && b >= 16 && b <= 31) return true; // private
-    if (a === 192 && b === 168) return true; // private
-    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
-    if (a >= 224) return true; // multicast / reserved
-    return false;
-  }
-  if (net.isIPv6(ip)) {
-    const lower = ip.toLowerCase();
-    if (lower === '::1' || lower === '::') return true; // loopback / unspecified
-    if (lower.startsWith('fe80')) return true; // link-local
-    if (lower.startsWith('fc') || lower.startsWith('fd')) return true; // unique-local
-    const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/); // IPv4-mapped
-    if (mapped) return isPrivateIp(mapped[1]);
-    return false;
-  }
+  const family = net.isIP(ip);
+  if (family === 4) return PRIVATE_RANGES.check(ip, 'ipv4');
+  if (family === 6) return PRIVATE_RANGES.check(ip, 'ipv6');
   return true; // unknown format -> block
 }
 
 async function assertPublicHost(hostname: string): Promise<void> {
-  const host = hostname.toLowerCase().replace(/\.$/, '');
+  // `URL.hostname` keeps an IPv6 literal in brackets (`[::1]`); the checks need the bare address.
+  const host = hostname.toLowerCase().replace(/\.$/, '').replace(/^\[(.*)\]$/, '$1');
   if (!host || BLOCKED_HOSTNAMES.has(host)) {
     throw new SsrfError(`Blocked host: ${host || '(empty)'}`);
   }

@@ -1,5 +1,6 @@
 'use client'
 
+import { isStorageDownloadUrl, isGcsPublicUrl } from '@/lib/media/storage-origin'
 import React from 'react'
 import { Building2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -285,8 +286,8 @@ export function PostContentEditor({
                 const profileUrl = account?.profileImageUrl
                   ? getImageUrl(account.profileImageUrl) || account.profileImageUrl
                   : null
-                const isGCS = account?.profileImageUrl?.includes('storage.googleapis.com') ||
-                  account?.profileImageUrl?.includes('firebasestorage.googleapis.com')
+                const isGCS = isGcsPublicUrl(account?.profileImageUrl) ||
+                  isStorageDownloadUrl(account?.profileImageUrl ?? '')
                 return (
                   <span
                     key={`${tag.username}-${i}`}

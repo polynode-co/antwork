@@ -33,8 +33,15 @@ export type ConsentRequestLoad =
  */
 export function agentServiceUrl(origin: string, envUrl = process.env.NEXT_PUBLIC_AGENT_SERVICE_URL): string {
   if (envUrl) return envUrl
-  if (origin.includes('localhost')) return 'http://localhost:8081'
-  if (origin.includes('dev.antwork.io')) return 'https://api-dev.antwork.io'
+  // The parsed host, never a substring: `https://dev.antwork.io.example` is not dev.
+  let host = ''
+  try {
+    host = new URL(origin).hostname
+  } catch {
+    // error-reporting: log-only — an origin that will not parse falls through to production.
+  }
+  if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:8081'
+  if (host === 'dev.antwork.io') return 'https://api-dev.antwork.io'
   return 'https://api.antwork.io'
 }
 
