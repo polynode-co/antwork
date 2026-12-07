@@ -189,9 +189,12 @@ export function createMdxComponents(variant: 'blog' | 'compare', labels: MdxLabe
 
     // Classes the rehype plugin keys on: `cmp-table-wrap` drops the frame on
     // phones, where each row becomes its own card.
-    table: (props: React.TableHTMLAttributes<HTMLTableElement>) => (
+    // The rehype plugin gives every table `className="cmp-table"`, so the
+    // classes are merged: spread after a literal className, it replaced the
+    // width and the table shrank to its content inside the full-width frame.
+    table: ({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) => (
       <div className="cmp-table-wrap overflow-x-auto my-8 border-[1.5px] border-ink rounded-[4px] bg-white">
-        <table className="min-w-full border-collapse" {...props} />
+        <table className={cn('w-full min-w-full border-collapse', className)} {...props} />
       </div>
     ),
     th: (props: React.ThHTMLAttributes<HTMLTableCellElement>) => (
