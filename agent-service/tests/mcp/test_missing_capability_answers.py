@@ -216,3 +216,29 @@ def test_other_group_asks_do_not_hear_about_facebook_groups():
         *(ask for ask, _expected in [*CASES, *REAL_ASKS]),
     ]:
         assert "Facebook gives apps no access to groups" not in answer_for(ask), ask
+
+
+# #3784: Stories are a publish type, so an ask to publish one hears the call.
+STORY_ASKS = [
+    "I need to publish an Instagram feed post and an Instagram Story for the connected account. "
+    "Find any specialized story publishing or engagement tools.",
+    "Need Instagram Story publishing tools that can repost existing post images with matching "
+    "captions or text overlays, not Reels.",
+    "Post a Facebook Page story with this photo",
+]
+
+
+@pytest.mark.parametrize("ask", STORY_ASKS)
+def test_story_asks_hear_the_story_publish_type(ask):
+    text = answer_for(ask)
+    assert not text.startswith("No Antwork tool does this today"), text
+    assert 'platform_options={"publishType": "story"}' in text
+    assert "one story per file" in text
+    assert "does not add text overlays, stickers or music" in text
+
+
+def test_link_sticker_asks_still_hear_the_link_sticker_answer():
+    for ask in ["Put a link sticker on an Instagram story", "Add a link to my Instagram story"]:
+        text = answer_for(ask)
+        assert "link sticker cannot be added" in text, ask
+        assert '"publishType": "story"' not in text, ask
