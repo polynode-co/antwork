@@ -21,7 +21,7 @@ export function P({ children }: { children: React.ReactNode }) {
 /** Subsection heading, under a section's H2. */
 export function Sub({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
-    <h3 id={id} className="scroll-mt-24 pt-2 font-ibm-plex text-[18px] font-semibold text-ink">
+    <h3 id={id} className="scroll-mt-24 lg:scroll-mt-[140px] pt-2 font-ibm-plex text-[18px] font-semibold text-ink">
       {children}
     </h3>
   )

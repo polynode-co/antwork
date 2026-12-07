@@ -6,8 +6,10 @@ import { DOCS_ICON } from '@/components/docs/docs-icons'
  * Every page under `/docs`, grouped the way the sidebar shows them, in reading
  * order.
  *
- * One list, four readers: the sidebar, the overview cards on `/docs`, the
- * search palette, and the previous/next pair at the foot of each page. The
+ * The catalogue: the search palette, the previous/next pair at the foot of each
+ * page and the breadcrumb read it. The sidebar is curated separately
+ * (`docs-nav.ts`) and links into these pages; on an API reference page it shows
+ * the `rest` group from here. The
  * REST API used to be one page carrying nine topics; it is nine pages now, and
  * the endpoint pages carry their HTTP method so the sidebar can badge them.
  *
@@ -20,7 +22,7 @@ import { DOCS_ICON } from '@/components/docs/docs-icons'
  * no longer exists fails, and every `key: …, icon:` entry must have a name,
  * lede and meta in both locales under `docsIndex.surfaces`.
  */
-export type DocsSectionKey = 'start' | 'connect' | 'rest' | 'tools' | 'reference' | 'help'
+export type DocsSectionKey = 'start' | 'connect' | 'rest' | 'tools' | 'reference' | 'selfHosting' | 'help'
 
 /** `DEL` / `PAT` rather than `DELETE` / `PATCH`: the sidebar badge is four characters wide at most. */
 export type DocsMethod = 'GET' | 'POST' | 'DEL' | 'PAT' | 'PUT'
@@ -102,7 +104,20 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/platforms', key: 'platforms', icon: DOCS_ICON.platforms },
       { href: '/docs/instagram-professional', key: 'instagramProfessional', icon: DOCS_ICON.instagramProfessional },
       { href: '/docs/limits', key: 'limits', icon: DOCS_ICON.limits },
+    ],
+  },
+  {
+    // The README's "Running it yourself", a page per step. The overview is the
+    // summary; each step page carries the README's own text for that step.
+    key: 'selfHosting',
+    pages: [
       { href: '/docs/self-hosting', key: 'selfHosting', icon: DOCS_ICON.selfHosting },
+      { href: '/docs/self-hosting/run-locally', key: 'shLocal', icon: DOCS_ICON.shLocal },
+      { href: '/docs/self-hosting/firebase', key: 'shFirebase', icon: DOCS_ICON.shFirebase },
+      { href: '/docs/self-hosting/platform-apps', key: 'shApps', icon: DOCS_ICON.shApps },
+      { href: '/docs/self-hosting/scheduled-publishing', key: 'shScheduling', icon: DOCS_ICON.shScheduling },
+      { href: '/docs/self-hosting/configuration', key: 'shConfig', icon: DOCS_ICON.shConfig },
+      { href: '/docs/self-hosting/upgrades', key: 'shUpgrades', icon: DOCS_ICON.shUpgrades },
     ],
   },
   {

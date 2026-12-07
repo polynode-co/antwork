@@ -12601,13 +12601,8 @@
   "docsIndex": {
     "meta": {
       "title": "Antwork documentation",
-      "description": "Developer documentation for Antwork: the MCP server with its tool catalogue and OAuth, the CLI, the REST API with API keys, and what every platform accepts."
+      "description": "Antwork documentation: connect your AI over MCP, the CLI, the REST API and webhooks, the limits of every network, and running Antwork yourself."
     },
-    "eyebrow": "Docs",
-    "titleLead": "Three ways in,",
-    "titleAccent": "one server",
-    "lede": "Connect the assistant you already use, run the CLI, or call the REST API from your own server. All three reach the same accounts, see the same data and hit the same platform limits.",
-    "readCta": "Read the docs",
     "surfaces": {
       "mcp": {
         "name": "MCP server",
@@ -12846,12 +12841,37 @@
         "name": "Autopilot didn't run",
         "lede": "Each reason a routine run was missed, and what fixes it.",
         "meta": "Autopilot"
+      },
+      "shLocal": {
+        "name": "Run it locally",
+        "lede": "The whole stack on your machine against the Firebase emulators: what you need, the commands, signing in and demo data.",
+        "meta": "dev:emu · no cloud account"
+      },
+      "shFirebase": {
+        "name": "Your own Firebase project",
+        "lede": "Point a self-hosted copy at your own Firebase project, set in .env.",
+        "meta": "Firestore · Authentication"
+      },
+      "shApps": {
+        "name": "Bring your platform apps",
+        "lede": "A self-hosted copy posts through your own developer app on each network.",
+        "meta": "X · Meta · LinkedIn · TikTok · Google"
+      },
+      "shScheduling": {
+        "name": "Scheduled publishing",
+        "lede": "Publish scheduled posts without Cloud Tasks: any scheduler calls the app once a minute.",
+        "meta": "/api/cron/publish-due"
+      },
+      "shConfig": {
+        "name": "Configuration reference",
+        "lede": "The settings a self-hosted copy reads from .env: secrets, Firebase, scheduling, billing and the marketing site.",
+        "meta": ".env · agent-service/.env"
+      },
+      "shUpgrades": {
+        "name": "Upgrades",
+        "lede": "Moving a self-hosted copy to a newer release.",
+        "meta": "main · changelog"
       }
-    },
-    "groups": {
-      "ways": "Connect it",
-      "rules": "What they are all held to",
-      "more": "Going further"
     },
     "sections": {
       "start": "Get started",
@@ -12859,9 +12879,9 @@
       "rest": "REST API",
       "tools": "Tools",
       "reference": "Reference",
-      "help": "Troubleshooting"
-    },
-    "developersLink": "Building on the API? What Antwork handles per platform"
+      "help": "Troubleshooting",
+      "selfHosting": "Self-hosting"
+    }
   },
   "docsLimits": {
     "meta": {
@@ -14526,7 +14546,6 @@
     }
   },
   "docsChrome": {
-    "brandTag": "DOCS",
     "docsCrumb": "Docs",
     "breadcrumbLabel": "Breadcrumb",
     "copyPage": "Copy page as Markdown",
@@ -14539,7 +14558,6 @@
     "scope": "Scope",
     "required": "required",
     "menu": "Docs",
-    "apiKeyCta": "Get an API key",
     "help": {
       "title": "Something look wrong?",
       "body": "If the product does not behave the way these docs say, that is a bug in one of the two.",
@@ -16213,7 +16231,12 @@
           "The web app, the MCP server and the REST API are one public repository on GitHub, licensed under AGPL-3.0. The `antwork` CLI in the same repository is MIT.",
           "You can read the code, change it and run it yourself. If you run a changed copy as a service for other people, AGPL-3.0 asks you to offer them its source."
         ],
-        "links": [{ "to": "repository", "label": "The repository on GitHub" }]
+        "links": [
+          {
+            "to": "repository",
+            "label": "The repository on GitHub"
+          }
+        ]
       },
       {
         "id": "best-effort",
@@ -16227,19 +16250,57 @@
         "title": "What it takes",
         "items": [
           "The whole stack runs on your machine against the Firebase emulators, with no Firebase project and no Google Cloud account.",
-          "Deploying on your own Firebase project currently needs a small code edit; the README says which file.",
+          "Your own Firebase project is configured in `.env`, with no code to change.",
           "You bring your own developer app on every network you want to post to (X, Meta, LinkedIn, TikTok, Google, Pinterest and so on), and some networks review an app before it can post for anyone other than you.",
-          "Scheduled posts use Google Cloud Tasks, notification emails use Resend, and plans use Stripe. A post published right away does not need Cloud Tasks.",
+          "Scheduled posts need something that calls the app once a minute; Google Cloud Tasks is optional. Notification emails use Resend, and plans use Stripe unless you switch billing off.",
           "`ANTWORK_SELF_HOSTED=true` turns off the marketing pages and keeps the app, the docs and the API."
+        ]
+      },
+      {
+        "id": "steps",
+        "title": "Step by step",
+        "body": [
+          "Each step of the README's \"Running it yourself\" has its own page here."
+        ],
+        "links": [
+          {
+            "to": "/docs/self-hosting/run-locally",
+            "label": "Run it locally"
+          },
+          {
+            "to": "/docs/self-hosting/firebase",
+            "label": "Your own Firebase project"
+          },
+          {
+            "to": "/docs/self-hosting/platform-apps",
+            "label": "Bring your platform apps"
+          },
+          {
+            "to": "/docs/self-hosting/scheduled-publishing",
+            "label": "Scheduled publishing"
+          },
+          {
+            "to": "/docs/self-hosting/configuration",
+            "label": "Configuration reference"
+          },
+          {
+            "to": "/docs/self-hosting/upgrades",
+            "label": "Upgrades"
+          }
         ]
       },
       {
         "id": "instructions",
         "title": "The instructions",
         "body": [
-          "The requirements, the commands and the details are kept in one place, the README's \"Running it yourself\" section, so they never drift from the code."
+          "The README's \"Running it yourself\" section is the source for these pages, and it changes with the code."
         ],
-        "links": [{ "to": "readme", "label": "Running it yourself, in the README" }]
+        "links": [
+          {
+            "to": "readme",
+            "label": "Running it yourself, in the README"
+          }
+        ]
       },
       {
         "id": "name",
@@ -16247,9 +16308,340 @@
         "body": [
           "The licence covers the code, not the Antwork name, logo or other brand assets. A fork or a copy you host for other people uses its own name and branding; the trademark policy says what that covers."
         ],
-        "links": [{ "to": "trademarks", "label": "Trademark policy" }]
+        "links": [
+          {
+            "to": "trademarks",
+            "label": "Trademark policy"
+          }
+        ]
       }
-    ]
+    ],
+    "topics": {
+      "local": {
+        "meta": {
+          "title": "Run Antwork locally on the Firebase emulators",
+          "description": "Run the whole Antwork stack on your machine against the Firebase emulators: requirements, commands, signing in, demo data and connecting an MCP client."
+        },
+        "header": {
+          "title": "Run it locally",
+          "subtitle": "The whole stack on your machine against the Firebase emulators. No Firebase project and no Google Cloud account are needed."
+        },
+        "sections": [
+          {
+            "id": "requirements",
+            "title": "What you need",
+            "items": [
+              "Node 26 (the version in `Dockerfile` and the CI checks) and Python 3.12 or later with uv.",
+              "A Java runtime (11 or later) for the Firebase emulators: Firestore, Auth and Storage, so media stays on your machine too. Uploads there go through the app, up to 32 MB a file. `dev:emu` fetches a pinned `firebase-tools` through `npx`."
+            ]
+          },
+          {
+            "id": "start",
+            "title": "Install and start",
+            "code": "git clone https://github.com/polynode-co/antwork.git && cd antwork\nnpm install\ncp .env.example .env\ncp agent-service/.env.example agent-service/.env\nopenssl rand -base64 48   # paste into MCP_CONNECT_SECRET in .env (dev:emu hands it to the agent too)\nopenssl rand -base64 48   # paste into OAUTH_JWT_SECRET in agent-service/.env\ncd agent-service && uv sync --extra dev && cd ..\n\nnpm run dev:emu        # Next.js, the agent service and the Firebase emulators",
+            "after": [
+              "That is enough for the emulators."
+            ]
+          },
+          {
+            "id": "sign-in",
+            "title": "Sign in",
+            "body": [
+              "Open http://localhost:3000/login and sign in with any email. No email is sent: the Auth emulator prints the sign-in link in the `dev:emu` output (the `[EMU]` lines). Open it in the same browser. \"Continue with Google\" opens the emulator's own account picker instead."
+            ]
+          },
+          {
+            "id": "demo-data",
+            "title": "Demo data",
+            "body": [
+              "After signing in once, `npm run dev:emu:seed -- --email=you@example.com` adds a workspace with connected accounts, posts and metrics. The seeded accounts hold no platform tokens, so a publish fails at the network, and the LinkedIn one is marked as needing a reconnect on purpose."
+            ]
+          },
+          {
+            "id": "mcp-client",
+            "title": "Connect an MCP client",
+            "body": [
+              "Point the client at http://localhost:8081/mcp. Without `AGENT_URL` the agent advertises its localhost origin, which a client on the same machine can sign in through; a remote client needs `AGENT_URL` set to a public origin (an ngrok domain). The CLI in `packages/cli`:"
+            ],
+            "code": "npm run cli:build\nANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js login\nANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js tools"
+          },
+          {
+            "id": "optional",
+            "title": "Optional here, needed for a real deployment",
+            "items": [
+              "ngrok, for a public URL: platform OAuth callbacks and MCP clients that are not on your machine (claude.ai, ChatGPT) need one. Without it `dev:emu` runs on localhost only.",
+              "A scheduler that calls the app once a minute, for scheduled posts. Google Cloud Tasks is not needed.",
+              "Resend for notification emails (sign-in links are sent by Firebase, and the Auth emulator prints them).",
+              "Stripe and the Stripe CLI for plans and billing, unless you switch billing off. Without `STRIPE_SECRET_KEY` the app runs and the webhook listener stays off."
+            ],
+            "links": [
+              {
+                "to": "/docs/self-hosting/scheduled-publishing",
+                "label": "Scheduled publishing"
+              },
+              {
+                "to": "/docs/self-hosting/configuration",
+                "label": "Configuration reference"
+              }
+            ]
+          }
+        ]
+      },
+      "firebase": {
+        "meta": {
+          "title": "Self-hosting Antwork on your own Firebase project",
+          "description": "Configure a self-hosted Antwork copy for your own Firebase project in .env: the web app config, the agent service, and Docker build args."
+        },
+        "header": {
+          "title": "Your own Firebase project",
+          "subtitle": "A self-hosted copy uses your Firebase project for Firestore and Authentication. It is configured in `.env`, with no code to change."
+        },
+        "sections": [
+          {
+            "id": "app",
+            "title": "The web app",
+            "body": [
+              "In `.env`, set `NEXT_PUBLIC_ENV=prd`, `NEXT_PUBLIC_PROJECT_ID` to your project id, and the `NEXT_PUBLIC_FIREBASE_*` values to your web app's config (Firebase console, Project settings, Your apps)."
+            ]
+          },
+          {
+            "id": "agent",
+            "title": "The agent service",
+            "body": [
+              "In `agent-service/.env`, set `GOOGLE_CLOUD_PROJECT` and `FIREBASE_STORAGE_BUCKET`."
+            ]
+          },
+          {
+            "id": "docker",
+            "title": "Building an image",
+            "body": [
+              "`NEXT_PUBLIC_*` values are built into the browser bundle, so a Docker build takes them as build args."
+            ]
+          },
+          {
+            "id": "emulators",
+            "title": "On the emulators",
+            "body": [
+              "None of this is read on the emulators: they run as the `demo-antwork` project, which Firebase never resolves to a real one."
+            ],
+            "links": [
+              {
+                "to": "/docs/self-hosting/run-locally",
+                "label": "Run it locally"
+              }
+            ]
+          }
+        ]
+      },
+      "apps": {
+        "meta": {
+          "title": "Self-hosting Antwork: bring your platform apps",
+          "description": "A self-hosted Antwork copy publishes through your own developer app on each social network. Which apps you need and where their keys go."
+        },
+        "header": {
+          "title": "Bring your platform apps",
+          "subtitle": "Antwork's hosted version publishes through its own developer app on each network. A self-hosted copy needs its own."
+        },
+        "sections": [
+          {
+            "id": "which",
+            "title": "An app on every network you want",
+            "body": [
+              "Create a developer app on each network you want to post to: X, Meta for Facebook, Instagram and Threads, LinkedIn, TikTok, Google for YouTube and Business Profile, Pinterest, a Telegram bot, and so on."
+            ]
+          },
+          {
+            "id": "review",
+            "title": "App review",
+            "body": [
+              "Some networks review an app before it can post for anyone other than you."
+            ]
+          },
+          {
+            "id": "keys",
+            "title": "Where the keys go",
+            "body": [
+              "Put each app's keys in `.env`. `.env.example` names every variable."
+            ],
+            "links": [
+              {
+                "to": "envExample",
+                "label": ".env.example on GitHub"
+              }
+            ]
+          }
+        ]
+      },
+      "scheduling": {
+        "meta": {
+          "title": "Self-hosting Antwork: publish scheduled posts",
+          "description": "Publish scheduled posts on a self-hosted Antwork copy without Google Cloud Tasks: call /api/cron/publish-due once a minute from any scheduler."
+        },
+        "header": {
+          "title": "Scheduled publishing",
+          "subtitle": "Antwork's hosted version publishes through Google Cloud Tasks. A self-hosted copy can use any scheduler instead."
+        },
+        "sections": [
+          {
+            "id": "without-a-queue",
+            "title": "Without a queue",
+            "body": [
+              "With `CLOUD_TASKS_POSTS_SCHEDULER_QUEUE` empty, \"publish now\" goes out at once, and a scheduled post goes out when something calls `/api/cron/publish-due` after its time."
+            ]
+          },
+          {
+            "id": "every-minute",
+            "title": "Call it every minute",
+            "body": [
+              "Use any scheduler (system cron, a CI schedule, a hosted cron service), with a random `CRON_SECRET` of at least 32 characters set in `.env` (`openssl rand -base64 48`):"
+            ],
+            "code": "* * * * * curl -fsS -H \"Authorization: Bearer $CRON_SECRET\" https://your-antwork.example/api/cron/publish-due"
+          },
+          {
+            "id": "retries",
+            "title": "What each call does",
+            "body": [
+              "Each call publishes the posts that are due and tries again, a few minutes apart, a post that failed for a reason that may pass (the network was down, for example); after five attempts the post is marked failed. Between calls nothing publishes, so a post goes out up to a minute late."
+            ]
+          },
+          {
+            "id": "emulators",
+            "title": "On the emulators",
+            "body": [
+              "`CRON_SECRET` can stay empty and any bearer token works:"
+            ],
+            "code": "curl -H \"Authorization: Bearer local-dev\" http://localhost:3000/api/cron/publish-due"
+          }
+        ]
+      },
+      "config": {
+        "meta": {
+          "title": "Self-hosting Antwork: configuration reference",
+          "description": "The .env settings a self-hosted Antwork copy reads: secrets, Firebase, the agent's public URL, scheduling, email, billing and the marketing site."
+        },
+        "header": {
+          "title": "Configuration reference",
+          "subtitle": "What a self-hosted copy reads from `.env` and `agent-service/.env`. `.env.example` lists every variable."
+        },
+        "sections": [
+          {
+            "id": "secrets",
+            "title": "Secrets",
+            "items": [
+              "`MCP_CONNECT_SECRET` in `.env`: a random value (`openssl rand -base64 48`). `dev:emu` hands it to the agent too.",
+              "`OAUTH_JWT_SECRET` in `agent-service/.env`: a random value, generated the same way."
+            ]
+          },
+          {
+            "id": "firebase",
+            "title": "Firebase",
+            "items": [
+              "`NEXT_PUBLIC_ENV=prd`, `NEXT_PUBLIC_PROJECT_ID` and the `NEXT_PUBLIC_FIREBASE_*` values in `.env`.",
+              "`GOOGLE_CLOUD_PROJECT` and `FIREBASE_STORAGE_BUCKET` in `agent-service/.env`."
+            ],
+            "links": [
+              {
+                "to": "/docs/self-hosting/firebase",
+                "label": "Your own Firebase project"
+              }
+            ]
+          },
+          {
+            "id": "agent",
+            "title": "The MCP server's address",
+            "items": [
+              "`AGENT_URL`: the public origin of the agent service. Without it the agent advertises its localhost origin, which only a client on the same machine can sign in through."
+            ]
+          },
+          {
+            "id": "publishing",
+            "title": "Publishing",
+            "items": [
+              "`CLOUD_TASKS_POSTS_SCHEDULER_QUEUE`: empty to publish scheduled posts through `/api/cron/publish-due` instead of Cloud Tasks.",
+              "`CRON_SECRET`: at least 32 random characters; the scheduler sends it as a bearer token."
+            ],
+            "links": [
+              {
+                "to": "/docs/self-hosting/scheduled-publishing",
+                "label": "Scheduled publishing"
+              }
+            ]
+          },
+          {
+            "id": "billing",
+            "title": "Billing",
+            "items": [
+              "`STRIPE_SECRET_KEY`: Stripe for plans and billing. Without it the app runs and the webhook listener stays off.",
+              "`ANTWORK_BILLING_OFF=true`, for a deployment without a Stripe account. Every user gets an unlimited plan with every feature, there is no trial, the billing pages and upgrade prompts are gone, and no Stripe client is created even with `STRIPE_SECRET_KEY` set. Read at request time."
+            ]
+          },
+          {
+            "id": "site",
+            "title": "The marketing site",
+            "items": [
+              "`ANTWORK_SELF_HOSTED=true`: Antwork's landing page, pricing, blog, comparisons and the other marketing routes redirect to sign-in, and so does `/`. The app, the docs and the API are unchanged. Read at request time, so no rebuild is needed."
+            ]
+          },
+          {
+            "id": "everything-else",
+            "title": "Everything else",
+            "body": [
+              "Your platform apps' keys, Resend and the rest are listed, with a comment each, in `.env.example`."
+            ],
+            "links": [
+              {
+                "to": "envExample",
+                "label": ".env.example on GitHub"
+              }
+            ]
+          }
+        ]
+      },
+      "upgrades": {
+        "meta": {
+          "title": "Self-hosting Antwork: upgrades",
+          "description": "Move a self-hosted Antwork copy to a newer release: where releases land, the commands, and what changed."
+        },
+        "header": {
+          "title": "Upgrades",
+          "subtitle": "A self-hosted copy upgrades by pulling a newer release and installing again."
+        },
+        "sections": [
+          {
+            "id": "releases",
+            "title": "Where releases are",
+            "body": [
+              "Changes land on the `dev` branch first. A release moves `main` forward to `dev`, so `main` is the released code: track it for a copy other people use."
+            ]
+          },
+          {
+            "id": "upgrade",
+            "title": "Upgrade",
+            "code": "git checkout main\ngit pull\nnpm install\ncd agent-service && uv sync && cd ..",
+            "after": [
+              "Then restart the app and the agent service. `NEXT_PUBLIC_*` values are built into the browser bundle, so a Docker deployment builds its image again."
+            ]
+          },
+          {
+            "id": "changes",
+            "title": "What changed",
+            "body": [
+              "The changelog says what changed for people using Antwork, and the repository history has every change."
+            ],
+            "links": [
+              {
+                "to": "/changelog",
+                "label": "Changelog"
+              },
+              {
+                "to": "repository",
+                "label": "The repository on GitHub"
+              }
+            ]
+          }
+        ]
+      }
+    }
   },
   "docsAutopilot": {
     "meta": {
@@ -16562,6 +16954,157 @@
       "h": "h",
       "m": "m",
       "s": "s"
+    }
+  },
+  "docsNav": {
+    "tabsLabel": "Docs sections",
+    "tabs": {
+      "start": "Get started",
+      "tools": "Tools & agents",
+      "api": "API reference",
+      "selfHosting": "Self-hosting",
+      "changelog": "Changelog"
+    },
+    "groups": {
+      "start": "Get started",
+      "tools": "Tools & agents",
+      "networks": "Networks",
+      "selfHosting": "Self-hosting",
+      "project": "Project"
+    },
+    "items": {
+      "overview": "Overview",
+      "quickstart": "Quickstart",
+      "connectAi": "Connect your AI",
+      "connectAccounts": "Connect your accounts",
+      "limits": "Plans and limits",
+      "troubleshooting": "Troubleshooting",
+      "integrationTools": "Integration tools",
+      "mcp": "MCP server",
+      "cli": "CLI",
+      "api": "REST API",
+      "noCode": "Zapier, Make, n8n",
+      "claudeCode": "Claude Code",
+      "agents": "AI agents",
+      "autopilot": "Autopilot routines",
+      "webhooks": "Webhooks",
+      "linkedin": "LinkedIn",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "x": "X",
+      "allNetworks": "All {count} networks →",
+      "selfHosting": "Overview",
+      "shLocal": "Run it locally",
+      "shFirebase": "Your own Firebase project",
+      "shApps": "Bring your platform apps",
+      "shScheduling": "Scheduled publishing",
+      "shConfig": "Configuration reference",
+      "shUpgrades": "Upgrades",
+      "contributing": "Contributing",
+      "security": "Security",
+      "licence": "Licence and trademarks",
+      "changelog": "Changelog"
+    }
+  },
+  "docsHome": {
+    "breadcrumb": "Docs",
+    "hero": {
+      "title": "How can we help?",
+      "subtitle": "Guides for the hosted product, the API and running Antwork yourself.",
+      "searchPlaceholder": "Search guides, tools and endpoints",
+      "try": "Try"
+    },
+    "suggestions": {
+      "connectClaude": "Connect Claude",
+      "scheduleApi": "Schedule a post with the API",
+      "selfHostFirebase": "Self-host on your own Firebase",
+      "webhooks": "Webhooks"
+    },
+    "tools": {
+      "eyebrow": "Tools & agents",
+      "title": "Every way to drive Antwork",
+      "all": "All tools",
+      "items": {
+        "mcp": {
+          "title": "MCP server",
+          "body": "{count} tools for Claude, ChatGPT and any MCP client"
+        },
+        "cli": {
+          "title": "CLI",
+          "body": "Draft, schedule and add media from a terminal"
+        },
+        "api": {
+          "title": "REST API",
+          "body": "The same capabilities over HTTP, with an OpenAPI spec"
+        },
+        "noCode": {
+          "title": "Zapier, Make, n8n",
+          "body": "No-code flows on the public API"
+        },
+        "claudeCode": {
+          "title": "Claude Code",
+          "body": "Post what you shipped from inside your repo"
+        },
+        "agents": {
+          "title": "AI agents",
+          "body": "Skills and AGENTS.md for coding agents"
+        },
+        "autopilot": {
+          "title": "Autopilot",
+          "body": "Routines your AI runs on a schedule"
+        },
+        "webhooks": {
+          "title": "Webhooks",
+          "body": "Know when a post publishes or fails"
+        }
+      }
+    },
+    "guides": {
+      "eyebrow": "Popular guides",
+      "items": {
+        "connectClaude": "Connect Claude to Antwork",
+        "autopilot": "Run your AI on a schedule",
+        "media": "Upload media from your AI",
+        "scheduleApi": "Schedule posts with the REST API",
+        "slack": "Approve drafts from Slack",
+        "platforms": "Platform limits, network by network"
+      },
+      "meta": {
+        "guide": "Guide",
+        "api": "API",
+        "reference": "Reference"
+      }
+    },
+    "selfHost": {
+      "eyebrow": "Self-hosting",
+      "title": "Run the whole product yourself",
+      "body": "AGPL-3.0. Start locally on the Firebase emulators, then move to your own project.",
+      "ready": "Runs locally, no cloud account",
+      "bring": [
+        "Your own Firebase project",
+        "Your own platform apps",
+        "A scheduler, Resend, Stripe"
+      ],
+      "cta": "Self-hosting guide"
+    },
+    "index": {
+      "eyebrow": "Index",
+      "title": "All topics",
+      "allTools": "All {count} tools",
+      "allEndpoints": "All endpoints",
+      "columns": {
+        "start": "Get started",
+        "mcp": "MCP server",
+        "rest": "REST API",
+        "tools": "Tools & agents",
+        "selfHosting": "Self-hosting",
+        "project": "Project"
+      }
+    },
+    "footer": {
+      "edit": "Edit this page on GitHub",
+      "note": "Antwork is open source under AGPL-3.0 · Hosted at antwork.io"
     }
   }
 }

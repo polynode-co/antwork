@@ -86,7 +86,7 @@ export default async function McpTroubleshootingPage({
     content: (
       <div className="flex flex-col gap-8">
         {group.items.map((item) => (
-          <div key={item.id} id={item.id} className="flex flex-col gap-3 scroll-mt-24">
+          <div key={item.id} id={item.id} className="flex flex-col gap-3 scroll-mt-24 lg:scroll-mt-[140px]">
             <Sub>{item.title}</Sub>
             <P>{renderInlineCode(fillTroubleshootCopy(item.body, prompt))}</P>
             {/* Every ChatGPT answer here says "find it in the directory"; the

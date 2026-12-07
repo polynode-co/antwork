@@ -28,6 +28,17 @@ function matches(entry: DocsSearchEntry, terms: string[]): boolean {
   return terms.every((term) => hay.includes(term))
 }
 
+/** The event that opens the palette from anywhere on the page (the docs home's big search). */
+const OPEN_EVENT = 'antwork:docs-search'
+
+export function openDocsSearch() {
+  window.dispatchEvent(new Event(OPEN_EVENT))
+}
+
+/**
+ * The docs bar's search box, and the palette it opens. ⌘K and `openDocsSearch`
+ * open the same palette, so the page has one search, not one per entry point.
+ */
 export function DocsSearchTrigger({ entries }: { entries: DocsSearchEntry[] }) {
   const t = useTranslations('docsChrome.search')
   const [open, setOpen] = useState(false)
@@ -39,8 +50,13 @@ export function DocsSearchTrigger({ entries }: { entries: DocsSearchEntry[] }) {
         setOpen((v) => !v)
       }
     }
+    const onOpen = () => setOpen(true)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener(OPEN_EVENT, onOpen)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener(OPEN_EVENT, onOpen)
+    }
   }, [])
 
   return (
@@ -49,21 +65,11 @@ export function DocsSearchTrigger({ entries }: { entries: DocsSearchEntry[] }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('label')}
-        className="hidden md:flex w-full max-w-[420px] items-center gap-2 px-2.5 py-2 bg-white border-[1.5px] border-[#D8D3C9] rounded-[4px] text-left hover:border-ink-muted transition-colors"
+        className="w-full lg:w-[300px] h-[34px] shrink-0 flex items-center gap-2 px-3 bg-paper border border-[#D8D3C9] rounded-[8px] text-left hover:border-ink-muted transition-colors"
       >
         <Search aria-hidden="true" className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" strokeWidth={2} />
-        <span className="flex-1 font-sans text-[13px] text-[#8C857D]">{t('placeholder')}</span>
-        <kbd className="px-1.5 py-px bg-band border border-[#D8D3C9] rounded-[3px] font-mono text-[11px] text-ink-muted">
-          ⌘K
-        </kbd>
-      </button>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={t('label')}
-        className="md:hidden p-2 -m-2 text-ink-soft"
-      >
-        <Search aria-hidden="true" className="w-4 h-4" strokeWidth={2} />
+        <span className="flex-1 min-w-0 truncate font-sans text-[13px] text-[#8C857D]">{t('label')}</span>
+        <kbd className="hidden md:inline font-mono text-[11px] text-[#8C857D]">⌘K</kbd>
       </button>
       {open && <SearchDialog entries={entries} onClose={() => setOpen(false)} />}
     </>

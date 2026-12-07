@@ -74,7 +74,7 @@ export function DocsToc({
 
 
   return (
-    <aside className="hidden xl:flex w-[208px] shrink-0 h-fit sticky top-[92px] flex-col gap-2.5 order-last pt-1">
+    <aside className="hidden xl:flex w-[208px] shrink-0 h-fit sticky top-[calc(var(--docs-header-h)+80px)] flex-col gap-2.5 order-last pt-1">
       <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] pb-1">
         {headerLabel}
       </span>

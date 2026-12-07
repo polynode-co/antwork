@@ -193,7 +193,7 @@ export function DocsPageLayout({
         )}
 
         {sections.map((section) => (
-          <section key={section.id} id={section.id} className="scroll-mt-24 flex flex-col gap-[18px] pt-2">
+          <section key={section.id} id={section.id} className="scroll-mt-24 lg:scroll-mt-[140px] flex flex-col gap-[18px] pt-2">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <h2 className="flex-1 min-w-0 font-ibm-plex text-[22px] md:text-[24px] font-bold leading-tight text-ink">
                 {section.title}
@@ -212,7 +212,7 @@ export function DocsPageLayout({
         ))}
 
         {showContact && (
-          <section id="contact" data-md-skip className="scroll-mt-24 flex flex-col gap-[18px] pt-2">
+          <section id="contact" data-md-skip className="scroll-mt-24 lg:scroll-mt-[140px] flex flex-col gap-[18px] pt-2">
             <h2 className="font-ibm-plex text-[22px] md:text-[24px] font-bold leading-tight text-ink">{contactTitle}</h2>
             <P>{contactSubtitle}</P>
             {/* The form is the primary action, deliberately not the email: a bare
