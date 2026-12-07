@@ -1478,6 +1478,21 @@ export const CAPABILITIES: readonly Capability[] = [
     api: absent('Redeeming is a one-time step for a buyer, not something an integration does.', '#2878'),
   },
   {
+    id: 'review_bonus',
+    group: 'limits',
+    label: 'Get extra trial days, once, for an honest review (the in-app testimonial or a configured review site)',
+    web: okNote(
+      'A card under the trial banner from the trial\'s third day once a post is published (`ReviewBonusCard`); the in-app testimonial grants it on submission (POST /api/testimonials), a site from `REVIEW_BONUS_SITES` on "I left my review". The days never depend on the rating or the words (`billing/review-bonus.ts`).',
+      'POST /api/billing/review-bonus',
+      'src/components/billing/review-bonus-card.tsx',
+    ),
+    mcp: absent(
+      'A review is the person\'s own words about Antwork, written in the app or on a review site; an assistant writing it would make the reward an incentive for generated reviews.',
+      '#3775',
+    ),
+    api: absent('A review bonus is a one-time step for a trial user, not something an integration does.', '#3775'),
+  },
+  {
     id: 'partner_earnings',
     group: 'limits',
     label: "See a partner's link, code, clicks, sign-ups, paying customers and earnings",
