@@ -12,6 +12,7 @@ import { foundingOfferEnding } from './founding-offer-ending'
 import { freeGraceEnding } from './free-grace-ending'
 import { freeGraceEndingToday } from './free-grace-ending-today'
 import { freeGraceEnded } from './free-grace-ended'
+import { issueReportFixed } from './issue-report-fixed'
 import { mediaUploadMissed } from './media-upload-missed'
 import { planCancelConfirmed } from './plan-cancel-confirmed'
 import { planEnded } from './plan-ended'
@@ -72,6 +73,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   pricingChangeNotice,
   postApproved,
   postChangesRequested,
+  issueReportFixed,
   // Not a lifecycle email: the heads-ups to Iker. Here because it is a
   // workflow email, and this registry is what syncs those.
   adminNotice,

@@ -345,7 +345,10 @@ export const CAPABILITIES: readonly Capability[] = [
       'POST /api/user/feature-request',
       'src/components/navigation/issue-report-modal.tsx',
     ),
-    mcp: okNote('Emails Iker through the Admin notices workflow with the session call trail; throttled per fingerprint and per user.', 'report_issue'),
+    mcp: okNote(
+      'Files the report in the private tracker (a new issue, or a comment on the open one with the same tool and error code; five per user and fifty overall a day) and answers its AW-<n> reference; emails Iker through the Admin notices workflow with the session call trail, throttled per fingerprint and per user; the reporter is emailed once the fix is released (src/lib/issue-tracker/).',
+      'report_issue',
+    ),
     api: absent(
       'An API caller reads the error code in the response; there is no AI in the loop to notice a contradiction.',
       'MCP report_issue, approved by Iker 2026-11-02 (src/lib/issue-reports.ts)',

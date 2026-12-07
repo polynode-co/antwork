@@ -8,10 +8,11 @@ import { reportIssue, type IssueTrailCall } from '@/lib/issue-reports';
  *
  * Called by the agent service (OIDC auth) for MCP `report_issue`: an AI
  * client's report of what looks like an Antwork defect. `reportIssue` in
- * `src/lib/issue-reports.ts` records it and, unless throttled, emails Iker.
+ * `src/lib/issue-reports.ts` records it, files it in the private tracker when
+ * it can, and, unless throttled, emails Iker.
  *
- * Body: { whatHappened, expected?, toolName?, postId?, workspaceId?, clientName?, clientSurface?, trail? }
- * 200:  { ok, reference, emailed, groupKey }
+ * Body: { whatHappened, expected?, toolName?, postId?, workspaceId?, clientName?, clientSurface?, agentRevision?, trail? }
+ * 200:  { ok, reference, emailed, groupKey, filed, message }
  * 400:  { error: 'invalid_arguments', message }
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ userId: string }> }) {
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
       workspaceId: str(body.workspaceId),
       clientName: str(body.clientName),
       clientSurface: str(body.clientSurface),
+      agentRevision: str(body.agentRevision),
       trail: Array.isArray(body.trail) ? (body.trail as IssueTrailCall[]) : [],
     });
     if (!result.ok) {

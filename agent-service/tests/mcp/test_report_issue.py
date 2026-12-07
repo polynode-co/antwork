@@ -79,6 +79,38 @@ async def test_report_sends_the_description_and_the_trail(monkeypatch):
     assert [c["code"] for c in sent["trail"]] == ["platform_error"]
 
 
+async def test_a_filed_report_returns_the_tracker_reference_and_what_happens_next(monkeypatch):
+    def route(_user_id, **_kwargs):
+        return {
+            "ok": True,
+            "reference": "AW-42",
+            "filed": True,
+            "message": "Reported to the Antwork team as AW-42. Tell the user: we'll look at it, "
+            "and they will get an email when it is fixed.",
+        }
+
+    monkeypatch.setattr(nextjs_client, "report_issue", route)
+    out = await server.report_issue("publish_post said published but nothing is there")
+    assert out["reference"] == "AW-42"
+    assert "email when it is fixed" in out["message"]
+
+
+def test_the_route_call_carries_the_agent_revision(monkeypatch):
+    sent = {}
+
+    def call(url, payload, timeout):
+        sent.update(payload)
+        return {"ok": True}
+
+    monkeypatch.setenv("COMMIT_SHA", "abc123")
+    monkeypatch.setattr(nextjs_client, "_call", call)
+    nextjs_client.report_issue(
+        USER, what_happened="x", expected=None, tool_name=None, post_id=None,
+        workspace_id=None, client_name=None, client_surface=None, trail=[],
+    )
+    assert sent["agentRevision"] == "abc123"
+
+
 async def test_a_failed_send_points_at_a_person(monkeypatch):
     def route(*_a, **_k):
         raise nextjs_client.InternalServerError("500")

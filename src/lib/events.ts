@@ -190,8 +190,15 @@ export const EVENTS = {
   // An AI client reported what looks like an Antwork defect through MCP
   // `report_issue` (`src/lib/issue-reports.ts`). `group_key` is
   // `<tool>:<error code>`; `emailed` false means a throttle held the admin
-  // notice, so count reports here, not in the inbox.
+  // notice, so count reports here, not in the inbox. `filed` says whether it
+  // reached the private tracker, `tracker_issue` which issue it went into.
   MCP_ISSUE_REPORTED: 'mcp_issue_reported',
+  // The tracker issue a user's `report_issue` went into was closed as fixed
+  // and the fix is in a release (`src/lib/issue-tracker/fixed-reports.ts`).
+  // Once per reporter per issue, on the reporter's person; the PostHog
+  // workflow sends `emails/lifecycle/issue-report-fixed.ts`. `reference`
+  // (`AW-<n>`), `reports`, `release`, `reported_on_en` / `reported_on_es`.
+  ISSUE_REPORT_FIXED: 'issue_report_fixed',
   // A public page's Markdown twin was served (#3378, `app/api/page-markdown`):
   // `path`, `locale`, `via` (suffix: `<page>.md` | accept: `Accept:
   // text/markdown`), `agent` (the product family, e.g. Claude-User | GPTBot |
