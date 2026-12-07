@@ -204,6 +204,8 @@ function lineBody(line: IssuedLine): BeelInvoiceBody['lines'][number] {
     description: line.description,
     quantity: 1,
     total_excluding_tax: line.base,
+    // Antwork sells a service. TicketBAI refuses a line that does not say so.
+    nature: 'SERVICES',
     main_tax: { type: 'IVA', percentage: line.percentage, regime_key: line.regimeKey },
     ...(line.exemption ? { exemption_reason: line.exemption } : {}),
     irpf_rate: 0,
@@ -339,6 +341,7 @@ export function planCorrective(
             description: `Refund - ${line.description}`,
             quantity: -1,
             unit_price: round2(line.base * share),
+            nature: 'SERVICES' as const,
             main_tax: { type: 'IVA' as const, percentage: line.percentage, regime_key: line.regimeKey },
             ...(line.exemption ? { exemption_reason: line.exemption } : {}),
             ...(original.type === 'STANDARD' ? { irpf_rate: 0 as const } : {}),

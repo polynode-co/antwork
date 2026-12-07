@@ -134,7 +134,7 @@ describe('the invoice payload', () => {
       type: 'SIMPLIFIED',
       external_ref: 'ch_1',
       recipient: { legal_name: 'Ana López' },
-      lines: [{ description: '1 × Pro', quantity: 1, total_excluding_tax: 17.58, main_tax: { type: 'IVA', percentage: 21, regime_key: '01' } }],
+      lines: [{ description: '1 × Pro', quantity: 1, total_excluding_tax: 17.58, nature: 'SERVICES', main_tax: { type: 'IVA', percentage: 21, regime_key: '01' } }],
       options: { issue_directly: true },
     })
     expect(plan.body.notes).toBe('Original charge: 22.99 USD. Exchange rate: 1 USD = 0.925000 EUR (Stripe, 2026-12-01).')
@@ -206,7 +206,7 @@ describe('the invoice payload', () => {
     const partial = planCorrective(original, { refundId: 're_2', amount: 1150, reason: 'duplicate', created: CREATED })
     expect(partial).toMatchObject({ rectification_type: 'PARTIAL', rectification_code: 'R4' })
     expect(partial.lines).toEqual([
-      { description: 'Refund - 1 × Pro', quantity: -1, unit_price: 8.79, main_tax: { type: 'IVA', percentage: 21, regime_key: '01' }, irpf_rate: 0 },
+      { description: 'Refund - 1 × Pro', quantity: -1, unit_price: 8.79, nature: 'SERVICES', main_tax: { type: 'IVA', percentage: 21, regime_key: '01' }, irpf_rate: 0 },
     ])
     expect(partial.notes).toContain('0.925000 EUR')
     expect(planCorrective({ ...original, type: 'SIMPLIFIED' }, { refundId: 're_3', amount: 100, reason: 'duplicate', created: CREATED }).rectification_code).toBe('R5')
