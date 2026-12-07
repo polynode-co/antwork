@@ -43,6 +43,8 @@
     "changelog:candidates": "node scripts/changelog-candidates.mjs",
     "changelog:email": "CHANGELOG_EMAIL_OUT=1 jest test/unit/changelog.test.ts",
     "newsletter:audience": "node scripts/newsletter-audience.mjs",
+    "appsumo:codes": "node scripts/appsumo.mjs codes",
+    "appsumo:refunds": "node scripts/appsumo.mjs refunds",
     "chatgpt-plugin": "node scripts/build-chatgpt-plugin.mjs",
     "posthog-emails": "node scripts/sync-posthog-email-templates.mjs",
     "posthog-emails:apply": "node scripts/sync-posthog-email-templates.mjs --apply",

@@ -556,7 +556,9 @@ export function useComposeValidation({
           ? t('xLinksNeedPaid')
           : xRule.problem === 'fair_use'
             ? t('xFairUseReached', { limit: xRule.limit })
-            : t('xLinkCreditsNeeded', { limit: xRule.limit })
+            : xRule.problem === 'credits_only'
+              ? t('xCreditsOnly')
+              : t('xLinkCreditsNeeded', { limit: xRule.limit })
       }
 
       // Advisory only — deliberately not folded into overallValid.

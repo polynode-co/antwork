@@ -45,6 +45,7 @@ export const INTL_SCOPES = {
   developers: ['blogPost'],
   contact: ['contact'],
   partners: ['partners.form'],
+  appsumo: ['appsumo.redeem'],
   dataDeletionRequest: ['dataDeletion.request'],
   dataDeletionStatus: ['toasts.common'],
   pricing: ['aiNative.pricingPage', 'plans.upgrade'],

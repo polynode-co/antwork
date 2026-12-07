@@ -6061,6 +6061,7 @@
       "xThreadInvalid": "This thread can't go out as it is: keep every post within 280 characters, and a link in one post at most (X bills each post with a link).",
       "xFairUseReached": "Your plan includes {limit} X posts per billing cycle, and they are used. Buy X post credits in Billing (sold at what X charges us), or wait for your cycle to reset. Your other networks are not affected.",
       "xLinkCreditsNeeded": "The {limit} X posts with a link included in your plan this cycle are used. Buy X link credits in Billing, or remove the link.",
+      "xCreditsOnly": "Your lifetime plan posts to X with X credits, one per post (a link post uses an X link credit), and none are left. Buy X credits in Billing, sold at what X charges us. Your other networks are not affected.",
       "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}.",
       "tooManyCashtags": "X allows one cashtag ($SYMBOL) per post and this one has {count}. Remove {overBy}.",
       "mentionsOverLimit": "{platform} cannot publish this many @mentions. Remove some.",
@@ -15970,6 +15971,7 @@
         "descFree": "What you have now, and what the next plan adds.",
         "descTrial": "Your trial, when it ends, and what happens after.",
         "descComped": "Your plan, on the house.",
+        "descLifetime": "Your lifetime plan from AppSumo. Nothing to pay here, ever.",
         "yourPlan": "Your plan",
         "yourTrial": "Your trial",
         "billed": "Billed {period, select, year {yearly} other {monthly}} · {count, plural, one {# social account} other {# social accounts}}",
@@ -15979,6 +15981,8 @@
         "trialSub": "{count, plural, one {# social account} other {# social accounts}} · no card",
         "trialEnds": "Ends {date} · then Free",
         "compedSub": "On the house, no card",
+        "lifetimeSub": "Lifetime, {codes} of {max} AppSumo codes",
+        "lifetimeX": "X posts use X credits, bought below",
         "renews": "Renews {date}",
         "perMonth": "a month",
         "perYear": "a year",
@@ -16020,6 +16024,7 @@
         "left": "{count} left",
         "gbLeft": "{amount} GB left",
         "noLimit": "No limit",
+        "creditsOnly": "Each X post uses a credit",
         "included": "Included",
         "paidOnly": "On every paid plan",
         "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
@@ -16782,6 +16787,71 @@
         ]
       }
     ]
+  },
+  "appsumo": {
+    "meta": {
+      "title": "Redeem your AppSumo code",
+      "description": "Redeem your AppSumo code for Antwork's lifetime plan: Pro, Business or Scale, one code per tier."
+    },
+    "hero": {
+      "label": "AppSumo lifetime deal",
+      "title": "Redeem your AppSumo code",
+      "description": "Each code you redeem moves your account up one plan, for life: one code is Pro, two are Business, three are Scale. Sign up or sign in, enter your code, and the plan is yours."
+    },
+    "redeem": {
+      "title": "Redeem a code",
+      "loading": "Checking whether you're signed in…",
+      "signedOut": "Sign up or sign in first, with the email you want Antwork on. You come straight back here to enter your code.",
+      "signUp": "Create your account",
+      "signIn": "I have an account",
+      "codeKept": "Your code is kept for when you come back.",
+      "codeLabel": "Your AppSumo code",
+      "anotherLabel": "Another AppSumo code",
+      "submit": "Redeem code",
+      "working": "Redeeming…",
+      "signedInAs": "Redeeming for {email}",
+      "success": "You're on {plan} for life ({codes} of {max} codes).",
+      "nextCode": "Have another code? Redeem it here to move up to {plan}.",
+      "top": "That's the largest lifetime plan.",
+      "openApp": "Open Antwork",
+      "errors": {
+        "invalid": "That isn't a valid Antwork code. Check it against the code on your AppSumo purchase (it starts with AW-) and try again.",
+        "used": "This code has already been redeemed on another account. If you think that's wrong, write to us from the email you bought it with.",
+        "already_yours": "This code is already on your account.",
+        "refunded": "This code was refunded on AppSumo, so it can't be redeemed.",
+        "limit_reached": "Your account already holds 3 codes, the most that stack: you're on Scale, the largest lifetime plan.",
+        "has_subscription": "You're paying for a plan right now. Cancel it on the Billing page first (it runs to the end of the period you paid for), then redeem your code.",
+        "rate_limited": "Too many tries in a row. Wait a few minutes and try again.",
+        "unknown": "Something went wrong redeeming your code. Try again in a moment."
+      }
+    },
+    "tiers": {
+      "title": "What your codes unlock",
+      "codes": "{count, plural, one {# code} other {# codes}}",
+      "detail": "{accounts} social accounts, {gb} GB of media"
+    },
+    "included": {
+      "items": [
+        "Unlimited posts on every network except X",
+        "Draft, schedule and publish from Claude, ChatGPT and other AI assistants, or from the web app",
+        "Analytics, comments, recurring posts, the viral post finder, webhooks and teammates",
+        "Future updates to your plan, with nothing more to pay"
+      ]
+    },
+    "steps": {
+      "title": "How to redeem",
+      "items": [
+        "Buy the deal on AppSumo and copy your code.",
+        "Click Redeem on AppSumo, or come to this page.",
+        "Create your Antwork account, or sign in to the one you have.",
+        "Enter your code and click Redeem code.",
+        "Have more codes? Redeem each one here: two codes make Business, three make Scale."
+      ]
+    },
+    "x": {
+      "title": "About X",
+      "body": "X charges for every post through its API, so X posts aren't part of the deal. When you want to post on X, buy X credits at cost from the Billing page: one credit per post. Every other network works without buying anything."
+    }
   },
   "partners": {
     "meta": {

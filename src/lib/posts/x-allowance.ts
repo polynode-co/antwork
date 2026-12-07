@@ -1,7 +1,7 @@
 import { AggregateField } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
-import { resolvePlanEntitlements, type XLimits } from '@/lib/billing/entitlements';
+import { resolvePlanEntitlements, xLinksAllowed, type XLimits } from '@/lib/billing/entitlements';
 import { xCreditsOf, xCreditsOnSale } from '@/lib/billing/x-credits-rules';
 import { COMMITTED_STATUSES, cycleFromUser, isMissingIndex } from '@/lib/quota-helpers';
 import type { BillingCycle } from '@/lib/billing-cycle';
@@ -257,7 +257,7 @@ export async function xUsageForOwner(ownerId: string, now: Date = new Date()): P
     const usage: XUsage = {
       posts,
       fairUseCeiling: limits.fairUsePostsPerMonth,
-      linksAllowed: limits.linkPostsPerMonth !== 0,
+      linksAllowed: xLinksAllowed(limits),
       linkPostsIncluded: limits.linkPostsPerMonth,
       linkPosts,
       linkCredits: xCreditsOf(owner).link,

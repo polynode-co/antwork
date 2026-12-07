@@ -1,4 +1,4 @@
-import { PLANS, resolvePlanEntitlements } from './entitlements';
+import { PLANS, resolvePlanEntitlements, xLinksAllowed } from './entitlements';
 
 /**
  * The pure half of X credits (#2877): which kinds exist, the at-cost packs,
@@ -67,7 +67,8 @@ export class XCreditsUnavailableError extends Error {
 
 /**
  * Whether this owner may buy `kind` credits: link credits on a plan that
- * allows X links (Free has none, `x_link_requires_paid`); post credits on a
+ * allows X links (Free has none, `x_link_requires_paid`; a lifetime plan
+ * includes none and posts every one with a credit); post credits on a
  * plan with an X post ceiling to go past (Free is bounded by its post quota
  * instead, and a comp has no ceiling).
  */
@@ -78,7 +79,7 @@ export function canBuyXCredits(
 ): boolean {
   if (!xCreditsOnSale()) return false;
   const x = resolvePlanEntitlements(user, Date.now(), createdAtMs).x;
-  return kind === 'link' ? x.linkPostsPerMonth !== 0 : x.fairUsePostsPerMonth !== null;
+  return kind === 'link' ? xLinksAllowed(x) : x.fairUsePostsPerMonth !== null;
 }
 
 /** Prepaid credits on the owner, each kind (never negative). */
