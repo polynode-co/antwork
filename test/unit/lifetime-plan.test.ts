@@ -1,6 +1,10 @@
 import {
+  LIFETIME_PLANS,
+  LIFETIME_TIERS,
   PLANS,
+  billsExtraAccounts,
   hasProAccess,
+  onPlanBillingExtras,
   isComped,
   lifetimeCodesOf,
   lifetimePlanOf,
@@ -12,10 +16,11 @@ import { canBuyXCredits } from '@/lib/billing/x-credits-rules'
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits'
 
 /**
- * The lifetime plan (#2878): AppSumo codes, stacked one to three on the
+ * The lifetime plan (#2878): AppSumo codes, stacked one to four on the
  * account that redeems them (`users/<uid>.appsumoCodes`, the redeemed codes'
- * ids). One code is Pro, two Business, three Scale: that plan's accounts,
- * storage and features, never billed, with no X posts included, so every X
+ * ids). One code is Pro, two Business, three Scale, four Agency: 10, 25, 50
+ * and 100 accounts and GB, the paid plans' posts and tools without the
+ * Agency-only features, never billed, with no X posts included, so every X
  * post spends an X credit.
  */
 
@@ -25,10 +30,11 @@ const codes = (n: number) => Array.from({ length: n }, (_, i) => `code${i}`)
 const ltd = (n: number, extra: Record<string, unknown> = {}) => ({ billingModel: 'plans', appsumoCodes: codes(n), ...extra })
 
 describe('lifetime tiers', () => {
-  it('stack: one code is Pro, two Business, three Scale', () => {
+  it('stack: one code is Pro, two Business, three Scale, four Agency', () => {
     expect(lifetimePlanOf(ltd(1))).toBe('builder')
     expect(lifetimePlanOf(ltd(2))).toBe('business')
     expect(lifetimePlanOf(ltd(3))).toBe('scale')
+    expect(lifetimePlanOf(ltd(4))).toBe('agency')
   })
 
   it('none without a code, and a malformed field is no code', () => {
@@ -39,29 +45,44 @@ describe('lifetime tiers', () => {
     expect(lifetimeCodesOf({ appsumoCodes: ['a', 7, '', null, 'b'] })).toBe(2)
   })
 
-  it('never passes Scale, whatever is stored', () => {
-    expect(lifetimePlanOf(ltd(5))).toBe('scale')
-    expect(lifetimeCodesOf(ltd(5))).toBe(3)
+  it('never passes Agency, whatever is stored', () => {
+    expect(lifetimePlanOf(ltd(5))).toBe('agency')
+    expect(lifetimeCodesOf(ltd(5))).toBe(4)
   })
 
-  it('hold the figures that were sold: 5 accounts and 10 GB, 10 and 25 GB, 30 and 50 GB', () => {
+  it('hold the figures that were sold: 10, 25, 50 and 100 accounts, with as many GB', () => {
     const sold = (n: number) => {
       const e = resolvePlanEntitlements(ltd(n), NOW)
       return { accounts: e.accountLimit, gb: e.mediaStorageGb, posts: e.postsPerMonth }
     }
-    expect(sold(1)).toEqual({ accounts: 5, gb: 10, posts: null })
-    expect(sold(2)).toEqual({ accounts: 10, gb: 25, posts: null })
-    expect(sold(3)).toEqual({ accounts: 30, gb: 50, posts: null })
+    expect(sold(1)).toEqual({ accounts: 10, gb: 10, posts: null })
+    expect(sold(2)).toEqual({ accounts: 25, gb: 25, posts: null })
+    expect(sold(3)).toEqual({ accounts: 50, gb: 50, posts: null })
+    expect(sold(4)).toEqual({ accounts: 100, gb: 100, posts: null })
   })
 
-  it('have no Agency tier and sell no extra accounts', () => {
-    expect(PLANS.lifetime.plans).toEqual(['builder', 'business', 'scale'])
-    expect(PLANS.lifetime.maxCodes).toBe(3)
+  it('stack to four codes, one tier each', () => {
+    expect(LIFETIME_PLANS).toEqual(['builder', 'business', 'scale', 'agency'])
+    expect(PLANS.lifetime.maxCodes).toBe(4)
+    expect(PLANS.lifetime.maxCodes).toBe(LIFETIME_TIERS.length)
+  })
+
+  it('leave the monthly and yearly plans as they are', () => {
+    expect(resolvePlanEntitlements({ billingModel: 'plans', compPlan: 'builder' }, NOW).accountLimit).toBe(PLANS.builder.accounts)
+    expect(PLANS.builder.accounts).not.toBe(LIFETIME_TIERS[0].accounts)
+  })
+
+  it('sell no extra accounts: lifetime Agency stops at its 100', () => {
+    const e = resolvePlanEntitlements(ltd(4), NOW)
+    expect(e.tier).toBe('agency')
+    expect(billsExtraAccounts(e.tier)).toBe(true)
+    expect(onPlanBillingExtras(e)).toBe(false)
+    expect(onPlanBillingExtras(resolvePlanEntitlements({ billingModel: 'plans', compPlan: 'agency' }, NOW))).toBe(true)
   })
 })
 
 describe('lifetime entitlements', () => {
-  it('read as the plan they mirror, given and never billed, marked lifetime', () => {
+  it('read as the plan they are named after, given and never billed, marked lifetime', () => {
     const e = resolvePlanEntitlements(ltd(2), NOW)
     expect(e.tier).toBe('business')
     expect(e.comped).toBe(true)
@@ -74,8 +95,16 @@ describe('lifetime entitlements', () => {
     expect(e.trialEndsAt).toBeNull()
   })
 
+  it('give lifetime Agency none of the Agency-only features', () => {
+    const e = resolvePlanEntitlements(ltd(4), NOW)
+    expect(e.features).toEqual(PLANS.lifetime.features)
+    expect(Object.values(e.features).some(Boolean)).toBe(false)
+    expect(e.analytics && e.comments && e.teammates).toBe(true)
+    expect(e.workspaceLimit).toBeNull()
+  })
+
   it('include no X posts: X goes through credits only', () => {
-    for (const n of [1, 2, 3]) {
+    for (const n of [1, 2, 3, 4]) {
       expect(resolvePlanEntitlements(ltd(n), NOW).x).toEqual({ fairUsePostsPerMonth: 0, linkPostsPerMonth: 0 })
     }
   })

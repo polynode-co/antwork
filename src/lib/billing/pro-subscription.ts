@@ -28,6 +28,7 @@ import {
   isComped,
   isPaidPlan,
   isPlanDowngrade,
+  onPlanBillingExtras,
   paidPlanOf,
   resolvePlanEntitlements,
   trialEnd,
@@ -1252,7 +1253,7 @@ async function pausingLimitOf(userId: string) {
     userSnap.createTime ? userSnap.createTime.toMillis() : null
   );
   const limit =
-    billsExtraAccounts(entitlements.tier) || entitlements.accountLimit === null ? null : entitlements.accountLimit;
+    onPlanBillingExtras(entitlements) || entitlements.accountLimit === null ? null : entitlements.accountLimit;
   return { entitlements, limit };
 }
 

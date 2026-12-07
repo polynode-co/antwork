@@ -93,17 +93,44 @@ export function billsExtraAccounts(plan: unknown): plan is ExtraAccountPlan {
 }
 
 /**
+ * Whether the plan someone is on bills extra accounts rather than stopping at
+ * its limit: a paid plan that does, never a lifetime tier named after one
+ * (lifetime Agency stops at its 100 accounts). Ask this of entitlements or a
+ * plans summary; `billsExtraAccounts` is for a plan id alone.
+ */
+export function onPlanBillingExtras(plan: { tier: unknown; lifetime?: boolean }): boolean {
+  return plan.lifetime !== true && billsExtraAccounts(plan.tier);
+}
+
+/**
  * The lifetime plan (#2878): AppSumo codes, one payment each, never billed
  * here. Codes stack on the account that redeems them (`appsumoCodes`, the
  * redeemed codes' ids, written only by `billing/appsumo.ts`): one is Pro, two
- * Business, three Scale (`PLANS.lifetime.plans`). Each is that plan's
- * accounts, storage and features, with no X posts included
- * (`PLANS.lifetime.x`): X bills Antwork per post, so every X post spends an X
- * credit, sold at cost. No Agency tier, and no extra accounts.
+ * Business, three Scale, four Agency (`PLANS.lifetime.tiers`). A tier is
+ * named after a plan and has that plan's posts, analytics, comments,
+ * Autopilot, teammates and workspaces, but its own accounts and storage
+ * (10, 25, 50 and 100 of each), none of the Agency-only features
+ * (`PLANS.lifetime.features`), and no X posts included (`PLANS.lifetime.x`):
+ * X bills Antwork per post, so every X post spends an X credit, sold at
+ * cost. No extra accounts: the top tier stops at its limit.
  */
-export type LifetimePlan = 'builder' | 'business' | 'scale';
+export type LifetimePlan = PaidPlan;
 
-export const LIFETIME_PLANS = PLANS.lifetime.plans as readonly LifetimePlan[];
+export interface LifetimeTier {
+  plan: LifetimePlan;
+  accounts: number;
+  mediaStorageGb: number;
+}
+
+/** The lifetime tiers, one code each, smallest first. */
+export const LIFETIME_TIERS = PLANS.lifetime.tiers as readonly LifetimeTier[];
+
+export const LIFETIME_PLANS: readonly LifetimePlan[] = LIFETIME_TIERS.map((tier) => tier.plan);
+
+/** A lifetime tier by the plan it is named after. */
+export function lifetimeTierOf(plan: LifetimePlan): LifetimeTier {
+  return LIFETIME_TIERS.find((tier) => tier.plan === plan)!;
+}
 
 /** How many codes the account holds now, at most `PLANS.lifetime.maxCodes`. */
 export function lifetimeCodesOf(user: Record<string, unknown> | undefined): number {
@@ -160,9 +187,10 @@ export interface PlanEntitlements {
    */
   comped: boolean;
   /**
-   * A lifetime plan (AppSumo codes, #2878): `tier` is the plan it mirrors and
-   * `comped` is set, as nothing is billed, but X is credits only. Absent on
-   * every other plan.
+   * A lifetime plan (AppSumo codes, #2878): `tier` is the plan the tier is
+   * named after and `comped` is set, as nothing is billed, but the accounts
+   * and storage are the tier's own (`PLANS.lifetime.tiers`), there are no
+   * Agency-only features and X is credits only. Absent on every other plan.
    */
   lifetime?: boolean;
   /** The connected-account limit. `null` = unlimited (a comp). */
@@ -554,11 +582,15 @@ export function resolvePlanEntitlements(
   // for, and redeeming refuses one that is not ending (`billing/appsumo.ts`).
   const lifetime = lifetimePlanOf(user);
   if (lifetime) {
+    const tier = lifetimeTierOf(lifetime);
     return {
       tier: lifetime,
       comped: true,
       lifetime: true,
       ...planLimits(lifetime),
+      accountLimit: tier.accounts,
+      mediaStorageGb: tier.mediaStorageGb,
+      features: { ...PLANS.lifetime.features },
       x: { ...PLANS.lifetime.x },
       trialEndsAt: null,
       trialPlan: null,

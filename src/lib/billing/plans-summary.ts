@@ -36,8 +36,9 @@ export interface PlansSummary {
    */
   comped: boolean;
   /**
-   * A lifetime plan (AppSumo codes, #2878): `tier` is the plan it mirrors and
-   * `comped` is set. `lifetimeCodes` is how many codes it holds (1 to 3), 0
+   * A lifetime plan (AppSumo codes, #2878): `tier` is the plan the tier is
+   * named after, `comped` is set, and `accountLimit` and `mediaStorageGb` are
+   * the tier's own. `lifetimeCodes` is how many codes it holds (1 to 4), 0
    * on any other plan.
    */
   lifetime?: boolean;

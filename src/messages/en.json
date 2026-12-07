@@ -15983,6 +15983,13 @@
         "compedSub": "On the house, no card",
         "lifetimeSub": "Lifetime, {codes} of {max} AppSumo codes",
         "lifetimeX": "X posts use X credits, bought below",
+        "lifetimeFeatures": {
+          "accounts": "{count, plural, one {# social account} other {# social accounts}}",
+          "storage": "{gb} GB of media",
+          "posts": "Unlimited posts on every network except X",
+          "tools": "Analytics, comments and Autopilot",
+          "team": "Teammates and unlimited workspaces"
+        },
         "renews": "Renews {date}",
         "perMonth": "a month",
         "perYear": "a year",
@@ -16791,12 +16798,12 @@
   "appsumo": {
     "meta": {
       "title": "Redeem your AppSumo code",
-      "description": "Redeem your AppSumo code for Antwork's lifetime plan: Pro, Business or Scale, one code per tier."
+      "description": "Redeem your AppSumo code for Antwork's lifetime plan: Pro, Business, Scale or Agency, one code per tier."
     },
     "hero": {
       "label": "AppSumo lifetime deal",
       "title": "Redeem your AppSumo code",
-      "description": "Each code you redeem moves your account up one plan, for life: one code is Pro, two are Business, three are Scale. Sign up or sign in, enter your code, and the plan is yours."
+      "description": "Each code you redeem moves your account up one plan, for life: one code is Pro, two are Business, three are Scale, four are Agency. Sign up or sign in, enter your code, and the plan is yours."
     },
     "redeem": {
       "title": "Redeem a code",
@@ -16819,7 +16826,7 @@
         "used": "This code has already been redeemed on another account. If you think that's wrong, write to us from the email you bought it with.",
         "already_yours": "This code is already on your account.",
         "refunded": "This code was refunded on AppSumo, so it can't be redeemed.",
-        "limit_reached": "Your account already holds 3 codes, the most that stack: you're on Scale, the largest lifetime plan.",
+        "limit_reached": "Your account already holds {max} codes, the most that stack: you're on Agency, the largest lifetime plan. This code wasn't redeemed, so it stays unused.",
         "has_subscription": "You're paying for a plan right now. Cancel it on the Billing page first (it runs to the end of the period you paid for), then redeem your code.",
         "rate_limited": "Too many tries in a row. Wait a few minutes and try again.",
         "unknown": "Something went wrong redeeming your code. Try again in a moment."
@@ -16834,7 +16841,7 @@
       "items": [
         "Unlimited posts on every network except X",
         "Draft, schedule and publish from Claude, ChatGPT and other AI assistants, or from the web app",
-        "Analytics, comments, recurring posts, the viral post finder, webhooks and teammates",
+        "Analytics, comments, Autopilot, recurring posts, the viral post finder, webhooks, teammates and unlimited workspaces",
         "Future updates to your plan, with nothing more to pay"
       ]
     },
@@ -16845,7 +16852,7 @@
         "Click Redeem on AppSumo, or come to this page.",
         "Create your Antwork account, or sign in to the one you have.",
         "Enter your code and click Redeem code.",
-        "Have more codes? Redeem each one here: two codes make Business, three make Scale."
+        "Have more codes? Redeem each one here: two codes make Business, three make Scale, four make Agency."
       ]
     },
     "x": {

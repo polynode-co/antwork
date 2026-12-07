@@ -1465,9 +1465,9 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'appsumo_redeem',
     group: 'limits',
-    label: 'Redeem an AppSumo code for the lifetime plan (codes stack: Pro, Business, Scale)',
+    label: 'Redeem an AppSumo code for the lifetime plan (codes stack: Pro, Business, Scale, Agency)',
     web: okNote(
-      'The /appsumo page, signed in: one code raises the lifetime plan one tier, up to three (`redeemAppsumoCode`). Behind `APPSUMO_REDEMPTION` (on in dev). Refunded codes are taken back by an admin (`scripts/appsumo.mjs refunds`).',
+      'The /appsumo page, signed in: one code raises the lifetime plan one tier, up to four (`redeemAppsumoCode`). Behind `APPSUMO_REDEMPTION` (on in dev). Refunded codes are taken back by an admin (`scripts/appsumo.mjs refunds`).',
       'POST /api/appsumo/redeem',
       'src/components/appsumo/appsumo-redeem.tsx',
     ),

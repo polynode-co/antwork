@@ -14,9 +14,11 @@ import {
 } from './plan-limits';
 import { getBillingModel, isUsageBilled, resolveBillingModel } from './billing/billing-model';
 import {
+  LIFETIME_PLANS,
+  LIFETIME_TIERS,
   PAID_PLAN_NAMES,
   PLANS,
-  billsExtraAccounts,
+  onPlanBillingExtras,
   parsePaidPlan,
   publicPlanId,
   resolvePlanEntitlements,
@@ -759,13 +761,14 @@ export function accountLimitErrorCode(error: unknown): string {
 
 /**
  * A lifetime plan (AppSumo codes, #2878) at its account limit: the next tier
- * is one more code, not a subscription. Scale is the top; no extra accounts.
+ * is one more code, not a subscription. Agency is the top; no extra accounts.
  */
 function lifetimeAccountLimitMessage(tier: PlanEntitlements['tier'], limit: number): string {
-  const name = tier === 'scale' ? 'Scale' : tier === 'business' ? 'Business' : 'Pro';
-  const next = tier === 'builder' ? 'business' : tier === 'business' ? 'scale' : null;
+  const at = LIFETIME_PLANS.indexOf(tier as PaidPlan);
+  const name = at >= 0 ? PAID_PLAN_NAMES[LIFETIME_PLANS[at]] : 'lifetime';
+  const next = at >= 0 ? LIFETIME_TIERS[at + 1] : undefined;
   return next
-    ? `Your ${name} lifetime plan includes ${limit} social accounts. Redeem another AppSumo code at /appsumo to move up to ${next === 'scale' ? 'Scale' : 'Business'} (${PLANS[next].accounts} accounts).`
+    ? `Your ${name} lifetime plan includes ${limit} social accounts. Redeem another AppSumo code at /appsumo to move up to ${PAID_PLAN_NAMES[next.plan]} (${next.accounts} accounts).`
     : `Your ${name} lifetime plan includes ${limit} social accounts, the most a lifetime plan holds. Disconnect an account to connect another.`;
 }
 
@@ -827,7 +830,7 @@ export async function checkSocialAccountLimit(
     // Agency has no wall: accounts above its included ones are billed as
     // extras (`syncExtraAccounts`, on disconnect and in the
     // nightly reconcile).
-    if (billsExtraAccounts(entitlements.tier)) return;
+    if (onPlanBillingExtras(entitlements)) return;
     if (planLimit === null || currentCount + adding <= planLimit) return;
     const tierPlan = planTypeOf(entitlements);
     await recordQuotaOutcome({
@@ -958,7 +961,7 @@ export async function accountRoomBeforeRefusal(userId: string): Promise<number |
   if ((await getBillingModel(userId)) === 'plans') {
     const { data, createdAtMs } = await readUserDoc(userId);
     const entitlements = resolvePlanEntitlements(data, Date.now(), createdAtMs);
-    if (billsExtraAccounts(entitlements.tier)) return null;
+    if (onPlanBillingExtras(entitlements)) return null;
     return entitlements.accountLimit === null ? null : withinCeiling(entitlements.accountLimit);
   }
 
