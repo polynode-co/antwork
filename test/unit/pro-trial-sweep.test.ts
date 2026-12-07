@@ -246,6 +246,7 @@ describe('the ending notice and the founding offer', () => {
     expect(events[0].props).toMatchObject({
       founding_offer_active: true,
       founding_offer_days_left: ENDING_NOTICE_DAYS,
+      offer_percent: PLANS.foundingOffer.percentOff,
       scheduled_on_paused: 4,
     })
     // From the trial's end, against the accounts the drop would pause.
@@ -259,10 +260,29 @@ describe('the ending notice and the founding offer', () => {
     expect(events[0].props).toMatchObject({
       founding_offer_active: false,
       founding_offer_days_left: null,
+      offer_percent: null,
       accounts_over_free: 0,
       scheduled_on_paused: 0,
     })
     expect(scheduledCalls).toEqual([])
+  })
+
+  it("sends a launch offer's own percentage, not the founding offer's", async () => {
+    // Invented values: the real schedule is server configuration.
+    const percentOff = PLANS.foundingOffer.percentOff === 35 ? 40 : 35
+    process.env.LAUNCH_OFFER = JSON.stringify({
+      couponId: 'test-launch-coupon',
+      percentOff,
+      startsAt: new Date(NOW - DAY).toISOString(),
+      endsAt: new Date(NOW + 2 * DAY).toISOString(),
+    })
+    try {
+      users = [{ id: 'signup', data: { proTrialEndsAt: ts(NOW + DAY) } }]
+      await sweepProTrials(NOW)
+      expect(events[0].props).toMatchObject({ founding_offer_active: true, founding_offer_days_left: 2, offer_percent: percentOff })
+    } finally {
+      delete process.env.LAUNCH_OFFER
+    }
   })
 
   it('names exactly how many queued posts the drop moves to draft, and why', async () => {
