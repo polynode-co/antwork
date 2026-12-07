@@ -4,7 +4,7 @@ import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { bestTimesFor } from '@/lib/best-times/server';
 import { buildWorkspacePerformance, type PerformanceRow } from '@/lib/metrics/performance';
 import { isRateMetric, keyMetricFormula, metricScorer, type KeyMetric } from '@/lib/metrics/key-metric';
-import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
+import { fetchPlatformPosts, fetchUnsupportedReason, isScheduledRow } from '@/lib/platforms/common/fetch-platform-posts';
 import { listPinterestBoards, pinterestBoardsLookupFailure } from '@/lib/platforms/pinterest/boards';
 import { recentInstagramTags } from '@/lib/platforms/instagram/tag-lookup';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
@@ -233,8 +233,9 @@ async function fetchedPosts(workspaceId: string, account: Doc, limit: number): P
     maxPosts: limit,
   });
   if (!outcome.ok) throw new Error(outcome.message);
-  // As the agent received them: through JSON.
-  const posts = JSON.parse(JSON.stringify(outcome.posts)) as Doc[];
+  // As the agent received them: through JSON. A YouTube video scheduled in
+  // Studio is not a published post, so it is not a recent one.
+  const posts = JSON.parse(JSON.stringify(outcome.posts.filter((p) => !isScheduledRow(p)))) as Doc[];
   postsCache.set(key, { at: Date.now(), posts });
   return posts;
 }

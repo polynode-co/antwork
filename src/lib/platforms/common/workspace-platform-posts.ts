@@ -3,6 +3,7 @@ import {
   fetchPlatformPosts,
   fetchUnsupportedReason,
   INVALID_CURSOR_MESSAGE,
+  publishedRowCount,
 } from '@/lib/platforms/common/fetch-platform-posts';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
@@ -202,8 +203,12 @@ export async function fetchWorkspacePlatformPosts(
     } else {
       const { posts, fetchError, cachedAt, nextCursor } = reads[i];
       entry.posts = posts;
-      entry.postCount = posts.length;
-      totalPosts += posts.length;
+      // Published posts only: a YouTube video scheduled in Studio is listed
+      // (`scheduled: true`) and counted apart.
+      const published = publishedRowCount(posts);
+      entry.postCount = published;
+      if (posts.length > published) entry.scheduledCount = posts.length - published;
+      totalPosts += published;
       if (fetchError) entry.fetchError = fetchError;
       if (cachedAt) entry.cachedAt = cachedAt;
       if (nextCursor) entry.nextCursor = nextCursor;

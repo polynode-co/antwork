@@ -2,6 +2,20 @@ import type { SocialAccount, PlatformPost } from '@/types/database';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 import { sleep } from '@/lib/utils';
 
+/**
+ * When YouTube will publish a video scheduled in Studio, or undefined for one
+ * that is not scheduled. A scheduled video is `private` with a `publishAt`;
+ * YouTube clears `publishAt` once it publishes it. A private video without
+ * one, or whose `publishAt` has passed, is not scheduled.
+ */
+export function youtubeScheduledFor(
+  status: { privacyStatus?: string; publishAt?: string } | undefined,
+  now: number = Date.now()
+): Date | undefined {
+  if (status?.privacyStatus !== 'private' || !status.publishAt) return undefined;
+  const at = new Date(status.publishAt);
+  return Number.isNaN(at.getTime()) || at.getTime() <= now ? undefined : at;
+}
 
 export async function fetchHistoricalPosts(
   account: SocialAccount,
@@ -72,7 +86,9 @@ export async function fetchHistoricalPosts(
   for (let i = 0; i < videoIds.length; i += 50) {
     const batch = videoIds.slice(i, i + 50);
     const params = new URLSearchParams({
-      part: 'snippet,statistics',
+      // `status`: a video scheduled in Studio comes back here too, private
+      // with its `publishAt`, and must not read as published.
+      part: 'snippet,statistics,status',
       id: batch.join(','),
     });
 
@@ -89,6 +105,7 @@ export async function fetchHistoricalPosts(
       const description = video.snippet?.description || '';
       const text = `${title}\n\n${description}`.trim();
       if (!text) continue;
+      const scheduledFor = youtubeScheduledFor(video.status);
 
       posts.push({
         id: '',
@@ -106,6 +123,7 @@ export async function fetchHistoricalPosts(
             }
           : undefined,
         publishedAt: new Date(video.snippet.publishedAt),
+        ...(scheduledFor ? { scheduledFor } : {}),
         fetchedAt: new Date(),
         permalink: `https://www.youtube.com/watch?v=${video.id}`,
       });

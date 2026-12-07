@@ -729,6 +729,12 @@ export interface PlatformPost {
   mediaType?: 'text' | 'image' | 'video' | 'carousel' | 'reel';
   engagementMetrics?: { likes?: number; comments?: number; shares?: number; views?: number };
   publishedAt: Date;
+  /**
+   * Set when the post is not published yet: the network will publish it at
+   * this time (YouTube: a private video with a `status.publishAt` ahead).
+   * `publishedAt` is then the upload time, not a publish.
+   */
+  scheduledFor?: Date;
   fetchedAt: Date;
   permalink?: string;
   /** The post's files where the platform's read gives them (`platform-post-media.ts`). */

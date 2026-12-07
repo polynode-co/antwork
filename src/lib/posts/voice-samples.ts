@@ -1,5 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin'
-import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts'
+import { fetchPlatformPosts, fetchUnsupportedReason, isScheduledRow } from '@/lib/platforms/common/fetch-platform-posts'
 
 /**
  * An account's recent posts as the drafting context hands them over: the
@@ -105,7 +105,8 @@ export async function voiceSamplesFor(
       platform: String(account.platform ?? ''),
       maxPosts: limit,
     })
-    return outcome.ok ? shape(outcome.posts as Array<Doc>, limit) : []
+    // A YouTube video scheduled in Studio is not published: not a sample.
+    return outcome.ok ? shape(outcome.posts.filter((p) => !isScheduledRow(p)) as Array<Doc>, limit) : []
   } catch (error) {
     // error-reporting: log-only — a third-party platform read; the caller
     // gets the account without samples.
