@@ -9,6 +9,7 @@ import { syncExtraAccounts } from '@/lib/billing/pro-subscription';
 import { abandonedAccountFields } from '@/lib/socials/account-billing';
 import { captureAccountCheckoutAbandoned } from '@/lib/billing-analytics';
 import { log } from '@/lib/log';
+import { isBillingOff } from '@/lib/billing/billing-off';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,6 +56,8 @@ export async function GET(request: NextRequest) {
     // whole point of this job is to move money, so being able to look first
     // matters.
     const dryRun = request.nextUrl.searchParams.get('dryRun') === '1';
+    // No billing, nothing in Stripe to agree with (`billing-off.ts`).
+    if (isBillingOff()) return NextResponse.json({ success: true, skipped: 'billing_off' });
 
     const repaired = await reconcileQuantities(dryRun);
     const released = await releaseStalePending(dryRun);

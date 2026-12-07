@@ -21,6 +21,7 @@ import {
 import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useSubscriptionContext } from '@/contexts/subscription-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { sendSupportMessage } from '@/components/posts/details/support-note'
@@ -59,6 +60,7 @@ export default function SupportPage() {
   const locale = useLocale()
   const { workspaceId } = useParams<{ workspaceId: string }>()
   const { user } = useAuth()
+  const { subscription } = useSubscriptionContext()
   const { currentWorkspace, scheduledPosts } = useWorkspace()
   // Every account: the publishable list leaves out the ones needing a reconnect.
   const { allAccounts, loading: accountsLoading } = useSocialAccounts()
@@ -154,7 +156,8 @@ export default function SupportPage() {
     { key: 'connectAi', href: '/docs/mcp' },
     { key: 'didntPublish', href: '/docs/mcp/troubleshooting' },
     { key: 'platformRules', href: '/docs/platforms' },
-    { key: 'billing', href: '/pricing' },
+    // Not with billing off (`billing-off.ts`): there are no plans to read about.
+    ...(subscription?.billingOff ? [] : [{ key: 'billing', href: '/pricing' } as const]),
     { key: 'prompts', href: '/docs/skills' },
   ] as const
 

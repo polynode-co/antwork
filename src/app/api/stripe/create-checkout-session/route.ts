@@ -7,8 +7,12 @@ import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { SUBSCRIPTION_LIMITS } from '@/lib/stripe-config';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { stripeSecretKey } from '@/lib/billing/billing-off';
+import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 
 export async function POST(request: NextRequest) {
+  const off = billingOffNotFound();
+  if (off) return off;
   try {
     // Verify authentication
     const authResult = await verifyAuthOrRespond(request);
@@ -28,14 +32,15 @@ export async function POST(request: NextRequest) {
     }
 
     // Initialize Stripe only when the route is called
-    if (!process.env.STRIPE_SECRET_KEY) {
+    const secretKey = stripeSecretKey();
+    if (!secretKey) {
       return NextResponse.json(
         { error: 'Stripe configuration missing' },
         { status: 500 }
       );
     }
 
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+    const stripe = new Stripe(secretKey, {
       apiVersion: '2026-11-18.endive',
     });
     const { priceId, userEmail, userName, successUrl, cancelUrl, metadata, isBusiness } = await request.json();

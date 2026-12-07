@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
+import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { hasPaidPro } from '@/lib/billing/entitlements';
@@ -10,6 +11,8 @@ import { setPaidPlanCancellation } from '@/lib/billing/pro-subscription';
  * `{ resume?: boolean }`. The plan page's "Move to Free" and "Keep my plan".
  */
 export async function POST(request: NextRequest) {
+  const off = billingOffNotFound();
+  if (off) return off;
   let userId: string | undefined;
   try {
     const authResult = await verifyAuthOrRespond(request);

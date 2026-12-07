@@ -25,12 +25,17 @@ export interface BillingPortalSubject {
   billingModel?: string | null
   /** The plans summary; its tier names a paid plan once there is one, unless `comped`. */
   plans?: { tier?: string; comped?: boolean } | null
+  /**
+   * The deployment runs with billing off (`billing-off.ts`): no plan page,
+   * portal, invoices or checkout for anyone.
+   */
+  billingOff?: boolean
 }
 
 const BILLABLE_PLAN_STATUSES = new Set(['active', 'trialing', 'past_due'])
 
 export function hasBillingToManage(subscription: BillingPortalSubject | null | undefined): boolean {
-  if (!subscription?.stripeCustomerId) return false
+  if (!subscription?.stripeCustomerId || subscription.billingOff) return false
   if (subscription.hasAccountSubscription) return true
   // A paid plan, live (the summary resolves `past_due` as still paid). A comp
   // at a plan reads as that plan but bills nothing.
@@ -47,5 +52,5 @@ export function hasBillingToManage(subscription: BillingPortalSubject | null | u
  * and trial users are the ones who most need to see their limits.
  */
 export function hasPlanPage(subscription: BillingPortalSubject | null | undefined): boolean {
-  return subscription?.billingModel === 'plans' && Boolean(subscription.plans)
+  return subscription?.billingModel === 'plans' && Boolean(subscription.plans) && !subscription.billingOff
 }

@@ -7,6 +7,7 @@ import { EVENTS } from '@/lib/events';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { PLANS } from './entitlements';
 import { chargedCurrency, displayCurrency, xCreditPackPrice, type PlanCurrency } from './currency';
+import { stripeSecretKey } from './billing-off';
 import {
   canBuyXCredits,
   isXCreditKind,
@@ -48,8 +49,9 @@ const MIN_CHECKOUT = PLANS.xCredits.minCheckoutUsd;
 const LEGACY_LINK_PACK = 10;
 
 function stripeClient(): Stripe {
-  if (!process.env.STRIPE_SECRET_KEY) throw new XCreditsUnavailableError('not_configured');
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-11-18.endive' });
+  const secretKey = stripeSecretKey();
+  if (!secretKey) throw new XCreditsUnavailableError('not_configured');
+  return new Stripe(secretKey, { apiVersion: '2026-11-18.endive' });
 }
 
 const PRODUCT_NAME: Record<XCreditKind, string> = {

@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { retryStripeCall } from '@/lib/stripe-retry';
+import { stripeSecretKey } from './billing-off';
 
 /**
  * The account's Stripe invoices, for Settings · Invoices (#3321): every
@@ -73,8 +74,9 @@ export function toInvoiceRow(invoice: Stripe.Invoice): InvoiceRow | null {
 }
 
 function stripeClient(): Stripe {
-  if (!process.env.STRIPE_SECRET_KEY) throw new Error('Stripe configuration missing');
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-11-18.endive' });
+  const secretKey = stripeSecretKey();
+  if (!secretKey) throw new Error('Stripe configuration missing');
+  return new Stripe(secretKey, { apiVersion: '2026-11-18.endive' });
 }
 
 /** The user's own Stripe customer, or null when they have never been one. */

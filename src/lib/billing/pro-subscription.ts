@@ -41,6 +41,7 @@ import {
   type ProInterval,
 } from './plans-price-ids';
 import { chargedCurrency, extraAccountPrice, planCurrencyOf, planPrice, type PlanCurrency } from './currency';
+import { stripeSecretKey } from './billing-off';
 
 /**
  * The paid subscription of the Free / Pro / Business / Scale / Agency plans (pricing
@@ -62,10 +63,11 @@ export const PRO_PLAN_FLOW = 'pro_plan';
 const ENDED_STATUSES = new Set(['canceled', 'incomplete_expired', 'unpaid']);
 
 function stripeClient(): Stripe {
-  if (!process.env.STRIPE_SECRET_KEY) {
+  const secretKey = stripeSecretKey();
+  if (!secretKey) {
     throw new Error('STRIPE_SECRET_KEY is not configured');
   }
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-11-18.endive' });
+  return new Stripe(secretKey, { apiVersion: '2026-11-18.endive' });
 }
 
 export class AlreadyOnProError extends Error {

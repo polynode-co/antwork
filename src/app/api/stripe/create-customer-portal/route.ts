@@ -5,8 +5,12 @@ import { getPortalConfigId } from '@/lib/stripe-portal-config-ids';
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { stripeSecretKey } from '@/lib/billing/billing-off';
+import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 
 export async function POST(request: NextRequest) {
+  const off = billingOffNotFound();
+  if (off) return off;
   try {
     // Verify authentication
     const authResult = await verifyAuthOrRespond(request);
@@ -16,14 +20,15 @@ export async function POST(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     // Initialize Stripe only when the route is called
-    if (!process.env.STRIPE_SECRET_KEY) {
+    const secretKey = stripeSecretKey();
+    if (!secretKey) {
       return NextResponse.json(
         { error: 'Stripe configuration missing' },
         { status: 500 }
       );
     }
 
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+    const stripe = new Stripe(secretKey, {
       apiVersion: '2026-11-18.endive',
     });
     const { returnUrl } = await request.json();

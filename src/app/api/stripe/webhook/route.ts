@@ -3,14 +3,19 @@ import Stripe from 'stripe';
 import { processWebhookEvent } from '@/lib/webhook-processing';
 import { WEBHOOK_CONFIG, CRITICAL_WEBHOOK_EVENTS } from '@/lib/stripe-config';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { stripeSecretKey } from '@/lib/billing/billing-off';
+import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 
 // Disable body parsing for webhook route to preserve raw body for signature verification
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
+  const off = billingOffNotFound();
+  if (off) return off;
   // Initialize Stripe only when the route is called
-  if (!process.env.STRIPE_SECRET_KEY) {
+  const secretKey = stripeSecretKey();
+  if (!secretKey) {
     return NextResponse.json(
       { error: 'Stripe configuration missing' },
       { status: 500 }
@@ -24,7 +29,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  const stripe = new Stripe(secretKey, {
     apiVersion: '2026-11-18.endive',
   });
 

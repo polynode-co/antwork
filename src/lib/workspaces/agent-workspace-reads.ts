@@ -5,6 +5,7 @@ import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { publicPlanId, resolvePlanEntitlements } from '@/lib/billing/entitlements';
 import { billingContext } from '@/lib/billing/billing-context';
+import { isBillingOff } from '@/lib/billing/billing-off';
 import { trialNotice } from '@/lib/billing/trial-notice';
 import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
 import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
@@ -77,7 +78,8 @@ async function accountSummary(
       account.trialEndsAt = new Date(entitlements.trialEndsAt as number).toISOString();
     }
     // The plan page, the founding offer, what ends when, what is scheduled.
-    account.billing = billingContext(user, Date.now(), createdAtMs, billingWorkspaceId);
+    // None of it exists while billing is off (`billing-off.ts`).
+    if (!isBillingOff()) account.billing = billingContext(user, Date.now(), createdAtMs, billingWorkspaceId);
     // The trial's end, to tell the user once (`trial-notice.ts`).
     try {
       const notice = await trialNotice(userId, user, Date.now(), createdAtMs, billingWorkspaceId);

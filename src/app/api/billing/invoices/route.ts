@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
+import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { listInvoicesForUser } from '@/lib/billing/invoices';
 
@@ -14,6 +15,8 @@ export const dynamic = 'force-dynamic';
  * when the user has never had a Stripe customer.
  */
 export async function GET(request: NextRequest) {
+  const off = billingOffNotFound();
+  if (off) return off;
   let userId: string | undefined;
   try {
     const authResult = await verifyAuthOrRespond(request);

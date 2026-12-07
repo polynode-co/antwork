@@ -4,6 +4,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { sweepFoundingOffers, sweepFreeGrace, sweepProTrials } from '@/lib/billing/pro-trial-sweep';
 import { sweepCancelledPlans } from '@/lib/billing/subscription-cancel-notices';
+import { isBillingOff } from '@/lib/billing/billing-off';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,8 @@ export async function GET() {
         { status: 401 }
       );
     }
+    // No billing, no trials, offers or plans to end (`billing-off.ts`).
+    if (isBillingOff()) return NextResponse.json({ success: true, skipped: 'billing_off' });
 
     const result = {
       ...(await sweepProTrials()),

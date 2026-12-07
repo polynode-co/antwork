@@ -1,5 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { isBillingOff } from './billing-off';
 
 /**
  * Which pricing world a user lives in.
@@ -69,7 +70,10 @@ export function resolveBillingModel(
   createdAtMs: number | null | undefined,
   plansLaunchedAtMs: number | null = plansLaunchedAt()
 ): BillingModel {
-  if (stored === 'plans') return 'plans';
+  // With billing off everyone is on plans, where the unlimited comp lives
+  // (`resolvePlanEntitlements`): the legacy and per-account worlds both
+  // assume Stripe.
+  if (stored === 'plans' || isBillingOff()) return 'plans';
   // A document born after the plans launch is on plans whatever it stores.
   // The browser stamped `billingModel: 'usage'` on create until the plans
   // work, and a tab still running that bundle would otherwise put a new user

@@ -23,6 +23,12 @@ export type UserSubscription = {
   /** Free/Pro plans only (`getPlansSummary`); `null` or absent otherwise. */
   plans?: PlansSummary | null;
   /**
+   * The deployment runs with billing off (`ANTWORK_BILLING_OFF`,
+   * `billing-off.ts`): every user is the unlimited comp, and nothing about
+   * plans, invoices or checkout is shown.
+   */
+  billingOff?: boolean;
+  /**
    * Connected accounts included before per-account billing starts, for THIS
    * user. `null` is unlimited (a comped or partner account); absent means the
    * response predates the field and the caller falls back to the default.

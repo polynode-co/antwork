@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
+import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getBillingModel } from '@/lib/billing/billing-model';
@@ -27,6 +28,8 @@ function isCardDeclined(error: unknown): boolean {
  * the return page once their plan has been switched in place.
  */
 export async function POST(request: NextRequest) {
+  const off = billingOffNotFound();
+  if (off) return off;
   try {
     const authResult = await verifyAuthOrRespond(request);
     if (authResult instanceof NextResponse) return authResult;

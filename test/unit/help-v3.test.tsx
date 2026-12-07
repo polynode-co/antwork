@@ -36,6 +36,9 @@ let mockPosts: ScheduledPost[] = []
 jest.mock('@/contexts/workspace-context', () => ({
   useWorkspace: () => ({ currentWorkspace: { id: 'ws1', name: 'Nighthawk Pizza' }, scheduledPosts: mockPosts }),
 }))
+jest.mock('@/contexts/subscription-context', () => ({
+  useSubscriptionContext: () => ({ subscription: null }),
+}))
 jest.mock('@/components/forms/shared/platform-selector', () => ({
   useSocialAccounts: () => ({ socialAccounts: mockAccounts, allAccounts: mockAccounts, loading: false }),
 }))

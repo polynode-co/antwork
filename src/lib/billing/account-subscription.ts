@@ -12,6 +12,7 @@ import {
   type AccountCheckoutTrigger,
 } from '@/lib/billing-analytics';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
+import { stripeSecretKey } from './billing-off';
 
 /**
  * Marks a Checkout session as belonging to per-account billing, so the webhook
@@ -54,10 +55,11 @@ const LIVE_SUBSCRIPTION_STATUSES = new Set<Stripe.Subscription.Status>([
 ]);
 
 function stripeClient(): Stripe {
-  if (!process.env.STRIPE_SECRET_KEY) {
+  const secretKey = stripeSecretKey();
+  if (!secretKey) {
     throw new Error('Stripe is not configured');
   }
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-11-18.endive' });
+  return new Stripe(secretKey, { apiVersion: '2026-11-18.endive' });
 }
 
 /**
@@ -130,7 +132,7 @@ export async function syncAccountQuantity(
   if (!isAccountPriceConfigured()) {
     return { changed: false, reason: 'not_configured' };
   }
-  if (!process.env.STRIPE_SECRET_KEY) {
+  if (!stripeSecretKey()) {
     return { changed: false, reason: 'not_configured' };
   }
 
