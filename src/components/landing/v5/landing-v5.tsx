@@ -9,6 +9,7 @@ import { SectionSeen } from '@/components/landing/section-seen'
 import { fill, type L } from '@/components/socials/socials-content'
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { LandingPlans } from '@/components/pricing/landing-plans'
+import { OpenSourceLine } from '@/components/pricing/open-source-line'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
@@ -384,6 +385,7 @@ export function LandingV5({ locale }: { locale: string }) {
               <p className="text-[13px] text-ink-soft">
                 {t(C.pricing.note)} <span className="font-semibold text-ink">{t(C.pricing.noteStrong)}</span>
               </p>
+              <OpenSourceLine />
               <Link href={'/pricing' as never} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink hover:text-flame">
                 {t(C.pricing.fullLink)}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />

@@ -27,6 +27,7 @@ Every page in the sitemap is also served as Markdown at its URL plus `.md` (http
 - **Voice from published posts.** The account's own recent posts are the context, so the voice is the one it has already been publishing in and it drifts as the account drifts.
 - **Works the same in every client.** Tools answer in text, and each post links into the Antwork web app, so Claude, ChatGPT, Cursor and a terminal all get the same thing.
 - **Five plans, MCP on every one.** Free to Agency, with MCP access on Free too; prices and limits are under Pricing below.
+- **Open source.** The code is public under AGPL-3.0 at https://github.com/polynode-co/antwork (the `antwork` CLI is MIT). The hosted version is the main path and is free to start; self-hosting is supported on a best-effort basis, and a self-hosted copy brings its own developer app on every network (https://antwork.io/docs/self-hosting).
 
 ---
 
@@ -113,6 +114,7 @@ Limits, allowances and what each post status means: https://antwork.io/docs/limi
 - **OpenAPI spec**: https://antwork.io/openapi.json — the whole REST API as OpenAPI 3.1
 - **Platform specifications**: https://antwork.io/docs/platforms
 - **Limits and allowances**: https://antwork.io/docs/limits
+- **Self-hosting**: https://antwork.io/docs/self-hosting — what running your own copy involves (best effort, your own developer app on every network), pointing to the README's "Running it yourself"
 
 ### For developers
 

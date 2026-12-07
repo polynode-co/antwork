@@ -3,7 +3,7 @@ title: "Las 4 mejores alternativas a Postiz en 2026 (MCP y precios verificados)"
 seoTitle: "4 mejores alternativas a Postiz en 2026 (MCP verificado)"
 description: "Postiz es de código abierto y tiene servidor MCP. Estas son las alternativas si quieres un plan gratis, no mantener ningún servidor, más analítica o una API pura: Antwork, Buffer, Metricool y Ayrshare, cada una verificada en la web del proveedor el 10 de octubre de 2026."
 date: "2026-10-10"
-updated: "2026-10-21"
+updated: "2026-12-07"
 author: "Iker G."
 tags: ["alternativa a postiz", "MCP", "comparativa", "herramientas de redes sociales"]
 itemCount: 4
@@ -11,10 +11,10 @@ itemNoun: "alternativas"
 tableHeading: "Las alternativas, comparadas"
 tldr:
   - "Postiz es un programador de código abierto (AGPL-3.0) con un servidor MCP alojado en todos sus planes. Los planes alojados empiezan en 29 $ al mes por 5 canales tras 7 días de prueba; no hay plan gratis alojado. Puedes alojarlo tú mismo, aunque Postiz dice que las funciones de agente llegan antes a su plataforma alojada."
-  - "Antwork es la opción alojada hecha solo para publicar desde Claude o ChatGPT: sin servidor que mantener, acceso con OAuth, gratis para 2 cuentas y 10 publicaciones al mes, o 19 $ al mes en Pro por 5 cuentas y publicaciones ilimitadas."
+  - "Antwork es la opción alojada hecha solo para publicar desde Claude o ChatGPT: sin servidor que mantener, acceso con OAuth, gratis para 2 cuentas y 10 publicaciones al mes, o 19 $ al mes en Pro por 5 cuentas y publicaciones ilimitadas. También es de código abierto (AGPL-3.0); autoalojarlo no tiene garantías de soporte y necesitas tu propia app de desarrollador en cada red."
   - "Buffer y Metricool tienen servidores MCP oficiales incluidos en sus planes gratuitos. Buffer es el programador sencillo con 12 redes; Metricool, la suite de analítica con competidores e informes de anuncios."
   - "Ayrshare es una API de redes sociales para desarrolladores con un servidor MCP que pide una clave de API como cabecera Bearer, así que encaja en Claude Code y Cursor más que en claude.ai. Los planes empiezan en 149 $ al mes."
-  - "Quédate en Postiz si quieres alojarlo tú, necesitas más de 30 redes o quieres generar imágenes y vídeo en la misma herramienta."
+  - "Quédate en Postiz si necesitas más de 30 redes o quieres generar imágenes y vídeo en la misma herramienta. Postiz y Antwork son de código abierto con licencia AGPL-3.0 y los dos se pueden autoalojar."
 faqs:
   - question: "¿Cuál es una buena alternativa a Postiz?"
     answer: "Depende de por qué te vas. Para un plan gratis sin servidor que mantener, Antwork (2 cuentas y 10 publicaciones al mes), Buffer (3 canales, 10 publicaciones programadas cada uno) o Metricool (1 marca, 20 publicaciones al mes). Para analítica y estudio de competidores, Metricool. Para una API sobre la que construir, Ayrshare. Las cuatro tienen servidor MCP."
@@ -26,6 +26,8 @@ faqs:
     answer: "Antwork, Buffer y Metricool se conectan con OAuth, así que funcionan como conectores en claude.ai. El servidor MCP de Ayrshare solo se autentica con una cabecera Bearer fija, y Ayrshare dice que un conector personalizado en claude.ai o Claude Desktop no puede enviarla."
   - question: "¿Hay una alternativa alojada a Postiz para no mantener un servidor?"
     answer: "Sí. Antwork, Buffer y Metricool son servicios alojados con servidores MCP remotos: pegas una URL o los eliges en un directorio e inicias sesión. Los planes alojados de Postiz tampoco te obligan a mantener servidor, desde 29 $ al mes."
+  - question: "¿Hay una alternativa de código abierto a Postiz?"
+    answer: "Sí. Antwork también es de código abierto, con licencia AGPL-3.0 y el código en GitHub (github.com/polynode-co/antwork). Autoalojarlo no tiene garantías de soporte: no hay contrato de soporte, la versión alojada recibe las novedades primero y necesitas tu propia app de desarrollador en cada red. La versión alojada en antwork.io es gratis para empezar."
 published: true
 ---
 
@@ -45,7 +47,8 @@ Para ver todos los servidores MCP de redes sociales juntos, mira [los servidores
 - **Una app de programación sencilla con MCP en el plan gratis:** [Buffer](#buffer).
 - **Analítica, competidores e informes de anuncios que tu IA puede consultar:** [Metricool](#metricool).
 - **Una API para integrar la publicación en tu propio producto:** [Ayrshare](#ayrshare).
-- **Autoalojamiento, más de 30 redes o imágenes y vídeo con IA:** quédate en [Postiz](#cuándo-quedarte-en-postiz).
+- **Código abierto que puedes alojar tú:** [Postiz](#cuándo-quedarte-en-postiz) o [Antwork](#antwork), los dos AGPL-3.0.
+- **Más de 30 redes o imágenes y vídeo con IA:** quédate en [Postiz](#cuándo-quedarte-en-postiz).
 
 ## Con qué comparas: Postiz
 
@@ -73,9 +76,11 @@ Precios mensuales salvo que se indique otra cosa. Los proveedores cambian precio
 
 **Ideal para:** quien quiere publicar desde Claude o ChatGPT sin mantener nada. Antwork es un servidor MCP alojado en `https://api.antwork.io/mcp`: añades la URL como conector (en ChatGPT, lo conectas desde [su ficha del directorio](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80)), inicias sesión con OAuth y conectas tus cuentas sociales. Sin clave de API, sin servidor y sin Docker. Antes de redactar, tu IA lee hasta 15 de las publicaciones recientes de la cuenta con su engagement, así que los borradores parten de cómo escribe ya esa cuenta. Una campaña envía una publicación distinta a cada cuenta, cada una con su texto, y cada borrador vuelve al chat con un enlace al editor de Antwork.
 
+Antwork también es [de código abierto en GitHub](https://github.com/polynode-co/antwork) con licencia AGPL-3.0. La versión alojada es el camino principal; [ejecutarlo tú mismo](/es/docs/self-hosting) no tiene garantías de soporte, y una copia autoalojada necesita su propia app de desarrollador en cada red.
+
 **Precio:** [gratis para {{freeAccounts}} cuentas y {{freePosts}} publicaciones al mes; Pro cuesta {{proPrice}} al mes o {{proYearlyPrice}} al año por {{proAccounts}} cuentas y publicaciones ilimitadas; Business cuesta {{businessPrice}} al mes o {{businessYearlyPrice}} al año por {{businessAccounts}} cuentas; Scale cuesta {{scalePrice}} al mes o {{scaleYearlyPrice}} al año por {{scaleAccounts}} cuentas; Agency cuesta {{agencyPrice}} al mes o {{agencyYearlyPrice}} al año por {{agencyAccounts}} cuentas, con aprobaciones del cliente y un enlace privado de revisión por cliente](/es/pricing). Publica en LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube y Pinterest, y se conecta a Claude, ChatGPT, Claude Code, Codex, Cursor, VS Code, Windsurf y Gemini CLI.
 
-**Limitaciones frente a Postiz:** no es de código abierto ni se puede autoalojar; {{platformCount}} redes frente a las más de 30 de Postiz; no genera imágenes ni vídeo; sin bandeja.
+**Limitaciones frente a Postiz:** autoalojarlo no tiene garantías ni contrato de soporte, y las novedades llegan antes a la versión alojada; {{platformCount}} redes frente a las más de 30 de Postiz; no genera imágenes ni vídeo; sin bandeja.
 
 ### Buffer
 
@@ -103,6 +108,6 @@ Precios mensuales salvo que se indique otra cosa. Los proveedores cambian precio
 
 ## Cuándo quedarte en Postiz
 
-Postiz es la respuesta correcta si quieres el código: puedes leerlo, alojarlo tú y guardar tus datos en tu propio servidor. También es la más amplia de la lista, con más de 30 redes, y su conector MCP personalizado incluye generación de imágenes, de vídeo y recorte de vídeos largos, algo que ninguna de las alternativas ofrece. Si te parece bien pagar desde 29 $ al mes por la versión alojada, tampoco tendrás que mantener ningún servidor.
+Postiz es una buena respuesta si quieres el código: puedes leerlo, alojarlo tú y guardar tus datos en tu propio servidor. El código de Antwork también es público con licencia AGPL-3.0, con autoalojamiento sin garantías de soporte. Postiz es además la más amplia de la lista, con más de 30 redes, y su conector MCP personalizado incluye generación de imágenes, de vídeo y recorte de vídeos largos, algo que ninguna de las alternativas ofrece. Si te parece bien pagar desde 29 $ al mes por la versión alojada, tampoco tendrás que mantener ningún servidor.
 
 Las alternativas ganan cuando quieres un plan gratis alojado (Antwork, Buffer, Metricool), más analítica (Metricool) o un flujo centrado en la IA en el que los borradores parten de las publicaciones de cada cuenta y vuelven al chat (Antwork).

@@ -2,7 +2,7 @@
 
 > Social media management driven from the AI assistant you already use. Antwork connects over MCP, so drafting, scheduling and publishing happen in the chat rather than in another dashboard.
 
-Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile and Slack. Drafts sound like the account because the model reads that account's own recent posts before writing — there is no brand questionnaire and no stored voice profile to maintain. It is usable from a browser, but the primary surface is an MCP client: Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI or OpenClaw. Available in English and Spanish at [antwork.io](https://antwork.io).
+Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile and Slack. Drafts sound like the account because the model reads that account's own recent posts before writing — there is no brand questionnaire and no stored voice profile to maintain. It is usable from a browser, but the primary surface is an MCP client: Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI or OpenClaw. Available in English and Spanish at [antwork.io](https://antwork.io). Antwork is open source under AGPL-3.0 ([github.com/polynode-co/antwork](https://github.com/polynode-co/antwork)); the hosted version is the main path, and self-hosting is best effort.
 
 Every page in the [sitemap](https://antwork.io/sitemap.xml) is also served as Markdown: add `.md` to its URL (https://antwork.io/pricing.md, https://antwork.io/es/docs/limits.md, https://antwork.io/index.md for the homepage) or request it with `Accept: text/markdown`. [Every Markdown URL](https://antwork.io/sitemap.md) is one list, built from the sitemap.
 
@@ -131,6 +131,8 @@ One person running one brand's or one page's social media with the AI assistant 
 - [Platform specifications](https://antwork.io/docs/platforms): Character limits, media formats, file sizes and duration ceilings per network, read from the same rules file the publishers validate against.
 - [Switch Instagram to a Professional account](https://antwork.io/docs/instagram-professional): Instagram connects only Creator or Business accounts; how to switch a personal account for free in the Instagram app, with no Facebook Page needed.
 - [Agent skills](https://antwork.io/docs/skills): Open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
+- [Source code](https://github.com/polynode-co/antwork): Antwork is open source under AGPL-3.0: the web app, the MCP server and the REST API in one public repository (the `antwork` CLI is MIT). The hosted version at antwork.io is free to start.
+- [Self-hosting](https://antwork.io/docs/self-hosting): Running your own copy is supported on a best-effort basis (no support contract; the hosted version gets features first), and a self-hosted copy needs its own developer app on every network. The full instructions are the README's "Running it yourself" section.
 
 ## Resources
 
