@@ -6,7 +6,7 @@ import { parseThumbnailWidth, thumbnailSize, type ThumbnailWidth } from '@/lib/m
 import { SERVED_MEDIA_HEADERS, SVG_TYPE, bareContentType, isProxyablePath, servedMediaType } from '@/lib/media/served-media';
 import sharp from 'sharp';
 import { limitByIp } from '@/lib/ip-rate-limit';
-import { STORAGE_EMULATOR_ORIGIN, isStorageDownloadOrigin, storageEmulatorOn } from '@/lib/media/storage-origin';
+import { isStorageDownloadOrigin, storageObjectPathFromDownloadUrl } from '@/lib/media/storage-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -530,18 +530,14 @@ export async function GET(request: NextRequest) {
     // Check if it's a Firebase Storage URL
     // Format: https://firebasestorage.googleapis.com/v0/b/bucket-name/o/path%2Fto%2Ffile.webp?alt=media&token=...
     // The Storage emulator under `dev:emu` serves the same /v0/b/…/o/… shape.
-    const firebasePathMatch =
-      imageUrl.match(/firebasestorage\.googleapis\.com\/v0\/b\/[^/]+\/o\/(.+?)(\?|$)/) ??
-      (storageEmulatorOn() && imageUrl.startsWith(`${STORAGE_EMULATOR_ORIGIN}/v0/b/`)
-        ? imageUrl.match(/\/v0\/b\/[^/]+\/o\/(.+?)(\?|$)/)
-        : null);
+    const firebaseObjectPath = storageObjectPathFromDownloadUrl(imageUrl);
 
     // Check if it's a Google Cloud Storage URL
     // Format: https://storage.googleapis.com/bucket-name/path/to/file.webp
     const gcsPathMatch = imageUrl.match(/storage\.googleapis\.com\/[^/]+\/(.+?)(\?|$)/);
 
-    if (firebasePathMatch && firebasePathMatch[1]) {
-      path = decodeURIComponent(firebasePathMatch[1]);
+    if (firebaseObjectPath) {
+      path = firebaseObjectPath;
     } else if (gcsPathMatch && gcsPathMatch[1]) {
       path = decodeURIComponent(gcsPathMatch[1]);
     } else {

@@ -37,7 +37,33 @@ export function isStorageDownloadOrigin(url: URL): boolean {
   return storageEmulatorOn() && url.origin === STORAGE_EMULATOR_ORIGIN;
 }
 
-/** The same test on a raw string, for the callers that match by substring. */
-export function mentionsStorageDownloadHost(url: string): boolean {
-  return url.includes(FIREBASE_STORAGE_HOST) || (storageEmulatorOn() && url.includes(STORAGE_EMULATOR_ORIGIN));
+function parse(raw: string): URL | null {
+  try {
+    return new URL(raw);
+  } catch {
+    // error-reporting: log-only — a string that will not parse is not a download URL.
+    return null;
+  }
+}
+
+/** The same test on a raw string. Parsed, never a substring match. */
+export function isStorageDownloadUrl(raw: string): boolean {
+  const url = parse(raw);
+  return url !== null && isStorageDownloadOrigin(url);
+}
+
+/** The decoded object path of a download URL (`/v0/b/<bucket>/o/<path>`), or null. */
+export function storageObjectPathFromDownloadUrl(raw: string): string | null {
+  const url = parse(raw);
+  if (!url || !isStorageDownloadOrigin(url)) return null;
+  const prefix = url.pathname.match(/^\/v0\/b\/[^/]+\/o\//);
+  if (!prefix) return null;
+  const encoded = url.pathname.slice(prefix[0].length);
+  if (!encoded) return null;
+  try {
+    return decodeURIComponent(encoded);
+  } catch {
+    // error-reporting: log-only — a malformed escape is not an object path.
+    return null;
+  }
 }

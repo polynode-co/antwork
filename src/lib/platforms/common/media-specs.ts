@@ -34,7 +34,7 @@
  */
 
 import rules from './platform-rules.json';
-import { mentionsStorageDownloadHost } from '@/lib/media/storage-origin';
+import { isStorageDownloadUrl } from '@/lib/media/storage-origin';
 
 /**
  * Whether `key` is in a platform list of the rules file, read defensively.
@@ -858,7 +858,7 @@ export function mediaCountMessage(platform: string, problem: MediaCountProblem):
  */
 export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
   // If it's already a direct Firebase Storage URL, return it
-  if (mentionsStorageDownloadHost(mediaUrl) &&
+  if (isStorageDownloadUrl(mediaUrl) &&
       !mediaUrl.includes('/api/image/proxy-external') &&
       !mediaUrl.includes('/api/image/proxy')) {
     return mediaUrl;
@@ -873,7 +873,7 @@ export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
         // Decode the URL parameter
         const decodedUrl = decodeURIComponent(proxyUrl);
         // Verify it's a Firebase Storage URL (or convert GCS URL below)
-        if (mentionsStorageDownloadHost(decodedUrl)) {
+        if (isStorageDownloadUrl(decodedUrl)) {
           return decodedUrl;
         }
         if (decodedUrl.includes('storage.googleapis.com')) {

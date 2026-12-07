@@ -96,6 +96,22 @@ describe('storage-origin', () => {
     });
   });
 
+  it('reads the object path from a parsed URL, never a substring', () => {
+    withEnv({ NEXT_PUBLIC_FIREBASE_EMULATORS: '1' }, () => {
+      const m = load();
+      expect(
+        m.storageObjectPathFromDownloadUrl('http://127.0.0.1:9199/v0/b/b/o/workspaces%2Fw%2Fx.png?alt=media')
+      ).toBe('workspaces/w/x.png');
+      expect(
+        m.storageObjectPathFromDownloadUrl('https://firebasestorage.googleapis.com/v0/b/b/o/a%2Fb.png?alt=media&token=t')
+      ).toBe('a/b.png');
+      expect(m.storageObjectPathFromDownloadUrl('https://evil.test/firebasestorage.googleapis.com/v0/b/b/o/a')).toBeNull();
+      expect(m.isStorageDownloadUrl('https://evil.test/?u=firebasestorage.googleapis.com')).toBe(false);
+      expect(m.storageObjectPathFromDownloadUrl('not a url')).toBeNull();
+      expect(m.storageObjectPathFromDownloadUrl('https://firebasestorage.googleapis.com/v0/b/b/o/%E0%A4%A')).toBeNull();
+    });
+  });
+
   it('is never on in a production build', () => {
     withEnv({ NEXT_PUBLIC_FIREBASE_EMULATORS: '1', NODE_ENV: 'production' }, () => {
       expect(load().storageEmulatorOn()).toBe(false);
