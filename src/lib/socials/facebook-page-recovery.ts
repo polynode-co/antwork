@@ -32,5 +32,19 @@ export const FACEBOOK_AUTO_CONTINUE = 'facebook_auto_continue'
  */
 export const FACEBOOK_DECLINE_GUIDE = 'facebook_decline_guide'
 
+/**
+ * The panel Connections shows when a Facebook connect came back with only
+ * Pages the workspace already had (`facebook_no_new_page`), stamped as
+ * `recovery` on the retry launched from it.
+ */
+export const FACEBOOK_NO_NEW_PAGE_GUIDE = 'facebook_no_new_page_guide'
+
+/** The `recovery` a retry from `FacebookPageRecovery` carries, by the panel's reason. */
+export function facebookPanelRecovery(reason: string): string {
+  if (reason === 'declined') return FACEBOOK_DECLINE_GUIDE
+  if (reason === 'no_new_page') return FACEBOOK_NO_NEW_PAGE_GUIDE
+  return FACEBOOK_PAGE_RECOVERY
+}
+
 /** Meta's own "create a Page" flow. */
 export const FACEBOOK_CREATE_PAGE_URL = 'https://www.facebook.com/pages/create'

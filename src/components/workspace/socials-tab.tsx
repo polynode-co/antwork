@@ -46,7 +46,8 @@ import {
   FacebookPageRecovery,
   type FacebookRecoveryReason,
 } from '@/components/socials/facebook-page-recovery';
-import { FACEBOOK_DECLINE_GUIDE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { facebookPanelRecovery } from '@/lib/socials/facebook-page-recovery';
+import { FACEBOOK_NO_NEW_PAGE } from '@/lib/socials/facebook-callback-pages';
 import { YouTubeChannelRecovery } from '@/components/socials/youtube-channel-recovery';
 import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
 import { YOUTUBE_CHANNEL_PARAM, YOUTUBE_SAME_CHANNEL_PARAM } from '@/lib/socials/youtube-direct-connect';
@@ -473,6 +474,20 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       loadSocialAccounts();
       const settle = setTimeout(() => loadSocialAccounts(), 2000);
       return () => clearTimeout(settle);
+    }
+
+    // A Facebook connect that came back with only the Pages already here: the
+    // panel says why the new Page did not come and what to do, instead of a
+    // "connected" toast for a connect that added nothing.
+    if (notice === FACEBOOK_NO_NEW_PAGE) {
+      const cleanParams = new URLSearchParams(window.location.search);
+      cleanParams.delete('notice');
+      const cleanSearch = cleanParams.toString();
+      window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
+
+      setFacebookRecovery('no_new_page');
+      loadSocialAccounts();
+      return;
     }
 
     if (success) {
@@ -1636,7 +1651,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               onRetry={({ businessAccess }) =>
                 handleConnect('facebook', {
                   businessAccess,
-                  recovery: facebookRecovery === 'declined' ? FACEBOOK_DECLINE_GUIDE : FACEBOOK_PAGE_RECOVERY,
+                  recovery: facebookPanelRecovery(facebookRecovery),
                 })
               }
             />
@@ -1706,7 +1721,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             onRetry={({ businessAccess }) =>
               handleConnect('facebook', {
                   businessAccess,
-                  recovery: facebookRecovery === 'declined' ? FACEBOOK_DECLINE_GUIDE : FACEBOOK_PAGE_RECOVERY,
+                  recovery: facebookPanelRecovery(facebookRecovery),
                 })
             }
           />
