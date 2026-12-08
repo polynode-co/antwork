@@ -30,6 +30,12 @@ import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-fail
 import { respondToProviderError } from '@/lib/socials/provider-error';
 import { FACEBOOK_AUTO_CONTINUE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { rememberFacebookNoPages } from '@/lib/socials/facebook-no-pages';
+import {
+  FACEBOOK_NO_NEW_PAGE,
+  addedNoNewFacebookPage,
+  facebookCallbackLogLine,
+  readFacebookPermissions,
+} from '@/lib/socials/facebook-callback-pages';
 import { markConnectAttemptsAtPicker } from '@/lib/socials/connect-attempts';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 import { facebookDialogUrl, type FacebookConnectClaims } from '@/lib/socials/facebook-connect-dialog';
@@ -395,6 +401,26 @@ export async function GET(request: NextRequest) {
       throw new Error('Failed to fetch Facebook pages. Please ensure you have pages to manage.');
     }
 
+    // One log line per callback with what Meta handed back: how many Pages,
+    // their ids, and which permissions the grant holds (`facebook-callback-pages.ts`).
+    // A connect that came back with the same Pages as before is then readable
+    // from the logs.
+    const pageIds: string[] = pages.map((page: { id: string | number }) => String(page.id));
+    const permissions = await readFacebookPermissions(longLivedToken);
+    const logCallbackPages = (newPageIds: string[] | null) =>
+      console.log(
+        '[facebook] callback pages',
+        facebookCallbackLogLine({
+          flowId: stateData.flowId,
+          loginType,
+          businessAccess: !!stateData.businessAccess,
+          isReconnect: !!stateData.reauthAccountId,
+          pageIds,
+          newPageIds,
+          permissions,
+        })
+      );
+
     // What we store is the life of the PAGE token, which is what gets used to
     // publish — not the user token's sixty days.
     //
@@ -442,6 +468,7 @@ export async function GET(request: NextRequest) {
     //     get the Page-recovery panel. `autoContinued` holds the line even if a
     //     later change sent the second leg without business access.
     if (pages.length === 0) {
+      logCallbackPages(null);
       // Unified Login already is business login, with the portfolio picker and
       // every Page it holds: a second leg would only repeat it.
       if (!unified && !stateData.businessAccess && !stateData.autoContinued) {
@@ -484,7 +511,18 @@ export async function GET(request: NextRequest) {
         .filter(doc => isBillableAccount(doc.data()))
         .map(doc => String(doc.data().accountId))
     );
-    const newPagesCount = pages.filter((page: { id: string | number }) => !paidAccountIds.has(String(page.id))).length;
+    const newPageIds = pageIds.filter((id) => !paidAccountIds.has(id));
+    const newPagesCount = newPageIds.length;
+    logCallbackPages(newPageIds);
+    // Every Page Meta returned is one this workspace already has: the Page the
+    // person came to add was not shared (not ticked in Meta's list, or one
+    // their profile cannot grant). Saved as usual, then explained on
+    // Connections instead of a "connected" toast.
+    const noNewPage = addedNoNewFacebookPage({
+      pageIds,
+      alreadyConnectedIds: paidAccountIds,
+      isReconnect: !!stateData.reauthAccountId,
+    });
 
     // Set when the batch crosses the allowance. NOT resolved here: unlike every
     // other platform, this callback has no account payload yet — each page's
@@ -706,6 +744,8 @@ export async function GET(request: NextRequest) {
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
       loginType,
+      accountCount: pageIds.length,
+      ...(noNewPage ? { connectedNote: FACEBOOK_NO_NEW_PAGE } : {}),
     })
     await nameWorkspaceAfterAccount(workspaceId);
 
@@ -734,6 +774,14 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(`${connections}?error=account_billing_unavailable`);
       }
       return NextResponse.redirect(`${connections}?success=account_added_to_subscription`);
+    }
+
+    // Nothing was added, so not the "connected" toast (nor onboarding's next
+    // page): Connections explains why the Page did not come and what to do.
+    if (noNewPage) {
+      return NextResponse.redirect(
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?notice=${FACEBOOK_NO_NEW_PAGE}`
+      );
     }
 
     const redirectUrl = isOnboarding

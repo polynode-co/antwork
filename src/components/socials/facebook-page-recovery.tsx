@@ -23,7 +23,7 @@ export type FacebookNoPagesReason = 'no_facebook_pages' | 'no_facebook_pages_ret
  * or Page step, or unticks a permission. So instead of a "cancelled" toast,
  * the panel says what to pick before the retry.
  */
-export type FacebookRecoveryReason = FacebookNoPagesReason | 'declined';
+export type FacebookRecoveryReason = FacebookNoPagesReason | 'declined' | 'no_new_page';
 
 /**
  * Facebook came back with zero Pages. The panel that replaces the toast.
@@ -89,6 +89,35 @@ export function FacebookPageRecovery({
               shows Meta's portfolio and Page picker, the steps above. */}
           <button type="button" className={raisedButtonClass('primary', 'sm')} onClick={() => onRetry({ businessAccess: true })}>
             {t('declined.retry')}
+          </button>
+        </div>
+      </ConnectRecoveryPanel>
+    );
+  }
+
+  // A connect to add a Page that came back with only the Pages already here
+  // (`facebook_no_new_page`). Either the Page was not ticked in Meta's list,
+  // or this Facebook profile cannot grant it.
+  if (reason === 'no_new_page') {
+    return (
+      <ConnectRecoveryPanel
+        id="facebook-recovery"
+        logo={PLATFORM_BRAND.facebook.logo}
+        title={t('noNewPage.title')}
+        body={t('noNewPage.body')}
+        dismissLabel={t('dismiss')}
+        onDismiss={onDismiss}
+      >
+        <ol className={recoveryListClass}>
+          <RecoveryStep title={t('noNewPage.unticked.title')}>{t('noNewPage.unticked.body')}</RecoveryStep>
+          <RecoveryStep title={t('noNewPage.noAccess.title')}>{t('noNewPage.noAccess.body')}</RecoveryStep>
+        </ol>
+        <div className={recoveryActionsClass}>
+          {/* Business access, like the other retries: Business Login shows
+              Meta's portfolio and Page picker, where the missing Page can be
+              ticked. */}
+          <button type="button" className={raisedButtonClass('primary', 'sm')} onClick={() => onRetry({ businessAccess: true })}>
+            {t('noNewPage.retry')}
           </button>
         </div>
       </ConnectRecoveryPanel>

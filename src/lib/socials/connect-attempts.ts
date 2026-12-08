@@ -297,8 +297,11 @@ const RECENT_LIMIT = 30
  * `same_account_again`: a TikTok connect (not a reconnect) that came back as an
  * account already connected here. TikTok connects whichever account is logged
  * in to it in the browser, so adding a second account gives the first again.
+ *
+ * `facebook_no_new_page`: a Facebook connect (not a reconnect) whose Pages
+ * were all connected here already (`facebook-callback-pages.ts`).
  */
-export type ConnectedNote = 'same_channel_again' | 'pinterest_app_access' | 'same_account_again'
+export type ConnectedNote = 'same_channel_again' | 'pinterest_app_access' | 'same_account_again' | 'facebook_no_new_page'
 
 export interface ConnectAttemptSummary {
   platform: string
@@ -359,6 +362,17 @@ const SAME_ACCOUNT_AGAIN =
 /** The account's own `platformHold` advice, on the connect that met it. */
 const PINTEREST_APP_ACCESS = `Connected, with a catch. ${platformHoldAdvice({ kind: 'pinterest_app_access', since: new Date(0) })}`
 
+const FACEBOOK_NO_NEW_PAGE_STEP =
+  'Facebook shared only Pages this workspace already had, so nothing new was connected. Either the Page was not ticked in Facebook\'s list of Pages, or the user\'s Facebook profile cannot grant it (it does not have full control of the Page, or the Page sits in a Business portfolio they do not manage). For the first, a fresh link from get_connection_urls and tick the Page (Edit access if Facebook offers it); for the second, a full admin of the Page gives them full control in the Page\'s settings first. Connections in the web app shows the same steps.'
+
+/** The next step for a connect that worked but did not add what the user came for. */
+const CONNECTED_NOTE_NEXT_STEP: Record<ConnectedNote, string> = {
+  same_channel_again: SAME_CHANNEL_AGAIN,
+  same_account_again: SAME_ACCOUNT_AGAIN,
+  pinterest_app_access: PINTEREST_APP_ACCESS,
+  facebook_no_new_page: FACEBOOK_NO_NEW_PAGE_STEP,
+}
+
 const GENERIC_FAILURE =
   'The connect failed. A fresh link from get_connection_urls; its `requirements` say what the account needs.'
 
@@ -415,29 +429,14 @@ export async function recentConnectAttempts(
       // Superseded: a newer attempt on the platform replaced it.
       if (!platform || latest.has(platform) || data.status === 'superseded') continue
       const status = data.status as ConnectAttemptStatus
-      if (status === 'connected' && data.connectedNote === 'same_channel_again') {
+      const note = typeof data.connectedNote === 'string' ? data.connectedNote : ''
+      if (status === 'connected' && Object.prototype.hasOwnProperty.call(CONNECTED_NOTE_NEXT_STEP, note)) {
         latest.set(platform, {
           platform,
           outcome: 'connected',
-          reason: 'same_channel_again',
+          reason: note,
           at: isoOf(data.resolvedAt),
-          nextStep: SAME_CHANNEL_AGAIN,
-        })
-      } else if (status === 'connected' && data.connectedNote === 'same_account_again') {
-        latest.set(platform, {
-          platform,
-          outcome: 'connected',
-          reason: 'same_account_again',
-          at: isoOf(data.resolvedAt),
-          nextStep: SAME_ACCOUNT_AGAIN,
-        })
-      } else if (status === 'connected' && data.connectedNote === 'pinterest_app_access') {
-        latest.set(platform, {
-          platform,
-          outcome: 'connected',
-          reason: 'pinterest_app_access',
-          at: isoOf(data.resolvedAt),
-          nextStep: PINTEREST_APP_ACCESS,
+          nextStep: CONNECTED_NOTE_NEXT_STEP[note as ConnectedNote],
         })
       } else if (status === 'connected') {
         latest.set(platform, { platform, outcome: 'connected', at: isoOf(data.resolvedAt) })

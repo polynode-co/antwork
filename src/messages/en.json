@@ -7136,6 +7136,19 @@
         "body": "Connecting again asks Facebook for business access, which lets us see it."
       },
       "retry": "Connect Facebook again",
+      "noNewPage": {
+        "title": "Facebook didn't share the new Page",
+        "body": "Facebook sent back only the Pages already connected here, so the Page you wanted to add didn't come through. It's usually one of two things:",
+        "unticked": {
+          "title": "It wasn't ticked",
+          "body": "When Facebook lists your Pages, choose Edit access (or Edit previous settings) and tick every Page you want in Antwork, including the ones already connected."
+        },
+        "noAccess": {
+          "title": "Your Facebook profile can't share it",
+          "body": "You need full control of the Page, not partial access. If the Page sits in a Meta Business portfolio, you need to manage that portfolio too. Ask whoever does to give you full control, then connect again."
+        },
+        "retry": "Connect Facebook again"
+      },
       "dismiss": "Dismiss",
       "stillNone": {
         "title": "Facebook still shows no Page you manage",

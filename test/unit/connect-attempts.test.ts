@@ -453,6 +453,25 @@ describe('connect attempts', () => {
       expect(tt.nextStep).toContain('get_connection_urls')
     })
 
+    it('says a Facebook connect that added no new Page, with both causes', async () => {
+      state.docs = [
+        doc({ platform: 'facebook', status: 'connected', connectedNote: 'facebook_no_new_page', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+      ]
+      const [fb] = await recentConnectAttempts('w1', NOW)
+      expect(fb).toMatchObject({ platform: 'facebook', outcome: 'connected', reason: 'facebook_no_new_page' })
+      expect(fb.nextStep).toContain('not ticked')
+      expect(fb.nextStep).toContain('full control')
+      expect(fb.nextStep).toContain('get_connection_urls')
+    })
+
+    it('reads an unknown connected note as a plain connect', async () => {
+      state.docs = [
+        doc({ platform: 'facebook', status: 'connected', connectedNote: 'toString', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+      ]
+      const [fb] = await recentConnectAttempts('w1', NOW)
+      expect(fb).toEqual({ platform: 'facebook', outcome: 'connected', at: expect.anything() })
+    })
+
     it('says a Pinterest connect that Pinterest refuses app access to, without asking for a reconnect (#3434)', async () => {
       state.docs = [
         doc({ platform: 'pinterest', status: 'connected', connectedNote: 'pinterest_app_access', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),

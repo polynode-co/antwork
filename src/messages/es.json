@@ -7136,6 +7136,19 @@
         "body": "Al volver a conectar pedimos a Facebook acceso empresarial, que nos permite verla."
       },
       "retry": "Volver a conectar Facebook",
+      "noNewPage": {
+        "title": "Facebook no compartió la Página nueva",
+        "body": "Facebook devolvió solo las Páginas que ya estaban conectadas aquí, así que la Página que querías añadir no llegó. Suele ser una de estas dos cosas:",
+        "unticked": {
+          "title": "No estaba marcada",
+          "body": "Cuando Facebook muestre tus Páginas, elige Editar acceso (o Editar configuración anterior) y marca todas las Páginas que quieras en Antwork, también las que ya estaban conectadas."
+        },
+        "noAccess": {
+          "title": "Tu perfil de Facebook no puede compartirla",
+          "body": "Necesitas control total de la Página, no acceso parcial. Si la Página está en un portfolio comercial de Meta, también necesitas administrar ese portfolio. Pide a quien lo administre que te dé control total y vuelve a conectar."
+        },
+        "retry": "Volver a conectar Facebook"
+      },
       "dismiss": "Cerrar",
       "stillNone": {
         "title": "Facebook sigue sin mostrar ninguna Página que administres",
