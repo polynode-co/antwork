@@ -19,9 +19,11 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def _reset_module_state():
+def _reset_module_state(monkeypatch):
     """Each test gets a fresh module: `_app` is a process-wide singleton."""
     from app.firestore import client as client_mod
+
+    monkeypatch.delenv("FIRESTORE_EMULATOR_HOST", raising=False)
 
     client_mod._app = None
     client_mod._db = None
@@ -97,3 +99,28 @@ def test_app_is_built_once():
         client_mod._ensure_app()
 
     assert init.call_count == 1
+
+
+def test_emulator_needs_no_application_default_credentials(monkeypatch):
+    """A fresh clone on the emulators has no ADC, and must not need any.
+
+    `firestore.client()` loads the app's credential even against the emulator,
+    so ApplicationDefault there failed every Firestore call (first seen as a
+    500 on `/oauth/register` when the CLI tried to sign in).
+    """
+    from google.auth.credentials import AnonymousCredentials
+
+    from app.firestore import client as client_mod
+
+    monkeypatch.setenv("FIRESTORE_EMULATOR_HOST", "127.0.0.1:8637")
+    with (
+        patch.object(client_mod, "GOOGLE_CLOUD_PROJECT", "demo-antwork"),
+        patch.object(client_mod.credentials, "ApplicationDefault") as adc,
+        patch.object(client_mod.firebase_admin, "initialize_app") as init,
+    ):
+        client_mod._ensure_app()
+
+    adc.assert_not_called()
+    cred, options = init.call_args.args
+    assert isinstance(cred.get_credential(), AnonymousCredentials)
+    assert options == {"projectId": "demo-antwork"}

@@ -1,5 +1,7 @@
 """Firebase Admin initialization and Firestore client singleton."""
 
+import os
+
 import firebase_admin
 from firebase_admin import auth as firebase_auth
 from firebase_admin import credentials, firestore
@@ -9,6 +11,21 @@ from app.config import GOOGLE_CLOUD_PROJECT
 
 _app: firebase_admin.App | None = None
 _db: FirestoreClient | None = None
+
+
+class _EmulatorCredential(credentials.Base):
+    """Anonymous credentials for the Firestore emulator, which checks none.
+
+    A fresh clone on `dev:emu` or Docker Compose has no Application Default
+    Credentials, and `firestore.client()` loads the app's credential even when
+    it talks to the emulator: every Firestore call then failed with
+    "default credentials were not found" (an MCP client could not register).
+    """
+
+    def get_credential(self):
+        from google.auth.credentials import AnonymousCredentials
+
+        return AnonymousCredentials()
 
 
 def _ensure_app() -> None:
@@ -40,7 +57,11 @@ def _ensure_app() -> None:
     global _app
     if _app is not None:
         return
-    cred = credentials.ApplicationDefault()
+    cred = (
+        _EmulatorCredential()
+        if os.environ.get("FIRESTORE_EMULATOR_HOST")
+        else credentials.ApplicationDefault()
+    )
     options = {"projectId": GOOGLE_CLOUD_PROJECT} if GOOGLE_CLOUD_PROJECT else None
     _app = firebase_admin.initialize_app(cred, options)
 
