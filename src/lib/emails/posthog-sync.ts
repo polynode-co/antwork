@@ -32,6 +32,19 @@ export interface SyncEmail {
   text: string
   /** The From display name (`SENDER_NAMES`); the address is left as PostHog has it. */
   fromName: string
+  /** The workflow's trigger and mask, when git owns them (`LifecycleEmail.workflow`). */
+  workflow?: SyncWorkflow
+}
+
+/** Mirrors `LifecycleWorkflow` in `./lifecycle/types` (this file imports nothing). */
+export interface SyncWorkflow {
+  trigger: { type: string; filters: TriggerFilters }
+  trigger_masking: { hash: string; ttl: number; threshold: number | null } | null
+}
+interface TriggerFilters {
+  events?: Array<{ id: string; name?: string; type?: string; properties?: unknown[] }>
+  source?: string
+  filter_test_accounts?: boolean
 }
 
 export interface PostHogApi {
@@ -68,11 +81,18 @@ interface StepEmail {
   preheader?: string
   text?: string
 }
+interface FlowAction {
+  id: string
+  type?: string
+  config?: { inputs?: { email?: { value?: StepEmail } } } & Record<string, unknown>
+}
 interface Flow {
   status?: string
-  draft?: unknown
+  draft?: { actions?: FlowAction[] } | null
   updated_at?: string
-  actions?: Array<{ id: string; config?: { inputs?: { email?: { value?: StepEmail } } } }>
+  trigger?: { type?: string; filters?: TriggerFilters } | null
+  trigger_masking?: { hash?: string; ttl?: number | null; threshold?: number | null } | null
+  actions?: FlowAction[]
 }
 interface PublishPreview {
   confirm_token?: string
@@ -122,6 +142,28 @@ export function compareEmail(expected: SyncEmail, live: StepEmail): string[] {
   if (live.subject !== expected.subject) problems.push('subject differs')
   if (live.text !== expected.text) problems.push('text differs')
   if (live.preheader !== expected.preheader) problems.push('preheader differs')
+  return problems
+}
+
+/** A trigger's event filters with what PostHog adds on save (`order`, bytecode) left out, comparable as JSON. */
+function triggerShape(filters: TriggerFilters | undefined): string {
+  const events = (filters?.events ?? [])
+    .map((e) => ({ id: e.id, properties: e.properties ?? [] }))
+    .sort((a, b) => a.id.localeCompare(b.id))
+  return JSON.stringify({ events, filter_test_accounts: filters?.filter_test_accounts ?? false })
+}
+
+/** What differs between the repo's trigger and mask and the workflow's. */
+export function compareWorkflow(expected: SyncWorkflow, live: Flow): string[] {
+  const problems: string[] = []
+  if (triggerShape(live.trigger?.filters) !== triggerShape(expected.trigger.filters)) problems.push('trigger differs')
+  const mask = live.trigger_masking ?? null
+  const want = expected.trigger_masking
+  const same =
+    want === null
+      ? mask === null
+      : mask !== null && mask.hash === want.hash && mask.ttl === want.ttl && (mask.threshold ?? null) === want.threshold
+  if (!same) problems.push('trigger mask differs')
   return problems
 }
 
@@ -180,7 +222,9 @@ async function syncOne(api: PostHogApi, email: SyncEmail, apply: boolean): Promi
   const path = `/hog_flows/${target.id}/`
   const flow = (await api.get(path)) as Flow
   const live = stepEmail(flow, target.actionId as string)
-  const problems = compareEmail(email, live)
+  const emailProblems = compareEmail(email, live)
+  const workflowProblems = email.workflow ? compareWorkflow(email.workflow, flow) : []
+  const problems = [...emailProblems, ...workflowProblems]
   if (problems.length === 0) return { key, status: 'in_sync', problems }
   if (!apply) return { key, status: 'drifted', problems }
 
@@ -190,16 +234,32 @@ async function syncOne(api: PostHogApi, email: SyncEmail, apply: boolean): Promi
     return { key, status: 'error', problems: [...problems, 'workflow has an unpublished draft; not touching it'] }
   }
 
-  await api.patch(`${path}actions/${target.actionId}/email/`, {
-    base_updated_at: flow.updated_at,
-    operations: designOperations(live.design, email.html),
-    email_patch: {
-      subject: email.subject,
-      preheader: email.preheader,
-      text: email.text,
-      from: { name: email.fromName },
-    },
-  })
+  if (emailProblems.length > 0) {
+    await api.patch(`${path}actions/${target.actionId}/email/`, {
+      base_updated_at: flow.updated_at,
+      operations: designOperations(live.design, email.html),
+      email_patch: {
+        subject: email.subject,
+        preheader: email.preheader,
+        text: email.text,
+        from: { name: email.fromName },
+      },
+    })
+  }
+
+  // The trigger is the `trigger` step's config (PostHog derives the
+  // top-level `trigger` from it), so the whole step list goes back with only
+  // that step changed. Read after the email write, and from the draft when
+  // that write staged one, so the list carries the new copy, not the old.
+  if (email.workflow && workflowProblems.length > 0) {
+    const current = (await api.get(path)) as Flow
+    const steps = current.draft?.actions ?? current.actions ?? []
+    if (!steps.some((a) => a.type === 'trigger')) throw new Error('workflow has no trigger step')
+    await api.patch(path, {
+      trigger_masking: email.workflow.trigger_masking,
+      actions: steps.map((a) => (a.type === 'trigger' ? { ...a, config: email.workflow!.trigger } : a)),
+    })
+  }
 
   // The step-email endpoint can stage a draft or write the live workflow
   // directly. The first prd run (2026-10-09) found every active workflow

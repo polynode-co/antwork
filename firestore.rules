@@ -334,6 +334,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // When each person last got the missed-routines digest email
+    // (src/lib/routines/miss-digest.ts). Server-only, both ways.
+    match /routine_miss_digests/{userId} {
+      allow read, write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

@@ -93,6 +93,25 @@ export interface LifecycleEmail {
    * stays Iker's, so a reply always reaches him.
    */
   sender: EmailSender
+  /**
+   * The workflow's trigger and trigger mask, when git owns them too. The sync
+   * writes them with the copy, so a change here reaches PostHog on the prd
+   * deploy instead of by hand. Only on a `hog_flow_action` target.
+   */
+  workflow?: LifecycleWorkflow
+}
+
+/** The `hog_flows` fields the sync owns besides the email step. Filters only: PostHog compiles bytecode on save. */
+export interface LifecycleWorkflow {
+  trigger: {
+    type: 'event'
+    filters: {
+      events: Array<{ id: string; name: string; type: 'events'; properties: Array<{ key: string; type: string; value: unknown; operator: string }> }>
+      source: 'events'
+      filter_test_accounts: boolean
+    }
+  }
+  trigger_masking: { hash: string; ttl: number; threshold: number | null } | null
 }
 
 export type EmailSender = 'iker' | 'antwork' | 'billing'

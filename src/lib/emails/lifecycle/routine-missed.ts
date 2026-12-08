@@ -6,12 +6,23 @@ import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'autopilot-run-missed'
 
-/** Set on the event by `routineAlertProps` (`src/lib/routines/alert-props.ts`). */
-const NAME = '{{ event.properties.routine_name }}'
-const REASON = 'event.properties.reason'
+/**
+ * Where one routine's fields are: the event itself (the latest routine, which
+ * the one-routine copy reads), or the loop variable over `routines[]`. Both
+ * set by `digestProps` (`src/lib/routines/miss-digest.ts`) from `routineAlertProps`.
+ */
+type Src = 'event.properties' | 'r'
+const ONE: Src = 'event.properties'
+const EACH: Src = 'r'
+
+const name = (src: Src) => `{{ ${src}.routine_name }}`
+const COUNT = '{{ event.properties.routines_count }}'
+/** More than one routine missed: the list. Older events without the count read as one. */
+const MANY = 'event.properties.routines_count > 1'
+const many = (several: string, one: string) => `{% if ${MANY} %}${several}{% else %}${one}{% endif %}`
 
 const AI = { en: '{{ ai }}', es: '{{ ai }}' }
-const assignAi = (fallback: string) => `{% assign ai = event.properties.ai_name | default: '${fallback}' %}`
+const assignAi = (src: Src, fallback: string) => `{% assign ai = ${src}.ai_name | default: '${fallback}' %}`
 
 /** Why the run did not happen, in words the reader can act on. One branch per reason Antwork records. */
 const REASONS: Record<Locale, Array<[string[], string]>> = {
@@ -43,48 +54,63 @@ const OTHER: Record<Locale, string> = {
   es: `Antwork no pudo llegar a ${AI.es} a tiempo. Ejecútala ahora desde Piloto automático y, si vuelve a pasar, responde e Iker lo mirará.`,
 }
 
-/** A Liquid `case` over the event's reason. */
-function reasonLiquid(locale: Locale): string {
+/** A Liquid `case` over one routine's reason. */
+function reasonLiquid(src: Src, locale: Locale): string {
   const whens = REASONS[locale].map(([codes, text]) => `{% when ${codes.map((c) => `'${c}'`).join(', ')} %}${text}`).join('')
-  return `{% case ${REASON} %}${whens}{% else %}${OTHER[locale]}{% endcase %}`
+  return `{% case ${src}.reason %}${whens}{% else %}${OTHER[locale]}{% endcase %}`
 }
 
-const DUE: Record<Locale, string> = {
-  en: '{% if event.properties.due_label_en != blank %}on {{ event.properties.due_label_en }}{% else %}just now{% endif %}',
-  es: '{% if event.properties.due_label_es != blank %}el {{ event.properties.due_label_es }}{% else %}ahora{% endif %}',
-}
-const DUE_SHORT: Record<Locale, string> = {
-  en: '{% if event.properties.due_label_en != blank %}was due {{ event.properties.due_label_en }}{% else %}was due just now{% endif %}',
-  es: '{% if event.properties.due_label_es != blank %}tocaba el {{ event.properties.due_label_es }}{% else %}tocaba ahora{% endif %}',
-}
+const due = (src: Src, locale: Locale) =>
+  locale === 'en'
+    ? `{% if ${src}.due_label_en != blank %}on {{ ${src}.due_label_en }}{% else %}just now{% endif %}`
+    : `{% if ${src}.due_label_es != blank %}el {{ ${src}.due_label_es }}{% else %}ahora{% endif %}`
+const dueShort = (src: Src, locale: Locale) =>
+  locale === 'en'
+    ? `{% if ${src}.due_label_en != blank %}was due {{ ${src}.due_label_en }}{% else %}was due just now{% endif %}`
+    : `{% if ${src}.due_label_es != blank %}tocaba el {{ ${src}.due_label_es }}{% else %}tocaba ahora{% endif %}`
+/** A routine that missed more than one due time since the last email says how many. */
+const times = (src: Src, locale: Locale) =>
+  `{% if ${src}.missed_count > 1 %} · {{ ${src}.missed_count }} ${locale === 'en' ? 'times' : 'veces'}{% endif %}`
 
 const COPY = {
   en: {
     eyebrow: 'Autopilot',
-    subject: `Your autopilot routine “${NAME}” didn’t run`,
-    heading: `Your routine “${NAME}” didn’t run`,
-    preheader: 'Here is why, and how to get it going again.',
+    subject: many(`${COUNT} of your autopilot routines didn’t run`, `Your autopilot routine “${name(ONE)}” didn’t run`),
+    heading: many(`${COUNT} of your routines didn’t run`, `Your routine “${name(ONE)}” didn’t run`),
+    preheader: many('Here is why each one missed, and how to get them going again.', 'Here is why, and how to get it going again.'),
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    lead: `your autopilot routine <strong>${NAME}</strong> was due ${DUE.en}, but it didn’t run. On the Autopilot page you can run it now or check its setup.`,
+    lead: many(
+      `${COUNT} of your autopilot routines didn’t run when they were due. Here is each one and why. On the Autopilot page you can run them now or check their setup.`,
+      `your autopilot routine <strong>${name(ONE)}</strong> was due ${due(ONE, 'en')}, but it didn’t run. On the Autopilot page you can run it now or check its setup.`
+    ),
     tag: 'didn’t run',
     cta: 'Open Autopilot',
     helpLink: 'Why a routine didn’t run',
     human: 'Something else going on? Reply and tell me. It goes to Iker, who reads every one.',
-    reason: 'You get this because one of your Antwork autopilot routines did not run.',
+    reason: many(
+      'You get this because some of your Antwork autopilot routines did not run. It comes at most once a day.',
+      'You get this because one of your Antwork autopilot routines did not run. It comes at most once a day.'
+    ),
     fallbackAi: 'your AI',
   },
   es: {
     eyebrow: 'Piloto automático',
-    subject: `Tu rutina del piloto automático «${NAME}» no se ejecutó`,
-    heading: `Tu rutina «${NAME}» no se ejecutó`,
-    preheader: 'Aquí tienes el motivo y cómo volver a ponerla en marcha.',
+    subject: many(`${COUNT} de tus rutinas del piloto automático no se ejecutaron`, `Tu rutina del piloto automático «${name(ONE)}» no se ejecutó`),
+    heading: many(`${COUNT} de tus rutinas no se ejecutaron`, `Tu rutina «${name(ONE)}» no se ejecutó`),
+    preheader: many('Aquí tienes el motivo de cada una y cómo volver a ponerlas en marcha.', 'Aquí tienes el motivo y cómo volver a ponerla en marcha.'),
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    lead: `tu rutina del piloto automático <strong>${NAME}</strong> tocaba ${DUE.es}, pero no se ejecutó. En la página de Piloto automático puedes ejecutarla ahora o revisar su configuración.`,
+    lead: many(
+      `${COUNT} de tus rutinas del piloto automático no se ejecutaron cuando tocaba. Aquí tienes cada una y el motivo. En la página de Piloto automático puedes ejecutarlas ahora o revisar su configuración.`,
+      `tu rutina del piloto automático <strong>${name(ONE)}</strong> tocaba ${due(ONE, 'es')}, pero no se ejecutó. En la página de Piloto automático puedes ejecutarla ahora o revisar su configuración.`
+    ),
     tag: 'no se ejecutó',
     cta: 'Abrir Piloto automático',
     helpLink: 'Por qué no se ejecutó una rutina',
     human: '¿Pasa otra cosa? Responde y cuéntamelo. Le llega a Iker, que los lee todos.',
-    reason: 'Recibes esto porque una de tus rutinas del piloto automático de Antwork no se ejecutó.',
+    reason: many(
+      'Recibes esto porque algunas de tus rutinas del piloto automático de Antwork no se ejecutaron. Llega como mucho una vez al día.',
+      'Recibes esto porque una de tus rutinas del piloto automático de Antwork no se ejecutó. Llega como mucho una vez al día.'
+    ),
     fallbackAi: 'tu IA',
   },
 }
@@ -106,11 +132,26 @@ function autopilotLink(locale: Locale): string {
 
 const plain = (html: string) => html.replace(/<[^>]+>/g, '')
 
+/** Why one routine missed: the AI it runs on, then the reason in words. */
+const why = (src: Src, locale: Locale) => `${assignAi(src, COPY[locale].fallbackAi)}${reasonLiquid(src, locale)}`
+
+/** One routine's panel: name, when it was due, and why. */
+function routinePanel(src: Src, locale: Locale): string {
+  return noticePanel({
+    head: `${name(src)} · ${dueShort(src, locale)}${times(src, locale)}`,
+    tag: emailTag(COPY[locale].tag, 'danger'),
+    body: panelText(why(src, locale), { last: true }),
+  })
+}
+
+/** Every routine in the digest, latest miss first. */
+const eachRoutine = (body: string) => `{% for r in event.properties.routines %}${body}{% endfor %}`
+
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   const button = { href: autopilotLink(locale), label: c.cta }
   const help = { href: helpLink(locale), label: c.helpLink }
-  const why = `${assignAi(c.fallbackAi)}${reasonLiquid(locale)}`
+  const listText = eachRoutine(`${name(EACH)} · ${dueShort(EACH, locale)}${times(EACH, locale)}\n${why(EACH, locale)}\n\n`)
   return {
     subject: c.subject,
     preheader: c.preheader,
@@ -119,28 +160,32 @@ function render(locale: Locale): LocalizedEmail {
       emailEyebrow(c.eyebrow),
       emailHeading(c.heading),
       emailText(`${c.greeting} ${c.lead}`),
-      noticePanel({
-        head: `${NAME} · ${DUE_SHORT[locale]}`,
-        tag: emailTag(c.tag, 'danger'),
-        body: panelText(why, { last: true }),
-      }),
+      many(eachRoutine(routinePanel(EACH, locale)), routinePanel(ONE, locale)),
       emailActions(button, help),
     ].join('\n'),
-    text: [c.heading, '', plain(`${c.greeting} ${c.lead}`), '', why, '', emailActionsText(button, help)].join('\n'),
+    text: [
+      c.heading,
+      '',
+      plain(`${c.greeting} ${c.lead}`),
+      '',
+      many(listText, `${why(ONE, locale)}\n\n`) + emailActionsText(button, help),
+    ].join('\n'),
   }
 }
 
 /**
- * Sent when an Autopilot routine did not run: `routine_run_missed` (the user's
- * AI never started it, or never answered Antwork's start) or
- * `routine_fire_failed` (Antwork could not start it: token revoked, routine
- * paused in Claude, no ChatGPT subscription, …). The events carry the
- * routine's name, the AI and the reason (`routineAlertProps`), so the email
- * says what to fix. Masked to one per routine per day, so a routine that keeps
- * failing does not send one a run.
+ * Sent when Autopilot routines did not run, at most once a day per person:
+ * the workflow triggers on `routine_missed_digest`, which the hourly check
+ * captures for someone whose routines missed since their last one
+ * (`src/lib/routines/miss-digest.ts`). Each listed routine carries its name,
+ * the AI and the reason (`routineAlertProps`), so the email says what to fix
+ * for each. One routine reads as a single notice; several as a list of panels
+ * under one button. The per-miss `routine_run_missed` / `routine_fire_failed`
+ * events stay for counting and send nothing.
  *
- * The workflow was created as a draft on 2026-11-09; it sends nothing until it
- * is enabled in PostHog, after the Autopilot branch (#2545) ships.
+ * The workflow's trigger and mask are its `workflow` below, which the sync on
+ * the prd deploy writes, like the copy: `routine_missed_digest`, masked on
+ * `{person.id}` for 24 h.
  */
 export const routineMissed: LifecycleEmail = {
   key: 'routine-missed',
@@ -149,6 +194,26 @@ export const routineMissed: LifecycleEmail = {
     kind: 'hog_flow_action',
     id: '01a1bfb6-5df4-0000-2e52-1efc405bb4b1',
     actionId: 'email_routine_missed',
+  },
+  workflow: {
+    trigger: {
+      type: 'event',
+      filters: {
+        events: [
+          {
+            id: 'routine_missed_digest',
+            name: 'routine_missed_digest',
+            type: 'events',
+            properties: [{ key: 'is_internal', type: 'event', value: ['true'], operator: 'is_not' }],
+          },
+        ],
+        source: 'events',
+        filter_test_accounts: true,
+      },
+    },
+    // Once per person per day. The digest itself waits a little longer
+    // (`MISS_DIGEST_GAP_MS`), so the mask only catches a repeat, never the next day's.
+    trigger_masking: { hash: '{person.id}', ttl: 86_400, threshold: null },
   },
   sender: 'antwork',
   ...bilingualEmail(

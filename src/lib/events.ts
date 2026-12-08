@@ -681,6 +681,14 @@ export const EVENTS = {
   /** Antwork could not start a routine's run: `reason` (token_invalid, no_subscriptions, expired, gave_up, …). */
   ROUTINE_FIRE_FAILED: 'routine_fire_failed',
   /**
+   * The "routines did not run" email's trigger (`src/lib/routines/miss-digest.ts`):
+   * at most one a day per person, from the hourly check, listing every routine
+   * that missed since the last one. `routines_count`, `routines[]` (each with
+   * the `routineAlertProps`, `routine_id`, `workspace_id`, `missed_count`,
+   * `due_at`), and the latest routine's fields at the top level.
+   */
+  ROUTINE_MISSED_DIGEST: 'routine_missed_digest',
+  /**
    * Ahead of a ChatGPT routine's run, the hourly check found ChatGPT is not
    * subscribed (`src/lib/routines/listen-check.ts`): once per due time, with
    * `due_at`, `minutes_ahead` and the `routineAlertProps` an email would need.

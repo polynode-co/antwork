@@ -162,6 +162,73 @@ describe('lifecycle email sync', () => {
     expect(calls.map((c) => c.method)).toEqual(['GET', 'PATCH', 'GET'])
   })
 
+  describe('a workflow whose trigger and mask git owns', () => {
+    const workflow = {
+      trigger: {
+        type: 'event',
+        filters: {
+          events: [{ id: 'digest', name: 'digest', type: 'events', properties: [{ key: 'is_internal', type: 'event', value: ['true'], operator: 'is_not' }] }],
+          source: 'events',
+          filter_test_accounts: true,
+        },
+      },
+      trigger_masking: { hash: '{person.id}', ttl: 86_400, threshold: null },
+    }
+    const owned = { ...email, html: '<p>old</p>', workflow }
+    const withTrigger = (events: string[], mask: object | null) => {
+      const f = flow()
+      const filters = {
+        events: events.map((id, order) => ({ id, name: id, type: 'events', order, properties: workflow.trigger.filters.events[0].properties })),
+        source: 'events',
+        bytecode: ['_H'],
+        filter_test_accounts: true,
+      }
+      return {
+        ...f,
+        trigger: { type: 'event', filters },
+        trigger_masking: mask,
+        actions: [{ id: 'trigger', type: 'trigger', config: { type: 'event', filters } }, ...f.actions],
+      }
+    }
+
+    it('is in sync when the events and mask match, whatever PostHog adds on save', async () => {
+      const { api } = fakeApi(withTrigger(['digest'], { ...workflow.trigger_masking, bytecode: ['_H'] }) as never)
+      const [result] = await syncLifecycleEmails([owned], api, { apply: false })
+      expect(result).toMatchObject({ status: 'in_sync', problems: [] })
+    })
+
+    it('reports a different trigger event and mask as drift', async () => {
+      const { api } = fakeApi(withTrigger(['old_a', 'old_b'], { hash: '{person.id}-{event.properties.routine_id}', ttl: 72_000, threshold: null }) as never)
+      const [result] = await syncLifecycleEmails([owned], api, { apply: false })
+      expect(result).toMatchObject({ status: 'drifted', problems: ['trigger differs', 'trigger mask differs'] })
+    })
+
+    it('writes the trigger step and the mask, keeping every other step as it is', async () => {
+      const live = withTrigger(['old_a'], null)
+      const { api, calls } = fakeApi(live as never)
+      const [result] = await syncLifecycleEmails([owned], api, { apply: true })
+      expect(result.status).toBe('updated')
+      // No email write: the copy already matches.
+      expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET /hog_flows/flow-1/', 'GET /hog_flows/flow-1/', 'PATCH /hog_flows/flow-1/', 'GET /hog_flows/flow-1/'])
+      const body = calls[2].body as { trigger_masking: unknown; actions: Array<{ id: string; config: unknown }> }
+      expect(body.trigger_masking).toEqual(workflow.trigger_masking)
+      expect(body.actions.map((a) => a.id)).toEqual(['trigger', 'email_user'])
+      expect(body.actions[0].config).toEqual(workflow.trigger)
+      expect(body.actions[1]).toEqual(live.actions[1])
+    })
+
+    it('takes the steps from the draft the email write staged, then publishes once', async () => {
+      const live = withTrigger(['old_a'], null)
+      const staged = { ...live, draft: { actions: [{ id: 'trigger', type: 'trigger', config: {} }, { id: 'email_user', type: 'function_email', config: { new: true } }] } }
+      const { api, calls } = fakeApi({ ...live, actions: live.actions } as never, {}, staged as never)
+      const [result] = await syncLifecycleEmails([{ ...owned, html: '<p>new</p>' }], api, { apply: true })
+      expect(result.status).toBe('updated')
+      const patchFlow = calls.find((c) => c.method === 'PATCH' && c.path === '/hog_flows/flow-1/')!
+      expect((patchFlow.body as { actions: Array<{ config: unknown }> }).actions[1].config).toEqual({ new: true })
+      expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2)
+    })
+  })
+
   it('keeps going after one email fails', async () => {
     const api: PostHogApi = {
       get: async () => {

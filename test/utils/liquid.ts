@@ -32,6 +32,12 @@ export function renderLiquid(
     else if (e === 'true' || e === 'false') v = e === 'true'
     else if (e === 'blank' || e === 'nil') v = undefined
     else if (e in vars) v = vars[e]
+    // A loop variable's field (`r.routine_name`).
+    else if (e.split('.')[0] in vars)
+      v = e
+        .split('.')
+        .slice(1)
+        .reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], vars[e.split('.')[0]])
     // PostHog's own variables (`unsubscribe_url`), left as a marker.
     else if (/^\w+$/.test(e)) v = `[${e}]`
     else if (!/^(event|person)\./.test(e)) throw new Error(`unknown expression ${e}`)
@@ -77,8 +83,48 @@ export function renderLiquid(
       }
       const [, name, arg] = tag
       if (name === 'assign') {
-        // Only the greeting's first name, which these renders leave out.
-        vars[arg.split('=')[0].trim()] = undefined
+        const [target, ...rest] = arg.split('=')
+        // The greeting's first name these renders leave out; anything else is evaluated.
+        vars[target.trim()] = target.trim() === 'first_name' ? undefined : value(rest.join('='))
+        continue
+      }
+      if (name === 'for') {
+        // `{% for r in list %}…{% endfor %}`: the body once per item, and once
+        // (output dropped) over an empty item to move past it when the list is empty.
+        const m = arg.match(/^(\w+)\s+in\s+(.+)$/)
+        if (!m) throw new Error(`unsupported for: ${arg}`)
+        const list = value(m[2])
+        const items = Array.isArray(list) ? list : []
+        const start = i
+        const saved = vars[m[1]]
+        for (const item of items.length ? items : [{}]) {
+          i = start
+          vars[m[1]] = item
+          const r = block()
+          if (items.length) out += r.out
+        }
+        vars[m[1]] = saved
+        continue
+      }
+      if (name === 'case') {
+        // `{% case x %}{% when 'a', 'b' %}…{% else %}…{% endcase %}`.
+        const subject = value(arg)
+        // Each branch head comes back as the `end` of the block before it.
+        let r = block()
+        let chosen: string | null = null
+        while (r.end && r.end !== 'endcase') {
+          const kind = r.end.split(' ')[0]
+          const take =
+            chosen === null &&
+            (kind === 'else' ||
+              r.end
+                .slice(kind.length + 1)
+                .split(',')
+                .some((alt) => value(alt) === subject))
+          r = block()
+          if (take) chosen = r.out
+        }
+        out += chosen ?? ''
         continue
       }
       if (name === 'if') {

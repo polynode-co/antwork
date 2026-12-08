@@ -20,6 +20,7 @@ import { isAntworkStarted, publicTrigger, validateTrigger, type PublicRoutineTri
 import { FIRE_GIVE_UP_MS, fireRoutineDue, nextTriggerGen, scheduleNextFire } from './fire';
 import { logRoutineRunFailure } from './run-failure-log';
 import { checkRoutineListening } from './listen-check';
+import { sendRoutineMissDigests } from './miss-digest';
 
 /**
  * Routines: a cadence and a brief the user's own AI follows on its own
@@ -81,6 +82,8 @@ export interface RoutineRun {
   fireError?: string | null;
   /** The Claude Code session the run opened, to watch it. */
   sessionUrl?: string | null;
+  /** When the daily missed-run digest listed this run (ms), so the next one does not (`miss-digest.ts`). */
+  digestedAt?: number | null;
 }
 
 export interface RoutineDoc extends RoutineFields {
@@ -836,10 +839,13 @@ export async function recordRoutinePosts(input: {
 /**
  * Settle the latest due time of every active routine that is past its grace
  * window: if no run came for it, record a missed run. One query for the
- * active routines, and a write only when something is settled.
+ * active routines, and a write only when something is settled. Then the
+ * once-a-day email digest of those misses (`sendRoutineMissDigests`).
  */
-export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{ checked: number; missed: number; settled: number; queued: number; warned: number }> {
+export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{ checked: number; missed: number; settled: number; queued: number; warned: number; digests: number }> {
   const snap = await getAdminDb().collection(ROUTINES_COLLECTION).where('status', '==', 'active').limit(1000).get();
+  /** Each checked routine as this pass left it, for the digest. */
+  const checked = new Map<string, RoutineDoc>();
   let warned = 0;
   let missed = 0;
   let settled = 0;
@@ -882,6 +888,7 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
       }
     }
     const runs = settledRuns.runs;
+    checked.set(docSnap.id, { ...d, runs: keep(runs) });
 
     // A safety net for Antwork-started routines: the task for the next due
     // time exists (an enqueue that failed, or a due time beyond Cloud Tasks'
@@ -914,6 +921,7 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
       ...(isAntworkStarted(d.trigger) ? { trigger: d.trigger!.kind, fireError: 'not_sent' } : {}),
     };
     await docSnap.ref.update({ runs: keep([...runs, missedRun]), lastCheckedDueAt: due });
+    checked.set(docSnap.id, { ...d, runs: keep([...runs, missedRun]) });
     missed++;
     await captureServer(d.ownerId, EVENTS.ROUTINE_RUN_MISSED, {
       routine_id: docSnap.id,
@@ -931,7 +939,8 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
       dueAt: due,
     });
   }
-  return { checked: snap.size, missed, settled, queued, warned };
+  const digests = await sendRoutineMissDigests([...checked].map(([id, doc]) => ({ id, doc })), now);
+  return { checked: snap.size, missed, settled, queued, warned, digests };
 }
 
 /**
