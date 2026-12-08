@@ -14,7 +14,12 @@ const ROOT = path.join(__dirname, '..', '..')
 
 const DEMO_POSTS = {
   en: ['best-time-to-post-on-instagram', 'best-time-to-post-on-youtube', 'instagram-reels-vs-posts'],
-  es: ['mejor-hora-para-publicar-en-instagram', 'mejor-dia-y-hora-para-subir-videos-a-youtube', 'reels-vs-publicaciones-de-instagram'],
+  es: [
+    'mejor-hora-para-publicar-en-instagram',
+    'mejor-dia-y-hora-para-subir-videos-a-youtube',
+    'reels-vs-publicaciones-de-instagram',
+    'como-programar-publicaciones-en-instagram',
+  ],
 }
 
 const read = (locale: string, slug: string) =>
