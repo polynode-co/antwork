@@ -3,6 +3,7 @@ import Link from 'next/link';
 import React from 'react';
 import { CodeBlock } from '@/components/blog/code-block';
 import { TryPrompt } from '@/components/blog/try-prompt';
+import { SchedulingDemo, type DemoRow } from '@/components/blog/scheduling-demo';
 import { slugifyHeading } from '@/lib/article-content';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +34,9 @@ type ImageProps = React.ImgHTMLAttributes<HTMLImageElement>;
  *   "Vendor docs" link, then its paragraphs.
  * - `<Limits>` – the band box that closes a vendor block.
  * - `<TryPrompt prompt label? hint?>` – a prompt to paste into an AI, with Copy.
+ * - `<SchedulingDemo platform prompt title?>` with `<DemoRow day time post />`
+ *   children – the post's best times being scheduled, and a signup button;
+ *   `<SchedulingDemo platform short />` – the button and one line.
  */
 export interface MdxLabels {
   ours: string;
@@ -260,6 +264,39 @@ export function createMdxComponents(variant: 'blog' | 'compare', labels: MdxLabe
     TryPrompt: (props: { prompt: string; label?: string; hint?: string }) => (
       <TryPrompt {...props} surface={variant} />
     ),
+
+    // MDX here takes no JS expressions (next-mdx-remote's `blockJS`), so the
+    // rows arrive as `<DemoRow>` children and are read off them here, on the
+    // server, before the client component gets them as data.
+    SchedulingDemo: ({
+      platform,
+      prompt,
+      title,
+      line,
+      short,
+      children,
+    }: {
+      platform: string;
+      prompt?: string;
+      title?: string;
+      line?: string;
+      short?: boolean;
+      children?: React.ReactNode;
+    }) => (
+      <SchedulingDemo
+        platform={platform}
+        prompt={prompt}
+        title={title}
+        line={line}
+        variant={short ? 'short' : 'full'}
+        rows={React.Children.toArray(children).flatMap((c) =>
+          React.isValidElement<Partial<DemoRow>>(c) && c.props.day && c.props.time && c.props.post
+            ? [{ day: c.props.day, time: c.props.time, post: c.props.post }]
+            : []
+        )}
+      />
+    ),
+    DemoRow: () => null,
 
     // Custom callout
     Callout: ({ type = 'info', children }: { type?: 'info' | 'warning' | 'success'; children: React.ReactNode }) => {

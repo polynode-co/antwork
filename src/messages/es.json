@@ -11191,7 +11191,27 @@
     "readInOther": "Read in English",
     "onlyThisLanguage": "Solo en español",
     "updatedFirstPublished": "Actualizado el {updated} · publicado el {published}",
-    "readTime": "{minutes} min de lectura"
+    "readTime": "{minutes} min de lectura",
+    "demo": {
+      "label": "Deja que lo haga tu IA",
+      "chatTitle": "Tu chat con Claude o ChatGPT",
+      "chatMeta": "Antwork conectado",
+      "stepRead": "Ha leído tus últimos posts",
+      "stepDrafted": "{count, plural, one {# borrador} other {# borradores}}",
+      "stepScheduling": "Programando",
+      "stepScheduled": "{count, plural, one {# post programado} other {# posts programados}}",
+      "tableTitle": "Próxima semana",
+      "tableCount": "{count, plural, one {# post} other {# posts}}",
+      "badgeDone": "{count} programados",
+      "colWhen": "Cuándo",
+      "colPost": "Post",
+      "colStatus": "Estado",
+      "draft": "Borrador",
+      "scheduled": "Programado",
+      "button": "Hazlo desde Claude o ChatGPT, gratis",
+      "fine": "Sin tarjeta. No se publica nada hasta que lo apruebes.",
+      "endLine": "Escribe tus posts cuando tengas tiempo y deja que tu IA los programe a las horas de este estudio."
+    }
   },
   "comparePost": {
     "crumb": "Comparativas",

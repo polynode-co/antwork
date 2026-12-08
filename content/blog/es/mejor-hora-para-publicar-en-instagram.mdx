@@ -89,6 +89,14 @@ Cómo leer la tabla:
 
 Si ya sabes qué día te conviene, el siguiente paso es no tener que estar pendiente del móvil: [deja que Claude publique en Instagram a estas horas por ti](/es/automate/claude/instagram).
 
+<SchedulingDemo platform="instagram" prompt="Programa mis próximos 5 posts de Instagram a las mejores horas de este estudio.">
+  <DemoRow day="dom" time="20:00" post="Entre bastidores: preparando el domingo" />
+  <DemoRow day="lun" time="15:00" post="La pregunta de la semana" />
+  <DemoRow day="mar" time="18:00" post="Así empaquetamos cada pedido" />
+  <DemoRow day="jue" time="15:00" post="Novedades de la semana" />
+  <DemoRow day="sáb" time="20:00" post="Oferta del finde: última llamada" />
+</SchedulingDemo>
+
 ## Por horas: las 20:00 y las 15:00, no la hora de comer
 
 Las mismas publicaciones, agrupadas por la hora a la que salieron en la hora local de quien publicaba. "Las 20:00" incluye lo publicado entre las 20:00 y las 20:59.
@@ -177,3 +185,5 @@ Las cifras salen de los benchmarks de interacción anonimizados de Antwork, en s
 El día y la hora son los de publicación, en la zona horaria del espacio de trabajo de Antwork de cada cuenta (UTC si no tiene ninguna), así que "las 20:00" son la hora local de quien publica. Las visualizaciones y el alcance son el último recuento que habíamos leído de Instagram para cada publicación. La tasa de interacción son los me gusta, comentarios y compartidos divididos entre las visualizaciones. Las publicaciones de cada cuenta en un grupo se reducen a la mediana de esa cuenta, y la mediana y el percentil 75 se calculan después entre cuentas, así que cada cuenta tiene un voto. Un grupo solo se publica si tiene al menos 30 cuentas: todos los días superaron ese mínimo (de 106 a 120 cuentas), y también todas las horas de las 9:00 a las 21:00 (de 32 a 70 cuentas). Las horas fuera de ese rango no, así que quedan fuera. Es una correlación, no una causa.
 
 **Siguiente paso:** escribe tus publicaciones cuando tengas tiempo y [deja que Claude las publique en Instagram el domingo a las 20:00 por ti](/es/automate/claude/instagram), o a la hora que mejor le funcione a tu cuenta.
+
+<SchedulingDemo platform="instagram" short />

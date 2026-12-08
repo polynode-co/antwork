@@ -727,10 +727,21 @@ export const EVENTS = {
   // tools' block under the result, #3241; `blog_inline` and `blog_end` the
   // blog posts' inline CTAs, #3242, and since the type-driven post template
   // `blog_end` is the post's one end button, `blog_inline` is no longer sent,
-  // and `blog_guide_rail` is a guide's sticky button), `signed_in` whether it read
+  // and `blog_guide_rail` is a guide's sticky button; `blog_demo` and
+  // `blog_demo_end` the scheduling demo's buttons, #3790), `signed_in` whether it read
   // "Go to app" instead. Added 2026-11-04 because the v5 hero's button had no
   // event and autocapture could not tell it from the final CTA's.
   START_CTA_CLICKED: 'start_cta_clicked',
+  // The scheduling demo inside a data blog post (`<SchedulingDemo>`, #3790):
+  // a chat asking for the post's recommended times next to a week filling
+  // with them, and a signup button. `blog_demo_viewed` fires once per page
+  // view per block when it scrolls into view, `blog_demo_clicked` on its
+  // button. Both carry `slug`, `locale`, `platform` and `variant` (`full`,
+  // the demo after the first table, or `short`, the button at the end). The
+  // click also sends `start_cta_clicked` with placement `blog_demo` or
+  // `blog_demo_end`, so it sits in the same start funnel as the other CTAs.
+  BLOG_DEMO_VIEWED: 'blog_demo_viewed',
+  BLOG_DEMO_CLICKED: 'blog_demo_clicked',
   // A link to the public repository or the self-hosting guide was clicked.
   // `location` says which: `header`, `header_mobile`, `header_menu` (the
   // phone menu's row), `hero_repo`, `hero_self_host` (the line under the
