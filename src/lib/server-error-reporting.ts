@@ -83,17 +83,20 @@ export async function reportServerError(
     // `captureExceptionImmediate`, not `captureException`. The latter returns
     // void and only queues — on Cloud Run the instance loses CPU as soon as the
     // response is sent, so a queued event is routinely never delivered.
-    await posthog.captureExceptionImmediate(err, distinctId, {
-      scope,
-      server: true,
-      // The deploy this came from. Undefined outside Cloud Run, which PostHog
-      // just omits. The browser half is stamped separately in
-      // `posthog-provider.tsx` — an earlier version of this comment claimed the
-      // source-map upload already covered it, which was wrong: the upload
-      // stamps a release on the SYMBOL SET, not on the event.
-      $release: process.env.COMMIT_SHA,
-      ...(wantsAutomaticGrouping ? {} : { $exception_fingerprint: scope }),
-      ...rest,
+    await posthog.captureExceptionImmediate(err, {
+      distinctId,
+      properties: {
+        scope,
+        server: true,
+        // The deploy this came from. Undefined outside Cloud Run, which PostHog
+        // just omits. The browser half is stamped separately in
+        // `posthog-provider.tsx` — an earlier version of this comment claimed the
+        // source-map upload already covered it, which was wrong: the upload
+        // stamps a release on the SYMBOL SET, not on the event.
+        $release: process.env.COMMIT_SHA,
+        ...(wantsAutomaticGrouping ? {} : { $exception_fingerprint: scope }),
+        ...rest,
+      },
     })
   } catch (reportingError) {
     // error-reporting: log-only — a reporting failure must never mask the error
