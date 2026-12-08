@@ -736,7 +736,8 @@ export const EVENTS = {
   // blog posts' inline CTAs, #3242, and since the type-driven post template
   // `blog_end` is the post's one end button, `blog_inline` is no longer sent,
   // and `blog_guide_rail` is a guide's sticky button; `blog_demo` and
-  // `blog_demo_end` the scheduling demo's buttons, #3790), `signed_in` whether it read
+  // `blog_demo_end` the scheduling demo's buttons, #3790, and `blog_ai_box`
+  // the "Do this with your AI" box's button, #154), `signed_in` whether it read
   // "Go to app" instead. Added 2026-11-04 because the v5 hero's button had no
   // event and autocapture could not tell it from the final CTA's.
   START_CTA_CLICKED: 'start_cta_clicked',
@@ -751,6 +752,15 @@ export const EVENTS = {
   // `blog_demo_box`, so it sits in the same start funnel as the other CTAs.
   BLOG_DEMO_VIEWED: 'blog_demo_viewed',
   BLOG_DEMO_CLICKED: 'blog_demo_clicked',
+  // A product step in a blog post was clicked (#154), so clicks can be
+  // counted per post and per position. `placement` is `ai_box_link` (a
+  // client's `/automate` page in the "Do this with your AI" box after the
+  // intro), `ai_box_start` (that box's start button), `product_link` (the
+  // product pages above the related posts), `end` (the end button) or
+  // `guide_rail` (a guide's sticky button). Carries `slug`, `locale`,
+  // `platform` (`any` when the post names none) and `target`, the link's
+  // path. Start buttons also send `start_cta_clicked`.
+  BLOG_CTA_CLICKED: 'blog_cta_clicked',
   // A link to the public repository or the self-hosting guide was clicked.
   // `location` says which: `header`, `header_mobile`, `header_menu` (the
   // phone menu's row), `hero_repo`, `hero_self_host` (the line under the

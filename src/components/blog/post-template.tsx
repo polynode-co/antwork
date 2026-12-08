@@ -4,7 +4,6 @@ import { ArrowDown, Check, ChevronRight, FlaskConical, Languages, Minus, Plus } 
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { Anty } from '@/components/brand/anty';
-import { StartLink } from '@/components/marketing/start-link';
 import { raisedButtonClass } from '@/components/ui/raised-button';
 import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
 import { AuthorAvatar, AuthorCard, BYLINE_AUTHOR } from '@/components/blog/article-chrome';
@@ -13,6 +12,9 @@ import { FaqHashOpener } from '@/components/blog/faq-hash-opener';
 import { BlogCover, TypeBadge, blogEyebrow } from '@/components/blog/post-type';
 import { faqAnchor, readingMinutes, slugifyHeading } from '@/lib/article-content';
 import type { BlogPost, PostFinding } from '@/lib/blog-shared';
+import type { BlogCtaContext } from '@/lib/analytics';
+import { BlogStartLink, ProductLinks } from '@/components/blog/post-conversion';
+import { SchedulingDemo } from '@/components/blog/scheduling-demo';
 
 /**
  * The blog post page: ONE template with three layouts, picked by the post's
@@ -29,7 +31,13 @@ import type { BlogPost, PostFinding } from '@/lib/blog-shared';
  * The header, cover, author and dates, FAQ, author card, related posts and
  * the end CTA are the same in all three, so the blog reads as one. The body
  * renders through the site's MDX components; only the frame around it moves.
- * One CTA per post, the button alone: the guide's rail repeats it.
+ * One end CTA per post, the button alone: the guide's rail repeats it.
+ *
+ * Every post also leads to the product (#154): the page puts a "Do this with
+ * your AI" box after the intro, this template the short scheduling demo
+ * before the FAQ (when the post is about posting and has no demo of its own)
+ * and the product links above the related posts. Every one of them sends
+ * `blog_cta_clicked`. A post on hold (`CONVERSION_HOLDS`) gets none of them.
  */
 
 export interface PostTemplateProps {
@@ -48,6 +56,12 @@ export interface PostTemplateProps {
   translationHref?: string;
   /** Where the post's CTA goes when signed out, and what it says (a topic's `/automate` hub, or /login). */
   cta: { label: string; href?: string };
+  /** The post, as the CTAs' click events name it. */
+  ctaContext: BlogCtaContext;
+  /** The product pages above the related posts; empty for a post on hold. */
+  productLinks: { label: string; sub: string; href: string }[];
+  /** The short scheduling demo the layout adds, when the post gets one. */
+  demo?: { platform: string; line: string };
   publishedLabel: string;
   updatedLabel?: string;
 }
@@ -55,7 +69,7 @@ export interface PostTemplateProps {
 const wrap = 'mx-auto w-full max-w-[1200px] px-5 md:px-8 xl:px-0';
 
 export async function PostTemplate(props: PostTemplateProps) {
-  const { post, body, related, steps, sources, cta } = props;
+  const { post, body, related, steps, sources, cta, ctaContext, productLinks, demo } = props;
   const t = await getTranslations('blogPost');
   const tl = await getTranslations('blogListing');
   const tc = await getTranslations('articleCta');
@@ -87,7 +101,7 @@ export async function PostTemplate(props: PostTemplateProps) {
                 <BlogTableOfContents label={t('tableOfContents')} variant="dropdown" />
               </div>
               <div className="[&>*:first-child]:mt-0">{body}</div>
-              <PostEnd post={post} t={t} />
+              <PostEnd post={post} t={t} demo={demo} />
             </div>
           </div>
         )}
@@ -111,7 +125,7 @@ export async function PostTemplate(props: PostTemplateProps) {
                 </ol>
               </section>
             )}
-            <PostEnd post={post} t={t} />
+            <PostEnd post={post} t={t} demo={demo} />
           </div>
         )}
 
@@ -133,24 +147,33 @@ export async function PostTemplate(props: PostTemplateProps) {
             <div className={cn(wrap, 'flex pt-10 pb-6 md:pt-14 lg:gap-[72px]')}>
               <aside className="w-0 shrink-0 lg:w-[260px]">
                 <div className="lg:sticky lg:top-28">
-                  <GuideRail steps={steps} cta={cta} />
+                  <GuideRail steps={steps} cta={cta} ctaContext={ctaContext} />
                 </div>
               </aside>
               <div className="min-w-0 flex-1" data-article-body>
                 <div className="guide-steps [&>*:first-child]:mt-0">{body}</div>
-                <PostEnd post={post} t={t} />
+                <PostEnd post={post} t={t} demo={demo} />
               </div>
             </div>
           </>
         )}
       </article>
 
+      <ProductLinks context={ctaContext} title={t('productLinks.title')} links={productLinks} className={cn(wrap, 'pt-14 md:pt-20')} />
+
       <Related posts={related} label={t('relatedPosts')} typeLabel={(p) => tl(`types.${p.type}`)} minRead={(m) => tl('minRead', { count: m })} />
 
       <section className={cn(wrap, 'flex flex-col items-center gap-4 py-16 text-center md:gap-5 md:py-24')}>
         <Anty pose="hello" height={110} />
         <h2 className="max-w-[760px] font-ibm-plex text-[26px] font-bold leading-[1.12] tracking-[-0.6px] text-ink md:text-[40px] md:tracking-[-1px]">{tc('endTitle')}</h2>
-        <StartLink label={cta.label} href={cta.href} placement="blog_end" className={raisedButtonClass('primary', 'lg', 'text-ink justify-center w-full md:w-auto')} />
+        <BlogStartLink
+          context={ctaContext}
+          placement="end"
+          startPlacement="blog_end"
+          label={cta.label}
+          href={cta.href}
+          className={raisedButtonClass('primary', 'lg', 'text-ink justify-center w-full md:w-auto')}
+        />
       </section>
     </>
   );
@@ -314,10 +337,11 @@ function KeyPoints({ items, label }: { items: string[]; label: string }) {
   );
 }
 
-/** The FAQ (each answer anchored, so a question can link to it) and the author card. */
-function PostEnd({ post, t }: { post: BlogPost; t: T }) {
+/** The layout's short scheduling demo, the FAQ (each answer anchored, so a question can link to it) and the author card. */
+function PostEnd({ post, t, demo }: { post: BlogPost; t: T; demo?: { platform: string; line: string } }) {
   return (
     <>
+      {demo && <SchedulingDemo variant="short" platform={demo.platform} line={demo.line} />}
       {post.faqs && post.faqs.length > 0 && (
         <section id="faq" data-toc-label={t('faqToc')} className="mt-12 scroll-mt-24">
           <FaqHashOpener />

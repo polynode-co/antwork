@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { StartLink } from '@/components/marketing/start-link';
+import { BlogStartLink } from '@/components/blog/post-conversion';
+import type { BlogCtaContext } from '@/lib/analytics';
 import { raisedButtonClass } from '@/components/ui/raised-button';
 
 /**
@@ -16,9 +17,12 @@ import { raisedButtonClass } from '@/components/ui/raised-button';
 export function GuideRail({
   steps,
   cta,
+  ctaContext,
 }: {
   steps: { id: string; text: string }[];
   cta: { label: string; href?: string };
+  /** The post, for `blog_cta_clicked`. */
+  ctaContext: BlogCtaContext;
 }) {
   const t = useTranslations('blogPost');
   const [current, setCurrent] = useState(0);
@@ -67,7 +71,7 @@ export function GuideRail({
           );
         })}
         <div className="mt-7">
-          <StartLink label={cta.label} href={cta.href} placement="blog_guide_rail" className={cn(button, 'w-full')} />
+          <BlogStartLink context={ctaContext} placement="guide_rail" startPlacement="blog_guide_rail" label={cta.label} href={cta.href} className={cn(button, 'w-full')} />
         </div>
       </nav>
 
@@ -78,7 +82,7 @@ export function GuideRail({
           </span>
           <span className="truncate text-[13px] font-semibold text-ink">{steps[current]?.text}</span>
         </span>
-        <StartLink label={cta.label} href={cta.href} placement="blog_guide_rail" className={cn(button, 'shrink-0')} />
+        <BlogStartLink context={ctaContext} placement="guide_rail" startPlacement="blog_guide_rail" label={cta.label} href={cta.href} className={cn(button, 'shrink-0')} />
       </div>
     </>
   );
