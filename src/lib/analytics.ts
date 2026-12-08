@@ -291,6 +291,20 @@ export type StartCtaPlacement =
   | 'blog_inline'
   | 'blog_end'
   | 'blog_guide_rail'
+  | 'blog_demo'
+  | 'blog_demo_end'
+
+/** The scheduling demo in a data blog post (`SchedulingDemo`). */
+export type BlogDemoProps = { slug: string; locale: string; platform: string; variant: 'full' | 'short' }
+
+export const blogAnalytics = {
+  demoViewed: (props: BlogDemoProps) => {
+    trackEvent(EVENTS.BLOG_DEMO_VIEWED, props)
+  },
+  demoClicked: (props: BlogDemoProps) => {
+    trackEvent(EVENTS.BLOG_DEMO_CLICKED, props)
+  },
+}
 
 export const activation = {
   socialAccountConnected: (platform: string, properties?: Record<string, unknown>) => {

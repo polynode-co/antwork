@@ -93,6 +93,14 @@ How to read it:
 
 Once you know which day suits you, the next step is not having to be on your phone for it: [let Claude post to Instagram at these times for you](/automate/claude/instagram).
 
+<SchedulingDemo platform="instagram" prompt="Schedule my next 5 Instagram posts at the best times from this study.">
+  <DemoRow day="Sun" time="8 pm" post="Behind the scenes: Sunday prep" />
+  <DemoRow day="Mon" time="3 pm" post="Customer question of the week" />
+  <DemoRow day="Tue" time="6 pm" post="How we pack every order" />
+  <DemoRow day="Thu" time="3 pm" post="New in this week" />
+  <DemoRow day="Sat" time="8 pm" post="Weekend offer, last call" />
+</SchedulingDemo>
+
 ## By hour: 8 pm and 3 pm, not lunchtime
 
 The same posts, grouped by the hour they went out in the poster's local time. "8 pm" covers posts published from 8:00 to 8:59 pm.
@@ -181,3 +189,5 @@ The numbers come from Antwork's anonymised engagement benchmarks, the nightly ru
 The weekday and hour are when the post was published, in the time zone of the account's Antwork workspace (UTC when none is set), so "8 pm" is the poster's local time. Views and reach are the latest counts we had read from Instagram for each post. Engagement rate is likes, comments and shares divided by views. Each account's posts in a group are reduced to that account's median, and the median and 75th percentile are then taken across accounts, so each account gets one vote. A group is published only when at least 30 accounts are in it: every day cleared that bar (106 to 120 accounts), and every hour from 9 am to 9 pm did (32 to 70 accounts). Hours outside that range did not, so they are left out. This is a correlation, not a cause.
 
 **Next step:** write your posts when you have the time and [let Claude post them to Instagram on Sunday at 8 pm for you](/automate/claude/instagram), or at whatever hour works best for your account.
+
+<SchedulingDemo platform="instagram" short />
