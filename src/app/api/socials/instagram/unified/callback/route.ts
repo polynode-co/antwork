@@ -35,6 +35,7 @@ import {
   unifiedAccountFields,
 } from '@/lib/socials/instagram-unified-login';
 import type { InstagramLoginType } from '@/lib/socials/instagram-login-type';
+import { parkReturnedInstagramAccounts, withAddReturnedOffer } from '@/lib/socials/instagram-returned-accounts';
 
 /** This callback's flow, on every connect event it sends (`login_type`). */
 const LOGIN_TYPE: InstagramLoginType = 'unified';
@@ -206,19 +207,39 @@ export async function GET(request: NextRequest) {
     // had worked, three times in a row for one person. So nothing is written,
     // and Connections names both sides and offers the login screen.
     if (reauthTarget && !profiles.some((p) => isSameInstagramAccount(reauthTarget, p))) {
-      console.warn(`[instagram unified] reconnect of ${reauthTarget.id} came back with ${profiles.length} other account(s); nothing written`);
+      // Those not connected here may be what the person wanted (#158): kept
+      // for Connections to offer "Add @B", never written onto the target.
+      const addable = profiles.filter((p) => !existing.some((d) => isSameInstagramAccount(d, p)));
+      const sessionId = await parkReturnedInstagramAccounts(adminDb, {
+        workspaceId,
+        userId,
+        actorId,
+        loginType: LOGIN_TYPE,
+        accounts: addable.map((profile) => ({
+          username: profile.username,
+          profilePictureUrl: profile.profilePictureUrl ?? null,
+          fields: { ...unifiedAccountFields({ workspaceId, profile, token, grant }), accountType: 'business' },
+        })),
+      });
+      console.warn(
+        `[instagram unified] reconnect of ${reauthTarget.id} came back with ${profiles.length} other account(s), ${addable.length} not connected here; nothing written`,
+      );
       return redirectWithConnectFailure({
         userId: actorId,
         workspaceId,
         platform: 'instagram',
         loginType: LOGIN_TYPE,
         reason: 'reconnect_wrong_account',
-        redirectUrl: reconnectWrongAccountUrl({
-          workspaceId,
-          platform: 'instagram',
-          target: reauthTarget,
-          signedInAs: profiles.map((p) => p.username),
-        }),
+        redirectUrl: withAddReturnedOffer(
+          reconnectWrongAccountUrl({
+            workspaceId,
+            platform: 'instagram',
+            target: reauthTarget,
+            signedInAs: profiles.map((p) => p.username),
+          }),
+          sessionId,
+          addable.map((p) => p.username),
+        ),
       });
     }
 
@@ -332,7 +353,10 @@ export async function GET(request: NextRequest) {
     await nameWorkspaceAfterAccount(workspaceId);
 
     console.log(`[instagram unified] connected ${wrote} account(s) for workspace ${workspaceId}`);
-    const already = alreadyConnectedAs && wrote === 1 ? `&already=${encodeURIComponent(alreadyConnectedAs)}` : '';
+    // `alreadyVia=facebook`: Facebook's list was already the route taken, so
+    // Connections does not offer it as the way to another account (#158).
+    const already =
+      alreadyConnectedAs && wrote === 1 ? `&already=${encodeURIComponent(alreadyConnectedAs)}&alreadyVia=facebook` : '';
     const redirectPath = stateData.onboarding
       ? `/workspace/${workspaceId}/analytics?success=instagram_connected${already}`
       : `/workspace/${workspaceId}/connections?success=instagram_connected${already}`;

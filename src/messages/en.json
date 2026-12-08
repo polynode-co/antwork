@@ -6902,6 +6902,7 @@
         "facebookUserDenied": "Facebook connection was cancelled. Please try again.",
         "channelFetchFailed": "Failed to fetch YouTube channel information. Please try again.",
         "instagramNoAccountsShared": "Meta didn't share an Instagram account with Antwork. In Meta Business settings, open Instagram accounts: if yours says \"Login needed\", log in to Instagram there once. Then connect again and pick that account.",
+        "instagramAddExpired": "That offer to add the Instagram account has expired. Connect Instagram again and choose that account.",
         "instagramInsufficientRole": "Instagram isn't letting Antwork connect this account yet. Write to us and we'll sort it out, or connect another platform in the meantime.",
         "instagramPersonalAccount": "Instagram says this is a Personal account, and only Professional accounts (Creator or Business) can be connected. Switch it in the Instagram app (it's free and keeps your followers), then connect again.",
         "instagramPersonalAccountGuide": "How to switch",
@@ -7099,7 +7100,12 @@
       "reconnectWrongAccountDescription": "Nothing was changed. Log in with @{needs} on the next screen to reconnect it.",
       "reconnectWithLogin": "Log in as @{needs}",
       "reconnectWrongAccountSwitchFirst": "Nothing was changed. Switch to @{needs} on {platform} in this browser, then reconnect it.",
-      "reconnectAgain": "Reconnect @{needs}"
+      "reconnectAgain": "Reconnect @{needs}",
+      "instagramAlreadyConnectedDescription": "Instagram signed you in as @{handle} again. On a phone, the Instagram app answers for whichever account is open there. Press \"Choose on Facebook\" to pick from every Instagram account linked to your Facebook Pages.",
+      "instagramAlreadyConnectedFacebookDescription": "Facebook shared only @{handle}. Press \"Choose on Facebook\" and tick the other account in Facebook's list. If it isn't listed, link it to one of your Facebook Pages in the Instagram app first.",
+      "chooseOnFacebook": "Choose on Facebook",
+      "reconnectWrongAccountAddDescription": "Nothing was changed. Press \"Add {addAs}\" to connect it as another account, or log in as @{needs} to reconnect @{needs}.",
+      "addReturned": "Add {addAs}"
     },
     "youtubeConnect": {
       "connectAnother": "Connect another channel",

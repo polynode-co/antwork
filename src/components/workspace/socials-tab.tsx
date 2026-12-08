@@ -42,6 +42,7 @@ import {
 } from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { INSTAGRAM_LOGIN_VIA_PARAM, instagramLoginProps } from '@/lib/socials/instagram-login-type';
+import { ADD_RETURNED_HANDLES_PARAM, ADD_RETURNED_SESSION_PARAM } from '@/lib/socials/instagram-returned-params';
 import {
   FacebookPageRecovery,
   type FacebookRecoveryReason,
@@ -320,6 +321,11 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // The same, for "Log in as @handle" after a reconnect came back signed in as
   // another account: that reconnect again, with the provider's login screen.
   const reconnectWithLoginRef = useRef<(accountId: string, handle: string, platform: string) => void>(() => {});
+  // The same, for "Add @B" after a reconnect came back as an Instagram account
+  // not connected here (#158), and for "Choose on Facebook" after Instagram
+  // handed back the account already connected.
+  const addReturnedRef = useRef<(sessionId: string) => void>(() => {});
+  const chooseOnFacebookRef = useRef<() => void>(() => {});
 
   /**
    * A connect started here came back with no outcome. Run by the mount check
@@ -497,6 +503,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       cleanParams.delete('platform');
       cleanParams.delete('details');
       cleanParams.delete('already');
+      cleanParams.delete('alreadyVia');
       cleanParams.delete(YOUTUBE_CHANNEL_PARAM);
       cleanParams.delete(YOUTUBE_SAME_CHANNEL_PARAM);
       const cleanSearch = cleanParams.toString();
@@ -507,13 +514,29 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       // Long-lived, with the way out attached; the callback sets `already`.
       const alreadyConnectedAs = searchParams.get('already');
       if (success === 'instagram_connected' && alreadyConnectedAs) {
+        // The next step is Facebook's screen, which lists every Instagram
+        // account linked to the person's Pages: Instagram's own login screen
+        // does not reach a second account on a phone, where the Instagram app
+        // answers for whichever account is open (#158). After Facebook's
+        // screen itself (`alreadyVia=facebook`), the same with what to tick.
+        const viaFacebook = searchParams.get('alreadyVia') === 'facebook';
         toast.warning(tSwitch('alreadyConnected', { handle: alreadyConnectedAs }), {
           duration: 30000,
-          description: tSwitch('alreadyConnectedDescription'),
+          description: viaFacebook
+            ? tSwitch('instagramAlreadyConnectedFacebookDescription', { handle: alreadyConnectedAs })
+            : tSwitch('instagramAlreadyConnectedDescription', { handle: alreadyConnectedAs }),
           action: {
-            label: tSwitch('action'),
-            onClick: () => useDifferentAccountRef.current('instagram'),
+            label: tSwitch('chooseOnFacebook'),
+            onClick: () => chooseOnFacebookRef.current(),
           },
+          ...(viaFacebook
+            ? {}
+            : {
+                cancel: {
+                  label: tSwitch('action'),
+                  onClick: () => useDifferentAccountRef.current('instagram'),
+                },
+              }),
         });
         loadSocialAccounts();
         return;
@@ -829,6 +852,10 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           case 'instagram_no_accounts_shared':
             toast.error(tErrorToasts('instagramNoAccountsShared'), tryAgainOptions('instagram'));
             break;
+          // "Add @B" pressed after its ten minutes, or twice.
+          case 'instagram_add_expired':
+            toast.error(tErrorToasts('instagramAddExpired'), tryAgainOptions('instagram'));
+            break;
           case 'instagram_insufficient_role':
             toast.error(tErrorToasts('instagramInsufficientRole'), { duration: 8000 });
             break;
@@ -845,20 +872,44 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             // Pinterest and YouTube take the browser's session (#3523): there
             // the switch happens on the provider's site first.
             const loginScreen = canForceLogin(platform) && !switchAccountHint(platform);
-            toast.warning(tSwitch('reconnectWrongAccount', { platform: platformName ?? 'Instagram', signedInAs, needs }), {
-              duration: 30000,
-              description: loginScreen
-                ? tSwitch('reconnectWrongAccountDescription', { needs })
-                : tSwitch('reconnectWrongAccountSwitchFirst', { needs, platform: platformName ?? platform }),
-              ...(targetId
-                ? {
-                    action: {
-                      label: loginScreen ? tSwitch('reconnectWithLogin', { needs }) : tSwitch('reconnectAgain', { needs }),
-                      onClick: () => reconnectWithLoginRef.current(targetId, needs, platform),
-                    },
-                  }
-                : {}),
-            });
+            // Instagram kept the account that came back, not connected here,
+            // so it can be added in one press (#158). Reconnecting the one
+            // asked for stays on offer as the second button.
+            const addSession = searchParams.get(ADD_RETURNED_SESSION_PARAM);
+            const addAs = searchParams.get(ADD_RETURNED_HANDLES_PARAM);
+            if (platform === 'instagram' && addSession && addAs) {
+              toast.warning(tSwitch('reconnectWrongAccount', { platform: platformName ?? 'Instagram', signedInAs, needs }), {
+                duration: 60000,
+                description: tSwitch('reconnectWrongAccountAddDescription', { addAs, needs }),
+                action: {
+                  label: tSwitch('addReturned', { addAs }),
+                  onClick: () => addReturnedRef.current(addSession),
+                },
+                ...(targetId
+                  ? {
+                      cancel: {
+                        label: tSwitch('reconnectWithLogin', { needs }),
+                        onClick: () => reconnectWithLoginRef.current(targetId, needs, platform),
+                      },
+                    }
+                  : {}),
+              });
+            } else {
+              toast.warning(tSwitch('reconnectWrongAccount', { platform: platformName ?? 'Instagram', signedInAs, needs }), {
+                duration: 30000,
+                description: loginScreen
+                  ? tSwitch('reconnectWrongAccountDescription', { needs })
+                  : tSwitch('reconnectWrongAccountSwitchFirst', { needs, platform: platformName ?? platform }),
+                ...(targetId
+                  ? {
+                      action: {
+                        label: loginScreen ? tSwitch('reconnectWithLogin', { needs }) : tSwitch('reconnectAgain', { needs }),
+                        onClick: () => reconnectWithLoginRef.current(targetId, needs, platform),
+                      },
+                    }
+                  : {}),
+              });
+            }
             loadSocialAccounts();
             break;
           }
@@ -955,6 +1006,8 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       cleanParams.delete('needs');
       cleanParams.delete('signedInAs');
       cleanParams.delete('accountId');
+      cleanParams.delete(ADD_RETURNED_SESSION_PARAM);
+      cleanParams.delete(ADD_RETURNED_HANDLES_PARAM);
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
     }
@@ -1202,7 +1255,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     // puts a portfolio wizard in front of every user. This is the escalation
     // for the ones whose page turns out to be owned by a portfolio, offered
     // only after a first attempt came back with no pages.
-    options?: { businessAccess?: boolean; switchAccount?: boolean; recovery?: string; instagramLogin?: boolean }
+    options?: { businessAccess?: boolean; switchAccount?: boolean; recovery?: string; instagramLogin?: boolean; facebookLogin?: boolean }
   ) => {
     if (!user?.uid) {
       toast.error(tToasts('mustBeLoggedIn'));
@@ -1222,7 +1275,11 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     // which asks for a Meta Business portfolio (`instagram-login-variant.ts`).
     // Chosen under the Connect button, or the automatic fallback after a
     // return without an account (`preferInstagramLoginNext`).
-    if (platform === 'instagram') {
+    if (platform === 'instagram' && options?.facebookLogin) {
+      // Facebook's screen, which lists every Instagram account linked to the
+      // person's Pages: the way to a second account on a phone (#158).
+      url.searchParams.set(INSTAGRAM_LOGIN_VIA_PARAM, 'unified');
+    } else if (platform === 'instagram') {
       const fallback = takeInstagramLoginNext();
       if (options?.instagramLogin || fallback) {
         url.searchParams.set(INSTAGRAM_LOGIN_VIA_PARAM, 'instagram');
@@ -1294,7 +1351,32 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     useDifferentAccountRef.current = handleUseDifferentAccount;
     reconnectWithLoginRef.current = (accountId, handle, platform) =>
       void handleReauthenticateAccount(accountId, handle ? `@${handle}` : platform, platform, { switchAccount: true });
+    chooseOnFacebookRef.current = () => void handleConnect('instagram', { facebookLogin: true });
+    addReturnedRef.current = (sessionId) => void handleAddReturned(sessionId);
   });
+
+  /**
+   * "Add @B": the Instagram account a reconnect came back with, kept by the
+   * callback, added with the same token (#158). A navigation like a connect,
+   * so the route can land on Connections, or the paywall past the allowance.
+   */
+  const handleAddReturned = async (sessionId: string) => {
+    if (!user?.uid) {
+      toast.error(tToasts('mustBeLoggedIn'));
+      return;
+    }
+    const url = new URL('/api/socials/instagram/add-returned', window.location.origin);
+    url.searchParams.set('workspaceId', workspaceId);
+    url.searchParams.set('session', sessionId);
+    try {
+      url.searchParams.set('ticket', await fetchConnectTicket(user, workspaceId));
+    } catch (error) {
+      reportClientFailure(error, 'socials_tab.add_returned_ticket', { platform: 'instagram' });
+      toast.error(tToasts('connectStartFailed'));
+      return;
+    }
+    window.location.href = url.toString();
+  };
 
   // `?connect=<platform>` (see `connect-intent.ts`): start that connect once,
   // as soon as there is a user to take a token from. The param is stripped

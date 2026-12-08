@@ -10,6 +10,8 @@ type Doc = Record<string, unknown> & { id: string }
 const docs: Doc[] = []
 const updates: Array<[string, Record<string, unknown>]> = []
 const added: Array<Record<string, unknown>> = []
+/** `oauth_sessions` writes: the account a reconnect came back with, kept for "Add @B". */
+const sessions = new Map<string, Record<string, unknown>>()
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
     collection: (name: string) => {
@@ -34,6 +36,7 @@ jest.mock('@/lib/firebase-admin', () => ({
         ...query,
         doc: (id: string) => ({
           update: async (d: Record<string, unknown>) => void updates.push([id, d]),
+          set: async (d: Record<string, unknown>) => void sessions.set(id, d),
           get: async () => {
             const d = docs.find((x) => x.id === id)
             return { id, exists: !!d, data: () => d }
@@ -110,6 +113,7 @@ beforeEach(() => {
   docs.length = 0
   updates.length = 0
   added.length = 0
+  sessions.clear()
   captureFailed.mockReset()
   captureStarted.mockReset()
   captureConnected.mockReset()
@@ -382,6 +386,8 @@ describe('GET /api/socials/instagram/unified/callback', () => {
       })
       expect(updates).toHaveLength(0)
       expect(added).toHaveLength(0)
+      // Already connected here: nothing to offer adding.
+      expect(sessions.size).toBe(0)
       expect(captureConnected).not.toHaveBeenCalled()
       expect(captureFailed).toHaveBeenCalledWith(expect.objectContaining({ reason: 'reconnect_wrong_account', loginType: 'unified' }))
     })
@@ -391,6 +397,25 @@ describe('GET /api/socials/instagram/unified/callback', () => {
       docs.push(target)
       const res = await callbackWith('good', { reauthAccountId: 'docA' })
       expect(new URL(res.headers.get('location')!).searchParams.get('signedInAs')).toBe('@user333, @user444')
+      expect(updates).toHaveLength(0)
+      expect(added).toHaveLength(0)
+    })
+
+    // #158: the account that came back is offered as an addition, same token.
+    it('keeps the accounts not connected here and offers to add them', async () => {
+      shared = ['222', '333']
+      docs.push(target, { id: 'docB', workspaceId: 'ws1', ownerId: TESTER, platform: 'instagram', accountId: '222', isActive: true, loginType: 'unified_login' })
+      const res = await callbackWith('good', { reauthAccountId: 'docA' })
+      const location = new URL(res.headers.get('location')!)
+      expect(location.searchParams.get('error')).toBe('reconnect_wrong_account')
+      expect(location.searchParams.get('addAs')).toBe('@user333')
+      const sessionId = location.searchParams.get('addSession')!
+      expect(sessionId).toMatch(/^instagram_add_/)
+      const session = sessions.get(sessionId)!
+      expect(session).toMatchObject({ purpose: 'instagram_add_returned', workspaceId: 'ws1', userId: TESTER, actorId: TESTER, loginType: 'unified' })
+      const accounts = session.accounts as Array<{ username: string; fields: Record<string, unknown> }>
+      expect(accounts.map((a) => a.username)).toEqual(['user333'])
+      expect(accounts[0].fields).toMatchObject({ accountId: '333', accessToken: 'sys-token', loginType: 'unified_login', accountType: 'business' })
       expect(updates).toHaveLength(0)
       expect(added).toHaveLength(0)
     })
@@ -410,6 +435,8 @@ describe('GET /api/socials/instagram/unified/callback', () => {
     docs.push({ id: 'docA', workspaceId: 'ws1', ownerId: TESTER, platform: 'instagram', accountId: '111', isActive: true, loginType: 'unified_login' })
     const res = await callbackWith('good')
     expect(res.headers.get('location')).toContain('already=user111')
+    // Connections then knows Facebook's list was the route already taken (#158).
+    expect(res.headers.get('location')).toContain('alreadyVia=facebook')
   })
 
   // #2960: Meta's assigned list keeps every earlier share, ticked or not.

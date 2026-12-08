@@ -7,6 +7,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { reconnectWrongAccountUrl, resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { isSameInstagramAccount } from '@/lib/socials/instagram-unified-login';
+import { parkReturnedInstagramAccounts, withAddReturnedOffer } from '@/lib/socials/instagram-returned-accounts';
 import {
   captureSocialConnected,
   captureSocialConnectFailed,
@@ -298,20 +299,71 @@ export async function GET(request: NextRequest) {
     // token, so the target's posts would have gone out on that account. So
     // nothing is written, and Connections names both and offers the login
     // screen.
-    if (reauthTarget && !isSameInstagramAccount(reauthTarget, { id: String(instagramUserId), username: String(instagramAccountData.username) })) {
-      console.warn(`[instagram] reconnect of ${reauthTarget.id} came back signed in as another account; nothing written`);
+    const returned = { id: String(instagramUserId), username: String(instagramAccountData.username) };
+    if (reauthTarget && !isSameInstagramAccount(reauthTarget, returned)) {
+      // Not connected here, it may be the account the person wanted (#158):
+      // kept for Connections to offer "Add @B", never written onto the target.
+      const hereSnap = await adminDb
+        .collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('platform', '==', 'instagram')
+        .get();
+      const connectedHere = hereSnap.docs.some((d) =>
+        isSameInstagramAccount(
+          { accountId: d.get('accountId'), accountHandle: d.get('accountHandle'), accountName: d.get('accountName') },
+          returned,
+        ),
+      );
+      const sessionId = connectedHere
+        ? null
+        : await parkReturnedInstagramAccounts(adminDb, {
+            workspaceId,
+            userId,
+            actorId,
+            loginType: LOGIN_TYPE,
+            accounts: [
+              {
+                username: returned.username,
+                profilePictureUrl: instagramAccountData.profile_picture_url ?? null,
+                fields: {
+                  workspaceId,
+                  accountId: returned.id,
+                  accountName: returned.username,
+                  accountHandle: `@${returned.username}`,
+                  accountType: String(instagramAccountData.account_type || 'business').toLowerCase(),
+                  isActive: true,
+                  accessToken: longLivedToken,
+                  mainAccessToken: longLivedToken,
+                  expiresAt,
+                  tokenHealthStatus: 'healthy',
+                  facebookPageId: '',
+                  facebookPageName: '',
+                  loginType: 'instagram_business_login',
+                  appScopedUserId,
+                  ...(grantedPermissions ? { grantedPermissions } : {}),
+                },
+              },
+            ],
+          });
+      console.warn(
+        `[instagram] reconnect of ${reauthTarget.id} came back signed in as another account${connectedHere ? ' connected here' : ''}; nothing written`,
+      );
       return redirectWithConnectFailure({
         userId: actorId,
         workspaceId,
         platform: 'instagram',
         loginType: LOGIN_TYPE,
         reason: 'reconnect_wrong_account',
-        redirectUrl: reconnectWrongAccountUrl({
-          workspaceId,
-          platform: 'instagram',
-          target: reauthTarget,
-          signedInAs: [instagramAccountData.username],
-        }),
+        redirectUrl: withAddReturnedOffer(
+          reconnectWrongAccountUrl({
+            workspaceId,
+            platform: 'instagram',
+            target: reauthTarget,
+            signedInAs: [instagramAccountData.username],
+          }),
+          sessionId,
+          [returned.username],
+        ),
       });
     }
     let reauthConsumed = false;
