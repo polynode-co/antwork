@@ -201,6 +201,19 @@ _EXPECTED_CODES = frozenset(
         # `get_post` / `delete_post` on a saved idea's id (#3442): the answer
         # names the idea calls to make instead, as "Post not found" did before.
         "is_an_idea",
+        # The saved-idea engine's designed refusals (`IdeaRefusalCode`,
+        # `src/lib/ideas/ideas.ts`), relayed by create_post / update_post /
+        # delete_post on an idea: notes too long or empty, the plan's idea
+        # cap, an idea already turned into posts, no account picked, a bad
+        # `posts` list, an id that is no idea. Each answer says what to change.
+        # `no_drafts_created` is left out: it carries the per-account draft
+        # errors, which can be failures of ours.
+        "invalid_idea",
+        "idea_limit_reached",
+        "idea_already_converted",
+        "accounts_required",
+        "invalid_posts",
+        "idea_not_found",
         # The transport's body limit (`main.py`) refusing a request bigger
         # than any file we accept. Its code is the HTTP status:
         # `read_tool_outcome` below.
