@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { Link } from '@/i18n/routing';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Check, Loader2 } from 'lucide-react';
@@ -26,7 +27,10 @@ export type DemoRow = { day: string; time: string; post: string };
  * Used from MDX as `<SchedulingDemo platform prompt title?>` with one
  * `<DemoRow day time post />` child per row (the MDX map turns the children
  * into `rows`, since MDX here takes no JS expressions), or as
- * `<SchedulingDemo platform short />` for the one-line version at the end.
+ * `<SchedulingDemo platform short />` for the one-line version at the end
+ * (`short bare` for the button alone).
+ * The `box` variant is MDX's `<AutomateBox platform line guide guideLabel />`:
+ * an early line linking the platform's automate page, with the same button.
  *
  * Plays once it scrolls in (RevealScope); with reduced motion it shows the
  * finished week. Every row keeps its space while hidden, so the block never
@@ -41,15 +45,23 @@ export function SchedulingDemo({
   rows = [],
   title,
   line,
+  guide,
+  guideLabel,
+  bare,
   variant,
 }: {
   platform: string;
   prompt?: string;
   rows?: DemoRow[];
   title?: string;
-  /** The short version's line, when the default one does not fit the post. */
+  /** The short version's line, when the default one does not fit the post; the box's line. */
   line?: string;
-  variant: 'full' | 'short';
+  /** The box only: the automate page it links after its line, and that link's text. */
+  guide?: string;
+  guideLabel?: string;
+  /** The short version only: the button alone, without the line or the box. */
+  bare?: boolean;
+  variant: 'full' | 'short' | 'box';
 }) {
   const t = useTranslations('blogPost.demo');
   const locale = useLocale();
@@ -59,6 +71,21 @@ export function SchedulingDemo({
   const ref = useViewedOnce(props);
   const href = useLoginHref();
   const onClick = () => blogAnalytics.demoClicked(props);
+
+  if (variant === 'short' && bare) {
+    // The end CTA as the button alone, centred, nothing around it.
+    return (
+      <aside ref={ref} data-md-skip className="my-12 flex justify-center">
+        <StartLink
+          label={t('button')}
+          href={href}
+          placement="blog_demo_end"
+          onClick={onClick}
+          className={raisedButtonClass('primary', 'lg', 'justify-center text-center')}
+        />
+      </aside>
+    );
+  }
 
   if (variant === 'short') {
     return (
@@ -72,6 +99,35 @@ export function SchedulingDemo({
           label={t('button')}
           href={href}
           placement="blog_demo_end"
+          onClick={onClick}
+          className={raisedButtonClass('primary', 'md', 'justify-center text-center shrink-0')}
+        />
+      </aside>
+    );
+  }
+
+  if (variant === 'box') {
+    return (
+      <aside
+        ref={ref}
+        data-md-skip
+        className="my-8 flex flex-col gap-3 border-[1.5px] border-ink rounded-[4px] bg-white px-5 py-4 shadow-[0_3px_0_0_theme(colors.lift)] md:flex-row md:items-center md:gap-6"
+      >
+        <p className="m-0 flex-1 font-sans text-[15px] leading-[1.5] text-ink">
+          {line}
+          {guide && guideLabel && (
+            <>
+              {' '}
+              <Link href={guide} className="font-semibold text-ink underline decoration-flame underline-offset-2">
+                {guideLabel}
+              </Link>
+            </>
+          )}
+        </p>
+        <StartLink
+          label={t('button')}
+          href={href}
+          placement="blog_demo_box"
           onClick={onClick}
           className={raisedButtonClass('primary', 'md', 'justify-center text-center shrink-0')}
         />

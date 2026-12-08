@@ -293,9 +293,10 @@ export type StartCtaPlacement =
   | 'blog_guide_rail'
   | 'blog_demo'
   | 'blog_demo_end'
+  | 'blog_demo_box'
 
-/** The scheduling demo in a data blog post (`SchedulingDemo`). */
-export type BlogDemoProps = { slug: string; locale: string; platform: string; variant: 'full' | 'short' }
+/** The scheduling demo in a data blog post (`SchedulingDemo`), and its early box (`AutomateBox`). */
+export type BlogDemoProps = { slug: string; locale: string; platform: string; variant: 'full' | 'short' | 'box' }
 
 export const blogAnalytics = {
   demoViewed: (props: BlogDemoProps) => {

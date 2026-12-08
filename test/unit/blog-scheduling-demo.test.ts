@@ -9,6 +9,7 @@ import fs from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
 import { MAX_DEMO_ROWS, demoTimeline } from '@/components/blog/scheduling-demo-timeline'
+import { clientFromSlug, hasAutomationLeafPage } from '@/lib/automation-pages'
 
 const ROOT = path.join(__dirname, '..', '..')
 
@@ -19,6 +20,7 @@ const DEMO_POSTS = {
     'instagram-reels-vs-posts',
     'how-to-get-more-views-on-tiktok',
     'how-to-get-more-followers-on-instagram',
+    'how-to-get-more-views-on-youtube',
   ],
   es: [
     'mejor-hora-para-publicar-en-instagram',
@@ -69,6 +71,30 @@ describe('SchedulingDemo in the data posts', () => {
           expect(lines.length).toBeLessThanOrEqual(MAX_DEMO_ROWS)
           for (const line of lines) expect(line.trim()).toMatch(/^<DemoRow day="[^"]+" time="[^"]+" post="[^"]+" \/>$/)
         })
+      })
+    }
+  }
+})
+
+// The early box: once, before the first ## section, linking an automate leaf
+// page that exists, with a line and the link's text.
+describe('AutomateBox in the blog posts', () => {
+  for (const locale of ['en', 'es']) {
+    for (const file of fs.readdirSync(path.join(ROOT, 'content', 'blog', locale)).filter((f) => f.endsWith('.mdx'))) {
+      const body = read(locale, file.replace(/\.mdx$/, ''))
+      const boxes = [...body.matchAll(/<AutomateBox [^>]*\/>/g)]
+      if (boxes.length === 0) continue
+      it(`${locale}/${file} has one box before its first section, linking a real automate page`, () => {
+        expect(boxes).toHaveLength(1)
+        expect(boxes[0].index).toBeLessThan(body.search(/^## /m))
+        const tag = boxes[0][0]
+        expect(tag).toMatch(/platform="[a-z]+"/)
+        expect(tag).toMatch(/line="[^"]{20,}"/)
+        expect(tag).toMatch(/guideLabel="[^"]+"/)
+        const guide = tag.match(/guide="\/automate\/([a-z-]+)\/([a-z]+)"/)
+        expect(guide).not.toBeNull()
+        const client = clientFromSlug(guide![1])
+        expect(client && hasAutomationLeafPage(client, guide![2])).toBe(true)
       })
     }
   }

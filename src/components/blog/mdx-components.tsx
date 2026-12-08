@@ -36,7 +36,10 @@ type ImageProps = React.ImgHTMLAttributes<HTMLImageElement>;
  * - `<TryPrompt prompt label? hint?>` – a prompt to paste into an AI, with Copy.
  * - `<SchedulingDemo platform prompt title?>` with `<DemoRow day time post />`
  *   children – the post's best times being scheduled, and a signup button;
- *   `<SchedulingDemo platform short />` – the button and one line.
+ *   `<SchedulingDemo platform short />` – the button and one line
+ *   (`short bare`: the button alone, the end CTA).
+ * - `<AutomateBox platform line guide guideLabel />` – an early line linking
+ *   the platform's automate page, with the same signup button.
  */
 export interface MdxLabels {
   ours: string;
@@ -274,6 +277,7 @@ export function createMdxComponents(variant: 'blog' | 'compare', labels: MdxLabe
       title,
       line,
       short,
+      bare,
       children,
     }: {
       platform: string;
@@ -281,6 +285,7 @@ export function createMdxComponents(variant: 'blog' | 'compare', labels: MdxLabe
       title?: string;
       line?: string;
       short?: boolean;
+      bare?: boolean;
       children?: React.ReactNode;
     }) => (
       <SchedulingDemo
@@ -288,6 +293,7 @@ export function createMdxComponents(variant: 'blog' | 'compare', labels: MdxLabe
         prompt={prompt}
         title={title}
         line={line}
+        bare={bare}
         variant={short ? 'short' : 'full'}
         rows={React.Children.toArray(children).flatMap((c) =>
           React.isValidElement<Partial<DemoRow>>(c) && c.props.day && c.props.time && c.props.post
@@ -297,6 +303,9 @@ export function createMdxComponents(variant: 'blog' | 'compare', labels: MdxLabe
       />
     ),
     DemoRow: () => null,
+    AutomateBox: (props: { platform: string; line: string; guide: string; guideLabel: string }) => (
+      <SchedulingDemo variant="box" {...props} />
+    ),
 
     // Custom callout
     Callout: ({ type = 'info', children }: { type?: 'info' | 'warning' | 'success'; children: React.ReactNode }) => {

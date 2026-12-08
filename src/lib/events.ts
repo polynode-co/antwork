@@ -745,9 +745,10 @@ export const EVENTS = {
   // with them, and a signup button. `blog_demo_viewed` fires once per page
   // view per block when it scrolls into view, `blog_demo_clicked` on its
   // button. Both carry `slug`, `locale`, `platform` and `variant` (`full`,
-  // the demo after the first table, or `short`, the button at the end). The
-  // click also sends `start_cta_clicked` with placement `blog_demo` or
-  // `blog_demo_end`, so it sits in the same start funnel as the other CTAs.
+  // the demo after the first table; `short`, the button at the end; or `box`,
+  // the early `<AutomateBox>` that links the automate page). The click also
+  // sends `start_cta_clicked` with placement `blog_demo`, `blog_demo_end` or
+  // `blog_demo_box`, so it sits in the same start funnel as the other CTAs.
   BLOG_DEMO_VIEWED: 'blog_demo_viewed',
   BLOG_DEMO_CLICKED: 'blog_demo_clicked',
   // A link to the public repository or the self-hosting guide was clicked.
