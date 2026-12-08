@@ -314,3 +314,49 @@ def test_trial_reels_and_insights_hear_their_answers_not_paging():
 def test_older_instagram_posts_still_hear_paging():
     for ask in ["Get all my older Instagram posts", "Get every photo on my Instagram profile"]:
         assert "nextCursor" in answer_for(ask), ask
+
+
+# Asks about someone else's X post hear what Antwork does with it, not how to
+# invite a teammate; asks to connect another person's account still do.
+OTHERS_X_POST_ASKS = [
+    "Reply to someone else's X post, vote in its poll and repost it; the existing tools only cover "
+    "our own posts.",
+    "Post a public reply on X to another person's post and search X posts from the last hour.",
+    "Quote someone else’s tweet",
+]
+
+TEAMMATE_TEXT = "Each person connects their own account"
+
+
+@pytest.mark.parametrize("ask", OTHERS_X_POST_ASKS)
+def test_asks_about_someone_elses_x_post_do_not_hear_the_teammate_answer(ask):
+    text = answer_for(ask)
+    assert TEAMMATE_TEXT not in text, text
+    assert "sent from X itself" in text, text
+
+
+def test_repost_and_poll_asks_hear_they_are_done_in_x():
+    text = answer_for(OTHERS_X_POST_ASKS[0])
+    assert "voting in its poll are not in Antwork" in text
+    assert "drafted for the user" in text
+
+
+def test_search_ask_about_another_persons_post_still_hears_x_search():
+    assert 'source="search"' in answer_for(OTHERS_X_POST_ASKS[1])
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Add another person's LinkedIn profile to a workspace",
+        "Add another person to the workspace",
+        "Let a teammate connect their Instagram account",
+        "Can a colleague log in and schedule posts from our workspace?",
+    ],
+)
+def test_connecting_another_persons_account_still_hears_the_teammate_answer(ask):
+    assert TEAMMATE_TEXT in answer_for(ask)
+
+
+def test_teammate_word_alone_is_not_enough():
+    assert TEAMMATE_TEXT not in answer_for("Read a teammate's LinkedIn posts")
