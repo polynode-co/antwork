@@ -26,12 +26,15 @@ faqs:
 published: true
 keywordData:
   - keyword: "how to get more views on youtube"
+    volume: 2900
     intent: "informational"
     type: "primary"
   - keyword: "how to get more subscribers on youtube"
+    volume: 2400
     intent: "informational"
     type: "secondary"
   - keyword: "how to grow youtube channel"
+    volume: 480
     intent: "informational"
     type: "secondary"
 type: data
@@ -57,9 +60,13 @@ finding:
   method: "1,918 videos that 149 channels published through Antwork in the 90 days to 8 December 2026, anonymised. Each channel counts once. A day or hour is shown only when at least 30 channels posted in it."
 ---
 
-**The quickest change that got small YouTube channels more views in our data was the day they uploaded.** Across 1,918 videos from 149 channels, the typical channel's median Sunday video got 292 views and its median Saturday video 264, against 96 to 179 for videos published Monday to Friday. Sunday against Tuesday, the best day against the weakest, is 3x the views.
+You spend a week on a video, upload it when it is done, and it sits at a few dozen views. That is normal for a small channel: across all 1,918 videos in our data, the typical channel's typical video got 67 views.
 
-Below are the numbers by day and by hour, two things that did not hold up (description length, and anything about subscribers we could not measure), and a weekly plan you can start this week.
+**The quickest change that got small YouTube channels more views in our data was the day they uploaded.** Across those videos from 149 channels, the typical channel's median Sunday video got 292 views and its median Saturday video 264, against 96 to 179 for videos published Monday to Friday. Sunday against Tuesday, the best day against the weakest, is 3x the views.
+
+Below are the numbers by day and by hour, two things that did not hold up (description length, and anything about subscribers we could not measure), a weekly plan you can start this week, and how to run that plan from Claude or ChatGPT.
+
+<AutomateBox platform="youtube" line="Want your videos to go public at the weekend without being at your desk? Claude can upload each one and schedule it for you." guide="/automate/claude/youtube" guideLabel="See how it works with Claude and YouTube." />
 
 ## The numbers: views by upload day
 
@@ -124,6 +131,19 @@ Early afternoon (1 pm), morning (8 am) and early evening (6 pm) led; late aftern
 
 **How often to upload.** That is a question of its own, with its own study of posting frequency, so this post does not try to answer it.
 
+## What this data does not tell you
+
+- **Correlation, not cause.** Channels that upload on weekends may differ from those that upload on weekdays in topic, audience or experience. The weekend may not be what made the difference.
+- **Small and mid-size channels.** The data covers the YouTube channels of Antwork users, mostly small and mid-size. A channel with millions of subscribers may see something else.
+- **Shorts and long-form together.** We counted every video together, so there is no Shorts-only finding here. Track your Shorts on their own, and compare Shorts only with Shorts.
+- **Hours outside 9 of 24.** The other 15 hours had fewer than 30 channels and are not reported, so "1 pm was best" means best of the nine.
+
+## How we measured it
+
+The numbers come from Antwork's anonymised engagement benchmarks, the nightly run of 8 December 2026. We read every YouTube video that Antwork users published through Antwork in the previous 90 days and that had a view count: 1,918 videos from 149 channels. Antwork's own internal accounts are excluded, and the benchmark carries no channel names, ids, titles or links.
+
+The day and hour are when the video went public in the channel's own time zone (its Antwork workspace time zone, or UTC when none is set). Views are the latest count we had read for each video. Each channel's videos in a group are reduced to that channel's median, and the median and 75th percentile are then taken across channels, so each channel gets one vote. A group is published only when at least 30 channels are in it: every day of the week cleared that bar, from 73 channels on Wednesday to 90 on Monday, and 9 of the 24 hours did.
+
 ## A weekly plan to get more views
 
 This is the plan the data supports, with the general advice marked.
@@ -148,19 +168,15 @@ Write down each video's views seven days after it went public, so older videos d
 
 None of this comes from our data. Keep one recognisable series so a new viewer knows what the next video will be. Point each video's end screen at the next video in that series, so a viewer who liked it has somewhere to go. Ask for the subscribe once, after the viewer got what they came for, rather than at the start. And keep the weekly slot: a fixed day is easier for returning viewers to expect, and easier for you to keep.
 
-## What this data does not tell you
+## Doing the plan with Antwork
 
-- **Correlation, not cause.** Channels that upload on weekends may differ from those that upload on weekdays in topic, audience or experience. The weekend may not be what made the difference.
-- **Small and mid-size channels.** The data covers the YouTube channels of Antwork users, mostly small and mid-size. A channel with millions of subscribers may see something else.
-- **Shorts and long-form together.** We counted every video together, so there is no Shorts-only finding here. Track your Shorts on their own, and compare Shorts only with Shorts.
-- **Hours outside 9 of 24.** The other 15 hours had fewer than 30 channels and are not reported, so "1 pm was best" means best of the nine.
+The plan above has one step that needs you at a fixed time, the weekend upload, and that is the one Antwork takes off your hands. Antwork connects your YouTube channel to Claude or ChatGPT with Google's own sign-in, so you can run Friday's step from the chat:
 
-## How we measured it
+1. **Give it the video.** Attach the file in the chat or pass a link to it.
+2. **Let it write the text.** The AI drafts the description, and makes the first line work as the title, since YouTube uses the opening of the description as the title when the video has none of its own.
+3. **Approve the slot.** Ask for Saturday or Sunday at the hour from your Audience tab. Nothing is scheduled until you approve it, and a scheduled video stays private until its time comes.
+4. **Announce it in the same chat.** The posts that tell your other networks about the video can be scheduled for the same slot.
 
-The numbers come from Antwork's anonymised engagement benchmarks, the nightly run of 8 December 2026. We read every YouTube video that Antwork users published through Antwork in the previous 90 days and that had a view count: 1,918 videos from 149 channels. Antwork's own internal accounts are excluded, and the benchmark carries no channel names, ids, titles or links.
+The step-by-step setup is on [how to upload to YouTube from Claude](/automate/claude/youtube).
 
-The day and hour are when the video went public in the channel's own time zone (its Antwork workspace time zone, or UTC when none is set). Views are the latest count we had read for each video. Each channel's videos in a group are reduced to that channel's median, and the median and 75th percentile are then taken across channels, so each channel gets one vote. A group is published only when at least 30 channels are in it: every day of the week cleared that bar, from 73 channels on Wednesday to 90 on Monday, and 9 of the 24 hours did.
-
-**Next step:** finish the video when it suits you and [let Claude schedule it on YouTube for the weekend](/automate/claude/youtube), at the hour your viewers are online.
-
-<SchedulingDemo platform="youtube" short line="Finish each video when it suits you, and let your AI schedule it for a weekend slot." />
+<SchedulingDemo platform="youtube" short bare />
