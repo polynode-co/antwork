@@ -237,6 +237,28 @@ def test_story_asks_hear_the_story_publish_type(ask):
     assert "does not add text overlays, stickers or music" in text
 
 
+# An ask to read Stories hears that no tool returns live ones, not how to publish.
+STORY_READ_ASKS = [
+    "Find read-only tools to retrieve Instagram Stories or inspect incoming automation "
+    "scenario output and integration status for an Instagram carousel draft.",
+    "List the stories on my Facebook Page",
+    "Check which Instagram stories are live right now",
+]
+
+
+@pytest.mark.parametrize("ask", STORY_READ_ASKS)
+def test_story_read_asks_hear_no_tool_reads_live_stories(ask):
+    text = answer_for(ask)
+    assert "No Antwork tool reads an account's live Instagram or Facebook Stories" in text
+    assert "list_posts" in text
+    assert '"publishType": "story"' not in text
+
+
+@pytest.mark.parametrize("ask", STORY_ASKS)
+def test_story_publish_asks_do_not_hear_the_read_answer(ask):
+    assert "reads an account's live" not in answer_for(ask)
+
+
 def test_link_sticker_asks_still_hear_the_link_sticker_answer():
     for ask in ["Put a link sticker on an Instagram story", "Add a link to my Instagram story"]:
         text = answer_for(ask)
