@@ -213,7 +213,28 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "does those on linkedin.com.",
     ),
     (
-        (r"\b(another person|other person|someone else|teammate|colleague|team member|co-?worker)\b",),
+        # Another person's X post: reply drafted for the user, the rest by hand
+        # on X. Asks about someone else's tweet heard the teammate answer below.
+        (
+            r"\b(x|twitter|tweets?)\b",
+            r"\b(repl(y|ies|ying)|repost\w*|retweet\w*|quot\w*|polls?|vot\w*)\b",
+            r"\b(someone else|another (person|user|account|creator|brand)|other (people|users|accounts|creators|brands)"
+            r"|third-party|not (our|my) own)\b",
+        ),
+        "Antwork acts on the connected account's own X posts. A reply to another account's "
+        "X post is drafted for the user here and sent from X itself "
+        "(fetch_platform_posts(source=\"search\", query=...) or source=\"account\", "
+        "handle=... finds the post on paid plans). Reposting it, quoting it and voting in "
+        "its poll are not in Antwork: the user does them in the X app.",
+    ),
+    (
+        # Connecting or using another person's account, not their posts.
+        (
+            r"\b(another person|other person|someone else|teammate|colleague|team member|co-?worker)\b",
+            r"\b(accounts?|profiles?|pages?|connect\w*|workspaces?|invit\w*|members?|access|log ?in|sign\w* in)\b",
+            r"^(?![\s\S]*\b(another person|other person|someone else|teammate|colleague|team member|co-?worker)(['’]s?)?"
+            r" (\w+ ){0,2}(posts?|tweets?|threads?|polls?|comments?|reels?|videos?|stories|content)\b)",
+        ),
         "Each person connects their own account while signed in as themselves: the "
         "workspace owner invites them in the web app (Settings, Members; members are free), "
         "then they connect from Connections in that workspace. get_connection_urls links "
