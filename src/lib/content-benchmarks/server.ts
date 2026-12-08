@@ -5,6 +5,7 @@ import {
   MIN_ACCOUNTS,
   WINDOW_DAYS,
   computeContentBenchmarks,
+  postingCadences,
   sampleOf,
   type BenchmarkGroup,
   type BenchmarkSample,
@@ -63,10 +64,15 @@ export async function computeAndSendContentBenchmarks(
   now = new Date(),
 ): Promise<ContentBenchmarkRun> {
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000)
+  const cadences = postingCadences(
+    pool.flatMap((w) => w.posts),
+    since,
+    now,
+  )
   const samples: BenchmarkSample[] = []
   for (const { timezone, posts } of pool) {
     for (const post of posts) {
-      const sample = sampleOf(post, timezone, since)
+      const sample = sampleOf(post, timezone, since, cadences)
       if (sample) samples.push(sample)
     }
   }

@@ -4,7 +4,9 @@
  */
 import {
   MIN_ACCOUNTS,
+  cadenceBucket,
   computeContentBenchmarks,
+  postingCadences,
   formatOf,
   lengthBucket,
   quantile,
@@ -53,6 +55,7 @@ function sample(accountKey: string, over: Partial<BenchmarkSample> = {}): Benchm
     hour: 9,
     weekday: 'tue',
     hasMedia: false,
+    cadence: null,
     views: 100,
     reach: null,
     engagementRate: 1,
@@ -153,6 +156,52 @@ describe('content benchmarks: samples', () => {
     expect(sampleOf(post({ publishedAt: new Date('2026-07-01T00:00:00Z') }), 'UTC', SINCE)).toBeNull()
     expect(sampleOf(post({ platformMetrics: {} }), 'UTC', SINCE)).toBeNull()
     expect(sampleOf(post({ views: 0, likes: 0 }), 'UTC', SINCE)).toBeNull()
+  })
+})
+
+describe('content benchmarks: posting cadence', () => {
+  const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000)
+  const posts = (n: number, everyDays: number, over: Partial<ScheduledPost> = {}) =>
+    Array.from({ length: n }, (_, i) => post({ publishedAt: daysAgo(1 + i * everyDays), ...over }))
+
+  it('buckets posts per week', () => {
+    expect(cadenceBucket(0.5)).toBe('under_1')
+    expect(cadenceBucket(1)).toBe('1_2')
+    expect(cadenceBucket(2.9)).toBe('1_2')
+    expect(cadenceBucket(3)).toBe('3_6')
+    expect(cadenceBucket(7)).toBe('7_plus')
+  })
+
+  it('counts every published post per account and platform, over the weeks since its first', () => {
+    const pool = [
+      // Every third day, first one 76 days back: bucket 1_2.
+      ...posts(26, 3),
+      // Every day on another account: bucket 7_plus.
+      ...posts(60, 1, { accountId: 'daily' }),
+      // Same account, another platform, one post a fortnight.
+      ...posts(6, 14, { platform: 'x' }),
+      // Ignored: unpublished, deleted, outside the window.
+      ...posts(40, 1, { accountId: 'quiet', status: 'scheduled' }),
+      post({ accountId: 'quiet', publishedAt: daysAgo(10) }),
+      post({ accountId: 'quiet', publishedAt: daysAgo(200) }),
+    ]
+    const cadences = postingCadences(pool, SINCE, NOW)
+    expect(cadences.get('account-secret-id|linkedin')).toBe('1_2')
+    expect(cadences.get('daily|linkedin')).toBe('7_plus')
+    expect(cadences.get('account-secret-id|x')).toBe('under_1')
+    // One post 10 days ago is read over the 28-day floor, not as one in ten days.
+    expect(cadences.get('quiet|linkedin')).toBe('under_1')
+  })
+
+  it("splits by the account's cadence, and leaves the split out when unknown", () => {
+    const cadences = postingCadences(posts(30, 1), SINCE, NOW)
+    expect(sampleOf(post(), 'UTC', SINCE, cadences)?.cadence).toBe('7_plus')
+    expect(sampleOf(post(), 'UTC', SINCE)?.cadence).toBeNull()
+
+    const groups = computeContentBenchmarks(accounts(MIN_ACCOUNTS, () => ({ cadence: '3_6' }))).groups
+    expect(groups.filter((g) => g.dimension === 'cadence').map((g) => g.value)).toEqual(['3_6'])
+    const none = computeContentBenchmarks(accounts(MIN_ACCOUNTS)).groups
+    expect(none.some((g) => g.dimension === 'cadence')).toBe(false)
   })
 })
 
