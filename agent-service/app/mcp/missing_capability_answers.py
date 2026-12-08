@@ -169,17 +169,29 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "(reply_to_comment(account_id=..., post_id=<the id fetch_platform_posts gave>)).",
     ),
     (
+        # A plain "read comments on my posts" heard "no tool does this" while
+        # only asks naming posts made outside Antwork matched. Asks about other
+        # people's posts still fall through.
         (
-            r"\b(comments?|repl(y|ies)|respond\w*|answer\w*)\b",
-            r"\b(not (published |posted |made )?(via|through|in|with) antwork|outside (of )?antwork|directly|"
+            r"\b(read\w*|see|seeing|check\w*|fetch\w*|list\w*|pull\w*|view\w*|monitor\w*|answer\w*|"
+            r"repl(y|ies|ying)|respond\w*|leer|ver|responder)\b[^.]{0,40}\b(comments?|comentarios?)\b"
+            r"|^(?=[\s\S]*\b(comments?|repl(y|ies)|respond\w*|answer\w*)\b)"
+            r"(?=[\s\S]*\b(not (published |posted |made )?(via|through|in|with) antwork|outside (of )?antwork|directly|"
             r"(another|other|different) (scheduler|tool|app)|native(ly)?|permalinks?|external|"
-            r"own (\w+ )?(posts?|reels?|videos?|tweets?|status(es)?))\b",
+            r"own (\w+ )?(posts?|reels?|videos?|tweets?|status(es)?))\b)",
+            r"^(?![\s\S]*\b(other (people|users|accounts|creators|brands|pages)|someone else|"
+            r"another (person|user|account|creator|brand|page)|competitors?|influencers?|people'?s posts)\b)",
         ),
-        "Comments on the account's own posts made outside Antwork are read with "
+        "Comments on the account's own published posts are read with "
+        "get_post(post_id=..., include_comments=True) for posts made through Antwork, and "
         "get_post(post_id=<the post's id from fetch_platform_posts, or its link>, account_id=...) "
-        "and answered with reply_to_comment(account_id=..., post_id=..., comment_id=...), on "
-        "the networks and plans where comments work for Antwork posts. The post must be one "
-        "of the account's 25 newest (100 on Instagram); other people's posts are not read or answered.",
+        "for posts made outside Antwork (one of the account's 25 newest, 100 on Instagram and "
+        "TikTok). Each comment carries the id reply_to_comment(post_id=..., comment_id=..., "
+        "text=...) answers, or reply_to_comment(account_id=..., post_id=..., comment_id=..., "
+        "text=...) on a post made outside Antwork, only with text the user approved. TikTok, Pinterest, Google Business Profile, Slack, Discord, "
+        "Telegram and LinkedIn personal profiles share no comments, some networks take no "
+        "replies (commentReply says which), and a plan without comments answers a userMessage. "
+        "Other people's posts are not read or answered.",
     ),
     (
         (r"\b(x|twitter|tweets?)\b", r"\b(search\w*|discover\w*|monitor\w*|mentions?|conversations?|trend\w*|find (and|relevant|recent))\b"),
@@ -261,6 +273,35 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "create_post(posts=[...]) then schedule_post(schedules=[...]).",
     ),
     (
+        # Asks to set or keep an image's alt text heard only "no tool does this".
+        # Antwork sends none (the web editor for it was held back), so the answer
+        # says where the user adds it.
+        (r"\b(alt[- ]?texts?|alternative text|texto alternativo|alt attributes?|image descriptions?)\b",),
+        "Antwork does not set an image's alt text, on any tool or screen: the image is "
+        "published without one, and scheduling or editing the post keeps its text, file and "
+        "time as they are. The user adds alt text once it is live by editing the post in the "
+        "network's app where that network allows it (Instagram: the post, ..., Edit; "
+        "Pinterest: Edit Pin), or posts from the network's own app to set it before publishing.",
+    ),
+    (
+        (r"\btrial reels?\b",),
+        "Antwork does not publish Instagram Trial Reels (shown first to non-followers): a Reel "
+        "it publishes goes to followers as usual. The user makes a trial reel in the Instagram "
+        "app.",
+    ),
+    (
+        (
+            r"\b(instagram|ig|reels?)\b",
+            r"\b(insights?|watch[- ]?time|retention|reach|views|saves|impressions|metrics|analytics|stats)\b",
+        ),
+        "Instagram numbers for posts published through Antwork are read with get_performance: "
+        "per post likes, comments, shares, impressions, reach, saves, follows, "
+        "watchTimeSeconds and avgWatchTimeSeconds, each only where Instagram reports it (a null "
+        "is not reported, never a zero); get_performance(post_id=...) gives one post's per-day "
+        "history. Retention curves, and the numbers of posts made outside Antwork, are in "
+        "Instagram's own Insights.",
+    ),
+    (
         (r"\b(auto-?repl\w*|automatic\w* repl\w*|unattended|without (individual )?approval|no individual approval)\b",),
         "Antwork replies to comments only with text the user approved (reply_to_comment); "
         "there is no unattended auto-reply, by design. Autopilot (manage_routine) drafts "
@@ -275,8 +316,10 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (
         (
             r"\b(instagram|tiktok)\b",
-            r"\b(every|all|older|pagination|paginat\w*|beyond|inventory|history)\b",
+            r"\b(every|all|older|pagination|paginat\w*|inventory|history)\b",
             r"\b(photos?|posts?|images?|videos?|reels?)\b",
+            # Only asks to list older posts: "insights beyond likes" heard it.
+            r"^(?![\s\S]*\b(insights?|metrics|analytics|trial reels?)\b)",
         ),
         "fetch_platform_posts returns up to 25 of an account's latest posts per call. "
         "On Instagram and TikTok it pages back through older ones: an account entry "

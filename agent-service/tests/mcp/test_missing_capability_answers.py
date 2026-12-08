@@ -242,3 +242,75 @@ def test_link_sticker_asks_still_hear_the_link_sticker_answer():
         text = answer_for(ask)
         assert "link sticker cannot be added" in text, ask
         assert '"publishType": "story"' not in text, ask
+
+
+# A plain ask to read comments on the account's own posts hears get_post and
+# reply_to_comment, not "no tool does this".
+OWN_COMMENT_ASKS = [
+    "Read comments on my Facebook page posts and Instagram posts from the last 7 days",
+    "Check the comments on my LinkedIn company posts and reply to them",
+    "Leer los comentarios de mis publicaciones de Instagram",
+]
+
+
+@pytest.mark.parametrize("ask", OWN_COMMENT_ASKS)
+def test_own_comment_asks_hear_get_post_and_reply_to_comment(ask):
+    text = answer_for(ask)
+    assert not text.startswith("No Antwork tool does this today"), text
+    assert "get_post(post_id=..., include_comments=True)" in text
+    assert "account_id=..." in text
+    assert "reply_to_comment(" in text
+    assert "userMessage" in text
+
+
+def test_comments_on_other_peoples_posts_are_still_refused():
+    for ask in [
+        "Read comments on other people's Instagram posts",
+        "Reply to comments on a competitor's LinkedIn posts",
+        "Monitor comments on influencers' TikTok videos",
+    ]:
+        text = answer_for(ask)
+        assert "include_comments=True" not in text, ask
+
+
+def test_comment_rankings_do_not_hear_how_to_read_comments():
+    assert "include_comments=True" not in answer_for("Which posts got the most comments last month?")
+
+
+# Alt text: no tool or screen sets it; the answer says where the user adds it.
+ALT_TEXT_ASKS = [
+    "Schedule an approved LinkedIn company post with my own photo and keep its alt text exactly. "
+    "I need to know how to save and check the image's alt text without changing caption, file or time.",
+    "Programar una publicación aprobada de empresa en LinkedIn con mi propia foto y conservar su "
+    "texto alternativo exactamente, sin cambiar el texto, el archivo ni la hora.",
+    "Add alt-text to the images on my scheduled Instagram post",
+]
+
+
+@pytest.mark.parametrize("ask", ALT_TEXT_ASKS)
+def test_alt_text_asks_hear_where_alt_text_is_added(ask):
+    text = answer_for(ask)
+    assert not text.startswith("No Antwork tool does this today"), text
+    assert "Antwork does not set an image's alt text" in text
+    assert "keeps its text, file and time" in text
+    assert "Edit Pin" in text
+
+
+TRIAL_REELS_ASK = (
+    "User wants Instagram Trial Reels (non-follower test reels with auto-share/graduation) and reading "
+    "their per-post insights (views, reach, watch time, retention, shares, saves, follows). Need to know "
+    "if any tool supports trial reels or Instagram insights beyond likes/comments."
+)
+
+
+def test_trial_reels_and_insights_hear_their_answers_not_paging():
+    text = answer_for(TRIAL_REELS_ASK)
+    assert "nextCursor" not in text
+    assert "does not publish Instagram Trial Reels" in text
+    assert "get_performance" in text
+    assert "include_comments=True" not in text
+
+
+def test_older_instagram_posts_still_hear_paging():
+    for ask in ["Get all my older Instagram posts", "Get every photo on my Instagram profile"]:
+        assert "nextCursor" in answer_for(ask), ask
