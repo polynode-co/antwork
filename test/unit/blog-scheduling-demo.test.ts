@@ -19,6 +19,7 @@ const DEMO_POSTS = {
     'mejor-dia-y-hora-para-subir-videos-a-youtube',
     'reels-vs-publicaciones-de-instagram',
     'como-programar-publicaciones-en-instagram',
+    'como-programar-publicaciones-en-facebook',
   ],
 }
 
@@ -53,7 +54,7 @@ describe('SchedulingDemo in the data posts', () => {
 
         it('names a platform and a prompt, and every row has a day, a time and a post', () => {
           const open = full[0][0].slice(0, full[0][0].indexOf('>') + 1)
-          expect(open).toMatch(/platform="(instagram|youtube)"/)
+          expect(open).toMatch(/platform="(instagram|youtube|facebook)"/)
           expect(open).toMatch(/prompt="[^"]{20,}"/)
           const lines = full[0][1].split('\n').filter((l) => l.trim())
           expect(lines.length).toBeGreaterThanOrEqual(1)
