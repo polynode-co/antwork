@@ -80,7 +80,7 @@
     "cmdk": "^1.1.1",
     "critters": "^0.0.25",
     "date-fns": "^4.4.0",
-    "domhandler": "^5.0.3",
+    "domhandler": "^6.0.1",
     "dotenv": "^18.0.10",
     "embla-carousel-react": "^8.6.0",
     "firebase": "^13.4.0",
