@@ -17,7 +17,8 @@ import { TrackedRepoLink } from './tracked-repo-link'
  *
  * `compact` is the phone header's: the mark alone, plus the count when shown.
  * `labelFromXl` keeps the label off below 1280px, where the desktop header
- * has no room for it.
+ * has no room for it. `tone="dark"` is the landing Open source section's
+ * filled button, led by a star instead of the mark.
  */
 export function GitHubStarButton({
   stars,
@@ -25,6 +26,7 @@ export function GitHubStarButton({
   labels,
   compact = false,
   labelFromXl = false,
+  tone = 'light',
   className,
 }: {
   stars: number | null
@@ -32,9 +34,29 @@ export function GitHubStarButton({
   labels: { star: string; starOnGitHub: string; aria: string }
   compact?: boolean
   labelFromXl?: boolean
+  tone?: 'light' | 'dark'
   className?: string
 }) {
   const hasCount = stars !== null
+  if (tone === 'dark') {
+    return (
+      <TrackedRepoLink
+        href={REPOSITORY_URL}
+        location={location}
+        ariaLabel={hasCount ? `${labels.aria} (${stars})` : labels.aria}
+        className={cn(
+          'inline-flex shrink-0 items-center gap-2 rounded-[6px] bg-ink px-[18px] py-3 text-white transition-colors hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flame focus-visible:ring-offset-2',
+          className
+        )}
+      >
+        <Star className="h-[14px] w-[14px] shrink-0 fill-current" aria-hidden />
+        <span className="whitespace-nowrap text-[14px] font-semibold leading-[1.3]">{labels.starOnGitHub}</span>
+        {hasCount && (
+          <span className="border-l border-white/25 pl-2 font-mono text-[12.5px] font-medium leading-none">{formatStars(stars)}</span>
+        )}
+      </TrackedRepoLink>
+    )
+  }
   return (
     <TrackedRepoLink
       href={REPOSITORY_URL}

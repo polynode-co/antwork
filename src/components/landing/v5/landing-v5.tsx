@@ -146,6 +146,7 @@ function Section({
   titleAccent,
   labelTone = 'text-ink-soft',
   sub,
+  bodyClassName,
   children,
 }: {
   id?: string
@@ -156,6 +157,8 @@ function Section({
   /** The kicker's colour; Open source's is the accent, as its frame has it. */
   labelTone?: string
   sub?: string
+  /** Overrides the space above the body (Open source's is tighter). */
+  bodyClassName?: string
   children: React.ReactNode
 }) {
   return (
@@ -164,7 +167,7 @@ function Section({
         <span className={cn(LABEL, labelTone)}>[{label}]</span>
         <h2 className={cn(H2, 'mt-3.5 text-center')}>{titleAccent ? <AccentedTitle text={title} accent={titleAccent} /> : title}</h2>
         {sub && <p className="mt-3.5 max-w-[620px] text-center text-[16px] leading-[1.55] text-ink-soft"><Rich text={sub} /></p>}
-        <div className="mt-12 md:mt-14 w-full">{children}</div>
+        <div className={cn('w-full', bodyClassName ?? 'mt-12 md:mt-14')}>{children}</div>
       </div>
     </section>
   )
@@ -471,21 +474,17 @@ export function LandingV5({
           id="open-source"
           label={t(C.openSource.label)}
           title={t(C.openSource.title)}
-          titleAccent={t(C.openSource.titleAccent)}
           labelTone="text-flame"
           sub={t(C.openSource.sub)}
+          bodyClassName="mt-7"
         >
           <OpenSourceBody
             stars={stars}
             copy={{
-              points: C.openSource.points.map((p) => ({ icon: p.icon, title: t(p.title), body: t(p.body) })),
-              repoDescription: t(C.openSource.repoDescription),
-              terminalCaption: t(C.openSource.terminalCaption),
-              terminalCaptionShort: t(C.openSource.terminalCaptionShort),
+              facts: C.openSource.facts.map((f) => ({ title: t(f.title), body: t(f.body) })),
               copy: t(C.openSource.copy),
               copied: t(C.openSource.copied),
               guideLink: t(C.openSource.guideLink),
-              codeLink: t(C.openSource.codeLink),
               github,
             }}
           />

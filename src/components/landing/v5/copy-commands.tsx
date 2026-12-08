@@ -1,24 +1,34 @@
 'use client'
 
 import React from 'react'
-import { Check, Copy } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { openSourceAnalytics } from '@/lib/analytics'
 
 /**
- * The self-host terminal's Copy button: puts every command on the clipboard,
- * one per line, and counts the copy as `github_link_clicked`
- * (`landing_copy_command`).
+ * The Open source section's command chip: shows the clone command (`shown`,
+ * without the scheme, as the design has it) and copies the full `command` on
+ * click, counting the copy as `github_link_clicked` (`landing_copy_command`).
  */
-export function CopyCommands({ commands, label, copiedLabel }: { commands: string[]; label: string; copiedLabel: string }) {
+export function CopyCommandChip({
+  command,
+  shown,
+  label,
+  copiedLabel,
+}: {
+  command: string
+  shown: string
+  label: string
+  copiedLabel: string
+}) {
   const [copied, setCopied] = React.useState(false)
   const copy = async () => {
     openSourceAnalytics.githubLinkClicked('landing_copy_command', 'repo')
     try {
-      await navigator.clipboard.writeText(commands.join('\n'))
+      await navigator.clipboard.writeText(command)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     } catch {
-      // error-reporting: log-only — a blocked clipboard leaves the commands on
+      // error-reporting: log-only — a blocked clipboard leaves the command on
       // screen to select by hand
     }
   }
@@ -26,10 +36,16 @@ export function CopyCommands({ commands, label, copiedLabel }: { commands: strin
     <button
       type="button"
       onClick={copy}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border border-[#3A3934] px-2 py-1 text-[12px] font-semibold leading-none text-[#EDEAE4] transition-colors hover:border-[#8C857D]"
+      title={label}
+      className="inline-flex min-w-0 max-w-full items-center gap-2.5 rounded-[6px] border border-[#E5E2DC] bg-white px-[18px] py-3 text-left font-mono text-[12px] leading-[1.3] text-ink transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flame focus-visible:ring-offset-2 md:text-[13.5px]"
     >
-      {copied ? <Check className="h-3 w-3 text-ok" aria-hidden /> : <Copy className="h-3 w-3" aria-hidden />}
-      <span aria-live="polite">{copied ? copiedLabel : label}</span>
+      {copied ? (
+        <Check className="h-3.5 w-3.5 shrink-0 text-ok" aria-hidden />
+      ) : (
+        <span aria-hidden className="select-none text-flame">$</span>
+      )}
+      <code className="min-w-0 break-all sm:whitespace-nowrap sm:break-normal">{shown}</code>
+      <span aria-live="polite" className="sr-only">{copied ? copiedLabel : label}</span>
     </button>
   )
 }
