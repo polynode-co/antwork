@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Visualizaciones medianas por publicación de Instagram, según el formato y el día de publicación</title>
+  <desc id="d">Visualizaciones medianas por publicación según el formato: Reels 117, carruseles 46, imágenes solas 22. Según el día de publicación, en la hora local de quien publica: lunes 73, martes 70, miércoles 50, jueves 64, viernes 54, sábado 71, domingo 88. Mediana de la mediana de cada cuenta, 228 cuentas, 4.108 publicaciones, 90 días hasta el 8 de diciembre de 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="30" font-size="15" font-weight="700" fill="#1A1A1A">Qué hizo que se vieran las publicaciones de Instagram: formato vs día</text>
+    <text x="776" y="30" font-size="12" fill="#777777" text-anchor="end">Cuenta típica</text>
+
+    <text x="70" y="62" font-size="13" font-weight="700" fill="#1A1A1A">Visualizaciones medianas, por formato</text>
+    <text x="440" y="62" font-size="13" font-weight="700" fill="#1A1A1A">Visualizaciones medianas, por día</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="226.67" x2="330" y2="226.67"/>
+      <line x1="70" y1="153.33" x2="330" y2="153.33"/>
+      <line x1="70" y1="80" x2="330" y2="80"/>
+      <line x1="440" y1="226.67" x2="776" y2="226.67"/>
+      <line x1="440" y1="153.33" x2="776" y2="153.33"/>
+      <line x1="440" y1="80" x2="776" y2="80"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="304">0</text>
+      <text x="60" y="230.67">50</text>
+      <text x="60" y="157.33">100</text>
+      <text x="60" y="84">150</text>
+      <text x="432" y="304">0</text>
+      <text x="432" y="230.67">50</text>
+      <text x="432" y="157.33">100</text>
+      <text x="432" y="84">150</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="170" y="232.53" width="60" height="67.47"/>
+      <rect x="255" y="267.73" width="60" height="32.27"/>
+      <rect x="447" y="192.93" width="34" height="107.07"/>
+      <rect x="495" y="197.33" width="34" height="102.67"/>
+      <rect x="543" y="226.67" width="34" height="73.33"/>
+      <rect x="591" y="206.13" width="34" height="93.87"/>
+      <rect x="639" y="220.8" width="34" height="79.2"/>
+      <rect x="687" y="195.87" width="34" height="104.13"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="85" y="128.4" width="60" height="171.6"/>
+      <rect x="735" y="170.93" width="34" height="129.07"/>
+    </g>
+    <line x1="70" y1="300" x2="330" y2="300" stroke="#1A1A1A" stroke-width="1.5"/>
+    <line x1="440" y1="300" x2="776" y2="300" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="115" y="120.4">117</text>
+      <text x="200" y="224.53">46</text>
+      <text x="285" y="259.73">22</text>
+    </g>
+    <g font-size="12" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="464" y="186.93">73</text>
+      <text x="512" y="191.33">70</text>
+      <text x="560" y="220.67">50</text>
+      <text x="608" y="200.13">64</text>
+      <text x="656" y="214.8">54</text>
+      <text x="704" y="189.87">71</text>
+      <text x="752" y="164.93">88</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="115" y="322" font-weight="700" fill="#1A1A1A">Reels</text>
+      <text x="200" y="322">Carrusel</text>
+      <text x="285" y="322">Imagen sola</text>
+    </g>
+    <g font-size="12" fill="#555555" text-anchor="middle">
+      <text x="464" y="322">lun</text>
+      <text x="512" y="322">mar</text>
+      <text x="560" y="322">mié</text>
+      <text x="608" y="322">jue</text>
+      <text x="656" y="322">vie</text>
+      <text x="704" y="322">sáb</text>
+      <text x="752" y="322" font-weight="700" fill="#1A1A1A">dom</text>
+    </g>
+    <text x="24" y="362" font-size="11" fill="#777777">Benchmarks de interacción de Antwork: 4.108 publicaciones de Instagram de 228 cuentas, 90 días hasta el 8 dic 2026.</text>
+    <text x="24" y="377" font-size="11" fill="#777777">Las publicaciones de cada cuenta se reducen primero a su mediana; luego se toma la mediana entre cuentas.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Días en la hora local de quien publica.</text>
+  </g>
+</svg>

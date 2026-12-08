@@ -13,7 +13,13 @@ import { MAX_DEMO_ROWS, demoTimeline } from '@/components/blog/scheduling-demo-t
 const ROOT = path.join(__dirname, '..', '..')
 
 const DEMO_POSTS = {
-  en: ['best-time-to-post-on-instagram', 'best-time-to-post-on-youtube', 'instagram-reels-vs-posts', 'how-to-get-more-views-on-tiktok'],
+  en: [
+    'best-time-to-post-on-instagram',
+    'best-time-to-post-on-youtube',
+    'instagram-reels-vs-posts',
+    'how-to-get-more-views-on-tiktok',
+    'how-to-get-more-followers-on-instagram',
+  ],
   es: [
     'mejor-hora-para-publicar-en-instagram',
     'mejor-dia-y-hora-para-subir-videos-a-youtube',
@@ -21,6 +27,7 @@ const DEMO_POSTS = {
     'como-programar-publicaciones-en-instagram',
     'como-programar-publicaciones-en-facebook',
     'como-tener-mas-vistas-en-tiktok',
+    'como-ganar-seguidores-en-instagram',
   ],
 }
 
