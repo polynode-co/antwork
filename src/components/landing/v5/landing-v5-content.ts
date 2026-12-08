@@ -333,52 +333,31 @@ export const LANDING_V5 = {
     link: { en: 'See every network', es: 'Ver todas las redes' },
   },
 
-  /** Between Networks and FAQ (antwork.pen "OS 3 · Landing"). */
+  /** Between Networks and FAQ (antwork.pen "Alt D · Lean", `D34g0`). */
   openSource: {
     label: { en: 'Open source', es: 'Código abierto' },
-    title: { en: 'Read every line it runs', es: 'Lee cada línea que ejecuta' },
-    // Must appear in `title` verbatim.
-    titleAccent: { en: 'every line', es: 'cada línea' },
+    title: { en: 'Antwork is open source', es: 'Antwork es de código abierto' },
     sub: {
-      en: 'You give Antwork your social accounts, so you can read every line of what it does with them. The code is public under AGPL-3.0: read it, check it, or run your own copy.',
-      es: 'Le das a Antwork tus cuentas sociales, así que puedes leer cada línea de lo que hace con ellas. El código es público con licencia AGPL-3.0: léelo, revísalo o ejecuta tu propia copia.',
+      en: 'Every line is on GitHub under AGPL-3.0, so you can check exactly what it does with your social accounts, or run your own copy.',
+      es: 'Cada línea está en GitHub con licencia AGPL-3.0, así que puedes ver exactamente qué hace con tus cuentas sociales o ejecutar tu propia copia.',
     },
-    points: [
+    facts: [
       {
-        icon: 'read' as const,
         title: { en: 'Read it', es: 'Léelo' },
-        body: {
-          en: 'The web app, the MCP server your AI connects to, and every network integration live in one public repo.',
-          es: 'La app web, el servidor MCP al que se conecta tu IA y cada integración con las redes están en un repositorio público.',
-        },
+        body: { en: 'web app, MCP server and all {count} networks', es: 'app web, servidor MCP y las {count} redes' },
       },
       {
-        icon: 'run' as const,
-        title: { en: 'Run it yourself', es: 'Ejecútalo tú' },
-        body: {
-          en: 'Docker Compose starts the app, the MCP server and the scheduler on your machine. You bring the Firebase project and the network apps.',
-          es: 'Docker Compose arranca la app, el servidor MCP y el programador en tu máquina. Tú pones el proyecto de Firebase y las apps de cada red.',
-        },
+        title: { en: 'Run it', es: 'Ejecútalo' },
+        body: { en: 'Docker Compose, no cloud account to try', es: 'Docker Compose, sin cuenta en la nube para probarlo' },
       },
       {
-        icon: 'cloud' as const,
-        title: { en: 'Or let us run it', es: 'O deja que lo llevemos nosotros' },
-        body: {
-          en: 'antwork.io is the hosted version of the same code: free for {free} accounts, nothing to install.',
-          es: 'antwork.io es la versión alojada del mismo código: gratis para {free} cuentas, sin nada que instalar.',
-        },
+        title: { en: 'Or skip it', es: 'O sáltatelo' },
+        body: { en: 'antwork.io runs the same code for you', es: 'antwork.io ejecuta el mismo código por ti' },
       },
     ],
-    repoDescription: {
-      en: 'The social media scheduler your AI runs. Next.js app, FastAPI agent service and MCP server.',
-      es: 'El programador de redes sociales que maneja tu IA. App en Next.js, servicio de agente en FastAPI y servidor MCP.',
-    },
-    terminalCaption: { en: 'Self-host · no cloud account to try it', es: 'Alójalo tú · sin cuenta en la nube para probarlo' },
-    terminalCaptionShort: { en: 'Self-host · try it locally', es: 'Alójalo tú · pruébalo en local' },
-    copy: { en: 'Copy', es: 'Copiar' },
+    copy: { en: 'Copy the clone command', es: 'Copiar el comando para clonarlo' },
     copied: { en: 'Copied', es: 'Copiado' },
-    guideLink: { en: 'Read the self-hosting guide', es: 'Lee la guía para alojarlo' },
-    codeLink: { en: 'View the code on GitHub', es: 'Ver el código en GitHub' },
+    guideLink: { en: 'Self-hosting guide →', es: 'Guía para alojarlo →' },
   },
   faqLabel: { en: 'FAQ', es: 'FAQ' },
   faqTitle: { en: 'Frequently asked questions', es: 'Preguntas frecuentes' },
