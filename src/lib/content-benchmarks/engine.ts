@@ -7,7 +7,8 @@ import { threadPartsFor } from '@/lib/platforms/common/thread-chain'
 
 /**
  * Anonymised content benchmarks: what a typical post gets, per platform, split
- * by format, length, posting hour and weekday, and media vs none. Written for
+ * by format, length, posting hour and weekday, media vs none, and how often the
+ * account posts on that platform (posts per week). Written for
  * data-led blog posts, so every number has to be safe to print.
  *
  * Privacy, enforced here and pinned by content-benchmarks.test.ts:
@@ -31,7 +32,53 @@ export const MIN_ACCOUNTS = 30
 export const WINDOW_DAYS = 90
 
 export type Format = 'text' | 'image' | 'video' | 'carousel' | 'thread'
-export type Dimension = 'all' | 'format' | 'length' | 'hour' | 'weekday' | 'media'
+export type Dimension = 'all' | 'format' | 'length' | 'hour' | 'weekday' | 'media' | 'cadence'
+
+/**
+ * How often an account posts on a platform, in posts per week: `under_1`,
+ * `1_2` (1 to under 3), `3_6` (3 to under 7) or `7_plus` (daily or more).
+ */
+export type Cadence = 'under_1' | '1_2' | '3_6' | '7_plus'
+
+/** The shortest span a cadence is measured over, so a week-old account is not read as daily. */
+const MIN_CADENCE_DAYS = 28
+
+export function cadenceBucket(postsPerWeek: number): Cadence {
+  if (postsPerWeek < 1) return 'under_1'
+  if (postsPerWeek < 3) return '1_2'
+  if (postsPerWeek < 7) return '3_6'
+  return '7_plus'
+}
+
+const cadenceKey = (accountId: string, platform: string) => `${accountId}|${platform}`
+
+/**
+ * Each account's posting cadence per platform, from every post it published in
+ * the window (measured or not). The weeks run from the account's first post in
+ * the window to `now`, at least MIN_CADENCE_DAYS, so an account connected last
+ * month is not counted as quiet for the two months before it joined.
+ * Keyed by account and platform; read through `sampleOf`, never output.
+ */
+export function postingCadences(posts: ScheduledPost[], since: Date, now: Date): Map<string, Cadence> {
+  const seen = new Map<string, { count: number; first: number }>()
+  for (const post of posts) {
+    if (post.status !== 'published' || post.deletedAt || !post.platform || !post.accountId) continue
+    const at = post.publishedAt ? new Date(post.publishedAt).getTime() : NaN
+    if (Number.isNaN(at) || at < since.getTime() || at > now.getTime()) continue
+    const key = cadenceKey(post.accountId, post.platform)
+    const entry = seen.get(key)
+    if (entry) {
+      entry.count++
+      entry.first = Math.min(entry.first, at)
+    } else seen.set(key, { count: 1, first: at })
+  }
+  const out = new Map<string, Cadence>()
+  for (const [key, { count, first }] of seen) {
+    const days = Math.max(MIN_CADENCE_DAYS, (now.getTime() - first) / 86_400_000)
+    out.set(key, cadenceBucket(count / (days / 7)))
+  }
+  return out
+}
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 /** Platforms whose every post is a video. */
@@ -72,6 +119,8 @@ export interface BenchmarkSample {
   hour: number
   weekday: (typeof WEEKDAYS)[number]
   hasMedia: boolean
+  /** The account's posting cadence on this platform, when known (`postingCadences`). */
+  cadence: Cadence | null
   views: number | null
   reach: number | null
   engagementRate: number | null
@@ -82,7 +131,12 @@ export interface BenchmarkSample {
  * deleted, no platform or account, outside the window, or no metrics read yet.
  * Times are read in `timezone`, the workspace's.
  */
-export function sampleOf(post: ScheduledPost, timezone: string, since: Date): BenchmarkSample | null {
+export function sampleOf(
+  post: ScheduledPost,
+  timezone: string,
+  since: Date,
+  cadences?: Map<string, Cadence>,
+): BenchmarkSample | null {
   if (post.status !== 'published' || post.deletedAt || !post.platform || !post.accountId) return null
   const at = post.publishedAt ? new Date(post.publishedAt) : null
   if (!at || Number.isNaN(at.getTime()) || at < since) return null
@@ -115,6 +169,7 @@ export function sampleOf(post: ScheduledPost, timezone: string, since: Date): Be
     hour: slot.hour,
     weekday: WEEKDAYS[slot.day] ?? 'mon',
     hasMedia: VIDEO_PLATFORMS.has(post.platform) || (post.content?.mediaUrls?.filter(Boolean).length ?? 0) > 0,
+    cadence: cadences?.get(cadenceKey(post.accountId, post.platform)) ?? null,
     views,
     reach,
     engagementRate,
@@ -142,7 +197,7 @@ export interface MetricStats {
 export interface BenchmarkGroup {
   platform: string
   dimension: Dimension
-  /** The split's value: a format, a length bucket, an hour "0"-"23", a weekday, `media` / `no_media`, or `all`. */
+  /** The split's value: a format, a length bucket, an hour "0"-"23", a weekday, `media` / `no_media`, a cadence, or `all`. */
   value: string
   accounts: number
   posts: number
@@ -163,7 +218,7 @@ export interface BenchmarkResult {
 }
 
 function keysOf(s: BenchmarkSample): Array<[Dimension, string]> {
-  return [
+  const keys: Array<[Dimension, string]> = [
     ['all', 'all'],
     ['format', s.format],
     ['length', s.length],
@@ -171,6 +226,8 @@ function keysOf(s: BenchmarkSample): Array<[Dimension, string]> {
     ['weekday', s.weekday],
     ['media', s.hasMedia ? 'media' : 'no_media'],
   ]
+  if (s.cadence) keys.push(['cadence', s.cadence])
+  return keys
 }
 
 function stats(byAccount: Map<string, number[]>, round: (n: number) => number): MetricStats | null {
