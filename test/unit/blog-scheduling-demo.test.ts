@@ -19,6 +19,7 @@ const DEMO_POSTS = {
     'instagram-reels-vs-posts',
     'how-to-get-more-views-on-tiktok',
     'how-to-get-more-followers-on-instagram',
+    'how-to-get-more-views-on-youtube',
   ],
   es: [
     'mejor-hora-para-publicar-en-instagram',

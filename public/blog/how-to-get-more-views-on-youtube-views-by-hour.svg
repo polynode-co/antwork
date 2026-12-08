@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Median views per YouTube video by hour published</title>
+  <desc id="d">8 am 214, 12 pm 174, 1 pm 243, 4 pm 19, 5 pm 91, 6 pm 193, 7 pm 96, 8 pm 167, 10 pm 125. Only the nine hours with at least 30 channels. Median of each channel's median, 149 channels, 1,918 videos, 90 days to 8 December 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Median views per video, by hour published (local time)</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">YouTube, hours with 30+ channels</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="240" x2="780" y2="240"/>
+      <line x1="70" y1="150" x2="780" y2="150"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="244">100</text>
+      <text x="60" y="154">200</text>
+      <text x="60" y="64">300</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="163.33" y="173.40" width="50" height="156.60"/>
+      <rect x="321.11" y="312.90" width="50" height="17.10"/>
+      <rect x="400.00" y="248.10" width="50" height="81.90"/>
+      <rect x="557.78" y="243.60" width="50" height="86.40"/>
+      <rect x="636.67" y="179.70" width="50" height="150.30"/>
+      <rect x="715.56" y="217.50" width="50" height="112.50"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="84.44" y="137.40" width="50" height="192.60"/>
+      <rect x="242.22" y="111.30" width="50" height="218.70"/>
+      <rect x="478.89" y="156.30" width="50" height="173.70"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="109.44" y="129.4">214</text>
+      <text x="188.33" y="165.4">174</text>
+      <text x="267.22" y="103.3">243</text>
+      <text x="346.11" y="304.9">19</text>
+      <text x="425.00" y="240.1">91</text>
+      <text x="503.89" y="148.3">193</text>
+      <text x="582.78" y="235.6">96</text>
+      <text x="661.67" y="171.7">167</text>
+      <text x="740.56" y="209.5">125</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="109.44" y="352" font-weight="700" fill="#1A1A1A">8 am</text>
+      <text x="188.33" y="352">12 pm</text>
+      <text x="267.22" y="352" font-weight="700" fill="#1A1A1A">1 pm</text>
+      <text x="346.11" y="352">4 pm</text>
+      <text x="425.00" y="352">5 pm</text>
+      <text x="503.89" y="352" font-weight="700" fill="#1A1A1A">6 pm</text>
+      <text x="582.78" y="352">7 pm</text>
+      <text x="661.67" y="352">8 pm</text>
+      <text x="740.56" y="352">10 pm</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Antwork engagement benchmarks: 149 YouTube channels, 90 days to 8 Dec 2026. Hours with fewer than 30 channels are not shown.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Each channel's videos reduced to its own median first, then the median taken across channels.</text>
+  </g>
+</svg>
