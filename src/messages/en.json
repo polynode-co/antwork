@@ -11223,7 +11223,29 @@
       "scheduled": "Scheduled",
       "button": "Do this from Claude or ChatGPT — free",
       "fine": "No card. Nothing goes out until you approve it.",
-      "endLine": "Write your posts when you have time, and let your AI schedule them at the times in this study."
+      "endLine": "Write your posts when you have time, and let your AI schedule them at the times in this study.",
+      "layoutLine": "Write your {platform} posts when you have time, and let your AI schedule them for you.",
+      "layoutLineAny": "Write your posts when you have time, and let your AI schedule them for you."
+    },
+    "aiBox": {
+      "label": "Do this with your AI",
+      "title": "Ask {first} or {second} to do this for you.",
+      "titlePlatform": "Ask {first} or {second} to post to {platform} for you.",
+      "body": "Connect Antwork once and ask in plain words: your AI drafts from your recent posts and schedules them, and nothing goes out until you approve it.",
+      "button": "Start free",
+      "link": "How it works in {client}",
+      "linkPlatform": "{platform} from {client}"
+    },
+    "productLinks": {
+      "title": "Do it with Antwork",
+      "clientPlatform": "Post to {platform} from {client}",
+      "clientPlatformSub": "Set it up once, then ask your AI to draft and schedule.",
+      "client": "Post from {client}",
+      "clientSub": "Connect Antwork to {client} and post to every network from the chat.",
+      "socials": "Antwork for {platform}",
+      "socialsSub": "What Antwork can publish on {platform}, and its limits.",
+      "automate": "Every AI and platform",
+      "automateSub": "The AI apps that post through Antwork, and where they post."
     }
   },
   "comparePost": {

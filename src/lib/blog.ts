@@ -157,6 +157,8 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
     type: parsePostType(data.type),
     finding: parsePostFinding(data.finding),
     translation: typeof data.translation === 'string' ? data.translation : undefined,
+    platform: typeof data.platform === 'string' ? data.platform : undefined,
+    topic: typeof data.topic === 'string' ? data.topic : undefined,
     published: data.published ?? true,
     readingTime: stats.text,
     content,

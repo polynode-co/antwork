@@ -28,6 +28,10 @@ export interface BlogPost {
   finding?: PostFinding;
   /** The slug of the same post in the other locale, when one was written (front matter `translation`). */
   translation?: string;
+  /** The platform the post is about, a platform id such as `instagram` (front matter `platform`; read off the tags when missing, `blog-conversion.ts`). */
+  platform?: string;
+  /** What the post is about, one of `POST_TOPICS` in `blog-conversion.ts` (front matter `topic`; read off the tags when missing). */
+  topic?: string;
   published: boolean;
   readingTime: string;
   content: string;

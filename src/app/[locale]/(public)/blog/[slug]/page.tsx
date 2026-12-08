@@ -16,8 +16,10 @@ import { authorPhoto } from '@/components/blog/article-chrome';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { rehypeCompareTables } from '@/lib/rehype-compare-tables';
-import { postHeadings } from '@/lib/article-content';
+import { insertBeforeFirstSection, postHeadings } from '@/lib/article-content';
 import { automationTopicForTags } from '@/lib/automation-pages';
+import { postConversion } from '@/lib/blog-conversion';
+import { AiStartBox } from '@/components/blog/post-conversion';
 
 /** The live counterpart of a post in the other locale, when its front matter names one. */
 function translationOf(slug: string, locale: string): { locale: string; slug: string } | null {
@@ -209,11 +211,20 @@ export default async function BlogPostPage({
     ...(post.faqs && post.faqs.length > 0 ? [faqStructuredData(post.faqs)] : []),
   ];
 
-  const components = createMdxComponents('blog', {
-    ours: tc('ours'),
-    vendorDocs: tc('vendorDocs'),
-    limits: tc('limits'),
-  });
+  // The product step (#154): which platform and AI pages this post leads to.
+  // A post on hold (`CONVERSION_HOLDS`) renders without the layout's
+  // conversion components until its date.
+  const conversion = postConversion(post, locale);
+  const ctaContext = { slug, locale, platform: conversion.platform ?? 'any' };
+  const components = {
+    ...createMdxComponents('blog', {
+      ours: tc('ours'),
+      vendorDocs: tc('vendorDocs'),
+      limits: tc('limits'),
+    }),
+    PostAiBox: () => <AiStartBox context={ctaContext} platformName={conversion.platformName} clients={conversion.clients} />,
+  };
+  const source = conversion.held || !conversion.aiBox ? post.content : insertBeforeFirstSection(post.content, '<PostAiBox />');
   const mdxOptions = {
     mdxOptions: {
       remarkPlugins: [remarkGfm, remarkResponsiveIframes],
@@ -227,6 +238,29 @@ export default async function BlogPostPage({
   const tcta = await getTranslations('articleCta');
   const ctaButton = topic ? tcta('topicButton', { name: topic.name }) : tcta('button');
 
+  const tp = await getTranslations('blogPost.productLinks');
+  const tdemo = await getTranslations('blogPost.demo');
+  const platformName = conversion.platformName;
+  const productLinks = conversion.held
+    ? []
+    : [
+        ...conversion.clients.map((c) =>
+          c.leaf && platformName
+            ? { label: tp('clientPlatform', { client: c.client, platform: platformName }), sub: tp('clientPlatformSub'), href: c.href }
+            : { label: tp('client', { client: c.client }), sub: tp('clientSub', { client: c.client }), href: c.href }
+        ),
+        conversion.socialsHref && platformName
+          ? { label: tp('socials', { platform: platformName }), sub: tp('socialsSub', { platform: platformName }), href: conversion.socialsHref }
+          : { label: tp('automate'), sub: tp('automateSub'), href: '/automate' },
+      ];
+  const demo =
+    !conversion.held && conversion.demo
+      ? {
+          platform: conversion.platform ?? 'any',
+          line: platformName ? tdemo('layoutLine', { platform: platformName }) : tdemo('layoutLineAny'),
+        }
+      : undefined;
+
   return (
     <div className="bg-paper text-ink min-h-screen">
       <StructuredData data={structuredData} />
@@ -236,7 +270,7 @@ export default async function BlogPostPage({
       <PostTemplate
         post={post}
         locale={locale}
-        body={<MDXRemote source={post.content} components={components} options={mdxOptions} />}
+        body={<MDXRemote source={source} components={components} options={mdxOptions} />}
         related={relatedPosts}
         steps={postHeadings(post.content)
           .filter((h) => h.level === 2)
@@ -245,6 +279,9 @@ export default async function BlogPostPage({
         coverAspect={coverAspectRatio(post.image)}
         translationHref={pair ? `${pair.locale === 'en' ? '' : `/${pair.locale}`}/blog/${pair.slug}` : undefined}
         cta={{ label: ctaButton, href: topic?.href }}
+        ctaContext={ctaContext}
+        productLinks={productLinks}
+        demo={demo}
         publishedLabel={published}
         updatedLabel={updated}
       />

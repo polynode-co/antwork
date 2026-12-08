@@ -11223,7 +11223,29 @@
       "scheduled": "Programado",
       "button": "Hazlo desde Claude o ChatGPT, gratis",
       "fine": "Sin tarjeta. No se publica nada hasta que lo apruebes.",
-      "endLine": "Escribe tus posts cuando tengas tiempo y deja que tu IA los programe a las horas de este estudio."
+      "endLine": "Escribe tus posts cuando tengas tiempo y deja que tu IA los programe a las horas de este estudio.",
+      "layoutLine": "Escribe tus posts de {platform} cuando tengas tiempo y deja que tu IA los programe por ti.",
+      "layoutLineAny": "Escribe tus posts cuando tengas tiempo y deja que tu IA los programe por ti."
+    },
+    "aiBox": {
+      "label": "Hazlo con tu IA",
+      "title": "Pídele a {first} o a {second} que lo haga por ti.",
+      "titlePlatform": "Pídele a {first} o a {second} que publique en {platform} por ti.",
+      "body": "Conecta Antwork una vez y pídelo con tus palabras: tu IA redacta a partir de tus publicaciones recientes y las programa, y no sale nada hasta que lo apruebes.",
+      "button": "Empieza gratis",
+      "link": "Cómo funciona en {client}",
+      "linkPlatform": "{platform} desde {client}"
+    },
+    "productLinks": {
+      "title": "Hazlo con Antwork",
+      "clientPlatform": "Publica en {platform} desde {client}",
+      "clientPlatformSub": "Configúralo una vez y pide a tu IA que redacte y programe.",
+      "client": "Publica desde {client}",
+      "clientSub": "Conecta Antwork a {client} y publica en todas tus redes desde el chat.",
+      "socials": "Antwork para {platform}",
+      "socialsSub": "Qué puede publicar Antwork en {platform} y sus límites.",
+      "automate": "Todas las IA y redes",
+      "automateSub": "Las apps de IA que publican con Antwork y dónde publican."
     }
   },
   "comparePost": {

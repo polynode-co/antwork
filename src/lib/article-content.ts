@@ -109,6 +109,23 @@ export function splitAfterFirstSection(content: string): { before: string; after
   return null;
 }
 
+/**
+ * Put `block` where an MDX body's first `## ` section starts, after its
+ * intro, so the post layout can add a component there (#154). Fenced code is
+ * skipped. With no section the block goes first.
+ */
+export function insertBeforeFirstSection(content: string, block: string): string {
+  const lines = content.split('\n');
+  let inFence = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith('```')) inFence = !inFence;
+    if (inFence || !line.startsWith('## ')) continue;
+    return [...lines.slice(0, i), '', block, '', ...lines.slice(i)].join('\n');
+  }
+  return `${block}\n\n${content}`;
+}
+
 /** The cell text the compare tables use when a vendor's page is silent. Both
  *  locales, matched exactly, so "Not stated. Plans from $19" stays prose. */
 export const NOT_STATED_CELLS = ['Not stated', 'No indicado'];

@@ -294,11 +294,21 @@ export type StartCtaPlacement =
   | 'blog_demo'
   | 'blog_demo_end'
   | 'blog_demo_box'
+  | 'blog_ai_box'
 
 /** The scheduling demo in a data blog post (`SchedulingDemo`), and its early box (`AutomateBox`). */
 export type BlogDemoProps = { slug: string; locale: string; platform: string; variant: 'full' | 'short' | 'box' }
 
+/** Which product step in a blog post was clicked (`blog_cta_clicked`). */
+export type BlogCtaPlacement = 'ai_box_link' | 'ai_box_start' | 'product_link' | 'end' | 'guide_rail'
+
+/** The post a blog CTA sits in. */
+export type BlogCtaContext = { slug: string; locale: string; platform: string }
+
 export const blogAnalytics = {
+  ctaClicked: (context: BlogCtaContext, placement: BlogCtaPlacement, target: string) => {
+    trackEvent(EVENTS.BLOG_CTA_CLICKED, { ...context, placement, target })
+  },
   demoViewed: (props: BlogDemoProps) => {
     trackEvent(EVENTS.BLOG_DEMO_VIEWED, props)
   },
