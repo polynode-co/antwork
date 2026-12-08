@@ -27,6 +27,12 @@ _FALLBACK = (
     "editUrl and settingsUrl on the post open it."
 )
 
+# A read verb shortly before "story" or "stories": retrieve, list, check them.
+_STORY_READ = (
+    r"\b(read(-only)?|retriev\w*|fetch\w*|list\w*|get|view\w*|see|watch\w*|check\w*|inspect\w*|"
+    r"pull\w*|monitor\w*|download\w*|export\w*|access\w*)\b[^.]{0,40}\bstor(y|ies)\b"
+)
+
 # (patterns that must all match, answer). First match wins per topic; at most
 # three topics are answered, in this order.
 _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
@@ -56,11 +62,26 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "Stickers, Link), or the link goes in the bio.",
     ),
     (
+        # An ask to read Stories heard how to publish one. Instagram's media
+        # edge and Facebook's published_posts, which fetch_platform_posts
+        # reads, leave Stories out, so no tool returns live ones.
+        (_STORY_READ, r"\b(instagram|ig|facebook|fb)\b"),
+        "No Antwork tool reads an account's live Instagram or Facebook Stories: "
+        "fetch_platform_posts returns feed posts and Reels, never Stories, and a story posted "
+        "outside Antwork is seen only in the network's app. Stories made in Antwork are posts "
+        "like any other: list_posts(platform=\"instagram\" or \"facebook\") lists them with the "
+        "rest, and get_post(post_id=...) shows a story's status and its publishType in "
+        "platformOptions.",
+    ),
+    (
         # 2026-12-07 (#3784): asks to publish a story heard "no tool does this".
-        # An ask about a link or sticker hears the rule above instead.
+        # An ask about a link or sticker hears the rule above instead, and an
+        # ask only to read Stories the one before.
         (
             r"^(?![\s\S]*\b(link|sticker)s?\b)[\s\S]*\bstor(y|ies)\b",
             r"\b(instagram|ig|facebook|fb)\b",
+            rf"^(?![\s\S]*(?:{_STORY_READ}))|\b(publish\w*|post|posting|creat\w*|schedul\w*|"
+            r"shar\w*|upload\w*|mak\w*|send\w*|repost\w*)\b",
         ),
         "Instagram and Facebook Stories are built in: create_post on that account with "
         "platform_options={\"publishType\": \"story\"} and one image or one video attached "
