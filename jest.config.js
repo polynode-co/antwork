@@ -95,7 +95,9 @@ const customJestConfig = {
 // any test that loads `firebase-admin/auth` needs it transformed. Node itself
 // loads it fine via require(esm); only jest's CJS loader cannot. next/jest owns
 // `transformIgnorePatterns`, so its first pattern is widened here rather than
-// replaced.
+// replaced. htmlparser2 12 and the dom* packages and `entities` it brings
+// (nested under it too, hence each name) are ESM-only for the same reason.
+const esmOnly = 'jose|htmlparser2|domhandler|domutils|domelementtype|dom-serializer|entities'
 module.exports = async () => {
   const config = await createJestConfig(customJestConfig)()
   // E2E reaches real Google APIs through firebase-admin 14, whose gaxios
@@ -108,7 +110,7 @@ module.exports = async () => {
     pattern.startsWith('/node_modules/(?!.pnpm)(?!(')
       // gaxios also sits nested (google-auth-library/node_modules/gaxios), so
       // e2e also skips any path with a gaxios directory further down.
-      ? pattern.replace('(?!(', e2e ? '(?!.*/node_modules/gaxios/)(?!(jose|gaxios|' : '(?!(jose|')
+      ? pattern.replace('(?!(', e2e ? `(?!.*/node_modules/gaxios/)(?!(${esmOnly}|gaxios|` : `(?!(${esmOnly}|`)
       : pattern
   )
   if (e2e) config.moduleNameMapper = { '^node-fetch$': '<rootDir>/test/utils/node-fetch-shim.js', ...config.moduleNameMapper }
