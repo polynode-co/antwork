@@ -13,13 +13,14 @@ import { MAX_DEMO_ROWS, demoTimeline } from '@/components/blog/scheduling-demo-t
 const ROOT = path.join(__dirname, '..', '..')
 
 const DEMO_POSTS = {
-  en: ['best-time-to-post-on-instagram', 'best-time-to-post-on-youtube', 'instagram-reels-vs-posts'],
+  en: ['best-time-to-post-on-instagram', 'best-time-to-post-on-youtube', 'instagram-reels-vs-posts', 'how-to-get-more-views-on-tiktok'],
   es: [
     'mejor-hora-para-publicar-en-instagram',
     'mejor-dia-y-hora-para-subir-videos-a-youtube',
     'reels-vs-publicaciones-de-instagram',
     'como-programar-publicaciones-en-instagram',
     'como-programar-publicaciones-en-facebook',
+    'como-tener-mas-vistas-en-tiktok',
   ],
 }
 
@@ -54,7 +55,7 @@ describe('SchedulingDemo in the data posts', () => {
 
         it('names a platform and a prompt, and every row has a day, a time and a post', () => {
           const open = full[0][0].slice(0, full[0][0].indexOf('>') + 1)
-          expect(open).toMatch(/platform="(instagram|youtube|facebook)"/)
+          expect(open).toMatch(/platform="(instagram|youtube|facebook|tiktok)"/)
           expect(open).toMatch(/prompt="[^"]{20,}"/)
           const lines = full[0][1].split('\n').filter((l) => l.trim())
           expect(lines.length).toBeGreaterThanOrEqual(1)
