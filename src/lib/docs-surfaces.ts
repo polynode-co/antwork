@@ -127,6 +127,8 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
     pages: [
       { href: '/docs/troubleshooting', key: 'troubleshooting', icon: DOCS_ICON.troubleshooting },
       { href: '/docs/troubleshooting/connect-account', key: 'tsConnect', icon: DOCS_ICON.tsConnect },
+      { href: '/docs/troubleshooting/instagram-connect', key: 'tsInstagramConnect', icon: DOCS_ICON.tsInstagramConnect },
+      { href: '/docs/troubleshooting/facebook-connect', key: 'tsFacebookConnect', icon: DOCS_ICON.tsFacebookConnect },
       { href: '/docs/troubleshooting/instagram-disconnected', key: 'tsInstagram', icon: DOCS_ICON.tsInstagram },
       { href: '/docs/troubleshooting/post-failed', key: 'tsPostFailed', icon: DOCS_ICON.tsPostFailed },
       { href: '/docs/troubleshooting/media', key: 'tsMedia', icon: DOCS_ICON.tsMedia },

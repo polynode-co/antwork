@@ -73,6 +73,8 @@ const INDEX: ReadonlyArray<{ key: string; rows: IndexRow[] }> = [
       { nav: 'quickstart', href: '/docs/quickstart' },
       { nav: 'connectAi', href: '/docs/mcp#quick-start' },
       { nav: 'connectAccounts', href: '/docs/troubleshooting/connect-account' },
+      { nav: 'instagramConnect', href: '/docs/troubleshooting/instagram-connect' },
+      { nav: 'facebookConnect', href: '/docs/troubleshooting/facebook-connect' },
       { nav: 'limits', href: '/docs/limits' },
       { nav: 'troubleshooting', href: '/docs/troubleshooting' },
     ],

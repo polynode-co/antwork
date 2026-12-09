@@ -23,6 +23,7 @@ import {
   isIPhone,
 } from '@/components/socials/instagram-account-check';
 import { Link } from '@/i18n/routing';
+import { connectGuideHref, hasConnectGuide } from '@/lib/socials/connect-guides';
 import { markFirstAccountSetup, parseSetupClient } from '@/lib/connections/first-account-setup';
 import { markConnectStarted } from '@/lib/connections/pending-connect';
 import { watchConnectReturn } from '@/lib/connections/connect-return';
@@ -60,7 +61,9 @@ const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 
 export default function ConnectHandoffPage() {
   const t = useTranslations('connectHandoff');
   const tCheck = useTranslations('socials.instagramCheck');
+  const tGuide = useTranslations('socials.connectGuide');
   const { platform } = useParams<{ platform: string }>();
+  const guidePlatform = hasConnectGuide(platform) ? platform : null;
   const search = useSearchParams();
   const [copied, setCopied] = useState(false);
   const [mobile, setMobile] = useState<boolean | null>(null);
@@ -366,6 +369,21 @@ export default function ConnectHandoffPage() {
             <Copy className="h-4 w-4" aria-hidden />
             {copied ? t('copied') : t('copyLink')}
           </button>
+        )}
+        {/* Instagram and Facebook: the connect guide, at the section for a
+            link opened from an AI on a phone (#188). */}
+        {guidePlatform && (
+          <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">
+            {tGuide('trouble')}{' '}
+            <Link
+              href={connectGuideHref(guidePlatform, 'ai-link-on-phone')}
+              target="_blank"
+              rel="noopener"
+              className="text-ink underline underline-offset-2"
+            >
+              {tGuide('readGuide')}
+            </Link>
+          </p>
         )}
         <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('expiry')}</p>
       </div>

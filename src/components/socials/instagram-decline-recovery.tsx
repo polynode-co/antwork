@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { raisedButtonClass } from '@/components/ui/raised-button';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
+import { connectGuideHref } from '@/lib/socials/connect-guides';
 import {
   ConnectRecoveryPanel,
   RecoveryStep,
@@ -38,6 +39,7 @@ export function InstagramDeclineRecovery({
       body={t('body')}
       dismissLabel={t('dismiss')}
       onDismiss={onDismiss}
+      guideHref={connectGuideHref('instagram', 'facebook-not-finished')}
     >
       <div className={recoveryActionsClass}>
         <button type="button" className={raisedButtonClass('primary', 'sm')} onClick={onInstagramLogin}>

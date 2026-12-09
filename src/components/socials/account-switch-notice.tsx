@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { raisedButtonClass } from '@/components/ui/raised-button';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
+import { connectGuideHref, hasConnectGuide } from '@/lib/socials/connect-guides';
 import {
   ConnectRecoveryPanel,
   recoveryActionsClass,
@@ -73,10 +74,13 @@ export function AccountSwitchNoticePanel({
   let title: string;
   let body: string;
   let actions: ReactNode;
+  // The connect guide's section, on Instagram and Facebook (`connect-guides.ts`).
+  let guideHref: string | undefined;
 
   switch (notice.kind) {
     case 'instagram_already':
       platform = 'instagram';
+      guideHref = connectGuideHref('instagram', 'already-connected');
       title = t('alreadyConnected', { handle: notice.handle });
       body = notice.viaFacebook
         ? t('instagramAlreadyViaFacebookBody', { handle: notice.handle })
@@ -97,6 +101,7 @@ export function AccountSwitchNoticePanel({
     case 'reconnect_wrong_account': {
       const { needs, targetId, addReturned } = notice;
       platform = notice.platform;
+      if (hasConnectGuide(platform)) guideHref = connectGuideHref(platform, 'wrong-account');
       title = t('signedInAsTitle', { platform: notice.platformName, signedInAs: notice.signedInAs });
       body = addReturned
         ? t('signedInAsAddBody', { needs, signedInAs: notice.signedInAs })
@@ -125,6 +130,7 @@ export function AccountSwitchNoticePanel({
       body={body}
       dismissLabel={t('dismiss')}
       onDismiss={onDismiss}
+      guideHref={guideHref}
     >
       {actions && <div className={recoveryActionsClass}>{actions}</div>}
     </ConnectRecoveryPanel>

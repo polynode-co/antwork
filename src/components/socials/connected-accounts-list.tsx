@@ -16,6 +16,7 @@ import {
   MoreHorizontal,
   RefreshCw,
   KeyRound,
+  LifeBuoy,
   TriangleAlert,
   Unlink,
   UserRoundPlus,
@@ -23,6 +24,8 @@ import {
 } from 'lucide-react';
 import { PostingScheduleDialog } from '@/components/socials/posting-schedule-dialog';
 import { offersAccountSwitch } from '@/lib/socials/switch-account';
+import { connectGuideHref, hasConnectGuide, localizedConnectGuideHref } from '@/lib/socials/connect-guides';
+import { Link } from '@/i18n/routing';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
@@ -169,6 +172,7 @@ export function ConnectedAccountsList({
   const tActions = useTranslations('socials.actions');
   const tSwitch = useTranslations('socials.switchAccount');
   const tYouTube = useTranslations('socials.youtubeConnect');
+  const tGuide = useTranslations('socials.connectGuide');
   const tTypes = useTranslations('socials.accountTypes');
   // The next post each account has queued, from the posts the workspace
   // context already holds — no request of its own.
@@ -244,7 +248,14 @@ export function ConnectedAccountsList({
     const canMoveToFacebook =
       Boolean(onReconnectWithFacebook) && account.platform === 'instagram' && account.loginType === 'instagram_business_login';
     const hasActions =
-      canSchedule || canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect) || canSwitch || canAddChannel || canMoveToFacebook;
+      canSchedule ||
+      canRefresh ||
+      Boolean(onReauthenticate) ||
+      Boolean(onDisconnect) ||
+      canSwitch ||
+      canAddChannel ||
+      canMoveToFacebook ||
+      hasConnectGuide(account.platform);
     const next = nextPostAt.get(account.id);
     const cap = dailyCapView(limits?.accounts[account.id]);
     const state = status(account, kind);
@@ -255,6 +266,15 @@ export function ConnectedAccountsList({
         ? t('fix.reconnect', { count: queued.get(account.id) ?? 0 })
         : t(`fix.${kind}`)
       : null;
+    // Instagram and Facebook: the connect guide, on the row when a reconnect
+    // or a checkpoint holds the account, and always in the menu (#188).
+    const guidePlatform = hasConnectGuide(account.platform) ? account.platform : null;
+    const rowGuideHref =
+      guidePlatform === 'instagram' && (tokenDead || kind === 'instagramCheckpoint')
+        ? connectGuideHref('instagram', 'checkpoint')
+        : guidePlatform === 'facebook' && (tokenDead || kind === 'facebookCheckpoint')
+          ? connectGuideHref('facebook', 'access-revoked')
+          : null;
 
     return (
       <div
@@ -298,6 +318,21 @@ export function ConnectedAccountsList({
                 )}
               </span>
               {fixLine && <span className="font-sans text-[12px] text-ink-soft">{fixLine}</span>}
+              {rowGuideHref && (
+                <span className="font-sans text-[12px] text-ink-soft">
+                  {tGuide('trouble')}{' '}
+                  <Link
+                    href={rowGuideHref}
+                    target="_blank"
+                    rel="noopener"
+                    onClick={(event) => event.stopPropagation()}
+                    className="inline-flex items-center gap-0.5 text-[#C2410C] hover:underline underline-offset-2"
+                  >
+                    {tGuide('readGuide')}
+                    <ArrowUpRight className="w-3 h-3" aria-hidden />
+                  </Link>
+                </span>
+              )}
               {/* The status column is gone on a phone: say it under the name. */}
               <span className={cn('sm:hidden flex items-center gap-1.5 font-sans text-[12px]', TONE_TEXT[state.tone])}>
                 <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', TONE_DOT[state.tone])} aria-hidden />
@@ -446,9 +481,20 @@ export function ConnectedAccountsList({
                     {tActions('reconnectWithFacebook')}
                   </DropdownMenuItem>
                 )}
+                {guidePlatform && (
+                  <DropdownMenuItem
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      window.open(localizedConnectGuideHref(locale, guidePlatform), '_blank', 'noopener');
+                    }}
+                  >
+                    <LifeBuoy />
+                    {tGuide('menuItem')}
+                  </DropdownMenuItem>
+                )}
                 {onDisconnect && (
                   <>
-                    {(canSchedule || canRefresh || onReauthenticate || canSwitch || canAddChannel || canMoveToFacebook) && (
+                    {(canSchedule || canRefresh || onReauthenticate || canSwitch || canAddChannel || canMoveToFacebook || guidePlatform) && (
                       <DropdownMenuSeparator />
                     )}
                     <DropdownMenuItem

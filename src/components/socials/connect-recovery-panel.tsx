@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import Image from 'next/image';
-import { X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { ArrowUpRight, X } from 'lucide-react';
+import { Link } from '@/i18n/routing';
 
 /**
  * The frame of a connect-recovery panel on Connections: a connect came back
@@ -12,6 +14,11 @@ import { X } from 'lucide-react';
  *
  * Used by `FacebookPageRecovery` and `YouTubeChannelRecovery`; the steps and
  * the controls are theirs.
+ *
+ * `guideHref`, on the Instagram and Facebook outcomes, ends the panel with
+ * "Having trouble connecting? Read the guide", opening the guide's section for
+ * this outcome (`connect-guides.ts`) in a new tab, so the panel's own buttons
+ * are still there when the reader comes back.
  */
 export function ConnectRecoveryPanel({
   id,
@@ -20,6 +27,7 @@ export function ConnectRecoveryPanel({
   body,
   dismissLabel,
   onDismiss,
+  guideHref,
   children,
 }: {
   /** Prefix for the heading's id, unique per panel. */
@@ -29,8 +37,11 @@ export function ConnectRecoveryPanel({
   body: string;
   dismissLabel: string;
   onDismiss: () => void;
+  /** The troubleshooting guide's section for this outcome. */
+  guideHref?: string;
   children: ReactNode;
 }) {
+  const tGuide = useTranslations('socials.connectGuide');
   const ref = useRef<HTMLDivElement | null>(null);
   const titleId = `${id}-title`;
 
@@ -91,6 +102,16 @@ export function ConnectRecoveryPanel({
       </div>
 
       {children}
+
+      {guideHref && (
+        <p className="pl-[29px] font-sans text-[12px] leading-[1.5] text-ink-muted">
+          {tGuide('trouble')}{' '}
+          <Link href={guideHref} target="_blank" rel="noopener" className={recoveryLinkClass}>
+            {tGuide('readGuide')}
+            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
+        </p>
+      )}
     </div>
   );
 }
