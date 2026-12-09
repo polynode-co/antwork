@@ -119,6 +119,8 @@ const coupons: Record<string, Record<string, unknown>> = {
 let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
 const previewCalls: Array<Record<string, unknown>> = []
 const checkoutCalls: Array<Record<string, unknown>> = []
+/** `true`: Stripe refuses a session's discount; an object: it refuses every session with that error. */
+let refuseDiscounts: boolean | Record<string, unknown> = false
 const itemCalls: Array<Record<string, unknown>> = []
 /** The user's existing Stripe customer, as `findStripeCustomer` answers. */
 let existingCustomer: string | null = 'cus_1'
@@ -144,6 +146,14 @@ jest.mock('stripe', () =>
       sessions: {
         create: async (params: Record<string, unknown>) => {
           checkoutCalls.push(params)
+          if (refuseDiscounts && (params.discounts || refuseDiscounts !== true)) {
+            throw Object.assign(
+              new Error('No such coupon'),
+              refuseDiscounts === true
+                ? { type: 'StripeInvalidRequestError', code: 'resource_missing', param: 'discounts[0][coupon]' }
+                : refuseDiscounts
+            )
+          }
           return { id: 'cs_1', url: 'https://checkout.stripe.test/cs_1' }
         },
       },
@@ -306,6 +316,11 @@ import { PLANS } from '@/lib/billing/entitlements'
 import { resetTrialOfferCouponCache } from '@/lib/billing/trial-end-offer-server'
 
 const DAY = 86_400_000
+
+// The yearly offers' coupons, as Stripe holds them; a test takes one away.
+for (const id of [PLANS.foundingOffer.couponId, PLANS.blackFridayOffer.couponId, 'test-launch-coupon']) {
+  coupons[id] = { id, percent_off: 50, valid: true }
+}
 
 function seed(n: number, state = 'billable') {
   accounts = Array.from({ length: n }, (_, i) => ({
@@ -1159,6 +1174,63 @@ describe('createProCheckoutSession: the launch offer', () => {
     await start('month')
     expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'test-launch-coupon' }])
     expect(checkoutCalls[1].discounts).toBeUndefined()
+  })
+
+  it('with its coupon missing in Stripe, or no longer redeemable, a yearly checkout opens at list price', async () => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    process.env.LAUNCH_OFFER = CONFIG
+    userDoc = {}
+    const coupon = coupons['test-launch-coupon']
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      delete coupons['test-launch-coupon']
+      const opened = await start('year')
+      expect(opened.url).toBe('https://checkout.stripe.test/cs_1')
+      coupons['test-launch-coupon'] = { ...coupon, valid: false }
+      await start('year')
+    } finally {
+      coupons['test-launch-coupon'] = coupon
+      error.mockRestore()
+      warn.mockRestore()
+    }
+    for (const call of checkoutCalls) {
+      expect(call.discounts).toBeUndefined()
+      expect(call.allow_promotion_codes).toBe(true)
+    }
+    const started = eventProps.filter((p) => p.event === 'pro_checkout_started')
+    expect(started.map((p) => p.launch_offer)).toEqual([false, false])
+  })
+
+  it('a coupon Stripe refuses when the session is created opens it again at list price', async () => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    process.env.LAUNCH_OFFER = CONFIG
+    userDoc = {}
+    refuseDiscounts = true
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const opened = await start('year')
+      expect(opened.url).toBe('https://checkout.stripe.test/cs_1')
+    } finally {
+      refuseDiscounts = false
+      error.mockRestore()
+    }
+    expect(checkoutCalls.map((c) => c.discounts)).toEqual([[{ coupon: 'test-launch-coupon' }], undefined])
+    expect(checkoutCalls[1].allow_promotion_codes).toBe(true)
+    expect(eventProps.find((p) => p.event === 'pro_checkout_started')?.launch_offer).toBe(false)
+  })
+
+  it('any other refusal at session creation still fails the checkout', async () => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    process.env.LAUNCH_OFFER = CONFIG
+    userDoc = {}
+    refuseDiscounts = { type: 'StripeInvalidRequestError', param: 'line_items[0][price]' }
+    try {
+      await expect(start('year')).rejects.toMatchObject({ param: 'line_items[0][price]' })
+    } finally {
+      refuseDiscounts = false
+    }
+    expect(checkoutCalls).toHaveLength(1)
   })
 })
 
