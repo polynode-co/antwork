@@ -14,6 +14,7 @@ import { legacySlackUpgrade } from '@/lib/platforms/slack/channels';
 import { BUSINESS_INFORMATION_BASE, GoogleBusinessApiError, googleBusinessAccountRequest } from '@/lib/platforms/google-business/api';
 import { FACEBOOK_GRAPH_HOST, INSTAGRAM_UNIFIED_GRAPH_VERSION, isUnifiedLogin } from '@/lib/platforms/instagram/graph-host';
 import { isFacebookCheckpoint, isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
+import { announceFacebookTokenRevoked, facebookRevokedTokenReason } from '@/lib/platforms/facebook/token-revoked';
 
 const adminDb = getAdminDb();
 
@@ -28,13 +29,18 @@ export interface HealthCheckResult {
   tokenHealthStatus: 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection';
   error?: string;
   lastSuccessfulCall?: Date;
+  /** The platform's code when it revoked the token for good (`190/460` on Facebook). */
+  revoked?: string;
 }
 
 /**
  * Perform lightweight API call to validate token
  * Each platform has a different endpoint for this
+ *
+ * `{ revoked }` is the platform saying the token is dead for good (today only
+ * Facebook's code 190, `facebookRevokedTokenReason`), which no date can soften.
  */
-async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
+async function validateTokenWithAPI(account: SocialAccount): Promise<boolean | { revoked: string }> {
   if (!account.accessToken) {
     return false;
   }
@@ -116,6 +122,11 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
           console.warn(`[health] Facebook checkpoint on ${account.id}: left healthy, the owner clears it on facebook.com`);
           return true;
         }
+        // Code 190 (no subcode, 460, 463, 467, 492): the Page token is revoked
+        // and nothing refreshes it. Judged on its own below, so the one-year
+        // tracking `expiresAt` cannot leave it reading `healthy`.
+        const revoked = facebookRevokedTokenReason(body);
+        if (revoked) return { revoked };
         return false;
       }
       
@@ -286,7 +297,7 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
     result.tokenHealthStatus = 'needs_reconnection';
     return result;
   }
-  
+
   // Check expiration first - required field
   if (!account.expiresAt) {
     result.tokenHealthStatus = 'needs_reconnection';
@@ -306,7 +317,15 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
   
   // Validate token with API call
   const isValid = await validateTokenWithAPI(account);
-  
+
+  // Revoked for good: only a reconnect helps, whatever `expiresAt` says.
+  if (typeof isValid === 'object') {
+    result.error = `${account.platform} revoked the token (${isValid.revoked}); the account must be reconnected`;
+    result.tokenHealthStatus = 'needs_reconnection';
+    result.revoked = isValid.revoked;
+    return result;
+  }
+
   // If API validation fails, check expiration date to determine correct status
   if (!isValid) {
     result.error = 'Token validation failed';
@@ -638,7 +657,24 @@ export async function checkAllAccountsHealth(): Promise<{
       // cron has tried to refresh. That lives in api/cron/health-check.
       ...(healthCheck.isHealthy ? { unrecoverableSweeps: 0 } : {}),
     });
-    
+
+    // A Page token Facebook revoked, newly found: the webhook, Slack notice
+    // and `social_account_token_expired`, once. The reconnect email is the
+    // `social_account_token_expiring` the health-check cron emits next.
+    if (
+      account.platform === 'facebook' &&
+      healthCheck.revoked &&
+      account.tokenHealthStatus !== 'needs_reconnection'
+    ) {
+      try {
+        await announceFacebookTokenRevoked(account, healthCheck.revoked);
+      } catch (error) {
+        // error-reporting: log-only — the status above is written; the
+        // cron's reconnect email does not depend on this announcement.
+        console.warn(`[health] could not announce revoked Facebook token on ${account.id}:`, error instanceof Error ? error.message : error);
+      }
+    }
+
     if (healthCheck.isHealthy) {
       healthy++;
     } else {

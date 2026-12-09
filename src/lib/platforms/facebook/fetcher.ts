@@ -1,6 +1,7 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { sleep } from '@/lib/utils';
 import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
+import { facebookRevokedTokenReason, markFacebookTokenRevoked } from './token-revoked';
 
 type Attachment = { media?: { source?: string; image?: { src?: string } }; subattachments?: { data?: Attachment[] } };
 
@@ -46,7 +47,13 @@ export async function fetchHistoricalPosts(
     }
 
     if (!res.ok) {
-      console.error(`[Facebook Fetcher] Error ${res.status}:`, await res.text());
+      const body = await res.text();
+      console.error(`[Facebook Fetcher] Error ${res.status}:`, body);
+      // A token Facebook revoked fails every later publish on the Page too, so
+      // the account is marked for reconnect now rather than at the first
+      // failed post.
+      const revoked = facebookRevokedTokenReason(body);
+      if (revoked) await markFacebookTokenRevoked(account, revoked);
       break;
     }
 
