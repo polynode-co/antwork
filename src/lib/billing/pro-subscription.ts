@@ -39,6 +39,7 @@ import {
   trialEnd,
   trialPlanOf,
   type PaidPlan,
+  type YearlyOffer,
 } from './entitlements';
 import {
   getExtraAccountPriceId,
@@ -378,6 +379,41 @@ async function trialOfferAtCheckout(
   }
 }
 
+/**
+ * The founding, Black Friday or launch offer, when Stripe still redeems its
+ * coupon. A coupon id the Stripe account does not hold (a configuration
+ * fault) or one Stripe no longer redeems would fail the whole Checkout, so
+ * the checkout opens at list price instead.
+ */
+async function redeemableYearlyOffer(
+  stripe: Stripe,
+  user: Record<string, unknown> | undefined
+): Promise<YearlyOffer | null> {
+  const offer = activeYearlyOffer(user);
+  if (!offer) return null;
+  try {
+    const coupon = await stripe.coupons.retrieve(offer.couponId);
+    if (coupon.valid === false) {
+      console.warn(`[checkout] ${offer.kind} offer coupon no longer redeems; opening at list price:`, offer.couponId);
+      return null;
+    }
+    return offer;
+  } catch (error) {
+    // error-reporting: log-only — a coupon missing from Stripe is configuration, and the checkout opens at list price.
+    console.error(`[checkout] ${offer.kind} offer coupon unavailable in Stripe; opening at list price:`, offer.couponId, error);
+    return null;
+  }
+}
+
+/**
+ * Stripe refusing a checkout's discount (`discounts[0][coupon]` missing,
+ * expired or used up), as opposed to any other failure.
+ */
+function isRefusedDiscount(error: unknown): boolean {
+  const e = error as { type?: string; param?: string } | null;
+  return e?.type === 'StripeInvalidRequestError' && typeof e.param === 'string' && e.param.startsWith('discounts');
+}
+
 export async function createProCheckoutSession(input: {
   userId: string;
   userEmail: string;
@@ -439,7 +475,7 @@ export async function createProCheckoutSession(input: {
   // code. Stripe takes either a discount or the promotion-code field, never
   // both, and the coupon is `duration: once`, so on a yearly price it is the
   // first year.
-  const offer = input.interval === 'year' ? activeYearlyOffer(user) : null;
+  let offer = input.interval === 'year' ? await redeemableYearlyOffer(stripe, user) : null;
   // Then an offer granted to this account by hand, if its coupon still
   // redeems; then, on a monthly Pro or Business plan, the first month off
   // for a trial that just ended (behind its flag); then a promotion code from
@@ -449,12 +485,12 @@ export async function createProCheckoutSession(input: {
   // pick from inside its window counts as a click on the offer too; only a
   // monthly Pro or Business checkout takes its coupon.
   const trialOffer = personal ? null : await trialOfferAtCheckout(stripe, input.userId, user);
-  const trialEndCoupon =
+  let trialEndCoupon =
     trialOffer && !offer && input.interval === 'month' && TRIAL_END_OFFER_PLANS.includes(input.plan)
       ? trialOffer.couponId
       : null;
   const promotion = offer || personal || trialEndCoupon ? null : await activePromotionCodeId(stripe, input.promoCode);
-  const discount: Pick<
+  let discount: Pick<
     Stripe.Checkout.SessionCreateParams,
     'discounts' | 'allow_promotion_codes'
   > = offer
@@ -466,42 +502,59 @@ export async function createProCheckoutSession(input: {
         : promotion
           ? { discounts: [{ promotion_code: promotion }] }
           : { allow_promotion_codes: true };
-  // The subscription carries which offer it was bought with, so
-  // `pro_subscribed` can say so when Stripe confirms it.
-  const metadata = {
-    firebase_uid: input.userId,
-    flow: PRO_PLAN_FLOW,
-    ...(trialEndCoupon ? { offer: TRIAL_END_MONTHLY_OFFER_KIND } : {}),
-  };
   // The partner program's code (#3401), for a customer nobody has yet; read
   // back on `checkout.session.completed` (`attributePartnerAtCheckout`).
   const partnerField = partnerCodeField(user, user?.preferredLocale === 'es' ? 'es' : 'en');
-  const session = await retryStripeCall(() =>
-    stripe.checkout.sessions.create({
-      mode: 'subscription',
-      ...buyer,
-      client_reference_id: input.userId,
-      line_items: lineItems,
-      success_url: `${process.env.APP_URL}${returnTo}?success=pro_started`,
-      cancel_url: `${process.env.APP_URL}${returnTo}?error=pro_cancelled`,
-      metadata,
-      // Pinned for the reason `createAccountCheckoutSession` gives: prorations
-      // on added accounts must behave like every live subscription.
-      subscription_data: { billing_mode: { type: 'classic' }, metadata },
-      ...discount,
-      ...(partnerField ? { custom_fields: [partnerField] } : {}),
-      // No `currency`: Checkout picks it from where the buyer is, and one set
-      // here would pin it. Adaptive Pricing shows and charges every buyer in
-      // their local currency, converted from the USD price (#3550). On here,
-      // not left to the account default. A price's own `currency_options` for
-      // the buyer's currency would override it (`currency.ts`).
-      adaptive_pricing: { enabled: true },
-      billing_address_collection: 'required',
-      automatic_tax: { enabled: true },
-      tax_id_collection: { enabled: true },
-      payment_method_collection: 'always',
-    })
-  );
+  const open = () => {
+    // The subscription carries which offer it was bought with, so
+    // `pro_subscribed` can say so when Stripe confirms it.
+    const metadata = {
+      firebase_uid: input.userId,
+      flow: PRO_PLAN_FLOW,
+      ...(trialEndCoupon ? { offer: TRIAL_END_MONTHLY_OFFER_KIND } : {}),
+    };
+    return retryStripeCall(() =>
+      stripe.checkout.sessions.create({
+        mode: 'subscription',
+        ...buyer,
+        client_reference_id: input.userId,
+        line_items: lineItems,
+        success_url: `${process.env.APP_URL}${returnTo}?success=pro_started`,
+        cancel_url: `${process.env.APP_URL}${returnTo}?error=pro_cancelled`,
+        metadata,
+        // Pinned for the reason `createAccountCheckoutSession` gives: prorations
+        // on added accounts must behave like every live subscription.
+        subscription_data: { billing_mode: { type: 'classic' }, metadata },
+        ...discount,
+        ...(partnerField ? { custom_fields: [partnerField] } : {}),
+        // No `currency`: Checkout picks it from where the buyer is, and one set
+        // here would pin it. Adaptive Pricing shows and charges every buyer in
+        // their local currency, converted from the USD price (#3550). On here,
+        // not left to the account default. A price's own `currency_options` for
+        // the buyer's currency would override it (`currency.ts`).
+        adaptive_pricing: { enabled: true },
+        billing_address_collection: 'required',
+        automatic_tax: { enabled: true },
+        tax_id_collection: { enabled: true },
+        payment_method_collection: 'always',
+      })
+    );
+  };
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await open();
+  } catch (error) {
+    // error-reporting: log-only — a coupon Stripe refuses is configuration, and the checkout opens at list price; anything else rethrows.
+    // A discount the checks above let through and Stripe still refuses (gone
+    // between the read and the create, or refused for this session) opens
+    // the checkout at list price, with the code field, instead of failing it.
+    if (!discount.discounts || !isRefusedDiscount(error)) throw error;
+    console.error('[checkout] Stripe refused the discount; opening at list price:', discount.discounts, error);
+    offer = null;
+    trialEndCoupon = null;
+    discount = { allow_promotion_codes: true };
+    session = await open();
+  }
   if (!session.url) throw new Error('Stripe returned a checkout session without a url');
 
   if (trialOffer) {
