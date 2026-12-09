@@ -1030,6 +1030,42 @@ html {
   pointer-events: auto;
 }
 
+/* Sonner lays a toast out on one row and keeps each button at its label's
+   width (`flex-shrink: 0`). Two long labels, such as "Choose on Facebook" with
+   "Use a different account", then left the text a column one letter wide and
+   pushed the buttons past the toast's right edge, where they could not be
+   pressed. So the row wraps. A toast with a description or two buttons gives
+   its text the whole first line (the 28px is the icon and its gap) and puts
+   the buttons on the line under it. A title-only toast keeps its button
+   beside the title while the title has 160px, and a label longer than its
+   line wraps inside the button. The `[data-sonner-toaster]` prefix outranks
+   sonner's own rules, which load after this file. */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-content] {
+  flex: 1 1 160px;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true']:has([data-description]) [data-content],
+[data-sonner-toaster] [data-sonner-toast][data-styled='true']:has([data-cancel]) [data-content] {
+  flex-basis: calc(100% - 28px);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  white-space: normal;
+  text-align: left;
+}
+
 /* Toast positioning - ensure toasts appear at bottom-right and above background jobs tracker when present */
 [data-sonner-toaster][data-x-position="right"] {
   right: 1rem !important;

@@ -40,7 +40,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           // Paper + ink + hard shadow, with room on the left for the accent bar.
           toast:
             "group toast !font-sans !bg-paper !border-[1.5px] !border-ink !text-ink " +
-            "!rounded-none !shadow-[0_3px_0_0_theme(colors.lift)] !gap-3 !pl-[19px] " +
+            "!rounded-none !shadow-[0_3px_0_0_theme(colors.lift)] !gap-3 !pl-[19px] !pr-8 " +
             "before:absolute before:content-[''] before:left-0 before:top-0 before:bottom-0 before:w-[3px] before:bg-flame",
           title: "!text-ink !font-semibold !text-[13px] !tracking-[-0.005em]",
           description: "!text-ink-soft !text-[12px] !leading-[1.55]",
@@ -53,8 +53,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
             "!bg-paper !text-ink !border-[1.5px] !border-ink !rounded-none " +
             "!shadow-[0_2px_0_0_theme(colors.lift)] !font-sans !text-[12px] !font-semibold " +
             "!transition-[transform,box-shadow] !duration-100 active:!translate-y-[2px] active:!shadow-none",
+          // Top-right corner, inside the `pr-8` the toast keeps free: a toast
+          // whose buttons wrap under its text is tall, and a close button at
+          // half height would sit on the text or on a button.
           closeButton:
-            "!bg-transparent !border-none !text-ink-faint hover:!text-ink !transition-colors !right-2 !left-auto !top-1/2 !-translate-y-1/2",
+            "!bg-transparent !border-none !text-ink-faint hover:!text-ink !transition-colors !right-1.5 !left-auto !top-1.5 !transform-none",
           success: "before:!bg-ok [&>[data-icon]]:!text-ok",
           error: "before:!bg-danger [&>[data-icon]]:!text-danger",
           warning: "before:!bg-flame [&>[data-icon]]:!text-flame",
