@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useRouter } from '@/i18n/routing';
+import { useRouter, Link } from '@/i18n/routing';
 import { Loader2, Mail, ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useAuth, EMAIL_FOR_SIGNIN_KEY, SIGN_IN_LINK_ID_PARAM } from '@/components/auth/auth-context';
@@ -322,7 +322,14 @@ function FinishContent() {
           ) : (
             <form onSubmit={handleResend} className="space-y-4">
               <p className="font-sans text-[14px] text-[#1A1A1A] leading-[1.6]">
-                {t('invalidLink')}
+                {t('invalidLink')}{' '}
+                <Link
+                  href="/docs/troubleshooting/sign-in#link-expired"
+                  target="_blank"
+                  className="text-[#555555] underline underline-offset-2 hover:text-[#1A1A1A]"
+                >
+                  {t('howToFix')}
+                </Link>
               </p>
               <div className="space-y-1.5">
                 <Label htmlFor="resendEmail" className="text-xs font-medium text-[#777777] font-sans">

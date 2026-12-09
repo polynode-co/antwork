@@ -97,6 +97,7 @@ import {
   switchAccountHint,
 } from '@/lib/socials/switch-account';
 import { fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client';
+import { TROUBLESHOOTING_PAGES, connectHelpPath } from '@/lib/troubleshooting-links';
 
 /**
  * The name to put in a sign-in message. `getPlatformDisplayName` says "YouTube
@@ -451,12 +452,18 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       },
     };
 
+    // The troubleshooting section for a connect outcome, opened in a new tab so
+    // the page and its notice stay (`troubleshooting-links.ts`).
+    const openHelp = (path: string) => window.open(`${locale === 'es' ? '/es' : ''}${path}`, '_blank', 'noopener');
+    const helpButton = (path: string) => ({ label: tToasts('howToFix'), onClick: () => openHelp(path) });
+
     // The generic `<platform>_auth_failed`: the provider's leg failed and
     // nothing was saved, so the one useful move is to go again.
     const tryAgainOptions = (platform: Parameters<typeof handleConnect>[0]) => ({
       duration: 10000,
       description: tToasts('connectFailedDescription', { platform: signInName(platform) ?? platform }),
       action: { label: tToasts('tryAgain'), onClick: () => handleConnect(platform) },
+      cancel: helpButton(connectHelpPath(platform)),
     });
 
     // "Read the guide" on an Instagram or Facebook outcome, opening the
@@ -695,10 +702,15 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             if (platformName) {
               toast.info(tErrorToasts('connectCancelled', { platform: platformName }), {
                 duration: outcomeGuide ? 10000 : 6000,
-                ...(outcomeGuide ? { action: guideButton(outcomeGuide, 'cancelled-or-expired') } : {}),
+                action: outcomeGuide
+                  ? guideButton(outcomeGuide, 'cancelled-or-expired')
+                  : helpButton(`${TROUBLESHOOTING_PAGES.connect}#denied`),
               });
             } else {
-              toast.info(tErrorToasts('connectCancelledGeneric'), { duration: 6000 });
+              toast.info(tErrorToasts('connectCancelledGeneric'), {
+                duration: 6000,
+                action: helpButton(`${TROUBLESHOOTING_PAGES.connect}#denied`),
+              });
             }
             break;
           // The provider's login took longer than the connect state lives
@@ -711,7 +723,9 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
                 : tErrorToasts('connectExpiredGeneric'),
               {
                 duration: 10000,
-                ...(outcomeGuide ? { action: guideButton(outcomeGuide, 'cancelled-or-expired') } : {}),
+                action: outcomeGuide
+                  ? guideButton(outcomeGuide, 'cancelled-or-expired')
+                  : helpButton(`${TROUBLESHOOTING_PAGES.connect}#link-expired`),
               }
             );
             break;
@@ -729,7 +743,9 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
                 : tErrorToasts('socialAccountLimitReached'),
               {
                 duration: 10000,
-                ...(outcomeGuide ? { action: guideButton(outcomeGuide, 'account-limit') } : {}),
+                action: outcomeGuide
+                  ? guideButton(outcomeGuide, 'account-limit')
+                  : helpButton(`${TROUBLESHOOTING_PAGES.planLimits}#accounts`),
               }
             );
             break;

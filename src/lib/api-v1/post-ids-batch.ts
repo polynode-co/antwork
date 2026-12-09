@@ -1,4 +1,5 @@
 import type { ApiErrorType } from './errors';
+import { apiErrorDocUrl } from '@/lib/troubleshooting-links';
 
 /**
  * The parts every `/api/v1` batch over stored posts shares (#3096): reading
@@ -61,7 +62,7 @@ export function readPostIds(value: unknown, max: number, field: string): { ok: t
 export interface PostErrorRow {
   object: 'post_error';
   id: string | null;
-  error: { type: ApiErrorType; code: string; message: string; param?: string };
+  error: { type: ApiErrorType; code: string; message: string; param?: string; doc_url?: string };
 }
 
 /** The HTTP status the row's error would have had as the answer of a one-post call. */
@@ -75,7 +76,7 @@ export function postErrorRow(
   message: string,
   param?: string,
 ): PostErrorRow {
-  const row: PostErrorRow = { object: 'post_error', id, error: { type, code, message, ...(param ? { param } : {}) } };
+  const row: PostErrorRow = { object: 'post_error', id, error: { type, code, message, ...(param ? { param } : {}), ...apiErrorDocUrl(code) } };
   rowStatus.set(row, status);
   return row;
 }

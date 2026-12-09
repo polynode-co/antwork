@@ -42,6 +42,11 @@ export const schemas: { [name: string]: JsonSchema } = {
           code: { type: 'string', description: 'Stable identifier to branch on. See /docs/api/errors.' },
           message: { type: 'string', description: 'For a human reading a log; may change.' },
           param: { type: 'string', description: 'The offending field, when one can be named.' },
+          doc_url: {
+            type: 'string',
+            format: 'uri',
+            description: 'For codes a person can act on: the troubleshooting section that explains the fix, to show your user.',
+          },
           tiktokChoices: { $ref: 'TikTokChoices' },
           problems: {
             type: 'array',

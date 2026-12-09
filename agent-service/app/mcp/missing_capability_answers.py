@@ -14,17 +14,22 @@ from __future__ import annotations
 
 import re
 
+#: The page that lists what Antwork does not do and where the user does it instead.
+HELP_URL = "https://antwork.io/docs/mcp/troubleshooting#no-tool-for-that"
+
 _CLOSING = (
     "Say so plainly to the user, without suggesting a workaround Antwork cannot do. "
     "What Antwork can do (the post, its media, its settings) stays available: "
-    "editUrl and settingsUrl on the post open it."
+    "editUrl and settingsUrl on the post open it. "
+    f"What Antwork does not do, for the user to read: {HELP_URL}"
 )
 
 _FALLBACK = (
     "No Antwork tool does this today, and the request has been recorded. "
     "Tell the user plainly; if the network's own app can do it, say where. "
     "What Antwork can do (the post, its media, its settings) stays available: "
-    "editUrl and settingsUrl on the post open it."
+    "editUrl and settingsUrl on the post open it. "
+    f"What Antwork does not do, for the user to read: {HELP_URL}"
 )
 
 # A read verb shortly before "story" or "stories": retrieve, list, check them.

@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, Hourglass, Loader2 } from 'lucide-react'
+import { Link } from '@/i18n/routing'
 
 /** Shown while a post opened by link is fetched, instead of an empty composer. */
 export function LoadingPostNotice() {
@@ -23,7 +24,7 @@ export function LoadingPostNotice() {
  * the link an agent hands out for a failed post opened a blank composer and a
  * toast saying only drafts and scheduled posts can be edited.
  */
-export function FailedPostNotice({ advice }: { advice: string | null }) {
+export function FailedPostNotice({ advice, helpHref }: { advice: string | null; helpHref?: string | null }) {
   const t = useTranslations('compose.editor.postNotice')
   return (
     <div
@@ -35,7 +36,17 @@ export function FailedPostNotice({ advice }: { advice: string | null }) {
       <div className="min-w-0 font-sans text-[12px] leading-[18px]">
         <p className="font-semibold text-red-800">{t('failedTitle')}</p>
         {advice && <p className="text-red-800 break-words">{advice}</p>}
-        <p className="text-ink-soft">{t('failedHint')}</p>
+        <p className="text-ink-soft">
+          {t('failedHint')}
+          {helpHref && (
+            <>
+              {' '}
+              <Link href={helpHref as never} target="_blank" className="underline hover:no-underline">
+                {t('howToFix')}
+              </Link>
+            </>
+          )}
+        </p>
       </div>
     </div>
   )
