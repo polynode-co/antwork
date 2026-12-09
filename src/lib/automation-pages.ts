@@ -4006,7 +4006,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_NOV20_UPDATED,
     },
     es: {
-      title: 'MCP y conector de LinkedIn para Claude, gratis | Antwork',
+      title: 'Conectar Claude con LinkedIn: conector gratis | Antwork',
       description:
         `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: Claude redacta, programa y publica en tu perfil o Página de empresa de LinkedIn con su API oficial.`,
       h1: ['Publica en LinkedIn desde', 'Claude', ''],
