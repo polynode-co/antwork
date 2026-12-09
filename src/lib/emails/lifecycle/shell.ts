@@ -297,13 +297,66 @@ export function connectLink(locale: Locale, platform: string, utm: { campaign: s
  * The fallback is a parameter because the Resend welcome email picked "amigo"
  * for Spanish and "there" for English, and a Spanish email that opens "Hey
  * there" is the kind of seam that says nobody read it.
+ *
+ * Both properties can hold something that is not a name: a profile label, a
+ * handle, a placeholder ("Avatar", "user123", "j.doe"). Greeting someone with
+ * one of those reads worse than no name, so the first word is used only when
+ * it looks like a given name ({@link LIQUID_NAME_CHECKS}); otherwise the
+ * greeting is the neutral one.
  */
 export function liquidGreeting(withName: (name: string) => string, withoutName: string): string {
   return (
     "{% assign first_name = person.properties.name | default: person.properties.displayName | split: ' ' | first %}" +
+    LIQUID_NAME_CHECKS +
     `{% if first_name != blank %}${withName('{{ first_name }}')}{% else %}${withoutName}{% endif %}`
   )
 }
+
+/**
+ * Words that fill a name field without being anyone's name: profile and form
+ * defaults, roles, greetings, titles. Lowercase; compared to the first word
+ * lowercased.
+ */
+export const PLACEHOLDER_NAMES = [
+  'avatar', 'user', 'usuario', 'username', 'admin', 'administrator', 'administrador', 'test', 'tester', 'testing',
+  'guest', 'invitado', 'anonymous', 'anonimo', 'anónimo', 'unknown', 'desconocido', 'name', 'nombre', 'firstname',
+  'null', 'undefined', 'none', 'nil', 'me', 'yo', 'profile', 'perfil', 'account', 'cuenta', 'owner', 'default',
+  'demo', 'customer', 'cliente', 'client', 'hello', 'hola', 'hi', 'hey', 'info', 'contact', 'contacto', 'support',
+  'soporte', 'team', 'equipo', 'antwork', 'my', 'mi', 'new', 'nuevo', 'mr', 'mrs', 'ms', 'dr', 'sr', 'sra', 'srta',
+] as const
+
+/**
+ * Characters a given name does not contain but a handle, an email or a
+ * placeholder does. Space-separated for Liquid's `split`; no `|`, which would
+ * end the expression.
+ */
+const NAME_BAD_CHARS = '0 1 2 3 4 5 6 7 8 9 @ _ . / : # + * ! ? , ; ( ) [ ]'
+
+/**
+ * Liquid that blanks `first_name` unless it looks like a given name. Each test
+ * is its own `if`, because Liquid has no parentheses and reads `and`/`or`
+ * right to left. Rejected:
+ * - one character;
+ * - a listed placeholder ({@link PLACEHOLDER_NAMES}), in any case;
+ * - all lowercase or all capitals ("johndoe", "AVATAR"), the shape of a handle
+ *   or a default; a script without case (Chinese, Arabic) passes, since its
+ *   lowercase and uppercase are the same;
+ * - a digit or a handle character ({@link NAME_BAD_CHARS});
+ * - anything HTML would escape, so the name never reaches the markup raw
+ *   (an apostrophe too: "O'Brien" gets the neutral greeting).
+ */
+const LIQUID_NAME_CHECKS =
+  '{% assign name_key = first_name | downcase %}' +
+  '{% assign name_upper = first_name | upcase %}' +
+  '{% assign name_escaped = first_name | escape %}' +
+  `{% assign name_placeholders = '${PLACEHOLDER_NAMES.join(' ')}' | split: ' ' %}` +
+  `{% assign name_bad_chars = '${NAME_BAD_CHARS}' | split: ' ' %}` +
+  "{% if first_name.size == 1 %}{% assign first_name = '' %}{% endif %}" +
+  "{% if name_placeholders contains name_key %}{% assign first_name = '' %}{% endif %}" +
+  "{% if first_name == name_key and first_name != name_upper %}{% assign first_name = '' %}{% endif %}" +
+  "{% if first_name == name_upper and first_name != name_key %}{% assign first_name = '' %}{% endif %}" +
+  "{% if name_escaped != first_name %}{% assign first_name = '' %}{% endif %}" +
+  "{% for name_char in name_bad_chars %}{% if first_name contains name_char %}{% assign first_name = '' %}{% endif %}{% endfor %}"
 
 
 /**
