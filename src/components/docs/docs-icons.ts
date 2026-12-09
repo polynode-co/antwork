@@ -31,6 +31,9 @@ import {
   Globe,
   KeyRound,
   LifeBuoy,
+  LogIn,
+  MessageSquareOff,
+  RefreshCw,
   Unplug,
   List,
   Plug,
@@ -119,6 +122,10 @@ export const DOCS_ICON = {
   tsPostFailed: TriangleAlert,
   tsAutopilot: CalendarX,
   tsMedia: ImageOff,
+  tsDisconnected: RefreshCw,
+  tsSignIn: LogIn,
+  tsPlanLimits: Gauge,
+  tsComments: MessageSquareOff,
 } satisfies Record<string, LucideIcon>
 
 export function docsIcon(key: string): LucideIcon {

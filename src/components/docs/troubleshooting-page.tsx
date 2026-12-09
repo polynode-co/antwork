@@ -11,11 +11,14 @@ import { DocsPageLayout, type DocsSection, P, Sub, List, Callout } from '@/compo
  *
  * Each one is the same shape — a symptom per section, what the platform said,
  * what fixes it — so the copy lives in `docsTroubleshooting.<page>` and this
- * renders it. The topics: abandoned and failed connects, health-check
- * refusals, final publish failures and the MCP refusals people hit.
+ * renders it. The topics: abandoned and failed connects, connections a
+ * network ended, sign-in, final publish failures, plan and posting limits,
+ * comments, media and the MCP refusals people hit.
  *
  * A section is `{ id, title, body[], steps?[], callout?, links?[] }`. Message
  * text is plain: links are separate entries, never markup inside a string.
+ * Section ids are anchors the app, the emails, MCP (`help_links.py`) and the
+ * REST API (`troubleshooting-links.ts`) link to: never rename one.
  *
  * The per-network connect guides (`instagramConnect`, `facebookConnect`) give
  * each scenario as `see` / `why` / `fix[]`, rendered under the headings "What
@@ -34,6 +37,10 @@ export type TroubleshootingPageKey =
   | 'postFailed'
   | 'media'
   | 'autopilot'
+  | 'disconnected'
+  | 'signIn'
+  | 'planLimits'
+  | 'comments'
 
 interface SectionCopy {
   id: string

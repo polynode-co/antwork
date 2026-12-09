@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { apiErrorDocUrl } from '@/lib/troubleshooting-links';
 
 /**
  * The single error envelope for `/api/v1/*`.
@@ -30,6 +31,11 @@ export interface ApiErrorBody {
     message: string;
     /** The offending field, when one can be named. */
     param?: string;
+    /**
+     * The troubleshooting section that explains this code to a person, for the
+     * codes someone can act on (`API_ERROR_HELP`). Additive: absent elsewhere.
+     */
+    doc_url?: string;
   };
 }
 
@@ -42,7 +48,7 @@ export function apiError(
   headers?: Record<string, string>,
 ): NextResponse<ApiErrorBody> {
   return NextResponse.json<ApiErrorBody>(
-    { error: { type, code, message, ...(param ? { param } : {}) } },
+    { error: { type, code, message, ...(param ? { param } : {}), ...apiErrorDocUrl(code) } },
     { status, ...(headers ? { headers } : {}) },
   );
 }

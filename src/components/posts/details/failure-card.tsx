@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { CalendarClock, ChevronDown, Hourglass, Link2, Pencil, RotateCw, TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import type { FailureKind } from '@/lib/posts/failure-kind'
@@ -30,6 +31,7 @@ export function FailureCard({
   onReschedule,
   onReconnect,
   technical,
+  helpHref,
 }: {
   kind: FailureKind
   /**
@@ -54,6 +56,8 @@ export function FailureCard({
   onReconnect: () => void
   /** The platform's answer, line by line, for the folded technical details. */
   technical: string[]
+  /** The troubleshooting section for this failure (`postFailureHelpPath`). */
+  helpHref?: string | null
 }) {
   const t = useTranslations('posts.details')
   const [open, setOpen] = useState(true)
@@ -132,6 +136,14 @@ export function FailureCard({
           </p>
           <p className="font-sans text-[13px] leading-[1.55] text-ink-soft">
             {shareLimit ? t('waitingShareLimit.body', { time: waitingUntil }) : waiting ? t('waiting.body', { time: waitingUntil }) : body}
+            {helpHref && (
+              <>
+                {' '}
+                <Link href={helpHref as never} target="_blank" className="text-ink underline hover:no-underline" data-testid="failure-help-link">
+                  {t('howToFix')}
+                </Link>
+              </>
+            )}
           </p>
           {actions.some(Boolean) && <div className="flex flex-wrap items-center gap-2 pt-1.5">{actions}</div>}
         </div>
