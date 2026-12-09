@@ -28,6 +28,56 @@ import type { InstagramLoginType } from '@/lib/socials/instagram-login-type';
 /** This callback's flow, on every connect event it sends (`login_type`). */
 const LOGIN_TYPE: InstagramLoginType = 'instagram';
 
+/**
+ * The fields that tie a doc to its flow. An Instagram Login token only works
+ * on graph.instagram.com and a Unified Login token only on graph.facebook.com
+ * (`graph-host.ts`), and the host is picked from `loginType`, so the token and
+ * `loginType` move together or not at all.
+ */
+const FLOW_FIELDS = [
+  'accountId',
+  'accessToken',
+  'mainAccessToken',
+  'expiresAt',
+  'tokenHealthStatus',
+  'loginType',
+  'facebookPageId',
+  'facebookPageName',
+  'appScopedUserId',
+  'grantedPermissions',
+] as const;
+
+/**
+ * A plain connect (not a reconnect) that Instagram answered with an account
+ * already connected here through Facebook (Unified Login) and still working:
+ * that doc keeps its flow and token, and only its profile is refreshed. New
+ * connects no longer follow the workspace's existing accounts onto Facebook's
+ * dialog, so this callback now meets such accounts. A reconnect through here
+ * is the user moving the account to Instagram Login (`loginVia=instagram`),
+ * and a Unified doc whose token is gone or failing gains the working token.
+ */
+function keepsUnifiedFlow(doc: { get: (field: string) => unknown }, isReconnect: boolean): boolean {
+  if (isReconnect) return false;
+  if (doc.get('loginType') !== 'unified_login') return false;
+  if (doc.get('isActive') !== true || !doc.get('accessToken')) return false;
+  const health = doc.get('tokenHealthStatus');
+  return health !== 'expired' && health !== 'needs_reconnection';
+}
+
+const bareHandle = (value: unknown) => (typeof value === 'string' ? value : '').replace(/^@/, '').trim().toLowerCase();
+
+async function findUnifiedDocByUsername(workspaceId: string, ownerId: string, username: string) {
+  const name = bareHandle(username);
+  if (!name) return undefined;
+  const snap = await adminDb
+    .collection('social_accounts')
+    .where('workspaceId', '==', workspaceId)
+    .where('ownerId', '==', ownerId)
+    .where('platform', '==', 'instagram')
+    .get();
+  return snap.docs.find((d) => d.get('loginType') === 'unified_login' && (bareHandle(d.get('accountHandle')) === name || bareHandle(d.get('accountName')) === name));
+}
+
 const adminDb = getAdminDb();
 
 export async function GET(request: NextRequest) {
@@ -382,6 +432,12 @@ export async function GET(request: NextRequest) {
         .where('accountId', '==', instagramAccount.id)
         .limit(1)
         .get();
+      // A plain connect that Instagram answered with an account connected here
+      // through Facebook under another id: the same username lands on that doc,
+      // as `pickUnifiedTargetDoc` does the other way, never a second doc.
+      const existingDoc =
+        existingQuery.docs[0] ??
+        (reauthTarget ? undefined : await findUnifiedDocByUsername(workspaceId, userId, instagramAccount.username));
 
       // Download and store the profile image in Firebase Storage
       // This prevents 403 errors when the original CDN URL expires
@@ -424,10 +480,13 @@ export async function GET(request: NextRequest) {
 
       // Pick the doc to update: exact id match, else the reauth target (once).
       let updateDocId: string | null = null;
-      if (!existingQuery.empty) {
-        updateDocId = existingQuery.docs[0].id;
-        if (!stateData.reauthAccountId && existingQuery.docs[0].get('isActive') === true) {
+      if (existingDoc) {
+        updateDocId = existingDoc.id;
+        if (!stateData.reauthAccountId && existingDoc.get('isActive') === true) {
           alreadyConnectedAs = instagramAccount.username;
+        }
+        if (keepsUnifiedFlow(existingDoc, !!stateData.reauthAccountId)) {
+          for (const field of FLOW_FIELDS) delete accountData[field];
         }
       } else if (reauthTarget && !reauthConsumed) {
         updateDocId = reauthTarget.id;
