@@ -4135,7 +4135,8 @@
       },
       "loading": "Cargando tus preferencias...",
       "unavailable": "Las preferencias de correo no se pueden cambiar en este entorno.",
-      "loadError": "No hemos podido cargar tus preferencias de correo. Inténtalo más tarde.",
+      "loadError": "No hemos podido cargar tus preferencias de correo.",
+      "retry": "Reintentar",
       "saveError": "No se ha podido guardar el cambio. Inténtalo de nuevo."
     },
     "searchVerification": {

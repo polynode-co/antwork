@@ -4135,7 +4135,8 @@
       },
       "loading": "Loading your preferences...",
       "unavailable": "Email preferences can't be changed in this environment.",
-      "loadError": "We couldn't load your email preferences. Try again later.",
+      "loadError": "We couldn't load your email preferences.",
+      "retry": "Try again",
       "saveError": "Couldn't save that change. Please try again."
     },
     "searchVerification": {
