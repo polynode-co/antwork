@@ -19,6 +19,7 @@ import { verifyAuthOrRespond } from '@/lib/api-auth'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 import { TESTIMONIAL_LIMITS } from '@/lib/testimonial-limits'
 import { grantReviewBonus } from '@/lib/billing/review-bonus-server'
+import { captureServer } from '@/lib/server-analytics'
 
 type WrittenDoc = Record<string, unknown>
 const set = jest.fn(async (_doc: WrittenDoc) => undefined)
@@ -46,6 +47,7 @@ jest.mock('@/lib/api-error', () => ({
 const notify = sendAdminNotice as jest.Mock
 const auth = verifyAuthOrRespond as jest.Mock
 const grant = grantReviewBonus as jest.Mock
+const capture = captureServer as jest.Mock
 
 const VALID = {
   name: 'Marta Ruiz',
@@ -85,6 +87,25 @@ describe('POST /api/testimonials', () => {
     expect(res.status).toBe(200)
     expect(grant).toHaveBeenCalledWith('uid-123', { site: 'testimonial', link: null })
     expect(await res.json()).toEqual({ ok: true, reviewBonus: { trialEndsAt: '2026-12-12T00:00:00.000Z' } })
+  })
+
+  it.each([
+    ['granted the bonus', { ok: true, trialEndsAt: Date.UTC(2026, 11, 12) }, true],
+    ['not eligible', { ok: false, reason: 'not_in_trial' }, false],
+  ])('captures testimonial_submitted on every submission (%s)', async (_, granted, bonus) => {
+    grant.mockResolvedValueOnce(granted)
+    expect((await post({ ...VALID, rating: 4, locale: 'es' })).status).toBe(200)
+    expect(capture).toHaveBeenCalledWith('uid-123', 'testimonial_submitted', {
+      rating: 4,
+      locale: 'es',
+      review_bonus: bonus,
+    })
+  })
+
+  it('captures testimonial_submitted even when the bonus fails', async () => {
+    grant.mockRejectedValueOnce(new Error('firestore down'))
+    await post(VALID)
+    expect(capture).toHaveBeenCalledWith('uid-123', 'testimonial_submitted', expect.objectContaining({ review_bonus: false }))
   })
 
   it('answers no bonus when the account is not eligible', async () => {

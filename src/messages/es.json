@@ -13212,7 +13212,13 @@
     "sentEyebrow": "Testimonio enviado",
     "thanksTitle": "Gracias por tu testimonio.",
     "thanksBody": "Lo leeremos y, si queremos destacarlo en antwork.io, te escribiremos antes de publicarlo. Puedes volver a esta página cuando quieras para editarlo.",
-    "reviewBonusNote": "Escríbelo con sinceridad, para bien o para mal: tus {days} días extra de prueba no dependen de lo que escribas ni de cómo valores Antwork.",
+    "submitBonus": "Enviar y conseguir {days} días más",
+    "bonus": {
+      "eyebrow": "Tu regalo de prueba · +{days} días",
+      "nowLabel": "Tu prueba termina",
+      "afterLabel": "Si envías esto",
+      "note": "Envíalo antes del {end} y tu prueba de {plan} durará hasta el {newEnd}. Escríbelo con sinceridad, para bien o para mal: los días extra no dependen de lo que escribas ni de cómo valores Antwork. Una vez por cuenta."
+    },
     "reviewBonusGranted": "Hemos añadido {days} días a tu prueba: ahora termina el {date}.",
     "goToApp": "Ir a la app",
     "errors": {
