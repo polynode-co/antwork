@@ -12,9 +12,10 @@ export type InstagramLoginType = 'unified' | 'instagram';
  * - `flag`: a new connect, split by the `instagram-unified-login` flag;
  * - `tester`: on the Unified Login tester list, always unified;
  * - `reconnect`: a reconnect, kept on the account's current flow;
- * - `existing_account`: a plain connect in a workspace that already holds an
- *   Instagram account, kept on that account's flow so the callback never
- *   moves it;
+ * - `existing_account`: Facebook's split only now (`facebook-login-variant.ts`),
+ *   a plain connect kept on the flow of the workspace's existing accounts.
+ *   Instagram dropped it: a new Instagram connect goes to the flag, and the
+ *   Instagram Login callback keeps a Facebook-route doc's flow instead;
  * - `client_link`: a client connecting from an Agency client link, never split;
  * - `opt_in`: the user asked for Unified Login (`loginVia=unified`, the
  *   "Reconnect with Facebook login" move that viral discovery offers an

@@ -121,7 +121,7 @@ describe('connect routes', () => {
 
   it('instagram says when the account that came back was already connected', () => {
     const callback = read('src/app/api/socials/instagram/callback/route.ts')
-    expect(callback).toContain("!stateData.reauthAccountId && existingQuery.docs[0].get('isActive') === true")
+    expect(callback).toContain("!stateData.reauthAccountId && existingDoc.get('isActive') === true")
     expect(callback).toContain('&already=${encodeURIComponent(alreadyConnectedAs)}')
 
     const tab = read('src/components/workspace/socials-tab.tsx')

@@ -22,12 +22,15 @@ import { INSTAGRAM_LOGIN_VIA_PARAM, type InstagramLoginType, type InstagramLogin
  * 3. a Unified Login tester always gets Unified Login;
  * 4. a reconnect keeps the account's flow: `loginType: 'unified_login'`
  *    reconnects through Unified Login, anything else through Instagram Login;
- * 5. a plain connect in a workspace that already holds an Instagram account
- *    keeps that account's flow, because both callbacks land a returning
- *    account on its existing doc and would rewrite its `loginType`;
- * 6. otherwise the flag, for distinct_id = the Firebase uid, which is what
+ * 5. otherwise the flag (Instagram Login while it is at 0%), for distinct_id = the Firebase uid, which is what
  *    the browser identifies people as (`auth-context.tsx`), so the arm is per
  *    person and stable across web and MCP links.
+ *
+ * A new connect does not follow the flow of the Instagram accounts the
+ * workspace already holds: that sent every new account in a workspace with
+ * one Facebook-route account through Facebook's dialog. When Instagram Login
+ * hands back an account connected here through Facebook, its callback keeps
+ * that doc's flow and token (`keepsUnifiedFlow` in `instagram/callback`).
  *
  * Any failure (flag timeout, no PostHog key, Firestore error) is Instagram
  * Login, the flow everyone had before.
@@ -97,31 +100,19 @@ export async function instagramLoginVariant(
   if (options.optOut) return { variant: 'instagram', source: 'opt_out' };
   if (isInstagramUnifiedTester(userId)) return { variant: 'unified', source: 'tester' };
 
-  try {
-    const db = getAdminDb();
-    if (options.isReconnect) {
-      if (!options.reauthAccountId) return { variant: 'instagram', source: 'reconnect' };
-      const snap = await db.collection('social_accounts').doc(String(options.reauthAccountId)).get();
+  if (options.isReconnect) {
+    if (!options.reauthAccountId) return { variant: 'instagram', source: 'reconnect' };
+    try {
+      const snap = await getAdminDb().collection('social_accounts').doc(String(options.reauthAccountId)).get();
       const data = (snap.exists ? snap.data() : undefined) as AccountDoc | undefined;
       const ours = data && data.workspaceId === options.workspaceId && data.platform === 'instagram';
       return { variant: ours ? flowOf(data) : 'instagram', source: 'reconnect' };
+    } catch (error) {
+      // error-reporting: log-only — without the account read we cannot tell
+      // the account's flow, so the safe flow, Instagram Login
+      console.warn('[instagram login variant] account read failed:', error instanceof Error ? error.message : error);
+      return { variant: 'instagram', source: 'fallback' };
     }
-
-    const existing = await db
-      .collection('social_accounts')
-      .where('workspaceId', '==', options.workspaceId)
-      .where('platform', '==', 'instagram')
-      .limit(20)
-      .get();
-    if (!existing.empty) {
-      const flows = existing.docs.map((d) => flowOf(d.data() as AccountDoc));
-      return { variant: flows.every((f) => f === 'unified') ? 'unified' : 'instagram', source: 'existing_account' };
-    }
-  } catch (error) {
-    // error-reporting: log-only — without the account read we cannot tell a
-    // new connect from a returning one, so the safe flow, Instagram Login
-    console.warn('[instagram login variant] account read failed:', error instanceof Error ? error.message : error);
-    return { variant: 'instagram', source: 'fallback' };
   }
 
   const enabled = await evaluateInstagramUnifiedFlag(userId);
