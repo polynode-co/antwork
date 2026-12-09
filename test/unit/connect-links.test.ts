@@ -114,7 +114,10 @@ describe('buildConnectLinks', () => {
   it('states each linked platform\'s account requirement as a fact', async () => {
     const links = await buildConnectLinks('u1', 'ws1')
     expect(links.requirements.facebook).toContain('full control')
-    expect(links.requirements.facebook).toContain('/docs/troubleshooting/connect-account#facebook')
+    expect(links.requirements.facebook).toContain('https://antwork.io/docs/troubleshooting/facebook-connect')
+    expect(links.requirements.facebook).toContain('Edit settings (or Edit previous settings), not Continue')
+    expect(links.requirements.instagram).toContain('https://antwork.io/docs/troubleshooting/instagram-connect')
+    expect(links.requirements.instagram).toContain('https://antwork.io/docs/instagram-professional')
     expect(links.requirements.youtube).toContain('youtube.com/create_channel')
     expect(links.requirements.youtube).toContain('brand account')
     expect(links.requirements.instagram).toContain('Business or Creator')

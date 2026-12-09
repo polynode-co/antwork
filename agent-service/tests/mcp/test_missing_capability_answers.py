@@ -382,3 +382,26 @@ def test_connecting_another_persons_account_still_hears_the_teammate_answer(ask)
 
 def test_teammate_word_alone_is_not_enough():
     assert TEAMMATE_TEXT not in answer_for("Read a teammate's LinkedIn posts")
+
+
+# #188: an Instagram or Facebook connect that will not go through hears the
+# troubleshooting guide for that network.
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "The user can't connect their Instagram account, it keeps sending them back",
+        "Reconnect the Facebook Page, Facebook only shows Continue",
+        "Instagram login connects the wrong account",
+        "No puedo conectar mi cuenta de Instagram",
+    ],
+)
+def test_meta_connect_trouble_hears_the_guides(ask):
+    text = answer_for(ask)
+    assert not text.startswith("No Antwork tool does this today"), text
+    assert "https://antwork.io/docs/troubleshooting/instagram-connect" in text
+    assert "https://antwork.io/docs/troubleshooting/facebook-connect" in text
+
+
+def test_connect_guides_need_instagram_or_facebook():
+    assert "troubleshooting/instagram-connect" not in answer_for("Connect my LinkedIn account")
+    assert "troubleshooting/instagram-connect" not in answer_for("Put a link sticker on an Instagram story")

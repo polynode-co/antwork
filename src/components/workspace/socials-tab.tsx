@@ -55,6 +55,12 @@ import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery
 import { YOUTUBE_CHANNEL_PARAM, YOUTUBE_SAME_CHANNEL_PARAM } from '@/lib/socials/youtube-direct-connect';
 import { InstagramDeclineRecovery } from '@/components/socials/instagram-decline-recovery';
 import { AccountSwitchNoticePanel, type AccountSwitchNotice } from '@/components/socials/account-switch-notice';
+import {
+  hasConnectGuide,
+  localizedConnectGuideHref,
+  type ConnectGuidePlatform,
+  type ConnectGuideSection,
+} from '@/lib/socials/connect-guides';
 import { INSTAGRAM_DECLINED_VIA_PARAM } from '@/lib/socials/instagram-decline-guide';
 import {
   PLATFORM_BRAND,
@@ -133,6 +139,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const tFailedToasts = useTranslations('socials.toasts.connectionFailed');
   const tConfigToasts = useTranslations('socials.toasts.configMissing');
   const tErrorToasts = useTranslations('socials.toasts.errors');
+  const tConnectGuide = useTranslations('socials.connectGuide');
   const tPending = useTranslations('socials.pendingPayment');
   const tPaywall = useTranslations('socials.paywall');
   const tSwitch = useTranslations('socials.switchAccount');
@@ -377,7 +384,18 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         tErrorToasts('connectAbandoned', {
           platform: signInName(abandoned.platform) ?? abandoned.platform,
         }),
-        { duration: 8000 }
+        // Facebook: a connect left on Meta's screens, most often at "Continue
+        // with your previous settings?" or the Business portfolio step.
+        abandoned.platform === 'facebook'
+          ? {
+              duration: 12000,
+              action: {
+                label: tConnectGuide('readGuide'),
+                onClick: () =>
+                  window.open(localizedConnectGuideHref(locale, 'facebook', 'edit-settings'), '_blank', 'noopener'),
+              },
+            }
+          : { duration: 8000 }
       );
     }
   };
@@ -440,6 +458,16 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       description: tToasts('connectFailedDescription', { platform: signInName(platform) ?? platform }),
       action: { label: tToasts('tryAgain'), onClick: () => handleConnect(platform) },
     });
+
+    // "Read the guide" on an Instagram or Facebook outcome, opening the
+    // connect guide at its section in a new tab (`connect-guides.ts`, #188).
+    // It is the toast's second button where Try again is the first.
+    const guideButton = <P extends ConnectGuidePlatform>(platform: P, section?: ConnectGuideSection<P>) => ({
+      label: tConnectGuide('readGuide'),
+      onClick: () => window.open(localizedConnectGuideHref(locale, platform, section), '_blank', 'noopener'),
+    });
+    const outcomePlatform = searchParams.get('platform');
+    const outcomeGuide = hasConnectGuide(outcomePlatform) ? outcomePlatform : null;
 
     const success = searchParams.get('success');
     const error = searchParams.get('error');
@@ -665,7 +693,10 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               break;
             }
             if (platformName) {
-              toast.info(tErrorToasts('connectCancelled', { platform: platformName }), { duration: 6000 });
+              toast.info(tErrorToasts('connectCancelled', { platform: platformName }), {
+                duration: outcomeGuide ? 10000 : 6000,
+                ...(outcomeGuide ? { action: guideButton(outcomeGuide, 'cancelled-or-expired') } : {}),
+              });
             } else {
               toast.info(tErrorToasts('connectCancelledGeneric'), { duration: 6000 });
             }
@@ -678,7 +709,10 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               platformName
                 ? tErrorToasts('connectExpired', { platform: platformName })
                 : tErrorToasts('connectExpiredGeneric'),
-              { duration: 10000 }
+              {
+                duration: 10000,
+                ...(outcomeGuide ? { action: guideButton(outcomeGuide, 'cancelled-or-expired') } : {}),
+              }
             );
             break;
           // A refusal outside the plans model (legacy limits), from a callback
@@ -693,7 +727,10 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
                     limit: maxSocialAccounts,
                   })
                 : tErrorToasts('socialAccountLimitReached'),
-              { duration: 10000 }
+              {
+                duration: 10000,
+                ...(outcomeGuide ? { action: guideButton(outcomeGuide, 'account-limit') } : {}),
+              }
             );
             break;
           // Free, trial, Pro, Business or Scale: over the plan's limit. The answer is the next plan.
@@ -756,13 +793,19 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             break;
           case 'facebook_connection_failed':
           case 'facebook_auth_failed':
-            toast.error(tFailedToasts('facebook'), tryAgainOptions('facebook'));
+            toast.error(tFailedToasts('facebook'), {
+              ...tryAgainOptions('facebook'),
+              cancel: guideButton('facebook', 'before-you-start'),
+            });
             break;
           case 'facebook_invalid_scope':
             toast.error(tErrorToasts('facebookInvalidScope'));
             break;
           case 'facebook_user_denied':
-            toast.error(tErrorToasts('facebookUserDenied'));
+            toast.error(tErrorToasts('facebookUserDenied'), {
+              duration: 10000,
+              action: guideButton('facebook', 'permissions'),
+            });
             break;
           case 'threads_auth_failed':
             toast.error(tFailedToasts('threads'), tryAgainOptions('threads'));
@@ -829,16 +872,25 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             toast.error(tConfigToasts('pinterest'));
             break;
           case 'instagram_auth_failed':
-            toast.error(tFailedToasts('instagram'), tryAgainOptions('instagram'));
+            toast.error(tFailedToasts('instagram'), {
+              ...tryAgainOptions('instagram'),
+              cancel: guideButton('instagram', 'before-you-start'),
+            });
             break;
           // Unified Login (testers only): Meta's picker came back with no
           // Instagram account ticked.
           case 'instagram_no_accounts_shared':
-            toast.error(tErrorToasts('instagramNoAccountsShared'), tryAgainOptions('instagram'));
+            toast.error(tErrorToasts('instagramNoAccountsShared'), {
+              ...tryAgainOptions('instagram'),
+              cancel: guideButton('instagram', 'choose-on-facebook'),
+            });
             break;
           // "Add @B" pressed after its ten minutes, or twice.
           case 'instagram_add_expired':
-            toast.error(tErrorToasts('instagramAddExpired'), tryAgainOptions('instagram'));
+            toast.error(tErrorToasts('instagramAddExpired'), {
+              ...tryAgainOptions('instagram'),
+              cancel: guideButton('instagram', 'wrong-account'),
+            });
             break;
           case 'instagram_insufficient_role':
             toast.error(tErrorToasts('instagramInsufficientRole'), { duration: 8000 });
@@ -972,7 +1024,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
     }
-  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts, tSwitch, tYouTube]);
+  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts, tSwitch, tYouTube, tConnectGuide, locale]);
 
   useEffect(() => {
     if (currentWorkspace?.id && user?.uid) {

@@ -47,6 +47,8 @@ export const DOCS_SIDEBAR: ReadonlyArray<NavGroupDef> = [
       { key: 'quickstart', href: '/docs/quickstart' },
       { key: 'connectAi', href: '/docs/mcp#quick-start' },
       { key: 'connectAccounts', href: '/docs/troubleshooting/connect-account' },
+      { key: 'instagramConnect', href: '/docs/troubleshooting/instagram-connect' },
+      { key: 'facebookConnect', href: '/docs/troubleshooting/facebook-connect' },
       { key: 'limits', href: '/docs/limits' },
       { key: 'troubleshooting', href: '/docs/troubleshooting' },
     ],

@@ -82,6 +82,7 @@ export function AddNetworkPanel({
 }) {
   const t = useTranslations('socials.addNetwork')
   const tGuide = useTranslations('socials.networkGuide')
+  const tConnectGuide = useTranslations('socials.connectGuide')
   const tPlatforms = useTranslations('socials.platforms')
   const tSections = useTranslations('socials.sections')
   const [query, setQuery] = useState('')
@@ -267,6 +268,24 @@ export function AddNetworkPanel({
         {(comingSoon || limitReached) && (
           <p role="status" className="-mt-3 font-sans text-[12.5px] leading-[1.45] text-ink-soft sm:text-right">
             {comingSoon ? tPlatforms('comingSoonDescription') : tPlatforms('accountLimitReached')}
+          </p>
+        )}
+
+        {/* Instagram and Facebook stop connects on their own screens, so their
+            troubleshooting guide sits right under the button, not in the
+            footer (#188). */}
+        {guide.troubleHref && !comingSoon && (
+          <p className="-mt-3 font-sans text-[12.5px] leading-[1.45] text-ink-soft sm:text-right">
+            {tConnectGuide('trouble')}{' '}
+            <Link
+              href={guide.troubleHref}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex items-center gap-1 text-[#C2410C] hover:underline underline-offset-2"
+            >
+              {tConnectGuide('readGuide')}
+              <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden />
+            </Link>
           </p>
         )}
 

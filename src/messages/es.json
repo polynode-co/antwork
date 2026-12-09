@@ -7291,6 +7291,11 @@
       "chipConnected": "{name}: {count, plural, one {# conectada} other {# conectadas}}. Conecta otra",
       "googleBusinessShort": "Google Business"
     },
+    "connectGuide": {
+      "trouble": "¿Problemas para conectar?",
+      "readGuide": "Lee la guía",
+      "menuItem": "Ayuda con la conexión"
+    },
     "networkGuide": {
       "linkedin": {
         "need": "Una cuenta de LinkedIn. Para publicar como página de empresa, tienes que ser uno de sus administradores.",
@@ -12890,6 +12895,16 @@
         "lede": "Qué significa cada mensaje de desconexión de Instagram, y por qué las cuentas nuevas se desconectan más.",
         "meta": "4 mensajes"
       },
+      "tsInstagramConnect": {
+        "name": "Problemas al conectar Instagram",
+        "lede": "Cuentas personales, una segunda cuenta, la cuenta equivocada, la app de iPhone que te devuelve, Elegir en Facebook y verificaciones.",
+        "meta": "12 casos"
+      },
+      "tsFacebookConnect": {
+        "name": "Problemas al conectar Facebook",
+        "lede": "Editar configuración en lugar de Continuar, sin páginas, portfolios comerciales, una página que no aparece, permisos y acceso revocado.",
+        "meta": "12 casos"
+      },
       "tsPostFailed": {
         "name": "Un post no se ha publicado",
         "lede": "Rechazos de Instagram, TikTok y X, los límites de Antwork y cómo reintentar.",
@@ -15396,7 +15411,11 @@
       "contactTitle": "Contacto",
       "contactSubtitle": "¿No está en la lista, o la solución no ha funcionado? Cuéntanos qué ves y lo miramos.",
       "contactForm": "Enviar un mensaje",
-      "contactLocation": "Antwork · España · UE"
+      "contactLocation": "Antwork · España · UE",
+      "whatYouSee": "Qué ves",
+      "why": "Por qué",
+      "whatToDo": "Qué hacer",
+      "screenshot": "Captura"
     },
     "hub": {
       "meta": {
@@ -15418,6 +15437,14 @@
             {
               "href": "/docs/troubleshooting/connect-account",
               "label": "Arreglar una conexión"
+            },
+            {
+              "href": "/docs/troubleshooting/instagram-connect",
+              "label": "Guía para conectar Instagram"
+            },
+            {
+              "href": "/docs/troubleshooting/facebook-connect",
+              "label": "Guía para conectar Facebook"
             }
           ]
         },
@@ -15517,9 +15544,13 @@
           "body": [
             "Instagram solo conecta cuentas profesionales (de empresa o de creador). Una cuenta personal se rechaza en la propia pantalla de inicio de sesión de Instagram, y Instagram no te devuelve a Antwork, así que la conexión parece atascada. Cambiarla es gratis, conserva tus seguidores y publicaciones, y lleva unos dos minutos en la app de Instagram.",
             "Además, Instagram inicia sesión con la cuenta que ya tengas abierta en el navegador. Si no es la cuenta en la que quieres publicar, cierra sesión en instagram.com antes, o conecta desde una ventana privada.",
-            "Para Instagram no hace falta ninguna página de Facebook."
+            "Para Instagram no hace falta ninguna página de Facebook. Una segunda cuenta, la cuenta equivocada, la app de iPhone que te devuelve y cualquier otro problema al conectar Instagram están en la guía de Instagram."
           ],
           "links": [
+            {
+              "href": "/docs/troubleshooting/instagram-connect",
+              "label": "Problemas al conectar Instagram"
+            },
             {
               "href": "/docs/instagram-professional",
               "label": "Cambiar a cuenta profesional"
@@ -15530,15 +15561,14 @@
           "id": "facebook",
           "title": "Facebook: \"Facebook no ha compartido ninguna página con Antwork\"",
           "body": [
-            "Para publicar en Facebook hace falta una página de Facebook que administres. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales: Meta lo desactivó en 2018."
-          ],
-          "steps": [
-            "¿Aún no tienes página? Créala en Facebook. Es gratis y lleva un par de minutos.",
-            "¿La página es de otra persona? Pídele que dé a tu perfil de Facebook control total sobre ella: en la configuración de la página, en Acceso a la página, o, si la página está en un portfolio empresarial de Meta, en Configuración del negocio > Páginas > Asignar personas. Después conecta.",
-            "¿Ya tienes una? Conecta de nuevo. Si Facebook te pregunta si quieres continuar con tu configuración anterior, pulsa Editar configuración (o Editar configuración anterior), no Continuar: Continuar mantiene las páginas que compartiste antes. Después elige la opción de aceptar solo las páginas actuales y marca todas las que quieras, también las ya conectadas. Necesitas control total de la página, no acceso parcial.",
-            "¿La página está en un portfolio empresarial de Meta? Conecta de nuevo: el reintento pide a Facebook acceso empresarial, y así Antwork puede verla."
+            "Para publicar en Facebook hace falta una página de Facebook que administres, con control total. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales: Meta lo desactivó en 2018.",
+            "Si Facebook pregunta \"¿Continuar con tu configuración anterior?\", pulsa Editar configuración, no Continuar, y marca todas las páginas que quieras. Sin páginas, una página en un portfolio comercial, una página que no aparece y los permisos rechazados están en la guía de Facebook."
           ],
           "links": [
+            {
+              "href": "/docs/troubleshooting/facebook-connect",
+              "label": "Problemas al conectar Facebook"
+            },
             {
               "href": "https://www.facebook.com/pages/create",
               "label": "Crear una página de Facebook"
@@ -15647,6 +15677,346 @@
           "title": "Conexiones que simplemente caducan",
           "body": [
             "Una conexión de Instagram dura 60 días, y Antwork la renueva sola mientras la cuenta funciona. Solo tienes que reconectar cuando Instagram rechaza esa renovación, y Antwork te avisa por email cuando pasa."
+          ]
+        }
+      ]
+    },
+    "instagramConnect": {
+      "meta": {
+        "title": "Instagram no se conecta: cada problema y su solución",
+        "description": "Soluciones para conectar Instagram a Antwork: cuentas personales, una segunda cuenta, la cuenta equivocada, la app de Instagram que te devuelve en iPhone, la página de login de Instagram, Elegir en Facebook, verificaciones y límites del plan."
+      },
+      "header": {
+        "title": "Problemas al conectar Instagram",
+        "subtitle": "Instagram decide qué cuenta conectas y puede cortar la conexión en sus propias pantallas. Busca abajo lo que ves: cada sección dice por qué pasa y qué hacer."
+      },
+      "sections": [
+        {
+          "id": "before-you-start",
+          "title": "Antes de empezar",
+          "body": [
+            "Revisa esto primero. La mayoría de conexiones de Instagram fallidas se deben a una de estas cosas."
+          ],
+          "steps": [
+            "La cuenta es profesional (empresa o creador). En la app de Instagram, tu perfil muestra \"Panel profesional\" bajo la biografía.",
+            "Sabes con qué cuenta tiene iniciada sesión este navegador en instagram.com. Instagram conecta esa, no la que tú tienes en mente.",
+            "Estás en el navegador del móvil o del ordenador (Safari, Chrome), no dentro de ChatGPT, Claude, Instagram u otra app.",
+            "Tu plan tiene sitio para otra cuenta. En Facturación ves cuántas usas."
+          ],
+          "links": [
+            {
+              "href": "/docs/instagram-professional",
+              "label": "Pasar a una cuenta profesional"
+            }
+          ]
+        },
+        {
+          "id": "personal-account",
+          "title": "Instagram te devuelve sin conectar (cuenta personal)",
+          "see": "Inicias sesión en Instagram y no pasa nada, vuelves a Antwork sin nada nuevo, o Antwork dice que Instagram la considera una cuenta personal.",
+          "screenshot": "La página Conexiones de Antwork con la pregunta de Instagram abierta: \"¿Tu Instagram es una cuenta profesional?\", con \"Sí, continuar a Instagram\" y \"Todavía no\".",
+          "why": "Instagram solo deja conectar cuentas profesionales a las apps. Rechaza una cuenta personal en su propia pantalla, a menudo sin devolverte a Antwork, así que parece que no ha pasado nada.",
+          "fix": [
+            "En la app de Instagram, abre tu perfil, luego el menú (☰), Configuración y actividad, Tipo de cuenta y herramientas, Cambiar a cuenta profesional.",
+            "Elige Creador o Empresa. Las dos funcionan, el cambio es gratis y conservas publicaciones y seguidores.",
+            "De vuelta en Antwork, pulsa \"Ya la he cambiado, conectar de nuevo\" (o Conectar Instagram)."
+          ],
+          "links": [
+            {
+              "href": "/docs/instagram-professional",
+              "label": "Guía paso a paso del cambio"
+            }
+          ]
+        },
+        {
+          "id": "already-connected",
+          "title": "Añades una segunda cuenta y vuelve la primera",
+          "see": "Antwork muestra \"@tucuenta ya está conectada\" después de intentar añadir otra cuenta de Instagram.",
+          "screenshot": "Un aviso sobre tus cuentas en Conexiones: \"@tucuenta ya está conectada\", con un botón \"Elegir en Facebook\" y un enlace \"Volver a probar con el inicio de sesión de Instagram\".",
+          "why": "Instagram conecta la cuenta con la sesión iniciada, sin preguntar. En el móvil la app de Instagram suele tener abierta tu cuenta principal, así que Instagram vuelve a darte esa.",
+          "fix": [
+            "Pulsa \"Elegir en Facebook\" en el aviso. Facebook lista todas las cuentas de Instagram vinculadas a una página de Facebook que gestionas: marca la otra cuenta (puedes dejar marcada la primera) y termina.",
+            "O, sin Facebook: abre instagram.com en este navegador, cambia a la otra cuenta (o inicia sesión con ella) y vuelve a pulsar Conectar Instagram.",
+            "Si la otra cuenta no aparece en la lista de Facebook, mira \"Elegir en Facebook no muestra mi cuenta\" más abajo."
+          ]
+        },
+        {
+          "id": "wrong-account",
+          "title": "Al reconectar entras con otra cuenta",
+          "see": "Pulsaste Reconectar en una cuenta y Antwork dice \"Instagram ha iniciado sesión como @otra\". No se ha cambiado nada.",
+          "screenshot": "Un aviso en Conexiones: \"Instagram ha iniciado sesión como @otra\", con \"Añadir @otra\" e \"Iniciar sesión como @tucuenta\".",
+          "why": "Instagram reconecta la cuenta con la sesión iniciada. Antwork no cambia una cuenta por otra, así que la que querías sigue pendiente de reconectar.",
+          "fix": [
+            "¿Quieres las dos? Pulsa \"Añadir @otra\" para añadir como nueva la cuenta que ha vuelto. Funciona durante diez minutos.",
+            "¿Solo la original? Pulsa \"Iniciar sesión como @tucuenta\". Instagram muestra su pantalla de login y entras con esa cuenta.",
+            "Si Instagram sigue eligiendo la equivocada, cierra sesión en instagram.com en este navegador y reconecta."
+          ]
+        },
+        {
+          "id": "iphone-app-bounce",
+          "title": "En iPhone, la app de Instagram se abre y te devuelve",
+          "see": "Tocas Continuar, la app de Instagram se abre un momento y vuelves a Safari o a Antwork sin nada conectado.",
+          "why": "En iPhone, el login de Instagram puede pasar a la app de Instagram, que no termina la conexión ni te lleva a la pantalla de Permitir de Antwork.",
+          "fix": [
+            "Abre Safari y ve a instagram.com. Inicia sesión ahí con la cuenta que quieres conectar (aprueba el inicio de sesión en la app si lo pide).",
+            "Vuelve a Antwork en Safari y toca Continuar (o Conectar Instagram) otra vez. Con Safari ya dentro, Instagram muestra su pantalla de Permitir en lugar de abrir la app."
+          ]
+        },
+        {
+          "id": "instagram-login-page",
+          "title": "La página de login de Instagram te deja en Instagram, no en Antwork",
+          "see": "Tras iniciar sesión acabas en tu feed o tu perfil de Instagram, no en Antwork.",
+          "why": "Instagram a veces pierde la conexión tras un login, un cambio de contraseña o una verificación de seguridad, y sigue a su propia web.",
+          "fix": [
+            "Deja Instagram como está: este navegador ya tiene la sesión iniciada, que es lo que necesita el siguiente intento.",
+            "Vuelve a Antwork (la pestaña sigue abierta, o abre Conexiones de nuevo) y pulsa Conectar Instagram.",
+            "Esta vez Instagram se salta el login y muestra la pantalla de Permitir. Pulsa Permitir."
+          ]
+        },
+        {
+          "id": "username-not-email",
+          "title": "Varias cuentas de Instagram usan el mismo email",
+          "see": "Inicias sesión con tu email e Instagram elige la cuenta equivocada, o te pregunta cuál y luego conecta la otra.",
+          "why": "Un email puede pertenecer a varias cuentas de Instagram. Si entras con él, la elección queda en manos de Instagram.",
+          "fix": [
+            "En la pantalla de login de Instagram, escribe el nombre de usuario de la cuenta en lugar del email.",
+            "Si Instagram ya te ha conectado con otra cuenta, cierra sesión en instagram.com primero y vuelve a conectar."
+          ]
+        },
+        {
+          "id": "choose-on-facebook",
+          "title": "Elegir en Facebook no muestra mi cuenta",
+          "see": "La lista de cuentas de Instagram de Facebook no incluye la que quieres, o está vacía.",
+          "why": "Facebook solo lista cuentas de Instagram vinculadas a una página de Facebook que gestionas. Una cuenta sin página vinculada nunca aparece ahí.",
+          "fix": [
+            "En la app de Instagram, abre el perfil de la cuenta, luego Editar perfil, luego Página, y vincúlala a una página de Facebook que gestiones. O vincúlala desde la configuración de la página en Facebook, en Cuentas vinculadas.",
+            "Vuelve a pulsar \"Elegir en Facebook\". Cuando Facebook pregunte si quieres continuar con la configuración anterior, pulsa Editar configuración y marca la cuenta.",
+            "¿Sin página y sin ganas de crear una? Usa el login propio de Instagram: inicia sesión en instagram.com con esa cuenta y luego Conectar Instagram."
+          ]
+        },
+        {
+          "id": "facebook-not-finished",
+          "title": "Instagram no terminó de conectarse a través de Facebook",
+          "see": "Antwork dice \"Instagram no terminó de conectarse a través de Facebook\".",
+          "why": "La ventana de Facebook cuenta cualquier paso sin terminar como una cancelación: cerrarla en el paso del portfolio comercial o de la página, o desmarcar un permiso.",
+          "fix": [
+            "Lo más rápido es \"Conecta con el inicio de sesión de Instagram\" en el aviso. Necesita una cuenta profesional, pero ni página de Facebook ni portfolio comercial.",
+            "Para volver por Facebook: pulsa Editar configuración si Facebook lo muestra, elige el portfolio comercial, marca la página vinculada a tu Instagram y la propia cuenta de Instagram, y deja activados todos los permisos."
+          ]
+        },
+        {
+          "id": "checkpoint",
+          "title": "\"Inicia sesión en instagram.com y sigue las instrucciones\", o Instagram pregunta \"¿Eres tú?\"",
+          "see": "La conexión se queda en la verificación \"¿Eres tú?\" de Instagram, o una cuenta conectada indica que Instagram quiere que inicies sesión en instagram.com.",
+          "why": "Instagram retiene la cuenta por una verificación de seguridad. Reconectar antes de resolverla falla igual.",
+          "fix": [
+            "Escribe instagram.com en la barra de direcciones de este navegador e inicia sesión con la cuenta. Aprueba el inicio de sesión en la app de Instagram si lo pide y sigue el aviso que muestre Instagram.",
+            "Después conecta (o reconecta) en Antwork. Con el navegador ya dentro, Instagram se salta la verificación.",
+            "Si se quitó Antwork en Instagram (Configuración, Apps y sitios web), o la cuenta se conectó desde otra cuenta de Antwork, reconéctala desde Conexiones."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/instagram-disconnected",
+              "label": "Qué significa cada mensaje de desconexión"
+            }
+          ]
+        },
+        {
+          "id": "cancelled-or-expired",
+          "title": "\"No se ha conectado nada\": cancelado o caducado",
+          "see": "Antwork dice que cerraste la pantalla de permisos, o que el inicio de sesión tardó más de 30 minutos.",
+          "why": "Pulsar Cancelar o Ahora no en la pantalla de Instagram no comparte nada. Una conexión que se queda abierta más de 30 minutos caduca. Ninguna de las dos es un error de tu cuenta.",
+          "fix": [
+            "Vuelve a pulsar Conectar Instagram.",
+            "En la pantalla de Instagram pulsa Permitir y deja los permisos activados: Antwork los necesita para publicar y leer las métricas de tus posts."
+          ]
+        },
+        {
+          "id": "account-limit",
+          "title": "Has llegado al límite de cuentas de tu plan",
+          "see": "El botón Conectar está desactivado, o Antwork dice que has llegado al límite de cuentas sociales de tu plan.",
+          "why": "Cada plan conecta un número de cuentas sociales, y cada cuenta de Instagram cuenta como una.",
+          "fix": [
+            "Abre Facturación para ver cuántas cuentas usas y pasar a un plan con más.",
+            "O desconecta en Conexiones una cuenta en la que ya no publiques para hacer sitio."
+          ]
+        },
+        {
+          "id": "ai-link-on-phone",
+          "title": "Abriste un enlace de conexión de ChatGPT o Claude en el móvil",
+          "see": "El enlace se abre dentro de la app de ChatGPT o Claude, e Instagram te pide iniciar sesión desde cero, o nunca vuelve.",
+          "why": "Una app de IA abre los enlaces en su propio navegador, que no tiene la sesión de Instagram iniciada ni acceso a tus contraseñas guardadas. El login de Instagram a menudo no puede terminar ahí.",
+          "fix": [
+            "Toca \"Abrir en mi navegador\" en la página de Antwork, o copia el enlace y pégalo en Safari o Chrome.",
+            "Inicia sesión en instagram.com en ese navegador si no lo está ya, y toca Continuar a Instagram.",
+            "El enlace funciona 15 minutos. Después, pide uno nuevo a tu IA."
+          ]
+        }
+      ]
+    },
+    "facebookConnect": {
+      "meta": {
+        "title": "Facebook no se conecta: cada problema y su solución",
+        "description": "Soluciones para conectar páginas de Facebook a Antwork: continuar con la configuración anterior, sin páginas, páginas en un portfolio comercial, una página que no aparece, permisos rechazados y acceso revocado."
+      },
+      "header": {
+        "title": "Problemas al conectar Facebook",
+        "subtitle": "Antwork publica en páginas de Facebook, y Facebook solo comparte las páginas que marcas. Busca abajo lo que ves: cada sección dice por qué pasa y qué hacer."
+      },
+      "sections": [
+        {
+          "id": "before-you-start",
+          "title": "Antes de empezar",
+          "body": [
+            "Revisa esto primero. La mayoría de conexiones de Facebook fallidas se deben a una de estas cosas."
+          ],
+          "steps": [
+            "Tienes una página de Facebook. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales: Meta lo desactivó en 2018.",
+            "Tu perfil de Facebook tiene control total de la página, no acceso parcial. Si la página está en un portfolio comercial de Meta, también tienes acceso a ella en ese portfolio.",
+            "Tienes la sesión de Facebook iniciada en este navegador con el perfil que gestiona la página.",
+            "Estás en el navegador del móvil o del ordenador (Safari, Chrome), no dentro de ChatGPT, Claude, Facebook u otra app."
+          ],
+          "links": [
+            {
+              "href": "https://www.facebook.com/pages/create",
+              "label": "Crear una página de Facebook"
+            }
+          ]
+        },
+        {
+          "id": "edit-settings",
+          "title": "Facebook pregunta \"¿Continuar con tu configuración anterior?\"",
+          "see": "En la segunda conexión o siguientes, Facebook muestra \"¿Continuar con tu configuración anterior?\" con un botón Continuar y otro Editar configuración.",
+          "screenshot": "El diálogo de Facebook con el nombre de Antwork arriba, el texto \"¿Continuar con tu configuración anterior?\", un botón grande Continuar y un botón Editar configuración.",
+          "why": "Continuar reutiliza las páginas que marcaste la primera vez, así que una página nueva nunca llega a Antwork.",
+          "fix": [
+            "Pulsa Editar configuración, no Continuar.",
+            "Elige \"Aceptar solo las páginas actuales\".",
+            "Marca todas las páginas que quieras en Antwork, también las que ya están conectadas. Una página que desmarques aquí deja de publicar desde Antwork.",
+            "Pulsa Guardar (o Continuar en la última pantalla)."
+          ]
+        },
+        {
+          "id": "no-new-page",
+          "title": "\"Facebook no compartió la Página nueva\"",
+          "see": "Conectaste Facebook para añadir una página, y Antwork dice que solo han vuelto las páginas ya conectadas.",
+          "why": "O la página nueva no estaba marcada en la lista de Facebook, o tu perfil de Facebook no puede compartirla.",
+          "fix": [
+            "Pulsa \"Volver a conectar Facebook\", luego Editar configuración, y marca todas las páginas, también la nueva.",
+            "Si la página sigue sin llegar, comprueba que tienes control total de ella (mira \"Mi página no aparece\" más abajo)."
+          ]
+        },
+        {
+          "id": "no-pages",
+          "title": "\"Facebook no compartió ninguna Página con Antwork\"",
+          "see": "Antwork dice que Facebook no ha compartido ninguna página, o que sigue sin aparecer ninguna página que gestiones.",
+          "screenshot": "Un aviso en Conexiones: \"Facebook no compartió ninguna Página con Antwork\", con pasos para si aún no tienes página, si ya la tienes y si está en un portfolio comercial.",
+          "why": "Facebook no ha compartido ninguna página con este login. O el perfil no tiene página, o la página no se marcó, o está en un portfolio comercial que el primer paso no ve.",
+          "fix": [
+            "¿Aún sin página? Crea una en Facebook. Es gratis y lleva un par de minutos. Después vuelve a conectar.",
+            "¿Ya tienes página? Conecta de nuevo, pulsa Editar configuración y márcala.",
+            "¿Página en un portfolio comercial? Conecta de nuevo: Antwork pide a Facebook acceso comercial, que muestra un segundo paso donde eliges el portfolio y luego la página. Termina los dos pasos."
+          ],
+          "links": [
+            {
+              "href": "https://www.facebook.com/pages/create",
+              "label": "Crear una página de Facebook"
+            }
+          ]
+        },
+        {
+          "id": "business-portfolio",
+          "title": "Tu página está en un portfolio comercial de Meta",
+          "see": "Después de la pantalla habitual de Facebook, otra te pide elegir un portfolio comercial, o tu página solo aparece cuando lo eliges.",
+          "why": "Una página que pertenece a un portfolio comercial se comparte con acceso comercial. Antwork lo pide en un segundo paso solo cuando el primero no encontró ninguna página, así que la mayoría nunca lo ve.",
+          "fix": [
+            "Elige el portfolio comercial al que pertenece la página.",
+            "Marca la página (y cualquier otra que quieras en Antwork).",
+            "Deja todos los permisos activados y termina. Cerrar la ventana en este paso cuenta como cancelar."
+          ]
+        },
+        {
+          "id": "page-not-listed",
+          "title": "Mi página no aparece, aunque soy administrador",
+          "see": "La lista de páginas de Facebook no incluye una página que sabes que gestionas.",
+          "why": "Facebook solo lista las páginas de las que tu perfil tiene control total. El acceso parcial (por ejemplo, solo contenido o mensajes) o una página a la que llegas solo a través del portfolio comercial de otra persona no basta.",
+          "fix": [
+            "En Facebook, abre la página, luego Configuración, Configuración de la página, Acceso a la página. Tu perfil debe estar en \"Personas con acceso a Facebook\" con control total.",
+            "Para una página en un portfolio comercial: en la Configuración del negocio, Páginas, la página, comprueba que estás asignado con control total. Quien gestione el portfolio puede asignarte ahí.",
+            "Después conecta de nuevo y pulsa Editar configuración para marcarla."
+          ]
+        },
+        {
+          "id": "not-finished",
+          "title": "\"Facebook no terminó de conectarse\"",
+          "see": "Antwork dice que Facebook no terminó de conectarse, después de pasar por las pantallas de Facebook.",
+          "why": "La ventana de Meta cuenta cualquier paso sin terminar como una cancelación: cerrarla en el paso del portfolio comercial o de la página, o desmarcar un permiso.",
+          "fix": [
+            "Pulsa Volver a intentarlo en el aviso.",
+            "Pulsa Editar configuración si Facebook lo muestra, elige el portfolio comercial al que pertenece tu página y marca la página.",
+            "Deja todos los permisos activados. Antwork no puede publicar sin ellos."
+          ]
+        },
+        {
+          "id": "permissions",
+          "title": "Desactivaste un permiso",
+          "see": "Facebook lista los permisos que pide Antwork, cada uno con un interruptor, y desactivaste alguno.",
+          "why": "Cada uno hace falta para algo que hace Antwork: mostrar tu lista de páginas, para que elijas una; crear y gestionar publicaciones en la página, para publicar; leer interacciones y estadísticas, para las reacciones, comentarios, veces compartido y alcance de cada post; y, cuando se ofrece, gestionar y leer comentarios, para leerlos y responderlos desde Antwork. Sin ellos la conexión puede volver sin páginas, o publicar falla después. Antwork nunca publica en tu perfil personal ni lee tus mensajes privados.",
+          "fix": [
+            "Conecta de nuevo, pulsa Editar configuración y deja todos los permisos activados.",
+            "Si quitaste Antwork en Facebook (Configuración, Integraciones comerciales), vuelve a conectar desde Conexiones para recuperarlo."
+          ]
+        },
+        {
+          "id": "access-revoked",
+          "title": "Una página que funcionaba necesita reconectarse",
+          "see": "Una página de Facebook pasa en Conexiones a \"Te necesitan\" con un botón Reconectar.",
+          "why": "Facebook ha retirado el acceso de Antwork a la página: cambiaste la contraseña de Facebook, perdiste tu rol en la página, quitaste Antwork en la configuración de Facebook, o Meta cerró la sesión por seguridad. Antwork lo detecta y marca la página para reconectar en lugar de fallar tus posts sin avisar.",
+          "fix": [
+            "Comprueba que tu perfil sigue teniendo control total de la página.",
+            "Pulsa Reconectar en la página en Antwork, luego Editar configuración en Facebook, y marca la página (y todas las demás en las que publicas).",
+            "Tus posts programados siguen donde están y salen en cuanto se reconecta."
+          ]
+        },
+        {
+          "id": "wrong-account",
+          "title": "Facebook conectó el perfil equivocado",
+          "see": "Las páginas que vuelven son de otro perfil de Facebook, o Antwork dice que Facebook te ha conectado como otra persona.",
+          "why": "Facebook usa el perfil con la sesión iniciada en facebook.com en este navegador.",
+          "fix": [
+            "Usa \"Usar otra cuenta\" en Conexiones, o \"Iniciar sesión como\" en el aviso. Facebook muestra su pantalla de login.",
+            "O cierra sesión en facebook.com en este navegador, entra con el perfil correcto y vuelve a conectar."
+          ]
+        },
+        {
+          "id": "cancelled-or-expired",
+          "title": "\"No se ha conectado nada\": cancelado o caducado",
+          "see": "Antwork dice que la conexión se canceló, o que el inicio de sesión tardó más de 30 minutos.",
+          "why": "Pulsar Cancelar en la pantalla de Facebook no comparte nada. Una conexión que se queda abierta más de 30 minutos caduca.",
+          "fix": [
+            "Vuelve a conectar Facebook.",
+            "Pulsa Editar configuración si Facebook lo muestra, marca tus páginas, deja los permisos activados y termina."
+          ]
+        },
+        {
+          "id": "account-limit",
+          "title": "Has llegado al límite de cuentas de tu plan",
+          "see": "El botón Conectar está desactivado, o Antwork dice que has llegado al límite de cuentas sociales de tu plan.",
+          "why": "Cada plan conecta un número de cuentas sociales, y cada página de Facebook cuenta como una.",
+          "fix": [
+            "Abre Facturación para ver cuántas cuentas usas y pasar a un plan con más.",
+            "O desconecta en Conexiones una página en la que ya no publiques para hacer sitio."
+          ]
+        },
+        {
+          "id": "ai-link-on-phone",
+          "title": "Abriste un enlace de conexión de ChatGPT o Claude en el móvil",
+          "see": "El enlace se abre dentro de la app de ChatGPT o Claude, y el login de Facebook no termina o te pide iniciar sesión desde cero.",
+          "why": "Una app de IA abre los enlaces en su propio navegador, que no tiene la sesión de Facebook iniciada. El login de Meta a menudo no puede terminar ahí.",
+          "fix": [
+            "Copia el enlace en la página de Antwork y pégalo en Safari o Chrome.",
+            "Inicia sesión en Facebook en ese navegador si no lo está ya, y toca Continuar a Facebook.",
+            "El enlace funciona 15 minutos. Después, pide uno nuevo a tu IA."
           ]
         }
       ]
@@ -17153,6 +17523,8 @@
       "quickstart": "Inicio rápido",
       "connectAi": "Conecta tu IA",
       "connectAccounts": "Conecta tus cuentas",
+      "instagramConnect": "Ayuda para conectar Instagram",
+      "facebookConnect": "Ayuda para conectar Facebook",
       "limits": "Planes y límites",
       "troubleshooting": "Solución de problemas",
       "integrationTools": "Herramientas de integración",

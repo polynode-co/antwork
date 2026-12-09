@@ -9,6 +9,7 @@ import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
 import { surfaceColors } from '@/lib/colors';
+import { connectGuideHref } from '@/lib/socials/connect-guides';
 
 /**
  * "Is your Instagram a Professional account?", asked before we send anyone to
@@ -181,6 +182,7 @@ export function InstagramAccountCheck({
   onCancel: () => void;
 }) {
   const t = useTranslations('socials.instagramCheck');
+  const tGuide = useTranslations('socials.connectGuide');
   const ref = useRef<HTMLDivElement | null>(null);
   const openedAt = useRef(nudge);
   // Read after mount, so the server render and the first client render agree.
@@ -267,6 +269,24 @@ export function InstagramAccountCheck({
               `returned`: the Instagram app bouncing them back is a return. */}
           {iPhone && (
             <p className="font-sans text-[12.5px] font-semibold leading-[1.5] text-ink">{t('appBounce')}</p>
+          )}
+          {/* A connect that already came back, or a second account: the
+              guide's section for it (#188). */}
+          {(returned || another) && (
+            <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">
+              {tGuide('trouble')}{' '}
+              <Link
+                href={connectGuideHref(
+                  'instagram',
+                  another ? 'already-connected' : iPhone ? 'iphone-app-bounce' : 'personal-account'
+                )}
+                target="_blank"
+                rel="noopener"
+                className="font-semibold text-ink underline underline-offset-2 hover:text-flame"
+              >
+                {tGuide('readGuide')}
+              </Link>
+            </p>
           )}
         </div>
       </div>
