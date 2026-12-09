@@ -77,13 +77,10 @@ describe('reviewBonusDates', () => {
 })
 
 describe('the testimonial page and the review bonus', () => {
-  const realTz = process.env.TZ
-  beforeAll(() => {
-    process.env.TZ = 'Europe/Madrid'
-  })
-  afterAll(() => {
-    process.env.TZ = realTz
-  })
+  // The page prints on the runner's own clock, so the expected strings come
+  // from it too; the zone itself is covered by `reviewBonusDates` above.
+  const { now, after } = reviewBonusDates(ENDS_AT, 'en')
+  const es = reviewBonusDates(ENDS_AT, 'es')
   beforeEach(() => {
     mockLocale = 'en'
     mockFrom = 'review-bonus'
@@ -95,11 +92,12 @@ describe('the testimonial page and the review bonus', () => {
     const page = text(html)
     expect(html).toContain('data-testid="trial-bonus-card"')
     expect(page).toContain('Your trial bonus · +3 days')
-    expect(page).toContain('Trial ends now Dec 12 Saturday, 10:57')
-    expect(page).toContain('After you send this Dec 15 Tuesday, 10:57')
-    expect(html).toMatch(/line-through[^>]*>Dec 12</)
+    expect(page).toContain(`Trial ends now ${now.date} ${now.dayTime}`)
+    expect(page).toContain(`After you send this ${after.date} ${after.dayTime}`)
+    expect(html).toContain(`>${now.date}</span>`)
+    expect(html).toMatch(new RegExp(`line-through[^>]*>${now.date}<`))
     expect(page).toContain(
-      "Send it before Dec 12 and your Pro trial runs until Tuesday, Dec 15. Write it honestly, good or bad: the extra days don't depend on what you write or how you rate Antwork. Once per account."
+      `Send it before ${now.date} and your Pro trial runs until ${after.dayDate}. Write it honestly, good or bad: the extra days don't depend on what you write or how you rate Antwork. Once per account.`
     )
     expect(page).toContain('Send and get 3 more days')
     expect(page).not.toContain('Submit testimonial')
@@ -109,7 +107,7 @@ describe('the testimonial page and the review bonus', () => {
     mockLocale = 'es'
     const page = text(render())
     expect(page).toContain('Tu regalo de prueba · +3 días')
-    expect(page).toContain('Envíalo antes del 12 dic y tu prueba de Pro durará hasta el martes, 15 dic.')
+    expect(page).toContain(`Envíalo antes del ${es.now.date} y tu prueba de Pro durará hasta el ${es.after.dayDate}.`)
     expect(page).toContain('Enviar y conseguir 3 días más')
   })
 
