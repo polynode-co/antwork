@@ -21,6 +21,7 @@ const DEMO_POSTS = {
     'how-to-get-more-views-on-tiktok',
     'how-to-get-more-followers-on-instagram',
     'how-to-get-more-views-on-youtube',
+    'how-often-to-post-on-social-media',
   ],
   es: [
     'mejor-hora-para-publicar-en-instagram',
