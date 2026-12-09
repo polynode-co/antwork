@@ -33,6 +33,9 @@ dependencies = [
     "pydantic>=2.13.4",
     "cachetools>=7.1.7",
     "httpx>=0.28.0",
+    # AES-256-GCM for the self-hosted relay's stored API keys (`app/relay/sealed.py`).
+    # Already installed under firebase-admin; named because the relay imports it.
+    "cryptography>=45.0.0",
     "opentelemetry-api>=1.44.0",
     "opentelemetry-sdk>=1.25.0",
     "opentelemetry-exporter-gcp-trace>=1.14.0",

@@ -12094,6 +12094,44 @@
     "authorizing": "Autorizando",
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
     "trustCopy": "Revócalo cuando quieras en Ajustes → Apps conectadas.",
+    "selfHosted": {
+      "open": "Usar mi Antwork autoalojado",
+      "eyebrow": "Autoalojado",
+      "title": "Conecta tu propio Antwork",
+      "body": "¿Usas tu propia instancia de Antwork? Antwork la comprueba con una clave de API de esa instancia, guarda la clave cifrada y le pasa las peticiones de {client} sin cambios. No necesitas una cuenta de Antwork.",
+      "urlLabel": "URL del servidor MCP de tu instancia",
+      "urlPlaceholder": "https://mcp.example.com/mcp",
+      "keyLabel": "Clave de API de tu instancia",
+      "keyHint": "Créala en tu instancia en Ajustes → Desarrollador. Empieza por ak_.",
+      "connect": "Conectar mi instancia",
+      "connecting": "Comprobando tu instancia…",
+      "security": "Solo direcciones https públicas. Aquí no se guarda nada de lo que tu IA envía o recibe, solo el recuento de llamadas y errores.",
+      "toDisconnect": "Desconectar una instancia",
+      "toConnect": "Conectar una instancia",
+      "docs": "Cómo funciona",
+      "disconnectEyebrow": "Autoalojado",
+      "disconnectTitle": "Desconectar una instancia",
+      "disconnectBody": "Indica la misma URL y la misma clave. Antwork borra su copia guardada de la clave, y ninguna app de IA conectada con ella vuelve a llegar a tu instancia.",
+      "disconnect": "Borrar la clave guardada",
+      "disconnecting": "Borrando…",
+      "deleted": "{count, plural, =0 {Ninguna conexión usaba esa URL y esa clave.} one {Se borró una conexión y su clave guardada.} other {Se borraron # conexiones y sus claves guardadas.}}",
+      "errors": {
+        "invalid_url": "Esa URL no sirve. Indica la URL del servidor MCP de tu instancia: https, el puerto por defecto y nada después de la ruta (por ejemplo https://mcp.example.com/mcp).",
+        "invalid_key": "Eso no es una clave de API de Antwork. Créala en tu instancia en Ajustes → Desarrollador: empieza por ak_.",
+        "blocked_host": "Esa dirección es privada o reservada. Antwork solo llega a instancias con una dirección https pública.",
+        "unreachable": "Tu instancia no respondió. Comprueba que está en marcha y que se llega a ella por https desde internet.",
+        "timeout": "Tu instancia tardó demasiado en responder. Comprueba que está en marcha y vuelve a intentarlo.",
+        "redirected": "Tu instancia respondió con una redirección. Indica la URL final del servidor MCP, la que responde sin redirigir.",
+        "not_antwork": "Esa dirección no respondió como un servidor MCP de Antwork. La URL suele terminar en /mcp.",
+        "key_rejected": "Tu instancia rechazó esta clave. Comprueba que existe allí y que no está revocada.",
+        "version_too_old": "Tu instancia ejecuta una versión de Antwork demasiado antigua para esto. Actualízala a la última versión y vuelve a intentarlo.",
+        "response_too_large": "Tu instancia envió una respuesta más grande de lo que Antwork puede pasar.",
+        "unavailable": "Conectar una instancia autoalojada no está disponible ahora mismo. Vuelve a intentarlo en un momento.",
+        "authorization_expired": "Esta solicitud de acceso caducó. Empieza de nuevo desde tu app de IA.",
+        "temporarily_unavailable": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+        "generic": "Algo salió mal. Vuelve a intentarlo."
+      }
+    },
     "authorizedEyebrow": "Autorizado",
     "authorizedTitle": "Conexión activa.",
     "authorizedBody": "<name>{client}</name> ya puede comunicarse con tu espacio de Antwork. Puedes cerrar esta pestaña y volver a la aplicación.",
@@ -17492,6 +17530,34 @@
           {
             "to": "/docs/self-hosting/upgrades",
             "label": "Actualizaciones"
+          }
+        ]
+      },
+      {
+        "id": "connect-your-instance",
+        "title": "Conecta tu instancia a Claude o ChatGPT",
+        "body": [
+          "Tu instancia puede usar el conector de Antwork publicado en Claude, ChatGPT, Perplexity y otras apps MCP, en lugar de un conector personalizado que configuras a mano."
+        ],
+        "items": [
+          "El servidor MCP de tu instancia es accesible desde internet por https en el puerto por defecto, y ejecuta el servidor MCP de Antwork 1.0.4 o posterior (la `version` de `server.json`).",
+          "En tu instancia, crea una clave de API en Ajustes → Desarrollador, con los permisos que deba tener la IA: `read`, `write`, `publish`, `media`.",
+          "En la app de IA, añade el conector de Antwork como siempre. En la página de acceso de Antwork, elige \"Usar mi Antwork autoalojado\" e indica la URL del servidor MCP de tu instancia (por ejemplo `https://mcp.example.com/mcp`) y la clave.",
+          "Antwork comprueba tu instancia con esa clave, guarda la clave cifrada y reenvía cada petición de la app de IA al `/mcp` de tu instancia, sin cambios."
+        ],
+        "after": [
+          "Lo que Antwork guarda: la URL de la instancia, la clave cifrada y el recuento de llamadas y errores de cada conexión. No guarda nada de lo que contiene una petición o una respuesta. El reenvío solo llega a direcciones https públicas, no sigue redirecciones y limita el tiempo, el tamaño y el ritmo de cada conexión.",
+          "Para desconectar, quita el conector en la app de IA, o elige \"Usar mi Antwork autoalojado\" → \"Desconectar una instancia\" en la misma página de acceso con la misma URL y clave. Cualquiera de las dos borra la clave guardada. Revocar la clave en tu instancia también termina la conexión: Antwork borra su copia en la siguiente petición.",
+          "Si la app de IA dice que tu instancia no responde, rechazó la clave o es demasiado antigua, arranca la instancia, crea una clave nueva o actualízala."
+        ],
+        "links": [
+          {
+            "to": "/docs/self-hosting/upgrades",
+            "label": "Actualizaciones"
+          },
+          {
+            "to": "/docs/mcp",
+            "label": "El servidor MCP"
           }
         ]
       },

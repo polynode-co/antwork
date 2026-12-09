@@ -93,6 +93,8 @@ ANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js login
 ANTWORK_MCP_URL=http://localhost:8081/mcp node packages/cli/dist/index.js tools
 ```
 
+**Connect your instance to Claude/ChatGPT** through the listed Antwork connector, instead of a custom connector set up by hand. Your agent service must be reachable over https on the default port from the internet, and run MCP server version 1.0.4 or newer (`version` in `server.json`). Create an API key on your instance (Settings → Developer), add the Antwork connector in Claude, ChatGPT, Perplexity or another MCP app, and on the sign-in page choose "Use my self-hosted Antwork" with your MCP server URL (`https://your-agent.example/mcp`) and the key. The hosted service checks the instance with the key, stores the key encrypted, and relays each MCP request to your `/mcp` unchanged; it stores nothing a request or answer contains, only counts per connection. Removing the connector, "Disconnect an instance" on the same page, or revoking the key on your instance deletes the stored key. The relay is `agent-service/app/relay/`; more in the docs at `/docs/self-hosting#connect-your-instance`.
+
 **Publishing scheduled posts.** Antwork's hosted version publishes through Google Cloud Tasks. Without a queue (`CLOUD_TASKS_POSTS_SCHEDULER_QUEUE` empty), "publish now" goes out at once, and a scheduled post goes out when something calls `/api/cron/publish-due` after its time. Call it every minute from any scheduler (system cron, a CI schedule, a hosted cron service), with a random `CRON_SECRET` of at least 32 characters set in `.env` (`openssl rand -base64 48`):
 
 ```bash

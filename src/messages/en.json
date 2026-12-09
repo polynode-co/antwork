@@ -12094,6 +12094,44 @@
     "authorizing": "Authorizing",
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
     "trustCopy": "Revoke any time from Settings → Connected apps.",
+    "selfHosted": {
+      "open": "Use my self-hosted Antwork",
+      "eyebrow": "Self-hosted",
+      "title": "Connect your own Antwork",
+      "body": "Running Antwork yourself? Antwork checks your instance with an API key from it, stores the key encrypted, and passes {client}'s requests to your instance unchanged. No Antwork account needed.",
+      "urlLabel": "Your instance's MCP server URL",
+      "urlPlaceholder": "https://mcp.example.com/mcp",
+      "keyLabel": "API key from your instance",
+      "keyHint": "Create one on your instance in Settings → Developer. It starts with ak_.",
+      "connect": "Connect my instance",
+      "connecting": "Checking your instance…",
+      "security": "Only public https addresses. Nothing your AI sends or gets back is stored here, only counts of calls and errors.",
+      "toDisconnect": "Disconnect an instance",
+      "toConnect": "Connect an instance",
+      "docs": "How it works",
+      "disconnectEyebrow": "Self-hosted",
+      "disconnectTitle": "Disconnect an instance",
+      "disconnectBody": "Give the same URL and key. Antwork deletes its stored copy of the key, and every AI app connected with it stops reaching your instance.",
+      "disconnect": "Delete the stored key",
+      "disconnecting": "Deleting…",
+      "deleted": "{count, plural, =0 {No connection used that URL and key.} one {Deleted one connection and its stored key.} other {Deleted # connections and their stored keys.}}",
+      "errors": {
+        "invalid_url": "That URL can't be used. Give your instance's MCP server URL: https, the default port, nothing after the path (for example https://mcp.example.com/mcp).",
+        "invalid_key": "That isn't an Antwork API key. Create one on your instance in Settings → Developer: it starts with ak_.",
+        "blocked_host": "That address is private or reserved. Antwork only reaches instances on a public https address.",
+        "unreachable": "Your instance didn't answer. Check that it's running and reachable over https from the internet.",
+        "timeout": "Your instance took too long to answer. Check that it's running, then try again.",
+        "redirected": "Your instance answered with a redirect. Give the final MCP server URL, the one that answers without redirecting.",
+        "not_antwork": "That address didn't answer as an Antwork MCP server. The URL usually ends in /mcp.",
+        "key_rejected": "Your instance refused this key. Check that the key exists there and isn't revoked.",
+        "version_too_old": "Your instance runs an Antwork release too old for this. Upgrade it to the latest release, then try again.",
+        "response_too_large": "Your instance sent an answer larger than Antwork carries.",
+        "unavailable": "Connecting a self-hosted instance isn't available right now. Try again shortly.",
+        "authorization_expired": "This sign-in request expired. Start again from your AI app.",
+        "temporarily_unavailable": "Too many attempts. Wait a few minutes, then try again.",
+        "generic": "Something went wrong. Try again."
+      }
+    },
     "authorizedEyebrow": "Authorized",
     "authorizedTitle": "Connection live.",
     "authorizedBody": "<name>{client}</name> can now talk to your Antwork workspace. You can close this tab and head back to the app.",
@@ -17492,6 +17530,34 @@
           {
             "to": "/docs/self-hosting/upgrades",
             "label": "Upgrades"
+          }
+        ]
+      },
+      {
+        "id": "connect-your-instance",
+        "title": "Connect your instance to Claude or ChatGPT",
+        "body": [
+          "Your instance can use the listed Antwork connector in Claude, ChatGPT, Perplexity and other MCP apps, instead of a custom connector you set up by hand."
+        ],
+        "items": [
+          "Your instance's MCP server is reachable from the internet over https on the default port, and runs Antwork MCP server 1.0.4 or newer (the `version` in `server.json`).",
+          "On your instance, create an API key in Settings → Developer, with the scopes the AI should have: `read`, `write`, `publish`, `media`.",
+          "In the AI app, add the Antwork connector as usual. On Antwork's sign-in page, choose \"Use my self-hosted Antwork\" and give your instance's MCP server URL (for example `https://mcp.example.com/mcp`) and the key.",
+          "Antwork checks your instance with that key, stores the key encrypted, and relays every request from the AI app to your instance's `/mcp`, unchanged."
+        ],
+        "after": [
+          "What Antwork keeps: the instance URL, the encrypted key, and counts of calls and errors per connection. Nothing a request or an answer contains is stored. The relay only reaches public https addresses, follows no redirects, and limits time, size and rate per connection.",
+          "To disconnect, remove the connector in the AI app, or choose \"Use my self-hosted Antwork\" → \"Disconnect an instance\" on the same sign-in page with the same URL and key. Either deletes the stored key. Revoking the key on your instance ends the connection too: Antwork deletes its copy on the next request.",
+          "When the AI app says your instance did not answer, refused the key or is too old, start the instance, create a new key, or upgrade it."
+        ],
+        "links": [
+          {
+            "to": "/docs/self-hosting/upgrades",
+            "label": "Upgrades"
+          },
+          {
+            "to": "/docs/mcp",
+            "label": "The MCP server"
           }
         ]
       },
