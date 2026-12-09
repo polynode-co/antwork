@@ -13250,7 +13250,13 @@
     "sentEyebrow": "Testimonial sent",
     "thanksTitle": "Thanks for your testimonial.",
     "thanksBody": "We'll read it, and if we'd like to feature it on antwork.io, we'll email you before it goes live. You can come back to this page any time to edit it.",
-    "reviewBonusNote": "Write it honestly, good or bad: your {days} extra trial days don't depend on what you write or how you rate Antwork.",
+    "submitBonus": "Send and get {days} more days",
+    "bonus": {
+      "eyebrow": "Your trial bonus · +{days} days",
+      "nowLabel": "Trial ends now",
+      "afterLabel": "After you send this",
+      "note": "Send it before {end} and your {plan} trial runs until {newEnd}. Write it honestly, good or bad: the extra days don't depend on what you write or how you rate Antwork. Once per account."
+    },
     "reviewBonusGranted": "We've added {days} days to your trial: it now ends on {date}.",
     "goToApp": "Go to app",
     "errors": {
