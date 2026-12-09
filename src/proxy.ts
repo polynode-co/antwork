@@ -237,11 +237,13 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - robots.txt, sitemap.xml, etc.
-     * 
+     * - __/ (Firebase Auth's handler, proxied to firebaseapp.com by the
+     *   rewrites in next.config.mjs; a locale prefix would 404 it)
+     *
      * Note: We include static files in the matcher so we can rewrite
      * locale-prefixed static file requests (e.g., /en/logo.svg -> /logo.svg)
      */
-    '/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.*).*)',
+    '/((?!api/|__/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.*).*)',
   ],
 }
 

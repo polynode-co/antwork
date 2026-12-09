@@ -97,6 +97,58 @@ describe('Firebase web config', () => {
     expect(emptyArgs.firebase.apiKey).toBe(prd.firebase.apiKey)
   })
 
+  describe('auth handler on the app’s own origin (#185)', () => {
+    const g = globalThis as unknown as { window?: { location: { host: string } } }
+    const onHost = async (host: string, values: Parameters<typeof configWith>[0]) => {
+      g.window = { location: { host } }
+      try {
+        return await configWith(values)
+      } finally {
+        delete g.window
+      }
+    }
+    const PRD = { NODE_ENV: 'production', NEXT_PUBLIC_ENV: 'prd', NEXT_PUBLIC_PROJECT_ID: 'antwork-app-prd-01' } as const
+
+    it('names the page’s host as authDomain on antwork.io and dev.antwork.io', async () => {
+      expect((await onHost('antwork.io', PRD)).firebase.authDomain).toBe('antwork.io')
+      const dev = await onHost('dev.antwork.io', { NODE_ENV: 'production', NEXT_PUBLIC_ENV: 'dev' })
+      expect(dev.firebase.authDomain).toBe('dev.antwork.io')
+    })
+
+    it('keeps firebaseapp.com on hosts whose handler Google does not redirect to', async () => {
+      for (const host of ['localhost:3000', 'www.antwork.io', 'antwork-app-abc.run.app', 'dev.antwork.io']) {
+        expect((await onHost(host, PRD)).firebase.authDomain).toBe('antwork-app-prd-01.firebaseapp.com')
+      }
+    })
+
+    it('lets NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN win, and never applies to another project', async () => {
+      const set = await onHost('antwork.io', { ...PRD, NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'auth.example.com' })
+      expect(set.firebase.authDomain).toBe('auth.example.com')
+      const other = await onHost('antwork.io', { ...PRD, NEXT_PUBLIC_PROJECT_ID: 'acme-social' })
+      expect(other.firebase.authDomain).toBe('acme-social.firebaseapp.com')
+    })
+
+    it('keeps firebaseapp.com on the server, which never opens a popup', async () => {
+      expect((await configWith(PRD)).firebase.authDomain).toBe('antwork-app-prd-01.firebaseapp.com')
+    })
+
+    it('proxies the handler paths to the project’s firebaseapp.com, past the locale proxy', () => {
+      const config = read('next.config.mjs')
+      expect(config).toMatch(/source: '\/__\/auth\/:path\*', destination: `\$\{firebaseHandler\}\/__\/auth\/:path\*`/)
+      expect(config).toMatch(/source: '\/__\/firebase\/init\.json'/)
+      expect(config).toMatch(/const firebaseHandler = `https:\/\/\$\{firebaseProject\}\.firebaseapp\.com`/)
+
+      const matcher = read('src/proxy.ts').match(/'(\/\(\(\?!api\/[^']+)'/)?.[1]
+      expect(matcher).toBeDefined()
+      const matches = (path: string) => new RegExp(`^${matcher}$`).test(path)
+      expect(matches('/__/auth/handler')).toBe(false)
+      expect(matches('/__/auth/iframe.js')).toBe(false)
+      expect(matches('/__/firebase/init.json')).toBe(false)
+      expect(matches('/login')).toBe(true)
+      expect(matches('/es/oauth/consent')).toBe(true)
+    })
+  })
+
   it('ships no Stripe key and no Antwork project in the example env files', () => {
     expect(read('src/lib/config.ts')).not.toMatch(/pk_(test|live)_/)
     expect(read('.env.example')).not.toMatch(/antwork-app-/)

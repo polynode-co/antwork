@@ -208,6 +208,28 @@ const nextConfig = {
   // config that looks live is how you get someone "fixing" a file that never runs.
 
   
+  // Firebase Auth's handler, served from our own origin (#185). On antwork.io
+  // and dev.antwork.io the browser config names the page's own host as its
+  // `authDomain` (`SAME_ORIGIN_AUTH_HOSTS` in src/lib/config.ts), so the Google
+  // sign-in popup opens `/__/auth/handler` here instead of on firebaseapp.com,
+  // and the state the handler keeps while Google is open stays first-party in
+  // browsers that partition storage (every iOS browser). This proxies those
+  // paths to the project's own handler, as Firebase's guide on redirect
+  // sign-in in storage-partitioned browsers describes. `beforeFiles`, so no
+  // page route can shadow them; `src/proxy.ts` leaves `/__/` alone.
+  async rewrites() {
+    const firebaseProject =
+      process.env.NEXT_PUBLIC_PROJECT_ID ||
+      (process.env.NEXT_PUBLIC_ENV === 'prd' ? 'antwork-app-prd-01' : 'antwork-app-dev-01')
+    const firebaseHandler = `https://${firebaseProject}.firebaseapp.com`
+    return {
+      beforeFiles: [
+        { source: '/__/auth/:path*', destination: `${firebaseHandler}/__/auth/:path*` },
+        { source: '/__/firebase/init.json', destination: `${firebaseHandler}/__/firebase/init.json` },
+      ],
+    }
+  },
+
   // Add HTTP headers for performance
   // Only apply aggressive caching in production (prd) to allow hot reloading in dev/stg
   async headers() {
