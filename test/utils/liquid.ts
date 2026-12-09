@@ -1,8 +1,9 @@
 /**
  * Just enough Liquid to render the lifecycle email templates: `{{ a.b }}` with
- * the `default` and `replace` filters (any other filter is ignored), and
- * `{% if %}/{% elsif %}/{% else %}/{% endif %}` over `and`/`or` and the
- * comparisons they use. PostHog's renderer is the real one; this checks the
+ * the `default`, `replace`, `split`, `first`, `downcase`, `upcase` and
+ * `escape` filters (any other filter is ignored), `.size`, and
+ * `{% if %}/{% elsif %}/{% else %}/{% endif %}` over `and`/`or`, `contains`
+ * and the comparisons they use. PostHog's renderer is the real one; this checks the
  * branches read as sentences.
  */
 export function renderLiquid(
@@ -19,10 +20,21 @@ export function renderLiquid(
     const m = f.trim().match(/^(\w+)\s*(?::\s*(.*))?$/)
     if (!m) return v
     const args = (m[2] ?? '').split(/\s*,\s*/).map(literal)
-    if (m[1] === 'default') return blank(v) ? args[0] : v
+    // A literal, or another property (`default: person.properties.displayName`).
+    if (m[1] === 'default') return blank(v) ? (args[0] ?? (m[2] ? value(m[2]) : undefined)) : v
     if (m[1] === 'replace' && args[0] !== undefined) return String(v ?? '').split(args[0]).join(args[1] ?? '')
+    // The greeting's name checks (`liquidGreeting`), as LiquidJS does them: nil reads as ''.
+    if (m[1] === 'split' && args[0] !== undefined) return blank(v) ? [] : String(v).split(args[0])
+    if (m[1] === 'first') return Array.isArray(v) ? v[0] : v
+    if (m[1] === 'downcase') return String(v ?? '').toLowerCase()
+    if (m[1] === 'upcase') return String(v ?? '').toUpperCase()
+    if (m[1] === 'escape')
+      return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
     return v
   }
+  /** `x.size` is a string's or list's length; any other key, a field. */
+  const field = (o: unknown, k: string): unknown =>
+    k === 'size' && (typeof o === 'string' || Array.isArray(o)) ? o.length : (o as Record<string, unknown> | undefined)?.[k]
   const value = (expr: string): unknown => {
     const [head, ...filters] = expr.split('|')
     const e = head.trim()
@@ -37,16 +49,22 @@ export function renderLiquid(
       v = e
         .split('.')
         .slice(1)
-        .reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], vars[e.split('.')[0]])
+        .reduce<unknown>(field, vars[e.split('.')[0]])
     // PostHog's own variables (`unsubscribe_url`), left as a marker.
     else if (/^\w+$/.test(e)) v = `[${e}]`
     else if (!/^(event|person)\./.test(e)) throw new Error(`unknown expression ${e}`)
-    else v = e.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], scope)
+    else v = e.split('.').reduce<unknown>(field, scope)
     return filters.reduce(filter, v)
   }
   const truthy = (cond: string): boolean =>
     cond.split(/\s+or\s+/).some((alt) =>
       alt.split(/\s+and\s+/).every((part) => {
+        const has = part.match(/^(.+?)\s+contains\s+(.+)$/)
+        if (has) {
+          const [list, item] = [value(has[1]), value(has[2])]
+          if (Array.isArray(list)) return list.includes(item)
+          return typeof list === 'string' && typeof item === 'string' && list.includes(item)
+        }
         const m = part.match(/^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/)
         if (!m) {
           const v = value(part)
@@ -72,7 +90,8 @@ export function renderLiquid(
     )
   const tokens = template.split(/({%[\s\S]*?%})/)
   let i = 0
-  const block = (): { out: string; end: string } => {
+  // `live` is false inside a branch not taken: its `assign`s must not run.
+  const block = (live = true): { out: string; end: string } => {
     let out = ''
     while (i < tokens.length) {
       const t = tokens[i++]
@@ -84,8 +103,7 @@ export function renderLiquid(
       const [, name, arg] = tag
       if (name === 'assign') {
         const [target, ...rest] = arg.split('=')
-        // The greeting's first name these renders leave out; anything else is evaluated.
-        vars[target.trim()] = target.trim() === 'first_name' ? undefined : value(rest.join('='))
+        if (live) vars[target.trim()] = value(rest.join('='))
         continue
       }
       if (name === 'for') {
@@ -100,7 +118,7 @@ export function renderLiquid(
         for (const item of items.length ? items : [{}]) {
           i = start
           vars[m[1]] = item
-          const r = block()
+          const r = block(live && items.length > 0)
           if (items.length) out += r.out
         }
         vars[m[1]] = saved
@@ -110,7 +128,7 @@ export function renderLiquid(
         // `{% case x %}{% when 'a', 'b' %}…{% else %}…{% endcase %}`.
         const subject = value(arg)
         // Each branch head comes back as the `end` of the block before it.
-        let r = block()
+        let r = block(false)
         let chosen: string | null = null
         while (r.end && r.end !== 'endcase') {
           const kind = r.end.split(' ')[0]
@@ -121,7 +139,7 @@ export function renderLiquid(
                 .slice(kind.length + 1)
                 .split(',')
                 .some((alt) => value(alt) === subject))
-          r = block()
+          r = block(live && take)
           if (take) chosen = r.out
         }
         out += chosen ?? ''
@@ -129,13 +147,14 @@ export function renderLiquid(
       }
       if (name === 'if') {
         let chosen: string | null = null
-        let take = truthy(arg)
-        let r = block()
+        // A dead branch's conditions may read variables its skipped `assign`s never set.
+        let take = live && truthy(arg)
+        let r = block(live && take)
         if (take) chosen = r.out
         while (r.end !== 'endif') {
           const kind = r.end.split(' ')[0]
-          take = chosen === null && (kind === 'else' || truthy(r.end.slice(kind.length + 1)))
-          r = block()
+          take = live && chosen === null && (kind === 'else' || truthy(r.end.slice(kind.length + 1)))
+          r = block(live && take)
           if (take) chosen = r.out
         }
         out += chosen ?? ''
