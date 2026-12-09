@@ -90,6 +90,8 @@ describe('a new connect with no room left', () => {
       platform,
       reason: 'account_limit_reached',
       refusedBeforeOauth: true,
+      // Instagram and Facebook: the request's device, as their starts carry (`connect-device.ts`).
+      device: platform === 'bluesky' ? undefined : { os: 'other', deviceType: 'desktop', inAppBrowser: 'none', client: null },
     })
     // It never reached a provider, so it is not a started attempt.
     expect(captureStarted).not.toHaveBeenCalled()

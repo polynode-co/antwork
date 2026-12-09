@@ -5,6 +5,7 @@ import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectLoginType, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
+import { connectDeviceFromRequest } from '@/lib/socials/connect-device';
 import {
   FACEBOOK_AUTO_BUSINESS,
   FACEBOOK_DECLINE_GUIDE,
@@ -36,7 +37,9 @@ export async function GET(request: NextRequest) {
 
 
   // At the limit already: say so now, not after the provider's login or form.
-  const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'facebook', searchParams });
+  // Device, OS, in-app browser and AI client, for every connect event (`connect-device.ts`).
+  const device = connectDeviceFromRequest(request);
+  const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'facebook', searchParams, device });
   if (limitRefusal) return limitRefusal;
 
   if (!process.env.FACEBOOK_CLIENT_ID) {
@@ -150,6 +153,7 @@ export async function GET(request: NextRequest) {
     flowId,
     loginType: login.variant,
     loginVariantSource: login.source,
+    device,
   });
 
   return markConnectLoginType(

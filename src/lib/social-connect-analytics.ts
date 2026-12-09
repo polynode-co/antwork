@@ -10,6 +10,7 @@ import { getAccountAllowance } from '@/lib/billing/account-allowance-server'
 import { countBillableAccounts } from '@/lib/quota-helpers'
 import { isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { closeConnectAttempts, recordConnectAttempt, type ConnectedNote } from '@/lib/socials/connect-attempts'
+import { metaConnectDeviceProps, type ConnectDevice } from '@/lib/socials/connect-device'
 import {
   instagramLoginProps,
   type MetaLoginType,
@@ -187,17 +188,29 @@ export async function captureSocialConnectStarted(args: {
    */
   loginType?: MetaLoginType
   loginVariantSource?: InstagramLoginVariantSource
+  /**
+   * Instagram and Facebook only: device, OS, in-app browser and AI client of
+   * the connect request (`connectDeviceFromRequest`). Stored on the attempt,
+   * so its failure and abandon carry the same.
+   */
+  device?: ConnectDevice | null
+  /** Continues the attempt it supersedes (Facebook's business leg): inherit its `client`. */
+  continuesAttempt?: boolean
 }): Promise<void> {
+  const isMeta = args.platform === 'instagram' || args.platform === 'facebook'
   // The server-side half of abandonment: the sweep in /api/cron/connect-sweep
   // reads this document. Fail-soft on its own, so it never costs the event.
-  await recordConnectAttempt({
-    userId: args.userId,
-    workspaceId: args.workspaceId,
-    platform: args.platform,
-    isReconnect: args.isReconnect,
-    surface: args.surface,
-    loginType: args.platform === 'instagram' || args.platform === 'facebook' ? args.loginType : undefined,
-  })
+  const device =
+    (await recordConnectAttempt({
+      userId: args.userId,
+      workspaceId: args.workspaceId,
+      platform: args.platform,
+      isReconnect: args.isReconnect,
+      surface: args.surface,
+      loginType: isMeta ? args.loginType : undefined,
+      device: isMeta ? args.device : undefined,
+      continuesAttempt: args.continuesAttempt,
+    })) ?? null
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_STARTED, {
       platform: args.platform,
@@ -209,6 +222,7 @@ export async function captureSocialConnectStarted(args: {
       ...(args.businessAccess ? { business_access: true } : {}),
       ...(args.flowId ? { connect_flow_id: args.flowId } : {}),
       ...instagramLoginProps(args.platform, args.loginType, args.loginVariantSource),
+      ...metaConnectDeviceProps(args.platform, device ?? args.device),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;
@@ -297,9 +311,17 @@ export async function captureSocialConnectFailed(args: {
   providerError?: string
   /** The provider's `error_description`, for a token-exchange refusal. */
   providerErrorDescription?: string
+  /**
+   * Instagram and Facebook only: the device of a failure that has no attempt
+   * to read it from (a refusal before OAuth). Otherwise the attempt this
+   * failure closes supplies it, as `social_connect_started` reported it.
+   */
+  device?: ConnectDevice | null
 }): Promise<void> {
+  let attemptDevice: ConnectDevice | null = null
   if (args.userId) {
-    await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed', reason: args.reason })
+    attemptDevice =
+      (await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed', reason: args.reason })) ?? null
   }
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_FAILED, {
@@ -312,6 +334,7 @@ export async function captureSocialConnectFailed(args: {
       ...(args.providerError ? { provider_error: args.providerError } : {}),
       ...(args.providerErrorDescription ? { provider_error_description: args.providerErrorDescription } : {}),
       ...instagramLoginProps(args.platform, args.loginType),
+      ...metaConnectDeviceProps(args.platform, attemptDevice ?? args.device),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;

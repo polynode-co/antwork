@@ -13,7 +13,7 @@ export function getInAppBrowser(): string | null {
   return inAppBrowserFor(navigator.userAgent || '');
 }
 
-function inAppBrowserFor(ua: string): string | null {
+export function inAppBrowserFor(ua: string): string | null {
   if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'Facebook';
   if (/Instagram/i.test(ua)) return 'Instagram';
   if (/Threads/i.test(ua)) return 'Threads';
