@@ -217,8 +217,10 @@ function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   const connectionsUrl = homeLink(locale, 'connections', { campaign: CAMPAIGN, content: 'reconnect' })
   const postsUrl = homeLink(locale, 'posts', { campaign: CAMPAIGN, content: 'open-posts' })
-  // `/docs/troubleshooting/post-failed`: the reasons a post fails.
-  const helpUrl = withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/docs/troubleshooting/post-failed`, {
+  // `/docs/troubleshooting/post-failed`, at the platform's section: its
+  // reasons and what to change. The anchor is the event's platform (`x`,
+  // `instagram`, ...); a platform with no section of its own opens the page's top.
+  const helpUrl = withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/docs/troubleshooting/post-failed#{{ event.properties.platform }}`, {
     campaign: CAMPAIGN,
     content: 'help',
   })

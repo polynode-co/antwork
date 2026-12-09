@@ -55,6 +55,7 @@ from app.firestore.workspace import (
 )
 from app.mcp import (
     confirm,
+    help_links,
     nextjs_client,
     platform_rules,
     publish_timing,
@@ -4717,6 +4718,7 @@ def _format_publish_results(
                 out["error"] = entry["errorMessage"]
             if entry.get("actionableAdvice"):
                 out["advice"] = entry["actionableAdvice"]
+            out["helpUrl"] = help_links.post_failure_help(p, entry.get("errorMessage"), entry.get("actionableAdvice"))
         elif status == "sent_to_app":
             out["message"] = SENT_TO_APP_MESSAGE
 
@@ -9014,6 +9016,8 @@ def _reporting_wrapper(registered_tool_name: str, fn):
         # `{"error": ...}`, which the SDK alone reads as a success.
         # A stored post written before the repair can still carry one.
         result = text_repair.repair(result)
+        # The troubleshooting section for a refusal the user acts on (`help_links.py`).
+        result = help_links.attach(result)
         mcp_sdk.record_tool_result(result)
         _note_call(registered_tool_name, kwargs, result=result)
         return result

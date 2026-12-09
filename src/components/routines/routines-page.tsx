@@ -16,7 +16,7 @@ import { ListenWarning } from './listen-warning'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import type { PublicRoutine } from '@/lib/routines/routines'
-import { nextRunLabel, problemReason, problemRun, routinePlatforms } from './routine-sentence'
+import { nextRunLabel, problemHelpPath, problemReason, problemRun, routinePlatforms } from './routine-sentence'
 import {
   ROUTINE_TABS,
   inTab,
@@ -170,7 +170,10 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
                     <span className="font-semibold text-ink">
                       {t('list.alertTitle', { name: r.name, date: alertDate(run.dueAt ?? run.firedAt ?? run.startedAt, r.cadence.timezone, locale) })}
                     </span>{' '}
-                    {problemReason(run, r, tr)}
+                    {problemReason(run, r, tr)}{' '}
+                    <Link href={problemHelpPath(run) as never} target="_blank" className="underline hover:no-underline">
+                      {t('alert.howToFix')}
+                    </Link>
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 pl-7 md:pl-0">

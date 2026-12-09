@@ -1726,7 +1726,8 @@
       "googlePendingTitle": "Esperando a la ventana de Google.",
       "googlePendingBody": "¿No la ves? Puede estar detrás de esta ventana o cerrada. Ábrela otra vez, o escribe tu email abajo y te enviaremos un enlace para entrar. Es la misma cuenta.",
       "googlePendingReopen": "Abrir Google otra vez",
-      "googlePendingEmail": "Usar el enlace por email"
+      "googlePendingEmail": "Usar el enlace por email",
+      "howToFix": "Cómo arreglarlo"
     },
     "resetPassword": {
       "title": "Restablecer Contraseña",
@@ -4617,6 +4618,7 @@
         "reconnectEyebrow": "Vuelve a conectar para ver los comentarios",
         "reconnectBody": "{platform} rechazó el permiso de esta cuenta para leer o responder comentarios. Vuelve a conectarla e inténtalo de nuevo.",
         "reconnectAction": "Volver a conectar",
+        "howToFix": "Cómo arreglarlo",
         "upgradeEyebrow": "En todos los planes de pago",
         "upgradeBody": "Lee y responde a los comentarios de tus publicaciones de {platform} desde Antwork, en la web o desde tu IA. Free sigue redactando, programando y publicando.",
         "upgradeBodyReadOnly": "Lee los comentarios de tus publicaciones de {platform} desde Antwork, en la web o desde tu IA. Responder desde Antwork aún no está disponible en {platform}. Free sigue redactando, programando y publicando.",
@@ -6193,6 +6195,7 @@
         "fileUnreadable": "{count, plural, one {Este archivo no se pudo leer y no se adjuntó. Guárdalo en este ordenador y vuelve a elegirlo.} other {# archivos no se pudieron leer y no se adjuntaron. Guárdalos en este ordenador y vuelve a elegirlos.}}",
         "uploadPartial": "{count, plural, one {Se adjuntó # archivo} other {Se adjuntaron # archivos}}.",
         "retryUpload": "Reintentar",
+        "howToFix": "Cómo arreglarlo",
         "keepScreenOpen": "Mantén esta pantalla abierta hasta que termine.",
         "uploadProgress": "{percent}% subido.",
         "uploadResuming": "La subida se pausó con la pantalla oculta. Reintentando…",
@@ -6872,6 +6875,7 @@
       "writePost": "Escribir una publicación",
       "connectFailedDescription": "Algo falló al volver de {platform}. No ha cambiado nada en Antwork.",
       "tryAgain": "Reintentar",
+      "howToFix": "Cómo arreglarlo",
       "connected": {
         "x": "X conectado",
         "linkedin": "LinkedIn conectado",
@@ -14227,7 +14231,8 @@
       "neverStarted": "{ai} no la inició.",
       "noCallback": "{ai} recibió el inicio pero nunca llamó a Antwork.",
       "runNow": "Ejecutar ahora",
-      "checkSetup": "Revisar configuración"
+      "checkSetup": "Revisar configuración",
+      "howToFix": "Cómo arreglarlo"
     },
     "listenWarning": {
       "title": "{name} no se ejecutará el {day} a las {time}.",
@@ -16651,8 +16656,8 @@
           ],
           "links": [
             {
-              "href": "/docs/troubleshooting/connect-account#facebook",
-              "label": "Conectar una página de Facebook"
+              "href": "/docs/troubleshooting/facebook-connect#access-revoked",
+              "label": "Guía para conectar Facebook"
             }
           ]
         },

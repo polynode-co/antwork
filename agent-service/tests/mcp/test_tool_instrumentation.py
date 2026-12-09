@@ -109,5 +109,9 @@ class TestReportingBehaviour:
 
         wrapped = server._reporting_wrapper("get_post", refuses)
 
-        assert await wrapped() == {"error": "Post not found."}
+        # The wrapper adds the troubleshooting link (`help_links.py`), nothing else.
+        assert await wrapped() == {
+            "error": "Post not found.",
+            "helpUrl": "https://antwork.io/docs/mcp/troubleshooting#post-not-found",
+        }
         assert reported == []

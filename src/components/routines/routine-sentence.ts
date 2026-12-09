@@ -175,6 +175,23 @@ export function problemReason(run: PublicRoutineRun, r: Pick<PublicRoutine, 'tri
   return t(`runsExtra.reasons.${run.fireError && KNOWN_REASONS.has(run.fireError) ? run.fireError : 'other'}`)
 }
 
+/** The `/docs/troubleshooting/autopilot` section for a run that didn't happen (its anchors are the section ids). */
+export function problemHelpPath(run: Pick<PublicRoutineRun, 'outcome' | 'fireError'>): string {
+  const page = '/docs/troubleshooting/autopilot'
+  if (run.outcome === 'no_callback') return `${page}#no-callback`
+  if (run.outcome === 'missed' && !run.fireError) return `${page}#never-started`
+  const byError: Record<string, string> = {
+    token_invalid: 'token',
+    routine_paused_or_bad_request: 'claude-paused',
+    routine_not_found: 'claude-paused',
+    no_access: 'claude-access',
+    no_subscriptions: 'chatgpt',
+    no_endpoints: 'webhook',
+  }
+  const section = run.fireError ? byError[run.fireError] : undefined
+  return section ? `${page}#${section}` : page
+}
+
 /** "Started by Antwork" for a routine Antwork starts; "ChatGPT's own schedule" for the rest. */
 export function runsInLabel(r: Pick<PublicRoutine, 'trigger' | 'runs'>, t: Translate): { label: string; antwork: boolean } {
   const kind: RoutineTriggerKind = r.trigger?.kind ?? 'own_scheduler'

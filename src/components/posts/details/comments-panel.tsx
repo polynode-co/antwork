@@ -13,6 +13,7 @@ import { weightedLength } from '@/lib/platforms/common/weighted-count'
 import type { Comment } from '@/lib/comments/types'
 import { THREADS_REPLY_CONTROLS } from '@/lib/platforms/threads/reply-control'
 import { Link } from '@/i18n/routing'
+import { commentsHelpPath } from '@/lib/troubleshooting-links'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { usePostGone } from './post-gone'
 
@@ -420,7 +421,14 @@ export function CommentsPanel({
         )}
 
       {state.kind === 'unsupported' &&
-        notice(<p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t(`reasons.${state.reason}`, { platform: platformName })}</p>)}
+        notice(
+          <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">
+            {t(`reasons.${state.reason}`, { platform: platformName })}{' '}
+            <Link href={commentsHelpPath(state.reason) as never} target="_blank" className="underline hover:no-underline">
+              {t('howToFix')}
+            </Link>
+          </p>,
+        )}
 
       {state.kind === 'upgrade' &&
         notice(
@@ -437,7 +445,12 @@ export function CommentsPanel({
         notice(
           <>
             <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-muted">{t('reconnectEyebrow')}</span>
-            <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t('reconnectBody', { platform: platformName })}</p>
+            <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">
+              {t('reconnectBody', { platform: platformName })}{' '}
+              <Link href={commentsHelpPath('reconnect') as never} target="_blank" className="underline hover:no-underline">
+                {t('howToFix')}
+              </Link>
+            </p>
             <button type="button" onClick={onReconnect} className={flatButtonClass('neutral', 'xs', 'self-start')}>
               {t('reconnectAction')}
             </button>

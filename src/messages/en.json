@@ -1726,7 +1726,8 @@
       "googlePendingTitle": "Waiting for the Google window.",
       "googlePendingBody": "Can't see it? It may be behind this window, or closed. Open it again, or enter your email below and we'll send you a sign-in link. It's the same account.",
       "googlePendingReopen": "Open Google again",
-      "googlePendingEmail": "Use the email link"
+      "googlePendingEmail": "Use the email link",
+      "howToFix": "How to fix this"
     },
     "resetPassword": {
       "title": "Reset Password",
@@ -4617,6 +4618,7 @@
         "reconnectEyebrow": "Reconnect to see comments",
         "reconnectBody": "{platform} refused this account's permission to read or reply to comments. Reconnect it and try again.",
         "reconnectAction": "Reconnect",
+        "howToFix": "How to fix this",
         "upgradeEyebrow": "On every paid plan",
         "upgradeBody": "Read and reply to the comments on your {platform} posts from Antwork, on the web or from your AI. Free keeps drafting, scheduling and publishing.",
         "upgradeBodyReadOnly": "Read the comments on your {platform} posts from Antwork, on the web or from your AI. Replying from Antwork isn't available on {platform} yet. Free keeps drafting, scheduling and publishing.",
@@ -6177,6 +6179,7 @@
         "fileUnreadable": "{count, plural, one {This file could not be read, so it wasn't attached. Save it on this computer and pick it again.} other {# files could not be read, so they weren't attached. Save them on this computer and pick them again.}}",
         "uploadPartial": "{count, plural, one {# file was} other {# files were}} attached.",
         "retryUpload": "Retry",
+        "howToFix": "How to fix this",
         "keepScreenOpen": "Keep this screen open until it finishes.",
         "uploadProgress": "{percent}% uploaded.",
         "uploadResuming": "Upload paused while the screen was hidden. Retrying…",
@@ -6872,6 +6875,7 @@
       "writePost": "Write a post",
       "connectFailedDescription": "Something went wrong on the way back from {platform}. Nothing changed in Antwork.",
       "tryAgain": "Try again",
+      "howToFix": "How to fix this",
       "connected": {
         "x": "X connected",
         "linkedin": "LinkedIn connected",
@@ -14227,7 +14231,8 @@
       "neverStarted": "{ai} never started it.",
       "noCallback": "{ai} got the start but never called Antwork.",
       "runNow": "Run it now",
-      "checkSetup": "Check setup"
+      "checkSetup": "Check setup",
+      "howToFix": "How to fix this"
     },
     "listenWarning": {
       "title": "{name} won't run on {day} at {time}.",
@@ -16651,8 +16656,8 @@
           ],
           "links": [
             {
-              "href": "/docs/troubleshooting/connect-account#facebook",
-              "label": "Connect a Facebook Page"
+              "href": "/docs/troubleshooting/facebook-connect#access-revoked",
+              "label": "Facebook connect guide"
             }
           ]
         },

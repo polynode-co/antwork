@@ -8,6 +8,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import type { PlatformFacts } from '@/lib/automation-pages'
 import type { PlatformTool, ToolLink } from '@/lib/cross-links'
+import { postFailureHelpPath } from '@/lib/troubleshooting-links'
 import { PostTo } from './post-to'
 import { HUB } from './socials-hub-content'
 import { SOCIAL_COMMON, fill, type FormatIcon, type L, type SocialContent } from './socials-content'
@@ -312,6 +313,14 @@ function DeeperBand({ slug, tools, mcpCompare, t }: { slug: string; tools: ToolL
   const items = [
     ...tools.map((tool) => ({ key: tool.tool, href: tool.href, kicker: t(SOCIAL_COMMON.toolKicker), text: t(TOOL_COPY[tool.tool].text), label: t(TOOL_COPY[tool.tool].label) })),
     { key: 'docs', href: `/docs/platforms#${slug}`, kicker: t(SOCIAL_COMMON.docsKicker), text: t(SOCIAL_COMMON.docs), label: t(SOCIAL_COMMON.docsLabel) },
+    // Where this network's refusals are explained (`troubleshooting-links.ts`).
+    {
+      key: 'troubleshoot',
+      href: postFailureHelpPath(slug, { errorMessage: '', actionableAdvice: '' }),
+      kicker: t(SOCIAL_COMMON.troubleshootKicker),
+      text: t(SOCIAL_COMMON.troubleshoot),
+      label: t(SOCIAL_COMMON.troubleshootLabel),
+    },
   ]
   return (
     <section className="bg-band border-t border-rule px-[18px] md:px-10 lg:px-20 py-16 md:py-20">

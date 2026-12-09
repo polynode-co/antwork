@@ -23,6 +23,8 @@ const BASE = '/docs/troubleshooting';
 export const TROUBLESHOOTING_PAGES = {
   hub: BASE,
   connect: `${BASE}/connect-account`,
+  instagramConnect: `${BASE}/instagram-connect`,
+  facebookConnect: `${BASE}/facebook-connect`,
   instagram: `${BASE}/instagram-disconnected`,
   postFailed: `${BASE}/post-failed`,
   media: `${BASE}/media`,
@@ -56,6 +58,40 @@ const DISCONNECTED_PLATFORM_SECTIONS: Record<string, string> = {
   pinterest: 'pinterest',
   threads: 'pinterest',
 };
+
+/** Where a connect that failed on the network's side is explained, per platform. */
+export function connectHelpPath(platform: string): string {
+  const page = TROUBLESHOOTING_PAGES.connect;
+  // Instagram and Facebook have their own guides (`connect-guides.ts`).
+  if (platform === 'instagram') return TROUBLESHOOTING_PAGES.instagramConnect;
+  if (platform === 'facebook') return TROUBLESHOOTING_PAGES.facebookConnect;
+  if (platform === 'youtube') return `${page}#youtube`;
+  if (platform === 'bluesky' || platform === 'discord' || platform === 'mastodon' || platform === 'telegram') return `${page}#others`;
+  return `${page}#window-closed`;
+}
+
+/** Where a comments refusal (`CommentsUnsupportedReason`, or a reconnect) is explained. */
+export function commentsHelpPath(reason: string): string {
+  const page = TROUBLESHOOTING_PAGES.comments;
+  switch (reason) {
+    case 'no_comments_api':
+    case 'discord_webhook':
+    case 'telegram_bot':
+      return `${page}#no-api`;
+    case 'linkedin_personal':
+      return `${page}#linkedin-personal`;
+    case 'story':
+      return `${page}#story`;
+    case 'reconnect':
+    case 'reconnect_for_comments':
+      return `${page}#reconnect`;
+    case 'comments_requires_upgrade':
+      return `${page}#plan`;
+    default:
+      // coming_soon, youtube_comments_scope, meta_reply_permission, meta_comments_permission
+      return `${page}#not-yet`;
+  }
+}
 
 /** Where to reconnect an account of this platform: Instagram has its own page. */
 export function reconnectHelpPath(platform: string): string {

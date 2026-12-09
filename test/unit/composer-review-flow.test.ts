@@ -17,7 +17,7 @@ describe('composer review flow', () => {
   it('opens a failed post editable instead of refusing it', () => {
     expect(page).toContain("const editable = post.status === 'draft' || post.status === 'scheduled' || post.status === 'failed'")
     expect(page).toMatch(/if \(editable\) \{\s*\n\s*\/\/|if \(editable\) \{/)
-    expect(page).toContain("loadedPostStatus === 'failed' ? <FailedPostNotice advice={loadedFailure} />")
+    expect(page).toContain("loadedPostStatus === 'failed' ? <FailedPostNotice advice={loadedFailure} helpHref={loadedFailureHelp} />")
   })
 
   it('reads a YouTube upload waiting for the daily reset as waiting, not failed (#3623)', () => {

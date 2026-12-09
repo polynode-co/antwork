@@ -7,7 +7,7 @@ import { reportHandledError } from '@/lib/error-reporting';
 import { reportClientFailure } from '@/lib/client-failure'
 import { FileText, Clock, Paperclip, Pencil, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount, UserTag } from '@/types/database'
@@ -391,6 +391,7 @@ export function ComposeCanvas({
   heading,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
+  const locale = useLocale()
   const tStorage = useTranslations('media.storage')
 
 
@@ -938,9 +939,14 @@ export function ComposeCanvas({
           label: tMedia('retryUpload'),
           onClick: () => { void uploadAndAttachRef.current(failed) },
         },
+        // Why uploads stop and what helps (`/docs/troubleshooting/media#web-upload`), in a new tab.
+        cancel: {
+          label: tMedia('howToFix'),
+          onClick: () => { window.open(`${locale === 'es' ? '/es' : ''}/docs/troubleshooting/media#web-upload`, '_blank', 'noopener') },
+        },
       }
     )
-  }, [user?.uid, workspaceId, setPostMedia, tMedia, tStorage, isMobileDevice])
+  }, [user?.uid, workspaceId, setPostMedia, tMedia, tStorage, isMobileDevice, locale])
   uploadAndAttachRef.current = uploadAndAttach
 
   // Paste (anywhere on the page) and drop (on the editor card), through the
