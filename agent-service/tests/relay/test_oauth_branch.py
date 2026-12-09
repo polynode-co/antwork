@@ -183,13 +183,26 @@ class TestDisconnect:
         assert list(db.docs(connections.COLLECTION)) == [other]
         assert events[-1][1] == "self_hosted_relay_disconnected"
 
-    async def test_another_key_deletes_nothing(self, db, consent, remote, events):
+    @pytest.mark.parametrize(
+        "other_key",
+        [
+            "ak_fedcba9876543210_" + "B" * 43,
+            # Same public half, another secret: found as a candidate, refused on compare.
+            "ak_0123456789abcdef_" + "B" * 43,
+        ],
+    )
+    async def test_another_key_deletes_nothing(self, db, consent, remote, events, other_key):
         await _connect(consent)
         answer = await relay_router.disconnect_self_hosted(
-            DisconnectRequest(instance_url=ENDPOINT, api_key="ak_fedcba9876543210_" + "B" * 43)
+            DisconnectRequest(instance_url=ENDPOINT, api_key=other_key)
         )
         assert answer == {"deleted": 0}
         assert len(db.docs(connections.COLLECTION)) == 1
+
+    async def test_no_hash_of_the_key_is_stored(self, db, consent, remote, events):
+        await _connect(consent)
+        [doc] = db.docs(connections.COLLECTION).values()
+        assert set(doc) == {"instanceUrl", "sealedKey", "keyId", "instanceVersion", "createdAt"}
 
 
 def test_the_consent_request_ttl_still_applies(db, consent, monkeypatch):

@@ -3,10 +3,11 @@
 One document per connection in `self_hosted_connections/{id}`:
 
 - `instanceUrl`: the instance's MCP endpoint, as `normalize_instance_url` made it;
-- `sealedKey`: the API key, sealed (`app/relay/sealed.py`); never stored in clear;
-- `keyHash`: sha256 of the key, so a disconnect that presents the key can find
-  its connections without opening every sealed value;
-- `keyId`: the key's public half (`ak_<keyId>_...`), never the secret;
+- `sealedKey`: the API key, sealed (`app/relay/sealed.py`); never stored in
+  clear, and no hash of it is stored either;
+- `keyId`: the key's public half (`ak_<keyId>_...`), never the secret. A
+  disconnect that presents the key finds its candidates by it, then opens each
+  sealed key and compares in constant time;
 - `instanceVersion`, `createdAt`.
 
 Nothing relayed is stored: no request, no answer, no tool name.
@@ -18,7 +19,7 @@ request and a refresh is refused (`oauth/router.py`).
 
 from __future__ import annotations
 
-import hashlib
+import hmac
 import logging
 import re
 import secrets
@@ -78,10 +79,6 @@ def connection_id_of(subject: object) -> str | None:
     return None
 
 
-def key_hash(api_key: str) -> str:
-    return hashlib.sha256(api_key.encode()).hexdigest()
-
-
 def _key_id(api_key: str) -> str:
     # `ak_<16 hex>_<secret>`: the public half only.
     match = API_KEY_PATTERN.match(api_key)
@@ -97,7 +94,6 @@ def create_connection(endpoint: str, api_key: str, instance_version: str) -> str
     get_db().collection(COLLECTION).document(connection_id).set({
         "instanceUrl": endpoint,
         "sealedKey": sealed_key,
-        "keyHash": key_hash(api_key),
         "keyId": _key_id(api_key),
         "instanceVersion": instance_version,
         "createdAt": datetime.now(timezone.utc),
@@ -147,12 +143,22 @@ def delete_connection(connection_id: str) -> bool:
 
 
 def delete_connections_for_key(endpoint: str, api_key: str) -> list[str]:
-    """Delete every connection of this instance that uses this key; their ids."""
+    """Delete every connection of this instance that uses this key; their ids.
+
+    Candidates by the key's public half, then the sealed key itself compared in
+    constant time: a key with the same id and another secret deletes nothing.
+    """
     deleted: list[str] = []
-    query = get_db().collection(COLLECTION).where("keyHash", "==", key_hash(api_key)).limit(50)
+    key_id = _key_id(api_key)
+    if not key_id:
+        return deleted
+    query = get_db().collection(COLLECTION).where("keyId", "==", key_id).limit(50)
     for doc in query.stream():
         data = doc.to_dict() or {}
         if data.get("instanceUrl") != endpoint:
+            continue
+        stored = sealed.open_sealed(SEAL_LABEL, data.get("sealedKey")) or ""
+        if not hmac.compare_digest(stored.encode(), api_key.encode()):
             continue
         with _lock:
             _cache.pop(doc.id, None)
