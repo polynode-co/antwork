@@ -154,7 +154,7 @@ describe('first-account setup', () => {
     expect(effect).toContain('clearPendingConnect()')
     expect(effect).toContain('const pending = takeAbandonedConnect()')
     expect(effect).toMatch(
-      /trackEvent\(EVENTS\.SOCIAL_CONNECT_ABANDONED, \{\s*platform: pending\.platform,\s*seconds_away: pending\.secondsAway,\s*surface: 'first_account',\s*\}\)/
+      /trackEvent\(EVENTS\.SOCIAL_CONNECT_ABANDONED, \{\s*platform: pending\.platform,\s*seconds_away: pending\.secondsAway,\s*surface: 'first_account',[^}]*metaConnectDeviceProps\(pending\.platform, browserConnectDevice\(searchParams\.get\('client'\)\)\),\s*\}\)/
     )
     // Instagram reopens its own question as "sent you back", and asks it again
     // next time, instead of a status line nobody acted on.

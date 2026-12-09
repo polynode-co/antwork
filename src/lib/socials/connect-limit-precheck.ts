@@ -7,6 +7,7 @@ import {
 } from '@/lib/quota-helpers';
 import { captureSocialConnectFailed } from '@/lib/social-connect-analytics';
 import type { ConnectPrincipal } from '@/lib/socials/connect-auth';
+import type { ConnectDevice } from '@/lib/socials/connect-device';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 
@@ -49,6 +50,8 @@ export async function refuseConnectAtAccountLimit(args: {
   principal: ConnectPrincipal;
   platform: string;
   searchParams: URLSearchParams;
+  /** Instagram and Facebook: the request's device, for the refusal's `social_connect_failed`. */
+  device?: ConnectDevice | null;
 }): Promise<NextResponse | null> {
   const { principal, platform, searchParams } = args;
   if (searchParams.get('reauthenticate') === 'true') return null;
@@ -71,6 +74,7 @@ export async function refuseConnectAtAccountLimit(args: {
         platform,
         reason: 'account_limit_reached',
         refusedBeforeOauth: true,
+        device: args.device,
       });
       return markConnectOrigin(
         NextResponse.redirect(

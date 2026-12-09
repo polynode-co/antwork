@@ -6,6 +6,11 @@ import { instagramLoginProps, type MetaLoginType } from '@/lib/socials/instagram
 import { STATE_TTL_SECONDS } from '@/lib/socials/oauth-state'
 import { SOCIAL_CONNECT_TTL_SECONDS } from '@/lib/mcp-connect-token'
 import { platformHoldAdvice } from '@/lib/socials/platform-hold'
+import {
+  connectDeviceFromStored,
+  metaConnectDeviceProps,
+  type ConnectDevice,
+} from '@/lib/socials/connect-device'
 
 /**
  * A server-side record of every social connect attempt.
@@ -67,12 +72,31 @@ export async function recordConnectAttempt(args: {
   surface: 'web' | 'mcp' | 'client_link'
   /** Instagram only: the flow it was sent through, for the sweep's `login_type`. */
   loginType?: MetaLoginType
-}): Promise<void> {
+  /**
+   * Instagram and Facebook only: where it was attempted from
+   * (`connect-device.ts`), kept so the failure and the sweep's abandon carry
+   * it too.
+   */
+  device?: ConnectDevice | null
+  /**
+   * The attempt continues the one it supersedes (Facebook's business leg,
+   * started from the callback): it takes that one's `client`, which only the
+   * first leg's link carried.
+   */
+  continuesAttempt?: boolean
+}): Promise<ConnectDevice | null> {
+  // What the started event reports: the given device, with an inherited
+  // `client` once the superseded attempt is read.
+  let device = args.device ?? null
   try {
     // A new click replaces the user's earlier live attempt on this platform:
     // one person clicking Connect six times in ten minutes was six
     // "abandoned" events, which made one stuck person read as a wall. Only the last attempt of a burst can now be abandoned.
-    await moveLiveAttempts(args.userId, args.platform, ['open'], 'superseded')
+    const superseded = await moveLiveAttempts(args.userId, args.platform, ['open'], 'superseded')
+    if (device && !device.client && args.continuesAttempt) {
+      const client = latestDevice(superseded)?.client ?? null
+      if (client) device = { ...device, client }
+    }
     const startedAt = Timestamp.now()
     await getAdminDb()
       .collection(CONNECT_ATTEMPTS_COLLECTION)
@@ -83,6 +107,7 @@ export async function recordConnectAttempt(args: {
         isReconnect: args.isReconnect,
         surface: args.surface,
         ...(args.loginType ? { loginType: args.loginType } : {}),
+        ...(device ? { device } : {}),
         startedAt,
         status: 'open',
         expireAt: Timestamp.fromMillis(startedAt.toMillis() + ATTEMPT_TTL_MS),
@@ -93,6 +118,7 @@ export async function recordConnectAttempt(args: {
     // already counted the attempt.
     console.error('[connect-attempts] record failed', error)
   }
+  return device
 }
 
 /** Pages a close drains at most: CLOSE_BATCH_SIZE each, far past any real backlog. */
@@ -104,9 +130,9 @@ async function moveLiveAttempts(
   from: ConnectAttemptStatus[],
   to: ConnectAttemptStatus,
   extra: Record<string, unknown> = {}
-): Promise<number> {
+): Promise<FirebaseFirestore.DocumentData[]> {
   const db = getAdminDb()
-  let moved = 0
+  const moved: FirebaseFirestore.DocumentData[] = []
   // Every live duplicate, not one page: a success that left any open was a
   // "didn't finish" email to someone who had (audit 2026-11-18).
   for (let page = 0; page < CLOSE_MAX_PAGES; page++) {
@@ -124,16 +150,31 @@ async function moveLiveAttempts(
       batch.update(doc.ref, to === 'picker' ? { status: to, pickerAt: now } : { status: to, resolvedAt: now, ...extra })
     }
     await batch.commit()
-    moved += snap.size
+    for (const doc of snap.docs) moved.push(doc.data())
     if (snap.size < CLOSE_BATCH_SIZE) break
   }
   return moved
+}
+
+/** The device of the most recently started of these attempts that has one. */
+function latestDevice(attempts: FirebaseFirestore.DocumentData[]): ConnectDevice | null {
+  let best: { ms: number; device: ConnectDevice } | null = null
+  for (const data of attempts) {
+    const device = connectDeviceFromStored(data.device)
+    if (!device) continue
+    const ms = toMillis(data.startedAt) ?? 0
+    if (!best || ms >= best.ms) best = { ms, device }
+  }
+  return best?.device ?? null
 }
 
 /**
  * The attempt ended, one way or the other. Closes every live attempt for the
  * pair, because a user who clicked Connect twice made two documents and one
  * callback.
+ *
+ * Returns the device the latest of them was started from (null when none
+ * recorded one), so `social_connect_failed` carries what `started` did.
  */
 export async function closeConnectAttempts(args: {
   userId: string
@@ -143,9 +184,9 @@ export async function closeConnectAttempts(args: {
   reason?: string
   /** A connect that only granted accounts already connected here (`same_channel_again`). */
   connectedNote?: ConnectedNote
-}): Promise<void> {
+}): Promise<ConnectDevice | null> {
   try {
-    await moveLiveAttempts(
+    const closed = await moveLiveAttempts(
       args.userId,
       args.platform,
       LIVE_STATUSES,
@@ -156,10 +197,12 @@ export async function closeConnectAttempts(args: {
           ? { connectedNote: args.connectedNote }
           : {}
     )
+    return latestDevice(closed)
   } catch (error) {
     // error-reporting: log-only — bookkeeping; the worst case is one spurious
     // abandon from the sweep, and the callback this runs in must not fail.
     console.error('[connect-attempts] close failed', error)
+    return null
   }
 }
 
@@ -266,6 +309,7 @@ export async function sweepAbandonedConnectAttempts(
       reason: abandonReason(atPicker),
       detected_by: 'server_sweep',
       ...instagramLoginProps(data.platform, data.loginType),
+      ...metaConnectDeviceProps(data.platform, connectDeviceFromStored(data.device)),
       ...(startedMs !== null ? { minutes_open: Math.round((nowMs - startedMs) / 60000) } : {}),
     })
     await doc.ref.update({ status: 'abandoned', resolvedAt })

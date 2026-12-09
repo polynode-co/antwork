@@ -42,6 +42,7 @@ import {
 } from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { INSTAGRAM_LOGIN_VIA_PARAM, instagramLoginProps } from '@/lib/socials/instagram-login-type';
+import { browserConnectDevice, metaConnectDeviceProps } from '@/lib/socials/connect-device';
 import { ADD_RETURNED_HANDLES_PARAM, ADD_RETURNED_SESSION_PARAM } from '@/lib/socials/instagram-returned-params';
 import {
   FacebookPageRecovery,
@@ -351,6 +352,8 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       seconds_away: abandoned.secondsAway,
       // Facebook's split arm, which only the connect route knew (#3255).
       ...instagramLoginProps(abandoned.platform, takeConnectLoginType(abandoned.platform)),
+      // The same device fields as the server's connect events (`connect-device.ts`).
+      ...metaConnectDeviceProps(abandoned.platform, browserConnectDevice()),
     });
     if (abandoned.platform === 'instagram') {
       // A personal Instagram account is a dead end here, and a toast with the

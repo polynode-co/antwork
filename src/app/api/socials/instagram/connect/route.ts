@@ -5,6 +5,7 @@ import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
+import { connectDeviceFromRequest } from '@/lib/socials/connect-device';
 import { INSTAGRAM_COMMENTS_SCOPES, metaCommentScopesToRequest } from '@/lib/socials/meta-comments-scopes';
 import {
   INSTAGRAM_UNIFIED_HANDOFF_PARAM,
@@ -38,7 +39,9 @@ export async function GET(request: NextRequest) {
 
 
   // At the limit already: say so now, not after the provider's login or form.
-  const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'instagram', searchParams });
+  // Device, OS, in-app browser and AI client, for every connect event (`connect-device.ts`).
+  const device = connectDeviceFromRequest(request);
+  const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'instagram', searchParams, device });
   if (limitRefusal) return limitRefusal;
 
   // Instagram Login or Meta's Unified Login (`instagram-login-variant.ts`):
@@ -138,6 +141,7 @@ export async function GET(request: NextRequest) {
     switchAccount,
     loginType: 'instagram',
     loginVariantSource: decision.source,
+    device,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));

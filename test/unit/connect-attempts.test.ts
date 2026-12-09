@@ -177,7 +177,7 @@ describe('connect attempts', () => {
     state.failAdd = true
     await expect(
       recordConnectAttempt({ userId: 'u1', workspaceId: 'w1', platform: 'x', isReconnect: false, surface: 'web' })
-    ).resolves.toBeUndefined()
+    ).resolves.toBeNull()
     expect(errorSpy).toHaveBeenCalled()
   })
 
@@ -230,8 +230,77 @@ describe('connect attempts', () => {
 
   it('never throws when closing fails', async () => {
     state.failGet = true
-    await expect(closeConnectAttempts({ userId: 'u1', platform: 'x', status: 'failed' })).resolves.toBeUndefined()
+    await expect(closeConnectAttempts({ userId: 'u1', platform: 'x', status: 'failed' })).resolves.toBeNull()
     await expect(markConnectAttemptsAtPicker({ userId: 'u1', platform: 'youtube' })).resolves.toBeUndefined()
+  })
+
+  describe('device', () => {
+    const IPHONE_SAFARI = { os: 'ios', deviceType: 'mobile', inAppBrowser: 'none', client: null } as const
+    const ANDROID_IG = { os: 'android', deviceType: 'mobile', inAppBrowser: 'instagram', client: 'Claude' } as const
+
+    it('keeps the device on the attempt, and nothing when there is none', async () => {
+      const returned = await recordConnectAttempt({
+        userId: 'u1',
+        workspaceId: 'w1',
+        platform: 'instagram',
+        isReconnect: false,
+        surface: 'mcp',
+        device: ANDROID_IG,
+      })
+      expect(state.added[0]).toMatchObject({ device: ANDROID_IG })
+      expect(returned).toEqual(ANDROID_IG)
+      await recordConnectAttempt({ userId: 'u1', workspaceId: 'w1', platform: 'x', isReconnect: false, surface: 'web' })
+      expect(state.added[1]).not.toHaveProperty('device')
+    })
+
+    it("takes the superseded attempt's client on a continuing leg, and only there", async () => {
+      state.docs = [
+        doc({ status: 'open', device: { ...ANDROID_IG, client: 'ChatGPT' }, startedAt: { toMillis: () => 1 } }),
+        doc({ status: 'open', device: ANDROID_IG, startedAt: { toMillis: () => 2 } }),
+      ]
+      const base = { userId: 'u1', workspaceId: 'w1', platform: 'facebook', isReconnect: false, surface: 'web' } as const
+      const continued = await recordConnectAttempt({ ...base, device: IPHONE_SAFARI, continuesAttempt: true })
+      // The latest superseded attempt's client; the rest is this request's.
+      expect(continued).toEqual({ ...IPHONE_SAFARI, client: 'Claude' })
+      expect(state.added[0]).toMatchObject({ device: { ...IPHONE_SAFARI, client: 'Claude' } })
+      const fresh = await recordConnectAttempt({ ...base, device: IPHONE_SAFARI })
+      expect(fresh).toEqual(IPHONE_SAFARI)
+    })
+
+    it('answers the device of the latest attempt it closes, or null without one', async () => {
+      state.docs = [
+        doc({ status: 'open', device: IPHONE_SAFARI, startedAt: { toMillis: () => 5 } }),
+        doc({ status: 'open', device: ANDROID_IG, startedAt: { toMillis: () => 9 } }),
+        doc({ status: 'open', device: { os: 'bogus' }, startedAt: { toMillis: () => 20 } }),
+      ]
+      await expect(closeConnectAttempts({ userId: 'u1', platform: 'instagram', status: 'failed', reason: 'user_denied' })).resolves.toEqual(
+        ANDROID_IG
+      )
+      state.docs = [doc({ status: 'open' })]
+      await expect(closeConnectAttempts({ userId: 'u1', platform: 'instagram', status: 'failed' })).resolves.toBeNull()
+    })
+
+    it("carries an Instagram or Facebook attempt's device into the sweep's abandon, and no one else's", async () => {
+      const NOW = 2_000_000_000_000
+      const startedAt = { toMillis: () => NOW - 40 * 60 * 1000 }
+      state.docs = [
+        doc({ userId: 'u1', platform: 'instagram', status: 'open', device: ANDROID_IG, startedAt }),
+        doc({ userId: 'u2', platform: 'facebook', status: 'picker', device: IPHONE_SAFARI, startedAt }),
+        doc({ userId: 'u3', platform: 'linkedin', status: 'open', device: IPHONE_SAFARI, startedAt }),
+        doc({ userId: 'u4', platform: 'instagram', status: 'open', startedAt }),
+      ]
+      await sweepAbandonedConnectAttempts(NOW)
+      expect(captured[0].properties).toMatchObject({
+        os: 'android',
+        device_type: 'mobile',
+        in_app_browser: 'instagram',
+        client: 'Claude',
+      })
+      expect(captured[1].properties).toMatchObject({ os: 'ios', device_type: 'mobile', in_app_browser: 'none', client: null })
+      for (const c of captured.slice(2)) {
+        for (const key of ['os', 'device_type', 'in_app_browser', 'client']) expect(c.properties).not.toHaveProperty(key)
+      }
+    })
   })
 
   it('moves only open attempts to the picker stage', async () => {

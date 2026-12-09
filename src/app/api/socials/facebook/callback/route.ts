@@ -40,6 +40,7 @@ import { markConnectAttemptsAtPicker } from '@/lib/socials/connect-attempts';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 import { facebookDialogUrl, type FacebookConnectClaims } from '@/lib/socials/facebook-connect-dialog';
 import { CONNECT_ORIGIN_COOKIE, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { connectDeviceFromRequest } from '@/lib/socials/connect-device';
 import {
   FACEBOOK_PLAIN_LOGIN_TYPE,
   FACEBOOK_UNIFIED_LOGIN_TYPE,
@@ -127,6 +128,10 @@ async function continueWithBusinessAccess(
     // Only Facebook Login escalates; its split source carries over.
     loginType: 'facebook',
     loginVariantSource: stateData.loginVariantSource,
+    // The same browser as the first leg; its link's `client` comes from the
+    // attempt this one supersedes.
+    device: connectDeviceFromRequest(request),
+    continuesAttempt: true,
   });
   return markConnectOrigin(NextResponse.redirect(url), fromChat || surface === 'mcp' ? 'mcp' : 'web');
 }
