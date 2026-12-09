@@ -19,7 +19,7 @@ export type FacebookNoPagesReason = 'no_facebook_pages' | 'no_facebook_pages_ret
  * `declined`: Meta answered the dialog with `access_denied` (#3055). It need
  * not be a real no: someone can "decline" and still connect on a later try.
  * Meta ends the dialog that
- * way when the user presses Edit access and stops at the Business portfolio
+ * way when the user presses Edit settings and stops at the Business portfolio
  * or Page step, or unticks a permission. So instead of a "cancelled" toast,
  * the panel says what to pick before the retry.
  */
@@ -172,7 +172,7 @@ export function FacebookPageRecovery({
       <div className={recoveryActionsClass}>
         {/* Business access is the only retry. A plain retry re-sends the
             grant Meta already holds, so it comes straight back with the same
-            zero Pages unless the user finds "Edit access" on Meta's screen,
+            zero Pages unless the user finds "Edit settings" on Meta's screen,
             so a plain retry from this panel loops back to the same code and
             never reaches the business-access outcome. Business Login
             always shows Meta's asset picker, so it also covers the user who

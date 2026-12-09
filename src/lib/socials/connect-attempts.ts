@@ -375,12 +375,12 @@ const FAILURE_NEXT_STEP: Record<string, string> = {
 
 /**
  * A Facebook "decline" need not be a no (#3055): Meta's dialog ends as
- * `access_denied` when the user presses Edit access and gets lost in the
+ * `access_denied` when the user presses Edit settings and gets lost in the
  * Business portfolio and Page steps, or unticks a permission. So the step
  * says what to pick, like the web panel (`FacebookPageRecovery`, `declined`).
  */
 const FACEBOOK_DECLINED =
-  'Facebook reported the dialog as declined, which usually means a step in it was missed rather than a no. A fresh link from get_connection_urls; in Meta\'s window the user presses Continue (or Edit access), picks the Business portfolio that owns their Page, ticks the Page, and leaves every permission on: Antwork cannot post without them. With no Page yet, they create one at facebook.com/pages/create first.'
+  'Facebook reported the dialog as declined, which usually means a step in it was missed rather than a no. A fresh link from get_connection_urls; in Meta\'s window, if it offers to continue with previous settings, the user presses Edit settings (or Edit previous settings), not Continue, picks the Business portfolio that owns their Page, ticks the Page, and leaves every permission on: Antwork cannot post without them. With no Page yet, they create one at facebook.com/pages/create first.'
 
 /**
  * An Instagram decline can happen in Facebook's dialog (Unified Login, the
@@ -389,7 +389,7 @@ const FACEBOOK_DECLINED =
  * like the web panel (`InstagramDeclineRecovery`), the step offers both.
  */
 const INSTAGRAM_DECLINED =
-  'Instagram reported the sign-in as declined, which usually means a step in Facebook\'s window was missed rather than a no. Two ways on: in Antwork\'s Connections page, "Connect with Instagram\'s own login" (it needs a Professional account, but no Facebook Page or Business portfolio); or a fresh link from get_connection_urls, where in Facebook\'s window the user presses Continue (or Edit access), picks the Business portfolio, ticks the Page linked to their Instagram and the Instagram account itself, and leaves every permission on: Antwork cannot post without them.'
+  'Instagram reported the sign-in as declined, which usually means a step in Facebook\'s window was missed rather than a no. Two ways on: in Antwork\'s Connections page, "Connect with Instagram\'s own login" (it needs a Professional account, but no Facebook Page or Business portfolio); or a fresh link from get_connection_urls, where in Facebook\'s window, if it offers to continue with previous settings, the user presses Edit settings (or Edit previous settings), not Continue, picks the Business portfolio, ticks the Page linked to their Instagram and the Instagram account itself, and leaves every permission on: Antwork cannot post without them.'
 
 const nextStepForFailure = (platform: string, reason: string | undefined): string =>
   (reason === 'user_denied' && platform === 'facebook' && FACEBOOK_DECLINED) ||
@@ -407,7 +407,7 @@ const SAME_ACCOUNT_AGAIN =
 const PINTEREST_APP_ACCESS = `Connected, with a catch. ${platformHoldAdvice({ kind: 'pinterest_app_access', since: new Date(0) })}`
 
 const FACEBOOK_NO_NEW_PAGE_STEP =
-  'Facebook shared only Pages this workspace already had, so nothing new was connected. Either the Page was not ticked in Facebook\'s list of Pages, or the user\'s Facebook profile cannot grant it (it does not have full control of the Page, or the Page sits in a Business portfolio they do not manage). For the first, a fresh link from get_connection_urls and tick the Page (Edit access if Facebook offers it); for the second, a full admin of the Page gives them full control in the Page\'s settings first. Connections in the web app shows the same steps.'
+  'Facebook shared only Pages this workspace already had, so nothing new was connected. Either the Page was not ticked in Facebook\'s list of Pages, or the user\'s Facebook profile cannot grant it (it does not have full control of the Page, or the Page sits in a Business portfolio they do not manage). For the first, a fresh link from get_connection_urls; when Facebook offers to continue with previous settings, the user presses Edit settings (or Edit previous settings), not Continue, which keeps the earlier Pages, then chooses Opt in to current Pages only and ticks every Page, including ones already connected; for the second, a full admin of the Page gives them full control in the Page\'s settings first. Connections in the web app shows the same steps.'
 
 /** The next step for a connect that worked but did not add what the user came for. */
 const CONNECTED_NOTE_NEXT_STEP: Record<ConnectedNote, string> = {

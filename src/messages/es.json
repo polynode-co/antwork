@@ -7122,7 +7122,7 @@
       "body": "La ventana de Facebook cuenta cualquier paso sin terminar como una cancelación. Lo más rápido es el inicio de sesión de Instagram: necesita una cuenta profesional, pero no una Página de Facebook ni un portfolio comercial.",
       "instagramLogin": "Conecta con el inicio de sesión de Instagram",
       "facebookIntro": "O vuelve a intentarlo con Facebook:",
-      "step1": "Pulsa Continuar, o Editar acceso si Facebook lo muestra.",
+      "step1": "Si Facebook te pregunta si quieres continuar con tu configuración anterior, pulsa Editar configuración, no Continuar.",
       "step2": "Elige el portfolio comercial y marca la Página vinculada a tu Instagram y la propia cuenta de Instagram.",
       "step3": "Deja todos los permisos activados. Sin ellos Antwork no puede publicar.",
       "facebookAgain": "Volver a intentarlo con Facebook",
@@ -7138,7 +7138,7 @@
       },
       "hasPage": {
         "title": "¿Ya tienes una Página?",
-        "body": "Vuelve a conectar y, cuando Facebook muestre qué Páginas puede usar Antwork, elige Editar acceso (o Editar configuración anterior) y marca tu Página. Necesitas control total de la Página, no solo acceso parcial."
+        "body": "Vuelve a conectar. Si Facebook te pregunta si quieres continuar con tu configuración anterior, pulsa Editar configuración (o Editar configuración anterior), no Continuar: Continuar mantiene las Páginas que compartiste antes. Después elige la opción de aceptar solo las Páginas actuales y marca tu Página. Necesitas control total de la Página, no solo acceso parcial."
       },
       "business": {
         "title": "¿Tu Página está en un portfolio empresarial de Meta?",
@@ -7150,7 +7150,7 @@
         "body": "Facebook devolvió solo las Páginas que ya estaban conectadas aquí, así que la Página que querías añadir no llegó. Suele ser una de estas dos cosas:",
         "unticked": {
           "title": "No estaba marcada",
-          "body": "Cuando Facebook muestre tus Páginas, elige Editar acceso (o Editar configuración anterior) y marca todas las Páginas que quieras en Antwork, también las que ya estaban conectadas."
+          "body": "Vuelve a conectar y pulsa Editar configuración (o Editar configuración anterior), no Continuar: Continuar mantiene las Páginas que compartiste antes. Después elige la opción de aceptar solo las Páginas actuales y marca todas las Páginas que quieras en Antwork, también las que ya estaban conectadas."
         },
         "noAccess": {
           "title": "Tu perfil de Facebook no puede compartirla",
@@ -7171,7 +7171,7 @@
       "declined": {
         "title": "Facebook no terminó de conectarse",
         "body": "La ventana de Meta cuenta cualquier paso sin terminar como una cancelación. Al volver a intentarlo:",
-        "step1": "Pulsa Continuar, o Editar acceso si Facebook lo muestra.",
+        "step1": "Si Facebook te pregunta si quieres continuar con tu configuración anterior, pulsa Editar configuración, no Continuar.",
         "step2": "Elige el portfolio comercial al que pertenece tu Página y marca la Página.",
         "step3": "Deja todos los permisos activados. Sin ellos Antwork no puede publicar.",
         "noPage": "¿Aún no tienes Página? Crea una primero, es gratis.",
@@ -7209,8 +7209,8 @@
       "retry": "Ya la he cambiado, conectar de nuevo",
       "notNow": "Ahora no",
       "anotherTitle": "¿Conectas otra cuenta de Instagram?",
-      "anotherBody": "Instagram conecta la cuenta con la que este navegador tiene la sesión iniciada, que es la que ya tienes aquí. En la siguiente pantalla, inicia sesión con la otra cuenta. Si se abre la pantalla de Facebook, elige Editar acceso (o Editar configuración anterior) y marca la cuenta nueva.",
-      "anotherReturnedBody": "Instagram mantuvo la cuenta que ya tenía la sesión iniciada aquí. Cierra sesión en Instagram en este navegador, o cambia a la otra cuenta en instagram.com, y vuelve a intentarlo. Si se abrió la pantalla de Facebook, elige Editar acceso y marca la cuenta nueva.",
+      "anotherBody": "Instagram conecta la cuenta con la que este navegador tiene la sesión iniciada, que es la que ya tienes aquí. En la siguiente pantalla, inicia sesión con la otra cuenta. Si se abre la pantalla de Facebook, pulsa Editar configuración (o Editar configuración anterior), no Continuar, y marca la cuenta nueva.",
+      "anotherReturnedBody": "Instagram mantuvo la cuenta que ya tenía la sesión iniciada aquí. Cierra sesión en Instagram en este navegador, o cambia a la otra cuenta en instagram.com, y vuelve a intentarlo. Si se abrió la pantalla de Facebook, pulsa Editar configuración, no Continuar, y marca la cuenta nueva.",
       "anotherProfessional": "La cuenta nueva también tiene que ser profesional.",
       "anotherContinue": "Continuar a Instagram",
       "anotherRetry": "Volver a intentarlo",
@@ -7333,7 +7333,7 @@
         "step1Title": "Ten una página",
         "step1Body": "Necesitas control total de la página, no solo acceso parcial.",
         "step2Title": "Conecta",
-        "step2Body": "Pulsa Conectar Facebook. Meta te preguntará qué páginas compartir: marca todas las que quieras, también las que ya compartiste antes. Si Meta dice que ya iniciaste sesión, elige \"Editar configuración anterior\" para ver las páginas.",
+        "step2Body": "Pulsa Conectar Facebook. Si Meta te pregunta si quieres continuar con tu configuración anterior, pulsa \"Editar configuración\" (o \"Editar configuración anterior\"), no Continuar: Continuar mantiene las páginas que compartiste antes. Elige la opción de aceptar solo las páginas actuales y marca todas las que quieras, también las que ya compartiste antes.",
         "step3Title": "Elige las páginas",
         "step3Body": "De vuelta en Antwork, marca las páginas en las que publica este espacio de trabajo.",
         "guide": "Crear una página o conseguir acceso"
@@ -15158,7 +15158,7 @@
       "account": "Instagram conecta la cuenta abierta en instagram.com en este navegador. Para conectar otra, cambia de cuenta o cierra sesión allí antes."
     },
     "facebook": {
-      "pages": "Meta te preguntará qué páginas compartir: marca todas las que quieras, también las que ya compartiste antes. Si Meta dice que ya iniciaste sesión, elige \"Editar configuración anterior\" para ver las páginas."
+      "pages": "Si Meta te pregunta si quieres continuar con tu configuración anterior, pulsa \"Editar configuración\" (o \"Editar configuración anterior\"), no Continuar: Continuar mantiene las páginas que compartiste antes. Elige la opción de aceptar solo las páginas actuales y marca todas las que quieras, también las que ya compartiste antes."
     },
     "tiktok": {
       "login": "Si el inicio de sesión de TikTok no te devuelve aquí, cierra esa página. Escribe tiktok.com en la barra de direcciones de este navegador e inicia sesión ahí primero, y vuelve a abrir este enlace. Con la sesión ya iniciada en este navegador, TikTok pasa directamente a la pantalla de Autorizar."
@@ -15535,7 +15535,7 @@
           "steps": [
             "¿Aún no tienes página? Créala en Facebook. Es gratis y lleva un par de minutos.",
             "¿La página es de otra persona? Pídele que dé a tu perfil de Facebook control total sobre ella: en la configuración de la página, en Acceso a la página, o, si la página está en un portfolio empresarial de Meta, en Configuración del negocio > Páginas > Asignar personas. Después conecta.",
-            "¿Ya tienes una? Conecta de nuevo y, cuando Facebook muestre qué páginas puede usar Antwork, elige Editar acceso (o Editar configuración anterior) y marca tu página. Necesitas control total de la página, no acceso parcial.",
+            "¿Ya tienes una? Conecta de nuevo. Si Facebook te pregunta si quieres continuar con tu configuración anterior, pulsa Editar configuración (o Editar configuración anterior), no Continuar: Continuar mantiene las páginas que compartiste antes. Después elige la opción de aceptar solo las páginas actuales y marca todas las que quieras, también las ya conectadas. Necesitas control total de la página, no acceso parcial.",
             "¿La página está en un portfolio empresarial de Meta? Conecta de nuevo: el reintento pide a Facebook acceso empresarial, y así Antwork puede verla."
           ],
           "links": [
