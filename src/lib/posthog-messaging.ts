@@ -20,7 +20,9 @@ import {
  *   persons endpoint: that needs `person:read`, which the key does not have.
  *
  * Every failure becomes {@link PostHogApiError}. Callers treat it as the log
- * tier: PostHog being slow or down is not a line of our code to change.
+ * tier: PostHog being slow or down is not a line of our code to change. The
+ * log line tells a credential problem ({@link PostHogApiError.isKeyRejected})
+ * apart from a transient one, because only the first needs a new key.
  */
 
 const TIMEOUT_MS = 5_000
@@ -30,6 +32,11 @@ export class PostHogApiError extends Error {
   constructor(message: string, readonly status?: number) {
     super(message)
     this.name = 'PostHogApiError'
+  }
+
+  /** PostHog refused the key itself (401/403): invalid, expired or missing a scope. */
+  get isKeyRejected(): boolean {
+    return this.status === 401 || this.status === 403
   }
 }
 
@@ -58,6 +65,8 @@ async function call(
   path: string,
   init: { method?: 'GET' | 'POST'; body?: unknown } = {}
 ): Promise<unknown> {
+  // The log line names the endpoint, never the query string: `search=` is an email.
+  const endpoint = path.split('?')[0]
   let res: Response
   try {
     res = await fetch(`${config.base}${path}`, {
@@ -71,10 +80,10 @@ async function call(
       cache: 'no-store',
     })
   } catch (error) {
-    throw new PostHogApiError(`request failed: ${(error as Error)?.message ?? 'unknown'}`)
+    throw new PostHogApiError(`${endpoint} request failed: ${(error as Error)?.message ?? 'unknown'}`)
   }
   if (!res.ok) {
-    throw new PostHogApiError(`HTTP ${res.status}`, res.status)
+    throw new PostHogApiError(`${endpoint} HTTP ${res.status}`, res.status)
   }
   return res.json().catch(() => {
     // error-reporting: log-only — callers validate the shape and turn a null

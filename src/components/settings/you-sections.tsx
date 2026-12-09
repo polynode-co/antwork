@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
-import { ArrowUpRight, Cookie, Lock, Mail, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Cookie, Lock, Mail, RotateCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
@@ -268,6 +268,8 @@ export interface NotificationPreferencesView {
   state: NotificationPanelState | null
   pending: NotificationSetting | null
   toggle: (setting: NotificationSetting, enabled: boolean) => Promise<void>
+  /** Read the switches again, after a failed load. */
+  reload: () => void
   /** How many switches are on, for the sub-nav and the heading. */
   onCount: number
 }
@@ -282,6 +284,12 @@ export function useNotificationPreferences(): NotificationPreferencesView {
   const t = useTranslations('settings.notifications')
   const [state, setState] = useState<NotificationPanelState | null>(null)
   const [pending, setPending] = useState<NotificationSetting | null>(null)
+  // Bumped by `reload`; the read below runs again for each value.
+  const [attempt, setAttempt] = useState(0)
+  const reload = useCallback(() => {
+    setState(null)
+    setAttempt((n) => n + 1)
+  }, [])
 
   useEffect(() => {
     if (!user) return
@@ -305,7 +313,7 @@ export function useNotificationPreferences(): NotificationPreferencesView {
     return () => {
       cancelled = true
     }
-  }, [user])
+  }, [user, attempt])
 
   const toggle = useCallback(
     async (setting: NotificationSetting, enabled: boolean) => {
@@ -335,13 +343,13 @@ export function useNotificationPreferences(): NotificationPreferencesView {
 
   const values = state?.values ?? DEFAULT_NOTIFICATION_PREFERENCES
   const onCount = NOTIFICATION_ROWS.filter((r) => values[r.setting]).length
-  return { state, pending, toggle, onCount }
+  return { state, pending, toggle, reload, onCount }
 }
 
 export function NotificationsSection({ prefs }: { prefs: NotificationPreferencesView }) {
   const t = useTranslations('settings.page.notifications')
   const tRow = useTranslations('settings.notifications')
-  const { state, pending, toggle, onCount } = prefs
+  const { state, pending, toggle, reload, onCount } = prefs
   const values = state?.values ?? DEFAULT_NOTIFICATION_PREFERENCES
   const disabled = state?.status !== 'ready'
 
@@ -372,10 +380,17 @@ export function NotificationsSection({ prefs }: { prefs: NotificationPreferences
         ))}
       </SettingsCard>
       {state === null && <p className="font-sans text-[12px] text-ink-muted">{tRow('loading')}</p>}
-      {state?.status === 'unavailable' && (
-        <p className="font-sans text-[12px] text-ink-muted">
-          {state.note === 'unconfigured' ? tRow('unavailable') : tRow('loadError')}
-        </p>
+      {state?.status === 'unavailable' && state.note === 'unconfigured' && (
+        <p className="font-sans text-[12px] text-ink-muted">{tRow('unavailable')}</p>
+      )}
+      {state?.status === 'unavailable' && state.note === 'error' && (
+        <div role="alert" className="flex items-center gap-3">
+          <p className="flex-1 min-w-0 font-sans text-[12px] text-ink-muted">{tRow('loadError')}</p>
+          <button type="button" onClick={reload} className={flatButtonClass()}>
+            <RotateCw className="w-3.5 h-3.5" aria-hidden />
+            {tRow('retry')}
+          </button>
+        </div>
       )}
     </SettingsSection>
   )

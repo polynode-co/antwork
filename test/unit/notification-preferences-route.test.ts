@@ -129,6 +129,25 @@ describe('GET /api/user/notification-preferences', () => {
     expect((await GET(req())).status).toBe(502)
     expect(reportError).not.toHaveBeenCalled()
   })
+
+  it('logs a refused key as a credential problem, apart from an outage', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const lines = () => logged.mock.calls.map((c) => c.join(' ')).join('\n')
+
+    route({ opt_outs: () => json(401, {}), persons: () => json(401, {}) })
+    expect((await GET(req())).status).toBe(502)
+    expect(lines()).toMatch(/\(credential rejected\).*HTTP 401/)
+    // The endpoint is named, never the email in its query string.
+    expect(lines()).not.toMatch(/example\.com/i)
+
+    logged.mockClear()
+    route({ opt_outs: () => json(503, {}), persons: () => json(200, { results: [] }) })
+    expect((await GET(req())).status).toBe(502)
+    expect(lines()).toMatch(/\(upstream failure\).*opt_outs\/ HTTP 503/)
+
+    expect(reportError).not.toHaveBeenCalled()
+    logged.mockRestore()
+  })
 })
 
 describe('POST /api/user/notification-preferences', () => {

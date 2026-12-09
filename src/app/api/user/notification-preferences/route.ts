@@ -16,6 +16,7 @@ import {
   isPostHogApiError,
   readServiceAlertPreferences,
   setMarketingOptOut,
+  type PostHogApiError,
 } from '@/lib/posthog-messaging'
 
 /**
@@ -28,11 +29,18 @@ import {
  *
  * 503 `notifications_unconfigured` when the PostHog API key is absent (every
  * env but prd); 502 `notifications_upstream_failed` when PostHog fails. Both
- * are the log tier: neither is a line of our code to change.
+ * are the log tier: neither is a line of our code to change. The log line says
+ * whether PostHog refused the key (a credential to replace) or just failed.
  */
 
 function errorBody(status: number, code: string) {
   return NextResponse.json({ error: code, code }, { status })
+}
+
+function upstreamFailure(error: PostHogApiError, verb: 'read' | 'write'): NextResponse {
+  const kind = error.isKeyRejected ? 'credential rejected' : 'upstream failure'
+  console.error(`[notification-preferences] PostHog ${verb} failed (${kind})`, error.message)
+  return errorBody(502, NOTIFICATION_ERROR.UPSTREAM)
 }
 
 export async function GET(request: NextRequest) {
@@ -52,10 +60,7 @@ export async function GET(request: NextRequest) {
     const preferences: NotificationPreferences = { marketing: !optedOut, ...alerts }
     return NextResponse.json({ preferences })
   } catch (error) {
-    if (isPostHogApiError(error)) {
-      console.error('[notification-preferences] PostHog read failed', error.message)
-      return errorBody(502, NOTIFICATION_ERROR.UPSTREAM)
-    }
+    if (isPostHogApiError(error)) return upstreamFailure(error, 'read')
     return serverErrorResponse(error, 'api.user.notification_preferences.get', {
       distinctId: auth.userId,
       body: { error: 'Failed to load notification preferences' },
@@ -101,10 +106,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ setting, enabled })
   } catch (error) {
-    if (isPostHogApiError(error)) {
-      console.error('[notification-preferences] PostHog write failed', error.message)
-      return errorBody(502, NOTIFICATION_ERROR.UPSTREAM)
-    }
+    if (isPostHogApiError(error)) return upstreamFailure(error, 'write')
     return serverErrorResponse(error, 'api.user.notification_preferences.post', {
       distinctId: auth.userId,
       body: { error: 'Failed to save notification preference' },
