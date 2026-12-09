@@ -11,8 +11,10 @@ import {
   Sub,
   List,
   ToolTable,
+  Callout,
   renderInlineCode,
 } from '@/components/docs/docs-page-layout'
+import { Link } from '@/i18n/routing'
 
 /**
  * How a client gets a token, and why there is no other way to get one.
@@ -78,6 +80,17 @@ export default async function McpAuthPage({
       content: (
         <>
           <P>{renderInlineCode(t('authentication.intro'))}</P>
+          {/* Self-hosters sign in through this same consent screen (the
+              relay option on it); the steps live on the self-hosting page. */}
+          <Callout>
+            <strong>{t('callouts.selfHostedStrong')}</strong> {t('callouts.selfHosted')}{' '}
+            <Link
+              href="/docs/self-hosting#connect-your-instance"
+              className="text-[#FF6D1F] underline hover:no-underline"
+            >
+              {t('callouts.selfHostedLink')}
+            </Link>
+          </Callout>
           <P>{t('authentication.scopesIntro')}</P>
           <ToolTable
             rows={scopeRows as never}
