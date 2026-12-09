@@ -53,6 +53,7 @@ import { YouTubeChannelRecovery } from '@/components/socials/youtube-channel-rec
 import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
 import { YOUTUBE_CHANNEL_PARAM, YOUTUBE_SAME_CHANNEL_PARAM } from '@/lib/socials/youtube-direct-connect';
 import { InstagramDeclineRecovery } from '@/components/socials/instagram-decline-recovery';
+import { AccountSwitchNoticePanel, type AccountSwitchNotice } from '@/components/socials/account-switch-notice';
 import { INSTAGRAM_DECLINED_VIA_PARAM } from '@/lib/socials/instagram-decline-guide';
 import {
   PLATFORM_BRAND,
@@ -260,6 +261,10 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // the choice in the open instead of the silent one-try fallback, which left people back in
   // the same dialog, again and again (#3067).
   const [instagramDeclined, setInstagramDeclined] = useState(false);
+  // A connect or reconnect came back with an account other than the one meant
+  // (`already=`, `reconnect_wrong_account`): `AccountSwitchNoticePanel`, inline
+  // until dismissed or a connect starts, since a toast left with the way out.
+  const [accountSwitchNotice, setAccountSwitchNotice] = useState<AccountSwitchNotice | null>(null);
   // The Professional-account question shown before an Instagram connect.
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false);
   // One more on every Connect press that lands on the check, so a press while
@@ -511,7 +516,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
 
       // Instagram returned the account that was already connected: what the
       // user asked for (another one) did not happen, so it is not a success.
-      // Long-lived, with the way out attached; the callback sets `already`.
+      // An inline notice with the way out; the callback sets `already`.
       const alreadyConnectedAs = searchParams.get('already');
       if (success === 'instagram_connected' && alreadyConnectedAs) {
         // The next step is Facebook's screen, which lists every Instagram
@@ -520,39 +525,15 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         // answers for whichever account is open (#158). After Facebook's
         // screen itself (`alreadyVia=facebook`), the same with what to tick.
         const viaFacebook = searchParams.get('alreadyVia') === 'facebook';
-        toast.warning(tSwitch('alreadyConnected', { handle: alreadyConnectedAs }), {
-          duration: 30000,
-          description: viaFacebook
-            ? tSwitch('instagramAlreadyConnectedFacebookDescription', { handle: alreadyConnectedAs })
-            : tSwitch('instagramAlreadyConnectedDescription', { handle: alreadyConnectedAs }),
-          action: {
-            label: tSwitch('chooseOnFacebook'),
-            onClick: () => chooseOnFacebookRef.current(),
-          },
-          ...(viaFacebook
-            ? {}
-            : {
-                cancel: {
-                  label: tSwitch('action'),
-                  onClick: () => useDifferentAccountRef.current('instagram'),
-                },
-              }),
-        });
+        setAccountSwitchNotice({ kind: 'instagram_already', handle: alreadyConnectedAs, viaFacebook });
         loadSocialAccounts();
         return;
       }
       // TikTok the same: it connects whoever is logged in to it in this
-      // browser. The description already says to switch there first, so the
-      // action goes straight to TikTok's authorization page (`hinted`).
+      // browser. The notice says to switch there first, so its action goes
+      // straight to TikTok's authorization page (`hinted`).
       if (success === 'tiktok_connected' && alreadyConnectedAs) {
-        toast.warning(tSwitch('alreadyConnected', { handle: alreadyConnectedAs }), {
-          duration: 30000,
-          description: tSwitch('tiktokHint'),
-          action: {
-            label: tSwitch('action'),
-            onClick: () => useDifferentAccountRef.current('tiktok', { hinted: true }),
-          },
-        });
+        setAccountSwitchNotice({ kind: 'tiktok_already', handle: alreadyConnectedAs });
         loadSocialAccounts();
         return;
       }
@@ -877,39 +858,16 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             // asked for stays on offer as the second button.
             const addSession = searchParams.get(ADD_RETURNED_SESSION_PARAM);
             const addAs = searchParams.get(ADD_RETURNED_HANDLES_PARAM);
-            if (platform === 'instagram' && addSession && addAs) {
-              toast.warning(tSwitch('reconnectWrongAccount', { platform: platformName ?? 'Instagram', signedInAs, needs }), {
-                duration: 60000,
-                description: tSwitch('reconnectWrongAccountAddDescription', { addAs, needs }),
-                action: {
-                  label: tSwitch('addReturned', { addAs }),
-                  onClick: () => addReturnedRef.current(addSession),
-                },
-                ...(targetId
-                  ? {
-                      cancel: {
-                        label: tSwitch('reconnectWithLogin', { needs }),
-                        onClick: () => reconnectWithLoginRef.current(targetId, needs, platform),
-                      },
-                    }
-                  : {}),
-              });
-            } else {
-              toast.warning(tSwitch('reconnectWrongAccount', { platform: platformName ?? 'Instagram', signedInAs, needs }), {
-                duration: 30000,
-                description: loginScreen
-                  ? tSwitch('reconnectWrongAccountDescription', { needs })
-                  : tSwitch('reconnectWrongAccountSwitchFirst', { needs, platform: platformName ?? platform }),
-                ...(targetId
-                  ? {
-                      action: {
-                        label: loginScreen ? tSwitch('reconnectWithLogin', { needs }) : tSwitch('reconnectAgain', { needs }),
-                        onClick: () => reconnectWithLoginRef.current(targetId, needs, platform),
-                      },
-                    }
-                  : {}),
-              });
-            }
+            setAccountSwitchNotice({
+              kind: 'reconnect_wrong_account',
+              platform,
+              platformName: platformName ?? signInName(platform) ?? platform,
+              signedInAs,
+              needs,
+              targetId,
+              addReturned: platform === 'instagram' && addSession && addAs ? { session: addSession, addAs } : null,
+              loginScreen,
+            });
             loadSocialAccounts();
             break;
           }
@@ -1191,6 +1149,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           await fetchConnectTicket(user, currentWorkspace.id),
           { loginVia: opts.loginVia, switchAccount: opts.switchAccount, chatOrigin: opts.chatOrigin },
         );
+        setAccountSwitchNotice(null);
         markConnectStarted(platform);
         window.location.href = reauthUrl.toString();
       } else {
@@ -1315,6 +1274,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       return;
     }
 
+    setAccountSwitchNotice(null);
     markConnectStarted(platform);
     window.location.href = url.toString();
     // Past the double-tap window, a page still here gets its buttons back
@@ -1375,6 +1335,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       toast.error(tToasts('connectStartFailed'));
       return;
     }
+    setAccountSwitchNotice(null);
     window.location.href = url.toString();
   };
 
@@ -1747,6 +1708,18 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           )}
 
           {instagramDeclined && instagramDeclinePanel}
+
+          {accountSwitchNotice && (
+            <AccountSwitchNoticePanel
+              notice={accountSwitchNotice}
+              onDismiss={() => setAccountSwitchNotice(null)}
+              onChooseOnFacebook={() => chooseOnFacebookRef.current()}
+              onInstagramLoginAgain={() => useDifferentAccountRef.current('instagram')}
+              onTikTokAgain={() => useDifferentAccountRef.current('tiktok', { hinted: true })}
+              onAddReturned={(session) => addReturnedRef.current(session)}
+              onReconnect={(accountId, needs, platform) => reconnectWithLoginRef.current(accountId, needs, platform)}
+            />
+          )}
 
           {accountsLoading ? (
             <div className="flex items-center justify-center py-12 rounded-[6px] border border-rule bg-white">

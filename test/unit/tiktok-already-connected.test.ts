@@ -178,16 +178,20 @@ describe('tiktok callback: the account that came back is already connected', () 
   })
 })
 
-describe('Connections page: the already-connected TikTok toast', () => {
-  const tab = readFileSync(join(process.cwd(), 'src/components/workspace/socials-tab.tsx'), 'utf8')
+describe('Connections page: the already-connected TikTok notice', () => {
+  const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8')
+  const tab = read('src/components/workspace/socials-tab.tsx')
+  const notice = read('src/components/socials/account-switch-notice.tsx')
 
-  it('warns with the handle and the switch hint, and offers a different account', () => {
+  it('names the handle, says to switch on tiktok.com, and connects again straight to TikTok', () => {
     const start = tab.indexOf("success === 'tiktok_connected' && alreadyConnectedAs")
     expect(start).toBeGreaterThan(-1)
-    const block = tab.slice(start, start + 600)
-    expect(block).toContain("tSwitch('alreadyConnected', { handle: alreadyConnectedAs })")
-    expect(block).toContain("tSwitch('tiktokHint')")
-    expect(block).toContain("label: tSwitch('action')")
-    expect(block).toContain("useDifferentAccountRef.current('tiktok', { hinted: true })")
+    const block = tab.slice(start, start + 300)
+    expect(block).toContain("setAccountSwitchNotice({ kind: 'tiktok_already', handle: alreadyConnectedAs })")
+    const tiktok = notice.slice(notice.indexOf("case 'tiktok_already':"))
+    expect(tiktok).toContain("t('alreadyConnected', { handle: notice.handle })")
+    expect(tiktok).toContain("t('tiktokAlreadyBody')")
+    expect(tiktok).toContain("primary(t('connectAgain'), onTikTokAgain)")
+    expect(tab).toContain("onTikTokAgain={() => useDifferentAccountRef.current('tiktok', { hinted: true })}")
   })
 })
