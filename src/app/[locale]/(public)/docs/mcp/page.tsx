@@ -227,6 +227,18 @@ export default async function McpDocsPage({
                 </React.Fragment>
               ))}
           </Callout>
+
+          {/* A self-hosted instance signs in through the same listed
+              connector (the relay); the steps live on the self-hosting page. */}
+          <Callout>
+            <strong>{t('callouts.selfHostedStrong')}</strong> {t('callouts.selfHosted')}{' '}
+            <Link
+              href="/docs/self-hosting#connect-your-instance"
+              className="text-[#FF6D1F] underline hover:no-underline"
+            >
+              {t('callouts.selfHostedLink')}
+            </Link>
+          </Callout>
         </>
       ),
     },

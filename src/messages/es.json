@@ -874,6 +874,9 @@
     "callouts": {
       "signupFirst": "El paso de consentimiento OAuth requiere una cuenta de Antwork. Si aún no te has registrado, hazlo en antwork.io/login (plan gratuito disponible) antes de añadir el conector.",
       "signupFirstStrong": "Regístrate primero.",
+      "selfHostedStrong": "¿Usas tu propio Antwork?",
+      "selfHosted": "Añade el mismo conector publicado y elige \"Usar mi Antwork autoalojado\" en la página de acceso.",
+      "selfHostedLink": "Conecta tu instancia",
       "toolSchemas": "El esquema de argumentos de cada tool se introspecciona en vivo desde el servidor — conecta un cliente y llama a tools/list para ver los JSON Schemas canónicos con campos requeridos y tipos."
     },
     "overview": {
@@ -11763,7 +11766,9 @@
       "openSource": {
         "title": "Alójalo gratis.",
         "body": "Antwork es de código abierto (AGPL-3.0): ejecuta tu propia copia con Docker. Los servidores los pones tú.",
-        "link": "Guía para alojarlo"
+        "link": "Guía para alojarlo",
+        "connector": "Sigue funcionando con el conector oficial de Antwork en Claude, ChatGPT y otras apps de IA.",
+        "connectorLink": "Cómo conectarlo"
       },
       "faqHeadline": "Preguntas frecuentes",
       "faq": {
