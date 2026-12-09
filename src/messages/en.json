@@ -7215,7 +7215,8 @@
       "anotherContinue": "Continue to Instagram",
       "anotherRetry": "Try again",
       "fallbackNext": "Your next try uses Instagram's own login instead of Facebook.",
-      "checkpoint": "Or Instagram asked \"Is this you?\" and never moved on. Type instagram.com in this browser's address bar and log in there (approve it in the Instagram app if asked), then connect again: once this browser is logged in, Instagram skips the check."
+      "checkpoint": "Or Instagram asked \"Is this you?\" and never moved on. Type instagram.com in this browser's address bar and log in there (approve it in the Instagram app if asked), then connect again: once this browser is logged in, Instagram skips the check.",
+      "appBounce": "If the Instagram app opens and sends you back here, log in at instagram.com in Safari first, then tap Continue."
     },
     "nextAccount": {
       "eyebrow": "Account {count}",
