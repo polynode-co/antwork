@@ -3744,6 +3744,12 @@ const LEAF_NOV23_UPDATED = '2026-11-23'
  *.
  */
 const LEAF_DEC2_UPDATED = '2026-12-02'
+/**
+ * The es ChatGPT x Instagram leaf rewritten around how the Spanish question is
+ * typed (#192), in the shape of the es Claude x Instagram and Claude x
+ * Facebook leaves, instead of a translation of the en page.
+ */
+const LEAF_DEC9_UPDATED = '2026-12-09'
 /** "Pro", as the plan is sold. */
 const PRO = PAID_PLAN_NAMES.builder
 /** Every network a public page may name, in the rules file's order. */
@@ -4824,33 +4830,43 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_NOV4_UPDATED,
     },
     es: {
-      title: 'Conecta ChatGPT con Instagram: publica gratis | Antwork',
+      // 2026-12-09 (#192): written for how the question is typed in Spanish
+      // ("conectar ChatGPT con Instagram", "ChatGPT para Instagram"), not
+      // translated from the en page. Same shape as the es Claude x Instagram
+      // and Claude x Facebook leaves: the searched words first in the title,
+      // the description opening with the answer and the free allowance.
+      title: 'Conectar ChatGPT con Instagram: publica gratis | Antwork',
       description:
-        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta, publica y programa tus fotos, carruseles, Reels e historias de Instagram cuando lo apruebas.`,
+        `Sí, ChatGPT puede publicar en Instagram. Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: lo añades desde las apps de ChatGPT, conectas tu cuenta de Empresa o Creador y ChatGPT publica cuando lo apruebas.`,
       h1: ['Publica en Instagram desde', 'ChatGPT', ''],
       subhead:
-        'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
+        'Añades Antwork desde las apps de ChatGPT y apruebas tu cuenta de Empresa o Creador una vez. Después ChatGPT escribe el copy con tu voz, adjunta tus fotos o tu vídeo y publica o programa cuando lo apruebas, sin copiar y pegar en Instagram.',
       answer:
-        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles, Reels e historias desde la conversación, mediante la API oficial de publicación de Instagram, y nada sale hasta que lo apruebas. Sin compartir contraseña, sin clave de API, sin Página de Facebook que vincular y sin extensión de navegador. La mayoría de guías para conectar ChatGPT con Instagram describen conectores de analítica, que traen tus números de Instagram al chat pero no publican; Antwork es la parte que publica.',
+        'Sí. Para conectar ChatGPT con Instagram usas Antwork, una app del directorio de apps de ChatGPT construida sobre Model Context Protocol (MCP), con la que ChatGPT publica directamente en tu cuenta. Son tres pasos: abres Antwork en el directorio de apps de ChatGPT y haces clic en Connect, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí le pides la publicación en el chat: ChatGPT escribe el copy con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica posts, carruseles, Reels e historias mediante la API oficial de publicación de Instagram. Nada sale hasta que lo apruebas. Ya no hace falta pedirle el texto a ChatGPT y pegarlo a mano en la app de Instagram, y no hay contraseña que compartir, ni clave de API, ni Página de Facebook que vincular, ni extensión de navegador.',
       boundary:
         `Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}). No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.`,
       native:
-        'ChatGPT no publica en Instagram por sí solo. Su directorio de apps incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+        'ChatGPT no publica en Instagram por sí solo: sin una app conectada, lo habitual es pedirle el copy y los hashtags y pegarlos tú en Instagram. Su directorio de apps incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
-          question: '¿Cómo conecto ChatGPT con Instagram?',
+          question: '¿Cómo conectar ChatGPT con Instagram?',
           answer:
             'Abre Antwork en el directorio de apps de ChatGPT y haz clic en Connect; después inicia sesión en Antwork y aprueba los permisos. Pídele a ChatGPT que conecte Instagram y aprueba la pantalla de inicio de sesión de Instagram con tu cuenta de Empresa o Creador. En ningún momento hay una clave de API.',
         },
         {
-          question: '¿Puede ChatGPT publicar en Instagram por mí?',
+          question: '¿ChatGPT puede publicar directamente en Instagram?',
           answer:
-            'Sí, cuando se lo pides. ChatGPT guarda antes cada publicación como borrador en Antwork, te la enseña y solo la programa o publica cuando lo dices. Además, ChatGPT te pide permiso antes de que una app escriba nada.',
+            'Sí, con una app conectada. Con Antwork, ChatGPT guarda cada publicación como borrador, te la enseña en la conversación y solo la publica o la programa cuando lo dices. Además, ChatGPT te pide permiso antes de que una app escriba nada. Sin una app, ChatGPT solo puede darte el texto para que lo pegues tú.',
         },
         {
-          question: '¿Cómo uso ChatGPT para Instagram?',
+          question: '¿Cómo usar ChatGPT para Instagram?',
           answer:
-            `Por sí solo, ChatGPT solo ayuda con la redacción: le pasas una foto o una idea y copias tú en Instagram el pie que te sugiere. Con una app conectada puede ocuparse también de la parte de Instagram. Con Antwork, ChatGPT lee tus publicaciones recientes para que los pies suenen a ti, adjunta tus fotos o tu vídeo, monta carruseles y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas. También puede, ${METRICS_PLAN.es}, decirte cuáles de tus últimas publicaciones recibieron más me gusta y comentarios, para que la siguiente parta de lo que funcionó.`,
+            `Lo habitual es usarlo para escribir copys, ideas de contenido y hashtags, y copiarlos después en Instagram. Con Antwork conectado, ChatGPT se ocupa también de la parte de Instagram: lee tus publicaciones recientes para que el copy suene a ti, adjunta tus fotos o tu vídeo, monta carruseles y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas. También puede, ${METRICS_PLAN.es}, decirte cuáles de tus últimas publicaciones recibieron más me gusta y comentarios, para que la siguiente parta de lo que funcionó.`,
+        },
+        {
+          question: '¿Puedo programar publicaciones de Instagram con ChatGPT?',
+          answer:
+            'Sí. Le dices el día y la hora en el chat y Antwork la publica a esa hora en tu cuenta, aunque hayas cerrado ChatGPT. Después puedes pedirle a ChatGPT que te enseñe lo programado, que cambie el texto o la hora, o que borre una publicación que aún no ha salido.',
         },
         {
           question: '¿Qué conector de Instagram para ChatGPT debería usar?',
@@ -4858,33 +4874,33 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Depende de para qué. Si quieres preguntar por tu analítica de Instagram, un conector de informes como Windsor.ai o Supermetrics lleva los datos de tu cuenta a ChatGPT. Para publicar necesitas uno que escriba en Instagram, e Instagram solo lo permite mediante su API oficial de publicación y en una cuenta profesional; Antwork está hecho para eso. Antwork no lee ni envía mensajes directos. Nuestra comparativa de servidores MCP de Instagram recoge qué hace realmente cada opción, con un enlace a su propia documentación.',
         },
         {
-          question: '¿Puedo conectar una cuenta personal de Instagram?',
+          question: '¿Es gratis conectar ChatGPT con Instagram?',
+          answer:
+            `Sí. ${PLAN_LINE.es} Añadir Antwork desde el directorio de apps de ChatGPT no cuesta nada, y no hay clave ` +
+            `de API ni cuenta de desarrollador que configurar.`,
+        },
+        {
+          question: '¿Funciona con una cuenta personal de Instagram?',
           answer:
             'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis y se hace en los propios ajustes de Instagram.',
+        },
+        {
+          question: '¿Puede ChatGPT publicar Reels e historias?',
+          answer:
+            'Sí. Además de publicaciones de una foto o un vídeo y carruseles de hasta diez elementos que mezclan imágenes y vídeo, ChatGPT puede publicar un vídeo como Reel y una foto o un vídeo como historia. Instagram solo acepta imágenes JPEG, y Antwork convierte un PNG o WebP al publicar. ChatGPT escribe el copy; las fotos y los vídeos son tuyos, adjuntos en el chat o elegidos de tu biblioteca de Antwork.',
+        },
+        {
+          question: '¿Puede ChatGPT responder comentarios o mensajes directos de Instagram?',
+          answer:
+            `No. Leer y responder comentarios de Instagram necesita un permiso de Meta que Antwork no tiene, así que los comentarios se quedan en la app de Instagram, y Antwork no lee ni envía mensajes directos. Antwork ya ${COMMENTS_LIVE.es}.`,
         },
         {
           question: '¿Puede ChatGPT abrir enlaces de Instagram o leer datos públicos?',
           answer:
             `No a través de Antwork. Antwork trabaja sobre la cuenta de Instagram que conectas: publica en ella y lee los me gusta, comentarios y visualizaciones de sus propias publicaciones, para que ChatGPT te diga qué funcionó (${METRICS_PLAN.es}). No abre enlaces de Instagram, no lee otras cuentas ni recoge datos públicos. Eso es trabajo de una herramienta de scraping o de analítica, que es otro tipo de conector.`,
         },
-        {
-          question: '¿Hay una forma gratuita de conectar ChatGPT con Instagram?',
-          answer:
-            `Sí. ${PLAN_LINE.es} Conectarla desde el directorio de apps de ChatGPT no cuesta nada, y no hay clave ` +
-            `de API ni cuenta de desarrollador que configurar.`,
-        },
-        {
-          question: '¿Puede ChatGPT publicar Reels e historias?',
-          answer:
-            'Sí. Además de publicaciones de una foto o un vídeo y carruseles de hasta diez elementos que mezclan imágenes y vídeo, ChatGPT puede publicar un vídeo como Reel y una foto o un vídeo como historia. Instagram solo acepta imágenes JPEG, y Antwork convierte un PNG o WebP al publicar. ChatGPT escribe el pie de foto; las fotos y los vídeos son tuyos, adjuntos en el chat o elegidos de tu biblioteca de Antwork.',
-        },
-        {
-          question: '¿Puede ChatGPT responder a mis comentarios de Instagram?',
-          answer:
-            `No. Leer y responder comentarios de Instagram necesita un permiso de Meta que Antwork no tiene, así que los comentarios se quedan en la app de Instagram. Antwork ya ${COMMENTS_LIVE.es}.`,
-        },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC9_UPDATED,
     },
   },
   'chatgpt/x': {
