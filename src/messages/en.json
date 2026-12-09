@@ -7122,7 +7122,7 @@
       "body": "Facebook's window counts any step left unfinished as a cancel. The quickest way on is Instagram's own login: it needs a Professional account, but no Facebook Page or Business portfolio.",
       "instagramLogin": "Connect with Instagram's own login",
       "facebookIntro": "Or go through Facebook again:",
-      "step1": "Press Continue, or Edit access if Facebook shows it.",
+      "step1": "If Facebook asks to continue with your previous settings, press Edit settings, not Continue.",
       "step2": "Pick the Business portfolio, then tick the Page linked to your Instagram and the Instagram account itself.",
       "step3": "Leave every permission on. Antwork can't post without them.",
       "facebookAgain": "Try Facebook again",
@@ -7138,7 +7138,7 @@
       },
       "hasPage": {
         "title": "Already have a Page?",
-        "body": "Connect again, and when Facebook shows which Pages Antwork can use, choose Edit access (or Edit previous settings) and tick your Page. You need full control of the Page, not just partial access."
+        "body": "Connect again. If Facebook asks to continue with your previous settings, press Edit settings (or Edit previous settings), not Continue: Continue keeps the Pages you shared before. Then choose Opt in to current Pages only and tick your Page. You need full control of the Page, not just partial access."
       },
       "business": {
         "title": "Page in a Meta Business portfolio?",
@@ -7150,7 +7150,7 @@
         "body": "Facebook sent back only the Pages already connected here, so the Page you wanted to add didn't come through. It's usually one of two things:",
         "unticked": {
           "title": "It wasn't ticked",
-          "body": "When Facebook lists your Pages, choose Edit access (or Edit previous settings) and tick every Page you want in Antwork, including the ones already connected."
+          "body": "Connect again and press Edit settings (or Edit previous settings), not Continue: Continue keeps the Pages you shared before. Then choose Opt in to current Pages only and tick every Page you want in Antwork, including the ones already connected."
         },
         "noAccess": {
           "title": "Your Facebook profile can't share it",
@@ -7171,7 +7171,7 @@
       "declined": {
         "title": "Facebook didn't finish connecting",
         "body": "Meta's window counts any step left unfinished as a cancel. When you try again:",
-        "step1": "Press Continue, or Edit access if Facebook shows it.",
+        "step1": "If Facebook asks to continue with your previous settings, press Edit settings, not Continue.",
         "step2": "Pick the Business portfolio that owns your Page, then tick the Page.",
         "step3": "Leave every permission on. Antwork can't post without them.",
         "noPage": "No Page yet? Create one first, it's free.",
@@ -7209,8 +7209,8 @@
       "retry": "I've switched, connect again",
       "notNow": "Not now",
       "anotherTitle": "Connecting another Instagram account?",
-      "anotherBody": "Instagram connects the account this browser is logged into, which is the one you already have here. On the next screen, log in with the other account. If Facebook's screen opens instead, choose Edit access (or Edit previous settings) and tick the new account.",
-      "anotherReturnedBody": "Instagram kept the account already logged in here. Log out of Instagram in this browser, or switch to the other account on instagram.com, then try again. If Facebook's screen opened, choose Edit access and tick the new account.",
+      "anotherBody": "Instagram connects the account this browser is logged into, which is the one you already have here. On the next screen, log in with the other account. If Facebook's screen opens instead, press Edit settings (or Edit previous settings), not Continue, and tick the new account.",
+      "anotherReturnedBody": "Instagram kept the account already logged in here. Log out of Instagram in this browser, or switch to the other account on instagram.com, then try again. If Facebook's screen opened, press Edit settings, not Continue, and tick the new account.",
       "anotherProfessional": "The new account has to be a Professional account too.",
       "anotherContinue": "Continue to Instagram",
       "anotherRetry": "Try again",
@@ -7333,7 +7333,7 @@
         "step1Title": "Have a Page",
         "step1Body": "You need full control of the Page, not just partial access.",
         "step2Title": "Connect",
-        "step2Body": "Press Connect Facebook. Meta will ask which Pages to share: tick every Page you want, including ones you shared before. If Meta says you logged in before, choose \"Edit previous settings\" to see the Pages.",
+        "step2Body": "Press Connect Facebook. If Meta asks to continue with your previous settings, press \"Edit settings\" (or \"Edit previous settings\"), not Continue: Continue keeps the Pages you shared before. Choose \"Opt in to current Pages only\" and tick every Page you want, including ones you shared before.",
         "step3Title": "Choose the Pages",
         "step3Body": "Back in Antwork, tick the Pages this workspace posts to.",
         "guide": "Create a Page or get access to one"
@@ -15158,7 +15158,7 @@
       "account": "Instagram connects the account signed in on instagram.com in this browser. To connect a different one, switch accounts or log out there first."
     },
     "facebook": {
-      "pages": "Meta will ask which Pages to share: tick every Page you want, including ones you shared before. If Meta says you logged in before, choose \"Edit previous settings\" to see the Pages."
+      "pages": "If Meta asks to continue with your previous settings, press \"Edit settings\" (or \"Edit previous settings\"), not Continue: Continue keeps the Pages you shared before. Choose \"Opt in to current Pages only\" and tick every Page you want, including ones you shared before."
     },
     "tiktok": {
       "login": "If TikTok's log-in doesn't send you back here, close that page. Type tiktok.com in this browser's address bar and log in there first, then open this link again. Once this browser is logged in, TikTok goes straight to the Authorize screen."
@@ -15535,7 +15535,7 @@
           "steps": [
             "No Page yet? Create one on Facebook. It is free and takes a couple of minutes.",
             "Someone else owns the Page? Ask them to give your Facebook profile full control of it: in the Page's settings under Page access, or, for a Page in a Meta Business portfolio, in Business settings > Pages > Assign people. Then connect.",
-            "Have a Page? Connect again, and when Facebook shows which Pages Antwork can use, choose Edit access (or Edit previous settings) and tick your Page. You need full control of the Page, not partial access.",
+            "Have a Page? Connect again. If Facebook asks to continue with your previous settings, press Edit settings (or Edit previous settings), not Continue: Continue keeps the Pages you shared before. Then choose Opt in to current Pages only and tick every Page you want, including ones already connected. You need full control of the Page, not partial access.",
             "Page in a Meta Business portfolio? Connect again: the retry asks Facebook for business access, which lets Antwork see it."
           ],
           "links": [

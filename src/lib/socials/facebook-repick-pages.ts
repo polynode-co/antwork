@@ -6,7 +6,8 @@ import { getAdminDb } from '@/lib/firebase-admin'
  *
  * Once a person has granted the app, a plain dialog says "You previously logged
  * in to Antwork" and reuses the Pages ticked the first time; the picker is
- * behind "Edit previous settings", which is easy to miss. So pressing Connect
+ * behind "Edit settings" (older wording: "Edit previous settings"), while the
+ * default button, Continue, keeps the earlier Pages. So pressing Connect
  * again to add a second Page comes back with the same Pages. `rerequest` brings
  * the picker back without a password prompt.
  *
@@ -37,7 +38,7 @@ export async function shouldRepickFacebookPages(args: {
     return !byUser.empty
   } catch (error) {
     // error-reporting: log-only — without the read the connect is the plain
-    // one, as it always was; the picker is still behind "Edit previous settings".
+    // one, as it always was; the picker is still behind "Edit settings".
     console.warn('[facebook] could not tell whether Pages were granted before', error)
     return false
   }
