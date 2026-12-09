@@ -51,6 +51,9 @@ from app.mcp.server import mcp as mcp_server
 from app.mcp.server_path import MistypedMcpPathMiddleware
 from app.oauth.router import router as oauth_router
 from app.oauth.storage import get_client, set_client_info_name, set_client_surface, update_client_last_active
+from app.relay import proxy as relay_proxy
+from app.relay.connections import connection_id_of
+from app.relay.router import router as relay_router
 from app.uploads.router import router as uploads_router
 
 # Structured JSON on stderr with an explicit `severity`, replacing the previous
@@ -627,6 +630,30 @@ class MCPRoutingMiddleware:
             await response(scope, receive, send)
             return
 
+        # A self-hosted connection's grant names the connection, not a user:
+        # its requests go to the person's own instance (`app/relay/proxy.py`)
+        # and nothing of this server's tools runs for them.
+        if token_data.get("authMethod") == "oauth" and connection_id_of(token_data.get("userId")):
+            try:
+                await relay_proxy.handle(
+                    scope,
+                    receive,
+                    send,
+                    token_data["userId"],
+                    unauthorized=lambda: _unauthorized_response(error="invalid_token"),
+                )
+            except Exception as exc:
+                scope[_REPORTED_FLAG] = True
+                errors.report_error(
+                    exc,
+                    "mcp.relay",
+                    distinct_id=token_data.get("userId"),
+                    fingerprint=f"mcp_relay:{type(exc).__name__}",
+                    path=scope.get("path", ""),
+                )
+                raise
+            return
+
         # An API key answers to the same policy on /mcp as on the REST API:
         # the owner's subscription, and the `api_usage` daily count and
         # ceiling, owned by Next.js (`app/mcp/api_key_policy.py`). After the
@@ -1079,6 +1106,9 @@ app.add_middleware(
 )
 
 app.include_router(oauth_router)
+# `POST /oauth/self-hosted` and `/oauth/self-hosted/disconnect`: the consent
+# page's way to connect a self-hosted instance instead of signing in.
+app.include_router(relay_router)
 # `PUT /uploads/{token}`: ticket-authenticated, no bearer, streamed body. Not
 # under `/mcp`, so `MCPRoutingMiddleware` passes it straight through and the MCP
 # transport's 30 MiB body limit does not apply; the route enforces its own caps.

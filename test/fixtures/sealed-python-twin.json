@@ -1,0 +1,9 @@
+{
+  "_comment": "Sealed by agent-service/app/relay/sealed.py with test-only keys; opened by test/unit/sealed-python-twin.test.ts with src/lib/crypto/sealed.ts and by agent-service/tests/relay/test_sealed.py.",
+  "label": "self-hosted-api-key",
+  "plain": "python-sealed, typescript-opened",
+  "dataEncryptionKeys": "t1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "mcpConnectSecret": "twin-test-connect-secret",
+  "dataKeySealed": "dek:t1:73ggpAIxT_0tzQaPffry47su1X-yGQ74FHRZyJ9DwAO4AuPKNzDn1L3ktyMhn72-4RVlf4V6JGdU_xjt",
+  "legacySealed": "rSpwutsGW4AqoxZB4rgr44hCb7MNSJUbeGalz7fLPV8b6IWBmp2bPVOoZDHIh4ZAvGhmMYI05YUfwMgp"
+}
