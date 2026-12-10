@@ -104,10 +104,14 @@ describe('resolveEntitledPlan', () => {
     // Accounts that cancelled during trial: the plan field
     // survives cancellation, so status is the only thing that distinguishes them
     // from a paying customer.
-    for (const status of ['canceled', 'past_due', 'unpaid', 'incomplete', 'incomplete_expired']) {
+    for (const status of ['canceled', 'unpaid', 'incomplete', 'incomplete_expired']) {
       expect(resolveEntitledPlan('business', status)).toBe('free');
       expect(resolveEntitledPlan('pro', status)).toBe('free');
     }
+    // A failed renewal holds the plan for its grace only (`past-due-grace.test.ts`).
+    const longAgo = new Date(Date.now() - 30 * 86_400_000);
+    expect(resolveEntitledPlan('business', 'past_due', longAgo)).toBe('free');
+    expect(resolveEntitledPlan('pro', 'past_due', longAgo)).toBe('free');
   });
 
   it('treats a missing status as unentitled', () => {

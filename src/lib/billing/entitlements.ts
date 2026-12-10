@@ -2,6 +2,7 @@ import plans from './plans.json';
 import { normalizeAccountAllowance, type AccountAllowance } from './account-allowance';
 import { activeLaunchOfferEnd, launchOffer } from './launch-offer';
 import { isBillingOff } from './billing-off';
+import { pastDueGraceLapsed } from './past-due';
 
 /**
  * What a user on the Free / Pro / Business / Scale / Agency plans may do, in one place.
@@ -162,8 +163,9 @@ export const PLAN_FEATURES: readonly PlanFeature[] = [
  * A paid plan is live while the subscription is active, trialing or past due.
  * Past due is Stripe still retrying the card; cutting the plan off on the
  * first failed charge would pause someone's accounts over a card that may
- * succeed tomorrow. Stripe cancels the subscription when its retries run out,
- * and that is the downgrade.
+ * succeed tomorrow. The subscription stays live (`hasPaidPro`) until Stripe
+ * cancels it, but its limits hold only for the grace (`past-due.ts`):
+ * `entitledPaidPlanOf` is what the limits read.
  */
 const PRO_STATUSES = new Set(['active', 'trialing', 'past_due']);
 
@@ -484,7 +486,7 @@ export function hasProAccess(
 ): boolean {
   if (isBillingOff()) return true;
   return (
-    hasPaidPro(user) ||
+    entitledPaidPlanOf(user, nowMs) !== null ||
     compPlanOf(user) !== null ||
     lifetimePlanOf(user) !== null ||
     activeTrialEnd(user, nowMs) !== null
@@ -500,6 +502,21 @@ export function hasProAccess(
 export function paidPlanOf(user: Record<string, unknown> | undefined): PaidPlan | null {
   if (!hasPaidPro(user)) return null;
   return isPaidPlan(user?.proPlan) ? user.proPlan : 'business';
+}
+
+/**
+ * The paid plan whose limits apply right now: `paidPlanOf`, except a past-due
+ * subscription past its grace (`PAST_DUE_GRACE_DAYS` from `proPastDueSince`),
+ * which is still live in Stripe but gives Free's limits until a payment goes
+ * through.
+ */
+export function entitledPaidPlanOf(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now()
+): PaidPlan | null {
+  const paid = paidPlanOf(user);
+  if (paid === null) return null;
+  return pastDueGraceLapsed(user?.proStatus, user?.proPastDueSince, nowMs) ? null : paid;
 }
 
 function planLimits(plan: 'free' | PaidPlan) {
@@ -577,7 +594,7 @@ export function resolvePlanEntitlements(
       trialPlan: null,
     };
   }
-  const paid = paidPlanOf(user);
+  const paid = entitledPaidPlanOf(user, nowMs);
   if (paid) return { tier: paid, comped: false, ...planLimits(paid), trialEndsAt: null, trialPlan: null };
   // A live subscription wins over a lifetime plan: it is what the owner pays
   // for, and redeeming refuses one that is not ending (`billing/appsumo.ts`).

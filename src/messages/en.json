@@ -17173,6 +17173,16 @@
       "dismiss": "Dismiss",
       "connectPause": "Heads up: on {when}, when your {plan} trial ends, {count, plural, one {# account pauses} other {# accounts pause}} on Free. Keep {plan} and nothing pauses."
     },
+    "pastDueBanner": {
+      "title": "Your last payment didn't go through. Update your card to keep {plan}.",
+      "graceUntil": "{plan} stays on until {when}; after that your account moves to Free until it's paid.",
+      "graceOver": "Your account is on Free until it's paid. Paying brings {plan} back with everything as it was.",
+      "graceUnknown": "{plan} stays on for a few days while we retry the card.",
+      "cta": "Update card",
+      "working": "Opening…",
+      "failed": "We couldn't open the card form. Try again from Plan & billing.",
+      "dismiss": "Hide for today"
+    },
     "reviewOffer": {
       "title": "Get {days} more trial days.",
       "body": "Leave an honest review of Antwork, good or bad. The days don't depend on what you write or how you rate it.",

@@ -42,6 +42,10 @@ import {
   isProPlanSubscription,
   syncProSubscription,
 } from '@/lib/billing/pro-subscription';
+import { notifyPaymentFailed } from '@/lib/billing/past-due-notices';
+import { daysPastDue, pastDueGraceLapsed } from '@/lib/billing/past-due';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 
 /**
  * Process a webhook event
@@ -514,6 +518,7 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
         // Status changed from past_due to something else - clear the timestamp
         pastDueSinceTimestamp = null as unknown as undefined;
         console.log(`✅ [Webhook] Subscription recovered from past_due for user ${userId}`);
+        if (subscription.status === 'active') await captureLegacyRecovered(userId, previousSubscription);
       }
 
       // Note: In basil API (2025+), current_period_start/end are not available on subscriptions
@@ -842,6 +847,7 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
 
         if (wasPastDue && subscription.status === 'active') {
           console.log(`✅ [Webhook] Payment succeeded, subscription recovered from past_due for user ${userId}`);
+          await captureLegacyRecovered(userId, previousSubscription);
           // Clear the subscriptionPastDueSince timestamp
           await SubscriptionService.updateSubscriptionStatus(
             userId,
@@ -964,6 +970,41 @@ async function attributeCheckoutPartner(stripe: Stripe, session: Stripe.Checkout
   }
 }
 
+/**
+ * `payment_recovered` for an old-model subscription paid again after a failed
+ * renewal. Both `customer.subscription.updated` and `invoice.payment_succeeded`
+ * can be the first to see it; whichever is writes the status, so the other no
+ * longer finds it past due and the event is sent once.
+ */
+async function captureLegacyRecovered(userId: string, previous: UserSubscription | null): Promise<void> {
+  const nowMs = Date.now();
+  const since = previous?.subscriptionPastDueSince;
+  await captureServer(userId, EVENTS.PAYMENT_RECOVERED, {
+    plan: previous?.plan ?? null,
+    days_to_recover: daysPastDue(since, nowMs),
+    within_grace: !pastDueGraceLapsed('past_due', since, nowMs),
+    billing_model: 'legacy',
+  });
+}
+
+/**
+ * The past-due email's trigger. A failure here is reported and swallowed: the
+ * payment state is already written, and Stripe retrying the whole webhook
+ * would not make the notice any more likely to work.
+ */
+async function notifyPastDue(
+  userId: string,
+  invoice: Stripe.Invoice,
+  subscription: Stripe.Subscription,
+  model: 'plans' | 'legacy'
+): Promise<void> {
+  try {
+    await notifyPaymentFailed(userId, invoice, subscription, model);
+  } catch (error) {
+    await reportServerError(error, 'stripe.payment_failed_notice', { distinctId: userId, invoiceId: invoice.id });
+  }
+}
+
 async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
     const subscriptionId = subscriptionIdFrom(invoice);
@@ -1003,6 +1044,13 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
           userId: subscription.metadata?.firebase_uid ?? null,
           becamePastDue: subscription.status === 'past_due',
         });
+        // A paid plan's renewal: the "update your card" email, once per
+        // invoice (`past-due-notices.ts`). The plan's own status and grace
+        // stamp come from `customer.subscription.updated` (`syncProSubscription`).
+        const planUserId = subscription.metadata?.firebase_uid;
+        if (isProPlanSubscription(subscription) && planUserId) {
+          await notifyPastDue(planUserId, invoice, subscription, 'plans');
+        }
         return;
       }
 
@@ -1043,6 +1091,7 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
           // that fails while already past_due is not a new churn event.
           becamePastDue: isPastDue && !wasPastDue,
         });
+        await notifyPastDue(userId, invoice, subscription, 'legacy');
 
         console.log(`⚠️ [Webhook] Payment failed for user ${userId}, subscription status: ${subscription.status}`);
       } else {

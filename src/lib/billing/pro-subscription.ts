@@ -49,6 +49,7 @@ import {
 } from './plans-price-ids';
 import { chargedCurrency, extraAccountPrice, planCurrencyOf, planPrice, type PlanCurrency } from './currency';
 import { stripeSecretKey } from './billing-off';
+import { daysPastDue, pastDueGraceLapsed } from './past-due';
 
 /**
  * The paid subscription of the Free / Pro / Business / Scale / Agency plans (pricing
@@ -1154,6 +1155,30 @@ async function claimCheckoutCustomer(customerId: string, userId: string): Promis
   });
 }
 
+/**
+ * The `proPastDueSince` write for a subscription now in `status`: stamped the
+ * first time it is past due and kept through the retries, deleted once it is
+ * anything else, with the unpaid invoice's link the banner opens
+ * (`proPastDueInvoiceUrl`, `past-due-notices.ts`). Nothing when there is
+ * nothing to change.
+ */
+export function pastDueStampFields(
+  user: Record<string, unknown> | undefined,
+  status: string
+): Record<string, unknown> {
+  if (status === 'past_due') {
+    // Stamped now only on the move into past due, which is the first failed
+    // attempt. One already past due without a stamp (from before it existed)
+    // is stamped by the payment failure or the billing-reconcile cron, from
+    // the open invoice's first attempt; until then it is inside its grace.
+    return user?.proPastDueSince || user?.proStatus === 'past_due' ? {} : { proPastDueSince: Timestamp.now() };
+  }
+  return {
+    ...(user?.proPastDueSince ? { proPastDueSince: FieldValue.delete() } : {}),
+    ...(user?.proPastDueInvoiceUrl ? { proPastDueInvoiceUrl: FieldValue.delete() } : {}),
+  };
+}
+
 export async function syncProSubscription(subscription: Stripe.Subscription): Promise<void> {
   const userId = subscription.metadata?.firebase_uid;
   if (!userId) {
@@ -1192,6 +1217,10 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     ...(customerId && live ? { stripeCustomerId: customerId } : {}),
     proSubscriptionId: subscription.id,
     proStatus: subscription.status,
+    // The grace of a failed renewal (`past-due.ts`) runs from the first time
+    // the subscription went past due, kept across the retries, and is cleared
+    // by any other status.
+    ...pastDueStampFields(user, subscription.status),
     // What they pay per interval before tax, discounts included, so the plan
     // page states the real price for a grandfathered payer, not the list one.
     ...(amountCents !== null ? { proAmountCents: amountCents } : {}),
@@ -1256,6 +1285,17 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
       plan: 'monthly',
       plan_tier: plan,
       currency: subscription.currency,
+    });
+  }
+  if (user?.proStatus === 'past_due' && (subscription.status === 'active' || subscription.status === 'trialing')) {
+    // A retry or a new card paid it. The plan's limits come back with the
+    // `enforcePlanAccountLimit` below, which restores the paused accounts.
+    const nowMs = Date.now();
+    await captureServer(userId, EVENTS.PAYMENT_RECOVERED, {
+      plan: plan ?? paidPlanOf(user),
+      days_to_recover: daysPastDue(user?.proPastDueSince, nowMs),
+      within_grace: !pastDueGraceLapsed('past_due', user?.proPastDueSince, nowMs),
+      billing_model: 'plans',
     });
   }
   if (!live && wasLive) {

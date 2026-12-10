@@ -13,6 +13,8 @@ export interface CreateCheckoutSessionParams {
 export interface CustomerPortalParams {
   customerId: string;
   returnUrl?: string;
+  /** `payment_method_update` opens the portal on its card form. */
+  flow?: 'payment_method_update';
 }
 
 export class StripeService {

@@ -27,6 +27,8 @@ export interface UserSubscription {
   currentPeriodEnd?: Date;
   trialEnd?: Date;
   cancelAtPeriodEnd?: boolean;
+  /** When the subscription first went `past_due`: the start of its grace (`billing/past-due.ts`). */
+  subscriptionPastDueSince?: Date;
 }
 
 export interface SubscriptionLimits {
@@ -186,8 +188,11 @@ export class SubscriptionService {
             currentPeriodEnd: toDate(data.currentPeriodEnd),
             trialEnd: toDate(data.trialEnd),
             cancelAtPeriodEnd: data.cancelAtPeriodEnd as boolean || false,
+            ...(subscriptionStatus === 'past_due' && toDate(data.subscriptionPastDueSince)
+              ? { subscriptionPastDueSince: toDate(data.subscriptionPastDueSince) }
+              : {}),
           } as UserSubscription;
-          
+
           return subscription;
         }
       }
@@ -498,7 +503,8 @@ export class SubscriptionService {
    * Get user's effective plan
    *
    * Trial users get their chosen plan's limits, so `trialing` counts as entitled
-   * alongside `active`. Any other status (canceled, past_due, unpaid, incomplete)
+   * alongside `active`, and `past_due` inside its grace (`billing/past-due.ts`).
+   * Any other status (canceled, past_due past its grace, unpaid, incomplete)
    * resolves to free: the subscription record survives cancellation, so returning
    * subscription.plan unconditionally reported a cancelled user as still being on
    * their old paid tier. That is what made the usage screen show unlimited quotas
@@ -516,7 +522,11 @@ export class SubscriptionService {
         return 'free'; // Default to free plan
       }
 
-      return resolveEntitledPlan(subscription.plan, subscription.subscriptionStatus);
+      return resolveEntitledPlan(
+        subscription.plan,
+        subscription.subscriptionStatus,
+        subscription.subscriptionPastDueSince
+      );
     } catch (error) {
       // Reported: the fallback DENIES, so a paying customer silently drops to
       // the free plan — the mirror image of `getCurrentPlan` above.

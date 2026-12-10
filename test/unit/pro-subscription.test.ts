@@ -594,6 +594,64 @@ describe('syncProSubscription', () => {
     expect(cancelNotices).toHaveLength(0)
   })
 
+  describe('a failed renewal (past-due.ts)', () => {
+    it('stamps the start of the grace once, and keeps it through the retries', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+      await syncProSubscription(subscription('past_due'))
+      const stamp = userDoc.proPastDueSince as { toMillis: () => number }
+      expect(stamp.toMillis()).toBeGreaterThan(Date.now() - 5_000)
+      await syncProSubscription(subscription('past_due'))
+      expect(userUpdates[1]).not.toHaveProperty('proPastDueSince')
+      expect(userDoc.proPastDueSince).toBe(stamp)
+    })
+
+    it('does not start a fresh week for one already past due without a stamp', async () => {
+      // Past due before the stamp existed: the cron stamps it from the invoice.
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'past_due', proPlan: 'business' }
+      seed(8)
+      await syncProSubscription(subscription('past_due'))
+      expect(userUpdates[0]).not.toHaveProperty('proPastDueSince')
+      expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+    })
+
+    it('keeps the accounts while inside the grace', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+      seed(8)
+      await syncProSubscription(subscription('past_due'))
+      expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+      expect(events).not.toContain('pro_ended')
+    })
+
+    it('restores the plan and records the recovery when it is paid', async () => {
+      userDoc = {
+        proSubscriptionId: 'sub_1',
+        proStatus: 'past_due',
+        proPlan: 'business',
+        proPastDueSince: at(Date.now() - 9 * DAY),
+        proPastDueInvoiceUrl: 'https://invoice.stripe.com/i/x',
+      }
+      // Past the grace, the sweep paused the accounts above Free's.
+      seed(4, 'paused')
+      await syncProSubscription(subscription('active'))
+      expect(userUpdates[0]).toMatchObject({ proPastDueSince: '__delete__', proPastDueInvoiceUrl: '__delete__' })
+      expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+      expect(eventProps.find((e) => e.event === 'payment_recovered')).toMatchObject({
+        plan: 'business',
+        days_to_recover: 9,
+        within_grace: false,
+      })
+      // Not a new subscription.
+      expect(events).not.toContain('pro_subscribed')
+    })
+
+    it('records no recovery for a renewal that was never past due', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+      await syncProSubscription(subscription('active'))
+      expect(events).not.toContain('payment_recovered')
+      expect(userUpdates[0]).not.toHaveProperty('proPastDueSince')
+    })
+  })
+
   describe('cancellation emails (#3394)', () => {
     const cancelling = (extra: Record<string, unknown> = {}) =>
       ({ ...(subscription('active') as object), cancel_at_period_end: true, ...extra }) as never
