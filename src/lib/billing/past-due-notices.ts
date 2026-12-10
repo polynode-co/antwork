@@ -26,10 +26,68 @@ const BILLING_URL = 'https://antwork.io/billing';
 /** Which subscription failed: a plan (`proPastDueSince`) or the old model (`subscriptionPastDueSince`). */
 type PastDueModel = 'plans' | 'legacy';
 
+type FailedInvoice = Pick<Stripe.Invoice, 'id' | 'hosted_invoice_url'> &
+  Partial<Pick<Stripe.Invoice, 'status_transitions' | 'created'>>;
+
+/** What a failed renewal is about: the plan, and when its grace ends. */
+export interface PaymentFailedFacts {
+  plan: string;
+  planId: string;
+  planName: string;
+  /** Epoch ms. */
+  graceEndMs: number;
+  /** `proPastDueSince` / `subscriptionPastDueSince` as stored, `null` before the first stamp. */
+  since: unknown;
+  /** Where the grace counts from when nothing is stamped yet: the invoice's first attempt. */
+  startMs: number;
+}
+
+/**
+ * The plan and grace end of a failed renewal, from the user document. Shared
+ * by the customer's notice (below) and the `payment_failed` event, which feeds
+ * the internal alert, so both name the same plan and the same date.
+ */
+export function paymentFailedFacts(
+  user: Record<string, unknown>,
+  invoice: Partial<Pick<Stripe.Invoice, 'status_transitions' | 'created'>>,
+  model: PastDueModel,
+  nowMs: number = Date.now()
+): PaymentFailedFacts {
+  // The failure can arrive before the subscription's own update, which is
+  // what stamps the start of the grace; whichever lands first stamps it, from
+  // the invoice's first attempt rather than from now.
+  const sinceField = model === 'plans' ? 'proPastDueSince' : 'subscriptionPastDueSince';
+  const since = user[sinceField] ?? null;
+  const startMs = Math.min(invoiceFirstAttemptMs(invoice) ?? nowMs, nowMs);
+  const graceEndMs = pastDueGraceEnd(since ?? startMs) ?? pastDueGraceEnd(startMs)!;
+  const plan = model === 'plans' ? paidPlanOf(user) : null;
+  return {
+    plan: plan ?? 'pro',
+    planId: plan ? publicPlanId(plan) : 'pro',
+    planName: plan ? PAID_PLAN_NAMES[plan] : 'Pro',
+    graceEndMs,
+    since,
+    startMs,
+  };
+}
+
+/**
+ * `paymentFailedFacts` for a user by id, for the `payment_failed` event.
+ * `null` when the user document is missing.
+ */
+export async function readPaymentFailedFacts(
+  userId: string,
+  invoice: Partial<Pick<Stripe.Invoice, 'status_transitions' | 'created'>>,
+  model: PastDueModel,
+  nowMs: number = Date.now()
+): Promise<PaymentFailedFacts | null> {
+  const snap = await getAdminDb().collection('users').doc(userId).get();
+  return snap.exists ? paymentFailedFacts(snap.data() ?? {}, invoice, model, nowMs) : null;
+}
+
 export async function notifyPaymentFailed(
   userId: string,
-  invoice: Pick<Stripe.Invoice, 'id' | 'hosted_invoice_url'> &
-    Partial<Pick<Stripe.Invoice, 'status_transitions' | 'created'>>,
+  invoice: FailedInvoice,
   subscription: Pick<Stripe.Subscription, 'status'>,
   model: PastDueModel,
   nowMs: number = Date.now()
@@ -40,23 +98,15 @@ export async function notifyPaymentFailed(
   const user = (await ref.get()).data() ?? {};
   if (user.pastDueNotifiedInvoice === invoice.id) return false;
 
-  // The failure can arrive before the subscription's own update, which is
-  // what stamps the start of the grace; whichever lands first stamps it, from
-  // the invoice's first attempt rather than from now.
   const sinceField = model === 'plans' ? 'proPastDueSince' : 'subscriptionPastDueSince';
-  const since = user[sinceField] ?? null;
-  const startMs = Math.min(invoiceFirstAttemptMs(invoice) ?? nowMs, nowMs);
-  const graceEndMs = pastDueGraceEnd(since ?? startMs)!;
-
-  const plan = model === 'plans' ? paidPlanOf(user) : null;
-  const planName = plan ? PAID_PLAN_NAMES[plan] : 'Pro';
+  const { plan, planId, planName, graceEndMs, since, startMs } = paymentFailedFacts(user, invoice, model, nowMs);
   const updateUrl = invoice.hosted_invoice_url || BILLING_URL;
   const timeZone = await userTimeZone(user, userId);
 
   await captureServer(userId, EVENTS.PAYMENT_FAILED_NOTICE, {
     billing_model: model,
-    plan: plan ?? 'pro',
-    plan_id: plan ? publicPlanId(plan) : 'pro',
+    plan,
+    plan_id: planId,
     plan_name: planName,
     invoice_id: invoice.id,
     grace_days: PAST_DUE_GRACE_DAYS,

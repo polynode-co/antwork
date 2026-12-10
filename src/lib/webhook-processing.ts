@@ -26,6 +26,7 @@ import {
   syncPlanToPerson,
   captureAccountBillingActivated,
   captureAccountCheckoutAbandoned,
+  type PaymentFailedDetails,
 } from '@/lib/billing-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
@@ -41,7 +42,7 @@ import {
   isProPlanSubscription,
   syncProSubscription,
 } from '@/lib/billing/pro-subscription';
-import { notifyPaymentFailed } from '@/lib/billing/past-due-notices';
+import { notifyPaymentFailed, readPaymentFailedFacts } from '@/lib/billing/past-due-notices';
 import { daysPastDue, pastDueGraceLapsed } from '@/lib/billing/past-due';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -1005,6 +1006,34 @@ async function notifyPastDue(
   }
 }
 
+/**
+ * The plan, status and grace end that `payment_failed` carries for a plan
+ * renewal. `null` when the user cannot be read: the event still goes out, with
+ * less in it, and the notice after it reports its own failure.
+ */
+async function planPaymentFailedDetails(
+  userId: string,
+  invoice: Stripe.Invoice,
+  subscription: Stripe.Subscription
+): Promise<PaymentFailedDetails | null> {
+  try {
+    const facts = await readPaymentFailedFacts(userId, invoice, 'plans');
+    if (!facts) return null;
+    return {
+      billingModel: 'plans',
+      plan: facts.plan,
+      planId: facts.planId,
+      planName: facts.planName,
+      status: subscription.status,
+      graceEndsAt: new Date(facts.graceEndMs).toISOString(),
+    };
+  } catch (error) {
+    // error-reporting: log-only — only the event's detail is lost; the past-due notice reads the same user and reports
+    console.error('[Webhook] payment_failed details unavailable', error);
+    return null;
+  }
+}
+
 async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
     const subscriptionId = subscriptionIdFrom(invoice);
@@ -1040,14 +1069,20 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
         // their two statuses would collide on one `subscription_status` — the
         // analytics twin of the Firestore hazard this guard exists for. The
         // status rides the event, where it cannot overwrite anything.
-        await capturePaymentFailed({
-          userId: subscription.metadata?.firebase_uid ?? null,
-          becamePastDue: subscription.status === 'past_due',
-        });
-        // A paid plan's renewal: the "update your card" email, once per
-        // invoice (`past-due-notices.ts`). The plan's own status and grace
-        // stamp come from `customer.subscription.updated` (`syncProSubscription`).
+        // A paid plan's renewal: the event names the plan, its status and the
+        // grace end, which the internal alert shows; then the "update your
+        // card" email, once per invoice (`past-due-notices.ts`). The plan's own
+        // status and grace stamp come from `customer.subscription.updated`
+        // (`syncProSubscription`).
         const planUserId = subscription.metadata?.firebase_uid;
+        await capturePaymentFailed({
+          userId: planUserId ?? null,
+          becamePastDue: subscription.status === 'past_due',
+          details:
+            isProPlanSubscription(subscription) && planUserId
+              ? await planPaymentFailedDetails(planUserId, invoice, subscription)
+              : null,
+        });
         if (isProPlanSubscription(subscription) && planUserId) {
           await notifyPastDue(planUserId, invoice, subscription, 'plans');
         }
