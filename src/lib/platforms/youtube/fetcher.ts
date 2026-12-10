@@ -1,6 +1,7 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 import { sleep } from '@/lib/utils';
+import { isoDurationSeconds } from '@/lib/platforms/common/platform-post-media';
 
 /**
  * When YouTube will publish a video scheduled in Studio, or undefined for one
@@ -15,6 +16,22 @@ export function youtubeScheduledFor(
   if (status?.privacyStatus !== 'private' || !status.publishAt) return undefined;
   const at = new Date(status.publishAt);
   return Number.isNaN(at.getTime()) || at.getTime() <= now ? undefined : at;
+}
+
+type Thumbnail = { url?: string };
+
+/**
+ * A video's preview image (the 320x180 `medium` thumbnail, else any) and its
+ * length, from the videos.list item already read.
+ */
+export function youtubePreview(video: {
+  snippet?: { thumbnails?: Record<string, Thumbnail | undefined> };
+  contentDetails?: { duration?: string };
+}): Pick<PlatformPost, 'previewImageUrl' | 'durationSeconds'> {
+  const thumbs = video.snippet?.thumbnails ?? {};
+  const previewImageUrl = [thumbs.medium, thumbs.high, thumbs.default, thumbs.standard].find((t) => t?.url)?.url;
+  const durationSeconds = isoDurationSeconds(video.contentDetails?.duration);
+  return { ...(previewImageUrl ? { previewImageUrl } : {}), ...(durationSeconds ? { durationSeconds } : {}) };
 }
 
 export async function fetchHistoricalPosts(
@@ -88,7 +105,8 @@ export async function fetchHistoricalPosts(
     const params = new URLSearchParams({
       // `status`: a video scheduled in Studio comes back here too, private
       // with its `publishAt`, and must not read as published.
-      part: 'snippet,statistics,status',
+      // `contentDetails`: the length. A part costs no extra quota on videos.list.
+      part: 'snippet,statistics,status,contentDetails',
       id: batch.join(','),
     });
 
@@ -126,6 +144,7 @@ export async function fetchHistoricalPosts(
         ...(scheduledFor ? { scheduledFor } : {}),
         fetchedAt: new Date(),
         permalink: `https://www.youtube.com/watch?v=${video.id}`,
+        ...youtubePreview(video),
       });
     }
 

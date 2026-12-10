@@ -156,6 +156,15 @@ export const schemas: { [name: string]: JsonSchema } = {
           },
           editUrl: { type: ['string', 'null'], description: 'The post in the Antwork web composer.' },
           settingsUrl: { type: ['string', 'null'], description: 'The same, with its platform settings open.' },
+          previewUrl: {
+            type: 'string',
+            description:
+              'Published posts: a small JPEG of the post’s first library file (a frame of a video) on `api.antwork.io`, which opens without a key for 24 hours. Absent before publishing and for a post with no file.',
+          },
+          durationSeconds: {
+            type: 'integer',
+            description: 'Published posts: that file’s length in seconds, when it is a video whose length the library measured.',
+          },
           ...youtubeExtrasProperties,
         },
       },
@@ -1124,6 +1133,15 @@ export const schemas: { [name: string]: JsonSchema } = {
               items: { type: 'string' },
               description:
                 'The post’s files where the platform’s read gives them (Instagram, Facebook, Threads, Pinterest, Mastodon; Bluesky images), ready for `POST /api/v1/media` `{url}`. Platform links expire within hours or days.',
+            },
+            previewUrl: {
+              type: 'string',
+              description:
+                'A small JPEG of the post (a video’s cover or thumbnail, else its first image) on `api.antwork.io`, which opens without a key for 24 hours. Instagram, Facebook, Threads, YouTube, TikTok, Pinterest and Bluesky; never X, LinkedIn or Mastodon. Absent when the post has no image.',
+            },
+            durationSeconds: {
+              type: 'integer',
+              description: 'A video’s length in seconds: YouTube, TikTok and Mastodon. The other networks’ reads do not give it.',
             },
           },
         },

@@ -746,6 +746,14 @@ export interface PlatformPost {
   permalink?: string;
   /** The post's files where the platform's read gives them (`platform-post-media.ts`). */
   mediaUrls?: string[];
+  /**
+   * The network's own preview image of the post (a video's cover or
+   * thumbnail, else its first image), from the same read. Never returned as
+   * is: `fetchPlatformPosts` turns it into a signed `previewUrl` (`preview-url.ts`).
+   */
+  previewImageUrl?: string;
+  /** A video's length in seconds, where the network's read gives it. */
+  durationSeconds?: number;
 }
 
 // Helper types for creating new documents

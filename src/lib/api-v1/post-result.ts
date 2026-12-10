@@ -3,6 +3,7 @@ import { assessPost, checkTextForPublish, dispatchText, type MediaLookups } from
 import { publicRefusalCode } from './refusal-codes';
 import { serializePost, type PublicPost } from './serialize';
 import { clientLinkNames } from '@/lib/posts/approval-summary';
+import { publishedPostPreview } from '@/lib/media/post-preview';
 import { youtubeExtrasCheck, type YouTubeExtrasNotice } from '@/lib/platforms/youtube/extras-notice';
 
 /**
@@ -96,6 +97,10 @@ export type PostDetail = PublicPost & {
   readiness: PostReadiness | null;
   editUrl: string | null;
   settingsUrl: string | null;
+  /** A published post's first library file as a small JPEG on api.antwork.io (`media/post-preview.ts`). */
+  previewUrl?: string;
+  /** That file's length in seconds, when it is a video the library measured. */
+  durationSeconds?: number;
 } & Partial<YouTubeExtrasNotice>;
 
 /**
@@ -135,5 +140,6 @@ export async function postDetail(postId: string, data: Record<string, unknown>, 
     readiness,
     ...postResultLinks(workspaceId, postId),
     ...(extras ?? {}),
+    ...(await publishedPostPreview(workspaceId, data)),
   };
 }

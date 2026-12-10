@@ -1,7 +1,7 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { refreshThreadsToken, isThreadsTokenExpired } from './token';
 import { sleep } from '@/lib/utils';
-import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
+import { graphMediaPreview, mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
 
 
 export async function fetchHistoricalPosts(
@@ -20,7 +20,7 @@ export async function fetchHistoricalPosts(
 
   while (posts.length < maxPosts) {
     const params = new URLSearchParams({
-      fields: 'id,text,timestamp,media_type,permalink,media_url,children{media_url}',
+      fields: 'id,text,timestamp,media_type,permalink,media_url,thumbnail_url,children{media_url,thumbnail_url,media_type}',
       limit: String(Math.min(50, maxPosts - posts.length)),
       access_token: accessToken,
     });
@@ -67,6 +67,7 @@ export async function fetchHistoricalPosts(
         mediaUrls: mediaUrlsOf(
           item.children?.data?.length ? item.children.data.map((c: { media_url?: string }) => c.media_url) : [item.media_url]
         ),
+        ...graphMediaPreview(item),
       });
 
       if (posts.length >= maxPosts) break;

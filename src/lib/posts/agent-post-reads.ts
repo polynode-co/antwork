@@ -21,6 +21,7 @@ import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 import { onCalendar } from '@/lib/posts/draft-proposal';
 import { waitingUntil } from '@/lib/posts/our-side-failure';
 import { TIKTOK_SEND_TO_APP } from '@/lib/platforms/tiktok/post-settings';
+import { publishedPostPreview } from '@/lib/media/post-preview';
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
@@ -690,6 +691,8 @@ export async function agentReadPost(
   if (truthy(data.deletedAt)) return { deleted: deletedPostTombstone(snap.id ?? postId, data) };
   const post = agentPost(snap.id ?? postId, data, await clientLinkNames([data]));
   if (!post) return null;
+  // A published post's first library file as a small image an AI can open, and its length.
+  Object.assign(post, await publishedPostPreview(workspaceId, data));
   let metricCells: PostMetricCells | null = null;
   if (post.status === 'published') {
     try {

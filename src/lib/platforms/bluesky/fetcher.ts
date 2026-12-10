@@ -1,7 +1,15 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { BLUESKY_PUBLIC_APPVIEW, xrpc } from './api';
 import { encodePostId, postWebUrl } from './post-uri';
-import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
+import { firstHttpsUrl, mediaUrlsOf, previewOf } from '@/lib/platforms/common/platform-post-media';
+
+type BlueskyEmbed = { $type?: string; images?: Array<{ fullsize?: string; thumb?: string }>; thumbnail?: string };
+
+/** A post's preview image: its first image's small `thumb`, else its video's thumbnail. No length is given. */
+export function blueskyPreview(embed: (BlueskyEmbed & { media?: BlueskyEmbed }) | undefined): string | undefined {
+  const own = embed?.images?.length || embed?.thumbnail ? embed : embed?.media;
+  return firstHttpsUrl([own?.images?.[0]?.thumb, own?.images?.[0]?.fullsize, own?.thumbnail]);
+}
 
 interface FeedItem {
   post: {
@@ -9,8 +17,11 @@ interface FeedItem {
     cid: string;
     author?: { did?: string; handle?: string };
     record?: { text?: string; createdAt?: string };
-    /** `images` on an image post; `media.images` on a post with images and a quote. */
-    embed?: { $type?: string; images?: Array<{ fullsize?: string }>; media?: { images?: Array<{ fullsize?: string }> } };
+    /**
+     * `images` on an image post; `media.images` on a post with images and a
+     * quote. A video's view has its `thumbnail` (`media.thumbnail` with a quote).
+     */
+    embed?: BlueskyEmbed & { media?: BlueskyEmbed };
     likeCount?: number;
     replyCount?: number;
     repostCount?: number;
@@ -78,6 +89,7 @@ export async function fetchHistoricalPosts(
         permalink: postWebUrl(item.post.author?.handle || account.accountHandle, item.post.uri) ?? undefined,
         // Images only: a video's view is an HLS playlist, not a file.
         mediaUrls: mediaUrlsOf((item.post.embed?.images ?? item.post.embed?.media?.images ?? []).map((i) => i.fullsize)),
+        ...previewOf(blueskyPreview(item.post.embed)),
       });
       if (posts.length >= maxPosts) break;
     }

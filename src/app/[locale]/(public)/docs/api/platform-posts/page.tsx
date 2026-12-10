@@ -62,6 +62,7 @@ export default async function PlatformPostsPage({ params }: { params: Promise<{ 
   ],
   "postCount": 1
 }`}</Pre>
+          <P>{renderInlineCode(t('pages.platformPosts.previewBody'))}</P>
           <P>{renderInlineCode(t('pages.platformPosts.scheduledBody'))}</P>
           <P>{renderInlineCode(t('pages.platformPosts.unsupportedBody'))}</P>
         </>

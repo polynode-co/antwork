@@ -1871,6 +1871,11 @@ async def fetch_platform_posts(
     come from a read kept up to a week (X bills per post read). A post's
     `mediaUrls` (Instagram, Facebook, Threads, Pinterest, Mastodon, Bluesky
     images) go to add_media(url=...) to repost the file; they expire.
+    `previewUrl` is a small JPEG of the post (a video's cover, else its first
+    image) on api.antwork.io, for 24 hours: open it to see what was posted,
+    e.g. before reusing a photo or video. Instagram, Facebook, Threads,
+    YouTube, TikTok, Pinterest and Bluesky; never X, LinkedIn or Mastodon.
+    `durationSeconds` is a video's length: YouTube, TikTok and Mastodon.
     Instagram and TikTok page back through older posts: an entry with
     `nextCursor` has more, and `cursor` set to it reads that account's next
     page. Other networks return their newest posts only, with no cursor.
@@ -2385,7 +2390,9 @@ async def get_post(
     even if the user edited it in the web composer (`editUrl`; `mediaUrl`
     and `settingsUrl` open its media picker and platform settings).
     `mediaUrls` are library files: create_post(media_urls=...) reuses them
-    to repost on another account. Per-day history is get_performance(post_id=...).
+    to repost on another account. A published post's `previewUrl` is a
+    small JPEG of its first file (a frame of a video) on api.antwork.io, for
+    24 hours, and `durationSeconds` that video's length. Per-day history is get_performance(post_id=...).
     `approval` (approval workspaces): state, `decidedBy`, `decidedAt`, and
     `requestedFor` while pending. A draft with state `changes_requested` was
     sent back: make the change its `note` asks, then schedule_post it again.

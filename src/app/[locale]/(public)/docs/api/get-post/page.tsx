@@ -59,6 +59,7 @@ export default async function GetPostPage({ params }: { params: Promise<{ locale
           <P>{renderInlineCode(t('poll.errorBody'))}</P>
           <P>{renderInlineCode(t('poll.readinessBody'))}</P>
           <P>{renderInlineCode(t('poll.linksBody'))}</P>
+          <P>{renderInlineCode(t('poll.previewBody'))}</P>
           <P>{renderInlineCode(t('poll.notFoundBody'))}</P>
         </>
       ),

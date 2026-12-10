@@ -2,7 +2,7 @@ import type { SocialAccount, PlatformPost } from '@/types/database';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { sleep } from '@/lib/utils';
 import { instagramGraphHost } from './graph-host';
-import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
+import { graphMediaPreview, mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
 
 
 export async function fetchHistoricalPosts(
@@ -39,7 +39,7 @@ export async function fetchPostsPage(
 
   while (posts.length < maxPosts) {
     const params = new URLSearchParams({
-      fields: 'id,caption,timestamp,media_type,permalink,like_count,comments_count,media_url,children{media_url}',
+      fields: 'id,caption,timestamp,media_type,permalink,like_count,comments_count,media_url,thumbnail_url,children{media_url,thumbnail_url,media_type}',
       limit: String(Math.min(50, maxPosts - posts.length)),
       access_token: accessToken,
     });
@@ -94,6 +94,7 @@ export async function fetchPostsPage(
         mediaUrls: mediaUrlsOf(
           item.children?.data?.length ? item.children.data.map((c: { media_url?: string }) => c.media_url) : [item.media_url]
         ),
+        ...graphMediaPreview(item),
       });
 
       // A page asks for no more than are still wanted, so this stops on its
