@@ -605,6 +605,15 @@ describe('syncProSubscription', () => {
       expect(userDoc.proPastDueSince).toBe(stamp)
     })
 
+    it('does not start a fresh week for one already past due without a stamp', async () => {
+      // Past due before the stamp existed: the cron stamps it from the invoice.
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'past_due', proPlan: 'business' }
+      seed(8)
+      await syncProSubscription(subscription('past_due'))
+      expect(userUpdates[0]).not.toHaveProperty('proPastDueSince')
+      expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+    })
+
     it('keeps the accounts while inside the grace', async () => {
       userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
       seed(8)

@@ -70,6 +70,20 @@ export function pastDueGraceLapsed(
   return end !== null && nowMs >= end;
 }
 
+/**
+ * When Stripe first tried to collect an invoice: its finalization, which is
+ * when automatic collection makes the first attempt. The grace counts from
+ * here, so a customer who was already past due when a stamp is first written
+ * (a backfill, or a webhook that arrives late) gets the days they had left,
+ * not a fresh week. `null` without a readable time.
+ */
+export function invoiceFirstAttemptMs(
+  invoice: { status_transitions?: { finalized_at?: number | null } | null; created?: number | null } | null | undefined
+): number | null {
+  const seconds = invoice?.status_transitions?.finalized_at ?? invoice?.created ?? null;
+  return typeof seconds === 'number' && Number.isFinite(seconds) ? seconds * 1000 : null;
+}
+
 /** Whole days from the first failure to `nowMs`, for `payment_recovered`. */
 export function daysPastDue(since: unknown, nowMs: number = Date.now()): number | null {
   const start = millis(since);

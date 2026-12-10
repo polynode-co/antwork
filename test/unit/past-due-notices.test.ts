@@ -160,6 +160,52 @@ describe('the daily past-due pass', () => {
     expect((users.fresh.proPastDueSince as { toMillis: () => number }).toMillis()).toBe(NOW)
   })
 
+  describe('a customer already past due before this shipped', () => {
+    const withInvoice = (finalizedMs: number) =>
+      ({
+        subscriptions: {
+          retrieve: async (id: string) => ({
+            id,
+            status: 'past_due',
+            latest_invoice: { id: 'in_open', status_transitions: { finalized_at: finalizedMs / 1000 } },
+          }),
+        },
+      }) as never
+
+    it('counts the grace from the open invoice, so one inside it keeps the plan', async () => {
+      // Failed on day -2, and the legacy `plan` field already reads free.
+      users.u1 = { proStatus: 'past_due', proSubscriptionId: 'sub_1', proPlan: 'business', plan: 'free' }
+      const result = await sweepPastDuePlans(withInvoice(NOW - 2 * DAY), { nowMs: NOW })
+      expect(result).toMatchObject({ stamped: 1, lapsed: 0 })
+      expect((users.u1.proPastDueSince as { toMillis: () => number }).toMillis()).toBe(NOW - 2 * DAY)
+      expect(enforced).toEqual([])
+      const { resolvePlanEntitlements } = jest.requireActual('@/lib/billing/entitlements')
+      expect(resolvePlanEntitlements(users.u1, NOW).tier).toBe('business')
+    })
+
+    it('ends the grace at once for one already past it', async () => {
+      users.u1 = { proStatus: 'past_due', proSubscriptionId: 'sub_1', proPlan: 'business' }
+      const result = await sweepPastDuePlans(withInvoice(NOW - 9 * DAY), { nowMs: NOW })
+      expect(result).toMatchObject({ stamped: 1, lapsed: 1 })
+      expect(enforced).toEqual(['u1'])
+    })
+
+    it('the next payment failure stamps from the invoice and writes no plan', async () => {
+      users.u1 = { proStatus: 'past_due', proSubscriptionId: 'sub_1', proPlan: 'builder' }
+      const firstAttempt = { status_transitions: { finalized_at: (NOW - 3 * DAY) / 1000 } }
+      await notifyPaymentFailed('u1', { ...(invoice() as object), ...firstAttempt } as never, { status: 'past_due' } as never, 'plans', NOW)
+      expect((users.u1.proPastDueSince as { toMillis: () => number }).toMillis()).toBe(NOW - 3 * DAY)
+      expect(events[0].props.grace_ends_at).toBe(new Date(NOW + 4 * DAY).toISOString())
+      for (const { fields } of updates) {
+        expect(fields).not.toHaveProperty('plan')
+        expect(fields).not.toHaveProperty('proPlan')
+        expect(fields).not.toHaveProperty('proStatus')
+      }
+      const { resolvePlanEntitlements } = jest.requireActual('@/lib/billing/entitlements')
+      expect(resolvePlanEntitlements(users.u1, NOW).tier).toBe('builder')
+    })
+  })
+
   it('re-syncs a recovery or a cancellation whose webhook never arrived', async () => {
     users.paid = { proStatus: 'past_due', proSubscriptionId: 'sub_paid', proPastDueSince: ts(NOW - 9 * DAY) }
     const result = await sweepPastDuePlans(stripe({ sub_paid: 'active' }), { nowMs: NOW })

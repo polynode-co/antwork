@@ -71,6 +71,14 @@ describe('plans: a paid plan past due', () => {
     expect(resolvePlanEntitlements(payer(), NOW).tier).toBe('business')
   })
 
+  it('gives the plan back on read to a customer already past due, whatever the legacy plan field says', () => {
+    // Went past due before the grace existed: no stamp, and the old `plan`
+    // field reads free. Entitled as soon as this is deployed, with no webhook.
+    const user = payer({ plan: 'free', subscriptionStatus: 'canceled' })
+    expect(resolvePlanEntitlements(user, NOW).tier).toBe('business')
+    expect(hasProAccess(user, NOW)).toBe(true)
+  })
+
   it("gives Free's limits once the grace is over, while the subscription stays live", () => {
     const user = payer({ proPastDueSince: ts(NOW - 8 * DAY) })
     const e = resolvePlanEntitlements(user, NOW)

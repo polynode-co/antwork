@@ -4,7 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { PAID_PLAN_NAMES, paidPlanOf, publicPlanId } from './entitlements';
-import { PAST_DUE_GRACE_DAYS, pastDueGraceEnd } from './past-due';
+import { PAST_DUE_GRACE_DAYS, invoiceFirstAttemptMs, pastDueGraceEnd } from './past-due';
 import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline';
 
 /**
@@ -28,7 +28,8 @@ type PastDueModel = 'plans' | 'legacy';
 
 export async function notifyPaymentFailed(
   userId: string,
-  invoice: Pick<Stripe.Invoice, 'id' | 'hosted_invoice_url'>,
+  invoice: Pick<Stripe.Invoice, 'id' | 'hosted_invoice_url'> &
+    Partial<Pick<Stripe.Invoice, 'status_transitions' | 'created'>>,
   subscription: Pick<Stripe.Subscription, 'status'>,
   model: PastDueModel,
   nowMs: number = Date.now()
@@ -40,10 +41,12 @@ export async function notifyPaymentFailed(
   if (user.pastDueNotifiedInvoice === invoice.id) return false;
 
   // The failure can arrive before the subscription's own update, which is
-  // what stamps the start of the grace; whichever lands first stamps it.
+  // what stamps the start of the grace; whichever lands first stamps it, from
+  // the invoice's first attempt rather than from now.
   const sinceField = model === 'plans' ? 'proPastDueSince' : 'subscriptionPastDueSince';
   const since = user[sinceField] ?? null;
-  const graceEndMs = pastDueGraceEnd(since ?? nowMs)!;
+  const startMs = Math.min(invoiceFirstAttemptMs(invoice) ?? nowMs, nowMs);
+  const graceEndMs = pastDueGraceEnd(since ?? startMs)!;
 
   const plan = model === 'plans' ? paidPlanOf(user) : null;
   const planName = plan ? PAID_PLAN_NAMES[plan] : 'Pro';
@@ -67,7 +70,7 @@ export async function notifyPaymentFailed(
 
   await ref.update({
     pastDueNotifiedInvoice: invoice.id,
-    ...(since ? {} : { [sinceField]: Timestamp.fromMillis(nowMs) }),
+    ...(since ? {} : { [sinceField]: Timestamp.fromMillis(startMs) }),
     ...(model === 'plans' && invoice.hosted_invoice_url ? { proPastDueInvoiceUrl: invoice.hosted_invoice_url } : {}),
   });
   return true;

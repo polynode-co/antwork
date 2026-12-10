@@ -1166,7 +1166,13 @@ export function pastDueStampFields(
   user: Record<string, unknown> | undefined,
   status: string
 ): Record<string, unknown> {
-  if (status === 'past_due') return user?.proPastDueSince ? {} : { proPastDueSince: Timestamp.now() };
+  if (status === 'past_due') {
+    // Stamped now only on the move into past due, which is the first failed
+    // attempt. One already past due without a stamp (from before it existed)
+    // is stamped by the payment failure or the billing-reconcile cron, from
+    // the open invoice's first attempt; until then it is inside its grace.
+    return user?.proPastDueSince || user?.proStatus === 'past_due' ? {} : { proPastDueSince: Timestamp.now() };
+  }
   return {
     ...(user?.proPastDueSince ? { proPastDueSince: FieldValue.delete() } : {}),
     ...(user?.proPastDueInvoiceUrl ? { proPastDueInvoiceUrl: FieldValue.delete() } : {}),
