@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
 import { getMockContent } from './mock-content'
+import { MockControl } from './mock-control'
 import { 
   Play, 
   ThumbsUp, 
@@ -233,53 +234,53 @@ export const YouTubePreview = React.memo(function YouTubePreview({ post, account
 
       {/* Top bar with search and menu */}
       <div className="absolute top-12 left-0 right-0 flex items-center justify-end gap-4 p-4 z-10 bg-transparent" style={{ backgroundColor: 'transparent' }}>
-        <button className="text-white hover:text-gray-300 bg-transparent" style={{ backgroundColor: 'transparent' }}>
+        <MockControl className="text-white hover:text-gray-300 bg-transparent" style={{ backgroundColor: 'transparent' }}>
           <Search className="w-6 h-6" />
-        </button>
-        <button className="text-white hover:text-gray-300 bg-transparent" style={{ backgroundColor: 'transparent' }}>
+        </MockControl>
+        <MockControl className="text-white hover:text-gray-300 bg-transparent" style={{ backgroundColor: 'transparent' }}>
           <MoreVertical className="w-6 h-6" />
-        </button>
+        </MockControl>
       </div>
 
       {/* Right side action buttons */}
       <div className="absolute right-3 bottom-24 flex flex-col items-center gap-5 z-10">
         {/* Like button */}
         <div className="flex flex-col items-center gap-1">
-          <button className="text-white hover:text-gray-300">
+          <MockControl className="text-white hover:text-gray-300">
             <ThumbsUp className="w-7 h-7" />
-          </button>
+          </MockControl>
           <span className="text-white text-xs font-semibold">25K</span>
         </div>
 
         {/* Dislike button */}
         <div className="flex flex-col items-center gap-1">
-          <button className="text-white hover:text-gray-300">
+          <MockControl className="text-white hover:text-gray-300">
             <ThumbsDown className="w-7 h-7" />
-          </button>
+          </MockControl>
           <span className="text-white text-xs font-semibold">Dislike</span>
         </div>
 
         {/* Comment button */}
         <div className="flex flex-col items-center gap-1">
-          <button className="text-white hover:text-gray-300">
+          <MockControl className="text-white hover:text-gray-300">
             <MessageSquare className="w-7 h-7" />
-          </button>
+          </MockControl>
           <span className="text-white text-xs font-semibold">67</span>
         </div>
 
         {/* Share button */}
         <div className="flex flex-col items-center gap-1">
-          <button className="text-white hover:text-gray-300">
+          <MockControl className="text-white hover:text-gray-300">
             <Share2 className="w-7 h-7" />
-          </button>
+          </MockControl>
           <span className="text-white text-xs font-semibold">Share</span>
         </div>
 
         {/* Remix button */}
         <div className="flex flex-col items-center gap-1">
-          <button className="text-white hover:text-gray-300">
+          <MockControl className="text-white hover:text-gray-300">
             <Repeat2 className="w-7 h-7" />
-          </button>
+          </MockControl>
           <span className="text-white text-xs font-semibold">Remix</span>
         </div>
 
@@ -320,32 +321,32 @@ export const YouTubePreview = React.memo(function YouTubePreview({ post, account
       {/* Bottom navigation bar */}
       <div className="absolute bottom-0 left-0 right-0 bg-black/90 backdrop-blur-sm z-20">
         <div className="flex items-center justify-around py-2">
-          <button className="flex flex-col items-center gap-1 text-white/60 hover:text-white">
+          <MockControl className="flex flex-col items-center gap-1 text-white/60 hover:text-white">
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
             </svg>
             <span className="text-[10px]">Home</span>
-          </button>
-          <button className="flex flex-col items-center gap-1 text-white">
+          </MockControl>
+          <MockControl className="flex flex-col items-center gap-1 text-white">
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
               <path d="M10 3v18M14 3v18M3 8h18M3 16h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
             </svg>
             <span className="text-[10px] font-semibold">Shorts</span>
-          </button>
-          <button className="flex flex-col items-center">
+          </MockControl>
+          <MockControl className="flex flex-col items-center">
             <div className="w-10 h-6 bg-white rounded-sm flex items-center justify-center">
               <span className="text-black text-2xl font-light">+</span>
             </div>
-          </button>
-          <button className="flex flex-col items-center gap-1 text-white/60 hover:text-white relative">
+          </MockControl>
+          <MockControl className="flex flex-col items-center gap-1 text-white/60 hover:text-white relative">
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="2" y="7" width="20" height="15" rx="2" />
               <path d="M16 3v4M8 3v4M2 11h20" />
             </svg>
             <span className="text-[10px]">Subscriptions</span>
             <div className="absolute top-0 right-0 w-2 h-2 bg-red-600 rounded-full"></div>
-          </button>
-          <button className="flex flex-col items-center gap-1 text-white/60 hover:text-white">
+          </MockControl>
+          <MockControl className="flex flex-col items-center gap-1 text-white/60 hover:text-white">
             <Avatar className="w-6 h-6">
               <AvatarImage src={userAvatar} />
               <AvatarFallback className="bg-red-600 text-white text-xs">
@@ -353,7 +354,7 @@ export const YouTubePreview = React.memo(function YouTubePreview({ post, account
               </AvatarFallback>
             </Avatar>
             <span className="text-[10px]">You</span>
-          </button>
+          </MockControl>
         </div>
       </div>
     </div>

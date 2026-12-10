@@ -10,6 +10,7 @@ import { useVideoHandling } from './use-video-handling'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { getImageUrl } from '@/lib/image-utils'
 import { extractUrls, getDomain, getSiteName } from './link-utils'
+import { MockControl } from './mock-control'
 
 interface LinkMetadata {
   title?: string
@@ -299,12 +300,12 @@ export const LinkedInPreview = React.memo(function LinkedInPreview({ post, accou
             <Search className={`h-4 w-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
             <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Search</span>
           </div>
-          <button className={`p-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <MockControl className={`p-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
             <SlidersHorizontal className="h-5 w-5" />
-          </button>
-          <button className={`p-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          </MockControl>
+          <MockControl className={`p-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
             <MessageSquare className="h-5 w-5" />
-          </button>
+          </MockControl>
         </div>
       </div>
 
@@ -345,12 +346,12 @@ export const LinkedInPreview = React.memo(function LinkedInPreview({ post, accou
               </div>
             </div>
             <div className="flex flex-col items-end gap-2">
-              <button className={`${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-700'}`}>
+              <MockControl className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                 <MoreHorizontal className="h-5 w-5" />
-              </button>
-              <button className={`${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-700'}`}>
+              </MockControl>
+              <MockControl className={isDark ? 'text-gray-400' : 'text-gray-600'}>
                 <X className="h-5 w-5" />
-              </button>
+              </MockControl>
             </div>
           </div>
         </div>
@@ -361,9 +362,9 @@ export const LinkedInPreview = React.memo(function LinkedInPreview({ post, accou
             {renderLinkedInText(contentWithoutUrls)}
           </p>
           {contentWithoutUrls.length > 150 && (
-            <button className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <MockControl className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
               ...more
-            </button>
+            </MockControl>
           )}
         </div>
 
@@ -669,7 +670,7 @@ export const LinkedInPreview = React.memo(function LinkedInPreview({ post, accou
         {/* Action Buttons */}
         <div className={`flex items-center border-t px-3 py-1 flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200 bg-white'}`}>
           {/* Profile picture with dropdown */}
-          <button className={`flex items-center justify-center gap-0.5 mr-2 flex-shrink-0 rounded-lg px-1 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}>
+          <MockControl className={`flex items-center justify-center gap-0.5 mr-2 flex-shrink-0 rounded-lg px-1 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}>
             <Avatar className="w-7 h-7">
               <AvatarImage src={userAvatar} />
               <AvatarFallback className="bg-[#0A66C2] text-white text-xs">
@@ -677,26 +678,26 @@ export const LinkedInPreview = React.memo(function LinkedInPreview({ post, accou
               </AvatarFallback>
             </Avatar>
             <ChevronDown className={`h-3 w-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
-          </button>
+          </MockControl>
           
           {/* Action buttons */}
           <div className="flex items-center justify-around flex-1">
-            <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+            <MockControl className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
               <ThumbsUp className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
               <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Like</span>
-            </button>
-            <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+            </MockControl>
+            <MockControl className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
               <MessageCircle className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
               <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Comment</span>
-            </button>
-            <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+            </MockControl>
+            <MockControl className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
               <Repeat2 className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
               <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Repost</span>
-            </button>
-            <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+            </MockControl>
+            <MockControl className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
               <Send className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
               <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Send</span>
-            </button>
+            </MockControl>
           </div>
         </div>
       </div>
@@ -731,9 +732,9 @@ export const LinkedInPreview = React.memo(function LinkedInPreview({ post, accou
                   <Globe className="h-3 w-3" />
                 </div>
               </div>
-              <button className={`self-start ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-700'}`}>
+              <MockControl className={`self-start ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-700'}`}>
                 <MoreHorizontal className="h-5 w-5" />
-              </button>
+              </MockControl>
             </div>
           </div>
           
@@ -793,31 +794,31 @@ export const LinkedInPreview = React.memo(function LinkedInPreview({ post, accou
           {/* Action Buttons */}
           <div className={`flex items-center border-t px-3 py-1 flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200 bg-white'}`}>
             {/* Profile picture with dropdown */}
-            <button className={`flex items-center justify-center gap-0.5 mr-2 flex-shrink-0 rounded-lg px-1 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}>
+            <MockControl className={`flex items-center justify-center gap-0.5 mr-2 flex-shrink-0 rounded-lg px-1 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}>
               <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center`}>
                 <span className="text-white text-xs font-semibold">{mockPost.username.charAt(0).toUpperCase()}</span>
               </div>
               <ChevronDown className={`h-3 w-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
-            </button>
+            </MockControl>
             
             {/* Action buttons */}
             <div className="flex items-center justify-around flex-1">
-              <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+              <MockControl className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
                 <ThumbsUp className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
                 <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Like</span>
-              </button>
-              <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+              </MockControl>
+              <MockControl className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
                 <MessageCircle className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
                 <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Comment</span>
-              </button>
-              <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+              </MockControl>
+              <MockControl className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
                 <Repeat2 className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
                 <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Repost</span>
-              </button>
-              <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+              </MockControl>
+              <MockControl className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
                 <Send className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
                 <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Send</span>
-              </button>
+              </MockControl>
             </div>
           </div>
         </div>
@@ -829,35 +830,35 @@ export const LinkedInPreview = React.memo(function LinkedInPreview({ post, accou
       <div className={`border-t sticky z-30 ${isDark ? 'bg-[#1d1d1d] border-gray-800' : 'bg-[#f3f2ef] border-gray-300'}`} style={{ bottom: '-2rem', marginBottom: '-2rem' }}>
         <div className="flex items-center justify-around">
           {/* Home - Active */}
-          <button className="flex flex-col items-center gap-1 py-2 px-2 flex-1 relative">
+          <MockControl className="flex flex-col items-center gap-1 py-2 px-2 flex-1 relative">
             <Home className="h-6 w-6 fill-current" style={{ color: isDark ? '#fff' : '#000' }} />
             <span className="text-[10px]" style={{ color: isDark ? '#fff' : '#000' }}>Home</span>
             <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#057642]" />
-          </button>
+          </MockControl>
           
           {/* My Network */}
-          <button className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <MockControl className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
             <Users className="h-6 w-6" />
             <span className="text-[10px]">My Network</span>
-          </button>
+          </MockControl>
           
           {/* Post */}
-          <button className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <MockControl className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
             <Plus className="h-6 w-6" />
             <span className="text-[10px]">Post</span>
-          </button>
+          </MockControl>
           
           {/* Notifications */}
-          <button className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <MockControl className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
             <Bell className="h-6 w-6" />
             <span className="text-[10px]">Notifications</span>
-          </button>
+          </MockControl>
           
           {/* Jobs */}
-          <button className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <MockControl className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
             <Briefcase className="h-6 w-6" />
             <span className="text-[10px]">Jobs</span>
-          </button>
+          </MockControl>
         </div>
       </div>
     </div>

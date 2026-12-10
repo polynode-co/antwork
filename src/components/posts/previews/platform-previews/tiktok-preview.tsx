@@ -7,6 +7,7 @@ import { Heart, MessageCircle, Bookmark, Share2, Play, Search, Plus, Home, Users
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
 import { getMockContent, getAvatarColor } from './mock-content'
+import { MockControl } from './mock-control'
 
 interface TikTokPreviewProps {
   post: ScheduledPost
@@ -237,17 +238,17 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
       {/* Top Navigation */}
       <div className="flex items-center justify-between px-4 py-3 mt-11 text-white relative z-10 flex-shrink-0 bg-transparent" style={{ backgroundColor: 'transparent' }}>
         <div className="flex items-center gap-6 flex-1 justify-center">
-          <button className="text-white/60 text-base font-medium bg-transparent" style={{ backgroundColor: 'transparent' }}>Explore</button>
-          <button className="text-white/60 text-base font-medium bg-transparent" style={{ backgroundColor: 'transparent' }}>Following</button>
-          <button className="text-white/60 text-base font-medium bg-transparent" style={{ backgroundColor: 'transparent' }}>Shop</button>
-          <button className="text-white text-base font-semibold relative bg-transparent" style={{ backgroundColor: 'transparent' }}>
+          <MockControl className="text-white/60 text-base font-medium bg-transparent" style={{ backgroundColor: 'transparent' }}>Explore</MockControl>
+          <MockControl className="text-white/60 text-base font-medium bg-transparent" style={{ backgroundColor: 'transparent' }}>Following</MockControl>
+          <MockControl className="text-white/60 text-base font-medium bg-transparent" style={{ backgroundColor: 'transparent' }}>Shop</MockControl>
+          <MockControl className="text-white text-base font-semibold relative bg-transparent" style={{ backgroundColor: 'transparent' }}>
             For You
             <div className="absolute -bottom-1 left-0 right-0 h-0.5 bg-white"></div>
-          </button>
+          </MockControl>
         </div>
-        <button className="text-white ml-3 bg-transparent" style={{ backgroundColor: 'transparent' }}>
+        <MockControl className="text-white ml-3 bg-transparent" style={{ backgroundColor: 'transparent' }}>
           <Search className="w-6 h-6" />
-        </button>
+        </MockControl>
       </div>
 
       {/* Video Content Area */}
@@ -273,34 +274,34 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
                 <span className="text-white text-sm font-semibold">{userName.charAt(0).toUpperCase()}</span>
               </div>
             )}
-            <button className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#fe2c55] flex items-center justify-center border-2 border-black">
+            <MockControl className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#fe2c55] flex items-center justify-center border-2 border-black">
               <Plus className="w-3 h-3 text-white" strokeWidth={3} />
-            </button>
+            </MockControl>
           </div>
 
           {/* Like */}
-          <button className="flex flex-col items-center gap-1">
+          <MockControl className="flex flex-col items-center gap-1">
             <Heart className="w-8 h-8 text-white" strokeWidth={1.5} />
             <span className="text-white text-xs font-semibold">859K</span>
-          </button>
+          </MockControl>
 
           {/* Comment */}
-          <button className="flex flex-col items-center gap-1">
+          <MockControl className="flex flex-col items-center gap-1">
             <MessageCircle className="w-8 h-8 text-white" strokeWidth={1.5} />
             <span className="text-white text-xs font-semibold">13.1K</span>
-          </button>
+          </MockControl>
 
           {/* Bookmark */}
-          <button className="flex flex-col items-center gap-1">
+          <MockControl className="flex flex-col items-center gap-1">
             <Bookmark className="w-7 h-7 text-white" strokeWidth={1.5} />
             <span className="text-white text-xs font-semibold">42.6K</span>
-          </button>
+          </MockControl>
 
           {/* Share */}
-          <button className="flex flex-col items-center gap-1">
+          <MockControl className="flex flex-col items-center gap-1">
             <Share2 className="w-7 h-7 text-white" strokeWidth={1.5} />
             <span className="text-white text-xs font-semibold">17.1K</span>
-          </button>
+          </MockControl>
         </div>
 
         {/* Bottom Content Overlay */}
@@ -314,29 +315,29 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
 
       {/* Bottom Navigation */}
       <div className="flex items-center justify-around px-6 py-2 bg-black relative z-10">
-        <button className="flex flex-col items-center gap-1">
+        <MockControl className="flex flex-col items-center gap-1">
           <Home className="w-6 h-6 text-white fill-white" />
           <span className="text-white text-[10px] font-medium">Home</span>
-        </button>
-        <button className="flex flex-col items-center gap-1">
+        </MockControl>
+        <MockControl className="flex flex-col items-center gap-1">
           <Users className="w-6 h-6 text-gray-400" />
           <span className="text-gray-400 text-[10px]">Friends</span>
-        </button>
-        <button className="relative">
+        </MockControl>
+        <MockControl className="relative">
           <div className="w-12 h-8 bg-white rounded-xl flex items-center justify-center">
             <div className="absolute left-0 w-8 h-8 bg-[#25f4ee] rounded-xl"></div>
             <div className="absolute right-0 w-8 h-8 bg-[#fe2c55] rounded-xl"></div>
             <Plus className="w-6 h-6 text-black relative z-10" strokeWidth={3} />
           </div>
-        </button>
-        <button className="flex flex-col items-center gap-1">
+        </MockControl>
+        <MockControl className="flex flex-col items-center gap-1">
           <MessageSquare className="w-6 h-6 text-gray-400" />
           <span className="text-gray-400 text-[10px]">Inbox</span>
-        </button>
-        <button className="flex flex-col items-center gap-1">
+        </MockControl>
+        <MockControl className="flex flex-col items-center gap-1">
           <User className="w-6 h-6 text-gray-400" />
           <span className="text-gray-400 text-[10px]">Profile</span>
-        </button>
+        </MockControl>
       </div>
 
       {/* Home Indicator (iPhone style) */}

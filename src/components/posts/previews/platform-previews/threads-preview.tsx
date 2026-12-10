@@ -10,6 +10,7 @@ import { renderTextWithLinks } from './render-text-with-links'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { getImageUrl } from '@/lib/image-utils'
 import { extractUrls, getDomain, getSiteName } from './link-utils'
+import { MockControl } from './mock-control'
 
 interface LinkMetadata {
   title?: string
@@ -234,9 +235,9 @@ export const ThreadsPreview = React.memo(function ThreadsPreview({ post, account
     <div className={`${isDark ? 'bg-black' : 'bg-white'} flex flex-col h-full`}>
       {/* Navigation Bar */}
       <div className={`flex-shrink-0 px-4 py-3 flex items-center justify-between ${isDark ? 'bg-black border-b border-gray-800' : 'bg-white border-b border-gray-200'}`}>
-        <button className={`${isDark ? 'text-white' : 'text-gray-900'}`}>
+        <MockControl className={`${isDark ? 'text-white' : 'text-gray-900'}`}>
           <Menu className="w-6 h-6" />
-        </button>
+        </MockControl>
         
         {/* Threads Logo */}
         <div className="flex items-center justify-center">
@@ -249,9 +250,9 @@ export const ThreadsPreview = React.memo(function ThreadsPreview({ post, account
           />
         </div>
         
-        <button className={`${isDark ? 'text-white' : 'text-gray-900'}`}>
+        <MockControl className={`${isDark ? 'text-white' : 'text-gray-900'}`}>
           <Search className="w-6 h-6" />
-        </button>
+        </MockControl>
       </div>
 
       {/* Feed Content - Scrollable */}
@@ -275,9 +276,9 @@ export const ThreadsPreview = React.memo(function ThreadsPreview({ post, account
                   <span className={`font-bold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>{userName}</span>
                   <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>1m</span>
                 </div>
-                <button className={isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}>
+                <MockControl className={isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}>
                   <MoreHorizontal className="w-5 h-5" />
-                </button>
+                </MockControl>
               </div>
 
               {/* Post text content */}
@@ -400,20 +401,20 @@ export const ThreadsPreview = React.memo(function ThreadsPreview({ post, account
 
               {/* Interaction icons */}
               <div className={`flex items-center gap-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                <button className={`flex items-center gap-1 ${isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}`}>
+                <MockControl className={`flex items-center gap-1 ${isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}`}>
                   <Heart className="w-5 h-5 stroke-2" />
                   <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{formatCount(124)}</span>
-                </button>
-                <button className={`flex items-center gap-1 ${isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}`}>
+                </MockControl>
+                <MockControl className={`flex items-center gap-1 ${isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}`}>
                   <MessageCircle className="w-5 h-5 stroke-2" />
                   <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{formatCount(8)}</span>
-                </button>
-                <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+                </MockControl>
+                <MockControl className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
                   <Repeat2 className="w-5 h-5 stroke-2" />
-                </button>
-                <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+                </MockControl>
+                <MockControl className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
                   <Send className="w-5 h-5 stroke-2" />
-                </button>
+                </MockControl>
               </div>
             </div>
           </div>
@@ -472,24 +473,24 @@ export const ThreadsPreview = React.memo(function ThreadsPreview({ post, account
                 )}
 
                 <div className={`flex items-center gap-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                  <button className={`flex items-center gap-1 ${isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}`}>
+                  <MockControl className={`flex items-center gap-1 ${isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}`}>
                     <Heart className="w-5 h-5 stroke-2" />
                     <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                       {formatCount(mockLikes)}
                     </span>
-                  </button>
-                  <button className={`flex items-center gap-1 ${isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}`}>
+                  </MockControl>
+                  <MockControl className={`flex items-center gap-1 ${isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}`}>
                     <MessageCircle className="w-5 h-5 stroke-2" />
                     <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                       {mockComments > 0 ? formatCount(mockComments) : ''}
                     </span>
-                  </button>
-                  <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+                  </MockControl>
+                  <MockControl className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
                     <Repeat2 className="w-5 h-5 stroke-2" />
-                  </button>
-                  <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+                  </MockControl>
+                  <MockControl className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
                     <Send className="w-5 h-5 stroke-2" />
-                  </button>
+                  </MockControl>
                 </div>
               </div>
             </div>
@@ -501,23 +502,23 @@ export const ThreadsPreview = React.memo(function ThreadsPreview({ post, account
       {/* Bottom Navigation Bar - Fixed */}
       <div className={`border-t sticky z-30 ${isDark ? 'bg-black border-gray-800' : 'bg-white border-gray-200'} px-6 pt-2 pb-6`} style={{ bottom: '-2rem', marginBottom: '-2rem' }}>
         <div className="flex items-center justify-between max-w-md mx-auto">
-          <button className={`${isDark ? 'text-white' : 'text-gray-900'}`}>
+          <MockControl className={`${isDark ? 'text-white' : 'text-gray-900'}`}>
             <Home className="w-6 h-6 fill-current" />
-          </button>
-          <button className={`${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+          </MockControl>
+          <MockControl className={`${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
             <Search className="w-6 h-6" />
-          </button>
-          <button className={`${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+          </MockControl>
+          <MockControl className={`${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
             <Plus className="w-7 h-7" strokeWidth={2.5} />
-          </button>
-          <button className={`${isDark ? 'text-gray-500' : 'text-gray-400'} relative`}>
+          </MockControl>
+          <MockControl className={`${isDark ? 'text-gray-500' : 'text-gray-400'} relative`}>
             <Heart className="w-6 h-6" />
             {/* Optional notification dot */}
             {/* <span className="absolute top-0 right-0 w-2 h-2 bg-pink-500 rounded-full"></span> */}
-          </button>
-          <button className={`${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+          </MockControl>
+          <MockControl className={`${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
             <User className="w-6 h-6" />
-          </button>
+          </MockControl>
         </div>
         
         {/* Home Indicator */}
