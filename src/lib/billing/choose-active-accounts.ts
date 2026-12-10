@@ -4,7 +4,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
 import { pausedAccountBillingFields, unpausedAccountBillingFields } from '@/lib/socials/account-billing';
-import { unschedulePostById } from '@/lib/posts/unschedule-post';
+import { holdPostsOnPausedAccounts } from './hold-paused-account-posts';
 import { accountsByAge, pausingAccountLimit } from './pro-subscription';
 import { restoreTrialHeldPosts } from './restore-held-posts';
 
@@ -141,7 +141,12 @@ export async function chooseActiveAccounts(
     await db.collection('workspaces').doc(ws).update({ connectionsModifiedAt: Timestamp.now() });
   }
 
-  const postsHeld = await holdScheduledPosts(userId, new Set(toPause.map((d) => d.id)), nowMs);
+  const postsHeld = await holdPostsOnPausedAccounts(
+    userId,
+    new Set(toPause.map((d) => d.id)),
+    nowMs,
+    'billing.choose_active.hold_posts'
+  );
   let postsRestored = 0;
   if (toRestore.length > 0) {
     try {
@@ -161,28 +166,4 @@ export async function chooseActiveAccounts(
     posts_restored: postsRestored,
   });
   return { paused: toPause.length, restored: toRestore.length, postsHeld, postsRestored };
-}
-
-/** Scheduled posts on `accountIds` back to draft, marked to come back with the account. */
-async function holdScheduledPosts(userId: string, accountIds: Set<string>, nowMs: number): Promise<number> {
-  if (accountIds.size === 0) return 0;
-  const posts = getAdminDb().collection('posts');
-  const scheduled = await posts.where('ownerId', '==', userId).where('status', '==', 'scheduled').get();
-  const onPaused = scheduled.docs.filter((doc) => accountIds.has(doc.get('accountId')) && !doc.get('deletedAt'));
-  let held = 0;
-  let firstError: unknown = null;
-  for (const doc of onPaused) {
-    try {
-      await unschedulePostById(doc.id, doc.data());
-      await posts.doc(doc.id).update({ trialHeldAt: Timestamp.fromMillis(nowMs) });
-      held += 1;
-    } catch (error) {
-      // error-reporting: log-only — counted and reported once below; the post then fails as `account_paused`.
-      firstError ??= error;
-    }
-  }
-  if (firstError) {
-    await reportServerError(firstError, 'billing.choose_active.hold_posts', { distinctId: userId, held });
-  }
-  return held;
 }
