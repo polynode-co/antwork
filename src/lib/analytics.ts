@@ -59,9 +59,26 @@ export { normalizeAuthMethod }
  * magic link reaching the inbox, the failure with its reason, and the arrival.
  * `method` is `email` or `google`.
  */
+/**
+ * Where this page's Google sign-in runs Firebase's handler: `same_origin` on
+ * the hosts that proxy it (`SAME_ORIGIN_AUTH_HOSTS`), `firebaseapp` elsewhere.
+ * On the Google events, so attempts that end on Firebase's "missing initial
+ * state" page (never reported to us: `sign_in_unfinished`, or `sign_in_failed`
+ * with `popup-closed-by-user` when the popup is closed) can be compared before
+ * and after the handler moved (#185).
+ */
+export function googleAuthHandler(): 'same_origin' | 'firebaseapp' | null {
+  if (typeof window === 'undefined' || !window.location) return null
+  return getConfig().firebase.authDomain === window.location.host ? 'same_origin' : 'firebaseapp'
+}
+
+function withHandler(method: string, properties: Record<string, unknown>): Record<string, unknown> {
+  return method === 'google' ? { ...properties, auth_handler: googleAuthHandler() } : properties
+}
+
 export const authAnalytics = {
   attempted: (method: string) => {
-    trackEvent(EVENTS.SIGN_IN_ATTEMPTED, { method })
+    trackEvent(EVENTS.SIGN_IN_ATTEMPTED, withHandler(method, { method }))
   },
 
   magicLinkSent: (linkId: string, resend = false) => {
@@ -86,11 +103,17 @@ export const authAnalytics = {
   },
 
   failed: (method: string, reason: string, linkId?: string | null) => {
-    trackEvent(EVENTS.SIGN_IN_FAILED, linkId ? { method, reason, link_id: linkId } : { method, reason })
+    trackEvent(
+      EVENTS.SIGN_IN_FAILED,
+      withHandler(method, linkId ? { method, reason, link_id: linkId } : { method, reason }),
+    )
   },
 
   unfinished: (method: 'google', secondsSinceAttempt: number, inARow: number) => {
-    trackEvent(EVENTS.SIGN_IN_UNFINISHED, { method, seconds_since_attempt: secondsSinceAttempt, in_a_row: inARow })
+    trackEvent(
+      EVENTS.SIGN_IN_UNFINISHED,
+      withHandler(method, { method, seconds_since_attempt: secondsSinceAttempt, in_a_row: inARow }),
+    )
   },
 
   inAppHandoff: (hostApp: string, method: 'scheme' | 'manual') => {

@@ -84,6 +84,10 @@ export const EVENTS = {
   // leads with the email link, #3409). Fired once, when the page shows its
   // "didn't finish" notice; not a `sign_in_failed`, so failure rates keep
   // meaning what they meant.
+  // The three Google events (attempted, failed, unfinished) carry
+  // `auth_handler`: `same_origin` where the page serves Firebase's auth handler
+  // itself, `firebaseapp` where the popup still runs it on firebaseapp.com
+  // (`googleAuthHandler` in analytics.ts, #185).
   SIGN_IN_UNFINISHED: 'sign_in_unfinished',
   // The login page inside a social app's WebView, where Google sign-in cannot
   // run: `method` says whether we could hand off to the system browser by URL
