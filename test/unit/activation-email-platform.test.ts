@@ -29,8 +29,9 @@ describe('activation email prompts', () => {
  * inside it on `person.properties.locale`. Welcome has a step per language.
  */
 describe('single-step lifecycle emails', () => {
-  // `admin-notice` is addressed to Iker, in English: no locale to branch on.
-  const singleStep = LIFECYCLE_EMAILS.filter((email) => !email.key.startsWith('welcome-') && email.key !== 'admin-notice')
+  // `admin-notice` and `payment-alert` are addressed to Iker, in English: no locale to branch on.
+  const internal = new Set(['admin-notice', 'payment-alert'])
+  const singleStep = LIFECYCLE_EMAILS.filter((email) => !email.key.startsWith('welcome-') && !internal.has(email.key))
 
   it.each(singleStep.map((email) => [email.key, email] as const))('%s branches on locale everywhere', (_key, email) => {
     for (const part of [email.subject, email.preheader, email.html, email.text]) {

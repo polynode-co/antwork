@@ -133,11 +133,39 @@ export async function captureSubscriptionCancelled(
  * this, so it is recoverable and worth a different response.
  */
 export async function capturePaymentFailed(
-  ctx: PlanContext & { becamePastDue: boolean }
+  ctx: PlanContext & { becamePastDue: boolean; details?: PaymentFailedDetails | null }
 ): Promise<void> {
+  const d = ctx.details
   await captureBilling(ctx, EVENTS.PAYMENT_FAILED, {
     became_past_due: ctx.becamePastDue,
+    // Event properties only, never `$set`: on the plans model a per-account
+    // subscription can sit next to the plan, and the person's plan fields are
+    // written by `syncProSubscription`. The internal alert workflow reads
+    // these from the event (`emails/lifecycle/payment-alert.ts`).
+    ...(d
+      ? {
+          billing_model: d.billingModel,
+          plan: d.plan,
+          plan_id: d.planId,
+          plan_name: d.planName,
+          status: d.status,
+          subscription_status: d.status,
+          grace_ends_at: d.graceEndsAt,
+        }
+      : {}),
   })
+}
+
+/** What `payment_failed` says about the subscription that failed (`past-due-notices.ts` `paymentFailedFacts`). */
+export type PaymentFailedDetails = {
+  billingModel: 'plans' | 'legacy'
+  plan: string
+  planId: string
+  planName: string
+  /** The Stripe subscription status now, e.g. `past_due`. */
+  status: string
+  /** ISO time the grace ends and the account drops to Free's limits. */
+  graceEndsAt: string
 }
 
 /**
