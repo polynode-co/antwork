@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Porcentaje de publicaciones de LinkedIn según la antelación con que se programaron</title>
+  <desc id="d">Enviadas al momento 22 % (185 publicaciones), menos de 24 horas antes 19 % (162), de 1 a 3 días 11 % (94), de 3 a 7 días 18 % (148), 7 días o más 30 % (251). 840 publicaciones de LinkedIn de 83 cuentas de Antwork, del 12 de septiembre al 9 de diciembre de 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Con cuánta antelación se programaron</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">LinkedIn: % de 840 publicaciones, 83 cuentas</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="262.5" x2="780" y2="262.5"/>
+      <line x1="70" y1="195" x2="780" y2="195"/>
+      <line x1="70" y1="127.5" x2="780" y2="127.5"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0 %</text>
+      <text x="60" y="266.5">10 %</text>
+      <text x="60" y="199">20 %</text>
+      <text x="60" y="131.5">30 %</text>
+      <text x="60" y="64">40 %</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="101.00" y="181.50" width="80" height="148.50"/>
+      <rect x="243.00" y="201.75" width="80" height="128.25"/>
+      <rect x="385.00" y="255.75" width="80" height="74.25"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="527.00" y="208.50" width="80" height="121.50"/>
+      <rect x="669.00" y="127.50" width="80" height="202.50"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="141.00" y="173.5">22 %</text>
+      <text x="283.00" y="193.8">19 %</text>
+      <text x="425.00" y="247.8">11 %</text>
+      <text x="567.00" y="200.5">18 %</text>
+      <text x="709.00" y="119.5">30 %</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="141.00" y="352">Al momento</text>
+      <text x="283.00" y="352">Menos de 24 h</text>
+      <text x="425.00" y="352">1–3 días</text>
+      <text x="567.00" y="352" font-weight="700" fill="#1A1A1A">3–7 días</text>
+      <text x="709.00" y="352" font-weight="700" fill="#1A1A1A">7 días o más</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Datos de producto de Antwork: 840 publicaciones de LinkedIn de 83 cuentas, del 12 sep al 9 dic de 2026. Sin tráfico interno ni de bots.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">La antelación es el tiempo entre programar la publicación y la hora fijada para que salga. El 78 % se programó para más tarde.</text>
+  </g>
+</svg>
