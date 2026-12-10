@@ -3,7 +3,7 @@ import { Link } from '@/i18n/routing';
 import { setRequestLocale } from 'next-intl/server';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { generatePageMetadata } from '@/lib/seo';
-import { LegalPageLayout, P, List, Sub, Callout, type LegalSection } from '@/components/legal/legal-page-layout';
+import { LegalPageLayout, P, List, Sub, Callout, linkify, type LegalSection } from '@/components/legal/legal-page-layout';
 
 export async function generateMetadata({
   params,
@@ -31,18 +31,7 @@ export async function generateMetadata({
  * page claimed a fresh revision every month whether or not anything changed.
  * Bump it with any edit to the policy's substance.
  */
-const LAST_UPDATED = new Date('2026-11-30T12:00:00Z');
-
-/** Plain https URLs in a message, as links. */
-function linkify(text: string): React.ReactNode[] {
-  return text.split(/(https:\/\/[^\s)]+[^\s).,])/g).map((part, i) =>
-    part.startsWith('https://') ? (
-      <a key={i} href={part} className="text-palette-orange hover:underline" target="_blank" rel="noopener noreferrer">{part}</a>
-    ) : (
-      part
-    ),
-  );
-}
+const LAST_UPDATED = new Date('2026-12-10T12:00:00Z');
 
 export default async function PrivacyPolicyPage({
   params,

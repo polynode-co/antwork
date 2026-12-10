@@ -147,3 +147,14 @@ export function Callout({ children }: { children: React.ReactNode }) {
     </div>
   )
 }
+
+/** Plain https URLs in a message, as links. */
+export function linkify(text: string): React.ReactNode[] {
+  return text.split(/(https:\/\/[^\s)]+[^\s).,])/g).map((part, i) =>
+    part.startsWith('https://') ? (
+      <a key={i} href={part} className="text-palette-orange hover:underline" target="_blank" rel="noopener noreferrer">{part}</a>
+    ) : (
+      part
+    ),
+  )
+}
