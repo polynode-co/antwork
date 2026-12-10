@@ -105,6 +105,15 @@ function PreviewVideo({ src, showPlay = true, onMeta }: { src: string; showPlay?
   )
 }
 
+/**
+ * Opens the composer's media viewer on an image in the preview.
+ *
+ * Context rather than a prop, because every platform card places its own
+ * images. The list is the card's own media, so the viewer steps through the
+ * same items the card shows.
+ */
+const OpenPreviewMediaContext = React.createContext<((url: string) => void) | null>(null)
+
 /** One media item, cropped into a box the caller has already shaped. */
 function PreviewMedia({
   url,
@@ -117,17 +126,30 @@ function PreviewMedia({
   showPlay?: boolean
   onMeta?: (meta: VideoMeta) => void
 }) {
+  const t = useTranslations('compose.sidebar')
+  const openMedia = React.useContext(OpenPreviewMediaContext)
   const src = mediaDisplayUrl(url)
   if (!src) return null
   // A video through next/image is a broken-image glyph. Same element and
   // source the media library's thumbnail uses.
   const isVideo = resolveMediaKind({ url }) === 'video'
+  const image = <Image src={src} alt="" fill className="object-cover" unoptimized />
   return (
     <div className={cn('relative overflow-hidden bg-[#EFEFEF]', className)}>
       {isVideo ? (
+        // A video keeps its own play button: a click plays it in place.
         <PreviewVideo src={src} showPlay={showPlay} onMeta={onMeta} />
+      ) : openMedia ? (
+        <button
+          type="button"
+          onClick={() => openMedia(url)}
+          aria-label={t('previewOpenImage')}
+          className="absolute inset-0 cursor-zoom-in"
+        >
+          {image}
+        </button>
       ) : (
-        <Image src={src} alt="" fill className="object-cover" unoptimized />
+        image
       )}
     </div>
   )
@@ -263,7 +285,7 @@ function InstagramCard({ account, name, handle, text, media, t }: CardProps) {
         <div className="relative">
           <PreviewMedia url={media[0]} className="aspect-[4/5]" />
           {media.length > 1 && (
-            <span className="absolute top-2.5 right-2.5 rounded-full bg-black/60 px-2 py-0.5 font-sans text-[11px] font-semibold text-white">
+            <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-black/60 px-2 py-0.5 font-sans text-[11px] font-semibold text-white">
               1/{media.length}
             </span>
           )}
@@ -841,7 +863,7 @@ function MediaGrid({ media, single, gap = 'gap-[2px]' }: { media: string[]; sing
         <div key={url} className={cn('relative', shown.length === 3 && i === 0 && 'row-span-2')}>
           <PreviewMedia url={url} className={shown.length === 3 && i === 0 ? 'h-full' : 'aspect-square'} />
           {i === 3 && media.length > 4 && (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/50 font-sans text-[20px] font-semibold text-white">
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 font-sans text-[20px] font-semibold text-white">
               +{media.length - 4}
             </span>
           )}
@@ -893,6 +915,7 @@ export function ComposePreviewCard({
   pinterestPinTitle,
   pinterestBoardId,
   slackChannelName,
+  onMediaClick,
 }: {
   post: ScheduledPost
   account: SocialAccount
@@ -901,6 +924,8 @@ export function ComposePreviewCard({
   pinterestBoardId?: string
   /** Slack: the channel picked for this post; unset shows the account's default. */
   slackChannelName?: string
+  /** Opens the media viewer on a clicked image: the card's media and its index. */
+  onMediaClick?: (urls: string[], index: number) => void
 }) {
   const t = useTranslations('compose.sidebar')
   const { currentWorkspace } = useWorkspace()
@@ -981,5 +1006,13 @@ export function ComposePreviewCard({
       card = <LinkedInCard {...props} />
   }
 
-  return <div className="rounded-[4px] border border-rule overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">{card}</div>
+  const openMedia = onMediaClick
+    ? (url: string) => onMediaClick(media, Math.max(0, media.indexOf(url)))
+    : null
+
+  return (
+    <OpenPreviewMediaContext.Provider value={openMedia}>
+      <div className="rounded-[4px] border border-rule overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">{card}</div>
+    </OpenPreviewMediaContext.Provider>
+  )
 }

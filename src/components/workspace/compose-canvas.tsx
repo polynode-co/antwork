@@ -595,6 +595,13 @@ export function ComposeCanvas({
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[]>([])
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
   const [mediaPreviewOpen, setMediaPreviewOpen] = React.useState(false)
+  // The media viewer, from a thumbnail under the editor or an image in the
+  // preview card.
+  const openMediaViewer = React.useCallback((urls: string[], index: number) => {
+    setSelectedMediaUrls(urls)
+    setSelectedMediaIndex(index)
+    setMediaPreviewOpen(true)
+  }, [])
   // Always-current refs — eliminates stale closure issues in callbacks.
   // Updated synchronously on every render, so reading .current in any
   // callback always returns the latest value regardless of useCallback recreation timing.
@@ -1813,11 +1820,7 @@ export function ComposeCanvas({
                     }
                   }}
                   onNewMediaFilesChange={() => {}}
-                  onMediaClick={(urls, index) => {
-                    setSelectedMediaUrls(urls)
-                    setSelectedMediaIndex(index)
-                    setMediaPreviewOpen(true)
-                  }}
+                  onMediaClick={openMediaViewer}
                   onAddMedia={openAddMedia}
                   sources={isMobileDevice ? undefined : (
                     <MediaSources
@@ -1994,6 +1997,7 @@ export function ComposeCanvas({
           datePickerOpenSignal={datePickerOpenSignal}
           onDatePickerOpened={() => setDatePickerOpenSignal(0)}
           optionsFocus={isMobileDevice ? null : optionsFocus}
+          onPreviewMediaClick={openMediaViewer}
           onOptionsFocusHandled={() => setOptionsFocus(null)}
         />
       )}
@@ -2049,7 +2053,13 @@ export function ComposeCanvas({
           />
           <MobilePreviewSheet
             open={previewSheetOpen}
-            onOpenChange={setPreviewSheetOpen}
+            // The media viewer opens over the sheet from its preview card and
+            // sits outside it, so a click or Escape in the viewer would read
+            // as a dismissal of the sheet: it stays until the viewer closes.
+            onOpenChange={(next) => {
+              if (!next && mediaPreviewOpen) return
+              setPreviewSheetOpen(next)
+            }}
             previewPost={
               draftPost || displayPost
                 ? ({
@@ -2063,6 +2073,7 @@ export function ComposeCanvas({
               .filter((a): a is SocialAccount => Boolean(a))}
             forkedTexts={forkedTexts}
             blocked={mobileBlocked}
+            onMediaClick={openMediaViewer}
           />
         </>
       )}
@@ -2154,6 +2165,7 @@ export function ComposeCanvas({
                   onClearDecision={onClearDecision}
                   mobileDrawerMode
                   optionsFocus={optionsFocus}
+                  onPreviewMediaClick={openMediaViewer}
                   onOptionsFocusHandled={() => setOptionsFocus(null)}
                 />
               </div>
