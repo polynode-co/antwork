@@ -10,6 +10,7 @@ import { renderTextWithLinks } from './render-text-with-links'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { getImageUrl } from '@/lib/image-utils'
 import { extractUrls, getDomain, getSiteName } from './link-utils'
+import { MockControl } from './mock-control'
 
 interface LinkMetadata {
   title?: string
@@ -153,12 +154,12 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
           
           {/* Tabs */}
           <div className={`flex border-b ${borderColor}`}>
-            <button className={`flex-1 pb-3 ${textColor} font-bold border-b-4 border-blue-500`}>
+            <MockControl className={`flex-1 pb-3 ${textColor} font-bold border-b-4 border-blue-500`}>
               For you
-            </button>
-            <button className={`flex-1 pb-3 ${secondaryTextColor} font-bold`}>
+            </MockControl>
+            <MockControl className={`flex-1 pb-3 ${secondaryTextColor} font-bold`}>
               Following
-            </button>
+            </MockControl>
           </div>
         </div>
 
@@ -181,9 +182,9 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
                     <span className={`${secondaryTextColor} truncate max-w-[100px]`}>@{userHandle}</span>
                     <span className={`${secondaryTextColor} flex-shrink-0`}>· 4h</span>
                   </div>
-                  <button className={`${secondaryTextColor} ${isDark ? 'hover:text-white' : 'hover:text-gray-900'} flex-shrink-0`}>
+                  <MockControl className={`${secondaryTextColor} ${isDark ? 'hover:text-white' : 'hover:text-gray-900'} flex-shrink-0`}>
                     <MoreHorizontal className="w-5 h-5" />
-                  </button>
+                  </MockControl>
                 </div>
                 <p className={`whitespace-pre-wrap break-words ${textColor} mb-3`}>
                   {renderTextWithLinks(displayContent, isDark)}
@@ -320,25 +321,25 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
 
                 {/* Interaction Buttons */}
                 <div className={`flex items-center justify-between mt-3 ${secondaryTextColor}`}>
-                  <button className="flex items-center gap-2 transition-colors">
+                  <MockControl className="flex items-center gap-2 transition-colors">
                     <MessageCircle className="w-5 h-5" />
                     <span className="text-sm">26</span>
-                  </button>
-                  <button className="flex items-center gap-2 transition-colors">
+                  </MockControl>
+                  <MockControl className="flex items-center gap-2 transition-colors">
                     <Repeat2 className="w-5 h-5" />
                     <span className="text-sm">96</span>
-                  </button>
-                  <button className="flex items-center gap-2 transition-colors hover:text-pink-500">
+                  </MockControl>
+                  <MockControl className="flex items-center gap-2 transition-colors hover:text-pink-500">
                     <Heart className="w-5 h-5" />
                     <span className="text-sm">642</span>
-                  </button>
-                  <button className="flex items-center gap-2 transition-colors">
+                  </MockControl>
+                  <MockControl className="flex items-center gap-2 transition-colors">
                     <BarChart3 className="w-5 h-5" />
                     <span className="text-sm">12M</span>
-                  </button>
-                  <button className="transition-colors">
+                  </MockControl>
+                  <MockControl className="transition-colors">
                     <Share className="w-5 h-5" />
-                  </button>
+                  </MockControl>
                 </div>
               </div>
             </div>
@@ -359,9 +360,9 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
                       <span className={`${secondaryTextColor} truncate max-w-[100px]`}>@{mockPost.username.toLowerCase()}</span>
                       <span className={`${secondaryTextColor} flex-shrink-0`}>· {mockPost.time}</span>
                     </div>
-                    <button className={`${secondaryTextColor} ${isDark ? 'hover:text-white' : 'hover:text-gray-900'} flex-shrink-0`}>
+                    <MockControl className={`${secondaryTextColor} ${isDark ? 'hover:text-white' : 'hover:text-gray-900'} flex-shrink-0`}>
                       <MoreHorizontal className="w-5 h-5" />
-                    </button>
+                    </MockControl>
                   </div>
                   <p className={`whitespace-pre-wrap break-words ${textColor} mb-3`}>
                     {mockPost.text}
@@ -400,25 +401,25 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
                   )}
                   
                   <div className={`flex items-center justify-between mt-3 ${secondaryTextColor}`}>
-                    <button className="flex items-center gap-2 transition-colors">
+                    <MockControl className="flex items-center gap-2 transition-colors">
                       <MessageCircle className="w-5 h-5" />
                       <span className="text-sm">{index === 0 ? '562' : index === 1 ? '156' : '42'}</span>
-                    </button>
-                    <button className="flex items-center gap-2 transition-colors">
+                    </MockControl>
+                    <MockControl className="flex items-center gap-2 transition-colors">
                       <Repeat2 className="w-5 h-5" />
                       <span className="text-sm">{index === 0 ? '334' : index === 1 ? '645' : '87'}</span>
-                    </button>
-                    <button className="flex items-center gap-2 transition-colors hover:text-pink-500">
+                    </MockControl>
+                    <MockControl className="flex items-center gap-2 transition-colors hover:text-pink-500">
                       <Heart className="w-5 h-5" />
                       <span className="text-sm">{index === 0 ? '1.6K' : index === 1 ? '17K' : '234'}</span>
-                    </button>
-                    <button className="flex items-center gap-2 transition-colors">
+                    </MockControl>
+                    <MockControl className="flex items-center gap-2 transition-colors">
                       <BarChart3 className="w-5 h-5" />
                       <span className="text-sm">{index === 0 ? '67K' : index === 1 ? '1.2M' : '5.3K'}</span>
-                    </button>
-                    <button className="transition-colors">
+                    </MockControl>
+                    <MockControl className="transition-colors">
                       <Share className="w-5 h-5" />
-                    </button>
+                    </MockControl>
                   </div>
                 </div>
               </div>
@@ -429,28 +430,28 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
         {/* Bottom Navigation - Fixed */}
         <div className={`${bgColor} border-t ${borderColor} px-4 py-2 pb-safe sticky z-30`} style={{ bottom: '-2rem', marginBottom: '-2rem' }}>
           <div className="flex items-center justify-around">
-            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+            <MockControl className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
               <Home className={`w-6 h-6 ${textColor}`} fill="currentColor" />
-            </button>
-            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+            </MockControl>
+            <MockControl className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
               <Search className={`w-6 h-6 ${secondaryTextColor}`} />
-            </button>
-            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+            </MockControl>
+            <MockControl className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
               <Image src="/grok--v2.jpg" alt="Grok" width={24} height={24} className="rounded-full" />
-            </button>
-            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+            </MockControl>
+            <MockControl className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
               <Bell className={`w-6 h-6 ${secondaryTextColor}`} />
-            </button>
-            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+            </MockControl>
+            <MockControl className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
               <Mail className={`w-6 h-6 ${secondaryTextColor}`} />
-            </button>
+            </MockControl>
           </div>
         </div>
         
       {/* Floating Action Button */}
-      <button className="absolute bottom-20 right-4 bg-blue-500 rounded-full p-4 shadow-lg transition-colors">
+      <MockControl className="absolute bottom-20 right-4 bg-blue-500 rounded-full p-4 shadow-lg transition-colors">
         <Plus className="w-6 h-6 text-white" />
-      </button>
+      </MockControl>
     </div>
   )
 })

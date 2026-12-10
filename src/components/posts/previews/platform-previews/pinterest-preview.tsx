@@ -8,6 +8,7 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 import { MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { useVideoHandling } from './use-video-handling'
 import { getImageUrl } from '@/lib/image-utils'
+import { MockControl } from './mock-control'
 
 interface PinterestPreviewProps {
   post: ScheduledPost
@@ -75,16 +76,16 @@ export const PinterestPreview = React.memo(function PinterestPreview({ post, acc
       {/* Top Navigation - Fixed at top */}
       <div className={`sticky top-0 z-30 flex items-center justify-between px-4 py-4 ${bgColor} border-b ${borderColor}`}>
         <div className="flex gap-8">
-          <button className={`font-semibold text-lg pb-1 border-b-2 border-white`}>
+          <MockControl className={`font-semibold text-lg pb-1 border-b-2 border-white`}>
             All
-          </button>
-          <button className={`${secondaryTextColor} text-lg pb-1`}>
+          </MockControl>
+          <MockControl className={`${secondaryTextColor} text-lg pb-1`}>
             My Pins
-          </button>
+          </MockControl>
         </div>
-        <button className="p-2.5 bg-gray-800 rounded-full">
+        <MockControl className="p-2.5 bg-gray-800 rounded-full">
           <PenLine className="w-5 h-5" />
-        </button>
+        </MockControl>
       </div>
 
       {/* Masonry Grid Feed - Scrollable */}
@@ -171,9 +172,9 @@ export const PinterestPreview = React.memo(function PinterestPreview({ post, acc
                     <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200"></div>
                     
                     {/* More options button - always visible */}
-                    <button className="absolute top-2 right-2 bg-gray-900 bg-opacity-90 rounded-full p-1.5 hover:bg-opacity-100 transition-all">
+                    <MockControl className="absolute top-2 right-2 bg-gray-900 bg-opacity-90 rounded-full p-1.5 hover:bg-opacity-100 transition-all">
                       <MoreHorizontal className="w-4 h-4 text-white" />
-                    </button>
+                    </MockControl>
                   </div>
                 ) : (
                   <div className="w-full h-full bg-gray-800 flex items-center justify-center p-4">
@@ -190,19 +191,19 @@ export const PinterestPreview = React.memo(function PinterestPreview({ post, acc
 
       {/* Bottom Navigation - Fixed at bottom */}
       <div className={`sticky z-30 flex justify-around items-center py-3.5 bg-black border-t ${borderColor}`} style={{ bottom: '-2rem', marginBottom: '-2rem' }}>
-        <button className="flex flex-col items-center">
+        <MockControl className="flex flex-col items-center">
           <Home className="w-7 h-7" fill="white" stroke="none" />
-        </button>
-        <button className={`flex flex-col items-center ${secondaryTextColor}`}>
+        </MockControl>
+        <MockControl className={`flex flex-col items-center ${secondaryTextColor}`}>
           <Search className="w-7 h-7" />
-        </button>
-        <button className={`flex flex-col items-center ${secondaryTextColor}`}>
+        </MockControl>
+        <MockControl className={`flex flex-col items-center ${secondaryTextColor}`}>
           <Plus className="w-7 h-7" />
-        </button>
-        <button className={`flex flex-col items-center ${secondaryTextColor}`}>
+        </MockControl>
+        <MockControl className={`flex flex-col items-center ${secondaryTextColor}`}>
           <MessageCircle className="w-7 h-7" />
-        </button>
-        <button className={`flex flex-col items-center ${secondaryTextColor}`}>
+        </MockControl>
+        <MockControl className={`flex flex-col items-center ${secondaryTextColor}`}>
           {account.profileImageUrl ? (
             <div className="relative w-7 h-7 rounded-full overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -222,7 +223,7 @@ export const PinterestPreview = React.memo(function PinterestPreview({ post, acc
               </span>
             </div>
           )}
-        </button>
+        </MockControl>
       </div>
     </div>
   )

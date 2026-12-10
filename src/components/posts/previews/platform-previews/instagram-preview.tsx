@@ -25,6 +25,7 @@ import { TikTokPreview } from './tiktok-preview'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { getImageUrl } from '@/lib/image-utils'
 import { getPublishedUrl } from '@/components/posts/shared/table-utils'
+import { MockControl } from './mock-control'
 
 interface InstagramPreviewProps {
   post: ScheduledPost
@@ -363,12 +364,12 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button className={`px-3 py-1 text-sm font-semibold rounded-lg ${isDark ? 'bg-[#363636] text-white' : 'bg-transparent text-black'}`}>
+                    <MockControl className={`px-3 py-1 text-sm font-semibold rounded-lg ${isDark ? 'bg-[#363636] text-white' : 'bg-transparent text-black'}`}>
                       Follow
-                    </button>
-                    <button className={`${isDark ? 'text-white' : 'text-black'}`}>
+                    </MockControl>
+                    <MockControl className={`${isDark ? 'text-white' : 'text-black'}`}>
                       <MoreHorizontal className="w-6 h-6" />
-                    </button>
+                    </MockControl>
                   </div>
                 </div>
               )}
@@ -414,12 +415,12 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                           </div>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
-                          <button className="px-3 py-1.5 text-[13px] font-semibold rounded-lg bg-transparent text-white border border-white/50">
+                          <MockControl className="px-3 py-1.5 text-[13px] font-semibold rounded-lg bg-transparent text-white border border-white/50">
                             Follow
-                          </button>
-                          <button className="text-white">
+                          </MockControl>
+                          <MockControl className="text-white">
                             <MoreHorizontal className="w-6 h-6" />
-                          </button>
+                          </MockControl>
                         </div>
                       </div>
                     </div>
@@ -482,36 +483,36 @@ export const InstagramPreview = React.memo(function InstagramPreview({
 
               {/* View Insights / Boost Post Banner */}
               <div className={`flex items-center justify-between px-3 py-2 ${isDark ? 'bg-black border-b border-gray-800' : 'bg-white border-b border-gray-200'}`}>
-                <button className="flex items-center gap-1 text-blue-500 text-xs font-medium">
+                <MockControl className="flex items-center gap-1 text-blue-500 text-xs font-medium">
                   <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
                   </svg>
                   {likesCount} · View insights
-                </button>
-                <button className="px-4 py-1 bg-blue-500 text-white text-xs font-semibold rounded-lg">
+                </MockControl>
+                <MockControl className="px-4 py-1 bg-blue-500 text-white text-xs font-semibold rounded-lg">
                   Boost post
-                </button>
+                </MockControl>
               </div>
 
               {/* Action Icons */}
               <div className={`px-3 py-2 ${isDark ? 'bg-black' : 'bg-white'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-4">
-                    <button className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
+                    <MockControl className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
                       <Heart className="w-7 h-7" strokeWidth={1.5} />
-                    </button>
-                    <button className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
+                    </MockControl>
+                    <MockControl className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
                       <MessageCircle className="w-7 h-7" strokeWidth={1.5} />
-                    </button>
-                    <button className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
+                    </MockControl>
+                    <MockControl className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
                       <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                         <path d="M12.5 4.5l9 9-9 9M21 13.5H3" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
-                    </button>
+                    </MockControl>
                   </div>
-                  <button className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
+                  <MockControl className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
                     <Bookmark className="w-7 h-7" strokeWidth={1.5} />
-                  </button>
+                  </MockControl>
                 </div>
 
                 {/* Likes & Shares count */}
@@ -524,9 +525,9 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                   <span className="font-semibold">{userName}</span>{' '}
                   <span>{renderTextWithLinks(truncatedText, isDark)}</span>
                   {isTruncated && (
-                    <button className={`ml-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                    <MockControl className={`ml-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                       ... more
-                    </button>
+                    </MockControl>
                   )}
                 </div>
 
@@ -571,9 +572,9 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                           )}
                         </div>
                       </div>
-                      <button className={`${isDark ? 'text-white' : 'text-black'}`}>
+                      <MockControl className={`${isDark ? 'text-white' : 'text-black'}`}>
                         <MoreHorizontal className="w-6 h-6" />
-                      </button>
+                      </MockControl>
                     </div>
                   )}
                   
@@ -618,12 +619,12 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                             </div>
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
-                            <button className="px-3 py-1.5 text-[13px] font-semibold rounded-lg bg-transparent text-white border border-white/50">
+                            <MockControl className="px-3 py-1.5 text-[13px] font-semibold rounded-lg bg-transparent text-white border border-white/50">
                               Follow
-                            </button>
-                            <button className="text-white">
+                            </MockControl>
+                            <MockControl className="text-white">
                               <MoreHorizontal className="w-6 h-6" />
-                            </button>
+                            </MockControl>
                           </div>
                         </div>
                       </div>
@@ -648,21 +649,21 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                   <div className={`px-3 py-2 ${isDark ? 'bg-black' : 'bg-white'}`}>
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-4">
-                        <button className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
+                        <MockControl className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
                           <Heart className="w-7 h-7" strokeWidth={1.5} />
-                        </button>
-                        <button className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
+                        </MockControl>
+                        <MockControl className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
                           <MessageCircle className="w-7 h-7" strokeWidth={1.5} />
-                        </button>
-                        <button className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
+                        </MockControl>
+                        <MockControl className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
                           <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                             <path d="M12.5 4.5l9 9-9 9M21 13.5H3" strokeLinecap="round" strokeLinejoin="round"/>
                           </svg>
-                        </button>
+                        </MockControl>
                       </div>
-                      <button className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
+                      <MockControl className={`transition-colors ${isDark ? 'text-white hover:text-gray-300' : 'text-black hover:text-gray-600'}`}>
                         <Bookmark className="w-7 h-7" strokeWidth={1.5} />
-                      </button>
+                      </MockControl>
                     </div>
                     
                     {/* Likes count */}
@@ -675,9 +676,9 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                       <span className="font-semibold">{mockPost.username}</span>{' '}
                       <span>{mockPost.text}</span>
                       {mockPost.text.length > 100 && (
-                        <button className={`ml-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                        <MockControl className={`ml-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                           ... more
-                        </button>
+                        </MockControl>
                       )}
                     </div>
                     
@@ -694,23 +695,23 @@ export const InstagramPreview = React.memo(function InstagramPreview({
             {/* Instagram Footer Navigation - Fixed at bottom */}
             <div className={`${isDark ? 'bg-black border-gray-800' : 'bg-white border-gray-200'} border-t sticky z-30`} style={{ bottom: '-2rem', marginBottom: '-2rem' }}>
               <div className="flex items-center justify-around px-4 py-2">
-                <button className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
+                <MockControl className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
                   <Home className="w-7 h-7" fill="currentColor" />
-                </button>
-                <button className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
+                </MockControl>
+                <MockControl className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
                   <Search className="w-7 h-7" strokeWidth={2} />
-                </button>
-                <button className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
+                </MockControl>
+                <MockControl className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
                   <PlusSquare className="w-7 h-7" strokeWidth={2} />
-                </button>
-                <button className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
+                </MockControl>
+                <MockControl className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
                   <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
                     <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
                     <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
                   </svg>
-                </button>
-                <button className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
+                </MockControl>
+                <MockControl className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
                   {userAvatar ? (
                     <div className="relative w-7 h-7 rounded-full overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -726,7 +727,7 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                   ) : (
                     <UserCircle className="w-7 h-7" strokeWidth={2} />
                   )}
-                </button>
+                </MockControl>
               </div>
             </div>
           </div>

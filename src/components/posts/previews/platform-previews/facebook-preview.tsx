@@ -10,6 +10,7 @@ import { renderTextWithLinks } from './render-text-with-links'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { getImageUrl } from '@/lib/image-utils'
 import { extractUrls, getDomain, getSiteName } from './link-utils'
+import { MockControl } from './mock-control'
 
 interface LinkMetadata {
   title?: string
@@ -159,15 +160,15 @@ export const FacebookPreview = React.memo(function FacebookPreview({ post, accou
           className="h-7 w-auto"
         />
         <div className="flex items-center gap-3">
-          <button className={`p-2 rounded-full ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
+          <MockControl className={`p-2 rounded-full ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
             <Plus className={`h-5 w-5 ${isDark ? 'text-white' : 'text-black'}`} />
-          </button>
-          <button className={`p-2 rounded-full ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
+          </MockControl>
+          <MockControl className={`p-2 rounded-full ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
             <Search className={`h-5 w-5 ${isDark ? 'text-white' : 'text-black'}`} />
-          </button>
-          <button className={`p-2 rounded-full ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
+          </MockControl>
+          <MockControl className={`p-2 rounded-full ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
             <MessageCircle className={`h-5 w-5 ${isDark ? 'text-white' : 'text-black'}`} fill="currentColor" />
-          </button>
+          </MockControl>
         </div>
       </div>
 
@@ -183,9 +184,9 @@ export const FacebookPreview = React.memo(function FacebookPreview({ post, accou
           <div className={`flex-1 rounded-full px-4 py-2 ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
             <span className={`text-[15px] ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>What&apos;s on your mind?</span>
           </div>
-          <button className={`p-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+          <MockControl className={`p-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
             <Image src="/facebook-logo.svg" alt="" width={20} height={20} className="opacity-40" />
-          </button>
+          </MockControl>
         </div>
       </div>
 
@@ -233,9 +234,9 @@ export const FacebookPreview = React.memo(function FacebookPreview({ post, accou
                 <Globe className={`h-3 w-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
               </div>
             </div>
-            <button className={`p-1 flex-shrink-0 ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`}>
+            <MockControl className={`p-1 flex-shrink-0 ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`}>
               <MoreHorizontal className="h-5 w-5" />
-            </button>
+            </MockControl>
           </div>
         
           <p className={`text-[15px] leading-[1.38] whitespace-pre-wrap break-words mb-3 ${isDark ? 'text-white' : 'text-black'}`}>
@@ -503,18 +504,18 @@ export const FacebookPreview = React.memo(function FacebookPreview({ post, accou
 
       <div className={`px-4 py-2 border-t flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
         <div className="flex items-center justify-around">
-          <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+          <MockControl className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
             <ThumbsUp className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-600'}`} />
             <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Like</span>
-          </button>
-          <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+          </MockControl>
+          <MockControl className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
             <MessageCircle className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-600'}`} />
             <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Comment</span>
-          </button>
-          <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+          </MockControl>
+          <MockControl className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
             <Share2 className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-600'}`} />
             <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Share</span>
-          </button>
+          </MockControl>
         </div>
       </div>
       
@@ -589,18 +590,18 @@ export const FacebookPreview = React.memo(function FacebookPreview({ post, accou
             </div>
             
             <div className={`flex items-center justify-around border-t pt-2 pb-3 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
-              <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+              <MockControl className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
                 <ThumbsUp className="h-5 w-5" />
                 <span className="text-sm font-medium">Like</span>
-              </button>
-              <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+              </MockControl>
+              <MockControl className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
                 <MessageCircle className="h-5 w-5" />
                 <span className="text-sm font-medium">Comment</span>
-              </button>
-              <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+              </MockControl>
+              <MockControl className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
                 <Share2 className="h-5 w-5" />
                 <span className="text-sm font-medium">Share</span>
-              </button>
+              </MockControl>
             </div>
           </div>
         </div>
@@ -608,26 +609,26 @@ export const FacebookPreview = React.memo(function FacebookPreview({ post, accou
 
       {/* Bottom Navigation - Fixed */}
       <div className={`border-t flex items-center justify-around py-2 flex-shrink-0 sticky z-30 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200 bg-white'}`} style={{ bottom: '-2rem', marginBottom: '-2rem' }}>
-        <button className="flex flex-col items-center gap-1 p-2">
+        <MockControl className="flex flex-col items-center gap-1 p-2">
           <Home className={`h-6 w-6 ${isDark ? 'text-blue-500' : 'text-blue-600'}`} fill="currentColor" />
-        </button>
-        <button className={`flex flex-col items-center gap-1 p-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+        </MockControl>
+        <MockControl className={`flex flex-col items-center gap-1 p-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
           <Users className="h-6 w-6" />
-        </button>
-        <button className={`flex flex-col items-center gap-1 p-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+        </MockControl>
+        <MockControl className={`flex flex-col items-center gap-1 p-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
           <Video className="h-6 w-6" />
-        </button>
-        <button className={`flex flex-col items-center gap-1 p-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+        </MockControl>
+        <MockControl className={`flex flex-col items-center gap-1 p-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
           <ShoppingBag className="h-6 w-6" />
-        </button>
-        <button className={`flex flex-col items-center gap-1 p-2 relative ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+        </MockControl>
+        <MockControl className={`flex flex-col items-center gap-1 p-2 relative ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
           <Bell className="h-6 w-6" />
           <span className="absolute top-1 right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">6</span>
-        </button>
-        <button className={`flex flex-col items-center gap-1 p-2 relative ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+        </MockControl>
+        <MockControl className={`flex flex-col items-center gap-1 p-2 relative ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
           <Menu className="h-6 w-6" />
           <span className="absolute top-1 right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">9+</span>
-        </button>
+        </MockControl>
       </div>
     </div>
   )
