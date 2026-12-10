@@ -15,7 +15,8 @@ interface WorkspaceContextType {
   scheduledPosts: ScheduledPost[];
   setCurrentWorkspace: (workspace: Workspace | null) => void;
   refreshData: () => Promise<void>;
-  refreshPosts: () => Promise<void>;
+  /** `quiet`: read the list again without the loading state (a background re-read). */
+  refreshPosts: (options?: { quiet?: boolean }) => Promise<void>;
   /**
    * A workspace that no longer exists for this user (deleted here, or found
    * gone by a 404 in another tab): drop it from the list and make another one
@@ -110,22 +111,25 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, currentWorkspace]);
 
-  const refreshPosts = useCallback(async () => {
+  const refreshPosts = useCallback(async (options?: { quiet?: boolean }) => {
     if (!currentWorkspace?.id || !user?.uid) {
       console.log('[WorkspaceContext] refreshPosts skipped - no workspace or user');
       return;
     }
+    // Passed straight as an event handler, `options` is the event: only a
+    // literal `quiet: true` skips the loading state.
+    const quiet = options?.quiet === true;
 
     console.log('[WorkspaceContext] refreshPosts called for workspace:', currentWorkspace.id);
     try {
-      setPostsLoading(true);
+      if (!quiet) setPostsLoading(true);
       const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
       console.log('[WorkspaceContext] Fetched posts:', allPosts.length);
       setScheduledPosts(allPosts);
     } catch (error) {
       reportClientFailure(error, 'workspace_context.refresh_posts_manual');
     } finally {
-      setPostsLoading(false);
+      if (!quiet) setPostsLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWorkspace?.id, user?.uid]);

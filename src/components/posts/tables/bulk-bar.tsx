@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { reportHandledError } from '@/lib/error-reporting'
 import { canDeletePost } from '@/lib/utils'
+import { deleteLeftPostGone } from '@/lib/posts/delete-outcome'
 import { getPostOverallStatus } from '../shared/table-utils'
 import { PlatformOptionSection } from '@/components/workspace/compose/platform-option'
 import { TiktokOptionsFields } from '@/components/workspace/compose/tiktok-options-fields'
@@ -164,7 +165,8 @@ export function BulkBar({
           }),
         ),
       )
-      const failed = results.filter((r) => !r.ok).length
+      // A 404 is a post already deleted elsewhere (MCP, API, another tab).
+      const failed = results.filter((r) => !deleteLeftPostGone(r)).length
       if (failed) toast.error(tBulk('deleteFailed', { count: failed }))
       else toast.success(tBulk('deleted', { count: results.length }))
       onClear()
