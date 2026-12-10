@@ -95,17 +95,17 @@ function render(locale: Locale): LocalizedEmail {
   }
 }
 
-/**
- * Sent on `payment_failed_notice` (`billing/past-due-notices.ts`).
- *
- * Not in PostHog yet: its workflow (trigger `payment_failed_notice`, one
- * email step) is created there once the copy is approved, then this target
- * becomes its address.
- */
+/** Sent on `payment_failed_notice` (`billing/past-due-notices.ts`). */
 export const paymentFailed: LifecycleEmail = {
   key: 'payment-failed',
   name: 'Billing · payment failed',
-  target: { kind: 'unpublished' },
+  // A draft workflow in PostHog (trigger `payment_failed_notice`, masked per
+  // `invoice_id`), created once the copy was approved; Iker enables it.
+  target: {
+    kind: 'hog_flow_action',
+    id: '01a25f4f-1e3d-0000-b0c2-e1321a6b43b0',
+    actionId: 'email_payment_failed',
+  },
   sender: 'billing',
   ...bilingualEmail(
     { en: render('en'), es: render('es') },

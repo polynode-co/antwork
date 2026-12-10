@@ -432,7 +432,9 @@
       "key": "payment-failed",
       "name": "Billing · payment failed",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "01a25f4f-1e3d-0000-b0c2-e1321a6b43b0",
+        "actionId": "email_payment_failed"
       },
       "subject": "{% if person.properties.locale == 'es' %}Tu pago no se completó: actualiza tu tarjeta para mantener {{ event.properties.plan_name }}{% else %}Your payment didn't go through: update your card to keep {{ event.properties.plan_name }}{% endif %}",
       "preheader": "{% if person.properties.locale == 'es' %}{{ event.properties.plan_name }} sigue activo hasta el {{ event.properties.grace_end_on_es }}. Actualizar la tarjeta lleva un minuto.{% else %}{{ event.properties.plan_name }} stays on until {{ event.properties.grace_end_on_en }}. Updating your card takes a minute.{% endif %}",
