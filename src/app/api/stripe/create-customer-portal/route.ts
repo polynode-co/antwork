@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     const stripe = new Stripe(secretKey, {
       apiVersion: '2026-11-18.endive',
     });
-    const { returnUrl } = await request.json();
+    const { returnUrl, flow } = (await request.json()) as { returnUrl?: string; flow?: string };
 
     // Get the user's Stripe customer ID from Firestore
     const adminDb = getAdminDb();
@@ -53,6 +53,9 @@ export async function POST(request: NextRequest) {
     const sessionParams: Stripe.BillingPortal.SessionCreateParams = {
       customer: customerId,
       return_url: returnUrl || `${process.env.APP_URL}/billing`,
+      // The past-due banner's button (`PastDueBanner`): straight to the card
+      // form rather than the portal's home, so fixing it is one step.
+      ...(flow === 'payment_method_update' ? { flow_data: { type: 'payment_method_update' as const } } : {}),
     };
 
     // Only add configuration if we have one (otherwise use Stripe's default)

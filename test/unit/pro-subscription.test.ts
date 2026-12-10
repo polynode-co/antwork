@@ -119,6 +119,8 @@ const coupons: Record<string, Record<string, unknown>> = {
 let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
 const previewCalls: Array<Record<string, unknown>> = []
 const checkoutCalls: Array<Record<string, unknown>> = []
+/** `true`: Stripe refuses a session's discount; an object: it refuses every session with that error. */
+let refuseDiscounts: boolean | Record<string, unknown> = false
 const itemCalls: Array<Record<string, unknown>> = []
 /** The user's existing Stripe customer, as `findStripeCustomer` answers. */
 let existingCustomer: string | null = 'cus_1'
@@ -144,6 +146,14 @@ jest.mock('stripe', () =>
       sessions: {
         create: async (params: Record<string, unknown>) => {
           checkoutCalls.push(params)
+          if (refuseDiscounts && (params.discounts || refuseDiscounts !== true)) {
+            throw Object.assign(
+              new Error('No such coupon'),
+              refuseDiscounts === true
+                ? { type: 'StripeInvalidRequestError', code: 'resource_missing', param: 'discounts[0][coupon]' }
+                : refuseDiscounts
+            )
+          }
           return { id: 'cs_1', url: 'https://checkout.stripe.test/cs_1' }
         },
       },
@@ -306,6 +316,11 @@ import { PLANS } from '@/lib/billing/entitlements'
 import { resetTrialOfferCouponCache } from '@/lib/billing/trial-end-offer-server'
 
 const DAY = 86_400_000
+
+// The yearly offers' coupons, as Stripe holds them; a test takes one away.
+for (const id of [PLANS.foundingOffer.couponId, PLANS.blackFridayOffer.couponId, 'test-launch-coupon']) {
+  coupons[id] = { id, percent_off: 50, valid: true }
+}
 
 function seed(n: number, state = 'billable') {
   accounts = Array.from({ length: n }, (_, i) => ({
@@ -577,6 +592,64 @@ describe('syncProSubscription', () => {
     await syncProSubscription(subscription('canceled', 'sub_old'))
     expect(userUpdates).toHaveLength(0)
     expect(cancelNotices).toHaveLength(0)
+  })
+
+  describe('a failed renewal (past-due.ts)', () => {
+    it('stamps the start of the grace once, and keeps it through the retries', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+      await syncProSubscription(subscription('past_due'))
+      const stamp = userDoc.proPastDueSince as { toMillis: () => number }
+      expect(stamp.toMillis()).toBeGreaterThan(Date.now() - 5_000)
+      await syncProSubscription(subscription('past_due'))
+      expect(userUpdates[1]).not.toHaveProperty('proPastDueSince')
+      expect(userDoc.proPastDueSince).toBe(stamp)
+    })
+
+    it('does not start a fresh week for one already past due without a stamp', async () => {
+      // Past due before the stamp existed: the cron stamps it from the invoice.
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'past_due', proPlan: 'business' }
+      seed(8)
+      await syncProSubscription(subscription('past_due'))
+      expect(userUpdates[0]).not.toHaveProperty('proPastDueSince')
+      expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+    })
+
+    it('keeps the accounts while inside the grace', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+      seed(8)
+      await syncProSubscription(subscription('past_due'))
+      expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+      expect(events).not.toContain('pro_ended')
+    })
+
+    it('restores the plan and records the recovery when it is paid', async () => {
+      userDoc = {
+        proSubscriptionId: 'sub_1',
+        proStatus: 'past_due',
+        proPlan: 'business',
+        proPastDueSince: at(Date.now() - 9 * DAY),
+        proPastDueInvoiceUrl: 'https://invoice.stripe.com/i/x',
+      }
+      // Past the grace, the sweep paused the accounts above Free's.
+      seed(4, 'paused')
+      await syncProSubscription(subscription('active'))
+      expect(userUpdates[0]).toMatchObject({ proPastDueSince: '__delete__', proPastDueInvoiceUrl: '__delete__' })
+      expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+      expect(eventProps.find((e) => e.event === 'payment_recovered')).toMatchObject({
+        plan: 'business',
+        days_to_recover: 9,
+        within_grace: false,
+      })
+      // Not a new subscription.
+      expect(events).not.toContain('pro_subscribed')
+    })
+
+    it('records no recovery for a renewal that was never past due', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+      await syncProSubscription(subscription('active'))
+      expect(events).not.toContain('payment_recovered')
+      expect(userUpdates[0]).not.toHaveProperty('proPastDueSince')
+    })
   })
 
   describe('cancellation emails (#3394)', () => {
@@ -1159,6 +1232,63 @@ describe('createProCheckoutSession: the launch offer', () => {
     await start('month')
     expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'test-launch-coupon' }])
     expect(checkoutCalls[1].discounts).toBeUndefined()
+  })
+
+  it('with its coupon missing in Stripe, or no longer redeemable, a yearly checkout opens at list price', async () => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    process.env.LAUNCH_OFFER = CONFIG
+    userDoc = {}
+    const coupon = coupons['test-launch-coupon']
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      delete coupons['test-launch-coupon']
+      const opened = await start('year')
+      expect(opened.url).toBe('https://checkout.stripe.test/cs_1')
+      coupons['test-launch-coupon'] = { ...coupon, valid: false }
+      await start('year')
+    } finally {
+      coupons['test-launch-coupon'] = coupon
+      error.mockRestore()
+      warn.mockRestore()
+    }
+    for (const call of checkoutCalls) {
+      expect(call.discounts).toBeUndefined()
+      expect(call.allow_promotion_codes).toBe(true)
+    }
+    const started = eventProps.filter((p) => p.event === 'pro_checkout_started')
+    expect(started.map((p) => p.launch_offer)).toEqual([false, false])
+  })
+
+  it('a coupon Stripe refuses when the session is created opens it again at list price', async () => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    process.env.LAUNCH_OFFER = CONFIG
+    userDoc = {}
+    refuseDiscounts = true
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const opened = await start('year')
+      expect(opened.url).toBe('https://checkout.stripe.test/cs_1')
+    } finally {
+      refuseDiscounts = false
+      error.mockRestore()
+    }
+    expect(checkoutCalls.map((c) => c.discounts)).toEqual([[{ coupon: 'test-launch-coupon' }], undefined])
+    expect(checkoutCalls[1].allow_promotion_codes).toBe(true)
+    expect(eventProps.find((p) => p.event === 'pro_checkout_started')?.launch_offer).toBe(false)
+  })
+
+  it('any other refusal at session creation still fails the checkout', async () => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    process.env.LAUNCH_OFFER = CONFIG
+    userDoc = {}
+    refuseDiscounts = { type: 'StripeInvalidRequestError', param: 'line_items[0][price]' }
+    try {
+      await expect(start('year')).rejects.toMatchObject({ param: 'line_items[0][price]' })
+    } finally {
+      refuseDiscounts = false
+    }
+    expect(checkoutCalls).toHaveLength(1)
   })
 })
 

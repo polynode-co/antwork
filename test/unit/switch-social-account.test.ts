@@ -121,12 +121,14 @@ describe('connect routes', () => {
 
   it('instagram says when the account that came back was already connected', () => {
     const callback = read('src/app/api/socials/instagram/callback/route.ts')
-    expect(callback).toContain("!stateData.reauthAccountId && existingQuery.docs[0].get('isActive') === true")
+    expect(callback).toContain("!stateData.reauthAccountId && existingDoc.get('isActive') === true")
     expect(callback).toContain('&already=${encodeURIComponent(alreadyConnectedAs)}')
 
     const tab = read('src/components/workspace/socials-tab.tsx')
     expect(tab).toContain("success === 'instagram_connected' && alreadyConnectedAs")
-    expect(tab).toContain("tSwitch('alreadyConnected', { handle: alreadyConnectedAs })")
+    expect(tab).toContain("setAccountSwitchNotice({ kind: 'instagram_already', handle: alreadyConnectedAs, viaFacebook })")
+    const notice = read('src/components/socials/account-switch-notice.tsx')
+    expect(notice).toContain("t('alreadyConnected', { handle: notice.handle })")
 
     // and does not forward to the first-account step's "connected" screen
     const page = read('src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx')
@@ -137,7 +139,8 @@ describe('connect routes', () => {
     for (const locale of ['en', 'es']) {
       const messages = JSON.parse(read(`src/messages/${locale}.json`))
       expect(messages.socials.switchAccount.alreadyConnected).toContain('{handle}')
-      expect(messages.socials.switchAccount.alreadyConnectedDescription).toBeTruthy()
+      expect(messages.socials.switchAccount.instagramAlreadyBody).toBeTruthy()
+      expect(messages.socials.switchAccount.tiktokAlreadyBody).toContain('tiktok.com')
     }
   })
 

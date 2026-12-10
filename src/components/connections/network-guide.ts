@@ -1,6 +1,7 @@
 import type { SocialPlatform } from '@/components/socials/platform-brand'
 import { INSTAGRAM_PROFESSIONAL_GUIDE } from '@/components/socials/instagram-account-check'
 import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socials/connect-help-urls'
+import { connectGuideHref } from '@/lib/socials/connect-guides'
 
 /**
  * What the Connections network detail says about each network before its
@@ -51,20 +52,25 @@ import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socia
  * owns, and a Page in a Business portfolio (#2697): a connect can be refused
  * with `no_facebook_pages` or reach the business-access retry.
  */
-const FACEBOOK_PAGE_GUIDE = '/docs/troubleshooting/connect-account#facebook'
+const FACEBOOK_PAGE_GUIDE = connectGuideHref('facebook', 'no-pages')
 
 export interface NetworkGuide {
   steps: number
   /** Where the guide link goes. Its label is `socials.networkGuide.<platform>.guide`. */
   guideHref?: string
+  /**
+   * The network's connect troubleshooting guide, linked as "Having trouble
+   * connecting?" next to the Connect button (`socials.connectGuide.trouble`).
+   */
+  troubleHref?: string
 }
 
 export const NETWORK_GUIDE: Record<SocialPlatform, NetworkGuide> = {
   linkedin: { steps: 2 },
   x: { steps: 2 },
-  instagram: { steps: 3, guideHref: INSTAGRAM_PROFESSIONAL_GUIDE },
+  instagram: { steps: 3, guideHref: INSTAGRAM_PROFESSIONAL_GUIDE, troubleHref: connectGuideHref('instagram') },
   threads: { steps: 2 },
-  facebook: { steps: 3, guideHref: FACEBOOK_PAGE_GUIDE },
+  facebook: { steps: 3, guideHref: FACEBOOK_PAGE_GUIDE, troubleHref: connectGuideHref('facebook') },
   tiktok: { steps: 2 },
   youtube: { steps: 3, guideHref: '/docs/troubleshooting/connect-account#youtube' },
   pinterest: { steps: 2 },

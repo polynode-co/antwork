@@ -20,9 +20,13 @@ import {
   INSTAGRAM_PROFESSIONAL_GUIDE,
   InstagramAccountCheck,
   instagramCheckNeeded,
+  isIPhone,
 } from '@/components/socials/instagram-account-check';
 import { Link } from '@/i18n/routing';
+import { connectGuideHref, hasConnectGuide } from '@/lib/socials/connect-guides';
 import { markFirstAccountSetup, parseSetupClient } from '@/lib/connections/first-account-setup';
+import { markConnectStarted } from '@/lib/connections/pending-connect';
+import { watchConnectReturn } from '@/lib/connections/connect-return';
 
 /**
  * Meta's login does not finish inside another app's browser: the Facebook
@@ -56,7 +60,10 @@ const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 
  */
 export default function ConnectHandoffPage() {
   const t = useTranslations('connectHandoff');
+  const tCheck = useTranslations('socials.instagramCheck');
+  const tGuide = useTranslations('socials.connectGuide');
   const { platform } = useParams<{ platform: string }>();
+  const guidePlatform = hasConnectGuide(platform) ? platform : null;
   const search = useSearchParams();
   const [copied, setCopied] = useState(false);
   const [mobile, setMobile] = useState<boolean | null>(null);
@@ -144,10 +151,27 @@ export default function ConnectHandoffPage() {
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
+  // On an iPhone, Continue to Instagram can open the Instagram app, which can
+  // send the person straight back to this page without reaching our callback.
+  // The page never unloaded, so a return with no outcome is watched for the
+  // same way the Connections page does (`watchConnectReturn`), and the
+  // log-in-in-Safari line is raised again.
+  const igOnIPhone = mobile === true && platform === 'instagram' && isIPhone();
+  const [bounced, setBounced] = useState(false);
+  useEffect(() => {
+    if (!igOnIPhone) return;
+    return watchConnectReturn({ doc: document, win: window, search: () => window.location.search }, () => {
+      tapGuard.current.reset();
+      setOpening(false);
+      setBounced(true);
+    });
+  }, [igOnIPhone]);
+
   const continueHere = () => {
     if (!connectUrl || !tapGuard.current.take()) return;
     setOpening(true);
     track('continue');
+    if (igOnIPhone) markConnectStarted('instagram');
     window.location.assign(connectUrl);
   };
 
@@ -305,6 +329,17 @@ export default function ConnectHandoffPage() {
             </RaisedButton>
           </div>
         )}
+        {igOnIPhone && !bounced && (
+          <p className="font-sans text-[13px] font-semibold leading-[1.5] text-ink">{tCheck('appBounce')}</p>
+        )}
+        {igOnIPhone && bounced && (
+          <p
+            role="status"
+            className="rounded-[4px] border border-rule bg-flame-tint p-4 font-sans text-[15px] font-semibold leading-[1.5] text-ink"
+          >
+            {tCheck('appBounce')}
+          </p>
+        )}
         <RaisedButton
           variant={metaInApp ? 'neutral' : 'primary'}
           onClick={continueHere}
@@ -334,6 +369,21 @@ export default function ConnectHandoffPage() {
             <Copy className="h-4 w-4" aria-hidden />
             {copied ? t('copied') : t('copyLink')}
           </button>
+        )}
+        {/* Instagram and Facebook: the connect guide, at the section for a
+            link opened from an AI on a phone (#188). */}
+        {guidePlatform && (
+          <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">
+            {tGuide('trouble')}{' '}
+            <Link
+              href={connectGuideHref(guidePlatform, 'ai-link-on-phone')}
+              target="_blank"
+              rel="noopener"
+              className="text-ink underline underline-offset-2"
+            >
+              {tGuide('readGuide')}
+            </Link>
+          </p>
         )}
         <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('expiry')}</p>
       </div>

@@ -63,6 +63,7 @@ import { aiGeneratedFor } from '@/lib/platforms/instagram/ai-label'
 import { replyControlFor } from '@/lib/platforms/threads/reply-control'
 import { draftProposal } from '@/lib/posts/draft-proposal'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
+import { postFailureHelpPath } from '@/lib/troubleshooting-links'
 import { waitingFor } from '@/lib/posts/our-side-failure'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured'
@@ -1077,6 +1078,7 @@ function PostDetails({
                     onEdit={goEdit}
                     onReschedule={goSchedule}
                     onReconnect={goConnections}
+                    helpHref={platform ? postFailureHelpPath(platform, rawError) : null}
                     technical={[
                       [rawError.statusCode ? `HTTP ${rawError.statusCode}` : null, platformName].filter(Boolean).join(' · '),
                       errorDetails?.errorMessage || rawError.errorMessage,

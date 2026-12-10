@@ -172,7 +172,8 @@ async function readUserDoc(
 function planFromUser(userData: FirebaseFirestore.DocumentData | undefined): PlanType {
   return resolveEntitledPlan(
     userData?.plan as string | undefined,
-    userData?.subscriptionStatus as string | undefined
+    userData?.subscriptionStatus as string | undefined,
+    userData?.subscriptionPastDueSince
   );
 }
 

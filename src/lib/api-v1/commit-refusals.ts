@@ -5,6 +5,7 @@ import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-
 import type { SendRefusalKind } from '@/lib/posts/publish-post';
 import { resumeCheckoutUrl, type AccountIssue } from '@/lib/posts/account-guard';
 import { publicRefusalCode } from './refusal-codes';
+import { apiErrorDocUrl } from '@/lib/troubleshooting-links';
 
 /**
  * Why the engine would not send a post, in the API's codes, for the endpoints
@@ -90,7 +91,15 @@ export function accountRefusal(issues: AccountIssue[], workspaceId: string): Sen
 
 /** A send refusal as the API's error body. */
 export function sendRefusalBody(refusal: SendRefusal): { error: Record<string, unknown> } {
-  return { error: { type: 'invalid_request_error', code: refusal.code, message: refusal.message, ...(refusal.details ?? {}) } };
+  return {
+    error: {
+      type: 'invalid_request_error',
+      code: refusal.code,
+      message: refusal.message,
+      ...apiErrorDocUrl(refusal.code),
+      ...(refusal.details ?? {}),
+    },
+  };
 }
 
 /** A refusal `commitPost` throws, as the API answers it; null for anything else (rethrow it). */

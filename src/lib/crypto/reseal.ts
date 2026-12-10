@@ -28,6 +28,9 @@ export const RESEAL_TARGETS: readonly ResealTarget[] = [
   { collection: 'client_links', field: 'tokenCipher', label: 'client-link-token' },
   { collection: 'routines', field: 'trigger.tokenSealed', label: 'routine-trigger' },
   { collection: 'mcp_event_subscriptions', field: 'secretSealed', label: 'mcp-event-secret' },
+  // Sealed and opened by the agent service (`agent-service/app/relay/sealed.py`,
+  // the same format), which therefore needs the same DATA_ENCRYPTION_KEYS.
+  { collection: 'self_hosted_connections', field: 'sealedKey', label: 'self-hosted-api-key' },
 ];
 
 export interface ResealCounts {

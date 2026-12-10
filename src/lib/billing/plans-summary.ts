@@ -11,6 +11,7 @@ import {
   activeGraceEnd,
   isPaidPlan,
   lifetimeCodesOf,
+  paidPlanOf,
   resolvePlanEntitlements,
   trialStatus,
   type PaidPlan,
@@ -19,12 +20,28 @@ import {
 } from './entitlements';
 import { planCurrencyOf, type PlanCurrency } from './currency';
 import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
+import { pastDueGraceEnd } from './past-due';
 
 function isoOf(value: unknown): string | null {
   if (value && typeof value === 'object' && 'toMillis' in value) {
     return new Date((value as { toMillis: () => number }).toMillis()).toISOString();
   }
   return value instanceof Date ? value.toISOString() : null;
+}
+
+/** `PlansSummary.pastDueDetail`, from the user document. */
+export function pastDueDetailOf(
+  data: Record<string, unknown> | undefined
+): PlansSummary['pastDueDetail'] {
+  const plan = data?.proStatus === 'past_due' ? paidPlanOf(data) : null;
+  if (!plan) return null;
+  const end = pastDueGraceEnd(data?.proPastDueSince);
+  const invoiceUrl = data?.proPastDueInvoiceUrl;
+  return {
+    plan,
+    graceEndsAt: end === null ? null : new Date(end).toISOString(),
+    invoiceUrl: typeof invoiceUrl === 'string' && invoiceUrl.startsWith('https://') ? invoiceUrl : null,
+  };
 }
 
 /** What the app shell shows a plans user: tier, limits and usage. */
@@ -99,6 +116,13 @@ export interface PlansSummary {
   scheduledInterval: 'month' | 'year' | null;
   /** Stripe still retrying a failed charge: the card needs updating. */
   pastDue: boolean;
+  /**
+   * While `pastDue`: the plan that failed to renew (`tier` is `free` once the
+   * grace is over), when its grace ends (`null` until the failure is stamped),
+   * and the unpaid invoice's Stripe page, where a new card pays it
+   * (`billing/past-due.ts`). `null` otherwise.
+   */
+  pastDueDetail: { plan: PaidPlan; graceEndsAt: string | null; invoiceUrl: string | null } | null;
   /**
    * Until when a yearly plan takes the founding offer (50% off the first
    * year), for users moved onto the plans with it: a checkout from Free or the
@@ -204,6 +228,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       // A payer synced before EUR existed has no stamp, and paid in USD.
       currency: isPaidPlan(entitlements.tier) && !entitlements.comped ? (planCurrencyOf(data?.proCurrency) ?? 'usd') : null,
       pastDue: data?.proStatus === 'past_due',
+      pastDueDetail: pastDueDetailOf(data),
       foundingOfferEndsAt: offerEnd ? new Date(offerEnd).toISOString() : null,
       yearlyOffer: offer
         ? { kind: offer.kind, percentOff: offer.percentOff, endsAt: new Date(offer.endsAt).toISOString() }

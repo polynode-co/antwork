@@ -1,5 +1,6 @@
-import type { ScheduledPost } from '@/types/database'
+import type { PlatformError, ScheduledPost } from '@/types/database'
 import { UNRECOGNISED_ADVICE } from '@/lib/platforms/common/error-parser'
+import { postFailureHelpPath } from '@/lib/troubleshooting-links'
 
 /**
  * What the platform said when this post failed, in the words a user can act on.
@@ -16,4 +17,16 @@ export function failureAdviceOf(post: Pick<ScheduledPost, 'platform' | 'platform
   if (advice && advice !== UNRECOGNISED_ADVICE) return advice
   const message = typeof detail?.errorMessage === 'string' ? detail.errorMessage.trim() : ''
   return message || post.errorMessage?.trim() || null
+}
+
+/** The troubleshooting section that explains this post's failure (`postFailureHelpPath`). */
+export function failureHelpOf(post: Pick<ScheduledPost, 'platform' | 'platformStatus' | 'errorMessage'>): string | null {
+  if (!post.platform) return null
+  const entry = post.platformStatus?.[post.platform]
+  const detail = entry && typeof entry === 'object' ? entry as Partial<PlatformError> : null
+  return postFailureHelpPath(post.platform, {
+    statusCode: typeof detail?.statusCode === 'number' ? detail.statusCode : undefined,
+    errorMessage: typeof detail?.errorMessage === 'string' ? detail.errorMessage : post.errorMessage ?? '',
+    actionableAdvice: typeof detail?.actionableAdvice === 'string' ? detail.actionableAdvice : '',
+  })
 }

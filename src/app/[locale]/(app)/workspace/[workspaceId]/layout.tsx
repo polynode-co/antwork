@@ -15,6 +15,7 @@ import { MobileTabBar } from '@/components/navigation/mobile-nav'
 import { FailedPostsBanner } from '@/components/posts/failed-posts-banner'
 import { CreatorReadsNotice } from '@/components/socials/creator-reads-notice'
 import { TrialEndingBanner } from '@/components/billing/trial-ending-banner'
+import { PastDueBanner } from '@/components/billing/past-due-banner'
 import { WorkspaceNotFound } from '@/components/workspace/workspace-not-found'
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
@@ -140,6 +141,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
             content. SidebarInset is already `flex flex-col`, so a `flex-1`
             child fills it exactly. */}
         <SidebarInset className="bg-paper min-h-0 h-full overflow-hidden">
+          <PastDueBanner />
           <TrialEndingBanner />
           <FailedPostsBanner workspaceId={workspaceId} />
           <CreatorReadsNotice workspaceId={workspaceId} />

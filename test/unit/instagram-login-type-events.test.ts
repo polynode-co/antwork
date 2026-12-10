@@ -11,10 +11,15 @@ jest.mock('@/lib/server-analytics', () => ({
     }
   ),
 }))
-const recorded: unknown[] = []
+const recorded: Array<{ device?: unknown }> = []
+// What the attempt a failure closes was started from (`closeConnectAttempts`).
+let closedDevice: unknown = null
 jest.mock('@/lib/socials/connect-attempts', () => ({
-  recordConnectAttempt: jest.fn(async (args: unknown) => void recorded.push(args)),
-  closeConnectAttempts: jest.fn(async () => undefined),
+  recordConnectAttempt: jest.fn(async (args: { device?: unknown }) => {
+    recorded.push(args)
+    return args.device ?? null
+  }),
+  closeConnectAttempts: jest.fn(async () => closedDevice),
 }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
@@ -45,10 +50,12 @@ import {
 } from '@/lib/social-connect-analytics'
 import { EVENTS } from '@/lib/events'
 import { instagramLoginProps } from '@/lib/socials/instagram-login-type'
+import { parseConnectDevice } from '@/lib/socials/connect-device'
 
 beforeEach(() => {
   captured.length = 0
   recorded.length = 0
+  closedDevice = null
 })
 
 const props = (event: string) => captured.find((c) => c.event === event)!.properties
@@ -128,6 +135,50 @@ describe('login_type on connect events', () => {
     // Each platform's own arms only.
     expect(instagramLoginProps('facebook', 'instagram')).toEqual({})
     expect(instagramLoginProps('instagram', 'facebook')).toEqual({})
+  })
+
+  describe('device, OS, in-app browser and client (connect-device.ts)', () => {
+    const IG_IN_APP = parseConnectDevice(
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0 Mobile Safari/537.36 Instagram 340.0.0.22.109 Android',
+      'Claude'
+    )
+    const DEVICE_PROPS = { os: 'android', device_type: 'mobile', in_app_browser: 'instagram', client: 'Claude' }
+
+    it('ride on Instagram and Facebook starts, and on the attempt record', async () => {
+      for (const platform of ['instagram', 'facebook']) {
+        captured.length = 0
+        recorded.length = 0
+        await captureSocialConnectStarted({ userId: 'u1', workspaceId: 'w1', platform, isReconnect: false, surface: 'mcp', device: IG_IN_APP })
+        expect(props(EVENTS.SOCIAL_CONNECT_STARTED)).toMatchObject(DEVICE_PROPS)
+        expect(recorded[0].device).toEqual(IG_IN_APP)
+      }
+    })
+
+    it("ride on a failure from the attempt it closes, else the failure's own", async () => {
+      closedDevice = IG_IN_APP
+      await captureSocialConnectFailed({ userId: 'u1', platform: 'instagram', reason: 'user_denied' })
+      expect(props(EVENTS.SOCIAL_CONNECT_FAILED)).toMatchObject(DEVICE_PROPS)
+      captured.length = 0
+      closedDevice = null
+      await captureSocialConnectFailed({
+        userId: 'u1',
+        platform: 'facebook',
+        reason: 'account_limit_reached',
+        refusedBeforeOauth: true,
+        device: parseConnectDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15'),
+      })
+      expect(props(EVENTS.SOCIAL_CONNECT_FAILED)).toMatchObject({ os: 'macos', device_type: 'desktop', in_app_browser: 'none', client: null })
+    })
+
+    it('stay off every other platform, and off the attempt record there', async () => {
+      closedDevice = IG_IN_APP
+      await captureSocialConnectStarted({ userId: 'u1', workspaceId: 'w1', platform: 'linkedin', isReconnect: false, surface: 'web', device: IG_IN_APP })
+      await captureSocialConnectFailed({ userId: 'u1', platform: 'tiktok', reason: 'user_denied', device: IG_IN_APP })
+      for (const c of captured) {
+        for (const key of ['os', 'device_type', 'in_app_browser', 'client']) expect(c.properties).not.toHaveProperty(key)
+      }
+      expect(recorded[0].device).toBeUndefined()
+    })
   })
 
   it('drops values outside the allowlist', () => {

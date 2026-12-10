@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
@@ -9,6 +9,7 @@ import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
 import { surfaceColors } from '@/lib/colors';
+import { connectGuideHref } from '@/lib/socials/connect-guides';
 
 /**
  * "Is your Instagram a Professional account?", asked before we send anyone to
@@ -96,6 +97,18 @@ export function takeInstagramLoginNext(): boolean {
   }
 }
 
+/**
+ * An iPhone, where "Connect Instagram" can open the Instagram app instead of
+ * instagram.com, and the app can send the person straight back here without
+ * the connect reaching our callback. Logging in at instagram.com in Safari
+ * first keeps the sign-in in the browser. iPadOS reports itself as a Mac, so
+ * this is iPhone and iPod only.
+ */
+export function isIPhone(userAgent?: string): boolean {
+  const ua = userAgent ?? (typeof navigator === 'undefined' ? '' : navigator.userAgent || '');
+  return /iPhone|iPod/i.test(ua);
+}
+
 function rememberConfirmed() {
   try {
     window.localStorage.setItem(STORAGE_KEY, '1');
@@ -169,8 +182,12 @@ export function InstagramAccountCheck({
   onCancel: () => void;
 }) {
   const t = useTranslations('socials.instagramCheck');
+  const tGuide = useTranslations('socials.connectGuide');
   const ref = useRef<HTMLDivElement | null>(null);
   const openedAt = useRef(nudge);
+  // Read after mount, so the server render and the first client render agree.
+  const [iPhone, setIPhone] = useState(false);
+  useEffect(() => setIPhone(isIPhone()), []);
 
   // On open, and again on every `nudge`: brought on screen and focused, and a
   // nudge also flashes it, since a check already in view would otherwise not
@@ -248,6 +265,29 @@ export function InstagramAccountCheck({
               {t('guide')}
             </Link>
           </p>
+          {/* Last before the button, and shown again when this reopens as
+              `returned`: the Instagram app bouncing them back is a return. */}
+          {iPhone && (
+            <p className="font-sans text-[12.5px] font-semibold leading-[1.5] text-ink">{t('appBounce')}</p>
+          )}
+          {/* A connect that already came back, or a second account: the
+              guide's section for it (#188). */}
+          {(returned || another) && (
+            <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">
+              {tGuide('trouble')}{' '}
+              <Link
+                href={connectGuideHref(
+                  'instagram',
+                  another ? 'already-connected' : iPhone ? 'iphone-app-bounce' : 'personal-account'
+                )}
+                target="_blank"
+                rel="noopener"
+                className="font-semibold text-ink underline underline-offset-2 hover:text-flame"
+              >
+                {tGuide('readGuide')}
+              </Link>
+            </p>
+          )}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pl-[29px]">

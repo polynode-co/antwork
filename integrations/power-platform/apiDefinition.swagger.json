@@ -700,6 +700,12 @@
               "description": "The offending field, when one can be named.",
               "x-ms-summary": "Parameter"
             },
+            "doc_url": {
+              "type": "string",
+              "format": "uri",
+              "description": "For codes a person can act on: the troubleshooting section that explains the fix, to show your user.",
+              "x-ms-summary": "Doc_url"
+            },
             "settingsUrl": {
               "type": "string",
               "description": "tiktok_choices_needed: the post in the composer with its settings open.",

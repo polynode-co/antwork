@@ -874,6 +874,9 @@
     "callouts": {
       "signupFirst": "El paso de consentimiento OAuth requiere una cuenta de Antwork. Si aún no te has registrado, hazlo en antwork.io/login (plan gratuito disponible) antes de añadir el conector.",
       "signupFirstStrong": "Regístrate primero.",
+      "selfHostedStrong": "¿Usas tu propio Antwork?",
+      "selfHosted": "Añade el mismo conector publicado y elige \"Usar mi Antwork autoalojado\" en la página de acceso.",
+      "selfHostedLink": "Conecta tu instancia",
       "toolSchemas": "El esquema de argumentos de cada tool se introspecciona en vivo desde el servidor — conecta un cliente y llama a tools/list para ver los JSON Schemas canónicos con campos requeridos y tipos."
     },
     "overview": {
@@ -1174,6 +1177,11 @@
               "body": "Una solicitud de conexión es válida durante {ttl} minutos, y esta caducó antes de aprobarse. No se conectó nada y tu cuenta no ha cambiado. Vuelve a iniciar la conexión desde tu cliente de IA y apruébala enseguida."
             },
             {
+              "id": "allow-did-nothing",
+              "title": "Pulsé Permitir y no pasó nada",
+              "body": "La página de aprobación corresponde a una sola solicitud. Si ya se aprobó (en otra pestaña, o con una segunda pulsación), el cliente de IA ya tiene la conexión: vuelve a él y pídele que use Antwork. Si la página estuvo abierta más de {ttl} minutos, la solicitud caducó: vuelve a iniciar la conexión desde tu cliente de IA. Mira también la cuenta que aparece arriba en la página: aprobar conecta la IA a esa cuenta de Antwork, así que cierra sesión antes si no es la de tus espacios de trabajo."
+            },
+            {
               "id": "ai-never-uses-antwork",
               "title": "Está conectado, pero la IA nunca usa Antwork",
               "body": "Conectar solo pone a disposición las herramientas de Antwork. Las herramientas de programación como Cursor, Codex, VS Code, Gemini CLI y Antigravity CLI las cargan en silencio y no las usan hasta que se lo pides, así que pídelo directamente, por ejemplo: \"{prompt}\". Claude configura las herramientas de Antwork para pedir permiso antes de cada uso, así que aprueba la primera llamada."
@@ -1240,6 +1248,16 @@
               "id": "post-needs-media",
               "title": "Instagram, Pinterest, TikTok o YouTube no publican sin contenido multimedia",
               "body": "Estas plataformas necesitan multimedia: una imagen o un vídeo en Instagram y Pinterest, y un vídeo en TikTok y YouTube. Si tu IA no puede subir un archivo que adjuntaste en el chat, abre el `mediaUrl` del post: abre el post en el editor de Antwork con el selector de multimedia abierto, donde subes el archivo desde tu dispositivo y queda adjunto."
+            },
+            {
+              "id": "post-not-found",
+              "title": "\"Post not found\" o \"Workspace not found or access denied\"",
+              "body": "La IA pidió un post o un espacio de trabajo que esta cuenta de Antwork no puede ver: se borró, está en otro espacio de trabajo, o la IA ha iniciado sesión con otra cuenta de Antwork. Un post editado en versiones nuevas responde `post_replaced` con el nuevo id. Pide a la IA que liste primero tus espacios de trabajo y tus posts, cambia al espacio correcto y usa los ids que devuelva. Si los espacios que lista no son tuyos, desconecta Antwork en el cliente de IA y vuelve a conectarlo con la cuenta correcta."
+            },
+            {
+              "id": "no-tool-for-that",
+              "title": "Mi IA dice que Antwork no tiene una herramienta para eso",
+              "body": "Hay cosas que ninguna red deja hacer a una app, y cosas que Antwork no hace. Antwork no lee ni envía mensajes directos; no edita un perfil, la biografía ni el banner; no da me gusta, no sigue, no comparte ni responde posts de otras personas; no publica en grupos de Facebook, ni crea o edita imágenes y vídeos (publica el archivo que le das). Desconectar una cuenta, elegir qué cuentas siguen activas, borrar un espacio de trabajo y cambiar de plan se hacen en la app web, porque pueden cambiar lo que pagas. Tu IA te dice dónde hacer cada cosa."
             }
           ]
         },
@@ -1711,7 +1729,8 @@
       "googlePendingTitle": "Esperando a la ventana de Google.",
       "googlePendingBody": "¿No la ves? Puede estar detrás de esta ventana o cerrada. Ábrela otra vez, o escribe tu email abajo y te enviaremos un enlace para entrar. Es la misma cuenta.",
       "googlePendingReopen": "Abrir Google otra vez",
-      "googlePendingEmail": "Usar el enlace por email"
+      "googlePendingEmail": "Usar el enlace por email",
+      "howToFix": "Cómo arreglarlo"
     },
     "resetPassword": {
       "title": "Restablecer Contraseña",
@@ -4602,6 +4621,7 @@
         "reconnectEyebrow": "Vuelve a conectar para ver los comentarios",
         "reconnectBody": "{platform} rechazó el permiso de esta cuenta para leer o responder comentarios. Vuelve a conectarla e inténtalo de nuevo.",
         "reconnectAction": "Volver a conectar",
+        "howToFix": "Cómo arreglarlo",
         "upgradeEyebrow": "En todos los planes de pago",
         "upgradeBody": "Lee y responde a los comentarios de tus publicaciones de {platform} desde Antwork, en la web o desde tu IA. Free sigue redactando, programando y publicando.",
         "upgradeBodyReadOnly": "Lee los comentarios de tus publicaciones de {platform} desde Antwork, en la web o desde tu IA. Responder desde Antwork aún no está disponible en {platform}. Free sigue redactando, programando y publicando.",
@@ -4645,6 +4665,7 @@
       "timelineFailedMeta": "No se publicó nada",
       "timelineFailedMetaCode": "HTTP {code} · no se publicó nada",
       "technicalDetails": "Detalles técnicos",
+      "howToFix": "Cómo arreglarlo",
       "retryNow": "Reintentar ahora",
       "retrying": "Reintentando…",
       "retryQueued": "En cola. Sale en un minuto aproximadamente.",
@@ -5990,6 +6011,7 @@
       "previewNow": "ahora",
       "previewEmpty": "Tu publicación aparecerá aquí.",
       "previewPlayVideo": "Reproducir vídeo",
+      "previewOpenImage": "Ver imagen",
       "previewJustNow": "Ahora mismo",
       "previewMore": "más",
       "previewSeeMore": "Ver más",
@@ -6177,6 +6199,7 @@
         "fileUnreadable": "{count, plural, one {Este archivo no se pudo leer y no se adjuntó. Guárdalo en este ordenador y vuelve a elegirlo.} other {# archivos no se pudieron leer y no se adjuntaron. Guárdalos en este ordenador y vuelve a elegirlos.}}",
         "uploadPartial": "{count, plural, one {Se adjuntó # archivo} other {Se adjuntaron # archivos}}.",
         "retryUpload": "Reintentar",
+        "howToFix": "Cómo arreglarlo",
         "keepScreenOpen": "Mantén esta pantalla abierta hasta que termine.",
         "uploadProgress": "{percent}% subido.",
         "uploadResuming": "La subida se pausó con la pantalla oculta. Reintentando…",
@@ -6215,6 +6238,7 @@
         "loading": "Cargando tu publicación…",
         "failedTitle": "Esta publicación no se publicó",
         "failedHint": "Corrígela aquí y luego prográmala o publícala ahora.",
+        "howToFix": "Cómo arreglarlo",
         "waitingTitle": "Esperando al reinicio diario de subidas de YouTube",
         "waitingBody": "No tienes que hacer nada: Antwork sube este vídeo solo después de {time}. Si lo vuelves a publicar ahora, solo espera de nuevo al mismo reinicio."
       },
@@ -6855,6 +6879,7 @@
       "writePost": "Escribir una publicación",
       "connectFailedDescription": "Algo falló al volver de {platform}. No ha cambiado nada en Antwork.",
       "tryAgain": "Reintentar",
+      "howToFix": "Cómo arreglarlo",
       "connected": {
         "x": "X conectado",
         "linkedin": "LinkedIn conectado",
@@ -7096,17 +7121,19 @@
       "tiktokHint": "TikTok conecta la cuenta que tenga la sesión iniciada en TikTok en este navegador. Para conectar otra, cambia de cuenta en tiktok.com y vuelve a conectar.",
       "connectAgain": "Volver a conectar",
       "alreadyConnected": "@{handle} ya está conectada",
-      "alreadyConnectedDescription": "Instagram ha iniciado sesión con la cuenta que ya tienes. Para añadir otra, cierra sesión en Instagram en este navegador y usa otra cuenta para iniciar sesión.",
-      "reconnectWrongAccount": "{platform} ha iniciado sesión como {signedInAs}, así que @{needs} aún no está reconectada",
+      "signedInAsTitle": "{platform} ha iniciado sesión como {signedInAs}",
+      "signedInAsAddBody": "No hemos cambiado nada, así que @{needs} sigue sin reconectar. Añade {signedInAs} como otra cuenta o inicia sesión como @{needs}.",
       "reconnectWrongAccountDescription": "No hemos cambiado nada. Inicia sesión con @{needs} en la siguiente pantalla para reconectarla.",
       "reconnectWithLogin": "Iniciar sesión como @{needs}",
       "reconnectWrongAccountSwitchFirst": "No hemos cambiado nada. Cambia a @{needs} en {platform} en este navegador y luego reconéctala.",
       "reconnectAgain": "Reconectar @{needs}",
-      "instagramAlreadyConnectedDescription": "Instagram ha vuelto a iniciar sesión como @{handle}. En el móvil, responde la app de Instagram con la cuenta que tenga abierta. Pulsa \"Elegir en Facebook\" para escoger entre todas las cuentas de Instagram vinculadas a tus páginas de Facebook.",
-      "instagramAlreadyConnectedFacebookDescription": "Facebook solo ha compartido @{handle}. Pulsa \"Elegir en Facebook\" y marca la otra cuenta en la lista de Facebook. Si no aparece, vincúlala antes a una de tus páginas de Facebook desde la app de Instagram.",
+      "instagramAlreadyBody": "Para añadir otra cuenta de Instagram, elígela en Facebook. Ahí aparecen todas las cuentas vinculadas a tus páginas.",
+      "instagramAlreadyViaFacebookBody": "Facebook solo ha compartido @{handle}. Vuelve a elegir en Facebook y marca la otra cuenta. ¿No aparece? Vincúlala antes a una de tus páginas desde la app de Instagram.",
+      "tryInstagramLoginAgain": "Volver a probar con el inicio de sesión de Instagram",
+      "tiktokAlreadyBody": "Para añadir otra cuenta de TikTok, cámbiate a ella en tiktok.com en este navegador y vuelve a conectar.",
       "chooseOnFacebook": "Elegir en Facebook",
-      "reconnectWrongAccountAddDescription": "No hemos cambiado nada. Pulsa \"Añadir {addAs}\" para conectarla como otra cuenta, o inicia sesión como @{needs} para reconectar @{needs}.",
-      "addReturned": "Añadir {addAs}"
+      "addReturned": "Añadir {addAs}",
+      "dismiss": "Cerrar"
     },
     "youtubeConnect": {
       "connectAnother": "Conectar otro canal",
@@ -7120,7 +7147,7 @@
       "body": "La ventana de Facebook cuenta cualquier paso sin terminar como una cancelación. Lo más rápido es el inicio de sesión de Instagram: necesita una cuenta profesional, pero no una Página de Facebook ni un portfolio comercial.",
       "instagramLogin": "Conecta con el inicio de sesión de Instagram",
       "facebookIntro": "O vuelve a intentarlo con Facebook:",
-      "step1": "Pulsa Continuar, o Editar acceso si Facebook lo muestra.",
+      "step1": "Si Facebook te pregunta si quieres continuar con tu configuración anterior, pulsa Editar configuración, no Continuar.",
       "step2": "Elige el portfolio comercial y marca la Página vinculada a tu Instagram y la propia cuenta de Instagram.",
       "step3": "Deja todos los permisos activados. Sin ellos Antwork no puede publicar.",
       "facebookAgain": "Volver a intentarlo con Facebook",
@@ -7136,7 +7163,7 @@
       },
       "hasPage": {
         "title": "¿Ya tienes una Página?",
-        "body": "Vuelve a conectar y, cuando Facebook muestre qué Páginas puede usar Antwork, elige Editar acceso (o Editar configuración anterior) y marca tu Página. Necesitas control total de la Página, no solo acceso parcial."
+        "body": "Vuelve a conectar. Si Facebook te pregunta si quieres continuar con tu configuración anterior, pulsa Editar configuración (o Editar configuración anterior), no Continuar: Continuar mantiene las Páginas que compartiste antes. Después elige la opción de aceptar solo las Páginas actuales y marca tu Página. Necesitas control total de la Página, no solo acceso parcial."
       },
       "business": {
         "title": "¿Tu Página está en un portfolio empresarial de Meta?",
@@ -7148,7 +7175,7 @@
         "body": "Facebook devolvió solo las Páginas que ya estaban conectadas aquí, así que la Página que querías añadir no llegó. Suele ser una de estas dos cosas:",
         "unticked": {
           "title": "No estaba marcada",
-          "body": "Cuando Facebook muestre tus Páginas, elige Editar acceso (o Editar configuración anterior) y marca todas las Páginas que quieras en Antwork, también las que ya estaban conectadas."
+          "body": "Vuelve a conectar y pulsa Editar configuración (o Editar configuración anterior), no Continuar: Continuar mantiene las Páginas que compartiste antes. Después elige la opción de aceptar solo las Páginas actuales y marca todas las Páginas que quieras en Antwork, también las que ya estaban conectadas."
         },
         "noAccess": {
           "title": "Tu perfil de Facebook no puede compartirla",
@@ -7169,7 +7196,7 @@
       "declined": {
         "title": "Facebook no terminó de conectarse",
         "body": "La ventana de Meta cuenta cualquier paso sin terminar como una cancelación. Al volver a intentarlo:",
-        "step1": "Pulsa Continuar, o Editar acceso si Facebook lo muestra.",
+        "step1": "Si Facebook te pregunta si quieres continuar con tu configuración anterior, pulsa Editar configuración, no Continuar.",
         "step2": "Elige el portfolio comercial al que pertenece tu Página y marca la Página.",
         "step3": "Deja todos los permisos activados. Sin ellos Antwork no puede publicar.",
         "noPage": "¿Aún no tienes Página? Crea una primero, es gratis.",
@@ -7207,13 +7234,14 @@
       "retry": "Ya la he cambiado, conectar de nuevo",
       "notNow": "Ahora no",
       "anotherTitle": "¿Conectas otra cuenta de Instagram?",
-      "anotherBody": "Instagram conecta la cuenta con la que este navegador tiene la sesión iniciada, que es la que ya tienes aquí. En la siguiente pantalla, inicia sesión con la otra cuenta. Si se abre la pantalla de Facebook, elige Editar acceso (o Editar configuración anterior) y marca la cuenta nueva.",
-      "anotherReturnedBody": "Instagram mantuvo la cuenta que ya tenía la sesión iniciada aquí. Cierra sesión en Instagram en este navegador, o cambia a la otra cuenta en instagram.com, y vuelve a intentarlo. Si se abrió la pantalla de Facebook, elige Editar acceso y marca la cuenta nueva.",
+      "anotherBody": "Instagram conecta la cuenta con la que este navegador tiene la sesión iniciada, que es la que ya tienes aquí. En la siguiente pantalla, inicia sesión con la otra cuenta. Si se abre la pantalla de Facebook, pulsa Editar configuración (o Editar configuración anterior), no Continuar, y marca la cuenta nueva.",
+      "anotherReturnedBody": "Instagram mantuvo la cuenta que ya tenía la sesión iniciada aquí. Cierra sesión en Instagram en este navegador, o cambia a la otra cuenta en instagram.com, y vuelve a intentarlo. Si se abrió la pantalla de Facebook, pulsa Editar configuración, no Continuar, y marca la cuenta nueva.",
       "anotherProfessional": "La cuenta nueva también tiene que ser profesional.",
       "anotherContinue": "Continuar a Instagram",
       "anotherRetry": "Volver a intentarlo",
       "fallbackNext": "El siguiente intento usa el inicio de sesión de Instagram en vez de Facebook.",
-      "checkpoint": "O Instagram preguntó \"¿Eres tú?\" y no avanzó. Escribe instagram.com en la barra de direcciones de este navegador e inicia sesión ahí (apruébalo en la app de Instagram si te lo pide), y vuelve a conectar: con la sesión ya iniciada en este navegador, Instagram se salta la comprobación."
+      "checkpoint": "O Instagram preguntó \"¿Eres tú?\" y no avanzó. Escribe instagram.com en la barra de direcciones de este navegador e inicia sesión ahí (apruébalo en la app de Instagram si te lo pide), y vuelve a conectar: con la sesión ya iniciada en este navegador, Instagram se salta la comprobación.",
+      "appBounce": "Si se abre la app de Instagram y te devuelve aquí, inicia sesión antes en instagram.com en Safari y luego toca Continuar."
     },
     "nextAccount": {
       "eyebrow": "Cuenta {count}",
@@ -7288,6 +7316,11 @@
       "chipConnected": "{name}: {count, plural, one {# conectada} other {# conectadas}}. Conecta otra",
       "googleBusinessShort": "Google Business"
     },
+    "connectGuide": {
+      "trouble": "¿Problemas para conectar?",
+      "readGuide": "Lee la guía",
+      "menuItem": "Ayuda con la conexión"
+    },
     "networkGuide": {
       "linkedin": {
         "need": "Una cuenta de LinkedIn. Para publicar como página de empresa, tienes que ser uno de sus administradores.",
@@ -7330,7 +7363,7 @@
         "step1Title": "Ten una página",
         "step1Body": "Necesitas control total de la página, no solo acceso parcial.",
         "step2Title": "Conecta",
-        "step2Body": "Pulsa Conectar Facebook. Meta te preguntará qué páginas compartir: marca todas las que quieras, también las que ya compartiste antes. Si Meta dice que ya iniciaste sesión, elige \"Editar configuración anterior\" para ver las páginas.",
+        "step2Body": "Pulsa Conectar Facebook. Si Meta te pregunta si quieres continuar con tu configuración anterior, pulsa \"Editar configuración\" (o \"Editar configuración anterior\"), no Continuar: Continuar mantiene las páginas que compartiste antes. Elige la opción de aceptar solo las páginas actuales y marca todas las que quieras, también las que ya compartiste antes.",
         "step3Title": "Elige las páginas",
         "step3Body": "De vuelta en Antwork, marca las páginas en las que publica este espacio de trabajo.",
         "guide": "Crear una página o conseguir acceso"
@@ -11734,7 +11767,9 @@
       "openSource": {
         "title": "Alójalo gratis.",
         "body": "Antwork es de código abierto (AGPL-3.0): ejecuta tu propia copia con Docker. Los servidores los pones tú.",
-        "link": "Guía para alojarlo"
+        "link": "Guía para alojarlo",
+        "connector": "Sigue funcionando con el conector oficial de Antwork en Claude, ChatGPT y otras apps de IA.",
+        "connectorLink": "Cómo conectarlo"
       },
       "faqHeadline": "Preguntas frecuentes",
       "faq": {
@@ -12065,6 +12100,44 @@
     "authorizing": "Autorizando",
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
     "trustCopy": "Revócalo cuando quieras en Ajustes → Apps conectadas.",
+    "selfHosted": {
+      "open": "Usar mi Antwork autoalojado",
+      "eyebrow": "Autoalojado",
+      "title": "Conecta tu propio Antwork",
+      "body": "¿Usas tu propia instancia de Antwork? Antwork la comprueba con una clave de API de esa instancia, guarda la clave cifrada y le pasa las peticiones de {client} sin cambios. No necesitas una cuenta de Antwork.",
+      "urlLabel": "URL del servidor MCP de tu instancia",
+      "urlPlaceholder": "https://mcp.example.com/mcp",
+      "keyLabel": "Clave de API de tu instancia",
+      "keyHint": "Créala en tu instancia en Ajustes → Desarrollador. Empieza por ak_.",
+      "connect": "Conectar mi instancia",
+      "connecting": "Comprobando tu instancia…",
+      "security": "Solo direcciones https públicas. Aquí no se guarda nada de lo que tu IA envía o recibe, solo el recuento de llamadas y errores.",
+      "toDisconnect": "Desconectar una instancia",
+      "toConnect": "Conectar una instancia",
+      "docs": "Cómo funciona",
+      "disconnectEyebrow": "Autoalojado",
+      "disconnectTitle": "Desconectar una instancia",
+      "disconnectBody": "Indica la misma URL y la misma clave. Antwork borra su copia guardada de la clave, y ninguna app de IA conectada con ella vuelve a llegar a tu instancia.",
+      "disconnect": "Borrar la clave guardada",
+      "disconnecting": "Borrando…",
+      "deleted": "{count, plural, =0 {Ninguna conexión usaba esa URL y esa clave.} one {Se borró una conexión y su clave guardada.} other {Se borraron # conexiones y sus claves guardadas.}}",
+      "errors": {
+        "invalid_url": "Esa URL no sirve. Indica la URL del servidor MCP de tu instancia: https, el puerto por defecto y nada después de la ruta (por ejemplo https://mcp.example.com/mcp).",
+        "invalid_key": "Eso no es una clave de API de Antwork. Créala en tu instancia en Ajustes → Desarrollador: empieza por ak_.",
+        "blocked_host": "Esa dirección es privada o reservada. Antwork solo llega a instancias con una dirección https pública.",
+        "unreachable": "Tu instancia no respondió. Comprueba que está en marcha y que se llega a ella por https desde internet.",
+        "timeout": "Tu instancia tardó demasiado en responder. Comprueba que está en marcha y vuelve a intentarlo.",
+        "redirected": "Tu instancia respondió con una redirección. Indica la URL final del servidor MCP, la que responde sin redirigir.",
+        "not_antwork": "Esa dirección no respondió como un servidor MCP de Antwork. La URL suele terminar en /mcp.",
+        "key_rejected": "Tu instancia rechazó esta clave. Comprueba que existe allí y que no está revocada.",
+        "version_too_old": "Tu instancia ejecuta una versión de Antwork demasiado antigua para esto. Actualízala a la última versión y vuelve a intentarlo.",
+        "response_too_large": "Tu instancia envió una respuesta más grande de lo que Antwork puede pasar.",
+        "unavailable": "Conectar una instancia autoalojada no está disponible ahora mismo. Vuelve a intentarlo en un momento.",
+        "authorization_expired": "Esta solicitud de acceso caducó. Empieza de nuevo desde tu app de IA.",
+        "temporarily_unavailable": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+        "generic": "Algo salió mal. Vuelve a intentarlo."
+      }
+    },
     "authorizedEyebrow": "Autorizado",
     "authorizedTitle": "Conexión activa.",
     "authorizedBody": "<name>{client}</name> ya puede comunicarse con tu espacio de Antwork. Puedes cerrar esta pestaña y volver a la aplicación.",
@@ -12887,6 +12960,16 @@
         "lede": "Qué significa cada mensaje de desconexión de Instagram, y por qué las cuentas nuevas se desconectan más.",
         "meta": "4 mensajes"
       },
+      "tsInstagramConnect": {
+        "name": "Problemas al conectar Instagram",
+        "lede": "Cuentas personales, una segunda cuenta, la cuenta equivocada, la app de iPhone que te devuelve, Elegir en Facebook y verificaciones.",
+        "meta": "12 casos"
+      },
+      "tsFacebookConnect": {
+        "name": "Problemas al conectar Facebook",
+        "lede": "Editar configuración en lugar de Continuar, sin páginas, portfolios comerciales, una página que no aparece, permisos y acceso revocado.",
+        "meta": "12 casos"
+      },
       "tsPostFailed": {
         "name": "Un post no se ha publicado",
         "lede": "Rechazos de Instagram, TikTok y X, los límites de Antwork y cómo reintentar.",
@@ -12911,6 +12994,26 @@
         "name": "El piloto automático no se ejecutó",
         "lede": "Cada motivo por el que no se ejecutó una rutina, y cómo se arregla.",
         "meta": "Piloto automático"
+      },
+      "tsDisconnected": {
+        "name": "Reconectar una cuenta",
+        "lede": "Por qué cada red cierra una conexión, y cómo reconectar sin perder los posts programados.",
+        "meta": "Conexiones"
+      },
+      "tsSignIn": {
+        "name": "Problemas al iniciar sesión",
+        "lede": "La ventana de Google cerrada o bloqueada, enlaces por email caducados y el acceso dentro de otras apps.",
+        "meta": "Acceso"
+      },
+      "tsPlanLimits": {
+        "name": "Límites del plan y de publicación",
+        "lede": "Posts al mes, cuentas, cuentas en pausa, límites diarios y la cola: qué significa cada aviso.",
+        "meta": "Límites"
+      },
+      "tsComments": {
+        "name": "Comentarios no disponibles",
+        "lede": "Por qué no se pueden leer ni responder los comentarios de una red en Antwork, y qué hacer en su lugar.",
+        "meta": "Comentarios"
       },
       "shLocal": {
         "name": "Ejecútalo en local",
@@ -13153,7 +13256,13 @@
     "sentEyebrow": "Testimonio enviado",
     "thanksTitle": "Gracias por tu testimonio.",
     "thanksBody": "Lo leeremos y, si queremos destacarlo en antwork.io, te escribiremos antes de publicarlo. Puedes volver a esta página cuando quieras para editarlo.",
-    "reviewBonusNote": "Escríbelo con sinceridad, para bien o para mal: tus {days} días extra de prueba no dependen de lo que escribas ni de cómo valores Antwork.",
+    "submitBonus": "Enviar y conseguir {days} días más",
+    "bonus": {
+      "eyebrow": "Tu regalo de prueba · +{days} días",
+      "nowLabel": "Tu prueba termina",
+      "afterLabel": "Si envías esto",
+      "note": "Envíalo antes del {end} y tu prueba de {plan} durará hasta el {newEnd}. Escríbelo con sinceridad, para bien o para mal: los días extra no dependen de lo que escribas ni de cómo valores Antwork. Una vez por cuenta."
+    },
     "reviewBonusGranted": "Hemos añadido {days} días a tu prueba: ahora termina el {date}.",
     "goToApp": "Ir a la app",
     "errors": {
@@ -13304,7 +13413,7 @@
     },
     "errors": {
       "title": "Errores",
-      "intro": "Todos los fallos tienen la misma forma. `type` es la clase sobre la que ramificar, `code` es el identificador estable del problema concreto y `param` nombra el campo culpable cuando lo hay. Trata `message` como texto para una persona leyendo un log: puede cambiar.",
+      "intro": "Todos los fallos tienen la misma forma. `type` es la clase sobre la que ramificar, `code` es el identificador estable del problema concreto y `param` nombra el campo culpable cuando lo hay. Los códigos que una persona puede resolver (límites del plan, reconexiones, archivos, enlaces en X) llevan además `doc_url`, la sección de solución de problemas que explica cómo arreglarlo: muéstrasela a tu usuario. Trata `message` como texto para una persona leyendo un log: puede cambiar.",
       "headers": {
         "name": "Tipo",
         "desc": "Significa"
@@ -14172,7 +14281,8 @@
       "neverStarted": "{ai} no la inició.",
       "noCallback": "{ai} recibió el inicio pero nunca llamó a Antwork.",
       "runNow": "Ejecutar ahora",
-      "checkSetup": "Revisar configuración"
+      "checkSetup": "Revisar configuración",
+      "howToFix": "Cómo arreglarlo"
     },
     "listenWarning": {
       "title": "{name} no se ejecutará el {day} a las {time}.",
@@ -15155,7 +15265,7 @@
       "account": "Instagram conecta la cuenta abierta en instagram.com en este navegador. Para conectar otra, cambia de cuenta o cierra sesión allí antes."
     },
     "facebook": {
-      "pages": "Meta te preguntará qué páginas compartir: marca todas las que quieras, también las que ya compartiste antes. Si Meta dice que ya iniciaste sesión, elige \"Editar configuración anterior\" para ver las páginas."
+      "pages": "Si Meta te pregunta si quieres continuar con tu configuración anterior, pulsa \"Editar configuración\" (o \"Editar configuración anterior\"), no Continuar: Continuar mantiene las páginas que compartiste antes. Elige la opción de aceptar solo las páginas actuales y marca todas las que quieras, también las que ya compartiste antes."
     },
     "tiktok": {
       "login": "Si el inicio de sesión de TikTok no te devuelve aquí, cierra esa página. Escribe tiktok.com en la barra de direcciones de este navegador e inicia sesión ahí primero, y vuelve a abrir este enlace. Con la sesión ya iniciada en este navegador, TikTok pasa directamente a la pantalla de Autorizar."
@@ -15393,12 +15503,16 @@
       "contactTitle": "Contacto",
       "contactSubtitle": "¿No está en la lista, o la solución no ha funcionado? Cuéntanos qué ves y lo miramos.",
       "contactForm": "Enviar un mensaje",
-      "contactLocation": "Antwork · España · UE"
+      "contactLocation": "Antwork · España · UE",
+      "whatYouSee": "Qué ves",
+      "why": "Por qué",
+      "whatToDo": "Qué hacer",
+      "screenshot": "Captura"
     },
     "hub": {
       "meta": {
         "title": "Solución de problemas",
-        "description": "Soluciones a los problemas que puedes encontrar con Antwork: cuentas que no se conectan, Instagram que se desconecta, posts que fallan y archivos que tu IA no puede adjuntar."
+        "description": "Soluciones a los problemas que puedes encontrar con Antwork: cuentas que no se conectan o se han desconectado, el inicio de sesión, posts que fallan, comentarios, límites del plan y archivos que tu IA no puede adjuntar."
       },
       "header": {
         "title": "Solución de problemas",
@@ -15415,6 +15529,40 @@
             {
               "href": "/docs/troubleshooting/connect-account",
               "label": "Arreglar una conexión"
+            },
+            {
+              "href": "/docs/troubleshooting/instagram-connect",
+              "label": "Guía para conectar Instagram"
+            },
+            {
+              "href": "/docs/troubleshooting/facebook-connect",
+              "label": "Guía para conectar Facebook"
+            }
+          ]
+        },
+        {
+          "id": "disconnected",
+          "title": "Hay que volver a conectar una cuenta",
+          "body": [
+            "Cada red decide cuánto dura una conexión. Cuando termina, los posts de esa cuenta fallan hasta que la reconectas, y reconectar conserva tus posts programados."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/account-disconnected",
+              "label": "Reconectar una cuenta"
+            }
+          ]
+        },
+        {
+          "id": "sign-in",
+          "title": "No puedo iniciar sesión en Antwork",
+          "body": [
+            "La ventana de Google se cerró o se bloqueó, el enlace del email caducó o se abrió en otro navegador, o la página está abierta dentro de otra app."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/sign-in",
+              "label": "Problemas al iniciar sesión"
             }
           ]
         },
@@ -15472,14 +15620,27 @@
         },
         {
           "id": "limits",
-          "title": "Antwork no ha dejado programar un post",
+          "title": "Antwork no ha dejado programar un post, o se ha alcanzado un límite del plan",
           "body": [
-            "Cada cuenta tiene un límite diario de publicaciones, y en X y Threads los posts necesitan algo de espacio entre ellos. El aviso dice cuándo puede salir el post."
+            "Los posts al mes de Free, las cuentas que incluye tu plan, el límite diario de cada cuenta o el espacio que X y Threads necesitan entre posts. El aviso dice cuál, y cuándo puede salir el post."
           ],
           "links": [
             {
-              "href": "/docs/limits",
-              "label": "Límites"
+              "href": "/docs/troubleshooting/plan-limits",
+              "label": "Límites del plan y de publicación"
+            }
+          ]
+        },
+        {
+          "id": "comments",
+          "title": "No puedo leer ni responder comentarios",
+          "body": [
+            "Algunas redes no comparten los comentarios con las apps, otras piden reconectar, y en otras Antwork aún no tiene el permiso."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/comments",
+              "label": "Comentarios por red"
             }
           ]
         },
@@ -15514,9 +15675,13 @@
           "body": [
             "Instagram solo conecta cuentas profesionales (de empresa o de creador). Una cuenta personal se rechaza en la propia pantalla de inicio de sesión de Instagram, y Instagram no te devuelve a Antwork, así que la conexión parece atascada. Cambiarla es gratis, conserva tus seguidores y publicaciones, y lleva unos dos minutos en la app de Instagram.",
             "Además, Instagram inicia sesión con la cuenta que ya tengas abierta en el navegador. Si no es la cuenta en la que quieres publicar, cierra sesión en instagram.com antes, o conecta desde una ventana privada.",
-            "Para Instagram no hace falta ninguna página de Facebook."
+            "Para Instagram no hace falta ninguna página de Facebook. Una segunda cuenta, la cuenta equivocada, la app de iPhone que te devuelve y cualquier otro problema al conectar Instagram están en la guía de Instagram."
           ],
           "links": [
+            {
+              "href": "/docs/troubleshooting/instagram-connect",
+              "label": "Problemas al conectar Instagram"
+            },
             {
               "href": "/docs/instagram-professional",
               "label": "Cambiar a cuenta profesional"
@@ -15527,15 +15692,14 @@
           "id": "facebook",
           "title": "Facebook: \"Facebook no ha compartido ninguna página con Antwork\"",
           "body": [
-            "Para publicar en Facebook hace falta una página de Facebook que administres. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales: Meta lo desactivó en 2018."
-          ],
-          "steps": [
-            "¿Aún no tienes página? Créala en Facebook. Es gratis y lleva un par de minutos.",
-            "¿La página es de otra persona? Pídele que dé a tu perfil de Facebook control total sobre ella: en la configuración de la página, en Acceso a la página, o, si la página está en un portfolio empresarial de Meta, en Configuración del negocio > Páginas > Asignar personas. Después conecta.",
-            "¿Ya tienes una? Conecta de nuevo y, cuando Facebook muestre qué páginas puede usar Antwork, elige Editar acceso (o Editar configuración anterior) y marca tu página. Necesitas control total de la página, no acceso parcial.",
-            "¿La página está en un portfolio empresarial de Meta? Conecta de nuevo: el reintento pide a Facebook acceso empresarial, y así Antwork puede verla."
+            "Para publicar en Facebook hace falta una página de Facebook que administres, con control total. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales: Meta lo desactivó en 2018.",
+            "Si Facebook pregunta \"¿Continuar con tu configuración anterior?\", pulsa Editar configuración, no Continuar, y marca todas las páginas que quieras. Sin páginas, una página en un portfolio comercial, una página que no aparece y los permisos rechazados están en la guía de Facebook."
           ],
           "links": [
+            {
+              "href": "/docs/troubleshooting/facebook-connect",
+              "label": "Problemas al conectar Facebook"
+            },
             {
               "href": "https://www.facebook.com/pages/create",
               "label": "Crear una página de Facebook"
@@ -15577,6 +15741,38 @@
             {
               "href": "/docs/platforms",
               "label": "Guía de plataformas"
+            }
+          ]
+        },
+        {
+          "id": "window-closed",
+          "title": "YouTube, LinkedIn, TikTok o X: el inicio de sesión nunca volvió",
+          "body": [
+            "Se abrió la página de inicio de sesión de la red y Antwork no recibió respuesta: se cerró la ventana, la red pidió un código o cambiar la contraseña y la página se quedó ahí, o el móvil abrió la app de la red en vez del navegador. No se conectó nada."
+          ],
+          "steps": [
+            "Vuelve a conectar desde un ordenador si puedes, y completa cada paso que muestre la red hasta que te devuelva a Antwork.",
+            "En el móvil, abre el enlace de conexión en el navegador (Safari o Chrome), no dentro de otra app.",
+            "Si la red inicia sesión con la cuenta equivocada, cierra sesión en ella en ese navegador antes, o usa una ventana privada."
+          ]
+        },
+        {
+          "id": "link-expired",
+          "title": "\"Vuelve a conectar\" o el enlace de conexión ha caducado",
+          "body": [
+            "Una solicitud de conexión vale unos minutos, y un enlace de conexión de tu IA, 15 minutos. Uno abierto más tarde, o tras volver atrás o recargar durante el inicio de sesión, ya no sirve. No se conectó nada ni cambió nada. Empieza la conexión de nuevo desde Conexiones, o pide un enlace nuevo a tu IA."
+          ]
+        },
+        {
+          "id": "limit",
+          "title": "Al conectar te pide mejorar el plan: las cuentas del plan están en uso",
+          "body": [
+            "Cada cuenta que conectas cuenta para tu plan, en todos tus espacios de trabajo, y Antwork te pide mejorar el plan antes de que empiece el inicio de sesión de la red. Desconecta una cuenta que ya no uses para liberar su sitio, o mejora el plan."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/plan-limits#accounts",
+              "label": "Límites de cuentas"
             }
           ]
         }
@@ -15648,10 +15844,350 @@
         }
       ]
     },
+    "instagramConnect": {
+      "meta": {
+        "title": "Instagram no se conecta: cada problema y su solución",
+        "description": "Soluciones para conectar Instagram a Antwork: cuentas personales, una segunda cuenta, la cuenta equivocada, la app de Instagram que te devuelve en iPhone, la página de login de Instagram, Elegir en Facebook, verificaciones y límites del plan."
+      },
+      "header": {
+        "title": "Problemas al conectar Instagram",
+        "subtitle": "Instagram decide qué cuenta conectas y puede cortar la conexión en sus propias pantallas. Busca abajo lo que ves: cada sección dice por qué pasa y qué hacer."
+      },
+      "sections": [
+        {
+          "id": "before-you-start",
+          "title": "Antes de empezar",
+          "body": [
+            "Revisa esto primero. La mayoría de conexiones de Instagram fallidas se deben a una de estas cosas."
+          ],
+          "steps": [
+            "La cuenta es profesional (empresa o creador). En la app de Instagram, tu perfil muestra \"Panel profesional\" bajo la biografía.",
+            "Sabes con qué cuenta tiene iniciada sesión este navegador en instagram.com. Instagram conecta esa, no la que tú tienes en mente.",
+            "Estás en el navegador del móvil o del ordenador (Safari, Chrome), no dentro de ChatGPT, Claude, Instagram u otra app.",
+            "Tu plan tiene sitio para otra cuenta. En Facturación ves cuántas usas."
+          ],
+          "links": [
+            {
+              "href": "/docs/instagram-professional",
+              "label": "Pasar a una cuenta profesional"
+            }
+          ]
+        },
+        {
+          "id": "personal-account",
+          "title": "Instagram te devuelve sin conectar (cuenta personal)",
+          "see": "Inicias sesión en Instagram y no pasa nada, vuelves a Antwork sin nada nuevo, o Antwork dice que Instagram la considera una cuenta personal.",
+          "screenshot": "La página Conexiones de Antwork con la pregunta de Instagram abierta: \"¿Tu Instagram es una cuenta profesional?\", con \"Sí, continuar a Instagram\" y \"Todavía no\".",
+          "why": "Instagram solo deja conectar cuentas profesionales a las apps. Rechaza una cuenta personal en su propia pantalla, a menudo sin devolverte a Antwork, así que parece que no ha pasado nada.",
+          "fix": [
+            "En la app de Instagram, abre tu perfil, luego el menú (☰), Configuración y actividad, Tipo de cuenta y herramientas, Cambiar a cuenta profesional.",
+            "Elige Creador o Empresa. Las dos funcionan, el cambio es gratis y conservas publicaciones y seguidores.",
+            "De vuelta en Antwork, pulsa \"Ya la he cambiado, conectar de nuevo\" (o Conectar Instagram)."
+          ],
+          "links": [
+            {
+              "href": "/docs/instagram-professional",
+              "label": "Guía paso a paso del cambio"
+            }
+          ]
+        },
+        {
+          "id": "already-connected",
+          "title": "Añades una segunda cuenta y vuelve la primera",
+          "see": "Antwork muestra \"@tucuenta ya está conectada\" después de intentar añadir otra cuenta de Instagram.",
+          "screenshot": "Un aviso sobre tus cuentas en Conexiones: \"@tucuenta ya está conectada\", con un botón \"Elegir en Facebook\" y un enlace \"Volver a probar con el inicio de sesión de Instagram\".",
+          "why": "Instagram conecta la cuenta con la sesión iniciada, sin preguntar. En el móvil la app de Instagram suele tener abierta tu cuenta principal, así que Instagram vuelve a darte esa.",
+          "fix": [
+            "Pulsa \"Elegir en Facebook\" en el aviso. Facebook lista todas las cuentas de Instagram vinculadas a una página de Facebook que gestionas: marca la otra cuenta (puedes dejar marcada la primera) y termina.",
+            "O, sin Facebook: abre instagram.com en este navegador, cambia a la otra cuenta (o inicia sesión con ella) y vuelve a pulsar Conectar Instagram.",
+            "Si la otra cuenta no aparece en la lista de Facebook, mira \"Elegir en Facebook no muestra mi cuenta\" más abajo."
+          ]
+        },
+        {
+          "id": "wrong-account",
+          "title": "Al reconectar entras con otra cuenta",
+          "see": "Pulsaste Reconectar en una cuenta y Antwork dice \"Instagram ha iniciado sesión como @otra\". No se ha cambiado nada.",
+          "screenshot": "Un aviso en Conexiones: \"Instagram ha iniciado sesión como @otra\", con \"Añadir @otra\" e \"Iniciar sesión como @tucuenta\".",
+          "why": "Instagram reconecta la cuenta con la sesión iniciada. Antwork no cambia una cuenta por otra, así que la que querías sigue pendiente de reconectar.",
+          "fix": [
+            "¿Quieres las dos? Pulsa \"Añadir @otra\" para añadir como nueva la cuenta que ha vuelto. Funciona durante diez minutos.",
+            "¿Solo la original? Pulsa \"Iniciar sesión como @tucuenta\". Instagram muestra su pantalla de login y entras con esa cuenta.",
+            "Si Instagram sigue eligiendo la equivocada, cierra sesión en instagram.com en este navegador y reconecta."
+          ]
+        },
+        {
+          "id": "iphone-app-bounce",
+          "title": "En iPhone, la app de Instagram se abre y te devuelve",
+          "see": "Tocas Continuar, la app de Instagram se abre un momento y vuelves a Safari o a Antwork sin nada conectado.",
+          "why": "En iPhone, el login de Instagram puede pasar a la app de Instagram, que no termina la conexión ni te lleva a la pantalla de Permitir de Antwork.",
+          "fix": [
+            "Abre Safari y ve a instagram.com. Inicia sesión ahí con la cuenta que quieres conectar (aprueba el inicio de sesión en la app si lo pide).",
+            "Vuelve a Antwork en Safari y toca Continuar (o Conectar Instagram) otra vez. Con Safari ya dentro, Instagram muestra su pantalla de Permitir en lugar de abrir la app."
+          ]
+        },
+        {
+          "id": "instagram-login-page",
+          "title": "La página de login de Instagram te deja en Instagram, no en Antwork",
+          "see": "Tras iniciar sesión acabas en tu feed o tu perfil de Instagram, no en Antwork.",
+          "why": "Instagram a veces pierde la conexión tras un login, un cambio de contraseña o una verificación de seguridad, y sigue a su propia web.",
+          "fix": [
+            "Deja Instagram como está: este navegador ya tiene la sesión iniciada, que es lo que necesita el siguiente intento.",
+            "Vuelve a Antwork (la pestaña sigue abierta, o abre Conexiones de nuevo) y pulsa Conectar Instagram.",
+            "Esta vez Instagram se salta el login y muestra la pantalla de Permitir. Pulsa Permitir."
+          ]
+        },
+        {
+          "id": "username-not-email",
+          "title": "Varias cuentas de Instagram usan el mismo email",
+          "see": "Inicias sesión con tu email e Instagram elige la cuenta equivocada, o te pregunta cuál y luego conecta la otra.",
+          "why": "Un email puede pertenecer a varias cuentas de Instagram. Si entras con él, la elección queda en manos de Instagram.",
+          "fix": [
+            "En la pantalla de login de Instagram, escribe el nombre de usuario de la cuenta en lugar del email.",
+            "Si Instagram ya te ha conectado con otra cuenta, cierra sesión en instagram.com primero y vuelve a conectar."
+          ]
+        },
+        {
+          "id": "choose-on-facebook",
+          "title": "Elegir en Facebook no muestra mi cuenta",
+          "see": "La lista de cuentas de Instagram de Facebook no incluye la que quieres, o está vacía.",
+          "why": "Facebook solo lista cuentas de Instagram vinculadas a una página de Facebook que gestionas. Una cuenta sin página vinculada nunca aparece ahí.",
+          "fix": [
+            "En la app de Instagram, abre el perfil de la cuenta, luego Editar perfil, luego Página, y vincúlala a una página de Facebook que gestiones. O vincúlala desde la configuración de la página en Facebook, en Cuentas vinculadas.",
+            "Vuelve a pulsar \"Elegir en Facebook\". Cuando Facebook pregunte si quieres continuar con la configuración anterior, pulsa Editar configuración y marca la cuenta.",
+            "¿Sin página y sin ganas de crear una? Usa el login propio de Instagram: inicia sesión en instagram.com con esa cuenta y luego Conectar Instagram."
+          ]
+        },
+        {
+          "id": "facebook-not-finished",
+          "title": "Instagram no terminó de conectarse a través de Facebook",
+          "see": "Antwork dice \"Instagram no terminó de conectarse a través de Facebook\".",
+          "why": "La ventana de Facebook cuenta cualquier paso sin terminar como una cancelación: cerrarla en el paso del portfolio comercial o de la página, o desmarcar un permiso.",
+          "fix": [
+            "Lo más rápido es \"Conecta con el inicio de sesión de Instagram\" en el aviso. Necesita una cuenta profesional, pero ni página de Facebook ni portfolio comercial.",
+            "Para volver por Facebook: pulsa Editar configuración si Facebook lo muestra, elige el portfolio comercial, marca la página vinculada a tu Instagram y la propia cuenta de Instagram, y deja activados todos los permisos."
+          ]
+        },
+        {
+          "id": "checkpoint",
+          "title": "\"Inicia sesión en instagram.com y sigue las instrucciones\", o Instagram pregunta \"¿Eres tú?\"",
+          "see": "La conexión se queda en la verificación \"¿Eres tú?\" de Instagram, o una cuenta conectada indica que Instagram quiere que inicies sesión en instagram.com.",
+          "why": "Instagram retiene la cuenta por una verificación de seguridad. Reconectar antes de resolverla falla igual.",
+          "fix": [
+            "Escribe instagram.com en la barra de direcciones de este navegador e inicia sesión con la cuenta. Aprueba el inicio de sesión en la app de Instagram si lo pide y sigue el aviso que muestre Instagram.",
+            "Después conecta (o reconecta) en Antwork. Con el navegador ya dentro, Instagram se salta la verificación.",
+            "Si se quitó Antwork en Instagram (Configuración, Apps y sitios web), o la cuenta se conectó desde otra cuenta de Antwork, reconéctala desde Conexiones."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/instagram-disconnected",
+              "label": "Qué significa cada mensaje de desconexión"
+            }
+          ]
+        },
+        {
+          "id": "cancelled-or-expired",
+          "title": "\"No se ha conectado nada\": cancelado o caducado",
+          "see": "Antwork dice que cerraste la pantalla de permisos, o que el inicio de sesión tardó más de 30 minutos.",
+          "why": "Pulsar Cancelar o Ahora no en la pantalla de Instagram no comparte nada. Una conexión que se queda abierta más de 30 minutos caduca. Ninguna de las dos es un error de tu cuenta.",
+          "fix": [
+            "Vuelve a pulsar Conectar Instagram.",
+            "En la pantalla de Instagram pulsa Permitir y deja los permisos activados: Antwork los necesita para publicar y leer las métricas de tus posts."
+          ]
+        },
+        {
+          "id": "account-limit",
+          "title": "Has llegado al límite de cuentas de tu plan",
+          "see": "El botón Conectar está desactivado, o Antwork dice que has llegado al límite de cuentas sociales de tu plan.",
+          "why": "Cada plan conecta un número de cuentas sociales, y cada cuenta de Instagram cuenta como una.",
+          "fix": [
+            "Abre Facturación para ver cuántas cuentas usas y pasar a un plan con más.",
+            "O desconecta en Conexiones una cuenta en la que ya no publiques para hacer sitio."
+          ]
+        },
+        {
+          "id": "ai-link-on-phone",
+          "title": "Abriste un enlace de conexión de ChatGPT o Claude en el móvil",
+          "see": "El enlace se abre dentro de la app de ChatGPT o Claude, e Instagram te pide iniciar sesión desde cero, o nunca vuelve.",
+          "why": "Una app de IA abre los enlaces en su propio navegador, que no tiene la sesión de Instagram iniciada ni acceso a tus contraseñas guardadas. El login de Instagram a menudo no puede terminar ahí.",
+          "fix": [
+            "Toca \"Abrir en mi navegador\" en la página de Antwork, o copia el enlace y pégalo en Safari o Chrome.",
+            "Inicia sesión en instagram.com en ese navegador si no lo está ya, y toca Continuar a Instagram.",
+            "El enlace funciona 15 minutos. Después, pide uno nuevo a tu IA."
+          ]
+        }
+      ]
+    },
+    "facebookConnect": {
+      "meta": {
+        "title": "Facebook no se conecta: cada problema y su solución",
+        "description": "Soluciones para conectar páginas de Facebook a Antwork: continuar con la configuración anterior, sin páginas, páginas en un portfolio comercial, una página que no aparece, permisos rechazados y acceso revocado."
+      },
+      "header": {
+        "title": "Problemas al conectar Facebook",
+        "subtitle": "Antwork publica en páginas de Facebook, y Facebook solo comparte las páginas que marcas. Busca abajo lo que ves: cada sección dice por qué pasa y qué hacer."
+      },
+      "sections": [
+        {
+          "id": "before-you-start",
+          "title": "Antes de empezar",
+          "body": [
+            "Revisa esto primero. La mayoría de conexiones de Facebook fallidas se deben a una de estas cosas."
+          ],
+          "steps": [
+            "Tienes una página de Facebook. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales: Meta lo desactivó en 2018.",
+            "Tu perfil de Facebook tiene control total de la página, no acceso parcial. Si la página está en un portfolio comercial de Meta, también tienes acceso a ella en ese portfolio.",
+            "Tienes la sesión de Facebook iniciada en este navegador con el perfil que gestiona la página.",
+            "Estás en el navegador del móvil o del ordenador (Safari, Chrome), no dentro de ChatGPT, Claude, Facebook u otra app."
+          ],
+          "links": [
+            {
+              "href": "https://www.facebook.com/pages/create",
+              "label": "Crear una página de Facebook"
+            }
+          ]
+        },
+        {
+          "id": "edit-settings",
+          "title": "Facebook pregunta \"¿Continuar con tu configuración anterior?\"",
+          "see": "En la segunda conexión o siguientes, Facebook muestra \"¿Continuar con tu configuración anterior?\" con un botón Continuar y otro Editar configuración.",
+          "screenshot": "El diálogo de Facebook con el nombre de Antwork arriba, el texto \"¿Continuar con tu configuración anterior?\", un botón grande Continuar y un botón Editar configuración.",
+          "why": "Continuar reutiliza las páginas que marcaste la primera vez, así que una página nueva nunca llega a Antwork.",
+          "fix": [
+            "Pulsa Editar configuración, no Continuar.",
+            "Elige \"Aceptar solo las páginas actuales\".",
+            "Marca todas las páginas que quieras en Antwork, también las que ya están conectadas. Una página que desmarques aquí deja de publicar desde Antwork.",
+            "Pulsa Guardar (o Continuar en la última pantalla)."
+          ]
+        },
+        {
+          "id": "no-new-page",
+          "title": "\"Facebook no compartió la Página nueva\"",
+          "see": "Conectaste Facebook para añadir una página, y Antwork dice que solo han vuelto las páginas ya conectadas.",
+          "why": "O la página nueva no estaba marcada en la lista de Facebook, o tu perfil de Facebook no puede compartirla.",
+          "fix": [
+            "Pulsa \"Volver a conectar Facebook\", luego Editar configuración, y marca todas las páginas, también la nueva.",
+            "Si la página sigue sin llegar, comprueba que tienes control total de ella (mira \"Mi página no aparece\" más abajo)."
+          ]
+        },
+        {
+          "id": "no-pages",
+          "title": "\"Facebook no compartió ninguna Página con Antwork\"",
+          "see": "Antwork dice que Facebook no ha compartido ninguna página, o que sigue sin aparecer ninguna página que gestiones.",
+          "screenshot": "Un aviso en Conexiones: \"Facebook no compartió ninguna Página con Antwork\", con pasos para si aún no tienes página, si ya la tienes y si está en un portfolio comercial.",
+          "why": "Facebook no ha compartido ninguna página con este login. O el perfil no tiene página, o la página no se marcó, o está en un portfolio comercial que el primer paso no ve.",
+          "fix": [
+            "¿Aún sin página? Crea una en Facebook. Es gratis y lleva un par de minutos. Después vuelve a conectar.",
+            "¿Ya tienes página? Conecta de nuevo, pulsa Editar configuración y márcala.",
+            "¿Página en un portfolio comercial? Conecta de nuevo: Antwork pide a Facebook acceso comercial, que muestra un segundo paso donde eliges el portfolio y luego la página. Termina los dos pasos."
+          ],
+          "links": [
+            {
+              "href": "https://www.facebook.com/pages/create",
+              "label": "Crear una página de Facebook"
+            }
+          ]
+        },
+        {
+          "id": "business-portfolio",
+          "title": "Tu página está en un portfolio comercial de Meta",
+          "see": "Después de la pantalla habitual de Facebook, otra te pide elegir un portfolio comercial, o tu página solo aparece cuando lo eliges.",
+          "why": "Una página que pertenece a un portfolio comercial se comparte con acceso comercial. Antwork lo pide en un segundo paso solo cuando el primero no encontró ninguna página, así que la mayoría nunca lo ve.",
+          "fix": [
+            "Elige el portfolio comercial al que pertenece la página.",
+            "Marca la página (y cualquier otra que quieras en Antwork).",
+            "Deja todos los permisos activados y termina. Cerrar la ventana en este paso cuenta como cancelar."
+          ]
+        },
+        {
+          "id": "page-not-listed",
+          "title": "Mi página no aparece, aunque soy administrador",
+          "see": "La lista de páginas de Facebook no incluye una página que sabes que gestionas.",
+          "why": "Facebook solo lista las páginas de las que tu perfil tiene control total. El acceso parcial (por ejemplo, solo contenido o mensajes) o una página a la que llegas solo a través del portfolio comercial de otra persona no basta.",
+          "fix": [
+            "En Facebook, abre la página, luego Configuración, Configuración de la página, Acceso a la página. Tu perfil debe estar en \"Personas con acceso a Facebook\" con control total.",
+            "Para una página en un portfolio comercial: en la Configuración del negocio, Páginas, la página, comprueba que estás asignado con control total. Quien gestione el portfolio puede asignarte ahí.",
+            "Después conecta de nuevo y pulsa Editar configuración para marcarla."
+          ]
+        },
+        {
+          "id": "not-finished",
+          "title": "\"Facebook no terminó de conectarse\"",
+          "see": "Antwork dice que Facebook no terminó de conectarse, después de pasar por las pantallas de Facebook.",
+          "why": "La ventana de Meta cuenta cualquier paso sin terminar como una cancelación: cerrarla en el paso del portfolio comercial o de la página, o desmarcar un permiso.",
+          "fix": [
+            "Pulsa Volver a intentarlo en el aviso.",
+            "Pulsa Editar configuración si Facebook lo muestra, elige el portfolio comercial al que pertenece tu página y marca la página.",
+            "Deja todos los permisos activados. Antwork no puede publicar sin ellos."
+          ]
+        },
+        {
+          "id": "permissions",
+          "title": "Desactivaste un permiso",
+          "see": "Facebook lista los permisos que pide Antwork, cada uno con un interruptor, y desactivaste alguno.",
+          "why": "Cada uno hace falta para algo que hace Antwork: mostrar tu lista de páginas, para que elijas una; crear y gestionar publicaciones en la página, para publicar; leer interacciones y estadísticas, para las reacciones, comentarios, veces compartido y alcance de cada post; y, cuando se ofrece, gestionar y leer comentarios, para leerlos y responderlos desde Antwork. Sin ellos la conexión puede volver sin páginas, o publicar falla después. Antwork nunca publica en tu perfil personal ni lee tus mensajes privados.",
+          "fix": [
+            "Conecta de nuevo, pulsa Editar configuración y deja todos los permisos activados.",
+            "Si quitaste Antwork en Facebook (Configuración, Integraciones comerciales), vuelve a conectar desde Conexiones para recuperarlo."
+          ]
+        },
+        {
+          "id": "access-revoked",
+          "title": "Una página que funcionaba necesita reconectarse",
+          "see": "Una página de Facebook pasa en Conexiones a \"Te necesitan\" con un botón Reconectar.",
+          "why": "Facebook ha retirado el acceso de Antwork a la página: cambiaste la contraseña de Facebook, perdiste tu rol en la página, quitaste Antwork en la configuración de Facebook, o Meta cerró la sesión por seguridad. Antwork lo detecta y marca la página para reconectar en lugar de fallar tus posts sin avisar.",
+          "fix": [
+            "Comprueba que tu perfil sigue teniendo control total de la página.",
+            "Pulsa Reconectar en la página en Antwork, luego Editar configuración en Facebook, y marca la página (y todas las demás en las que publicas).",
+            "Tus posts programados siguen donde están y salen en cuanto se reconecta."
+          ]
+        },
+        {
+          "id": "wrong-account",
+          "title": "Facebook conectó el perfil equivocado",
+          "see": "Las páginas que vuelven son de otro perfil de Facebook, o Antwork dice que Facebook te ha conectado como otra persona.",
+          "why": "Facebook usa el perfil con la sesión iniciada en facebook.com en este navegador.",
+          "fix": [
+            "Usa \"Usar otra cuenta\" en Conexiones, o \"Iniciar sesión como\" en el aviso. Facebook muestra su pantalla de login.",
+            "O cierra sesión en facebook.com en este navegador, entra con el perfil correcto y vuelve a conectar."
+          ]
+        },
+        {
+          "id": "cancelled-or-expired",
+          "title": "\"No se ha conectado nada\": cancelado o caducado",
+          "see": "Antwork dice que la conexión se canceló, o que el inicio de sesión tardó más de 30 minutos.",
+          "why": "Pulsar Cancelar en la pantalla de Facebook no comparte nada. Una conexión que se queda abierta más de 30 minutos caduca.",
+          "fix": [
+            "Vuelve a conectar Facebook.",
+            "Pulsa Editar configuración si Facebook lo muestra, marca tus páginas, deja los permisos activados y termina."
+          ]
+        },
+        {
+          "id": "account-limit",
+          "title": "Has llegado al límite de cuentas de tu plan",
+          "see": "El botón Conectar está desactivado, o Antwork dice que has llegado al límite de cuentas sociales de tu plan.",
+          "why": "Cada plan conecta un número de cuentas sociales, y cada página de Facebook cuenta como una.",
+          "fix": [
+            "Abre Facturación para ver cuántas cuentas usas y pasar a un plan con más.",
+            "O desconecta en Conexiones una página en la que ya no publiques para hacer sitio."
+          ]
+        },
+        {
+          "id": "ai-link-on-phone",
+          "title": "Abriste un enlace de conexión de ChatGPT o Claude en el móvil",
+          "see": "El enlace se abre dentro de la app de ChatGPT o Claude, y el login de Facebook no termina o te pide iniciar sesión desde cero.",
+          "why": "Una app de IA abre los enlaces en su propio navegador, que no tiene la sesión de Facebook iniciada. El login de Meta a menudo no puede terminar ahí.",
+          "fix": [
+            "Copia el enlace en la página de Antwork y pégalo en Safari o Chrome.",
+            "Inicia sesión en Facebook en ese navegador si no lo está ya, y toca Continuar a Facebook.",
+            "El enlace funciona 15 minutos. Después, pide uno nuevo a tu IA."
+          ]
+        }
+      ]
+    },
     "postFailed": {
       "meta": {
         "title": "Por qué no se ha publicado un post",
-        "description": "Los motivos por los que falla un post programado en Instagram, TikTok y X, los límites de publicación de Antwork y cómo reintentarlo."
+        "description": "Por qué ha fallado un post en Instagram, TikTok, X, YouTube, Facebook, Pinterest, LinkedIn o Threads, qué significa cada mensaje y qué cambiar antes de reintentarlo."
       },
       "header": {
         "title": "Un post no se ha publicado",
@@ -15662,21 +16198,35 @@
           "id": "instagram",
           "title": "Instagram",
           "body": [
-            "Instagram rechaza un post por uno de estos motivos:"
+            "Instagram rechaza un post por uno de estos motivos. El post fallido dice cuál:"
           ],
           "steps": [
             "Acción bloqueada. Instagram está limitando lo que puede hacer la cuenta, a menudo tras muchos posts en poco tiempo. Tu conexión funciona. Espera unas horas antes de volver a intentarlo: publicar mientras está bloqueada puede alargar el bloqueo.",
             "Relación de aspecto no admitida. Las imágenes del feed deben estar entre 4:5 (vertical) y 1.91:1 (horizontal). Recorta la imagen para que encaje.",
             "No se pudo procesar el vídeo. A veces Instagram falla una vez y luego acepta el mismo archivo, así que primero vuelve a publicarlo. Si vuelve a fallar, expórtalo de nuevo como MP4 (vídeo H.264, audio AAC, 30 fps) por debajo de 25 Mbps y 300 MB.",
+            "\"Instagram ha restringido esta cuenta\" o \"te pide que confirmes algo\". Instagram retiene la cuenta hasta que resuelvas un aviso. Abre la app de Instagram o instagram.com, sigue lo que muestre y vuelve a publicar. Reconectar no ayuda.",
+            "No se puede etiquetar a una persona. La cuenta cambió de nombre o se borró, es privada o no admite etiquetas. Quita la etiqueta o corrige el usuario.",
             "Sin imagen ni vídeo. Los posts de Instagram necesitan una imagen o un vídeo; solo texto no se puede publicar allí."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/media#required",
+              "label": "Añadir archivos"
+            },
+            {
+              "href": "/docs/troubleshooting/instagram-disconnected",
+              "label": "Los mensajes de desconexión de Instagram"
+            }
           ]
         },
         {
           "id": "tiktok",
           "title": "TikTok",
           "body": [
-            "TikTok decide para qué público puede publicar cada cuenta, así que las opciones que ves vienen de TikTok para esa cuenta. Una cuenta privada de TikTok no puede publicar para todo el mundo: elige un público que TikTok ofrezca, o haz pública la cuenta en TikTok. TikTok también rechaza un vídeo que no puede procesar (fotogramas por segundo, resolución, duración o formato). El post fallido dice cuál; volver a exportar el vídeo como MP4 (H.264) a 30 fps y 1080 x 1920 resuelve la mayoría.",
-            "TikTok también pide tus elecciones en cada post: quién puede verlo, si los comentarios, dúos y stitches están activados, y si es promocional. Tu IA te pregunta cada vez; Antwork nunca elige por ti. Un post de TikTok necesita un vídeo."
+            "TikTok pide tus elecciones en cada post: quién puede verlo, si los comentarios, dúos y stitches están activados, y si es promocional. Tu IA te pregunta cada vez, o las eliges en los ajustes de TikTok del post; Antwork nunca elige por ti. Hasta que estén elegidas, el post se rechaza con \"Needs the account owner's TikTok choices\" (tiktok_choices_needed).",
+            "TikTok decide para qué público puede publicar cada cuenta, así que las opciones que ves vienen de TikTok para esa cuenta. Una cuenta privada de TikTok no puede publicar para todo el mundo: elige un público que TikTok ofrezca, o haz pública la cuenta en TikTok.",
+            "TikTok rechaza un vídeo que no puede procesar (fotogramas por segundo, resolución, duración o formato). El post fallido dice cuál; volver a exportar el vídeo como MP4 (H.264) a 30 fps y 1080 x 1920 resuelve la mayoría. Un post de TikTok necesita un vídeo.",
+            "\"Este creador de TikTok ha publicado demasiados posts\": TikTok limita cada creador a unos 15 posts al día, contando todas las apps. Espera y espacia los siguientes. \"TikTok tuvo un error interno\" se resuelve solo: vuelve a publicarlo en un minuto."
           ]
         },
         {
@@ -15684,16 +16234,147 @@
           "title": "X",
           "body": [
             "X rechaza un post que repite otro que ya está en la cuenta, y un post con más de un cashtag ($SÍMBOLO). Cambia el texto y vuelve a publicarlo.",
+            "\"X limita esta cuenta a 280 caracteres\": solo una cuenta con suscripción a X puede publicar textos más largos. Recórtalo a 280, divídelo en un hilo (Añadir al hilo) o publícalo desde una cuenta suscrita.",
+            "\"X ha restringido lo que puede hacer esta cuenta\": abre X y resuelve el bloqueo, la verificación por email o teléfono o el aviso que muestre, y vuelve a publicar. Reconectar no ayuda.",
+            "Un post a menos de 10 minutos de otro en la misma cuenta se rechaza con posting_too_close, porque X limita las cuentas que publican en ráfagas. Sepáralo al menos 10 minutos.",
             "Si el post dice que el problema es de Antwork, tu cuenta funciona y no hay nada que reconectar."
+          ]
+        },
+        {
+          "id": "x-monthly-limit",
+          "title": "X: \"Antwork ha alcanzado su límite de publicación en X de este mes\"",
+          "body": [
+            "X cobra a Antwork por cada post enviado por su API, y el presupuesto mensual de Antwork con X se ha agotado. Es cosa de Antwork: tu conexión con X funciona, así que reconectar no ayuda.",
+            "Vuelve a publicar el post más tarde, o publícalo directamente en X de momento. Ampliamos el presupuesto cuando pasa."
+          ]
+        },
+        {
+          "id": "x-links",
+          "title": "X: se ha rechazado un post con un enlace",
+          "body": [
+            "X cobra a Antwork unas 13 veces más por un post con enlace, así que los posts con enlace tienen límite según el plan. En Free, los posts de X con enlace se rechazan con x_link_requires_paid. En un plan de pago, pasados los posts con enlace incluidos se rechazan con x_link_credits_needed, y pasados los posts de X incluidos con x_fair_use_reached."
+          ],
+          "steps": [
+            "Quita el enlace del post, o",
+            "Compra créditos de enlace de X en la página de Facturación (no caducan), o",
+            "Pasa de Free a un plan de pago, que incluye posts con enlace en cada ciclo de facturación."
+          ],
+          "links": [
+            {
+              "href": "/docs/limits#x",
+              "label": "Posts de X y créditos"
+            }
+          ]
+        },
+        {
+          "id": "youtube-allowance",
+          "title": "YouTube: \"Esperando a que se renueve el cupo diario de subidas de YouTube para Antwork\"",
+          "body": [
+            "YouTube da a Antwork un número fijo de subidas de vídeo al día, compartido por todas las personas que publican con Antwork. Cuando las de hoy están en uso, Antwork guarda tu vídeo y lo sube solo dentro de la hora siguiente a la renovación, a medianoche hora del Pacífico. Tu canal y tu conexión funcionan.",
+            "No tienes que hacer nada. Volver a publicarlo solo lo pone otra vez en la misma espera. Si un vídeo lleva tres días esperando, Antwork deja de intentarlo y el post lo dice: prográmalo de nuevo y saldrá entonces."
+          ]
+        },
+        {
+          "id": "youtube",
+          "title": "YouTube",
+          "body": [
+            "YouTube rechaza una subida por uno de estos motivos:"
+          ],
+          "steps": [
+            "\"The user has exceeded the number of videos they may upload\". YouTube limita cuántos vídeos sube un canal al día, y este canal ha llegado. Programa el vídeo al menos 24 horas después de las últimas subidas y espacia las siguientes. Verificar el canal en youtube.com/verify sube el límite.",
+            "Se ha rechazado el título, la descripción, una etiqueta, la categoría o el idioma. El título admite como mucho 100 caracteres, y ninguno puede contener < ni >. Corrígelo en los ajustes de YouTube del post y vuelve a publicar.",
+            "Sin vídeo. Un post de YouTube necesita un archivo de vídeo.",
+            "\"Este inicio de sesión de Google no tiene canal de YouTube\". Reconecta YouTube y elige la cuenta dueña del canal en el selector de Google."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/connect-account#youtube",
+              "label": "Conectar el canal correcto"
+            }
+          ]
+        },
+        {
+          "id": "facebook",
+          "title": "Facebook",
+          "body": [
+            "Facebook rechaza un post por uno de estos motivos:"
+          ],
+          "steps": [
+            "\"Facebook está limitando la frecuencia con la que esta cuenta puede publicar\". No le pasa nada al post ni al archivo. Espera unas horas y espacia los siguientes posts.",
+            "\"Facebook te pide que confirmes algo\" o \"pide al administrador de esta página que confirme su identidad\". Abre la app de Facebook, sigue el aviso y vuelve a publicar. Reconectar no ayuda.",
+            "\"Ya no se puede publicar en esta página con tu conexión\" o \"a Antwork le falta un permiso\". La página se quitó de la conexión o ya no la gestionas. Reconecta Facebook, marca la página y deja activados todos los permisos de la página.",
+            "\"Facebook ha rechazado este vídeo por ser demasiado grande\". Facebook admite vídeos de hasta 1 GB y 20 minutos, y reels de hasta 90 segundos."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/account-disconnected#facebook",
+              "label": "Reconectar Facebook"
+            }
+          ]
+        },
+        {
+          "id": "pinterest",
+          "title": "Pinterest",
+          "body": [
+            "Un pin necesita una imagen o un vídeo, y un tablero en la cuenta de Pinterest al que ir."
+          ],
+          "steps": [
+            "\"Pinterest no permite pines que enlacen a este sitio\" o \"ha bloqueado el enlace de este pin por posible spam\". El problema es el enlace, no tu cuenta, así que volver a enviarlo falla igual. Cambia el enlace o quítalo.",
+            "\"Pinterest rechaza el acceso de la app de Antwork a esta cuenta\". Es cosa de Antwork y reconectar no ayuda. De momento, publica el pin directamente en Pinterest."
+          ]
+        },
+        {
+          "id": "linkedin",
+          "title": "LinkedIn",
+          "body": [
+            "\"LinkedIn limita cuántos posts puede compartir al día un miembro sin perfil verificado\": la cuenta ha llegado a ese límite, y volver a enviarlo hoy falla igual. Antwork guarda el post y lo envía una vez más 24 horas después, o reprográmalo tú. Verificar tu perfil en LinkedIn sube el límite.",
+            "LinkedIn también rechaza un post que repite otro que ya está en la cuenta: cambia el texto."
+          ]
+        },
+        {
+          "id": "threads",
+          "title": "Threads",
+          "body": [
+            "Threads admite hasta 500 caracteres, rechaza un post que repite uno reciente y necesita 10 minutos entre posts de la misma cuenta. \"Threads te pide que completes una verificación\": abre la app de Threads, sigue el aviso y vuelve a publicar."
+          ]
+        },
+        {
+          "id": "other-networks",
+          "title": "Bluesky, Discord, Mastodon, Telegram, Slack y Perfil de Empresa de Google",
+          "steps": [
+            "Bluesky: vídeos de menos de 100 MB; una imagen que rechace tiene que ser más pequeña.",
+            "Discord: cada archivo de menos de 10 MB.",
+            "Mastodon: tu servidor pone sus propios límites; usa una imagen más pequeña o un vídeo más corto.",
+            "Telegram: fotos de hasta 10 MB y vídeos de hasta 50 MB. Si el bot ya no puede publicar, vuelve a añadirlo al canal como administrador con el permiso Publicar mensajes y reconecta.",
+            "Slack: vuelve a unirte al canal, desarchívalo o conecta otro canal.",
+            "Perfil de Empresa de Google: la ubicación debe estar verificada; las fotos, en JPEG o PNG de entre 10 KB y 5 MB y de al menos 250 x 250 píxeles."
+          ],
+          "links": [
+            {
+              "href": "/docs/platforms",
+              "label": "Guía de plataformas"
+            }
+          ]
+        },
+        {
+          "id": "temporary",
+          "title": "\"fetch failed\", \"los servidores tienen problemas\", \"se reintentará automáticamente\"",
+          "body": [
+            "La red o la plataforma tuvo un problema breve mientras se enviaba el post. No le pasa nada al post ni a tu conexión.",
+            "Antwork lo vuelve a intentar solo. Si al final el post queda fallido, pulsa Reintentar: casi siempre sale a la segunda."
           ]
         },
         {
           "id": "reconnect",
           "title": "Hay que volver a conectar la cuenta",
           "body": [
-            "Cuando la plataforma ha cerrado la conexión, todos los posts de esa cuenta fallan igual hasta que la reconectes en Conexiones. En Instagram, mira antes qué ha dicho: algunos mensajes no necesitan reconectar."
+            "\"Tu conexión ha caducado o se ha cerrado\": la plataforma cerró la conexión, y todos los posts de esa cuenta fallan igual hasta que la reconectes en Conexiones. Tus posts programados se conservan. En Instagram, mira antes qué ha dicho: algunos mensajes no necesitan reconectar."
           ],
           "links": [
+            {
+              "href": "/docs/troubleshooting/account-disconnected",
+              "label": "Reconectar una cuenta"
+            },
             {
               "href": "/docs/troubleshooting/instagram-disconnected",
               "label": "Los mensajes de Instagram"
@@ -15708,8 +16389,8 @@
           ],
           "links": [
             {
-              "href": "/docs/limits",
-              "label": "Límites"
+              "href": "/docs/troubleshooting/plan-limits",
+              "label": "Límites del plan y de publicación"
             }
           ]
         },
@@ -15725,7 +16406,7 @@
     "media": {
       "meta": {
         "title": "Mi IA no puede adjuntar una imagen o un vídeo",
-        "description": "Por qué Antwork rechaza un enlace a un archivo (pide iniciar sesión, o es una página y no el archivo), qué plataformas necesitan imagen o vídeo y otras formas de adjuntarlo."
+        "description": "Por qué Antwork rechaza un archivo o un enlace (pide iniciar sesión, es una página web, un archivo privado de Google Drive, un archivo de ChatGPT que nunca llegó, el tamaño o el formato), qué plataformas necesitan imagen o vídeo y otras formas de adjuntarlo."
       },
       "header": {
         "title": "Mi IA no puede adjuntar una imagen o un vídeo",
@@ -15773,6 +16454,85 @@
               "href": "/docs/limits",
               "label": "Límites"
             }
+          ]
+        },
+        {
+          "id": "chatgpt-file",
+          "title": "\"ChatGPT did not send a fetchable file reference\"",
+          "body": [
+            "A veces ChatGPT entrega el nombre de un archivo sin el archivo, sobre todo con una imagen que generó en un mensaje anterior o un archivo de otro chat. Antwork no tiene nada que descargar."
+          ],
+          "steps": [
+            "Adjunta otra vez el archivo en el mensaje actual y pide a ChatGPT que lo añada, o",
+            "Abre el enlace que te da tu IA para el post (abre el editor con los archivos abiertos) y añade el archivo ahí, o",
+            "Súbelo en la página Medios de Antwork y pide a tu IA que lo use desde la biblioteca."
+          ]
+        },
+        {
+          "id": "google-drive",
+          "title": "\"Google did not hand over the file\"",
+          "body": [
+            "El archivo de Google Drive es privado: Drive pide iniciar sesión, así que Antwork no puede descargarlo. O el enlace está mal, o el archivo se borró."
+          ],
+          "steps": [
+            "En Drive, abre Compartir y pon Acceso general en \"Cualquier persona con el enlace\".",
+            "Copia otra vez el enlace y envíaselo a tu IA.",
+            "Con un vídeo grande, Drive puede retener las descargas un rato; súbelo en la página Medios."
+          ]
+        },
+        {
+          "id": "too-large",
+          "title": "\"The file is too large\"",
+          "body": [
+            "El archivo supera lo que Antwork acepta de ese origen: un adjunto de ChatGPT, un enlace o una subida directa tienen cada uno su límite de tamaño, y el almacenamiento de tu plan también. El mensaje dice el límite."
+          ],
+          "steps": [
+            "Usa un vídeo más corto o comprimido, o una imagen exportada más ligera, y adjúntalo de nuevo, o",
+            "Sube el archivo en la página Medios, que acepta archivos más grandes que un adjunto del chat."
+          ],
+          "links": [
+            {
+              "href": "/docs/limits#media",
+              "label": "Límites de subida"
+            }
+          ]
+        },
+        {
+          "id": "unsupported",
+          "title": "\"The file is not a supported type\"",
+          "body": [
+            "Antwork acepta PNG, JPEG, GIF, WebP, AVIF, MP4, MOV, WebM y PDF. SVG y HEIC (el formato de fotos del iPhone) se rechazan. Exporta la imagen como JPEG o PNG y añádela de nuevo. En un iPhone, compartir la foto como \"Más compatible\" envía un JPEG."
+          ]
+        },
+        {
+          "id": "not-found",
+          "title": "\"The host says the file does not exist (HTTP 404)\"",
+          "body": [
+            "El enlace está mal o ha caducado. Los enlaces copiados de un chat, de un servicio para compartir archivos o de una CDN suelen dejar de funcionar al cabo de un tiempo. Consigue un enlace nuevo al archivo, o adjunta el propio archivo."
+          ]
+        },
+        {
+          "id": "upload-never-arrived",
+          "title": "Mi IA dijo que subiría un archivo, y el post sigue sin él",
+          "body": [
+            "Tu IA recibió de Antwork un enlace de subida, pero el archivo no llegó antes de que caducara. Muchas apps de IA no pueden enviar un archivo desde su propio entorno a internet, así que la subida no llega a ningún sitio sin avisar."
+          ],
+          "steps": [
+            "Abre el enlace del post y añade el archivo en el editor, o",
+            "Súbelo en la página Medios y pide a tu IA que lo adjunte desde la biblioteca, o",
+            "Da a tu IA un enlace público al archivo."
+          ]
+        },
+        {
+          "id": "web-upload",
+          "title": "Una subida en Antwork se para o falla",
+          "body": [
+            "Los vídeos grandes y muchos archivos a la vez tardan, y la subida se para si la pestaña se cierra, se recarga o pasa a segundo plano, o si se corta la conexión. En el móvil es más frecuente: Safari pausa las pestañas que oculta."
+          ],
+          "steps": [
+            "Mantén la pestaña abierta y delante hasta que termine la subida.",
+            "Sube pocos archivos a la vez, con wifi si puedes.",
+            "Pulsa Reintentar en un archivo que haya fallado; si sigue fallando, súbelo desde un ordenador."
           ]
         }
       ]
@@ -15869,6 +16629,395 @@
             {
               "href": "/docs/autopilot#plans",
               "label": "Piloto automático y planes"
+            }
+          ]
+        }
+      ]
+    },
+    "disconnected": {
+      "meta": {
+        "title": "Hay que volver a conectar una cuenta",
+        "description": "Por qué X, YouTube, TikTok, LinkedIn, Facebook, Pinterest y Threads cierran una conexión, qué significa \"the refresh token has expired or been revoked\" y cómo reconectar sin perder los posts programados."
+      },
+      "header": {
+        "title": "Hay que volver a conectar una cuenta",
+        "subtitle": "Cada red decide cuánto dura una conexión. Cuando termina, los posts de esa cuenta fallan hasta que la reconectas. Reconectar lleva unos segundos y conserva tus posts programados."
+      },
+      "sections": [
+        {
+          "id": "reconnect",
+          "title": "Cómo reconectar",
+          "body": [
+            "Ves la etiqueta Reconectar en la cuenta en Conexiones, un email que dice que la conexión caduca o ha caducado, o un post fallido que dice \"Your connection has expired or was ended\"."
+          ],
+          "steps": [
+            "Abre Conexiones y pulsa Reconectar en la cuenta.",
+            "Inicia sesión en la misma cuenta de la red y acepta todos los permisos que muestre.",
+            "Los posts programados siguen programados y salen a su hora. Pulsa Reintentar en los que ya hayan fallado."
+          ],
+          "callout": "Inicia sesión con la misma cuenta que conectaste antes. Si la página de la red tiene abierta otra, cierra sesión en ella en ese navegador antes, o usa una ventana privada."
+        },
+        {
+          "id": "expiring",
+          "title": "\"Tu conexión caduca en N días\"",
+          "body": [
+            "Algunas redes cierran cada conexión al cabo de un tiempo fijo y no dejan que las apps la renueven: Instagram y Threads cada 60 días, TikTok y Pinterest una vez al año. Antwork te avisa por email antes de la fecha. Reconecta antes y no fallará nada."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "X: \"The refresh token has expired or been revoked\"",
+          "body": [
+            "X cerró la conexión: normalmente tras un cambio de contraseña, tras quitar Antwork en Configuración > Seguridad y acceso a la cuenta > Aplicaciones y sesiones de X, o porque X bloqueó la cuenta. Reconecta X desde Conexiones. Si X muestra un bloqueo o una verificación al iniciar sesión, resuélvelo antes."
+          ]
+        },
+        {
+          "id": "youtube",
+          "title": "YouTube: \"Token has been expired or revoked\" (invalid_grant)",
+          "body": [
+            "Google cerró la conexión: se quitó Antwork en tu cuenta de Google > Seguridad > Conexiones con terceros, cambió la contraseña o cambiaron los propietarios de la cuenta de marca. Reconecta YouTube y elige la cuenta dueña del canal en el selector de Google."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/connect-account#youtube",
+              "label": "Elegir el canal correcto"
+            }
+          ]
+        },
+        {
+          "id": "tiktok",
+          "title": "TikTok",
+          "body": [
+            "TikTok cierra una conexión al cabo de un año, cuando se quita Antwork en Ajustes y privacidad > Seguridad > Gestionar permisos de apps, o tras cerrar sesión en todos los dispositivos o cambiar la contraseña. Reconecta TikTok desde Conexiones."
+          ]
+        },
+        {
+          "id": "linkedin",
+          "title": "LinkedIn",
+          "body": [
+            "LinkedIn cierra una conexión cuando caduca su inicio de sesión, cuando cambia la contraseña o cuando dejas de ser administrador de la página de empresa. Reconecta LinkedIn desde Conexiones; puede traer tu perfil y las páginas que gestionas, y cada una cuenta como una cuenta."
+          ]
+        },
+        {
+          "id": "facebook",
+          "title": "Facebook",
+          "body": [
+            "Facebook cierra la conexión de una página cuando cambia la contraseña, cuando te quitan el rol en la página o cuando se quita Antwork en Configuración > Integraciones empresariales. Reconecta Facebook desde Conexiones y vuelve a marcar la página en la pantalla de Facebook."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/facebook-connect#access-revoked",
+              "label": "Guía para conectar Facebook"
+            }
+          ]
+        },
+        {
+          "id": "instagram",
+          "title": "Instagram",
+          "body": [
+            "Instagram dice por qué cerró una conexión, y algunos de sus mensajes no necesitan reconectar."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/instagram-disconnected",
+              "label": "Qué significa cada mensaje de Instagram"
+            }
+          ]
+        },
+        {
+          "id": "pinterest",
+          "title": "Pinterest y Threads",
+          "body": [
+            "Las conexiones de Pinterest duran un año y las de Threads 60 días; las dos terminan también cuando se quita Antwork de las apps conectadas de la cuenta. Reconecta desde Conexiones."
+          ]
+        },
+        {
+          "id": "paused",
+          "title": "La cuenta dice En pausa, no Reconectar",
+          "body": [
+            "Una cuenta en pausa sigue conectada: está por encima de lo que incluye tu plan, normalmente porque terminó la prueba o un plan de pago. Las cuentas en pausa no publican y no se borra nada. Elige en Conexiones qué cuentas siguen activas, o mejora el plan."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/plan-limits#paused",
+              "label": "Cuentas en pausa"
+            }
+          ]
+        }
+      ]
+    },
+    "signIn": {
+      "meta": {
+        "title": "No puedo iniciar sesión en Antwork",
+        "description": "Soluciones a los problemas para iniciar sesión en Antwork: la ventana de Google se cerró o se bloqueó, un enlace por email caducado o abierto en otro navegador, el email que no llega y el inicio de sesión dentro de Instagram, LinkedIn u otras apps."
+      },
+      "header": {
+        "title": "No puedo iniciar sesión en Antwork",
+        "subtitle": "Antwork te da acceso con Google o con un enlace que llega a tu email. Los dos llevan a la misma cuenta si el email es el mismo."
+      },
+      "sections": [
+        {
+          "id": "google-closed",
+          "title": "\"La ventana emergente de inicio de sesión se cerró antes de completarse\" o \"Tu inicio de sesión con Google no terminó\"",
+          "body": [
+            "La ventana de Google se cerró antes de elegir una cuenta, o se abrió detrás de la ventana de Antwork. Pulsa Continuar con Google de nuevo y termina en la ventana de Google. Si sigue parándose, usa el enlace por email: entra en la misma cuenta."
+          ]
+        },
+        {
+          "id": "google-blocked",
+          "title": "\"La ventana emergente de inicio de sesión fue bloqueada por tu navegador\"",
+          "body": [
+            "El navegador bloqueó la ventana de Google. Permite las ventanas emergentes para antwork.io (el icono al final de la barra de direcciones) y vuelve a intentarlo. Los bloqueadores de anuncios y rastreadores y algunos navegadores de privacidad también bloquean el acceso con Google: desactiva el bloqueador para antwork.io, o usa el enlace por email."
+          ]
+        },
+        {
+          "id": "in-app-browser",
+          "title": "\"El inicio de sesión con Google no está disponible en este navegador\"",
+          "body": [
+            "Los enlaces que se abren dentro de Instagram, Facebook, LinkedIn, X, TikTok y apps parecidas se cargan en el navegador de la propia app, donde Google no funciona. Pulsa el botón para abrir la página en Safari o Chrome, o usa el enlace por email."
+          ]
+        },
+        {
+          "id": "iphone",
+          "title": "En iPhone, el inicio de sesión con Google vuelve al principio",
+          "body": [
+            "Algunos navegadores del iPhone pierden el inicio de sesión de Google al volver a Antwork. Entra desde Safari, o usa el enlace por email, que funciona en cualquier navegador."
+          ]
+        },
+        {
+          "id": "link-expired",
+          "title": "\"Este enlace de acceso ha caducado o ya se usó\"",
+          "body": [
+            "Un enlace de acceso funciona una vez y durante un tiempo limitado. En algunas empresas, los analizadores de correo abren los enlaces antes que tú, y los gastan. Pide un enlace nuevo en la página y abre el email más reciente."
+          ]
+        },
+        {
+          "id": "other-browser",
+          "title": "\"Confirma la dirección de correo a la que se envió este enlace\"",
+          "body": [
+            "El enlace se abrió en otro navegador o dispositivo distinto del que lo pidió, por ejemplo la app de correo del móvil cuando lo pediste en el ordenador. Escribe el mismo email para entrar en este navegador, o abre el email en el dispositivo que quieras usar. Un enlace solo da acceso al navegador que lo abre."
+          ]
+        },
+        {
+          "id": "no-email",
+          "title": "El email de acceso no llega",
+          "body": [
+            "Mira en spam y en Promociones, y que el email no tenga una errata. Puede tardar un minuto. Luego pulsa Enviar de nuevo, o entra con Google si la dirección es de Gmail o de Google Workspace."
+          ]
+        },
+        {
+          "id": "network",
+          "title": "\"Error de conexión de red\" o \"No podemos conectar con Antwork ahora mismo\"",
+          "body": [
+            "El navegador no llegó a Google o a Antwork: una conexión cortada, una VPN, la red de una empresa o una extensión del navegador que bloquea la petición. Recarga, cambia de red o desactiva la VPN o el bloqueador, y vuelve a intentarlo."
+          ],
+          "links": [
+            {
+              "href": "/docs/mcp/troubleshooting#cant-reach-antwork",
+              "label": "No podemos conectar con Antwork"
+            }
+          ]
+        },
+        {
+          "id": "different-method",
+          "title": "\"Ya existe una cuenta con el mismo correo pero con un método de inicio de sesión diferente\"",
+          "body": [
+            "Esa dirección entró antes de otra forma. Entra con el método que usaste antes (Google o el enlace por email), o usa el enlace por email, que funciona para cualquier cuenta."
+          ]
+        }
+      ]
+    },
+    "planLimits": {
+      "meta": {
+        "title": "Límites del plan y de publicación",
+        "description": "Qué hacer cuando Antwork dice que se ha alcanzado un límite: los posts al mes de Free, las cuentas que incluye tu plan, las cuentas en pausa, el límite diario de cada cuenta, la cola de posts programados, y las analíticas y los comentarios en Free."
+      },
+      "header": {
+        "title": "Límites del plan y de publicación",
+        "subtitle": "Cada límite rechaza antes de enviar nada y conserva tu borrador. Aquí está qué significa cada uno y cómo superarlo. Las cifras exactas de cada plan están en la página de Límites."
+      },
+      "sections": [
+        {
+          "id": "posts",
+          "title": "Se han gastado los posts del mes de Free (post_quota_exceeded)",
+          "body": [
+            "Free incluye un número de posts al mes. Cada post programado o publicado cuenta en el mes natural en que sale; los borradores no cuentan. Pasado el límite, programar y publicar se rechazan y el borrador se conserva."
+          ],
+          "steps": [
+            "Programa el post para el mes que viene, o",
+            "Borra un post programado que no necesites para liberar su sitio, o",
+            "Mejora el plan: los planes de pago, y la prueba, no tienen límite mensual."
+          ],
+          "links": [
+            {
+              "href": "/docs/limits#posts",
+              "label": "Posts por plan"
+            },
+            {
+              "href": "/pricing",
+              "label": "Precios"
+            }
+          ]
+        },
+        {
+          "id": "accounts",
+          "title": "Conectar otra cuenta te pide mejorar el plan",
+          "body": [
+            "Cada plan incluye un número de cuentas sociales conectadas, contando todos tus espacios de trabajo: un segundo espacio no añade ninguna. Conectar una más te pide mejorar el plan antes de que empiece el inicio de sesión de la red. Un perfil de LinkedIn y cada página de LinkedIn que conectes cuentan por separado."
+          ],
+          "steps": [
+            "Desconecta en Conexiones una cuenta que ya no uses, lo que libera su sitio al momento, o",
+            "Mejora a un plan con más cuentas."
+          ],
+          "links": [
+            {
+              "href": "/docs/limits#accounts",
+              "label": "Cuentas por plan"
+            }
+          ]
+        },
+        {
+          "id": "paused",
+          "title": "Las cuentas dicen En pausa tras terminar una prueba o un plan",
+          "body": [
+            "Cuando la prueba termina sin pagar, o termina un plan de pago, las cuentas que superan lo que incluye Free se ponen en pausa. Siguen conectadas pero no publican, y no se borra nada. Sus posts programados esperan."
+          ],
+          "steps": [
+            "En Conexiones, elige qué cuentas siguen activas, o",
+            "Mejora el plan, y todas las cuentas vuelven a estar activas."
+          ]
+        },
+        {
+          "id": "daily",
+          "title": "Se ha alcanzado el límite diario de la cuenta (daily_cap_reached)",
+          "body": [
+            "Cada cuenta conectada puede enviar un número de posts en cualquier periodo de 24 horas, según la plataforma y el plan. Así la cuenta, y el acceso de Antwork a la plataforma, siguen en regla. El aviso dice la primera hora en que cabe el post: prográmalo entonces o más tarde."
+          ],
+          "links": [
+            {
+              "href": "/docs/limits#daily",
+              "label": "Límites diarios por plataforma"
+            }
+          ]
+        },
+        {
+          "id": "queue",
+          "title": "La cola de posts programados de la cuenta está llena (schedule_queue_full)",
+          "body": [
+            "Una cuenta puede tener un número de posts programados a la vez. Deja el resto como borradores y prográmalos cuando se hayan publicado algunos, o mejora el plan para una cola más larga."
+          ]
+        },
+        {
+          "id": "spacing",
+          "title": "X y Threads: posting_too_close o duplicate_post",
+          "body": [
+            "En X y Threads un post necesita 10 minutos desde el anterior en la misma cuenta, y no puede repetir uno reciente. Separa el post al menos 10 minutos, o cambia el texto."
+          ]
+        },
+        {
+          "id": "schedule-window",
+          "title": "La hora programada ya ha pasado o está demasiado lejos",
+          "body": [
+            "El post está programado para una hora que ya ha pasado (mira la zona horaria de tu espacio de trabajo, en Configuración) o más adelante de lo que Antwork acepta. Elige una hora entre ahora y la fecha más lejana que indica el aviso."
+          ]
+        },
+        {
+          "id": "analytics",
+          "title": "Las analíticas te piden mejorar el plan (analytics_requires_upgrade)",
+          "body": [
+            "Free muestra tus posts y su estado, y los planes de pago añaden las analíticas: visualizaciones, interacción, los mejores posts y las mejores horas para publicar. Es un límite del plan, no un error. Mejora el plan para verlas, desde el enlace del mensaje."
+          ]
+        },
+        {
+          "id": "x-links",
+          "title": "X: posts con enlace y créditos de X",
+          "body": [
+            "En Free se rechazan los posts de X con enlace, y los planes de pago incluyen un número de posts de X y de posts con enlace por ciclo de facturación, con créditos para lo que pase de ahí."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/post-failed#x-links",
+              "label": "Posts de X con enlace"
+            }
+          ]
+        },
+        {
+          "id": "storage",
+          "title": "La biblioteca de archivos está llena (storage_limit_reached)",
+          "body": [
+            "Tu biblioteca de archivos está llena para tu plan. No se borra nada de lo guardado y cada post conserva sus archivos. Borra en la página Medios lo que ya no necesites, lo que libera espacio al momento, o mejora el plan."
+          ]
+        }
+      ]
+    },
+    "comments": {
+      "meta": {
+        "title": "No puedo leer ni responder comentarios",
+        "description": "Por qué Antwork no puede mostrar ni responder los comentarios de algunos posts: redes que no comparten comentarios con las apps (TikTok, Pinterest), perfiles personales de LinkedIn, permisos de YouTube e Instagram, reconexiones, historias y el plan Free."
+      },
+      "header": {
+        "title": "No puedo leer ni responder comentarios",
+        "subtitle": "Antwork lee y responde comentarios en la página de un post publicado, y a través de tu IA. Cuando no puede, el mensaje dice por qué. Aquí está cada caso."
+      },
+      "sections": [
+        {
+          "id": "where",
+          "title": "Dónde funcionan los comentarios",
+          "body": [
+            "Los comentarios funcionan en X, Bluesky, Mastodon, páginas de empresa de LinkedIn y, según la cuenta, Instagram, Facebook, Threads y YouTube. En un post publicado fuera de Antwork, funcionan en los 25 posts más recientes de la cuenta en la red; los más antiguos, ábrelos en la red."
+          ]
+        },
+        {
+          "id": "no-api",
+          "title": "\"Esta red no comparte los comentarios con las apps\"",
+          "body": [
+            "TikTok, Pinterest, Slack y el Perfil de Empresa de Google no dan sus comentarios a las apps, así que ninguna app puede leerlos ni responderlos. Responde en la app de la red. En Discord, Antwork publica con un webhook, que no puede leer respuestas; en Telegram, el bot tiene que estar en el grupo de debate del canal."
+          ]
+        },
+        {
+          "id": "linkedin-personal",
+          "title": "\"LinkedIn no comparte con las apps los comentarios de perfiles personales\"",
+          "body": [
+            "LinkedIn solo da a las apps los comentarios de las páginas de empresa. Los comentarios de los posts de tu perfil personal se responden en LinkedIn; en una página de empresa que gestiones, funcionan en Antwork."
+          ]
+        },
+        {
+          "id": "not-yet",
+          "title": "\"Aún no disponible\" en YouTube, Instagram, Facebook o Threads",
+          "body": [
+            "Leer o responder ahí necesita un permiso que la red concede a Antwork tras su propia revisión, y Antwork aún no lo pide en esa cuenta. Reconectar no ayuda. Hasta que llegue, lee y responde en YouTube Studio o en la app de Instagram, Facebook o Threads. En Facebook y Threads, Antwork puede leer los comentarios antes de poder responderlos."
+          ]
+        },
+        {
+          "id": "reconnect",
+          "title": "\"Reconecta esta cuenta para que Antwork pueda leer y responder sus comentarios\"",
+          "body": [
+            "La cuenta se conectó antes de que Antwork pidiera el permiso de comentarios. Reconéctala en Conexiones y acepta todos los permisos; tus posts y tu calendario se conservan."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/account-disconnected#reconnect",
+              "label": "Cómo reconectar"
+            }
+          ]
+        },
+        {
+          "id": "story",
+          "title": "\"Este post salió como historia\"",
+          "body": [
+            "Las historias no tienen comentarios: las respuestas a una historia llegan como mensajes directos en la app. No hay nada que leer ni responder en Antwork."
+          ]
+        },
+        {
+          "id": "plan",
+          "title": "Los comentarios te piden mejorar el plan (comments_requires_upgrade)",
+          "body": [
+            "Free no tiene comentarios en Antwork. Es un límite del plan, no un error: mejora el plan desde el enlace del mensaje para leerlos y responderlos."
+          ],
+          "links": [
+            {
+              "href": "/pricing",
+              "label": "Precios"
             }
           ]
         }
@@ -16023,6 +17172,16 @@
       "ctaPrice": "Mantener {plan} · {price}/mes",
       "dismiss": "Cerrar",
       "connectPause": "Aviso: el {when}, cuando termine tu prueba de {plan}, {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Mantén {plan} y no se pausa nada."
+    },
+    "pastDueBanner": {
+      "title": "Tu último pago no se completó. Actualiza tu tarjeta para mantener {plan}.",
+      "graceUntil": "{plan} sigue activo hasta el {when}; después tu cuenta pasa al plan Free hasta que se pague.",
+      "graceOver": "Tu cuenta está en el plan Free hasta que se pague. Al pagar, {plan} vuelve con todo como estaba.",
+      "graceUnknown": "{plan} sigue activo unos días mientras reintentamos el cobro.",
+      "cta": "Actualizar tarjeta",
+      "working": "Abriendo…",
+      "failed": "No hemos podido abrir el formulario de la tarjeta. Inténtalo desde Plan y facturación.",
+      "dismiss": "Ocultar por hoy"
     },
     "reviewOffer": {
       "title": "Consigue {days} días más de prueba.",
@@ -16393,6 +17552,34 @@
           {
             "to": "/docs/self-hosting/upgrades",
             "label": "Actualizaciones"
+          }
+        ]
+      },
+      {
+        "id": "connect-your-instance",
+        "title": "Conecta tu instancia a Claude o ChatGPT",
+        "body": [
+          "Tu instancia puede usar el conector de Antwork publicado en Claude, ChatGPT, Perplexity y otras apps MCP, en lugar de un conector personalizado que configuras a mano."
+        ],
+        "items": [
+          "El servidor MCP de tu instancia es accesible desde internet por https en el puerto por defecto, y ejecuta el servidor MCP de Antwork 1.0.4 o posterior (la `version` de `server.json`).",
+          "En tu instancia, crea una clave de API en Ajustes → Desarrollador, con los permisos que deba tener la IA: `read`, `write`, `publish`, `media`.",
+          "En la app de IA, añade el conector de Antwork como siempre. En la página de acceso de Antwork, elige \"Usar mi Antwork autoalojado\" e indica la URL del servidor MCP de tu instancia (por ejemplo `https://mcp.example.com/mcp`) y la clave.",
+          "Antwork comprueba tu instancia con esa clave, guarda la clave cifrada y reenvía cada petición de la app de IA al `/mcp` de tu instancia, sin cambios."
+        ],
+        "after": [
+          "Lo que Antwork guarda: la URL de la instancia, la clave cifrada y el recuento de llamadas y errores de cada conexión. No guarda nada de lo que contiene una petición o una respuesta. El reenvío solo llega a direcciones https públicas, no sigue redirecciones y limita el tiempo, el tamaño y el ritmo de cada conexión.",
+          "Para desconectar, quita el conector en la app de IA, o elige \"Usar mi Antwork autoalojado\" → \"Desconectar una instancia\" en la misma página de acceso con la misma URL y clave. Cualquiera de las dos borra la clave guardada. Revocar la clave en tu instancia también termina la conexión: Antwork borra su copia en la siguiente petición.",
+          "Si la app de IA dice que tu instancia no responde, rechazó la clave o es demasiado antigua, arranca la instancia, crea una clave nueva o actualízala."
+        ],
+        "links": [
+          {
+            "to": "/docs/self-hosting/upgrades",
+            "label": "Actualizaciones"
+          },
+          {
+            "to": "/docs/mcp",
+            "label": "El servidor MCP"
           }
         ]
       },
@@ -17142,6 +18329,7 @@
       "start": "Primeros pasos",
       "tools": "Herramientas y agentes",
       "networks": "Redes",
+      "help": "Solución de problemas",
       "selfHosting": "Autoalojamiento",
       "project": "Proyecto"
     },
@@ -17150,6 +18338,8 @@
       "quickstart": "Inicio rápido",
       "connectAi": "Conecta tu IA",
       "connectAccounts": "Conecta tus cuentas",
+      "instagramConnect": "Ayuda para conectar Instagram",
+      "facebookConnect": "Ayuda para conectar Facebook",
       "limits": "Planes y límites",
       "troubleshooting": "Solución de problemas",
       "integrationTools": "Herramientas de integración",
@@ -17167,6 +18357,13 @@
       "youtube": "YouTube",
       "x": "X",
       "allNetworks": "Las {count} redes →",
+      "tsPostFailed": "Un post no salió",
+      "tsDisconnected": "Reconectar una cuenta",
+      "tsSignIn": "No puedo iniciar sesión",
+      "tsPlanLimits": "Límites del plan",
+      "tsComments": "Comentarios",
+      "tsMedia": "No se adjunta un archivo",
+      "allTroubleshooting": "Todos los problemas →",
       "selfHosting": "Introducción",
       "shLocal": "Ejecútalo en local",
       "shFirebase": "Tu propio proyecto de Firebase",

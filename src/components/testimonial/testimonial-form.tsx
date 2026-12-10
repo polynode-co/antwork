@@ -13,7 +13,8 @@ import { TestimonialCard } from '@/components/testimonial/testimonial-card'
 import { TESTIMONIAL_LIMITS } from '@/lib/testimonial-limits'
 import { REVIEW_BONUS_DAYS } from '@/lib/billing/review-bonus'
 import { formatEnd } from '@/components/billing/review-bonus-card'
-import { clearTrialStatusCache } from '@/components/billing/trial-ending-banner'
+import { clearTrialStatusCache, useTrialEnding } from '@/components/billing/trial-ending-banner'
+import { TrialBonusCard } from '@/components/testimonial/trial-bonus-card'
 
 /**
  * Per-field rejection copy, keyed by the `field` the route names.
@@ -54,8 +55,15 @@ export function TestimonialForm() {
   const [rating, setRating] = useState(5)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  // Came from the review bonus card or email: the page says the days do not depend on what is written.
+  // Came from the review bonus card or email: the page shows the bonus with
+  // this person's own dates, and says the days do not depend on what is written.
   const fromReviewBonus = useSearchParams().get('from') === 'review-bonus'
+  // The same trial end the banner shows (`/api/billing/trial-status`). Its
+  // `reviewOffer` is set only while the bonus can still be granted: in a
+  // trial, past its first days, a post published, not granted before.
+  const trial = useTrialEnding({ announce: false })
+  const bonusOffer =
+    fromReviewBonus && trial?.kind !== 'plan' && trial?.reviewOffer ? { endsAt: trial.endsAt, plan: trial.planName } : null
   // The trial's new end, when this testimonial granted the review bonus.
   const [bonusEndsAt, setBonusEndsAt] = useState<string | null>(null)
 
@@ -204,12 +212,9 @@ export function TestimonialForm() {
                   {t('title')}
                 </h1>
                 <p className="font-sans text-[15px] leading-[23px] text-[#555555]">{t('intro')}</p>
-                {fromReviewBonus && (
-                  <p className="font-sans text-[13.5px] leading-[21px] text-[#555555]">
-                    {t('reviewBonusNote', { days: REVIEW_BONUS_DAYS })}
-                  </p>
-                )}
               </div>
+
+              {bonusOffer && <TrialBonusCard endsAt={bonusOffer.endsAt} plan={bonusOffer.plan} />}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-[14px]">
                 <div className="flex flex-col gap-[7px]">
@@ -332,7 +337,7 @@ export function TestimonialForm() {
                 disabled={isSubmitting || !user}
                 className="self-start gap-2 px-5 py-[11px] rounded-[4px] font-sans text-[15px] font-semibold"
               >
-                {t('submit')}
+                {bonusOffer ? t('submitBonus', { days: REVIEW_BONUS_DAYS }) : t('submit')}
                 {isSubmitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (

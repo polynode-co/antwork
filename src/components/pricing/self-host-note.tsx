@@ -35,6 +35,19 @@ export function SelfHostNote({ className }: { className?: string }) {
           <ArrowRight className="h-3 w-3" aria-hidden />
         </TrackedRepoLink>
       </span>
+      {/* A self-hosted instance still signs in through the listed connector. */}
+      <span className="basis-full">
+        {t('connector')}{' '}
+        <TrackedRepoLink
+          href="/docs/self-hosting#connect-your-instance"
+          internal
+          location="pricing_note"
+          target="guide"
+          className="whitespace-nowrap font-semibold text-ink hover:text-flame"
+        >
+          {t('connectorLink')}
+        </TrackedRepoLink>
+      </span>
     </p>
   )
 }

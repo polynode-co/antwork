@@ -42,6 +42,7 @@ import {
 } from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { INSTAGRAM_LOGIN_VIA_PARAM, instagramLoginProps } from '@/lib/socials/instagram-login-type';
+import { browserConnectDevice, metaConnectDeviceProps } from '@/lib/socials/connect-device';
 import { ADD_RETURNED_HANDLES_PARAM, ADD_RETURNED_SESSION_PARAM } from '@/lib/socials/instagram-returned-params';
 import {
   FacebookPageRecovery,
@@ -53,6 +54,13 @@ import { YouTubeChannelRecovery } from '@/components/socials/youtube-channel-rec
 import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
 import { YOUTUBE_CHANNEL_PARAM, YOUTUBE_SAME_CHANNEL_PARAM } from '@/lib/socials/youtube-direct-connect';
 import { InstagramDeclineRecovery } from '@/components/socials/instagram-decline-recovery';
+import { AccountSwitchNoticePanel, type AccountSwitchNotice } from '@/components/socials/account-switch-notice';
+import {
+  hasConnectGuide,
+  localizedConnectGuideHref,
+  type ConnectGuidePlatform,
+  type ConnectGuideSection,
+} from '@/lib/socials/connect-guides';
 import { INSTAGRAM_DECLINED_VIA_PARAM } from '@/lib/socials/instagram-decline-guide';
 import {
   PLATFORM_BRAND,
@@ -89,6 +97,7 @@ import {
   switchAccountHint,
 } from '@/lib/socials/switch-account';
 import { fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client';
+import { TROUBLESHOOTING_PAGES, connectHelpPath } from '@/lib/troubleshooting-links';
 
 /**
  * The name to put in a sign-in message. `getPlatformDisplayName` says "YouTube
@@ -131,6 +140,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const tFailedToasts = useTranslations('socials.toasts.connectionFailed');
   const tConfigToasts = useTranslations('socials.toasts.configMissing');
   const tErrorToasts = useTranslations('socials.toasts.errors');
+  const tConnectGuide = useTranslations('socials.connectGuide');
   const tPending = useTranslations('socials.pendingPayment');
   const tPaywall = useTranslations('socials.paywall');
   const tSwitch = useTranslations('socials.switchAccount');
@@ -260,6 +270,10 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // the choice in the open instead of the silent one-try fallback, which left people back in
   // the same dialog, again and again (#3067).
   const [instagramDeclined, setInstagramDeclined] = useState(false);
+  // A connect or reconnect came back with an account other than the one meant
+  // (`already=`, `reconnect_wrong_account`): `AccountSwitchNoticePanel`, inline
+  // until dismissed or a connect starts, since a toast left with the way out.
+  const [accountSwitchNotice, setAccountSwitchNotice] = useState<AccountSwitchNotice | null>(null);
   // The Professional-account question shown before an Instagram connect.
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false);
   // One more on every Connect press that lands on the check, so a press while
@@ -346,6 +360,8 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       seconds_away: abandoned.secondsAway,
       // Facebook's split arm, which only the connect route knew (#3255).
       ...instagramLoginProps(abandoned.platform, takeConnectLoginType(abandoned.platform)),
+      // The same device fields as the server's connect events (`connect-device.ts`).
+      ...metaConnectDeviceProps(abandoned.platform, browserConnectDevice()),
     });
     if (abandoned.platform === 'instagram') {
       // A personal Instagram account is a dead end here, and a toast with the
@@ -369,7 +385,18 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         tErrorToasts('connectAbandoned', {
           platform: signInName(abandoned.platform) ?? abandoned.platform,
         }),
-        { duration: 8000 }
+        // Facebook: a connect left on Meta's screens, most often at "Continue
+        // with your previous settings?" or the Business portfolio step.
+        abandoned.platform === 'facebook'
+          ? {
+              duration: 12000,
+              action: {
+                label: tConnectGuide('readGuide'),
+                onClick: () =>
+                  window.open(localizedConnectGuideHref(locale, 'facebook', 'edit-settings'), '_blank', 'noopener'),
+              },
+            }
+          : { duration: 8000 }
       );
     }
   };
@@ -425,13 +452,29 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       },
     };
 
+    // The troubleshooting section for a connect outcome, opened in a new tab so
+    // the page and its notice stay (`troubleshooting-links.ts`).
+    const openHelp = (path: string) => window.open(`${locale === 'es' ? '/es' : ''}${path}`, '_blank', 'noopener');
+    const helpButton = (path: string) => ({ label: tToasts('howToFix'), onClick: () => openHelp(path) });
+
     // The generic `<platform>_auth_failed`: the provider's leg failed and
     // nothing was saved, so the one useful move is to go again.
     const tryAgainOptions = (platform: Parameters<typeof handleConnect>[0]) => ({
       duration: 10000,
       description: tToasts('connectFailedDescription', { platform: signInName(platform) ?? platform }),
       action: { label: tToasts('tryAgain'), onClick: () => handleConnect(platform) },
+      cancel: helpButton(connectHelpPath(platform)),
     });
+
+    // "Read the guide" on an Instagram or Facebook outcome, opening the
+    // connect guide at its section in a new tab (`connect-guides.ts`, #188).
+    // It is the toast's second button where Try again is the first.
+    const guideButton = <P extends ConnectGuidePlatform>(platform: P, section?: ConnectGuideSection<P>) => ({
+      label: tConnectGuide('readGuide'),
+      onClick: () => window.open(localizedConnectGuideHref(locale, platform, section), '_blank', 'noopener'),
+    });
+    const outcomePlatform = searchParams.get('platform');
+    const outcomeGuide = hasConnectGuide(outcomePlatform) ? outcomePlatform : null;
 
     const success = searchParams.get('success');
     const error = searchParams.get('error');
@@ -511,7 +554,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
 
       // Instagram returned the account that was already connected: what the
       // user asked for (another one) did not happen, so it is not a success.
-      // Long-lived, with the way out attached; the callback sets `already`.
+      // An inline notice with the way out; the callback sets `already`.
       const alreadyConnectedAs = searchParams.get('already');
       if (success === 'instagram_connected' && alreadyConnectedAs) {
         // The next step is Facebook's screen, which lists every Instagram
@@ -520,39 +563,15 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         // answers for whichever account is open (#158). After Facebook's
         // screen itself (`alreadyVia=facebook`), the same with what to tick.
         const viaFacebook = searchParams.get('alreadyVia') === 'facebook';
-        toast.warning(tSwitch('alreadyConnected', { handle: alreadyConnectedAs }), {
-          duration: 30000,
-          description: viaFacebook
-            ? tSwitch('instagramAlreadyConnectedFacebookDescription', { handle: alreadyConnectedAs })
-            : tSwitch('instagramAlreadyConnectedDescription', { handle: alreadyConnectedAs }),
-          action: {
-            label: tSwitch('chooseOnFacebook'),
-            onClick: () => chooseOnFacebookRef.current(),
-          },
-          ...(viaFacebook
-            ? {}
-            : {
-                cancel: {
-                  label: tSwitch('action'),
-                  onClick: () => useDifferentAccountRef.current('instagram'),
-                },
-              }),
-        });
+        setAccountSwitchNotice({ kind: 'instagram_already', handle: alreadyConnectedAs, viaFacebook });
         loadSocialAccounts();
         return;
       }
       // TikTok the same: it connects whoever is logged in to it in this
-      // browser. The description already says to switch there first, so the
-      // action goes straight to TikTok's authorization page (`hinted`).
+      // browser. The notice says to switch there first, so its action goes
+      // straight to TikTok's authorization page (`hinted`).
       if (success === 'tiktok_connected' && alreadyConnectedAs) {
-        toast.warning(tSwitch('alreadyConnected', { handle: alreadyConnectedAs }), {
-          duration: 30000,
-          description: tSwitch('tiktokHint'),
-          action: {
-            label: tSwitch('action'),
-            onClick: () => useDifferentAccountRef.current('tiktok', { hinted: true }),
-          },
-        });
+        setAccountSwitchNotice({ kind: 'tiktok_already', handle: alreadyConnectedAs });
         loadSocialAccounts();
         return;
       }
@@ -681,9 +700,17 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               break;
             }
             if (platformName) {
-              toast.info(tErrorToasts('connectCancelled', { platform: platformName }), { duration: 6000 });
+              toast.info(tErrorToasts('connectCancelled', { platform: platformName }), {
+                duration: outcomeGuide ? 10000 : 6000,
+                action: outcomeGuide
+                  ? guideButton(outcomeGuide, 'cancelled-or-expired')
+                  : helpButton(`${TROUBLESHOOTING_PAGES.connect}#denied`),
+              });
             } else {
-              toast.info(tErrorToasts('connectCancelledGeneric'), { duration: 6000 });
+              toast.info(tErrorToasts('connectCancelledGeneric'), {
+                duration: 6000,
+                action: helpButton(`${TROUBLESHOOTING_PAGES.connect}#denied`),
+              });
             }
             break;
           // The provider's login took longer than the connect state lives
@@ -694,7 +721,12 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               platformName
                 ? tErrorToasts('connectExpired', { platform: platformName })
                 : tErrorToasts('connectExpiredGeneric'),
-              { duration: 10000 }
+              {
+                duration: 10000,
+                action: outcomeGuide
+                  ? guideButton(outcomeGuide, 'cancelled-or-expired')
+                  : helpButton(`${TROUBLESHOOTING_PAGES.connect}#link-expired`),
+              }
             );
             break;
           // A refusal outside the plans model (legacy limits), from a callback
@@ -709,7 +741,12 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
                     limit: maxSocialAccounts,
                   })
                 : tErrorToasts('socialAccountLimitReached'),
-              { duration: 10000 }
+              {
+                duration: 10000,
+                action: outcomeGuide
+                  ? guideButton(outcomeGuide, 'account-limit')
+                  : helpButton(`${TROUBLESHOOTING_PAGES.planLimits}#accounts`),
+              }
             );
             break;
           // Free, trial, Pro, Business or Scale: over the plan's limit. The answer is the next plan.
@@ -772,13 +809,19 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             break;
           case 'facebook_connection_failed':
           case 'facebook_auth_failed':
-            toast.error(tFailedToasts('facebook'), tryAgainOptions('facebook'));
+            toast.error(tFailedToasts('facebook'), {
+              ...tryAgainOptions('facebook'),
+              cancel: guideButton('facebook', 'before-you-start'),
+            });
             break;
           case 'facebook_invalid_scope':
             toast.error(tErrorToasts('facebookInvalidScope'));
             break;
           case 'facebook_user_denied':
-            toast.error(tErrorToasts('facebookUserDenied'));
+            toast.error(tErrorToasts('facebookUserDenied'), {
+              duration: 10000,
+              action: guideButton('facebook', 'permissions'),
+            });
             break;
           case 'threads_auth_failed':
             toast.error(tFailedToasts('threads'), tryAgainOptions('threads'));
@@ -845,16 +888,25 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             toast.error(tConfigToasts('pinterest'));
             break;
           case 'instagram_auth_failed':
-            toast.error(tFailedToasts('instagram'), tryAgainOptions('instagram'));
+            toast.error(tFailedToasts('instagram'), {
+              ...tryAgainOptions('instagram'),
+              cancel: guideButton('instagram', 'before-you-start'),
+            });
             break;
           // Unified Login (testers only): Meta's picker came back with no
           // Instagram account ticked.
           case 'instagram_no_accounts_shared':
-            toast.error(tErrorToasts('instagramNoAccountsShared'), tryAgainOptions('instagram'));
+            toast.error(tErrorToasts('instagramNoAccountsShared'), {
+              ...tryAgainOptions('instagram'),
+              cancel: guideButton('instagram', 'choose-on-facebook'),
+            });
             break;
           // "Add @B" pressed after its ten minutes, or twice.
           case 'instagram_add_expired':
-            toast.error(tErrorToasts('instagramAddExpired'), tryAgainOptions('instagram'));
+            toast.error(tErrorToasts('instagramAddExpired'), {
+              ...tryAgainOptions('instagram'),
+              cancel: guideButton('instagram', 'wrong-account'),
+            });
             break;
           case 'instagram_insufficient_role':
             toast.error(tErrorToasts('instagramInsufficientRole'), { duration: 8000 });
@@ -877,39 +929,16 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             // asked for stays on offer as the second button.
             const addSession = searchParams.get(ADD_RETURNED_SESSION_PARAM);
             const addAs = searchParams.get(ADD_RETURNED_HANDLES_PARAM);
-            if (platform === 'instagram' && addSession && addAs) {
-              toast.warning(tSwitch('reconnectWrongAccount', { platform: platformName ?? 'Instagram', signedInAs, needs }), {
-                duration: 60000,
-                description: tSwitch('reconnectWrongAccountAddDescription', { addAs, needs }),
-                action: {
-                  label: tSwitch('addReturned', { addAs }),
-                  onClick: () => addReturnedRef.current(addSession),
-                },
-                ...(targetId
-                  ? {
-                      cancel: {
-                        label: tSwitch('reconnectWithLogin', { needs }),
-                        onClick: () => reconnectWithLoginRef.current(targetId, needs, platform),
-                      },
-                    }
-                  : {}),
-              });
-            } else {
-              toast.warning(tSwitch('reconnectWrongAccount', { platform: platformName ?? 'Instagram', signedInAs, needs }), {
-                duration: 30000,
-                description: loginScreen
-                  ? tSwitch('reconnectWrongAccountDescription', { needs })
-                  : tSwitch('reconnectWrongAccountSwitchFirst', { needs, platform: platformName ?? platform }),
-                ...(targetId
-                  ? {
-                      action: {
-                        label: loginScreen ? tSwitch('reconnectWithLogin', { needs }) : tSwitch('reconnectAgain', { needs }),
-                        onClick: () => reconnectWithLoginRef.current(targetId, needs, platform),
-                      },
-                    }
-                  : {}),
-              });
-            }
+            setAccountSwitchNotice({
+              kind: 'reconnect_wrong_account',
+              platform,
+              platformName: platformName ?? signInName(platform) ?? platform,
+              signedInAs,
+              needs,
+              targetId,
+              addReturned: platform === 'instagram' && addSession && addAs ? { session: addSession, addAs } : null,
+              loginScreen,
+            });
             loadSocialAccounts();
             break;
           }
@@ -1011,7 +1040,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
     }
-  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts, tSwitch, tYouTube]);
+  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts, tSwitch, tYouTube, tConnectGuide, locale]);
 
   useEffect(() => {
     if (currentWorkspace?.id && user?.uid) {
@@ -1191,6 +1220,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           await fetchConnectTicket(user, currentWorkspace.id),
           { loginVia: opts.loginVia, switchAccount: opts.switchAccount, chatOrigin: opts.chatOrigin },
         );
+        setAccountSwitchNotice(null);
         markConnectStarted(platform);
         window.location.href = reauthUrl.toString();
       } else {
@@ -1315,6 +1345,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       return;
     }
 
+    setAccountSwitchNotice(null);
     markConnectStarted(platform);
     window.location.href = url.toString();
     // Past the double-tap window, a page still here gets its buttons back
@@ -1375,6 +1406,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
       toast.error(tToasts('connectStartFailed'));
       return;
     }
+    setAccountSwitchNotice(null);
     window.location.href = url.toString();
   };
 
@@ -1747,6 +1779,18 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           )}
 
           {instagramDeclined && instagramDeclinePanel}
+
+          {accountSwitchNotice && (
+            <AccountSwitchNoticePanel
+              notice={accountSwitchNotice}
+              onDismiss={() => setAccountSwitchNotice(null)}
+              onChooseOnFacebook={() => chooseOnFacebookRef.current()}
+              onInstagramLoginAgain={() => useDifferentAccountRef.current('instagram')}
+              onTikTokAgain={() => useDifferentAccountRef.current('tiktok', { hinted: true })}
+              onAddReturned={(session) => addReturnedRef.current(session)}
+              onReconnect={(accountId, needs, platform) => reconnectWithLoginRef.current(accountId, needs, platform)}
+            />
+          )}
 
           {accountsLoading ? (
             <div className="flex items-center justify-center py-12 rounded-[6px] border border-rule bg-white">

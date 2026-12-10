@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { raisedButtonClass } from '@/components/ui/raised-button';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { FACEBOOK_CREATE_PAGE_URL } from '@/lib/socials/facebook-page-recovery';
+import { connectGuideHref, type ConnectGuideSection } from '@/lib/socials/connect-guides';
 import {
   ConnectRecoveryPanel,
   RecoveryStep,
@@ -19,11 +20,19 @@ export type FacebookNoPagesReason = 'no_facebook_pages' | 'no_facebook_pages_ret
  * `declined`: Meta answered the dialog with `access_denied` (#3055). It need
  * not be a real no: someone can "decline" and still connect on a later try.
  * Meta ends the dialog that
- * way when the user presses Edit access and stops at the Business portfolio
+ * way when the user presses Edit settings and stops at the Business portfolio
  * or Page step, or unticks a permission. So instead of a "cancelled" toast,
  * the panel says what to pick before the retry.
  */
 export type FacebookRecoveryReason = FacebookNoPagesReason | 'declined' | 'no_new_page';
+
+/** Where each outcome's "Read the guide" lands in the Facebook connect guide. */
+const GUIDE_SECTION: Record<FacebookRecoveryReason, ConnectGuideSection<'facebook'>> = {
+  declined: 'not-finished',
+  no_new_page: 'no-new-page',
+  no_facebook_pages: 'no-pages',
+  no_facebook_pages_retry_business: 'business-portfolio',
+};
 
 /**
  * Facebook came back with zero Pages. The panel that replaces the toast.
@@ -59,6 +68,7 @@ export function FacebookPageRecovery({
   onDismiss: () => void;
 }) {
   const t = useTranslations('socials.facebookRecovery');
+  const guideHref = connectGuideHref('facebook', GUIDE_SECTION[reason]);
   const createPageLink = (label: string, className: string) => (
     <a href={FACEBOOK_CREATE_PAGE_URL} target="_blank" rel="noopener noreferrer" className={className}>
       {label}
@@ -75,6 +85,7 @@ export function FacebookPageRecovery({
         body={t('declined.body')}
         dismissLabel={t('dismiss')}
         onDismiss={onDismiss}
+        guideHref={guideHref}
       >
         <ol className={`${recoveryListClass} list-decimal pl-[45px]`}>
           <RecoveryStep>{t('declined.step1')}</RecoveryStep>
@@ -107,6 +118,7 @@ export function FacebookPageRecovery({
         body={t('noNewPage.body')}
         dismissLabel={t('dismiss')}
         onDismiss={onDismiss}
+        guideHref={guideHref}
       >
         <ol className={recoveryListClass}>
           <RecoveryStep title={t('noNewPage.unticked.title')}>{t('noNewPage.unticked.body')}</RecoveryStep>
@@ -133,6 +145,7 @@ export function FacebookPageRecovery({
         body={t('stillNone.body')}
         dismissLabel={t('dismiss')}
         onDismiss={onDismiss}
+        guideHref={guideHref}
       >
         <ol className={`${recoveryListClass} list-decimal pl-[45px]`}>
           <RecoveryStep>{t('stillNone.step1')}</RecoveryStep>
@@ -160,6 +173,7 @@ export function FacebookPageRecovery({
       body={t('body')}
       dismissLabel={t('dismiss')}
       onDismiss={onDismiss}
+        guideHref={guideHref}
     >
       <ol className={recoveryListClass}>
         <RecoveryStep title={t('noPage.title')}>
@@ -172,7 +186,7 @@ export function FacebookPageRecovery({
       <div className={recoveryActionsClass}>
         {/* Business access is the only retry. A plain retry re-sends the
             grant Meta already holds, so it comes straight back with the same
-            zero Pages unless the user finds "Edit access" on Meta's screen,
+            zero Pages unless the user finds "Edit settings" on Meta's screen,
             so a plain retry from this panel loops back to the same code and
             never reaches the business-access outcome. Business Login
             always shows Meta's asset picker, so it also covers the user who

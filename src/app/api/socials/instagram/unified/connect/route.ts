@@ -5,6 +5,7 @@ import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
+import { connectDeviceFromRequest } from '@/lib/socials/connect-device';
 import { INSTAGRAM_UNIFIED_CALLBACK_PATH, instagramUnifiedAuthUrl } from '@/lib/socials/instagram-unified-login';
 import {
   INSTAGRAM_UNIFIED_HANDOFF_PARAM,
@@ -32,13 +33,16 @@ export async function GET(request: NextRequest) {
   const onboarding = searchParams.get('onboarding') === 'true';
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
+  // Device, OS, in-app browser and AI client (`connect-device.ts`); a handoff
+  // from instagram/connect forwards its query, `client` included.
+  const device = connectDeviceFromRequest(request);
 
   // A client link is never on Unified Login, whatever a handoff says.
   let source = clientLinkId ? null : readUnifiedHandoff(searchParams.get(INSTAGRAM_UNIFIED_HANDOFF_PARAM), userId);
   // Landed here without the handoff, so instagram/connect's limit pre-check
   // never ran: ask it here, before Facebook's login.
   if (!source) {
-    const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'instagram', searchParams });
+    const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'instagram', searchParams, device });
     if (limitRefusal) return limitRefusal;
     const decision = await instagramLoginVariant(userId, {
       workspaceId,
@@ -96,6 +100,7 @@ export async function GET(request: NextRequest) {
     switchAccount,
     loginType: 'unified',
     loginVariantSource: source,
+    device,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));

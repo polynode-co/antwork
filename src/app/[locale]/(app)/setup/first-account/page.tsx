@@ -42,6 +42,7 @@ import {
 } from '@/lib/connections/first-account-setup'
 import { fetchOwnedAccounts, fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client'
 import { isPickerSessionSpent } from '@/lib/connections/pending-picker'
+import { browserConnectDevice, metaConnectDeviceProps } from '@/lib/socials/connect-device'
 
 /**
  * "Where should <client> post?" — the tab the consent page opens for an account
@@ -181,6 +182,9 @@ function FirstAccountStep() {
       platform: pending.platform,
       seconds_away: pending.secondsAway,
       surface: 'first_account',
+      // The same device fields as the server's connect events, with the
+      // assistant this step was opened for.
+      ...metaConnectDeviceProps(pending.platform, browserConnectDevice(searchParams.get('client'))),
     })
     const platform = parseConnectIntent(pending.platform)
     if (!platform) return

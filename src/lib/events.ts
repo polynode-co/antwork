@@ -124,6 +124,16 @@ export const EVENTS = {
   // The agent service sends the same event for a client's own /oauth/revoke,
   // so one event counts every deliberate disconnect.
   AI_CLIENT_DISCONNECTED: 'ai_client_disconnected',
+  // The self-hosted relay (`agent-service/app/relay/`), all four sent by the
+  // agent service with the connection (`selfhosted:<id>`) as `distinct_id`.
+  // Counts only: `method`, `status`, `reason`, `instance_version`; never the
+  // instance's address or anything relayed. `opened` on the consent page is the
+  // browser's: someone chose "Use my self-hosted Antwork".
+  SELF_HOSTED_RELAY_OPENED: 'self_hosted_relay_opened',
+  SELF_HOSTED_RELAY_CONNECTED: 'self_hosted_relay_connected',
+  SELF_HOSTED_RELAY_CALL: 'self_hosted_relay_call',
+  SELF_HOSTED_RELAY_ERROR: 'self_hosted_relay_error',
+  SELF_HOSTED_RELAY_DISCONNECTED: 'self_hosted_relay_disconnected',
   // The first-account step the consent page opens for an account with nothing
   // to post to (see `first-account-setup.ts`). `state` is `pick` or
   // `connected`; the connect itself is `social_account_connected`, server-side.
@@ -343,6 +353,19 @@ export const EVENTS = {
   SUBSCRIPTION_CHANGED: 'subscription_changed',
   SUBSCRIPTION_CANCELLED: 'subscription_cancelled',
   PAYMENT_FAILED: 'payment_failed',
+
+  // A failed renewal on a paid plan (`billing/past-due.ts`), measured from the
+  // failure to the recovery. `payment_failed_notice` once per failed invoice
+  // (never per retry), the trigger of the "update your card" email, with the
+  // plan, the grace's end and the link that pays the invoice;
+  // `past_due_banner_shown` once a day per browser while the in-app banner
+  // is on screen; `past_due_update_clicked` from its button (`target`:
+  // `invoice` or `portal`); `payment_recovered` from the server when the
+  // subscription is paid again, with `days_to_recover` and `within_grace`.
+  PAYMENT_FAILED_NOTICE: 'payment_failed_notice',
+  PAST_DUE_BANNER_SHOWN: 'past_due_banner_shown',
+  PAST_DUE_UPDATE_CLICKED: 'past_due_update_clicked',
+  PAYMENT_RECOVERED: 'payment_recovered',
 
   // Per-account billing — the current billing model.
   //

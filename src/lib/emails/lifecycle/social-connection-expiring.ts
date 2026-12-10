@@ -1,7 +1,7 @@
 import { emailEyebrow, emailHeading, emailHero, emailText } from '../../email-layout'
 import type { Locale } from './blocks'
 import { emailActions, emailActionsText, emailTag, noticePanel, panelText } from './notice-blocks'
-import { LIQUID_PLATFORM_NAME, bilingualEmail, homeLink, withUtm, type LocalizedEmail } from './shell'
+import { LIQUID_PLATFORM_NAME, bilingualEmail, withUtm, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 /**
@@ -63,8 +63,7 @@ const COPY = {
     tag: branch('check needed', EXPIRY_CLAUSE.en),
     note: `${LIQUID_PLATFORM_NAME} asks you to sign in again every 60 days. Reconnecting is that sign-in.`,
     cta: branch('Open Instagram', `Reconnect ${LIQUID_PLATFORM_NAME}`),
-    postsLink: 'Open your posts',
-    helpLink: 'Why Instagram disconnects',
+    helpLink: branch('Why Instagram disconnects', 'Why connections end'),
     human: 'Getting this more often than seems right? Reply, that is a bug Iker wants to know about.',
     preheader: 'Ten seconds, and your scheduled posts keep going out.',
     reason: 'You get this because a connected account needs attention.',
@@ -84,8 +83,7 @@ const COPY = {
     tag: branch('revisión pendiente', EXPIRY_CLAUSE.es),
     note: `${LIQUID_PLATFORM_NAME} te pide iniciar sesión de nuevo cada 60 días. Volver a conectar es ese inicio de sesión.`,
     cta: branch('Abrir Instagram', `Volver a conectar ${LIQUID_PLATFORM_NAME}`),
-    postsLink: 'Abrir tus posts',
-    helpLink: 'Por qué Instagram se desconecta',
+    helpLink: branch('Por qué Instagram se desconecta', 'Por qué terminan las conexiones'),
     human: '¿Te llega esto más a menudo de lo que parece normal? Responde, es un bug que Iker quiere conocer.',
     preheader: 'Diez segundos y tus posts programados siguen publicándose.',
     reason: 'Recibes esto porque una cuenta conectada necesita tu atención.',
@@ -93,10 +91,6 @@ const COPY = {
 }
 
 const PLATFORM = 'event.properties.platform'
-
-/** Instagram only: its disconnections have four causes, explained on one docs page. */
-const instagramBranch = (instagram: string, other: string) =>
-  `{% if ${PLATFORM} == 'instagram' %}${instagram}{% else %}${other}{% endif %}`
 
 /**
  * Instagram and Threads expire every 60 days by design, so the panel says so;
@@ -107,15 +101,17 @@ const sixtyDayNote = (inner: string) =>
 
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
-  const helpUrl = withUtm(
-    `https://antwork.io${locale === 'es' ? '/es' : ''}/docs/troubleshooting/instagram-disconnected`,
-    { campaign: 'social-connection-expiring', content: 'help' }
+  // A held Instagram account: what its notice means. Any expiry: why networks
+  // end connections, and how to reconnect keeping the schedule. Branched on the
+  // unquoted checkpoint flag, because an `href` cannot hold quoted Liquid.
+  const docs = `https://antwork.io${locale === 'es' ? '/es' : ''}/docs/troubleshooting`
+  const helpUrl = branch(
+    withUtm(`${docs}/instagram-disconnected#confirm`, { campaign: 'social-connection-expiring', content: 'help' }),
+    withUtm(`${docs}/account-disconnected#expiring`, { campaign: 'social-connection-expiring', content: 'help' })
   )
-  const postsUrl = homeLink(locale, 'posts', { campaign: 'social-connection-expiring', content: 'open-posts' })
   const url = branch('https://www.instagram.com/', reconnectUrl(locale))
   const button = { href: url, label: c.cta }
   const help = { href: helpUrl, label: c.helpLink }
-  const posts = { href: postsUrl, label: c.postsLink }
   const head = `${accountRef(c.fallback, { html: false })} · ${LIQUID_PLATFORM_NAME}`
   return {
     subject: c.heading,
@@ -130,14 +126,14 @@ function render(locale: Locale): LocalizedEmail {
         tag: emailTag(c.tag, 'danger'),
         body: sixtyDayNote(panelText(c.note, { last: true })),
       }),
-      instagramBranch(emailActions(button, help), emailActions(button, posts)),
+      emailActions(button, help),
     ].join('\n'),
     text: [
       c.heading,
       '',
       c.lead(accountRef(c.fallback, { html: false })) + sixtyDayNote(`\n\n${c.note}`),
       '',
-      instagramBranch(emailActionsText(button, help), emailActionsText(button, posts)),
+      emailActionsText(button, help),
     ].join('\n'),
   }
 }

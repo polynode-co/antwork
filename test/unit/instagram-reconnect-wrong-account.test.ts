@@ -209,28 +209,31 @@ describe('Instagram Login reconnect that comes back as another account', () => {
 
 describe('Connections answers it', () => {
   const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8')
+  const notice = () => read('src/components/socials/account-switch-notice.tsx')
 
   it('warns with both accounts and reconnects the same doc with the login screen', () => {
     const tab = read('src/components/workspace/socials-tab.tsx')
     const start = tab.slice(tab.indexOf("case 'reconnect_wrong_account':"))
     const branch = start.slice(0, start.indexOf('break;'))
-    expect(branch).toContain("tSwitch('reconnectWrongAccount'")
-    expect(branch).toContain('reconnectWithLoginRef.current(targetId, needs, platform)')
+    expect(branch).toContain("kind: 'reconnect_wrong_account'")
     // Instagram and Facebook get the login screen; the others switch on the
     // provider's site first (#3523).
     expect(branch).toContain('canForceLogin(platform) && !switchAccountHint(platform)')
-    expect(branch).toContain("tSwitch('reconnectWrongAccountSwitchFirst'")
+    expect(tab).toContain('reconnectWithLoginRef.current(accountId, needs, platform)')
+    expect(notice()).toContain("t('signedInAsTitle'")
+    expect(notice()).toContain("t('reconnectWrongAccountSwitchFirst'")
     expect(tab).toContain('{ switchAccount: true }')
     expect(tab).toContain('switchAccount: opts.switchAccount')
   })
 
-  // #158: one press adds what came back; reconnecting stays the second button.
+  // #158: one press adds what came back; reconnecting stays the second control.
   it('offers "Add @B" through the add route when the callback kept the account', () => {
     const tab = read('src/components/workspace/socials-tab.tsx')
     const start = tab.slice(tab.indexOf("case 'reconnect_wrong_account':"))
     const branch = start.slice(0, start.indexOf('break;'))
-    expect(branch).toContain("tSwitch('addReturned', { addAs })")
-    expect(branch).toContain('addReturnedRef.current(addSession)')
+    expect(branch).toContain("platform === 'instagram' && addSession && addAs ? { session: addSession, addAs } : null")
+    expect(notice()).toContain("t('addReturned', { addAs: addReturned.addAs })")
+    expect(tab).toContain('addReturnedRef.current(session)')
     expect(tab).toContain("'/api/socials/instagram/add-returned'")
   })
 
@@ -238,24 +241,25 @@ describe('Connections answers it', () => {
     const tab = read('src/components/workspace/socials-tab.tsx')
     const start = tab.slice(tab.indexOf("if (success === 'instagram_connected' && alreadyConnectedAs)"))
     const branch = start.slice(0, start.indexOf('return;'))
-    expect(branch).toContain("tSwitch('chooseOnFacebook')")
-    expect(branch).toContain('chooseOnFacebookRef.current()')
+    expect(branch).toContain("kind: 'instagram_already'")
+    expect(notice()).toContain("primary(t('chooseOnFacebook'), onChooseOnFacebook)")
+    expect(tab).toContain('onChooseOnFacebook={() => chooseOnFacebookRef.current()}')
     expect(tab).toContain("handleConnect('instagram', { facebookLogin: true })")
     expect(tab).toContain("url.searchParams.set(INSTAGRAM_LOGIN_VIA_PARAM, 'unified')")
   })
 
   it.each(['en', 'es'])('ships the copy in %s', (locale) => {
     const copy = JSON.parse(read(`src/messages/${locale}.json`)).socials.switchAccount
-    expect(copy.reconnectWrongAccount).toEqual(expect.stringContaining('{signedInAs}'))
-    expect(copy.reconnectWrongAccount).toEqual(expect.stringContaining('{needs}'))
+    expect(copy.signedInAsTitle).toEqual(expect.stringContaining('{signedInAs}'))
+    expect(copy.signedInAsAddBody).toEqual(expect.stringContaining('{needs}'))
     expect(copy.reconnectWrongAccountDescription).toEqual(expect.stringContaining('{needs}'))
     expect(copy.reconnectWithLogin).toEqual(expect.stringContaining('{needs}'))
     expect(copy.reconnectWrongAccountSwitchFirst).toEqual(expect.stringContaining('{platform}'))
     expect(copy.reconnectAgain).toEqual(expect.stringContaining('{needs}'))
     expect(copy.addReturned).toEqual(expect.stringContaining('{addAs}'))
-    expect(copy.reconnectWrongAccountAddDescription).toEqual(expect.stringContaining('{addAs}'))
     expect(copy.chooseOnFacebook).toBeTruthy()
-    expect(copy.instagramAlreadyConnectedDescription).toEqual(expect.stringContaining('{handle}'))
-    expect(copy.instagramAlreadyConnectedFacebookDescription).toEqual(expect.stringContaining('{handle}'))
+    expect(copy.tryInstagramLoginAgain).toBeTruthy()
+    expect(copy.instagramAlreadyBody).toBeTruthy()
+    expect(copy.instagramAlreadyViaFacebookBody).toEqual(expect.stringContaining('{handle}'))
   })
 })

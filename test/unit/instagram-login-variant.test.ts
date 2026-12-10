@@ -1,8 +1,8 @@
 /**
  * Which flow Connect Instagram takes (`instagram-login-variant.ts`): testers
- * and client links fixed, a reconnect kept on its account's flow, a workspace
- * that already holds Instagram kept on it, and only a new connect split by
- * the `instagram-unified-login` flag, failing closed to Instagram Login.
+ * and client links fixed, a reconnect kept on its account's flow, and every
+ * new connect, whatever the workspace already holds, split by the
+ * `instagram-unified-login` flag, failing closed to Instagram Login.
  */
 const TESTER = 'TestUid020000000000000000000'
 
@@ -143,17 +143,14 @@ describe('instagramLoginVariant', () => {
     }
   })
 
-  it('keeps a workspace that already holds Instagram on that flow, so no account moves', async () => {
-    flagValue = true
-    docs.push({ id: 'igl', workspaceId: 'ws1', platform: 'instagram', loginType: 'instagram_business_login', isActive: false })
-    expect(await decide('someone')).toEqual({ variant: 'instagram', source: 'existing_account' })
-    docs.length = 0
+  it("does not send a new connect through Facebook's dialog because the workspace holds a Facebook-route account", async () => {
     flagValue = false
-    docs.push({ id: 'uni', workspaceId: 'ws1', platform: 'instagram', loginType: 'unified_login' })
-    expect(await decide('someone')).toEqual({ variant: 'unified', source: 'existing_account' })
+    docs.push({ id: 'uni', workspaceId: 'ws1', platform: 'instagram', loginType: 'unified_login', isActive: true })
+    expect(await decide('someone')).toEqual({ variant: 'instagram', source: 'flag' })
     docs.push({ id: 'igl', workspaceId: 'ws1', platform: 'instagram', loginType: 'instagram_business_login' })
-    expect(await decide('someone')).toEqual({ variant: 'instagram', source: 'existing_account' })
-    expect(evaluateFlags).not.toHaveBeenCalled()
+    expect(await decide('someone')).toEqual({ variant: 'instagram', source: 'flag' })
+    // That account's own reconnect still keeps its flow.
+    expect(await decide('someone', { isReconnect: true, reauthAccountId: 'uni' })).toEqual({ variant: 'unified', source: 'reconnect' })
   })
 
   it('splits a new connect by the flag, for the Firebase uid', async () => {
@@ -186,10 +183,9 @@ describe('instagramLoginVariant', () => {
     expect(await pending).toEqual({ variant: 'instagram', source: 'fallback' })
   })
 
-  it('fails closed when the account read fails, without asking the flag', async () => {
+  it("fails closed when a reconnect's account read fails, without asking the flag", async () => {
     failReads = true
     flagValue = true
-    expect(await decide('uid-1')).toEqual({ variant: 'instagram', source: 'fallback' })
     expect(await decide('uid-1', { isReconnect: true, reauthAccountId: 'uni' })).toEqual({
       variant: 'instagram',
       source: 'fallback',

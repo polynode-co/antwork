@@ -7,7 +7,7 @@ import { reportHandledError } from '@/lib/error-reporting';
 import { reportClientFailure } from '@/lib/client-failure'
 import { FileText, Clock, Paperclip, Pencil, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount, UserTag } from '@/types/database'
@@ -391,6 +391,7 @@ export function ComposeCanvas({
   heading,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
+  const locale = useLocale()
   const tStorage = useTranslations('media.storage')
 
 
@@ -594,6 +595,13 @@ export function ComposeCanvas({
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[]>([])
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
   const [mediaPreviewOpen, setMediaPreviewOpen] = React.useState(false)
+  // The media viewer, from a thumbnail under the editor or an image in the
+  // preview card.
+  const openMediaViewer = React.useCallback((urls: string[], index: number) => {
+    setSelectedMediaUrls(urls)
+    setSelectedMediaIndex(index)
+    setMediaPreviewOpen(true)
+  }, [])
   // Always-current refs — eliminates stale closure issues in callbacks.
   // Updated synchronously on every render, so reading .current in any
   // callback always returns the latest value regardless of useCallback recreation timing.
@@ -938,9 +946,14 @@ export function ComposeCanvas({
           label: tMedia('retryUpload'),
           onClick: () => { void uploadAndAttachRef.current(failed) },
         },
+        // Why uploads stop and what helps (`/docs/troubleshooting/media#web-upload`), in a new tab.
+        cancel: {
+          label: tMedia('howToFix'),
+          onClick: () => { window.open(`${locale === 'es' ? '/es' : ''}/docs/troubleshooting/media#web-upload`, '_blank', 'noopener') },
+        },
       }
     )
-  }, [user?.uid, workspaceId, setPostMedia, tMedia, tStorage, isMobileDevice])
+  }, [user?.uid, workspaceId, setPostMedia, tMedia, tStorage, isMobileDevice, locale])
   uploadAndAttachRef.current = uploadAndAttach
 
   // Paste (anywhere on the page) and drop (on the editor card), through the
@@ -1807,11 +1820,7 @@ export function ComposeCanvas({
                     }
                   }}
                   onNewMediaFilesChange={() => {}}
-                  onMediaClick={(urls, index) => {
-                    setSelectedMediaUrls(urls)
-                    setSelectedMediaIndex(index)
-                    setMediaPreviewOpen(true)
-                  }}
+                  onMediaClick={openMediaViewer}
                   onAddMedia={openAddMedia}
                   sources={isMobileDevice ? undefined : (
                     <MediaSources
@@ -1988,6 +1997,7 @@ export function ComposeCanvas({
           datePickerOpenSignal={datePickerOpenSignal}
           onDatePickerOpened={() => setDatePickerOpenSignal(0)}
           optionsFocus={isMobileDevice ? null : optionsFocus}
+          onPreviewMediaClick={openMediaViewer}
           onOptionsFocusHandled={() => setOptionsFocus(null)}
         />
       )}
@@ -2043,7 +2053,13 @@ export function ComposeCanvas({
           />
           <MobilePreviewSheet
             open={previewSheetOpen}
-            onOpenChange={setPreviewSheetOpen}
+            // The media viewer opens over the sheet from its preview card and
+            // sits outside it, so a click or Escape in the viewer would read
+            // as a dismissal of the sheet: it stays until the viewer closes.
+            onOpenChange={(next) => {
+              if (!next && mediaPreviewOpen) return
+              setPreviewSheetOpen(next)
+            }}
             previewPost={
               draftPost || displayPost
                 ? ({
@@ -2057,6 +2073,7 @@ export function ComposeCanvas({
               .filter((a): a is SocialAccount => Boolean(a))}
             forkedTexts={forkedTexts}
             blocked={mobileBlocked}
+            onMediaClick={openMediaViewer}
           />
         </>
       )}
@@ -2148,6 +2165,7 @@ export function ComposeCanvas({
                   onClearDecision={onClearDecision}
                   mobileDrawerMode
                   optionsFocus={optionsFocus}
+                  onPreviewMediaClick={openMediaViewer}
                   onOptionsFocusHandled={() => setOptionsFocus(null)}
                 />
               </div>

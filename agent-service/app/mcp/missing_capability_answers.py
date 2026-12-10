@@ -14,17 +14,22 @@ from __future__ import annotations
 
 import re
 
+#: The page that lists what Antwork does not do and where the user does it instead.
+HELP_URL = "https://antwork.io/docs/mcp/troubleshooting#no-tool-for-that"
+
 _CLOSING = (
     "Say so plainly to the user, without suggesting a workaround Antwork cannot do. "
     "What Antwork can do (the post, its media, its settings) stays available: "
-    "editUrl and settingsUrl on the post open it."
+    "editUrl and settingsUrl on the post open it. "
+    f"What Antwork does not do, for the user to read: {HELP_URL}"
 )
 
 _FALLBACK = (
     "No Antwork tool does this today, and the request has been recorded. "
     "Tell the user plainly; if the network's own app can do it, say where. "
     "What Antwork can do (the post, its media, its settings) stays available: "
-    "editUrl and settingsUrl on the post open it."
+    "editUrl and settingsUrl on the post open it. "
+    f"What Antwork does not do, for the user to read: {HELP_URL}"
 )
 
 # A read verb shortly before "story" or "stories": retrieve, list, check them.
@@ -271,6 +276,24 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "account is reconnected, or move to another account of the same workspace with "
         "update_post(post_id, account_id=...). Published posts stay; posts do not move "
         "between workspaces.",
+    ),
+    (
+        # An Instagram or Facebook connect that will not go through (#188):
+        # the guides hold one section per problem, and the AI hands over the
+        # link instead of guessing at Meta's screens.
+        (
+            r"\b(instagram|ig|facebook|fb)\b",
+            r"\b(connect\w*|reconnect\w*|conect\w*|log ?in|sign\w* in|authori[sz]\w*|link (my|an?|the) account)\b",
+        ),
+        "Connecting Instagram or Facebook is done by the user on the network's own screens; "
+        "no tool can finish or bypass them. Each connect problem has its fix in Antwork's "
+        "guides, to share as a link: Instagram (personal account, a second or wrong account, "
+        "the iPhone app sending them back, Choose on Facebook, checkpoints, links opened "
+        "inside an AI app) at https://antwork.io/docs/troubleshooting/instagram-connect, and "
+        "Facebook (Edit settings instead of Continue, no Pages, Business portfolio, a Page not "
+        "listed, permissions, access revoked) at "
+        "https://antwork.io/docs/troubleshooting/facebook-connect. get_connection_urls gives "
+        "a fresh connect link.",
     ),
     (
         (r"\b(paused|stay active|active accounts?|reactivate)\b",),

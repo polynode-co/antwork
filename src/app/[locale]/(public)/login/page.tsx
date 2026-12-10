@@ -581,6 +581,17 @@ function AuthForm() {
                         </button>
                       </p>
                     )}
+                    <Link
+                      href={`/docs/troubleshooting/sign-in#${
+                        googleFailed === UNFINISHED || googleFailed === 'auth/popup-closed-by-user'
+                          ? 'google-closed'
+                          : googleFailed === 'auth/network-request-failed' ? 'network' : 'google-blocked'
+                      }`}
+                      target="_blank"
+                      className="block font-sans text-[12.5px] text-[#555555] underline underline-offset-2 hover:text-[#1A1A1A]"
+                    >
+                      {tMagic('howToFix')}
+                    </Link>
                   </div>
                 )}
                 <div className="space-y-1.5">

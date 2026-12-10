@@ -32,7 +32,7 @@ interface NavItemDef {
 }
 
 interface NavGroupDef {
-  key: 'start' | 'tools' | 'networks' | 'selfHosting' | 'project'
+  key: 'start' | 'tools' | 'networks' | 'help' | 'selfHosting' | 'project'
   items: ReadonlyArray<NavItemDef>
 }
 
@@ -47,6 +47,8 @@ export const DOCS_SIDEBAR: ReadonlyArray<NavGroupDef> = [
       { key: 'quickstart', href: '/docs/quickstart' },
       { key: 'connectAi', href: '/docs/mcp#quick-start' },
       { key: 'connectAccounts', href: '/docs/troubleshooting/connect-account' },
+      { key: 'instagramConnect', href: '/docs/troubleshooting/instagram-connect' },
+      { key: 'facebookConnect', href: '/docs/troubleshooting/facebook-connect' },
       { key: 'limits', href: '/docs/limits' },
       { key: 'troubleshooting', href: '/docs/troubleshooting' },
     ],
@@ -70,6 +72,19 @@ export const DOCS_SIDEBAR: ReadonlyArray<NavGroupDef> = [
     items: [
       ...SIDEBAR_NETWORKS.map((p) => ({ key: p, href: `/docs/platforms#${p}` })),
       { key: 'allNetworks', href: '/docs/platforms', more: true },
+    ],
+  },
+  {
+    // The troubleshooting pages people are sent to most, by how many hit each.
+    key: 'help',
+    items: [
+      { key: 'tsPostFailed', href: '/docs/troubleshooting/post-failed' },
+      { key: 'tsDisconnected', href: '/docs/troubleshooting/account-disconnected' },
+      { key: 'tsSignIn', href: '/docs/troubleshooting/sign-in' },
+      { key: 'tsPlanLimits', href: '/docs/troubleshooting/plan-limits' },
+      { key: 'tsComments', href: '/docs/troubleshooting/comments' },
+      { key: 'tsMedia', href: '/docs/troubleshooting/media' },
+      { key: 'allTroubleshooting', href: '/docs/troubleshooting', more: true },
     ],
   },
   {

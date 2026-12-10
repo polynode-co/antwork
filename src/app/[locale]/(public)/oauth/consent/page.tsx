@@ -38,6 +38,7 @@ import { clearGoogleAttempt, googleStallsHere, markGoogleAttempt, openInSafari, 
 import { cameFromBrowserHandoff, getDefaultBrowser } from '@/lib/in-app-browser'
 import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy, Unlink, Gift, RotateCw } from 'lucide-react'
 import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
+import { SelfHostedConnect } from '@/components/oauth/self-hosted-connect'
 
 interface ScopeInfo {
   /** Message key under `oauthConsent.scopes` for the label and description. */
@@ -160,6 +161,9 @@ export default function OAuthConsentPage() {
   const [error, setError] = useState<string | null>(null)
   const [switching, setSwitching] = useState(false)
   const [promptCopied, setPromptCopied] = useState(false)
+  // "Use my self-hosted Antwork": answer this request with an instance instead
+  // of an Antwork account (`self-hosted-connect.tsx`).
+  const [selfHostedOpen, setSelfHostedOpen] = useState(false)
   const locale = useLocale()
 
   /**
@@ -1160,6 +1164,34 @@ export default function OAuthConsentPage() {
           </div>
         )}
       </div>
+
+      {/* Self-hosters answer with their own instance instead of an account.
+          Offered signed in or out: the instance needs no Antwork account. */}
+      {selfHostedOpen ? (
+        <SelfHostedConnect
+          agentUrl={agentServiceUrl(window.location.origin)}
+          requestId={requestId}
+          clientLabel={clientLabel}
+          onRedirect={() => {
+            redirected.current = true
+            writeConsentHistory(window.localStorage, markDecided(readConsentHistory(window.localStorage), requestId))
+          }}
+        />
+      ) : (
+        <div className="w-full max-w-[520px] mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              trackEvent(EVENTS.SELF_HOSTED_RELAY_OPENED, { client_name: clientName, was_signed_in: isAuthenticated })
+              setSelfHostedOpen(true)
+            }}
+            disabled={submitting}
+            className="text-[12.5px] font-semibold text-ink-muted underline underline-offset-2 decoration-[#D8D3C9] hover:text-ink transition-colors disabled:opacity-50"
+          >
+            {t('selfHosted.open')}
+          </button>
+        </div>
+      )}
 
       {/* Leaves without deciding; Allow and Deny stay the only decisions. */}
       <div className="w-full max-w-[520px] mt-4 flex justify-center">

@@ -145,6 +145,7 @@ describe('the re-seal', () => {
       client_links: [{ id: 'l1', data: { tokenCipher: legacySeal('client-link-token', 'tok') }, version: 1 }],
       routines: [{ id: 'r1', data: { trigger: { kind: 'claude_routine', tokenSealed: legacySeal('routine-trigger', 'sk-ant-oat01-r') } }, version: 1 }],
       mcp_event_subscriptions: [{ id: 's1', data: { secretSealed: legacySeal('mcp-event-secret', 'evt') }, version: 1 }],
+      self_hosted_connections: [{ id: 'h1', data: { sealedKey: legacySeal('self-hosted-api-key', 'ak_relay') }, version: 1 }],
     } as Record<string, Doc[]>
   }
 
@@ -155,6 +156,7 @@ describe('the re-seal', () => {
       'client_links.tokenCipher',
       'routines.trigger.tokenSealed',
       'mcp_event_subscriptions.secretSealed',
+      'self_hosted_connections.sealedKey',
     ])
   })
 
@@ -174,7 +176,7 @@ describe('the re-seal', () => {
     const { db, writes } = fakeDb(data)
     await resealAll(db, { dryRun: false, batchSize: 2 })
     expect(writes.map((w) => `${w.collection}/${w.id}`).sort()).toEqual(
-      ['client_links/l1', 'mcp_event_subscriptions/s1', 'routines/r1', 'slack_connections/a', 'webhook_endpoints/w2'].sort()
+      ['client_links/l1', 'mcp_event_subscriptions/s1', 'routines/r1', 'self_hosted_connections/h1', 'slack_connections/a', 'webhook_endpoints/w2'].sort()
     )
     // MCP_CONNECT_SECRET can now rotate: nothing depends on it.
     process.env.MCP_CONNECT_SECRET = 'rotated'

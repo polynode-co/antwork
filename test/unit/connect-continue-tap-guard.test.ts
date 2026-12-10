@@ -41,7 +41,7 @@ describe('connect page wiring', () => {
 
   it('passes the guard before tracking or navigating', () => {
     const body = page.slice(page.indexOf('const continueHere = () => {'), page.indexOf('const pageUrl'))
-    expect(body).toMatch(/if \(!connectUrl \|\| !tapGuard\.current\.take\(\)\) return;\s*setOpening\(true\);\s*track\('continue'\);\s*window\.location\.assign\(connectUrl\);/)
+    expect(body).toMatch(/if \(!connectUrl \|\| !tapGuard\.current\.take\(\)\) return;\s*setOpening\(true\);\s*track\('continue'\);\s*(?:if \(igOnIPhone\) markConnectStarted\('instagram'\);\s*)?window\.location\.assign\(connectUrl\);/)
   })
 
   it('shows the tap took: disabled, busy, a spinner and "Opening {platform}…"', () => {

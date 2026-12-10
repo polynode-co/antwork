@@ -253,7 +253,12 @@ async def test_a_failed_publish_completes_with_the_reason(db, platform):
     done = (await _post(_task_request("tasks/get", handle["taskId"])))["result"]
     assert done["status"] == "completed"
     detail = _tool_payload(done["result"])["platforms"]["youtube"]
-    assert detail == {"status": "failed", "error": "Video too long", "advice": "Trim it"}
+    assert detail == {
+        "status": "failed",
+        "error": "Video too long",
+        "advice": "Trim it",
+        "helpUrl": "https://antwork.io/docs/troubleshooting/post-failed#youtube",
+    }
 
 
 async def test_a_batch_task_settles_the_pending_posts_and_keeps_the_rest(db, platform):

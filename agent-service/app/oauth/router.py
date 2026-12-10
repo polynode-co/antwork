@@ -53,6 +53,8 @@ from app.oauth.storage import (
     verify_client_secret,
     verify_refresh_token_detailed,
 )
+from app.relay import connections as relay_connections
+from app.relay.connections import connection_id_of
 
 logger = logging.getLogger(__name__)
 
@@ -626,6 +628,21 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     # The registration was used, so it no longer expires (`UNUSED_CLIENT_TTL`).
     mark_client_used(body.client_id)
 
+    # A self-hosted connection (`app/relay/`) has no Antwork account behind it:
+    # no profile, workspace or signup to make, and its connect was already
+    # counted as `self_hosted_relay_connected`. Just the tokens.
+    if connection_id_of(user_id):
+        refresh_token = secrets.token_urlsafe(48)
+        access_token = create_access_token(user_id, scope, body.client_id, grant_id(refresh_token))
+        store_refresh_token(refresh_token, user_id, body.client_id, scope)
+        return {
+            "access_token": access_token,
+            "token_type": "Bearer",
+            "expires_in": ACCESS_TOKEN_TTL,
+            "refresh_token": refresh_token,
+            "scope": scope,
+        }
+
     # Ensure the user has a real profile (email/displayName) before they start
     # issuing MCP tool calls. Otherwise the first tool-side merge-write (e.g.
     # persisting a default workspace) can mint an emailless skeleton doc that
@@ -791,6 +808,17 @@ def _is_user_disabled(user_id: str) -> bool:
     """
     from firebase_admin import auth as firebase_auth
 
+    # A self-hosted connection is "gone" once its document is: disconnected
+    # from the consent page, or its key revoked on the instance.
+    connection_id = connection_id_of(user_id)
+    if connection_id:
+        try:
+            return not relay_connections.connection_exists(connection_id)
+        except Exception as exc:
+            # error-reporting: log-only — transient Firestore read; failing open matches the user check.
+            logger.warning("[OAuth] Self-hosted connection check failed: %s", type(exc).__name__)
+            return False
+
     try:
         return bool(get_firebase_user(user_id).disabled)
     except firebase_auth.UserNotFoundError:
@@ -943,7 +971,15 @@ async def oauth_revoke(request: Request):
         # /revoke calls per disconnect and a repeat is the same disconnect.
         # No user on the document means no person to attribute it to — the same
         # rule `ai_client_reconnect_required` follows for an unknown token.
-        if grant.user_id:
+        if grant.user_id and connection_id_of(grant.user_id):
+            # Revoking a self-hosted connection's grant deletes its stored key.
+            relay_connections.delete_connection(connection_id_of(grant.user_id) or "")
+            analytics.capture(
+                distinct_id=grant.user_id,
+                event=events.SELF_HOSTED_RELAY_DISCONNECTED,
+                properties={"via": "oauth_revoke", "client_id": grant.client_id},
+            )
+        elif grant.user_id:
             analytics.capture(
                 distinct_id=grant.user_id,
                 event=events.AI_CLIENT_DISCONNECTED,

@@ -59,6 +59,8 @@ export type UserSubscription = {
   currentPeriodEnd?: Date;
   trialEnd?: Date;
   cancelAtPeriodEnd?: boolean;
+  /** Old model, while `past_due`: when the grace started (`billing/past-due.ts`), as JSON sends it. */
+  subscriptionPastDueSince?: string;
 };
 
 // Cache configuration

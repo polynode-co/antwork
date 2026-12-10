@@ -52,7 +52,7 @@ export const INTL_SCOPES = {
   login: ['aiNative.hero', 'login'],
   authReviewer: ['reviewerAccess'],
   oauthConsent: ['oauthConsent', 'onboarding.questionnaire.foundVia', 'onboarding.questionnaire.activeSocials'],
-  connectHandoff: ['connectHandoff', 'socials.instagramCheck', 'socials.platforms'],
+  connectHandoff: ['connectHandoff', 'socials.instagramCheck', 'socials.platforms', 'socials.connectGuide'],
   /** The public client-link pages (Agency): review, account picker, connect outcome. */
   clientLink: ['clientLink'],
   resetPassword: ['common'],

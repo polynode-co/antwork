@@ -1,10 +1,11 @@
 'use client'
 
 import * as React from 'react'
-import { ArrowUpRight, Check, CircleDashed, EyeOff, Info, ListOrdered, Minus, RefreshCw, Sparkle, Sparkles, Unplug, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Check, CircleDashed, EyeOff, ListOrdered, Minus, RefreshCw, Sparkle, Sparkles, Unplug, type LucideIcon } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
+import { InfoMark } from '@/components/ui/info-mark'
 import { BOX, SectionHead } from './analytics-cards'
 import { ChartTip, INK, PREVIOUS_FILL, RankBar, Sparkline, TipRow } from './charts'
 import { DASH, PlatformLogo } from './analytics-ui'
@@ -181,10 +182,7 @@ export function HeroBlock({
         <span className="flex min-w-0 items-center gap-1.5">
           <PlatformLogo platform={platform} size={13} />
           <span className="truncate font-sans text-[13.5px] font-medium text-ink">{label}</span>
-          <span title={explain} className="shrink-0 cursor-help text-ink-faint hover:text-ink">
-            <Info className="h-3.5 w-3.5" aria-hidden />
-            <span className="sr-only">{explain}</span>
-          </span>
+          <InfoMark text={explain} />
         </span>
         <span className="shrink-0 rounded-[3px] border border-rule bg-band px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">
           {kicker}
@@ -198,17 +196,19 @@ export function HeroBlock({
       </span>
       <span className="font-sans text-[12px] text-ink-muted">{before}</span>
       {chips.length > 0 && (
-        <p title={ranksTitle} className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 font-mono text-[10.5px] text-ink-muted">
-          <ListOrdered className="h-3 w-3 shrink-0 text-ink-faint" aria-hidden />
-          <span className="sr-only">{ranksTitle}: </span>
-          <span className="truncate">
-            {chips.map((chip, i) => (
-              <React.Fragment key={chip}>
-                {i > 0 && <span className="text-ink-faint"> › </span>}
-                <span className={i === 0 ? 'text-ink' : undefined}>{chip}</span>
-              </React.Fragment>
-            ))}
-          </span>
+        <p className="mt-auto flex min-w-0 pt-1 font-mono text-[10.5px] text-ink-muted">
+          <InfoMark text={ranksTitle} align="start" className="min-w-0 gap-1.5 text-ink-muted hover:text-ink-muted">
+            <ListOrdered className="h-3 w-3 shrink-0 text-ink-faint" aria-hidden />
+            <span className="sr-only">{ranksTitle}: </span>
+            <span className="truncate">
+              {chips.map((chip, i) => (
+                <React.Fragment key={chip}>
+                  {i > 0 && <span className="text-ink-faint"> › </span>}
+                  <span className={i === 0 ? 'text-ink' : undefined}>{chip}</span>
+                </React.Fragment>
+              ))}
+            </span>
+          </InfoMark>
         </p>
       )}
     </div>

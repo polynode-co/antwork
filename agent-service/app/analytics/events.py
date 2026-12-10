@@ -77,6 +77,16 @@ POST_CREATED = "post_created"
 # Next.js, which decides the offer; both names are in `src/lib/events.ts`.
 SECOND_NETWORK_OFFER_ACCEPTED = "second_network_offer_accepted"
 
+# The self-hosted relay (`app/relay/`): an MCP connection forwarded to someone's
+# own Antwork instance. `distinct_id` is the connection (`selfhosted:<id>`), not
+# a Firebase user, so each connection counts on its own. Counts only: a JSON-RPC
+# method name, an HTTP status, a reason code, the instance version. Never the
+# instance's address, a tool's arguments or anything a tool answered.
+SELF_HOSTED_RELAY_CONNECTED = "self_hosted_relay_connected"
+SELF_HOSTED_RELAY_CALL = "self_hosted_relay_call"
+SELF_HOSTED_RELAY_ERROR = "self_hosted_relay_error"
+SELF_HOSTED_RELAY_DISCONNECTED = "self_hosted_relay_disconnected"
+
 # NOTE: there is deliberately no POST_PUBLISHED here. Publishing is owned by the
 # Next.js Cloud Tasks worker, which is the only code that knows a post actually
 # reached the platform — this service only ever queues one. A constant with no

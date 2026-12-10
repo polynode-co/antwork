@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Median views per post by posting cadence, Instagram and YouTube</title>
+  <desc id="d">Instagram, median views per post by how often the account posts: under once a week 66, 1 to 2 a week 92, 3 to 6 a week 75, daily or more 34. YouTube, median views per video by how often the channel uploads: under once a week 31, 1 to 2 a week 78, 3 to 6 a week 335. Median of each account's median, 90 days to 9 December 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="30" font-size="15" font-weight="700" fill="#1A1A1A">Views per post, by how often the account posts</text>
+    <text x="776" y="30" font-size="12" fill="#777777" text-anchor="end">Typical account</text>
+
+    <text x="70" y="62" font-size="13" font-weight="700" fill="#1A1A1A">Instagram, median views per post</text>
+    <text x="440" y="62" font-size="13" font-weight="700" fill="#1A1A1A">YouTube, median views per video</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="190" x2="330" y2="190"/>
+      <line x1="70" y1="80" x2="330" y2="80"/>
+      <line x1="440" y1="245" x2="776" y2="245"/>
+      <line x1="440" y1="190" x2="776" y2="190"/>
+      <line x1="440" y1="135" x2="776" y2="135"/>
+      <line x1="440" y1="80" x2="776" y2="80"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="304">0</text>
+      <text x="60" y="194">50</text>
+      <text x="60" y="84">100</text>
+      <text x="432" y="304">0</text>
+      <text x="432" y="249">100</text>
+      <text x="432" y="194">200</text>
+      <text x="432" y="139">300</text>
+      <text x="432" y="84">400</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="79.5" y="154.8" width="46" height="145.2"/>
+      <rect x="209.5" y="135" width="46" height="165"/>
+      <rect x="274.5" y="225.2" width="46" height="74.8"/>
+      <rect x="466" y="282.95" width="60" height="17.05"/>
+      <rect x="578" y="257.1" width="60" height="42.9"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="144.5" y="97.6" width="46" height="202.4"/>
+      <rect x="690" y="115.75" width="60" height="184.25"/>
+    </g>
+    <line x1="70" y1="300" x2="330" y2="300" stroke="#1A1A1A" stroke-width="1.5"/>
+    <line x1="440" y1="300" x2="776" y2="300" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="102.5" y="146.8">66</text>
+      <text x="167.5" y="89.6">92</text>
+      <text x="232.5" y="127">75</text>
+      <text x="297.5" y="217.2">34</text>
+      <text x="496" y="274.95">31</text>
+      <text x="608" y="249.1">78</text>
+      <text x="720" y="107.75">335</text>
+    </g>
+    <g font-size="12" fill="#555555" text-anchor="middle">
+      <text x="102.5" y="320">Under 1</text>
+      <text x="167.5" y="320" font-weight="700" fill="#1A1A1A">1–2</text>
+      <text x="232.5" y="320">3–6</text>
+      <text x="297.5" y="320">7+</text>
+      <text x="496" y="320">Under 1</text>
+      <text x="608" y="320">1–2</text>
+      <text x="720" y="320" font-weight="700" fill="#1A1A1A">3–6</text>
+      <text x="200" y="338" font-size="11" fill="#777777">posts a week</text>
+      <text x="608" y="338" font-size="11" fill="#777777">uploads a week (7+: under 30 channels)</text>
+    </g>
+    <text x="24" y="366" font-size="11" fill="#777777">Antwork engagement benchmarks, 90 days to 9 Dec 2026: 4,208 Instagram posts from 228 accounts, 1,989 YouTube videos from 153 channels.</text>
+    <text x="24" y="381" font-size="11" fill="#777777">Cadence is each account's posts a week on that network. Each account's posts reduced to its own median first, then the median across accounts.</text>
+  </g>
+</svg>

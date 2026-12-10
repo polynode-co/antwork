@@ -135,6 +135,8 @@ interface ComposeSidebarProps {
    */
   optionsFocus?: OptionsFocus | null
   onOptionsFocusHandled?: () => void
+  /** Opens the composer's media viewer from an image in the preview card. */
+  onPreviewMediaClick?: (urls: string[], index: number) => void
 }
 
 export function ComposeSidebar({
@@ -201,6 +203,7 @@ export function ComposeSidebar({
   onYoutubeConfigChange,
   slackChannels,
   onSlackChannelChange,
+  onPreviewMediaClick,
   firstComments,
   threadParts,
   googleBusinessCtas,
@@ -513,6 +516,7 @@ export function ComposeSidebar({
                     pinterestPinTitle={pinterestPinTitles?.[previewAccount.id]}
                     pinterestBoardId={pinterestBoardIds?.[previewAccount.id]}
                     slackChannelName={slackChannels?.[previewAccount.id]?.name}
+                    onMediaClick={onPreviewMediaClick}
                   />
                   {/* The first comment or thread replies, as they follow the post (#2992). */}
                   <PreviewReplies

@@ -67,7 +67,7 @@ import { selectionForLoadedPost } from '@/components/workspace/compose/loaded-se
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
 import { FailedPostNotice, LoadingPostNotice, WaitingPostNotice } from '@/components/workspace/compose/post-notices'
-import { failureAdviceOf } from '@/lib/posts/failure-advice'
+import { failureAdviceOf, failureHelpOf } from '@/lib/posts/failure-advice'
 import { waitingUntil } from '@/lib/posts/our-side-failure'
 import { usePostEditor, type GoogleBusinessCtaConfig } from '@/hooks/use-post-editor'
 import {
@@ -676,6 +676,8 @@ export default function ComposePage() {
   // What the platform said about a failed post, shown above the editor until
   // the post is saved or sent again.
   const [loadedFailure, setLoadedFailure] = useState<string | null>(null)
+  // The troubleshooting section for that failure; only read while the post reads failed.
+  const [loadedFailureHelp, setLoadedFailureHelp] = useState<string | null>(null)
   // A failed post that is only waiting for YouTube's daily upload reset
   // (`waitingUntil`): when it goes out. It reads as waiting, not failed.
   const [loadedWaitingAt, setLoadedWaitingAt] = useState<Date | null>(null)
@@ -1080,6 +1082,7 @@ export default function ComposePage() {
       const loadedStatus = loadedStatusOf(draftPost, { asClone })
       setLoadedPostStatus(loadedStatus)
       setLoadedFailure(loadedStatus === 'failed' ? failureAdviceOf(draftPost) : null)
+      setLoadedFailureHelp(loadedStatus === 'failed' ? failureHelpOf(draftPost) : null)
       setLoadedWaitingAt(loadedStatus === 'failed' ? waitingUntil(draftPost as { status?: unknown; ourSideFailure?: unknown }) : null)
       setShowDraftSelection(false)
       isDirtyRef.current = false
@@ -3344,7 +3347,7 @@ export default function ComposePage() {
               editorNotice={
                 isLoadingPost ? <LoadingPostNotice />
                   : loadedPostStatus === 'failed' && loadedWaitingAt ? <WaitingPostNotice at={loadedWaitingAt} />
-                  : loadedPostStatus === 'failed' ? <FailedPostNotice advice={loadedFailure} />
+                  : loadedPostStatus === 'failed' ? <FailedPostNotice advice={loadedFailure} helpHref={loadedFailureHelp} />
                   : !content.trim() ? <AiDraftingHint workspaceId={workspaceId} />
                   : null
               }
