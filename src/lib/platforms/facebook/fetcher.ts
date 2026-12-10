@@ -1,6 +1,6 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { sleep } from '@/lib/utils';
-import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
+import { firstHttpsUrl, mediaUrlsOf, previewOf } from '@/lib/platforms/common/platform-post-media';
 import { facebookRevokedTokenReason, markFacebookTokenRevoked } from './token-revoked';
 
 type Attachment = { media?: { source?: string; image?: { src?: string } }; subattachments?: { data?: Attachment[] } };
@@ -9,6 +9,13 @@ type Attachment = { media?: { source?: string; image?: { src?: string } }; subat
 function attachmentFiles(attachments: Attachment[] | undefined): unknown[] {
   return (attachments ?? []).flatMap((a) =>
     a.subattachments?.data?.length ? attachmentFiles(a.subattachments.data) : [a.media?.source ?? a.media?.image?.src]
+  );
+}
+
+/** The image Facebook shows for each attachment and album photo: a video's too. */
+function attachmentImages(attachments: Attachment[] | undefined): unknown[] {
+  return (attachments ?? []).flatMap((a) =>
+    a.subattachments?.data?.length ? attachmentImages(a.subattachments.data) : [a.media?.image?.src]
   );
 }
 
@@ -79,6 +86,7 @@ export async function fetchHistoricalPosts(
         fetchedAt: new Date(),
         permalink: item.permalink_url,
         mediaUrls: mediaUrlsOf(attachmentFiles(item.attachments?.data)),
+        ...previewOf(firstHttpsUrl(attachmentImages(item.attachments?.data))),
       });
 
       if (posts.length >= maxPosts) break;

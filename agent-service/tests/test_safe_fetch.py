@@ -119,6 +119,21 @@ def test_public_redirect_is_followed():
     assert safe_get(client, "https://public.example/a.png", max_bytes=10).content == b"ok"
 
 
+def test_allow_host_checks_every_hop():
+    """A preview fetch (`allow_host`) may not be redirected off its host list."""
+    client = _client(
+        {
+            "https://public.example/a.png": httpx.Response(302, headers={"location": "https://v6.example/b.png"}),
+            "https://v6.example/b.png": httpx.Response(200, content=b"ok"),
+        }
+    )
+    with pytest.raises(BlockedUrl):
+        safe_get(client, "https://public.example/a.png", max_bytes=10, allow_host=lambda h: h == "public.example")
+    with pytest.raises(BlockedUrl):
+        safe_get(client, "https://v6.example/b.png", max_bytes=10, allow_host=lambda h: h == "public.example")
+    assert safe_get(client, "https://v6.example/b.png", max_bytes=10, allow_host=lambda h: h == "v6.example").content == b"ok"
+
+
 def test_redirect_loop_is_capped():
     client = _client({"https://public.example/a": httpx.Response(302, headers={"location": "/a"})})
     with pytest.raises(BlockedUrl):

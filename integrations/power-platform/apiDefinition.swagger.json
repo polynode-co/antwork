@@ -1448,6 +1448,17 @@
           "description": "The same, with its platform settings open.",
           "x-ms-summary": "Settings URL"
         },
+        "previewUrl": {
+          "type": "string",
+          "description": "Published posts: a small JPEG of the post's first library file (a frame of a video) on api.antwork.io, which opens without a key for 24 hours. Absent before publishing and for a post with no file.",
+          "x-ms-summary": "Preview URL"
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Published posts: that file's length in seconds, when it is a video whose length the library measured.",
+          "format": "int32",
+          "x-ms-summary": "Duration seconds"
+        },
         "youtubeExtrasNote": {
           "type": "string",
           "description": "YouTube posts whose options.youtube set a playlist or captions that this upload will go out without: adding them needs a YouTube permission Antwork's access does not hold. The video still publishes; the note says where to add them by hand in YouTube Studio once it is live. Absent when nothing will be skipped, and on a published post.",
@@ -1692,6 +1703,17 @@
           "type": "string",
           "description": "The same, with its platform settings open.",
           "x-ms-summary": "Settings URL"
+        },
+        "previewUrl": {
+          "type": "string",
+          "description": "Published posts: a small JPEG of the post's first library file (a frame of a video) on api.antwork.io, which opens without a key for 24 hours. Absent before publishing and for a post with no file.",
+          "x-ms-summary": "Preview URL"
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Published posts: that file's length in seconds, when it is a video whose length the library measured.",
+          "format": "int32",
+          "x-ms-summary": "Duration seconds"
         },
         "youtubeExtrasNote": {
           "type": "string",

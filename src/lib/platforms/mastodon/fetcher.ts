@@ -1,7 +1,7 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { instanceUrlFor, mastodon, remoteAccountId, tokenFor } from './api';
 import { statusHtmlToText } from './text';
-import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
+import { mediaUrlsOf, wholeSeconds } from '@/lib/platforms/common/platform-post-media';
 
 interface StatusItem {
   id: string;
@@ -12,13 +12,24 @@ interface StatusItem {
   visibility?: string;
   reblog?: unknown;
   in_reply_to_id?: string | null;
-  media_attachments?: Array<{ type?: string; url?: string | null }>;
+  media_attachments?: Array<{ type?: string; url?: string | null; meta?: { original?: { duration?: number } } | null }>;
   favourites_count?: number;
   reblogs_count?: number;
   replies_count?: number;
 }
 
 const PAGE_SIZE = 40;
+
+/**
+ * The first video's length (`meta.original.duration`, seconds). No preview
+ * image: each instance serves its media from its own host, which the preview
+ * links do not read (`media/preview-url.ts`).
+ */
+export function mastodonDuration(item: StatusItem): { durationSeconds?: number } {
+  const video = (item.media_attachments ?? []).find((m) => m.type === 'video' || m.type === 'gifv');
+  const durationSeconds = wholeSeconds(video?.meta?.original?.duration);
+  return durationSeconds ? { durationSeconds } : {};
+}
 
 function mediaTypeOf(item: StatusItem): PlatformPost['mediaType'] {
   const types = (item.media_attachments ?? []).map((m) => m.type);
@@ -79,6 +90,7 @@ export async function fetchHistoricalPosts(
         fetchedAt: new Date(),
         permalink: item.url || item.uri || undefined,
         mediaUrls: mediaUrlsOf((item.media_attachments ?? []).map((m) => m.url)),
+        ...mastodonDuration(item),
       });
       if (posts.length >= maxPosts) break;
     }

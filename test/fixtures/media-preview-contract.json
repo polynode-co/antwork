@@ -1,0 +1,22 @@
+{
+  "_comment": "Preview tokens: Next.js signs (src/lib/media/preview-url.ts), the agent verifies (agent-service/app/previews/tokens.py). Each case is a token signed with `secret` for `workspaceId` and `source`, expiring at `expiresAt` (unix seconds; Next signs at `expiresAt - 86400`, its 24-hour TTL). test/unit/media-preview-url.test.ts requires Next to sign exactly `token`; agent-service/tests/test_previews.py requires the agent to sign the same and to accept it. `hosts` is the host list both sides hold.",
+  "secret": "contract-secret",
+  "bucket": "antwork-test.appspot.com",
+  "hosts": ["cdninstagram.com", "fbcdn.net", "ytimg.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "pinimg.com", "cdn.bsky.app", "video.bsky.app"],
+  "cases": [
+    {
+      "name": "a network's preview image",
+      "workspaceId": "ws-contract",
+      "source": "https://i.ytimg.com/vi/abc123/mqdefault.jpg",
+      "expiresAt": 1893456000,
+      "token": "eyJ3Ijoid3MtY29udHJhY3QiLCJzIjoiaHR0cHM6Ly9pLnl0aW1nLmNvbS92aS9hYmMxMjMvbXFkZWZhdWx0LmpwZyIsImUiOjE4OTM0NTYwMDB9.jr_wxes4BgwMCqMBaA9DssR-LQ_x74Yyu0J_0iIROQw"
+    },
+    {
+      "name": "a library file of the workspace",
+      "workspaceId": "ws-contract",
+      "source": "https://firebasestorage.googleapis.com/v0/b/antwork-test.appspot.com/o/workspaces%2Fws-contract%2Fmedia%2Fclip.mp4?alt=media",
+      "expiresAt": 1893456000,
+      "token": "eyJ3Ijoid3MtY29udHJhY3QiLCJzIjoiaHR0cHM6Ly9maXJlYmFzZXN0b3JhZ2UuZ29vZ2xlYXBpcy5jb20vdjAvYi9hbnR3b3JrLXRlc3QuYXBwc3BvdC5jb20vby93b3Jrc3BhY2VzJTJGd3MtY29udHJhY3QlMkZtZWRpYSUyRmNsaXAubXA0P2FsdD1tZWRpYSIsImUiOjE4OTM0NTYwMDB9.mvI91wRKZnlf3lMuI7OksZGze6FEcK6l2k_bdeBK7Tc"
+    }
+  ]
+}

@@ -1,9 +1,26 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
 import { sleep } from '@/lib/utils';
-import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
+import { firstHttpsUrl, mediaUrlsOf, previewOf } from '@/lib/platforms/common/platform-post-media';
 
-type PinMedia = { images?: Record<string, { url?: string; width?: number }>; video_url?: string; items?: PinMedia[] };
+type PinMedia = {
+  images?: Record<string, { url?: string; width?: number }>;
+  video_url?: string;
+  cover_image_url?: string;
+  items?: PinMedia[];
+};
+
+/**
+ * A pin's preview image: a video pin's cover, else the smallest of its image
+ * sizes at least 400 wide (the largest when none is); a carousel's first item.
+ */
+export function pinPreview(media: PinMedia | undefined): string | undefined {
+  if (!media) return undefined;
+  if (media.items?.length) return pinPreview(media.items[0]);
+  const sizes = Object.values(media.images ?? {}).sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
+  const image = sizes.find((s) => (s.width ?? 0) >= 400) ?? sizes[sizes.length - 1];
+  return firstHttpsUrl([media.cover_image_url, image?.url]);
+}
 
 /** A video pin's file, else the largest image, for the pin and each carousel item. */
 function pinFiles(media: PinMedia | undefined): unknown[] {
@@ -74,6 +91,7 @@ export async function fetchHistoricalPosts(
         fetchedAt: new Date(),
         permalink: pin.link || `https://www.pinterest.com/pin/${pin.id}/`,
         mediaUrls: mediaUrlsOf(pinFiles(pin.media)),
+        ...previewOf(pinPreview(pin.media)),
       });
 
       if (posts.length >= maxPosts) break;

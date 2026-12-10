@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin'
 import { isDocumentId } from '@/lib/firestore-ids'
-import type { SocialAccount } from '@/types/database'
+import type { PlatformPost, SocialAccount } from '@/types/database'
+import { previewUrlFor } from '@/lib/media/preview-url'
 import { getFetcher, getRefreshFn } from '@/lib/platforms/common/post-fetchers'
 import { ensureValidToken } from '@/lib/platforms/common/token-utils'
 import { isPlatformReadError } from '@/lib/platforms/common/platform-read-error'
@@ -55,6 +56,30 @@ export interface PlatformPostRow {
   permalink: unknown
   /** The post's files, where the platform's read gives them: `add_media(url=…)` takes one. */
   mediaUrls?: string[]
+  /**
+   * A small JPEG of the post (a video's cover or thumbnail, else its first
+   * image) on `api.antwork.io`, opening for 24 hours (`media/preview-url.ts`).
+   * Instagram, Facebook, Threads, YouTube, TikTok, Pinterest and Bluesky.
+   */
+  previewUrl?: string
+  /** A video's length in seconds: YouTube, TikTok and Mastodon. */
+  durationSeconds?: number
+}
+
+/**
+ * A read post's `previewUrl` and `durationSeconds`. The network's own image
+ * URL stays inside: only the signed link goes out. Signed at the read, never
+ * kept: a cached X read has no preview to sign.
+ */
+export function previewFields(
+  workspaceId: string,
+  post: Pick<PlatformPost, 'previewImageUrl' | 'durationSeconds'>,
+): Pick<PlatformPostRow, 'previewUrl' | 'durationSeconds'> {
+  const previewUrl = previewUrlFor(workspaceId, post.previewImageUrl)
+  return {
+    ...(previewUrl ? { previewUrl } : {}),
+    ...(post.durationSeconds ? { durationSeconds: post.durationSeconds } : {}),
+  }
 }
 
 /** Whether a row is a scheduled post rather than a published one. */
@@ -297,6 +322,7 @@ export async function fetchPlatformPosts(input: {
     mediaType: post.mediaType,
     permalink: post.permalink,
     ...(post.mediaUrls?.length ? { mediaUrls: post.mediaUrls } : {}),
+    ...previewFields(workspaceId, post),
   }))
 
   if (PLATFORM_POSTS_CACHE_MS[platform] && rows.length > 0) {

@@ -51,6 +51,7 @@ from app.mcp.server import mcp as mcp_server
 from app.mcp.server_path import MistypedMcpPathMiddleware
 from app.oauth.router import router as oauth_router
 from app.oauth.storage import get_client, set_client_info_name, set_client_surface, update_client_last_active
+from app.previews.router import router as previews_router
 from app.relay import proxy as relay_proxy
 from app.relay.connections import connection_id_of
 from app.relay.router import router as relay_router
@@ -1113,6 +1114,9 @@ app.include_router(relay_router)
 # under `/mcp`, so `MCPRoutingMiddleware` passes it straight through and the MCP
 # transport's 30 MiB body limit does not apply; the route enforces its own caps.
 app.include_router(uploads_router)
+# `GET /previews/{token}`: a post's preview image, by a token Next.js signed
+# (`app/previews/tokens.py`); no bearer, outside `/mcp` too.
+app.include_router(previews_router)
 
 # Add MCP middleware (runs before FastAPI routing)
 app.add_middleware(MCPRoutingMiddleware)

@@ -45,7 +45,7 @@ describe('fetchers', () => {
     const posts = await instagramPosts(account, { maxPosts: 2 })
     expect(posts.map((p) => p.mediaUrls)).toEqual([['https://cdn.ig/v.mp4'], ['https://cdn.ig/1.jpg', 'https://cdn.ig/2.jpg']])
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain('children%7Bmedia_url%7D')
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain('children%7Bmedia_url%2Cthumbnail_url%2Cmedia_type%7D')
   })
 
   it('Facebook: a video its file, an album each photo, a text post none', async () => {

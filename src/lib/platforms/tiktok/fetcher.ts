@@ -1,5 +1,6 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { refreshTikTokToken } from './token';
+import { firstHttpsUrl, wholeSeconds } from '@/lib/platforms/common/platform-post-media';
 import { parseTikTokBody, TIKTOK_SCOPE_NOT_AUTHORIZED, tiktokErrorCode } from './api-error';
 
 const LIST_FIELDS = [
@@ -12,6 +13,10 @@ const LIST_FIELDS = [
   'comment_count',
   'share_count',
   'view_count',
+  // The video's cover (a signed URL that expires within hours) and its length
+  // in seconds: both in video.list's own fields.
+  'cover_image_url',
+  'duration',
 ].join(',');
 const VIDEO_LIST_URL = `https://open.tiktokapis.com/v2/video/list/?fields=${LIST_FIELDS}`;
 /** TikTok's ceiling for `max_count`. */
@@ -27,6 +32,8 @@ interface TikTokVideo {
   comment_count?: number;
   share_count?: number;
   view_count?: number;
+  cover_image_url?: string;
+  duration?: number;
 }
 
 interface TikTokVideoListResponse {
@@ -144,6 +151,8 @@ export function toPlatformPost(account: SocialAccount, video: TikTokVideo): Plat
   const title = video.title?.trim() ?? '';
   const text = description || title;
   if (!text) return null;
+  const previewImageUrl = firstHttpsUrl([video.cover_image_url]);
+  const durationSeconds = wholeSeconds(video.duration);
 
   return {
     id: '',
@@ -162,5 +171,7 @@ export function toPlatformPost(account: SocialAccount, video: TikTokVideo): Plat
     publishedAt: new Date((video.create_time ?? 0) * 1000),
     fetchedAt: new Date(),
     permalink: video.share_url,
+    ...(previewImageUrl ? { previewImageUrl } : {}),
+    ...(durationSeconds ? { durationSeconds } : {}),
   };
 }

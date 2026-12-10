@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import ipaddress
 import socket
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from urllib.parse import urljoin
@@ -85,21 +85,35 @@ def resolve_public(url: str) -> tuple[httpx.URL, str]:
     return parsed, addrs[0].split("%", 1)[0]
 
 
+def _host_of(url: str) -> str:
+    """*url*'s host as httpx parses it, or "" for one that will not parse."""
+    try:
+        return httpx.URL(url).host
+    except (httpx.InvalidURL, ValueError, TypeError):
+        # error-reporting: log-only — an unparseable URL has no host; resolve_public refuses it too.
+        return ""
+
+
 def check_url(url: str) -> None:
     """Raise `BlockedUrl` unless *url* is http(s) to a public host."""
     resolve_public(url)
 
 
 @contextmanager
-def safe_stream(client: httpx.Client, url: str) -> Iterator[httpx.Response]:
+def safe_stream(
+    client: httpx.Client, url: str, *, allow_host: Callable[[str], bool] | None = None
+) -> Iterator[httpx.Response]:
     """GET *url* as `safe_get` does, yielding the final response unread.
 
     For a caller that must not hold the body: it reads `iter_bytes()` itself
     and enforces its own size cap on the running total. Every redirect hop is
     vetted the same way; the response is closed on exit. Raises `BlockedUrl`
-    for a refused hop and lets httpx errors propagate.
+    for a refused hop and lets httpx errors propagate. *allow_host*, when
+    given, must also accept every hop's host name.
     """
     for _ in range(_MAX_REDIRECTS + 1):
+        if allow_host is not None and not allow_host(_host_of(url)):
+            raise BlockedUrl("Host is not one this fetch may read")
         parsed, ip = resolve_public(url)
         request = client.build_request(
             "GET",
@@ -120,13 +134,15 @@ def safe_stream(client: httpx.Client, url: str) -> Iterator[httpx.Response]:
     raise BlockedUrl(f"More than {_MAX_REDIRECTS} redirects")
 
 
-def safe_get(client: httpx.Client, url: str, *, max_bytes: int) -> Fetched:
+def safe_get(
+    client: httpx.Client, url: str, *, max_bytes: int, allow_host: Callable[[str], bool] | None = None
+) -> Fetched:
     """GET *url*, pinned to vetted IPs, checking every redirect hop.
 
     Raises `BlockedUrl` for a refused hop, `ResponseTooLarge` past
     `max_bytes`, and lets httpx errors propagate.
     """
-    with safe_stream(client, url) as resp:
+    with safe_stream(client, url, allow_host=allow_host) as resp:
         body = bytearray()
         for chunk in resp.iter_bytes():
             body += chunk
