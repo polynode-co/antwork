@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { stripeSecretKey } from './billing-off';
+import { taxDocumentsForCustomer, type CustomerTaxDocument } from './invoicing/ticketbai-invoicing';
 
 /**
  * The account's Stripe invoices, for Settings · Invoices (#3321): every
@@ -33,6 +34,22 @@ export interface InvoiceRow {
   status: 'open' | 'paid' | 'uncollectible' | 'void';
   pdfUrl: string | null;
   hostedUrl: string | null;
+  /**
+   * The TicketBAI invoice of the charge that paid it, and the corrective of
+   * each refund, once Batuz accepted them (`billing/invoicing`): their PDFs
+   * come from `/api/billing/invoices/{chargeId}/pdf?doc=…`. Empty when
+   * TicketBAI invoicing is off or nothing is accepted yet.
+   */
+  taxDocuments?: TaxDocumentLink[];
+}
+
+export interface TaxDocumentLink {
+  chargeId: string;
+  /** `invoice`, or the refund id of a corrective. */
+  doc: string;
+  /** "F 2026-000001". */
+  label: string;
+  corrective: boolean;
 }
 
 export interface InvoicePage {
@@ -110,8 +127,19 @@ export async function listInvoicesForUser(
     throw error;
   }
   const last = list.data[list.data.length - 1];
+  const taxDocs = await taxDocumentsForCustomer(customer).catch((error) => {
+    // error-reporting: log-only — the Stripe invoices still list; their TicketBAI PDFs show on the next load.
+    console.warn('[Invoices] TicketBAI documents could not be read', error instanceof Error ? error.message : String(error));
+    return new Map<string, CustomerTaxDocument[]>();
+  });
   return {
-    invoices: list.data.map(toInvoiceRow).filter((row): row is InvoiceRow => row !== null),
+    invoices: list.data
+      .map(toInvoiceRow)
+      .filter((row): row is InvoiceRow => row !== null)
+      .map((row) => {
+        const docs = taxDocs.get(row.id);
+        return docs ? { ...row, taxDocuments: docs.map(({ chargeId, doc, label, corrective }) => ({ chargeId, doc, label, corrective })) } : row;
+      }),
     hasMore: list.has_more,
     // The cursor is the last invoice Stripe returned, a draft included, so a
     // page that was all drafts still moves on.

@@ -1458,7 +1458,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'limits',
     label: "List and download the account's invoices",
     web: okNote(
-      'Settings · Invoices (`?section=invoices`): the Stripe invoices of the user\'s own `stripeCustomerId`, subscription and one-off (X credits), newest first, paged, with the PDF and the hosted page; shown to anyone with a Stripe customer, after cancelling too (#3321).',
+      'Settings · Invoices (`?section=invoices`): the Stripe invoices of the user\'s own `stripeCustomerId`, subscription and one-off (X credits), newest first, paged, with the PDF and the hosted page, plus the TicketBAI invoice and refund correctives once Batuz accepted them (`GET /api/billing/invoices/[chargeId]/pdf`, `billing/invoicing`); shown to anyone with a Stripe customer, after cancelling too (#3321).',
       'GET /api/billing/invoices',
       'src/components/billing/invoices-section.tsx',
     ),

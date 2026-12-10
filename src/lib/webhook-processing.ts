@@ -13,8 +13,7 @@ import {
   reversePartnerEarningForRefund,
 } from '@/lib/partners/ledger';
 import { attributePartnerAtCheckout } from '@/lib/partners/attribution';
-import { BeeLApiError } from '@beel_es/sdk';
-import { syncChargeInvoices, syncStripeInvoice } from '@/lib/billing/beel/beel-invoicing';
+import { syncChargeInvoices, syncStripeInvoice, VerifactiError } from '@/lib/billing/invoicing/ticketbai-invoicing';
 import { partnerCodeFromSession } from '@/lib/partners/partner-code';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
 import { SUBSCRIPTION_LIMITS } from './stripe-config';
@@ -124,7 +123,7 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
       await handlePaymentSucceeded(stripe, paymentSucceeded);
       await creditReferrer(stripe, paymentSucceeded);
       await creditPartner(stripe, paymentSucceeded);
-      await issueBeelInvoice(() => syncStripeInvoice(stripe, paymentSucceeded), { invoiceId: paymentSucceeded.id });
+      await issueTicketbaiInvoice(() => syncStripeInvoice(stripe, paymentSucceeded), { invoiceId: paymentSucceeded.id });
       break;
 
     // The partner ledger's reversals (#3401). Only the partner program reads
@@ -134,8 +133,8 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
     case 'charge.refunded': {
       const refunded = event.data.object as Stripe.Charge;
       await reversePartnerEarningForRefund(stripe, refunded);
-      // The corrective invoice in BeeL. for the refund, at the charge's own rate.
-      await issueBeelInvoice(() => syncChargeInvoices(stripe, refunded.id), { chargeId: refunded.id });
+      // The TicketBAI corrective for the refund, at the charge's own rate.
+      await issueTicketbaiInvoice(() => syncChargeInvoices(stripe, refunded.id), { chargeId: refunded.id });
       break;
     }
 
@@ -927,24 +926,25 @@ async function creditPartner(stripe: Stripe, invoice: Stripe.Invoice) {
 }
 
 /**
- * The BeeL. invoice (or refund corrective) of a paid charge
- * (`billing/beel/beel-invoicing.ts`), last in its event so a failure here never
- * undoes the payment's own bookkeeping. The record keeps the failure for the
- * admin list either way. A failure a later attempt can fix (BeeL. or Stripe
- * unreachable, a 5xx, a rate limit) is thrown: the route answers 500 and Stripe
- * delivers the event again, and every step before this one is idempotent. A
- * request BeeL. refused (another 4xx) would be refused again, so it is reported
+ * The TicketBAI invoice (or refund corrective) of a paid charge, through
+ * Verifacti (`billing/invoicing/ticketbai-invoicing.ts`), last in its event so
+ * a failure here never undoes the payment's own bookkeeping. The record keeps
+ * the failure for the admin list either way. A failure a later attempt can
+ * fix (Verifacti or Stripe unreachable, a 5xx, a rate limit) is thrown: the
+ * route answers 500 and Stripe delivers the event again, and every step
+ * before this one is idempotent, the invoice number included. A request
+ * Verifacti refused (another 4xx) would be refused again, so it is reported
  * once and waits for an admin instead.
  */
-async function issueBeelInvoice(run: () => Promise<unknown>, context: Record<string, unknown>) {
+async function issueTicketbaiInvoice(run: () => Promise<unknown>, context: Record<string, unknown>) {
   try {
     const outcome = await run();
-    console.log('[Webhook] BeeL. invoice', { ...context, outcome });
+    console.log('[Webhook] TicketBAI invoice', { ...context, outcome });
   } catch (error) {
-    const status = error instanceof BeeLApiError ? error.statusCode : null;
-    const retryable = status === null || status >= 500 || status === 409 || status === 429;
+    const status = error instanceof VerifactiError ? error.status : null;
+    const retryable = status === null || (error instanceof VerifactiError && error.retryable);
     if (retryable) throw error;
-    await reportServerError(error, 'stripe.beel_invoice', { ...context, status });
+    await reportServerError(error, 'stripe.ticketbai_invoice', { ...context, status });
   }
 }
 

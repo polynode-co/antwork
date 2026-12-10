@@ -235,6 +235,29 @@ export class EmailService {
   }
 
   /**
+   * The buyer's copy of an invoice or corrective TicketBAI accepted, with its
+   * PDF (`billing/invoicing/tax-document-email.ts`). Throws when Resend
+   * refuses it; the caller keeps it unsent and tries again on its next run.
+   */
+  static async sendTaxDocument(
+    to: string,
+    data: { subject: string; html: string; text: string; attachment: { filename: string; content: Buffer } }
+  ): Promise<void> {
+    const { error } = await this.getResendClient().emails.send({
+      from: senderFrom('Antwork'),
+      replyTo: this.replyToEmail,
+      to,
+      subject: data.subject,
+      html: data.html,
+      text: data.text,
+      attachments: [{ filename: data.attachment.filename, content: data.attachment.content }],
+    });
+    if (error) {
+      throw new Error(`Resend refused the invoice email: ${error.message}`);
+    }
+  }
+
+  /**
    * Send data deletion verification email to user
    */
   static async sendDataDeletionVerification(data: DataDeletionVerificationData): Promise<void> {

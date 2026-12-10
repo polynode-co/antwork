@@ -1,0 +1,624 @@
+/**
+ * Every paid Stripe charge gets a TicketBAI invoice through Verifacti, and
+ * every refund an accepted corrective (src/lib/billing/invoicing). Stripe,
+ * Verifacti and Firestore are test doubles here: nothing reaches any of them.
+ */
+import { createHmac } from 'node:crypto'
+import type Stripe from 'stripe'
+
+type Json = Record<string, any>
+
+
+/** An in-memory Firestore with what this code uses: get, set, dotted update, transactions, where ==/array-contains. */
+class MemoryFirestore {
+  readonly docs = new Map<string, Json>()
+  private apply(prev: Json, patch: Json, dotted: boolean): Json {
+    const next: Json = JSON.parse(JSON.stringify(prev))
+    for (const [key, value] of Object.entries(patch)) {
+      const path = dotted ? key.split('.') : [key]
+      let target = next
+      for (const part of path.slice(0, -1)) {
+        target[part] = target[part] ?? {}
+        target = target[part]
+      }
+      const leaf = path[path.length - 1]
+      const op = (value as Json | null)?.__op
+      if (op === 'delete') delete target[leaf]
+      else if (op === 'union') target[leaf] = [...new Set([...(target[leaf] ?? []), ...(value as Json).v])]
+      else if (op === 'inc') target[leaf] = (target[leaf] ?? 0) + (value as Json).n
+      else target[leaf] = value === undefined ? undefined : JSON.parse(JSON.stringify(value))
+    }
+    return next
+  }
+  doc(name: string, id: string) {
+    const key = `${name}/${id}`
+    return {
+      id,
+      key,
+      get: async () => ({ id, exists: this.docs.has(key), data: () => this.docs.get(key) }),
+      set: async (data: Json, opts?: { merge?: boolean }) => {
+        this.docs.set(key, this.apply(opts?.merge ? (this.docs.get(key) ?? {}) : {}, data, false))
+      },
+      update: async (patch: Json) => {
+        const prev = this.docs.get(key)
+        if (!prev) throw new Error(`no document ${key}`)
+        this.docs.set(key, this.apply(prev, patch, true))
+      },
+    }
+  }
+  collection(name: string) {
+    const query = (pred: (d: Json) => boolean, max = Infinity) => ({
+      limit: (n: number) => query(pred, n),
+      get: async () => ({
+        docs: [...this.docs.entries()]
+          .filter(([k, d]) => k.startsWith(`${name}/`) && pred(d))
+          .slice(0, max)
+          .map(([k, d]) => ({ id: k.slice(name.length + 1), data: () => d, ref: this.doc(name, k.slice(name.length + 1)) })),
+      }),
+    })
+    return {
+      doc: (id: string) => this.doc(name, id),
+      where: (field: string, op: string, value: unknown) =>
+        query((d) => (op === 'array-contains' ? (d[field] ?? []).includes(value) : d[field] === value)),
+    }
+  }
+  async runTransaction<T>(fn: (tx: Json) => Promise<T>): Promise<T> {
+    const writes: Array<() => Promise<void>> = []
+    const tx = {
+      get: (ref: ReturnType<MemoryFirestore['doc']>) => ref.get(),
+      set: (ref: ReturnType<MemoryFirestore['doc']>, data: Json) => writes.push(() => ref.set(data)),
+      update: (ref: ReturnType<MemoryFirestore['doc']>, data: Json) => writes.push(() => ref.update(data)),
+    }
+    const result = await fn(tx)
+    for (const w of writes) await w()
+    return result
+  }
+}
+
+let db: MemoryFirestore
+jest.mock('firebase-admin/firestore', () => ({
+  FieldValue: {
+    serverTimestamp: () => 'now',
+    delete: () => ({ __op: 'delete' }),
+    arrayUnion: (...v: unknown[]) => ({ __op: 'union', v }),
+    increment: (n: number) => ({ __op: 'inc', n }),
+  },
+}))
+jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: () => db }))
+jest.mock('@/lib/log', () => ({ log: { warn: jest.fn(), info: jest.fn(), error: jest.fn() } }))
+
+import { eurRateForCharge, ecbEurPer, parseEcbXml, toEur, formatOriginal } from '@/lib/billing/invoicing/exchange-rate'
+import { invoiceTotals, planCorrective, planInvoice, type ChargeFacts, type InvoiceLine } from '@/lib/billing/invoicing/invoice-plan'
+import {
+  createBody,
+  parseWebhookBody,
+  recordState,
+  spanishDate,
+  validWebhookSignature,
+  verifactiConfig,
+  verifactiProvider,
+  VerifactiError,
+  type TicketbaiProvider,
+} from '@/lib/billing/invoicing/verifacti'
+import {
+  applyProviderStatuses,
+  cancelChargeInvoice,
+  chargeOutcome,
+  reconcileTicketbaiInvoices,
+  syncChargeInvoices,
+  taxDocumentsForCustomer,
+  type ChargeInvoiceRecord,
+} from '@/lib/billing/invoicing/ticketbai-invoicing'
+import { renderInvoicePdf } from '@/lib/billing/invoicing/invoice-pdf'
+import { renderTaxDocumentEmail } from '@/lib/billing/invoicing/tax-document-email'
+import { log } from '@/lib/log'
+
+const DAY = '2026-12-01'
+const CREATED = Date.parse(`${DAY}T12:00:00Z`) / 1000
+const ecb = { eurPer: jest.fn(async () => 0.9) }
+
+describe('the exchange rate', () => {
+  const stripe = (bt: Partial<Stripe.BalanceTransaction>) =>
+    ({ balanceTransactions: { retrieve: jest.fn(async () => bt) } }) as unknown as Stripe
+
+  it('is 1 for a charge in euros, with no lookup', async () => {
+    const s = stripe({})
+    expect(await eurRateForCharge({ currency: 'eur', created: CREATED, balance_transaction: 'txn_1' }, s, ecb)).toEqual({ rate: 1, source: 'none', date: DAY })
+    expect(s.balanceTransactions.retrieve).not.toHaveBeenCalled()
+  })
+
+  it("is Stripe's own rate when the charge settled in euros", async () => {
+    const rate = await eurRateForCharge({ currency: 'usd', created: CREATED, balance_transaction: 'txn_1' }, stripe({ currency: 'eur', exchange_rate: 0.925 }), ecb)
+    expect(rate).toEqual({ rate: 0.925, source: 'stripe', date: DAY })
+  })
+
+  it("chains Stripe's rate with the ECB's when the charge settled in another currency", async () => {
+    const rate = await eurRateForCharge({ currency: 'gbp', created: CREATED, balance_transaction: 'txn_1' }, stripe({ currency: 'usd', exchange_rate: 1.25 }), ecb)
+    expect(rate).toEqual({ rate: 1.125, source: 'stripe+ecb', date: DAY })
+    expect(ecb.eurPer).toHaveBeenCalledWith('usd', DAY)
+    const same = await eurRateForCharge({ currency: 'usd', created: CREATED, balance_transaction: 'txn_1' }, stripe({ currency: 'usd', exchange_rate: null }), ecb)
+    expect(same).toEqual({ rate: 0.9, source: 'ecb', date: DAY })
+  })
+
+  it('reads the ECB rate of the latest day on or before the charge', () => {
+    const days = parseEcbXml(`<Cube><Cube time='2026-12-02'><Cube currency='USD' rate='1.10'/></Cube><Cube time='2026-11-28'><Cube currency='USD' rate='1.25'/><Cube currency='JPY' rate='160'/></Cube></Cube>`)
+    expect(ecbEurPer(days, 'usd', '2026-12-01')).toBeCloseTo(0.8)
+    expect(ecbEurPer(days, 'USD', '2026-12-02')).toBeCloseTo(1 / 1.1)
+    expect(ecbEurPer(days, 'rsd', '2026-12-02')).toBeNull()
+  })
+
+  it('converts minor units, zero-decimal currencies included', () => {
+    expect(toEur(2299, 'usd', 0.925)).toBe(21.27)
+    expect(toEur(3000, 'jpy', 0.006)).toBe(18)
+    expect(formatOriginal(2299, 'usd')).toBe('22.99 USD')
+    expect(formatOriginal(3000, 'jpy')).toBe('3000 JPY')
+  })
+})
+
+
+const spainAddress = { line1: 'Calle Mayor 1', line2: null, postalCode: '48001', city: 'Bilbao', state: 'Bizkaia', country: 'ES' }
+const line = (taxes: ChargeFacts['lines'][number]['taxes'], amount = 1900) => ({
+  description: '1 × Pro (at $19.00 / month)',
+  quantity: 1,
+  amount,
+  discount: 0,
+  taxInclusive: false,
+  taxes,
+})
+const ES_VAT = [{ amount: 399, taxableAmount: 1900, percentage: 21, country: 'ES', taxabilityReason: 'standard_rated' }]
+const NONE = (country: string, reason = 'not_collecting') => [{ amount: 0, taxableAmount: 1900, percentage: 0, country, taxabilityReason: reason }]
+const facts = (over: Partial<ChargeFacts> = {}): ChargeFacts => ({
+  chargeId: 'ch_1',
+  stripeInvoiceId: 'in_1',
+  currency: 'eur',
+  amount: 2299,
+  created: CREATED,
+  rate: { rate: 1, source: 'none', date: DAY },
+  buyer: { name: 'Ana López', email: 'ana@example.com', address: spainAddress, taxIds: [] },
+  lines: [line(ES_VAT)],
+  ...over,
+})
+
+describe('the invoice plan', () => {
+  it('invoices an unidentified Spanish consumer on a simplified invoice at 21 % VAT', () => {
+    const plan = planInvoice(facts())
+    expect(plan).toMatchObject({ kind: 'issue', type: 'simplified', buyer: { id: null }, lines: [{ description: '1 × Pro', base: 19, percentage: 21, notSubject: false }], note: null })
+  })
+
+  it('names a Spanish business by its NIF on a full invoice', () => {
+    const plan = planInvoice(facts({ buyer: { name: 'Acme SL', email: null, address: null, taxIds: [{ type: 'eu_vat', value: 'ESA15022510' }] } }))
+    expect(plan).toMatchObject({ kind: 'issue', type: 'full', buyer: { name: 'Acme SL', id: { kind: 'nif', nif: 'A15022510' } } })
+  })
+
+  it('invoices a buyer outside the EU without an ID on a simplified invoice, not subject (RL)', () => {
+    const plan = planInvoice(facts({ buyer: { name: null, email: null, address: { ...spainAddress, country: 'US' }, taxIds: [] }, lines: [line(NONE('US'))] }))
+    expect(plan).toMatchObject({ kind: 'issue', type: 'simplified', lines: [{ base: 19, percentage: 0, notSubject: true }] })
+  })
+
+  it('invoices an EU business under reverse charge as not subject, named by its VAT number', () => {
+    const plan = planInvoice(
+      facts({
+        buyer: { name: 'Tech Ltd', email: null, address: { ...spainAddress, country: 'IE' }, taxIds: [{ type: 'eu_vat', value: 'IE6388047V' }] },
+        lines: [line(NONE('IE', 'reverse_charge'))],
+      })
+    )
+    expect(plan).toMatchObject({ kind: 'issue', type: 'full', buyer: { id: { kind: 'eu_vat', number: 'IE6388047V', country: 'IE' } }, lines: [{ notSubject: true }] })
+  })
+
+  it('converts to euros at the charge rate, with a note of the original charge', () => {
+    const plan = planInvoice(facts({ currency: 'usd', rate: { rate: 0.925, source: 'stripe', date: DAY } }))
+    if (plan.kind !== 'issue') throw new Error(plan.detail)
+    expect(plan.lines[0].base).toBe(17.58)
+    expect(plan.note).toBe('Original charge: 22.99 USD. Exchange rate: 1 USD = 0.925000 EUR (Stripe, 2026-12-01).')
+  })
+
+  it('leaves for an admin what it will not guess, and spends no number on it', () => {
+    const de = [{ amount: 361, taxableAmount: 1900, percentage: 19, country: 'DE', taxabilityReason: 'standard_rated' }]
+    expect(planInvoice(facts({ lines: [line(de)] }))).toMatchObject({ kind: 'needs_attention', reason: 'other_eu_vat' })
+    expect(planInvoice(facts({ lines: [line(NONE('ES'))] }))).toMatchObject({ kind: 'needs_attention', reason: 'spanish_sale_without_tax' })
+    expect(planInvoice(facts({ buyer: { name: null, email: null, address: null, taxIds: [{ type: 'es_cif', value: 'B1' }] } }))).toMatchObject({ reason: 'incomplete_recipient' })
+    expect(planInvoice(facts({ lines: [line(ES_VAT, 50000)] }))).toMatchObject({ reason: 'simplified_over_limit' })
+    expect(planInvoice(facts({ buyer: { name: 'X', email: null, address: { ...spainAddress, country: 'IE' }, taxIds: [] }, lines: [line(NONE('IE', 'reverse_charge'))] }))).toMatchObject({
+      reason: 'unidentified_buyer_reverse_charge',
+    })
+  })
+
+  it('corrects refunds by differences, partial ones adding up to the invoice to the cent', () => {
+    const lines: InvoiceLine[] = [{ description: '1 × Pro', base: 10, percentage: 21, notSubject: false }]
+    const original = { type: 'full' as const, lines, amount: 1210, currency: 'eur', rate: { rate: 1, source: 'none' as const, date: DAY } }
+    const full = planCorrective(original, 0, { refundId: 're_1', amount: 1210, created: CREATED })
+    expect(full).toMatchObject({ kind: 'issue', code: 'R1', full: true, lines: [{ description: 'Refund - 1 × Pro', base: -10 }] })
+    const a = planCorrective(original, 0, { refundId: 're_a', amount: 403, created: CREATED })
+    const b = planCorrective(original, 403, { refundId: 're_b', amount: 403, created: CREATED })
+    const c = planCorrective(original, 806, { refundId: 're_c', amount: 404, created: CREATED })
+    const bases = [a, b, c].map((p) => (p.kind === 'issue' ? p.lines[0].base : NaN))
+    expect(bases.reduce((s, n) => s + n, 0)).toBeCloseTo(-10, 10)
+    expect(planCorrective(original, 806, { refundId: 're_d', amount: 405, created: CREATED })).toMatchObject({ kind: 'over_refund' })
+    expect(planCorrective({ ...original, type: 'simplified' }, 0, { refundId: 're_e', amount: 100, created: CREATED })).toMatchObject({ code: 'R5', full: false })
+  })
+})
+
+describe('the Verifacti body', () => {
+  const doc = (over: Json = {}) => ({
+    series: 'F',
+    number: '2026-000001',
+    issueDate: '10-12-2026',
+    operationDate: '10-12-2026',
+    type: 'full' as const,
+    buyer: { name: 'Empresa de ejemplo SL', email: null, address: null, id: { kind: 'nif' as const, nif: 'A15022510' } },
+    lines: [{ description: 'Antwork Pro', base: 10, percentage: 21, notSubject: false }],
+    corrects: null,
+    ...over,
+  })
+
+  it('matches the full invoice the sandbox accepted (case 1)', () => {
+    expect(createBody(doc())).toEqual({
+      serie: 'F',
+      numero: '2026-000001',
+      fecha_expedicion: '10-12-2026',
+      descripcion: 'Antwork Pro',
+      simplificada: false,
+      nombre: 'Empresa de ejemplo SL',
+      nif: 'A15022510',
+      tipo_operacion: 'servicios',
+      lineas: [{ descripcion: 'Antwork Pro', cantidad: '1', importe_unitario: '10.00', importe_total: '12.10' }],
+      desglose_iva: [{ base_imponible: '10.00', tipo_impositivo: '21', cuota_impuesto: '2.10' }],
+      importe_total: '12.10',
+    })
+  })
+
+  it('sends a non-EU simplified sale as not subject RL with no VAT breakdown (case 3a)', () => {
+    const body = createBody(doc({ type: 'simplified', buyer: { name: null, email: null, address: null, id: null }, lines: [{ description: 'Antwork Pro', base: 10, percentage: 0, notSubject: true }] }))
+    expect(body).toMatchObject({ simplificada: true, no_sujeta: { causa: 'RL', importe: '10.00' }, importe_total: '10.00' })
+    expect(body).not.toHaveProperty('desglose_iva')
+    expect(body).not.toHaveProperty('nif')
+    expect(body).not.toHaveProperty('nombre')
+  })
+
+  it('names an EU business by id_otro type 02, never with the reverse-charge flag Verifacti drops (case 3b)', () => {
+    const body = createBody(doc({ buyer: { name: 'Tech Ltd', email: null, address: null, id: { kind: 'eu_vat', number: 'IE6388047V', country: 'IE' } }, lines: [{ description: 'Antwork Pro', base: 10, percentage: 0, notSubject: true }] }))
+    expect(body).toMatchObject({ nombre: 'Tech Ltd', id_otro: { codigo_pais: 'IE', id_type: '02', id: 'IE6388047V' }, no_sujeta: { causa: 'RL' } })
+    expect(body).not.toHaveProperty('especial')
+  })
+
+  it('sends a corrective with negative amounts, R1/R5 type I, pointing at the original (cases 4 and 5)', () => {
+    const body = createBody(
+      doc({
+        series: 'R',
+        operationDate: '09-12-2026',
+        lines: [{ description: 'Refund - Antwork Pro', base: -5, percentage: 21, notSubject: false }],
+        corrects: { code: 'R1', series: 'F', number: '2026-000001', issueDate: '09-12-2026' },
+      })
+    )
+    expect(body).toMatchObject({
+      fecha_operacion: '09-12-2026',
+      lineas: [{ importe_unitario: '-5.00', importe_total: '-6.05' }],
+      desglose_iva: [{ base_imponible: '-5.00', cuota_impuesto: '-1.05' }],
+      importe_total: '-6.05',
+      rectificativa: { codigo: 'R1', tipo: 'I' },
+      rectificadas_sustituidas: [{ serie: 'F', numero: '2026-000001', fecha_expedicion: '09-12-2026' }],
+    })
+  })
+
+  it('totals several lines and rates the same way for the body and the PDF', () => {
+    const totals = invoiceTotals([
+      { description: 'a', base: 10.01, percentage: 21, notSubject: false },
+      { description: 'b', base: 5.55, percentage: 21, notSubject: false },
+      { description: 'c', base: 3, percentage: 10, notSubject: false },
+    ])
+    expect(totals.vat).toEqual([{ percentage: 21, base: 15.56, tax: 3.27 }, { percentage: 10, base: 3, tax: 0.3 }])
+    expect(totals.total).toBe(22.13)
+  })
+
+  it('reads Verifacti states as ours, an unknown one as still pending', () => {
+    expect(['Pendiente', 'Correcto', 'Aceptado con errores', 'Incorrecto', 'Duplicado', 'Anulada', 'Error servidor Hacienda', 'Nuevo'].map(recordState)).toEqual([
+      'pending', 'accepted', 'accepted_with_errors', 'rejected', 'rejected', 'cancelled', 'pending', 'pending',
+    ])
+  })
+
+  it('dates in Spanish time', () => {
+    expect(spanishDate(new Date('2026-12-31T23:30:00Z'))).toBe('01-01-2027')
+  })
+})
+
+describe('the Verifacti config', () => {
+  it('is off by default, and on with the switch and a key', () => {
+    expect(verifactiConfig({} as NodeJS.ProcessEnv)).toBeNull()
+    expect(verifactiConfig({ VERIFACTI_API_KEY: 'vf_test_x' } as unknown as NodeJS.ProcessEnv)).toBeNull()
+    expect(verifactiConfig({ TICKETBAI_INVOICING: 'on', VERIFACTI_API_KEY: 'vf_test_x', VERIFACTI_SERIES_PREFIX: 'd-' } as unknown as NodeJS.ProcessEnv)).toMatchObject({
+      live: false,
+      seriesPrefix: 'D',
+      baseUrl: 'https://api.verifacti.com',
+    })
+  })
+
+  it('refuses a live key unless it is explicitly allowed', () => {
+    const env = { TICKETBAI_INVOICING: 'on', VERIFACTI_API_KEY: 'vf_prod_x' } as unknown as NodeJS.ProcessEnv
+    expect(() => verifactiConfig(env)).toThrow(/VERIFACTI_ALLOW_LIVE/)
+    expect(verifactiConfig({ ...env, VERIFACTI_ALLOW_LIVE: 'true' })).toMatchObject({ live: true })
+  })
+})
+
+describe('the Verifacti client', () => {
+  it('sends the key, the idempotency key and the body, and reads the record back', async () => {
+    const fetchMock = jest.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ uuid: 'u1', tbai: 'TBAI-1', url: 'https://batuz.eus/QRTBAI/?id=1', qr: 'aGk=', estado: 'Pendiente' }), { status: 200 }))
+    const provider = verifactiProvider({ apiKey: 'vf_test_k', baseUrl: 'https://api.test', seriesPrefix: '', live: false }, fetchMock as unknown as typeof fetch)
+    expect(await provider.create({ serie: 'F' }, 'antwork-ch_1-10-12-2026')).toEqual({ uuid: 'u1', tbai: 'TBAI-1', url: 'https://batuz.eus/QRTBAI/?id=1', qr: 'aGk=', state: 'pending' })
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('https://api.test/ticketbai/create')
+    expect(init?.headers).toMatchObject({ Authorization: 'Bearer vf_test_k', 'Idempotency-Key': 'antwork-ch_1-10-12-2026' })
+  })
+
+  it('answers null for an invoice it does not have, and a typed error otherwise', async () => {
+    const answers = [new Response(JSON.stringify({ error: 'Factura no encontrada' }), { status: 404 }), new Response(JSON.stringify({ error: 'bad' }), { status: 422 })]
+    const provider = verifactiProvider({ apiKey: 'k', baseUrl: 'https://api.test', seriesPrefix: '', live: false }, (async () => answers.shift()!) as unknown as typeof fetch)
+    expect(await provider.find({ series: 'F', number: '1', issueDate: '10-12-2026' })).toBeNull()
+    await expect(provider.create({}, 'k')).rejects.toMatchObject({ status: 422, retryable: false })
+  })
+})
+
+describe('the Verifacti webhook', () => {
+  it('accepts only a body signed with the secret', () => {
+    const body = JSON.stringify([{ uuid: 'u1', estado: 'Correcto', tbai: 'TBAI-1' }])
+    const sig = createHmac('sha256', 's3cret').update(body).digest('hex')
+    expect(validWebhookSignature(body, sig, 's3cret')).toBe(true)
+    expect(validWebhookSignature(body, sig, 'other')).toBe(false)
+    expect(validWebhookSignature(`${body} `, sig, 's3cret')).toBe(false)
+    expect(validWebhookSignature(body, null, 's3cret')).toBe(false)
+    expect(parseWebhookBody(body)).toEqual([{ uuid: 'u1', state: 'accepted', tbai: 'TBAI-1', url: null, error: null }])
+    expect(parseWebhookBody('nope')).toEqual([])
+  })
+})
+
+const QR = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
+
+describe('issuing through Verifacti', () => {
+  const TODAY = new Date('2026-12-10T10:00:00Z')
+  let now: Date
+  let refunds: Array<Partial<Stripe.Refund>>
+  let buyer: Json
+  let taxes: Json
+  let chargeAmount: number
+  const stripe = {
+    charges: {
+      retrieve: jest.fn(async (id: string) => ({ id, status: 'succeeded', amount: chargeAmount, currency: 'eur', created: CREATED, customer: 'cus_1', payment_intent: 'pi_1', billing_details: {} })),
+      list: jest.fn(() => (async function* () { yield { id: 'ch_missing', status: 'succeeded', amount: 1210, paid: true } })()),
+    },
+    customers: { retrieve: jest.fn(async () => ({ id: 'cus_1', preferred_locales: ['es-ES'] })) },
+    invoicePayments: { list: jest.fn(async () => ({ data: [{ invoice: 'in_1' }] })) },
+    invoices: {
+      retrieve: jest.fn(async () => ({ id: 'in_1', customer_tax_ids: [], customer_address: { line1: 'Calle Mayor 1', line2: null, postal_code: '48001', city: 'Bilbao', state: 'Bizkaia', country: 'ES' }, ...buyer })),
+      listLineItems: jest.fn(() => (async function* () { yield { description: 'Antwork Pro', quantity: 1, amount: 1000, discount_amounts: [], taxes: [taxes] } })()),
+    },
+    taxRates: { retrieve: jest.fn(async () => ({ id: 'txr_1', percentage: 21, effective_percentage: 21, country: 'ES' })) },
+    refunds: { list: jest.fn(async () => ({ data: refunds })) },
+  } as unknown as Stripe
+
+  let calls: Array<{ op: string; body?: Json; key?: string; uuid?: string }>
+  let failNext: Error | null
+  let states: Map<string, string>
+  let n: number
+  const provider: TicketbaiProvider = {
+    seriesPrefix: '',
+    create: jest.fn(async (body: Json, key: string) => {
+      calls.push({ op: 'create', body, key })
+      if (failNext) {
+        const e = failNext
+        failNext = null
+        throw e
+      }
+      const uuid = `u${++n}`
+      states.set(uuid, 'Correcto')
+      return { uuid, tbai: `TBAI-${n}`, url: `https://batuz.eus/QRTBAI/?id=${n}`, qr: QR, state: 'pending' as const }
+    }),
+    cancel: jest.fn(async (invoice, key) => {
+      calls.push({ op: 'cancel', body: invoice, key })
+      const uuid = `u${++n}`
+      states.set(uuid, 'Anulada')
+      return { uuid, tbai: `TBAI-${n}`, url: null, qr: null, state: 'pending' as const }
+    }),
+    status: jest.fn(async (uuid: string) => {
+      calls.push({ op: 'status', uuid })
+      return { state: recordState(states.get(uuid)), tbai: null, url: null, qr: null, error: states.get(uuid) === 'Incorrecto' ? 'Registro duplicado.' : null }
+    }),
+    find: jest.fn(async (invoice) => {
+      calls.push({ op: 'find', body: invoice })
+      return null
+    }),
+  }
+  const email = jest.fn(async () => undefined)
+  const deps = () => ({ provider, email, settleMs: 0, now: () => now, ecb: { eurPer: async () => 1 } })
+  const record = () => db.docs.get('ticketbai_invoices/ch_1') as ChargeInvoiceRecord
+  const creates = () => calls.filter((c) => c.op === 'create')
+
+  beforeEach(() => {
+    db = new MemoryFirestore()
+    now = TODAY
+    refunds = []
+    buyer = { customer_name: 'Empresa de ejemplo SL', customer_email: 'billing@example.com', customer_tax_ids: [{ type: 'eu_vat', value: 'ESA15022510' }] }
+    taxes = { amount: 210, taxable_amount: 1000, tax_behavior: 'exclusive', taxability_reason: 'standard_rated', tax_rate_details: { tax_rate: 'txr_1' } }
+    chargeAmount = 1210
+    calls = []
+    failNext = null
+    states = new Map()
+    n = 0
+    email.mockClear()
+  })
+
+  it('reserves the number, sends it under the charge key, and emails it once accepted', async () => {
+    expect(await syncChargeInvoices(stripe, 'ch_1', deps())).toEqual({ outcome: 'done', sent: 1 })
+    expect(creates()).toHaveLength(1)
+    expect(creates()[0]).toMatchObject({ key: 'antwork-ch_1-10-12-2026', body: { serie: 'F', numero: '2026-000001', nif: 'A15022510', importe_total: '12.10', fecha_operacion: '01-12-2026' } })
+    expect(record().invoice).toMatchObject({ status: 'accepted', providerId: 'u1', tbai: 'TBAI-1', series: 'F', number: '2026-000001' })
+    expect(record().locale).toBe('es')
+    expect(record().rate).toEqual({ rate: 1, source: 'none', date: DAY })
+    expect(email).toHaveBeenCalledTimes(1)
+    expect(db.docs.get('ticketbai_counters/F-2026')).toMatchObject({ next: 2 })
+
+    // Run again: nothing sent, nothing emailed twice.
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    expect(creates()).toHaveLength(1)
+    expect(email).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not email before Batuz accepts', async () => {
+    states.set('u1', 'Pendiente')
+    const provider2 = { ...provider, create: jest.fn(async () => ({ uuid: 'u1', tbai: null, url: null, qr: null, state: 'pending' as const })) }
+    expect(await syncChargeInvoices(stripe, 'ch_1', { ...deps(), provider: provider2 })).toMatchObject({ outcome: 'waiting' })
+    expect(email).not.toHaveBeenCalled()
+    expect(record().waitingSince).toBe(TODAY.toISOString())
+    // The webhook brings the answer: applied, then the charge carried on.
+    await applyProviderStatuses(stripe, [{ uuid: 'u1', state: 'accepted', tbai: 'TBAI-x', url: null, error: null }], { ...deps(), provider: provider2 })
+    expect(record().invoice).toMatchObject({ status: 'accepted', tbai: 'TBAI-x' })
+    expect(email).toHaveBeenCalledTimes(1)
+    expect(record().outcome).toBe('done')
+  })
+
+  it('numbers each series on its own, simplified invoices in S', async () => {
+    buyer = { customer_name: null, customer_email: 'a@example.com', customer_tax_ids: [] }
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    await syncChargeInvoices(stripe, 'ch_2', deps())
+    expect(creates().map((c) => `${c.body!.serie} ${c.body!.numero} ${c.body!.simplificada}`)).toEqual(['S 2026-000001 true', 'S 2026-000002 true'])
+  })
+
+  it('keeps the number of a failed call for its retry, under the same key the same day', async () => {
+    failNext = new VerifactiError(503, 'down')
+    await expect(syncChargeInvoices(stripe, 'ch_1', deps())).rejects.toThrow('down')
+    expect(record().invoice).toMatchObject({ status: 'reserved', number: '2026-000001', lastError: 'down', attempts: 1 })
+    expect(chargeOutcome(record())).toBe('failed')
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    expect(creates().map((c) => [c.body!.numero, c.key])).toEqual([
+      ['2026-000001', 'antwork-ch_1-10-12-2026'],
+      ['2026-000001', 'antwork-ch_1-10-12-2026'],
+    ])
+    expect(db.docs.get('ticketbai_counters/F-2026')).toMatchObject({ next: 2 })
+  })
+
+  it('on a later day, looks the number up before sending it again under today’s date', async () => {
+    failNext = new VerifactiError(0, 'timeout')
+    await expect(syncChargeInvoices(stripe, 'ch_1', deps())).rejects.toThrow('timeout')
+    now = new Date('2026-12-11T10:00:00Z')
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    expect(calls.find((c) => c.op === 'find')).toMatchObject({ body: { series: 'F', number: '2026-000001', issueDate: '10-12-2026' } })
+    expect(creates()[1]).toMatchObject({ key: 'antwork-ch_1-11-12-2026', body: { numero: '2026-000001', fecha_expedicion: '11-12-2026' } })
+  })
+
+  it('adopts the invoice Verifacti already has instead of sending it twice', async () => {
+    failNext = new VerifactiError(0, 'timeout')
+    await expect(syncChargeInvoices(stripe, 'ch_1', deps())).rejects.toThrow()
+    now = new Date('2026-12-11T10:00:00Z')
+    const found = { ...provider, find: jest.fn(async () => ({ state: 'accepted' as const, tbai: 'TBAI-old', url: 'u', qr: null, error: null })) }
+    await syncChargeInvoices(stripe, 'ch_1', { ...deps(), provider: found })
+    expect(creates()).toHaveLength(1)
+    expect(record().invoice).toMatchObject({ status: 'accepted', tbai: 'TBAI-old', issueDate: '10-12-2026' })
+  })
+
+  it('leaves a charge it will not invoice for an admin, spending no number', async () => {
+    taxes = { ...taxes, tax_rate_details: { tax_rate: 'txr_de' } }
+    ;(stripe.taxRates.retrieve as jest.Mock).mockResolvedValueOnce({ id: 'txr_de', percentage: 19, country: 'DE' })
+    expect(await syncChargeInvoices(stripe, 'ch_1', deps())).toEqual({ outcome: 'needs_attention', sent: 0 })
+    expect(creates()).toHaveLength(0)
+    expect(db.docs.has('ticketbai_counters/F-2026')).toBe(false)
+    expect(record().needsAttention).toMatchObject({ reason: 'other_eu_vat' })
+  })
+
+  it('corrects a full refund with an R1 in series R, and partial ones against what is left', async () => {
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    refunds = [{ id: 're_1', status: 'succeeded', amount: 605, created: CREATED + 10 }]
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    refunds.push({ id: 're_2', status: 'succeeded', amount: 605, created: CREATED + 20 })
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    const correctives = creates().slice(1)
+    expect(correctives.map((c) => [c.body!.serie, c.body!.numero, c.key, c.body!.importe_total, c.body!.rectificativa])).toEqual([
+      ['R', '2026-000001', 'antwork-re_1-10-12-2026', '-6.05', { codigo: 'R1', tipo: 'I' }],
+      ['R', '2026-000002', 'antwork-re_2-10-12-2026', '-6.05', { codigo: 'R1', tipo: 'I' }],
+    ])
+    expect(correctives[0].body!.rectificadas_sustituidas).toEqual([{ serie: 'F', numero: '2026-000001', fecha_expedicion: '10-12-2026' }])
+    expect(record().refunded).toBe(1210)
+    expect(email).toHaveBeenCalledTimes(3)
+    expect(record().outcome).toBe('done')
+  })
+
+  it('corrects a refunded simplified invoice with an R5 in series RS', async () => {
+    buyer = { customer_name: null, customer_email: 'a@example.com', customer_tax_ids: [] }
+    refunds = [{ id: 're_1', status: 'succeeded', amount: 1210, created: CREATED }]
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    expect(creates()[1].body).toMatchObject({ serie: 'RS', simplificada: true, rectificativa: { codigo: 'R5', tipo: 'I' }, importe_total: '-12.10' })
+  })
+
+  it('waits for the invoice to be accepted before correcting it', async () => {
+    const pending = { ...provider, create: jest.fn(async () => ({ uuid: 'p1', tbai: null, url: null, qr: null, state: 'pending' as const })) }
+    states.set('p1', 'Pendiente')
+    refunds = [{ id: 're_1', status: 'succeeded', amount: 1210, created: CREATED }]
+    await syncChargeInvoices(stripe, 'ch_1', { ...deps(), provider: pending })
+    expect(pending.create).toHaveBeenCalledTimes(1)
+    expect(record().correctives).toEqual({})
+  })
+
+  it('lists a rejected invoice as failed, and sends it again under the same number when an admin asks', async () => {
+    const rejecting = { ...provider, status: jest.fn(async () => ({ state: 'rejected' as const, tbai: null, url: null, qr: null, error: 'Registro duplicado.' })) }
+    const created = jest.fn(async () => ({ uuid: `x${++n}`, tbai: null, url: null, qr: null, state: 'pending' as const }))
+    await syncChargeInvoices(stripe, 'ch_1', { ...deps(), provider: { ...rejecting, create: created } })
+    expect(record()).toMatchObject({ outcome: 'failed', invoice: { status: 'rejected', error: 'Registro duplicado.' } })
+    expect(email).not.toHaveBeenCalled()
+    await syncChargeInvoices(stripe, 'ch_1', deps(), { resendRejected: true })
+    expect(creates().at(-1)).toMatchObject({ key: 'antwork-ch_1-10-12-2026-r1', body: { numero: '2026-000001' } })
+    expect(record().invoice).toMatchObject({ status: 'accepted', resends: 1 })
+  })
+
+  it('cancels an invoice issued in error, never one with correctives', async () => {
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    expect(await cancelChargeInvoice('ch_1', deps())).toEqual({ cancelled: true })
+    expect(calls.find((c) => c.op === 'cancel')).toMatchObject({ key: 'antwork-cancel-ch_1', body: { series: 'F', number: '2026-000001', issueDate: '10-12-2026' } })
+    expect(record().invoice).toMatchObject({ status: 'cancelled', cancellation: { status: 'cancelled' } })
+
+    db.docs.clear()
+    refunds = [{ id: 're_1', status: 'succeeded', amount: 1210, created: CREATED }]
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    expect(await cancelChargeInvoice('ch_1', deps())).toEqual({ cancelled: false, reason: 'has_correctives' })
+  })
+
+  it('lists the customer’s accepted documents by the Stripe invoice they belong to', async () => {
+    refunds = [{ id: 're_1', status: 'succeeded', amount: 1210, created: CREATED }]
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    const docs = await taxDocumentsForCustomer('cus_1')
+    expect(docs.get('in_1')).toEqual([
+      { chargeId: 'ch_1', doc: 'invoice', label: 'F 2026-000001', corrective: false, total: 12.1 },
+      { chargeId: 'ch_1', doc: 're_1', label: 'R 2026-000001', corrective: true, total: -12.1 },
+    ])
+    expect((await taxDocumentsForCustomer('cus_other')).size).toBe(0)
+  })
+
+  it('reconciles: polls what waits, invoices a paid charge without a record, and logs what is stale', async () => {
+    const pending = { ...provider, create: jest.fn(async () => ({ uuid: 'p1', tbai: null, url: null, qr: null, state: 'pending' as const })), status: jest.fn(async () => ({ state: 'pending' as const, tbai: null, url: null, qr: null, error: null })) }
+    await syncChargeInvoices(stripe, 'ch_1', { ...deps(), provider: pending })
+    now = new Date('2026-12-12T10:00:00Z')
+    const result = await reconcileTicketbaiInvoices(stripe, { ...deps(), provider: pending })
+    expect(result).toMatchObject({ checked: 1, failed: 0, missing: ['ch_missing'], stale: ['ch_1'] })
+    expect(log.warn).toHaveBeenCalledWith('ticketbai invoices need attention', expect.objectContaining({ event: 'ticketbai_invoices_need_attention', missing_count: 1, not_accepted_count: 1 }))
+  })
+})
+
+describe('the customer documents', () => {
+  const doc = {
+    series: 'F', number: '2026-000001', issueDate: '10-12-2026', operationDate: '01-12-2026', type: 'full' as const,
+    lines: [{ description: '1 × Pro', base: 10, percentage: 0, notSubject: true }], total: 10, note: 'Original charge: 11.00 USD.',
+    corrects: null, status: 'accepted' as const, attempts: 1, resends: 0, providerId: 'u1', tbai: 'TBAI-B75994186-101226-abc-051',
+    url: 'https://batuz.eus/QRTBAI/?id=TBAI-B75994186-101226-abc-051&s=F&nf=2026-000001&i=10.00&cr=051', qr: QR,
+    error: null, lastError: null, sentAt: null, statusAt: null, emailedAt: null, emailClaimedAt: null, emailError: null,
+  }
+  const buyer = { name: 'Tech Ltd 株式会社', email: 'x@example.com', address: { line1: '1 Main St', line2: null, postalCode: 'D01', city: 'Dublin', state: null, country: 'IE' }, id: { kind: 'eu_vat' as const, number: 'IE6388047V', country: 'IE' } }
+
+  it('renders the PDF in both languages, with the QR, and survives characters the font lacks', async () => {
+    for (const locale of ['en', 'es'] as const) {
+      const pdf = await renderInvoicePdf({ buyer }, doc, locale)
+      expect(Buffer.from(pdf.slice(0, 5)).toString()).toBe('%PDF-')
+      expect(pdf.length).toBeGreaterThan(1500)
+    }
+  })
+
+  it('writes the email in the buyer’s language', () => {
+    expect(renderTaxDocumentEmail(doc, 'es').subject).toBe('Tu factura de Antwork F 2026-000001')
+    expect(renderTaxDocumentEmail({ ...doc, corrects: { code: 'R1', series: 'F', number: '1', issueDate: 'x' } }, 'en').subject).toBe('Your Antwork corrective invoice F 2026-000001')
+  })
+})

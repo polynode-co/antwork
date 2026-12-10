@@ -10,7 +10,7 @@ import { abandonedAccountFields } from '@/lib/socials/account-billing';
 import { captureAccountCheckoutAbandoned } from '@/lib/billing-analytics';
 import { log } from '@/lib/log';
 import { isBillingOff, stripeSecretKey } from '@/lib/billing/billing-off';
-import { syncBeelInvoicesAwaitingAnswer } from '@/lib/billing/beel/beel-invoicing';
+import { reconcileTicketbaiInvoices } from '@/lib/billing/invoicing/ticketbai-invoicing';
 import { sweepPastDuePlans, type PastDueSweepResult } from '@/lib/billing/past-due-sweep';
 import Stripe from 'stripe';
 
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     const released = await releaseStalePending(dryRun);
     const plansExtras = await reconcilePlansExtras(dryRun);
     const pastDue = await reconcilePastDue(dryRun);
-    const beelInvoices = await reconcileBeelInvoices(dryRun);
+    const ticketbaiInvoices = await reconcileTicketbai(dryRun);
 
     // `cron_run_completed` and a `job` label deliberately, NOT a bespoke event
     // name: that is the shape `google_logging_metric.cron_run_count` already
@@ -88,8 +88,10 @@ export async function GET(request: NextRequest) {
       pastDueChecked: pastDue?.checked ?? 0,
       pastDueLapsed: pastDue?.lapsed ?? 0,
       pastDueResynced: pastDue?.resynced ?? 0,
-      beelInvoicesChecked: beelInvoices.checked,
-      beelInvoicesFailed: beelInvoices.failed,
+      ticketbaiInvoicesChecked: ticketbaiInvoices.checked,
+      ticketbaiInvoicesFailed: ticketbaiInvoices.failed,
+      ticketbaiInvoicesMissing: ticketbaiInvoices.missing,
+      ticketbaiInvoicesStale: ticketbaiInvoices.stale,
     });
 
     return NextResponse.json({
@@ -101,7 +103,7 @@ export async function GET(request: NextRequest) {
       releasedPending: released,
       plansExtrasChanged: plansExtras.changed,
       pastDue,
-      beelInvoices,
+      ticketbaiInvoices,
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.billing_reconcile', {
@@ -251,19 +253,23 @@ async function releaseStalePending(dryRun: boolean): Promise<number> {
 }
 
 /**
- * BeeL. invoices still waiting on their tax system (TicketBAI answers minutes
- * after an invoice is issued): read the answers that came in, and issue the
- * refund correctives that waited for them (`billing/beel/beel-invoicing.ts`).
- * Failures stay on each charge's record, for the admin list.
+ * TicketBAI invoices (`billing/invoicing/ticketbai-invoicing.ts`): the polling
+ * fallback for Verifacti's webhook (answers still due are read, and the
+ * correctives and emails that waited for them go out), paid charges of the
+ * last days without an invoice, and one `ticketbai_invoices_need_attention`
+ * log line for what is still not accepted a day on. Failures stay on each
+ * charge's record, for the admin list.
  */
-async function reconcileBeelInvoices(dryRun: boolean): Promise<{ checked: number; failed: number }> {
+async function reconcileTicketbai(dryRun: boolean): Promise<{ checked: number; failed: number; missing: number; stale: number }> {
+  const none = { checked: 0, failed: 0, missing: 0, stale: 0 };
   const key = stripeSecretKey();
-  if (dryRun || !key) return { checked: 0, failed: 0 };
+  if (dryRun || !key) return none;
   try {
-    return await syncBeelInvoicesAwaitingAnswer(new Stripe(key, { apiVersion: '2026-11-18.endive' }));
+    const result = await reconcileTicketbaiInvoices(new Stripe(key, { apiVersion: '2026-11-18.endive' }));
+    return { checked: result.checked, failed: result.failed, missing: result.missing.length, stale: result.stale.length };
   } catch (error) {
-    await reportServerError(error, 'billing.reconcile_beel_invoices', {});
-    return { checked: 0, failed: 0 };
+    await reportServerError(error, 'billing.reconcile_ticketbai_invoices', {});
+    return none;
   }
 }
 

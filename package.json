@@ -54,7 +54,6 @@
     "indexnow": "node scripts/indexnow-submit.js"
   },
   "dependencies": {
-    "@beel_es/sdk": "^2.10.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -93,6 +92,7 @@
     "next-intl": "^4.16.4",
     "next-mdx-remote": "^6.0.0",
     "next-sitemap": "^4.2.3",
+    "pdf-lib": "^1.17.1",
     "pdf-to-png-converter": "^4.3.0",
     "pdfjs-dist": "^6.5.438",
     "posthog-js": "^1.457.12",

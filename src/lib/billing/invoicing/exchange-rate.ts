@@ -1,7 +1,7 @@
 import type Stripe from 'stripe';
 
 /**
- * The euro value of a Stripe charge, for the invoice BeeL. issues for it.
+ * The euro value of a Stripe charge, for its TicketBAI invoice (`ticketbai-invoicing.ts`).
  *
  * A Spanish invoice states its amounts in euros, whatever currency the buyer
  * paid in. This file is the one place that decides which exchange rate turns a
