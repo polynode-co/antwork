@@ -439,6 +439,7 @@ export function MobilePreviewSheet({
   accounts,
   forkedTexts,
   blocked,
+  onMediaClick,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -446,6 +447,8 @@ export function MobilePreviewSheet({
   accounts: SocialAccount[]
   forkedTexts: Record<string, string>
   blocked: BlockedTarget[]
+  /** Opens the composer's media viewer from an image in the preview card. */
+  onMediaClick?: (urls: string[], index: number) => void
 }) {
   const t = useTranslations('compose.mobile')
   const [active, setActive] = React.useState<string | null>(null)
@@ -478,7 +481,7 @@ export function MobilePreviewSheet({
           ))}
         </div>
         <div className="flex flex-col gap-3 px-4 py-4 overflow-y-auto bg-band">
-          <ComposePreviewCard post={post} account={current} />
+          <ComposePreviewCard post={post} account={current} onMediaClick={onMediaClick} />
           <div
             className={cn(
               'flex items-center gap-2 px-3.5 py-3 rounded-[6px] border font-sans text-[13px]',
