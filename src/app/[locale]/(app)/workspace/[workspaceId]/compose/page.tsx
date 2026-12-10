@@ -93,13 +93,19 @@ import { billingHref } from '@/lib/billing/billing-link'
 import { replacementToOpen, type ReplacementPost } from '@/lib/posts/replaced-posts'
 import { holdsUnsavedNewPost, latestUpdatedMs, reuseOpenAction, snapshotPostIds, snapshotRestorableAsNewPost, snapshotStandsInForPost } from '@/lib/compose/local-snapshot'
 import { composeDayFromSearch, isPastSchedule, toDateInputValue, withoutComposeDay } from '@/lib/compose/schedule-time'
-import { loadedStatusOf, postIdInUrl, type LoadedPostStatus } from '@/lib/compose/loaded-post'
+import { draftSavableTargets, loadedStatusOf, postIdInUrl, readPostStatuses, type LoadedPostStatus, type ServerPostStatuses } from '@/lib/compose/loaded-post'
 
 /**
  * How long a post opened by link waits for the workspace list, which holds its
  * other versions, before it opens on its own.
  */
 const VERSIONS_LIST_GRACE_MS = 3000
+
+/** A post's stored document, read straight from the database (`readPostStatuses`). */
+async function readStoredPost(postId: string) {
+  const snapshot = await DatabaseService.getDoc(`posts/${postId}`)
+  return snapshot.exists() ? snapshot.data() : null
+}
 
 /** The per-target result array `/api/posts/create` answers with. */
 interface CreatePostResponse {
@@ -756,6 +762,12 @@ export default function ComposePage() {
   // them: on 2026-10-21 the autosave wrote to the draft 0.6s after "Post now"
   // had deleted it. A ref is the one thing those stale closures read fresh.
   const retiredPostIdsRef = React.useRef<Set<string>>(new Set())
+  // The opened post's status read again from the database (`readPostStatuses`)
+  // while that read is in flight: the workspace list it was opened from is
+  // not live, and can still call a since-scheduled post a draft. Silent saves
+  // wait for it (`draftSavableTargets`); its answer corrects the loaded status,
+  // and from then on the composer's own state decides.
+  const statusCheckRef = React.useRef<Promise<ServerPostStatuses> | null>(null)
 
   /**
    * The composer no longer edits a saved post: a send replaced it, or it was
@@ -764,6 +776,7 @@ export default function ComposePage() {
    * The form itself is cleared by the caller.
    */
   const forgetLoadedPost = useCallback(() => {
+    statusCheckRef.current = null
     setDraftId(null)
     setCampaignEdit(null)
     setLoadedPostStatus(null)
@@ -1073,6 +1086,33 @@ export default function ComposePage() {
         clearPersistedState()
       }
       
+      // The post and its versions came from the workspace list, which is not
+      // live: one scheduled since still reads as a draft there. Read them
+      // again; silent saves wait for the answer (`autosaveExisting`), and a
+      // status that moved corrects the composer and the list.
+      if (asClone) {
+        statusCheckRef.current = null
+      } else {
+        const listed = [draftPost, ...versionsOf]
+        const check = readPostStatuses(listed.map(post => post.id), readStoredPost)
+        statusCheckRef.current = check
+        void check.then(statuses => {
+          if (statusCheckRef.current !== check) return
+          statusCheckRef.current = null
+          const moved = listed.some(post => statuses.has(post.id) && statuses.get(post.id) !== post.status)
+          if (!moved) return
+          const fresh = statuses.get(draftPost.id)
+          if (fresh === 'draft' || fresh === 'scheduled' || fresh === 'failed' || fresh === 'pending_approval') {
+            setLoadedPostStatus(loadedStatusOf({ status: fresh }))
+            if (fresh !== draftPost.status) {
+              setLoadedFailure(null)
+              setLoadedFailureHelp(null)
+              setLoadedWaitingAt(null)
+            }
+          }
+          void refreshPosts()
+        })
+      }
       setDraftId(asClone ? null : draftPost.id)
       loadedPostRef.current = asClone ? null : draftPost
       draftAccountIdRef.current = asClone ? null : (draftPost.accountId ?? null)
@@ -1090,7 +1130,7 @@ export default function ComposePage() {
       reportHandledError(error, 'compose.load_post')
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, setForkedTexts, setUserTags, clearPersistedState, selectLoadedAccounts, loadPersistedState, loadPlatformConfigsFromPost, restorePlatformConfigs, socialAccounts.length, workspacePosts, tToasts])
+  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, setForkedTexts, setUserTags, clearPersistedState, selectLoadedAccounts, loadPersistedState, loadPlatformConfigsFromPost, restorePlatformConfigs, socialAccounts.length, workspacePosts, refreshPosts, tToasts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -1302,7 +1342,11 @@ export default function ComposePage() {
       // A scheduled post is saved only by its explicit Save or Update, in
       // place (`saveScheduledEdit`): a draft save would unschedule it.
       : (draftId && loadedPostStatus !== 'scheduled' ? [{ accountId: selectedPlatforms[0], postId: draftId }] : [])
-    const live = targets.filter(target => !retiredPostIdsRef.current.has(target.postId))
+    let live = targets.filter(target => !retiredPostIdsRef.current.has(target.postId))
+    // Just opened from the workspace list: only what the database still holds
+    // as a draft is saved as one (a scheduled post answered `post_not_draft`).
+    const statusCheck = statusCheckRef.current
+    if (statusCheck && live.length > 0) live = draftSavableTargets(live, await statusCheck)
     if (live.length === 0) return []
 
     const platformMetadata = buildPlatformMetadata(selectedPlatforms)
@@ -1478,6 +1522,7 @@ export default function ComposePage() {
         toast.error(data.error || tToasts('unscheduleError'))
         return
       }
+      statusCheckRef.current = null
       setLoadedPostStatus('draft')
       await refreshPosts()
       toast.success(tToasts('postUnscheduled'))
@@ -1957,6 +2002,7 @@ export default function ComposePage() {
         // A draft save writes `status: 'draft'`, which is what a saved
         // failed post now is.
         isDirtyRef.current = false
+        statusCheckRef.current = null
         setLoadedPostStatus('draft')
         setLoadedFailure(null)
         setLoadedWaitingAt(null)
@@ -2054,6 +2100,7 @@ export default function ComposePage() {
         ? draftsRetiredBySend(campaignEdit, sentAccountIds)
         : (draftId ? [draftId] : [])
     if (inPlace) {
+      statusCheckRef.current = null
       setDraftId(null)
       setCampaignEdit(null)
       setLoadedPostStatus(null)
