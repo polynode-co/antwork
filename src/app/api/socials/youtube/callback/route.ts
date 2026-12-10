@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectActorId } from '@/lib/client-links/actor';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
+import { youtubePermissionsMissing } from '@/lib/socials/youtube-permissions-missing';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -109,6 +110,11 @@ export async function GET(request: NextRequest) {
     if (!channelResponse.ok) {
       const errorText = await channelResponse.text();
       console.error('Failed to fetch YouTube channel:', errorText);
+      // A YouTube permission left unticked on Google's screen: retrying the
+      // same way fails again, so the message says to tick every one.
+      if (youtubePermissionsMissing({ grantedScope: tokenData.scope, status: channelResponse.status, body: errorText })) {
+        return respondToConnectFailure({ platform: 'youtube', workspaceId, userId, code: 'youtube_permissions_missing' });
+      }
       return respondToConnectFailure({ platform: 'youtube', workspaceId, userId, code: 'channel_fetch_failed' });
     }
 

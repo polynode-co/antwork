@@ -6932,6 +6932,7 @@
         "facebookInvalidScope": "Facebook rechazó los permisos que pide Antwork. Es un problema nuestro, no tuyo. Inténtalo más tarde o conecta otra plataforma mientras tanto.",
         "facebookUserDenied": "La conexión de Facebook fue cancelada. Por favor, inténtalo de nuevo.",
         "channelFetchFailed": "Error al obtener la información del canal de YouTube. Por favor, inténtalo de nuevo.",
+        "youtubePermissionsMissing": "Google no ha dado a Antwork todos los permisos de YouTube, así que no puede leer tu canal. Vuelve a conectar y marca todas las casillas de YouTube en la pantalla de Google.",
         "instagramNoAccountsShared": "Meta no ha compartido ninguna cuenta de Instagram con Antwork. En la configuración de Meta Business, abre Cuentas de Instagram: si la tuya dice \"Inicio de sesión necesario\", inicia sesión en Instagram ahí una vez. Después vuelve a conectar y elige esa cuenta.",
         "instagramAddExpired": "La opción de añadir esa cuenta de Instagram ha caducado. Vuelve a conectar Instagram y elige esa cuenta.",
         "instagramInsufficientRole": "Instagram todavía no deja que Antwork conecte esta cuenta. Escríbenos y lo resolvemos, o conecta otra plataforma mientras tanto.",

@@ -838,6 +838,13 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           case 'channel_fetch_failed':
             toast.error(tErrorToasts('channelFetchFailed'));
             break;
+          // A YouTube permission left unticked on Google's consent screen.
+          case 'youtube_permissions_missing':
+            toast.error(tErrorToasts('youtubePermissionsMissing'), {
+              ...tryAgainOptions('youtube'),
+              description: undefined,
+            });
+            break;
           // No channel on the Google account picked: the wrong account of
           // several, or none made yet. A panel with both ways out, not a toast.
           case 'no_channel_found':
