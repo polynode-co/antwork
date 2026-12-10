@@ -77,6 +77,7 @@ jest.mock('@/components/navigation/mobile-nav', () => ({ MobileTabBar: () => nul
 jest.mock('@/components/posts/failed-posts-banner', () => ({ FailedPostsBanner: () => null }))
 jest.mock('@/components/socials/creator-reads-notice', () => ({ CreatorReadsNotice: () => null }))
 jest.mock('@/components/billing/trial-ending-banner', () => ({ TrialEndingBanner: () => null }))
+jest.mock('@/components/billing/past-due-banner', () => ({ PastDueBanner: () => null }))
 
 import { WorkspaceProvider, useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'

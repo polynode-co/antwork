@@ -17,6 +17,7 @@ import { mediaUploadMissed } from './media-upload-missed'
 import { planCancelConfirmed } from './plan-cancel-confirmed'
 import { planEnded } from './plan-ended'
 import { planEnding } from './plan-ending'
+import { paymentFailed } from './payment-failed'
 import { postLimitReached } from './post-limit-reached'
 import { pricingChangeNotice } from './pricing-change-notice'
 import { routineMissed } from './routine-missed'
@@ -71,6 +72,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   planCancelConfirmed,
   planEnding,
   planEnded,
+  paymentFailed,
   postLimitReached,
   pricingChangeNotice,
   postApproved,

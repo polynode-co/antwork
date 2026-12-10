@@ -17173,6 +17173,16 @@
       "dismiss": "Cerrar",
       "connectPause": "Aviso: el {when}, cuando termine tu prueba de {plan}, {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Mantén {plan} y no se pausa nada."
     },
+    "pastDueBanner": {
+      "title": "Tu último pago no se completó. Actualiza tu tarjeta para mantener {plan}.",
+      "graceUntil": "{plan} sigue activo hasta el {when}; después tu cuenta pasa al plan Free hasta que se pague.",
+      "graceOver": "Tu cuenta está en el plan Free hasta que se pague. Al pagar, {plan} vuelve con todo como estaba.",
+      "graceUnknown": "{plan} sigue activo unos días mientras reintentamos el cobro.",
+      "cta": "Actualizar tarjeta",
+      "working": "Abriendo…",
+      "failed": "No hemos podido abrir el formulario de la tarjeta. Inténtalo desde Plan y facturación.",
+      "dismiss": "Ocultar por hoy"
+    },
     "reviewOffer": {
       "title": "Consigue {days} días más de prueba.",
       "body": "Deja una opinión sincera sobre Antwork, buena o mala. Los días no dependen de lo que escribas ni de tu valoración.",

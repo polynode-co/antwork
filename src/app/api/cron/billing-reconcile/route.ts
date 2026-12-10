@@ -11,6 +11,7 @@ import { captureAccountCheckoutAbandoned } from '@/lib/billing-analytics';
 import { log } from '@/lib/log';
 import { isBillingOff, stripeSecretKey } from '@/lib/billing/billing-off';
 import { syncBeelInvoicesAwaitingAnswer } from '@/lib/billing/beel/beel-invoicing';
+import { sweepPastDuePlans, type PastDueSweepResult } from '@/lib/billing/past-due-sweep';
 import Stripe from 'stripe';
 
 export const dynamic = 'force-dynamic';
@@ -64,6 +65,7 @@ export async function GET(request: NextRequest) {
     const repaired = await reconcileQuantities(dryRun);
     const released = await releaseStalePending(dryRun);
     const plansExtras = await reconcilePlansExtras(dryRun);
+    const pastDue = await reconcilePastDue(dryRun);
     const beelInvoices = await reconcileBeelInvoices(dryRun);
 
     // `cron_run_completed` and a `job` label deliberately, NOT a bespoke event
@@ -83,6 +85,9 @@ export async function GET(request: NextRequest) {
       failed: repaired.failed,
       releasedPending: released,
       plansExtrasChanged: plansExtras.changed,
+      pastDueChecked: pastDue?.checked ?? 0,
+      pastDueLapsed: pastDue?.lapsed ?? 0,
+      pastDueResynced: pastDue?.resynced ?? 0,
       beelInvoicesChecked: beelInvoices.checked,
       beelInvoicesFailed: beelInvoices.failed,
     });
@@ -95,6 +100,7 @@ export async function GET(request: NextRequest) {
       failed: repaired.failed,
       releasedPending: released,
       plansExtrasChanged: plansExtras.changed,
+      pastDue,
       beelInvoices,
     });
   } catch (error) {
@@ -258,6 +264,21 @@ async function reconcileBeelInvoices(dryRun: boolean): Promise<{ checked: number
   } catch (error) {
     await reportServerError(error, 'billing.reconcile_beel_invoices', {});
     return { checked: 0, failed: 0 };
+  }
+}
+
+/**
+ * Paid plans in a failed renewal (`billing/past-due-sweep.ts`): the grace's
+ * end, and recoveries whose webhook never arrived.
+ */
+async function reconcilePastDue(dryRun: boolean): Promise<PastDueSweepResult | null> {
+  const key = stripeSecretKey();
+  if (!key) return null;
+  try {
+    return await sweepPastDuePlans(new Stripe(key, { apiVersion: '2026-11-18.endive' }), { dryRun });
+  } catch (error) {
+    await reportServerError(error, 'billing.reconcile_past_due_query', {});
+    return null;
   }
 }
 

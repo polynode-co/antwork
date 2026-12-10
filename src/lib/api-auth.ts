@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { assertVerifiedEmail, getAdminAuth, getAdminDb } from './firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
+import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/past-due';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 export interface AuthResult {
@@ -100,7 +101,7 @@ export async function verifySubscriptionAccess(
     gracePeriodDays?: number;
   }
 ): Promise<SubscriptionAccessResult> {
-  const gracePeriodDays = options?.gracePeriodDays || 7;
+  const gracePeriodDays = options?.gracePeriodDays ?? PAST_DUE_GRACE_DAYS;
   const allowGracePeriod = options?.allowPastDueGracePeriod !== false;
 
   try {

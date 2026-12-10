@@ -5,6 +5,8 @@
  * These limits are used for quota enforcement and usage tracking.
  */
 
+import { pastDueGraceLapsed } from './billing/past-due';
+
 export type PlanType = 'free' | 'pro' | 'usage';
 
 export interface PlanLimits {
@@ -135,8 +137,10 @@ export function getPlanLimits(plan: PlanType | string | null | undefined): PlanL
  * Subscription statuses that entitle a user to their plan's limits.
  *
  * `trialing` is included deliberately: trial users get their chosen plan's limits.
- * Everything else (canceled, past_due, unpaid, incomplete, incomplete_expired) does
- * not, because the subscription document keeps its `plan` field after cancellation.
+ * `past_due` is entitled only inside its grace (`billing/past-due.ts`), handled in
+ * `resolveEntitledPlan`. Everything else (canceled, unpaid, incomplete,
+ * incomplete_expired) is not, because the subscription document keeps its `plan`
+ * field after cancellation.
  */
 const ENTITLED_STATUSES = ['active', 'trialing'] as const;
 
@@ -150,10 +154,18 @@ const ENTITLED_STATUSES = ['active', 'trialing'] as const;
  */
 export function resolveEntitledPlan(
   plan: string | null | undefined,
-  subscriptionStatus: string | null | undefined
+  subscriptionStatus: string | null | undefined,
+  /** `subscriptionPastDueSince`: when a `past_due` subscription's grace started. */
+  pastDueSince?: unknown,
+  nowMs: number = Date.now()
 ): 'free' | 'pro' {
   if (!subscriptionStatus) return 'free';
-  if (!ENTITLED_STATUSES.includes(subscriptionStatus as (typeof ENTITLED_STATUSES)[number])) {
+  // A failed renewal keeps the plan while Stripe retries, for the grace only.
+  // Without a stamp the grace has not been started, so the plan holds: the
+  // payment-failure webhook writes it.
+  const inGrace =
+    subscriptionStatus === 'past_due' && !pastDueGraceLapsed(subscriptionStatus, pastDueSince, nowMs);
+  if (!inGrace && !ENTITLED_STATUSES.includes(subscriptionStatus as (typeof ENTITLED_STATUSES)[number])) {
     return 'free';
   }
   // `normalizePlan` can only answer with a stored Stripe plan; `usage` is a

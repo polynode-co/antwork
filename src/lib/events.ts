@@ -354,6 +354,19 @@ export const EVENTS = {
   SUBSCRIPTION_CANCELLED: 'subscription_cancelled',
   PAYMENT_FAILED: 'payment_failed',
 
+  // A failed renewal on a paid plan (`billing/past-due.ts`), measured from the
+  // failure to the recovery. `payment_failed_notice` once per failed invoice
+  // (never per retry), the trigger of the "update your card" email, with the
+  // plan, the grace's end and the link that pays the invoice;
+  // `past_due_banner_shown` once a day per browser while the in-app banner
+  // is on screen; `past_due_update_clicked` from its button (`target`:
+  // `invoice` or `portal`); `payment_recovered` from the server when the
+  // subscription is paid again, with `days_to_recover` and `within_grace`.
+  PAYMENT_FAILED_NOTICE: 'payment_failed_notice',
+  PAST_DUE_BANNER_SHOWN: 'past_due_banner_shown',
+  PAST_DUE_UPDATE_CLICKED: 'past_due_update_clicked',
+  PAYMENT_RECOVERED: 'payment_recovered',
+
   // Per-account billing — the current billing model.
   //
   // Deliberately NOT the four names above. Those are the legacy plan events,
