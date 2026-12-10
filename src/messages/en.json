@@ -4257,7 +4257,10 @@
         },
         "portalNote": "Billing details and VAT number are edited in \"Card and invoices\".",
         "portal": "Card and invoices",
-        "portalFailed": "Could not open the billing portal. Try again in a moment."
+        "portalFailed": "Could not open the billing portal. Try again in a moment.",
+        "taxInvoice": "TicketBAI invoice",
+        "taxCorrective": "Corrective",
+        "taxDownloadFailed": "Could not download the invoice. Try again in a moment."
       },
       "profile": {
         "title": "Profile",

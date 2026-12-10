@@ -11,7 +11,7 @@ import { SettingsCard, SettingsSection } from '@/components/settings/settings-ui
 import { flatButtonClass } from '@/components/ui/flat-button';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
-import type { InvoicePage, InvoiceRow } from '@/lib/billing/invoices';
+import type { InvoicePage, InvoiceRow, TaxDocumentLink } from '@/lib/billing/invoices';
 import { cn } from '@/lib/utils';
 
 /**
@@ -33,6 +33,58 @@ async function fetchInvoices(user: User, opts: { limit?: number; startingAfter?:
   });
   if (!response.ok) throw await apiResponseError(response, 'Could not load invoices');
   return (await response.json()) as InvoicePage;
+}
+
+/**
+ * Download one TicketBAI invoice or corrective: the route needs the ID token,
+ * so the PDF is fetched and saved as a file rather than linked.
+ */
+async function downloadTaxDocument(user: User, link: TaxDocumentLink, locale: string): Promise<void> {
+  const query = new URLSearchParams({ doc: link.doc, locale: locale.startsWith('es') ? 'es' : 'en' });
+  const response = await fetch(`/api/billing/invoices/${encodeURIComponent(link.chargeId)}/pdf?${query}`, {
+    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+  });
+  if (!response.ok) throw await apiResponseError(response, 'Could not download the invoice');
+  const url = URL.createObjectURL(await response.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `antwork-${link.label.replace(/\s+/g, '-')}.pdf`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** The TicketBAI PDFs of one Stripe invoice: its invoice, then a corrective per refund. */
+function TaxDocumentButtons({ links }: { links: TaxDocumentLink[] }) {
+  const t = useTranslations('settings.page.invoices');
+  const locale = useLocale();
+  const { user } = useAuth();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!user) return null;
+  return (
+    <>
+      {links.map((link) => (
+        <button
+          key={`${link.chargeId}:${link.doc}`}
+          type="button"
+          disabled={busy !== null}
+          title={link.label}
+          onClick={() => {
+            setBusy(link.doc);
+            downloadTaxDocument(user, link, locale)
+              .catch((error) => {
+                reportClientFailure(error, 'settings.invoices.tax_pdf');
+                toast.error(t('taxDownloadFailed'));
+              })
+              .finally(() => setBusy(null));
+          }}
+          className="inline-flex items-center gap-1 font-sans text-[12.5px] text-ink underline-offset-2 hover:underline disabled:opacity-60"
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden />
+          {link.corrective ? t('taxCorrective') : t('taxInvoice')}
+        </button>
+      ))}
+    </>
+  );
 }
 
 /** An amount in minor units, tax included, signed (a credit reads negative). */
@@ -249,7 +301,8 @@ export function InvoiceList({ invoices }: { invoices: InvoiceRow[] }) {
           >
             {t(`statusLabel.${invoice.status}`)}
           </span>
-          <span className="col-span-2 flex items-center gap-3 md:col-span-1 md:justify-end">
+          <span className="col-span-2 flex flex-wrap items-center gap-3 md:col-span-1 md:justify-end">
+            {invoice.taxDocuments && invoice.taxDocuments.length > 0 && <TaxDocumentButtons links={invoice.taxDocuments} />}
             {invoice.pdfUrl && (
               <a
                 href={invoice.pdfUrl}

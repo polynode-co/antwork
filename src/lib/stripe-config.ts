@@ -38,7 +38,7 @@ export const CRITICAL_WEBHOOK_EVENTS = [
   'invoice.payment_failed',
   // A partner's earning comes back off the ledger on these (#3401); lost, the
   // partner is paid for a payment that was refunded. A refund also issues its
-  // corrective invoice in BeeL. (billing/beel).
+  // TicketBAI corrective invoice (billing/invoicing).
   'charge.refunded',
   'charge.dispute.created',
   'charge.dispute.closed',

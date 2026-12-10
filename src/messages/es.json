@@ -4257,7 +4257,10 @@
         },
         "portalNote": "Los datos de facturación y el NIF/IVA se editan en \"Tarjeta y facturas\".",
         "portal": "Tarjeta y facturas",
-        "portalFailed": "No hemos podido abrir el portal de facturación. Inténtalo de nuevo en un momento."
+        "portalFailed": "No hemos podido abrir el portal de facturación. Inténtalo de nuevo en un momento.",
+        "taxInvoice": "Factura TicketBAI",
+        "taxCorrective": "Rectificativa",
+        "taxDownloadFailed": "No se pudo descargar la factura. Inténtalo de nuevo en un momento."
       },
       "profile": {
         "title": "Perfil",
