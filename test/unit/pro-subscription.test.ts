@@ -96,6 +96,14 @@ jest.mock('@/lib/server-analytics', () => ({
   },
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
+/** Paused accounts left when the sync put held posts back (`restoreTrialHeldPosts`), per call. */
+let restoreCalls: number[] = []
+jest.mock('@/lib/billing/restore-held-posts', () => ({
+  restoreTrialHeldPosts: async () => {
+    restoreCalls.push(accounts.filter((a) => a.billingState === 'paused').length)
+    return { restored: 0, past: 0, stillPaused: 0, refused: 0 }
+  },
+}))
 /** Whether the user has published a post, which the trial's first-month offer needs. */
 let hasPublished = true
 jest.mock('@/lib/billing/review-bonus-server', () => ({
@@ -632,7 +640,10 @@ describe('syncProSubscription', () => {
       }
       // Past the grace, the sweep paused the accounts above Free's.
       seed(4, 'paused')
+      restoreCalls = []
       await syncProSubscription(subscription('active'))
+      // The posts it held come back once the accounts are unpaused.
+      expect(restoreCalls).toEqual([0])
       expect(userUpdates[0]).toMatchObject({ proPastDueSince: '__delete__', proPastDueInvoiceUrl: '__delete__' })
       expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
       expect(eventProps.find((e) => e.event === 'payment_recovered')).toMatchObject({

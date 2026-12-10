@@ -66,7 +66,10 @@ jest.mock('@/lib/billing/pro-subscription', () => ({
     enforced.push(userId)
     return { paused: 0, restored: 0 }
   },
+  accountsByAge: async () => ({ live: [], paused: [] }),
 }))
+// The posts the lapse holds: `past-due-hold-posts.test.ts`.
+jest.mock('@/lib/billing/hold-paused-account-posts', () => ({ holdPostsOnPausedAccounts: async () => 0 }))
 
 import { notifyPaymentFailed } from '@/lib/billing/past-due-notices'
 import { sweepPastDuePlans } from '@/lib/billing/past-due-sweep'
