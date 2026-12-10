@@ -6,7 +6,7 @@ import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
 import { spokenLanguageProblem } from '@/lib/platforms/youtube/captions'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
-import { SkipForward, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2, LayoutGrid, Plus } from 'lucide-react'
+import { SkipForward, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, X, Share2, LayoutGrid, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { AccountChoiceCard } from './account-choice-card'
@@ -39,6 +39,7 @@ import { useParams } from 'next/navigation'
 import { Link } from '@/i18n/routing'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { InfoMark } from '@/components/ui/info-mark'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { AppInlineEmpty } from '@/components/ui/app-surface'
@@ -793,18 +794,7 @@ export function ComposeActions({
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
             <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('publishPost')}</span>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Info className="h-3.5 w-3.5 text-ink-faint cursor-help" />
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
-                  <p className="text-sm text-ink-soft">
-                    {t('tooltips.publishPost')}
-                  </p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <InfoMark text={t('tooltips.publishPost')} />
           </div>
           <div className="flex items-center gap-[12px] flex-wrap">
             {postAccounts.map((account) => {
