@@ -39,6 +39,7 @@ import { heldForApproval } from '../shared/approval'
 import { formatWhen } from '../shared/post-sections'
 import { proposedTime, rowQuickActions, type QuickActionKey } from '../shared/quick-actions'
 import { getPlatformDisplayName, getPublishedLink } from '../shared/table-utils'
+import { deleteLeftPostGone } from '@/lib/posts/delete-outcome'
 
 const ICONS: Record<QuickActionKey, LucideIcon> = {
   view: ArrowUpRight,
@@ -297,7 +298,8 @@ function useQuickActions({
           body: JSON.stringify({ postId: post.id, userId: user!.uid }),
         }),
       )
-      const failed = outcomes.filter((o) => !o.ok)
+      // A 404 is a post already deleted elsewhere (MCP, API, another tab).
+      const failed = outcomes.filter((o) => !o.ok && !deleteLeftPostGone(o))
       if (failed.length === 0) toast.success(tBulk('deleted', { count: outcomes.length }))
       else toast.error(failed.find((o) => o.message)?.message || tBulk('deleteFailed', { count: failed.length }))
       setConfirmDelete(null)

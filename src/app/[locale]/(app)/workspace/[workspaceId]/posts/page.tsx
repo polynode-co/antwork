@@ -21,6 +21,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { reportHandledError } from '@/lib/error-reporting'
+import { deleteLeftPostGone } from '@/lib/posts/delete-outcome'
 import { cn } from '@/lib/utils'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -108,6 +109,19 @@ export default function PostsPage() {
   const firstRunStep = useFirstRunStep()
   const { access } = useWorkspaceAccess()
   const firstCommentLocked = useFirstCommentLocked()
+
+  // Posts change outside this tab too (an AI through MCP, the API, another
+  // tab). Coming back to the tab reads the list again, so it does not offer
+  // posts that are already gone.
+  React.useEffect(() => {
+    const onVisible = () => {
+      // Quiet: no loading state over a list that is already on screen.
+      // `refreshPosts` reports its own failures.
+      if (document.visibilityState === 'visible') void refreshPosts({ quiet: true })
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [refreshPosts])
 
   const [tab, setTabState] = React.useState<Tab>('all')
   const { ideas, open: openIdeas, loaded: ideasLoaded, reload: reloadIdeas } = useIdeas(workspaceId)
@@ -336,7 +350,8 @@ export default function PostsPage() {
             : undefined,
         }),
       })
-      if (response.ok) {
+      // A 404 is a post already deleted elsewhere (MCP, API, another tab).
+      if (deleteLeftPostGone(response)) {
         await refreshPosts()
         toast.success(t('delete.success'))
       } else {
