@@ -307,12 +307,13 @@
             "YouTube, only if you connect a channel (youtube.upload): permission to upload the videos you schedule or publish through Antwork to that channel.",
             "Google Business Profile, only if you connect a business location (business.manage): the names and addresses of the Business Profile accounts and locations your Google account manages, so you can pick which to connect, and permission to publish and delete on those locations the updates you schedule or publish through Antwork. Antwork does not read or change your reviews, business information or other posts.",
             "YouTube (youtube.readonly): your channel name, handle and picture, and the list of your channel's videos, so the channel and its recent posts appear in Antwork.",
-            "YouTube Analytics (yt-analytics.readonly): views, watch time and engagement of your videos, shown in Antwork's analytics."
+            "YouTube Analytics (yt-analytics.readonly): views, watch time and engagement of your videos, shown in Antwork's analytics.",
+            "YouTube, only if you allow it when connecting a channel (youtube.force-ssl): permission to change a video already on that channel when you or an AI assistant you connected ask Antwork to (its title, description, tags and spoken language, caption tracks you provide, and the playlist it is in, creating that playlist when it does not exist), to read the comments on your videos and post the replies and first comments you write or approve, and to delete a video from YouTube when you delete its post in Antwork and choose to remove it from YouTube too. Antwork changes or deletes a video, or posts a comment, only when asked to, never on its own."
           ]
         },
         "use": {
           "title": "4.2 How we use it",
-          "content": "Google user data is used only to provide and improve the features you see in Antwork: signing you in, publishing the videos you approve, showing your channel and its videos, and reporting their performance to you. It is not used for advertising, not sold, not used to build user profiles for others, and not used to train or improve AI or machine-learning models."
+          "content": "Google user data is used only to provide and improve the features you see in Antwork: signing you in, publishing the videos you approve, showing your channel and its videos, making the changes and posting the comment replies you ask for, and reporting their performance to you. It is not used for advertising, not sold, not used to build user profiles for others, and not used to train or improve AI or machine-learning models."
         },
         "sharing": {
           "title": "4.3 Sharing",
@@ -324,7 +325,7 @@
         },
         "retention": {
           "title": "4.5 Retention and deletion",
-          "content": "When you disconnect a YouTube channel or a Business Profile location, its tokens are deleted immediately. When you delete your Antwork account, your Google profile data, tokens and stored video statistics are deleted within 30 days. You can also revoke Antwork's access at any time from your Google Account at https://myaccount.google.com/permissions, or request deletion at iker.gonzalez@antwork.io."
+          "content": "Comments on your YouTube videos are read from YouTube each time you open them and are not stored by Antwork. When you disconnect a YouTube channel or a Business Profile location, its tokens are deleted immediately. When you delete your Antwork account, your Google profile data, tokens and stored video statistics are deleted within 30 days. You can also revoke Antwork's access at any time on Google's security settings page at https://security.google.com/settings/security/permissions, or request deletion at iker.gonzalez@antwork.io."
         },
         "limitedUse": {
           "title": "4.6 Limited Use",
@@ -798,7 +799,8 @@
           "Publish content on your behalf according to your scheduled posts",
           "Manage your social media presence as directed by you"
         ],
-        "content2": "You are responsible for ensuring your use of our Service complies with each platform's terms of service and community guidelines. We are not responsible for any actions taken by social media platforms that may affect your accounts or content."
+        "content2": "You are responsible for ensuring your use of our Service complies with each platform's terms of service and community guidelines. We are not responsible for any actions taken by social media platforms that may affect your accounts or content.",
+        "youtube": "If you connect a YouTube channel, Antwork uses YouTube API Services on your behalf, and by doing so you agree to be bound by the YouTube Terms of Service (https://www.youtube.com/t/terms). How Google handles your data is described in the Google Privacy Policy (https://policies.google.com/privacy)."
       },
       "changes": {
         "title": "11. Changes to Terms",

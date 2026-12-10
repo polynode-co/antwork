@@ -307,12 +307,13 @@
             "YouTube, solo si conectas un canal (youtube.upload): permiso para subir a ese canal los vídeos que programas o publicas con Antwork.",
             "Perfil de Empresa de Google, solo si conectas una ubicación de tu negocio (business.manage): los nombres y direcciones de las cuentas y ubicaciones del Perfil de Empresa que gestiona tu cuenta de Google, para que elijas cuáles conectar, y permiso para publicar y eliminar en esas ubicaciones las novedades que programas o publicas con Antwork. Antwork no lee ni cambia tus reseñas, la información de tu negocio ni otras publicaciones.",
             "YouTube (youtube.readonly): el nombre, el identificador y la imagen de tu canal, y la lista de sus vídeos, para mostrar el canal y sus publicaciones recientes en Antwork.",
-            "YouTube Analytics (yt-analytics.readonly): visualizaciones, tiempo de visualización e interacción de tus vídeos, que se muestran en las analíticas de Antwork."
+            "YouTube Analytics (yt-analytics.readonly): visualizaciones, tiempo de visualización e interacción de tus vídeos, que se muestran en las analíticas de Antwork.",
+            "YouTube, solo si lo permites al conectar un canal (youtube.force-ssl): permiso para cambiar un vídeo que ya está en ese canal cuando tú o un asistente de IA que conectaste se lo pedís a Antwork (su título, descripción, etiquetas e idioma hablado, las pistas de subtítulos que aportes y la lista de reproducción en la que está, creándola si no existe), para leer los comentarios de tus vídeos y publicar las respuestas y primeros comentarios que escribes o apruebas, y para eliminar un vídeo de YouTube cuando eliminas su publicación en Antwork y eliges quitarlo también de YouTube. Antwork solo cambia o elimina un vídeo, o publica un comentario, cuando se le pide, nunca por su cuenta."
           ]
         },
         "use": {
           "title": "4.2 Cómo los usamos",
-          "content": "Los datos de usuario de Google se usan solo para ofrecer y mejorar las funciones que ves en Antwork: iniciar tu sesión, publicar los vídeos que apruebas, mostrar tu canal y sus vídeos, e informarte de su rendimiento. No se usan para publicidad, no se venden, no se usan para crear perfiles de usuario para terceros y no se usan para entrenar ni mejorar modelos de IA o de aprendizaje automático."
+          "content": "Los datos de usuario de Google se usan solo para ofrecer y mejorar las funciones que ves en Antwork: iniciar tu sesión, publicar los vídeos que apruebas, mostrar tu canal y sus vídeos, hacer los cambios y publicar las respuestas a comentarios que pides, e informarte de su rendimiento. No se usan para publicidad, no se venden, no se usan para crear perfiles de usuario para terceros y no se usan para entrenar ni mejorar modelos de IA o de aprendizaje automático."
         },
         "sharing": {
           "title": "4.3 Cesión",
@@ -324,7 +325,7 @@
         },
         "retention": {
           "title": "4.5 Conservación y eliminación",
-          "content": "Cuando desconectas un canal de YouTube o una ubicación del Perfil de Empresa, sus tokens se eliminan de inmediato. Cuando eliminas tu cuenta de Antwork, tus datos de perfil de Google, los tokens y las estadísticas de vídeos guardadas se eliminan en un plazo de 30 días. También puedes revocar el acceso de Antwork en cualquier momento desde tu cuenta de Google en https://myaccount.google.com/permissions, o solicitar la eliminación en iker.gonzalez@antwork.io."
+          "content": "Los comentarios de tus vídeos de YouTube se leen de YouTube cada vez que los abres y Antwork no los guarda. Cuando desconectas un canal de YouTube o una ubicación del Perfil de Empresa, sus tokens se eliminan de inmediato. Cuando eliminas tu cuenta de Antwork, tus datos de perfil de Google, los tokens y las estadísticas de vídeos guardadas se eliminan en un plazo de 30 días. También puedes revocar el acceso de Antwork en cualquier momento en la página de configuración de seguridad de Google, https://security.google.com/settings/security/permissions, o solicitar la eliminación en iker.gonzalez@antwork.io."
         },
         "limitedUse": {
           "title": "4.6 Uso limitado",
@@ -798,7 +799,8 @@
           "Publicar contenido en tu nombre según tus posts programados",
           "Gestionar tu presencia en redes sociales según lo dirijas"
         ],
-        "content2": "Eres responsable de asegurar que tu uso de nuestro Servicio cumpla con los términos de servicio y pautas de la comunidad de cada plataforma. No somos responsables de ninguna acción tomada por plataformas de redes sociales que pueda afectar tus cuentas o contenido."
+        "content2": "Eres responsable de asegurar que tu uso de nuestro Servicio cumpla con los términos de servicio y pautas de la comunidad de cada plataforma. No somos responsables de ninguna acción tomada por plataformas de redes sociales que pueda afectar tus cuentas o contenido.",
+        "youtube": "Si conectas un canal de YouTube, Antwork usa los Servicios de API de YouTube en tu nombre y, al hacerlo, aceptas quedar vinculado por las Condiciones de Servicio de YouTube (https://www.youtube.com/t/terms). El tratamiento de tus datos por parte de Google se describe en la Política de privacidad de Google (https://policies.google.com/privacy)."
       },
       "changes": {
         "title": "11. Cambios a los Términos",

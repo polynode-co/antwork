@@ -3,7 +3,7 @@ import { Link } from '@/i18n/routing';
 import { setRequestLocale } from 'next-intl/server';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { generatePageMetadata } from '@/lib/seo';
-import { LegalPageLayout, P, List, Sub, Callout, type LegalSection } from '@/components/legal/legal-page-layout';
+import { LegalPageLayout, P, List, Sub, Callout, linkify, type LegalSection } from '@/components/legal/legal-page-layout';
 
 export async function generateMetadata({
   params,
@@ -158,6 +158,7 @@ export default async function TermsPage({
           <P>{tSections('socialMediaIntegration.content1')}</P>
           <List items={(tSections.raw('socialMediaIntegration.items') as string[])} />
           <P>{tSections('socialMediaIntegration.content2')}</P>
+          <P>{linkify(tSections('socialMediaIntegration.youtube'))}</P>
         </>
       ),
     },
