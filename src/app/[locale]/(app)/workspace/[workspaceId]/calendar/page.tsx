@@ -18,6 +18,7 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useTranslations, useLocale } from 'next-intl'
 import { heldForApproval } from '@/components/posts/shared/approval'
 import { COMPOSE_DAY_PARAM, toDateInputValue } from '@/lib/compose/schedule-time'
+import { withPostOrigin, type PostOrigin } from '@/lib/posts/post-origin'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
 import { offerTikTokAudience, tiktokAudienceRefusal } from '@/components/posts/shared/tiktok-audience-offer'
 import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
@@ -136,11 +137,33 @@ export default function WorkspaceCalendar() {
     }
   }
   const [viewMode, setViewMode] = useState<CalendarView>('month')
-  // A month grid is unreadable at phone width (each cell ~50px), so a phone
-  // opens on the list. Read once on mount: a later switch is the user's.
+  // `?date=YYYY-MM-DD` (a post's "Show in Calendar", the way back from a post)
+  // opens on that day's month and week, and `?view=` on that view. Without a
+  // view a phone opens on the list: a month grid is unreadable at phone width
+  // (each cell ~50px). Read once on mount from `window.location`, as the posts
+  // page reads its filters, so the page needs no Suspense boundary.
+  const [urlRead, setUrlRead] = useState(false)
   useEffect(() => {
-    if (window.matchMedia('(max-width: 767px)').matches) setViewMode('list')
+    const params = new URLSearchParams(window.location.search)
+    const view = params.get('view')
+    if (view === 'month' || view === 'week' || view === 'list') setViewMode(view)
+    else if (window.matchMedia('(max-width: 767px)').matches) setViewMode('list')
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(params.get('date') ?? '')
+    if (match) {
+      const day = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+      if (!Number.isNaN(day.getTime())) setCurrentDate(day)
+    }
+    setUrlRead(true)
   }, [])
+  // The view and day shown stay in the URL, so a reload and the browser's
+  // Back from a post land on the same week or month.
+  useEffect(() => {
+    if (!urlRead) return
+    const url = new URL(window.location.href)
+    url.searchParams.set('date', toDateInputValue(currentDate))
+    url.searchParams.set('view', viewMode)
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url.href)
+  }, [urlRead, currentDate, viewMode])
 
   // The workspace's posts, drafts only with a tentative date somebody chose
   // (`onCalendar`): planning a week needs no scheduling, and an undated draft
@@ -182,33 +205,24 @@ export default function WorkspaceCalendar() {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // A post opens its details page; a draft opens in the composer, where it is
-  // worked on, as the Posts list opens one.
+  // The calendar as it is on screen, so a post's breadcrumb and Back return
+  // to this view and day (`?from=`).
+  const origin = useMemo<PostOrigin>(
+    () => ({ page: 'calendar', view: viewMode, day: toDateInputValue(currentDate) }),
+    [viewMode, currentDate]
+  )
+
+  // A post, draft included, opens its details page, as a Posts row does:
+  // its preview, status and actions first; Edit is one click from there.
   const handlePostPreview = useCallback(
-    (post: ScheduledPost) =>
-      router.push(
-        post.status === 'draft'
-          ? `/workspace/${workspaceId}/compose?postId=${post.id}`
-          : `/workspace/${workspaceId}/posts/${post.id}`
-      ),
-    [router, workspaceId]
+    (post: ScheduledPost) => router.push(withPostOrigin(`/workspace/${workspaceId}/posts/${post.id}`, origin)),
+    [router, workspaceId, origin]
   )
 
   // Reset local state when workspace changes
   React.useEffect(() => {
     setDraggingPost(null)
   }, [workspaceId])
-
-  // `?date=YYYY-MM-DD` (a post's "Show in Calendar") opens on that day's month
-  // and week. Read once from `window.location`, as the posts page reads its
-  // filters, so the page needs no Suspense boundary.
-  React.useEffect(() => {
-    const raw = new URLSearchParams(window.location.search).get('date')
-    const match = raw && /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
-    if (!match) return
-    const day = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-    if (!Number.isNaN(day.getTime())) setCurrentDate(day)
-  }, [])
 
   const monthNames = useMemo(() => ([
     t('months.january'),
@@ -599,8 +613,9 @@ export default function WorkspaceCalendar() {
   // "+ post" on an empty day: the composer opens on that day, time left to
   // the person (`composeDayFromSearch`), so a draft saved there shows on it.
   const openComposeOn = useCallback(
-    (day: Date) => router.push(`/workspace/${workspaceId}/compose?${COMPOSE_DAY_PARAM}=${toDateInputValue(day)}`),
-    [router, workspaceId]
+    (day: Date) =>
+      router.push(withPostOrigin(`/workspace/${workspaceId}/compose?${COMPOSE_DAY_PARAM}=${toDateInputValue(day)}`, origin)),
+    [router, workspaceId, origin]
   )
 
   /**

@@ -90,6 +90,8 @@ import { cn } from '@/lib/utils'
 import { Link } from '@/i18n/routing'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { billingHref } from '@/lib/billing/billing-link'
+import { POST_ORIGIN_PARAM, parsePostOrigin, postOriginHref, postOriginLabelKey, withPostOrigin } from '@/lib/posts/post-origin'
+import { usePostsListHref } from '@/components/posts/shared/posts-view'
 import { replacementToOpen, type ReplacementPost } from '@/lib/posts/replaced-posts'
 import { holdsUnsavedNewPost, latestUpdatedMs, reuseOpenAction, snapshotPostIds, snapshotRestorableAsNewPost, snapshotStandsInForPost } from '@/lib/compose/local-snapshot'
 import { composeDayFromSearch, isPastSchedule, toDateInputValue, withoutComposeDay } from '@/lib/compose/schedule-time'
@@ -203,6 +205,12 @@ export default function ComposePage() {
   const tUnsaved = useTranslations('compose.unsavedChanges')
   const tCompose = useTranslations('compose.editor')
   const tActions = useTranslations('compose.actions')
+  // `?from=`: the page the post was opened from (`post-origin.ts`). The
+  // breadcrumb starts there and its Post details step keeps it, so after a
+  // save the way back lands on that page (a Calendar week or month included).
+  const origin = parsePostOrigin(searchParams.get(POST_ORIGIN_PARAM))
+  const postsHref = usePostsListHref(workspaceId)
+  const originHref = postOriginHref(origin, workspaceId, postsHref)
   // Each selected account's verdict from the canvas's checks: an in-place save
   // of a scheduled post refuses to start while one fails (`handleUpdateScheduled`).
   const platformValidationsRef = React.useRef<Record<string, boolean>>({})
@@ -3228,15 +3236,16 @@ export default function ComposePage() {
               topbar={(sendButton) => (
                   <header className="flex items-center gap-3 h-[52px] px-4 sm:px-6 border-b border-rule bg-paper">
                     <nav aria-label={tCompose('breadcrumbLabel')} className="hidden md:flex items-center gap-2 min-w-0 font-sans text-[13px]">
-                      <Link href={`/workspace/${workspaceId}/posts`} className="text-ink-muted hover:text-ink">
-                        {tCompose('breadcrumbPosts')}
+                      <Link href={originHref} className="text-ink-muted hover:text-ink">
+                        {tCompose(postOriginLabelKey(origin))}
                       </Link>
                       <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden />
                       {/* Editing comes from a post's details page, so that page is
-                          the step back: Posts > Post details > Edit post. */}
+                          the step back: Calendar (or wherever the post was
+                          opened from) > Post details > Edit post. */}
                       {isEditingPost && draftId ? (
                         <>
-                          <Link href={`/workspace/${workspaceId}/posts/${draftId}`} className="text-ink-muted hover:text-ink whitespace-nowrap">
+                          <Link href={withPostOrigin(`/workspace/${workspaceId}/posts/${draftId}`, origin)} className="text-ink-muted hover:text-ink whitespace-nowrap">
                             {tCompose('breadcrumbPostDetails')}
                           </Link>
                           <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden />
@@ -3275,7 +3284,7 @@ export default function ComposePage() {
                       <button
                         type="button"
                         onClick={() => (isEditingPost && draftId
-                          ? window.location.assign(`/workspace/${workspaceId}/posts/${draftId}`)
+                          ? window.location.assign(withPostOrigin(`/workspace/${workspaceId}/posts/${draftId}`, origin))
                           : window.history.length > 1 ? window.history.back() : window.location.assign(`/workspace/${workspaceId}/home`))}
                         aria-label={tCompose('close')}
                         className="md:hidden -mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-ink hover:bg-band"

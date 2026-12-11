@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
+import { withPostOrigin } from '@/lib/posts/post-origin'
 
 /**
  * Open a published post's details from an analytics row.
@@ -21,7 +22,10 @@ export function usePostPreview(workspaceId: string) {
     (postId: string, platform: string) => {
       if (!workspaceId) return
       const query = platform ? `?platform=${encodeURIComponent(platform)}` : ''
-      router.push(`/workspace/${workspaceId}/posts/${postId}${query}`)
+      // `?from=analytics[:account]`: the post's breadcrumb returns to this
+      // page, on the account it was showing.
+      const accountId = new URLSearchParams(window.location.search).get('account')
+      router.push(withPostOrigin(`/workspace/${workspaceId}/posts/${postId}${query}`, { page: 'analytics', accountId }))
     },
     [router, workspaceId],
   )
