@@ -146,6 +146,17 @@ async def test_consent_request_reads_the_client_from_the_server(db, monkeypatch)
     assert info["scope"] == "read write"
     assert isinstance(info["expires_at"], int)
     assert "code" not in info and "redirect_uri" not in info
+    # Off unless configured: the page then does not offer a self-hosted instance.
+    assert info["self_hosted_relay"] is False
+
+
+async def test_consent_request_says_when_the_relay_is_on(db, monkeypatch):
+    from app import config
+
+    monkeypatch.setattr(config, "SELF_HOSTED_RELAY_ENABLED", True)
+    monkeypatch.setattr(router, "get_client", lambda cid: {"client_name": "Claude"})
+    info = await router.oauth_consent_request(request=_store_request())
+    assert info["self_hosted_relay"] is True
 
 
 async def test_consent_request_drops_a_logo_that_is_not_https(db, monkeypatch):

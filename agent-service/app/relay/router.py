@@ -19,7 +19,7 @@ from app.analytics import events
 from app.mcp.rate_limit import SlidingWindowLimiter
 from app.oauth.router import NO_STORE, _admit, _live_consent_request, _no_store, _with_query
 from app.oauth.storage import issue_code_for_request
-from app.relay import connections, instance
+from app.relay import connections, instance, switch
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +89,15 @@ async def connect_self_hosted(body: ConnectRequest) -> dict:
     and mints the authorization code bound to the new connection. The code goes
     back only joined to the client's registered `redirect_uri`, as on Allow.
     """
+    if not switch.enabled():
+        # Refused before the request is read or the instance is called: with
+        # the relay off this host forwards nowhere (`switch.py`).
+        analytics.capture(
+            distinct_id=CONNECT_DISTINCT_ID,
+            event=events.SELF_HOSTED_RELAY_ERROR,
+            properties={"stage": "connect", "reason": "relay_off"},
+        )
+        raise _refusal(instance.InstanceError("relay_off"), status_code=403)
     auth_req = _live_consent_request(body.request)
     api_key = _checked_key(body.api_key)
     endpoint = _checked_endpoint(body.instance_url)

@@ -228,8 +228,8 @@ export default async function McpDocsPage({
               ))}
           </Callout>
 
-          {/* A self-hosted instance signs in through the same listed
-              connector (the relay); the steps live on the self-hosting page. */}
+          {/* A self-hosted instance is added by its own URL, not through
+              the listed connector; the steps live on the self-hosting page. */}
           <Callout>
             <strong>{t('callouts.selfHostedStrong')}</strong> {t('callouts.selfHosted')}{' '}
             <Link

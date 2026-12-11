@@ -91,6 +91,7 @@ class InstanceError(Exception):
             "response_too_large": f"Your instance{where} sent an answer larger than the relay carries ({RELAY_MAX_RESPONSE_BYTES // (1024 * 1024)} MB).",
             "bad_response": f"Your instance{where} sent an answer the relay could not read.",
             "unavailable": "The self-hosted relay is not available right now. Try again shortly.",
+            "relay_off": "This Antwork connector no longer connects to self-hosted instances. To use your own Antwork, remove this connector in your AI app and add your instance's MCP server URL (for example https://mcp.example.com/mcp) as a custom connector. Nothing changed on your instance.",
         }.get(self.reason, "The self-hosted relay could not reach your instance.")
         return f"{text} Help: {DOCS_URL}"
 

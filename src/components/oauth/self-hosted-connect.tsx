@@ -30,6 +30,7 @@ const KNOWN_ERRORS = new Set([
   'version_too_old',
   'response_too_large',
   'unavailable',
+  'relay_off',
   'authorization_expired',
   'temporarily_unavailable',
 ])

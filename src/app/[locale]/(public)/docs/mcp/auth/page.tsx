@@ -80,8 +80,8 @@ export default async function McpAuthPage({
       content: (
         <>
           <P>{renderInlineCode(t('authentication.intro'))}</P>
-          {/* Self-hosters sign in through this same consent screen (the
-              relay option on it); the steps live on the self-hosting page. */}
+          {/* A self-hosted instance has its own consent screen, at its own
+              URL; the steps live on the self-hosting page. */}
           <Callout>
             <strong>{t('callouts.selfHostedStrong')}</strong> {t('callouts.selfHosted')}{' '}
             <Link

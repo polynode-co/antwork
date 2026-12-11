@@ -28,6 +28,8 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from google.cloud.firestore_v1 import DELETE_FIELD
+
 from app.firestore.client import get_db
 from app.relay import sealed
 
@@ -140,6 +142,28 @@ def delete_connection(connection_id: str) -> bool:
     if existed:
         ref.delete()
     return existed
+
+
+def end_connection(connection_id: str) -> bool:
+    """Delete the connection's stored key and keep the record. True when it held one.
+
+    For a connection that will not be relayed any more (`switch.py`): no
+    credential for someone else's server stays here, while the record keeps the
+    grant alive, so each later request can still be told why. A record with no
+    key opens as no connection (`get_connection`), and a revoke deletes it.
+    """
+    with _lock:
+        _cache.pop(connection_id, None)
+    ref = get_db().collection(COLLECTION).document(connection_id)
+    data = ref.get().to_dict()
+    if not data or "sealedKey" not in data:
+        return False
+    ref.update({
+        "sealedKey": DELETE_FIELD,
+        "keyId": DELETE_FIELD,
+        "endedAt": datetime.now(timezone.utc),
+    })
+    return True
 
 
 def delete_connections_for_key(endpoint: str, api_key: str) -> list[str]:
