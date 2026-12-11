@@ -278,8 +278,13 @@ export function PairedBars({
           i % every === 0 ? (
             <span
               key={day}
-              className={cn('absolute whitespace-nowrap font-mono text-[10px] text-ink-faint', i === 0 ? '' : '-translate-x-1/2')}
-              style={{ left: `${(i / n) * 100}%` }}
+              className={cn(
+                'absolute -translate-x-1/2 whitespace-nowrap font-mono text-[10px] text-ink-faint',
+                // Past 45 days the labels sit too close on a phone: every other one.
+                n > 45 && (i / every) % 2 === 1 && 'hidden sm:block',
+              )}
+              // Under the middle of its day's bars.
+              style={{ left: `${((i + 0.5) / n) * 100}%` }}
             >
               {dateLabel(day)}
             </span>
