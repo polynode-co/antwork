@@ -53,13 +53,6 @@ export const LISTINGS: readonly Listing[] = [
     status: 'live',
   },
   {
-    id: 'smithery',
-    name: 'Smithery',
-    landingPath: '/',
-    profileUrl: 'https://smithery.ai/servers/iker-gonzalez/antwork',
-    status: 'live',
-  },
-  {
     id: 'mcpservers-org',
     name: 'mcpservers.org',
     landingPath: '/docs/mcp',
@@ -116,10 +109,13 @@ export const LISTINGS: readonly Listing[] = [
     status: 'live',
   },
   {
+    // The directory moved to a new domain and name; the old URL redirects
+    // here. The id stays, because it is the `utm_source` the page already
+    // links back with.
     id: 'cursor-directory',
-    name: 'Cursor Directory',
+    name: 'Grok Build Directory',
     landingPath: '/',
-    profileUrl: 'https://cursor.directory/plugins/antwork',
+    profileUrl: 'https://grok-build.directory/plugins/antwork',
     status: 'live',
   },
   {
