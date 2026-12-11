@@ -54,6 +54,7 @@ from app.oauth.storage import (
     verify_refresh_token_detailed,
 )
 from app.relay import connections as relay_connections
+from app.relay import switch as relay_switch
 from app.relay.connections import connection_id_of
 
 logger = logging.getLogger(__name__)
@@ -424,6 +425,8 @@ async def oauth_consent_request(request: str):
         "scope": auth_req.get("scope") or "read write",
         # Epoch seconds: the page swaps to the restart screen when it passes.
         "expires_at": int(expires_at.timestamp()) if isinstance(expires_at, datetime) else None,
+        # Whether the page offers "Use my self-hosted Antwork" (`app/relay/switch.py`).
+        "self_hosted_relay": relay_switch.enabled(),
     }
 
 

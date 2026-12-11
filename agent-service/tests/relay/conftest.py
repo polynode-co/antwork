@@ -113,6 +113,15 @@ def db(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def relay_on(monkeypatch):
+    """The relay is off unless configured (`app/relay/switch.py`); these tests
+    are of the relay itself. `test_switch.py` turns it back off."""
+    from app import config
+
+    monkeypatch.setattr(config, "SELF_HOSTED_RELAY_ENABLED", True)
+
+
+@pytest.fixture(autouse=True)
 def fake_dns(monkeypatch):
     def getaddrinfo(host, port, *args, **kwargs):
         if host in DNS:

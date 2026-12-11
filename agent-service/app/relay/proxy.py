@@ -23,7 +23,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app import analytics
 from app.analytics import events
 from app.mcp.rate_limit import SlidingWindowLimiter
-from app.relay import connections, instance
+from app.relay import connections, instance, switch
 
 logger = logging.getLogger(__name__)
 
@@ -105,6 +105,31 @@ def _count_error(subject: str, reason: str, method: str) -> None:
     )
 
 
+# A refusal only needs the request's method and id, which sit in a small body.
+_ENDED_BODY_BYTES = 1024 * 1024
+
+
+async def refuse_ended(scope: Scope, receive: Receive, send: Send, subject: str) -> None:
+    """Answer a request on a connection the relay no longer serves (`switch.py`).
+
+    Nothing is forwarded. The stored key is deleted on the first such request,
+    and every request gets the same answer: what changed and what to do, as a
+    JSON-RPC error the AI app shows, or an HTTP 410 when there is no id to
+    answer to.
+    """
+    connection_id = connections.connection_id_of(subject)
+    if connection_id and await asyncio.to_thread(connections.end_connection, connection_id):
+        analytics.capture(
+            distinct_id=subject,
+            event=events.SELF_HOSTED_RELAY_DISCONNECTED,
+            properties={"via": "relay_off"},
+        )
+    body = await _read_body(receive, _ENDED_BODY_BYTES)
+    method, request_id = _describe(body) if body is not None else ("unknown", None)
+    _count_error(subject, "relay_off", method)
+    await _refusal(instance.InstanceError("relay_off"), request_id, status_code=410)(scope, receive, send)
+
+
 async def handle(
     scope: Scope,
     receive: Receive,
@@ -113,6 +138,9 @@ async def handle(
     unauthorized: Callable[[], ASGIApp],
 ) -> None:
     """Relay one authenticated `POST /mcp` to the connection's instance."""
+    if not switch.enabled():
+        await refuse_ended(scope, receive, send, subject)
+        return
     connection_id = connections.connection_id_of(subject)
     connection = (
         await asyncio.to_thread(connections.get_connection, connection_id) if connection_id else None

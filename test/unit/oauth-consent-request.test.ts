@@ -45,7 +45,14 @@ describe('parseConsentRequest', () => {
       redirectHost: 'claude.ai',
       scope: 'read write publish',
       expiresAt: '1764600000',
+      selfHostedRelay: false,
     })
+  })
+
+  it('offers a self-hosted instance only when the server says the relay is on', () => {
+    expect(parseConsentRequest({ client_id: 'c1', self_hosted_relay: true })?.selfHostedRelay).toBe(true)
+    expect(parseConsentRequest({ client_id: 'c1', self_hosted_relay: 'true' })?.selfHostedRelay).toBe(false)
+    expect(parseConsentRequest({ client_id: 'c1' })?.selfHostedRelay).toBe(false)
   })
 
   it('drops a logo that is not https and refuses a body without a client', () => {

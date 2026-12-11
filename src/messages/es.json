@@ -877,7 +877,7 @@
       "signupFirst": "El paso de consentimiento OAuth requiere una cuenta de Antwork. Si aún no te has registrado, hazlo en antwork.io/login (plan gratuito disponible) antes de añadir el conector.",
       "signupFirstStrong": "Regístrate primero.",
       "selfHostedStrong": "¿Usas tu propio Antwork?",
-      "selfHosted": "Añade el mismo conector publicado y elige \"Usar mi Antwork autoalojado\" en la página de acceso.",
+      "selfHosted": "El conector publicado solo llega a la versión alojada de Antwork. Añade la URL del servidor MCP de tu instancia como conector personalizado.",
       "selfHostedLink": "Conecta tu instancia",
       "toolSchemas": "El esquema de argumentos de cada tool se introspecciona en vivo desde el servidor — conecta un cliente y llama a tools/list para ver los JSON Schemas canónicos con campos requeridos y tipos."
     },
@@ -11791,7 +11791,7 @@
         "title": "Alójalo gratis.",
         "body": "Antwork es de código abierto (AGPL-3.0): ejecuta tu propia copia con Docker. Los servidores los pones tú.",
         "link": "Guía para alojarlo",
-        "connector": "Sigue funcionando con el conector oficial de Antwork en Claude, ChatGPT y otras apps de IA.",
+        "connector": "Funciona en Claude, ChatGPT y otras apps de IA como conector personalizado, en la URL de tu propia instancia.",
         "connectorLink": "Cómo conectarlo"
       },
       "faqHeadline": "Preguntas frecuentes",
@@ -12156,6 +12156,7 @@
         "version_too_old": "Tu instancia ejecuta una versión de Antwork demasiado antigua para esto. Actualízala a la última versión y vuelve a intentarlo.",
         "response_too_large": "Tu instancia envió una respuesta más grande de lo que Antwork puede pasar.",
         "unavailable": "Conectar una instancia autoalojada no está disponible ahora mismo. Vuelve a intentarlo en un momento.",
+        "relay_off": "Este conector ya no conecta con instancias autoalojadas. Añade la URL del servidor MCP de tu instancia a tu app de IA como conector personalizado.",
         "authorization_expired": "Esta solicitud de acceso caducó. Empieza de nuevo desde tu app de IA.",
         "temporarily_unavailable": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
         "generic": "Algo salió mal. Vuelve a intentarlo."
@@ -17584,18 +17585,18 @@
         "id": "connect-your-instance",
         "title": "Conecta tu instancia a Claude o ChatGPT",
         "body": [
-          "Tu instancia puede usar el conector de Antwork publicado en Claude, ChatGPT, Perplexity y otras apps MCP, en lugar de un conector personalizado que configuras a mano."
+          "Añade la URL del servidor MCP de tu propia instancia a la app de IA como conector personalizado. El conector de Antwork publicado en Claude, ChatGPT y otras apps conecta solo con la versión alojada de Antwork, no con una instancia autoalojada."
         ],
         "items": [
-          "El servidor MCP de tu instancia es accesible desde internet por https en el puerto por defecto, y ejecuta el servidor MCP de Antwork 1.0.4 o posterior (la `version` de `server.json`).",
-          "En tu instancia, crea una clave de API en Ajustes → Desarrollador, con los permisos que deba tener la IA: `read`, `write`, `publish`, `media`.",
-          "En la app de IA, añade el conector de Antwork como siempre. En la página de acceso de Antwork, elige \"Usar mi Antwork autoalojado\" e indica la URL del servidor MCP de tu instancia (por ejemplo `https://mcp.example.com/mcp`) y la clave.",
-          "Antwork comprueba tu instancia con esa clave, guarda la clave cifrada y reenvía cada petición de la app de IA al `/mcp` de tu instancia, sin cambios."
+          "El servidor MCP de tu instancia (el servicio de agente) es accesible desde internet por https, con `AGENT_URL` puesto a ese origen público.",
+          "En la app de IA, añade un conector personalizado con la URL de tu servidor MCP, por ejemplo `https://mcp.example.com/mcp`. En Claude está en Customize, luego Connectors, luego Add custom connector.",
+          "Cuando la app abra la página de acceso, será la de tu propia instancia: inicia sesión con una cuenta de tu instancia y aprueba. Los espacios de trabajo, las herramientas y los datos son los de tu instancia, y nada pasa por antwork.io.",
+          "Un cliente que no puede abrir una página de acceso (un script, CI) envía en su lugar una clave de API de Ajustes → Desarrollador de tu instancia como token bearer. Requiere el servidor MCP de Antwork 1.0.4 o posterior (la `version` de `server.json`)."
         ],
         "after": [
-          "Lo que Antwork guarda: la URL de la instancia, la clave cifrada y el recuento de llamadas y errores de cada conexión. No guarda nada de lo que contiene una petición o una respuesta. El reenvío solo llega a direcciones https públicas, no sigue redirecciones y limita el tiempo, el tamaño y el ritmo de cada conexión.",
-          "Para desconectar, quita el conector en la app de IA, o elige \"Usar mi Antwork autoalojado\" → \"Desconectar una instancia\" en la misma página de acceso con la misma URL y clave. Cualquiera de las dos borra la clave guardada. Revocar la clave en tu instancia también termina la conexión: Antwork borra su copia en la siguiente petición.",
-          "Si la app de IA dice que tu instancia no responde, rechazó la clave o es demasiado antigua, arranca la instancia, crea una clave nueva o actualízala."
+          "Si antes conectaste tu instancia a través del conector publicado (\"Usar mi Antwork autoalojado\" en la página de acceso de Antwork), esa conexión ha terminado. La app de IA responde ahora que el conector ya no conecta con instancias autoalojadas y no se envía nada a tu instancia.",
+          "Antwork borra su copia guardada de tu clave de API en la primera petición tras el cambio, o cuando quitas el conector en la app de IA. También puedes revocar esa clave en tu instancia, en Ajustes → Desarrollador.",
+          "Para seguir, quita el conector de Antwork en la app de IA y añade tu instancia como conector personalizado, como se indica arriba. En tu instancia no ha cambiado nada: sus publicaciones, cuentas y ajustes siguen donde estaban."
         ],
         "links": [
           {

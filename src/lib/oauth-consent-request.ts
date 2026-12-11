@@ -17,6 +17,11 @@ export interface ConsentRequestInfo {
   scope: string
   /** Epoch seconds as a string, the shape `msUntilConsentExpiry` reads. */
   expiresAt: string | null
+  /**
+   * Whether the page offers "Use my self-hosted Antwork". The agent service
+   * decides (`agent-service/app/relay/switch.py`); anything but `true` is off.
+   */
+  selfHostedRelay: boolean
 }
 
 export type ConsentRequestLoad =
@@ -67,6 +72,7 @@ export function parseConsentRequest(body: unknown): ConsentRequestInfo | null {
     redirectHost: str(o.redirect_host),
     scope: str(o.scope) || 'read write',
     expiresAt: typeof o.expires_at === 'number' ? String(o.expires_at) : null,
+    selfHostedRelay: o.self_hosted_relay === true,
   }
 }
 

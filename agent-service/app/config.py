@@ -48,3 +48,8 @@ MCP_CONNECT_SECRET = os.environ.get("MCP_CONNECT_SECRET", "")
 # set with NEXT_PUBLIC_GOOGLE_PICKER_API_KEY on the app. Until then a private
 # Drive link is answered with the sharing setting only, never `driveUrl`.
 DRIVE_PICKER_ENABLED = os.environ.get("DRIVE_PICKER_ENABLED", "").lower() in ("1", "true", "yes")
+
+# The self-hosted relay (`app/relay/`): a connection of this server's connector
+# that forwards to someone's own instance. Off unless set, so this host only
+# ever answers with its own tools; `app/relay/switch.py` says what off means.
+SELF_HOSTED_RELAY_ENABLED = os.environ.get("SELF_HOSTED_RELAY_ENABLED", "").lower() in ("1", "true", "yes")

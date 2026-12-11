@@ -162,7 +162,8 @@ export default function OAuthConsentPage() {
   const [switching, setSwitching] = useState(false)
   const [promptCopied, setPromptCopied] = useState(false)
   // "Use my self-hosted Antwork": answer this request with an instance instead
-  // of an Antwork account (`self-hosted-connect.tsx`).
+  // of an Antwork account (`self-hosted-connect.tsx`). Offered only where the
+  // agent service has the relay on (`selfHostedRelay` below).
   const [selfHostedOpen, setSelfHostedOpen] = useState(false)
   const locale = useLocale()
 
@@ -295,6 +296,7 @@ export default function OAuthConsentPage() {
   const scope = requestInfo?.scope ?? 'read write'
   const redirectHost = requestInfo?.redirectHost ?? ''
   const expiresAtParam = requestInfo?.expiresAt ?? null
+  const selfHostedRelay = requestInfo?.selfHostedRelay === true
 
   // Required to render a real request; see the invalid-link screen below and
   // the `had_params` property on `mcp_consent_viewed`.
@@ -1166,8 +1168,9 @@ export default function OAuthConsentPage() {
       </div>
 
       {/* Self-hosters answer with their own instance instead of an account.
-          Offered signed in or out: the instance needs no Antwork account. */}
-      {selfHostedOpen ? (
+          Offered signed in or out: the instance needs no Antwork account.
+          Nothing is rendered while the relay is off, which is the default. */}
+      {!selfHostedRelay ? null : selfHostedOpen ? (
         <SelfHostedConnect
           agentUrl={agentServiceUrl(window.location.origin)}
           requestId={requestId}
