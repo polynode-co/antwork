@@ -20,6 +20,6 @@ export async function pickerActorOrRespond(request: NextRequest): Promise<string
     if (!link) return NextResponse.json({ error: 'This client link no longer works', code: 'client_link_invalid' }, { status: 403 });
     return clientActor(link.id);
   }
-  const auth = await verifyAuthOrRespond(request);
+  const auth = await verifyAuthOrRespond(request, { checkRevoked: true });
   return auth instanceof NextResponse ? auth : auth.userId;
 }

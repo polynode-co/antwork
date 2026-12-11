@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (off) return off;
   try {
     // Verify authentication
-    const authResult = await verifyAuthOrRespond(request);
+    const authResult = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (authResult instanceof NextResponse) {
       return authResult;
     }

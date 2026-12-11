@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   const off = billingOffNotFound();
   if (off) return off;
   try {
-    const authResult = await verifyAuthOrRespond(request);
+    const authResult = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (authResult instanceof NextResponse) return authResult;
     const userId = authResult.userId;
 

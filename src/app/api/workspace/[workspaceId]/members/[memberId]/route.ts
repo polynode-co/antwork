@@ -25,7 +25,7 @@ export async function PATCH(
   let userId: string | undefined;
   const { workspaceId, memberId } = await props.params;
   try {
-    const authResult = await verifyAuthOrRespond(request);
+    const authResult = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (authResult instanceof NextResponse) return authResult;
     userId = authResult.userId;
 
@@ -64,7 +64,7 @@ export async function DELETE(
   let userId: string | undefined;
   const { workspaceId, memberId } = await props.params;
   try {
-    const authResult = await verifyAuthOrRespond(request);
+    const authResult = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (authResult instanceof NextResponse) return authResult;
     userId = authResult.userId;
 

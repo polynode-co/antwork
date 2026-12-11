@@ -99,7 +99,7 @@ describe('billingState writes', () => {
       'utf8'
     )
     // Assert the CALL, not the mention — the doc comment names both.
-    expect(route).toMatch(/await verifyAuthOrRespond\(request\)/)
+    expect(route).toMatch(/await verifyAuthOrRespond\(request, \{ checkRevoked: true \}\)/)
     expect(route).not.toMatch(/await verifyAuthAndSubscription\(/)
   })
 

@@ -5,8 +5,11 @@
  * follows the person into every workspace; [WORKSPACE] is what everyone in
  * this one shares; [PLAN] is the person's plan, the same in every workspace.
  */
-/** `apps` is Connected apps: the AI assistants signed in to the account, revocable there. */
-export const YOU_SECTIONS = ['profile', 'language', 'notifications', 'privacy', 'apps'] as const
+/**
+ * `apps` is Connected apps: the AI assistants signed in to the account, revocable there.
+ * `security` is Sign out everywhere: every browser session and AI connection at once.
+ */
+export const YOU_SECTIONS = ['profile', 'language', 'notifications', 'privacy', 'apps', 'security'] as const
 export const WORKSPACE_SECTIONS = ['workspace', 'members', 'approvals'] as const
 /** `invoices` (#3321) is for anyone with a Stripe customer, on a plan or not. */
 export const PLAN_SECTIONS = ['billing', 'invoices'] as const

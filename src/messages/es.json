@@ -4225,6 +4225,7 @@
         "notifications": "Notificaciones por email",
         "privacy": "Privacidad y datos",
         "apps": "Apps conectadas",
+        "security": "Seguridad",
         "members": "Miembros",
         "approvals": "Aprobaciones y enlaces de cliente",
         "billing": "Plan y facturación",
@@ -4310,6 +4311,22 @@
         "cookiesLabel": "Preferencias de cookies",
         "cookiesHint": "Analítica y grabación de sesiones en antwork.io. Las cookies necesarias están siempre activas.",
         "cookiesCta": "Cambiar la configuración de cookies"
+      },
+      "security": {
+        "title": "Seguridad",
+        "description": "Si crees que otra persona ha entrado en tu cuenta, cierra sesión en todas partes y vuelve a entrar.",
+        "rowLabel": "Cerrar sesión en todas partes",
+        "rowHint": "Cierra todas las sesiones de navegador, esta incluida, y todas las conexiones de IA.",
+        "button": "Cerrar sesión en todas partes",
+        "confirmTitle": "¿Cerrar sesión en todas partes?",
+        "confirmBody": "Todos los navegadores con tu sesión abierta, este incluido, tendrán que volver a iniciar sesión, y habrá que conectar de nuevo cada asistente de IA. Tus publicaciones, tu calendario y tus cuentas sociales conectadas se quedan como están.",
+        "apiKeysNote": "Las claves de API siguen funcionando, así que tus integraciones no se paran. Si una clave puede estar en malas manos, elimínala.",
+        "apiKeysLink": "Gestionar claves de API",
+        "cancel": "Cancelar",
+        "confirm": "Cerrar sesión en todas partes",
+        "working": "Cerrando sesión…",
+        "done": "Sesión cerrada en todas partes. Vuelve a iniciar sesión para continuar.",
+        "failed": "No se ha podido cerrar sesión en todas partes. Inténtalo de nuevo."
       },
       "apps": {
         "title": "Apps conectadas",

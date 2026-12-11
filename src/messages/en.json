@@ -4225,6 +4225,7 @@
         "notifications": "Email notifications",
         "privacy": "Privacy & data",
         "apps": "Connected apps",
+        "security": "Security",
         "members": "Members",
         "approvals": "Approvals & client links",
         "billing": "Plan & billing",
@@ -4310,6 +4311,22 @@
         "cookiesLabel": "Cookie preferences",
         "cookiesHint": "Analytics and session replay on antwork.io. Necessary cookies are always on.",
         "cookiesCta": "Change cookie settings"
+      },
+      "security": {
+        "title": "Security",
+        "description": "If you think someone else is in your account, sign out everywhere and sign in again.",
+        "rowLabel": "Sign out everywhere",
+        "rowHint": "Ends every browser session, this one included, and every AI connection.",
+        "button": "Sign out everywhere",
+        "confirmTitle": "Sign out everywhere?",
+        "confirmBody": "Every browser signed in to your account, this one included, has to sign in again, and every AI assistant has to be connected again. Your posts, schedule and connected social accounts stay as they are.",
+        "apiKeysNote": "API keys keep working, so your integrations do not stop. If a key may be in the wrong hands, delete it.",
+        "apiKeysLink": "Manage API keys",
+        "cancel": "Cancel",
+        "confirm": "Sign out everywhere",
+        "working": "Signing out…",
+        "done": "Signed out everywhere. Sign in again to continue.",
+        "failed": "Could not sign out everywhere. Try again."
       },
       "apps": {
         "title": "Connected apps",

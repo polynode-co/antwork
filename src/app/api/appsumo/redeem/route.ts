@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request: NextRequest) {
   if (!appsumoRedemptionEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  const authResult = await verifyAuthOrRespond(request);
+  const authResult = await verifyAuthOrRespond(request, { checkRevoked: true });
   if (authResult instanceof NextResponse) return authResult;
   const { userId } = authResult;
 

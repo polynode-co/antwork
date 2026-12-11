@@ -75,6 +75,7 @@ jest.mock('@/lib/firebase-admin', () => ({
 }))
 jest.mock('@/lib/api-auth', () => ({
   verifyAuth: jest.fn(async () => ({ userId: 'uid-owner' })),
+  verifyAuthOrRespond: jest.fn(async () => ({ userId: 'uid-owner' })),
 }))
 jest.mock('@/services/cloud-tasks-service', () => ({
   CloudTasksService: { cancelScheduledPost: jest.fn(async () => undefined) },

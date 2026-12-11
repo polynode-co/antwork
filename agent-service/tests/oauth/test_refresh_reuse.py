@@ -15,7 +15,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi import HTTPException
 
+from app.mcp.auth import verify_oauth_token
 from app.oauth import router, storage
+from app.oauth.jwt_utils import create_access_token
 from app.oauth.router import TokenRequest
 
 
@@ -180,11 +182,15 @@ class TestReuseDetectionStillHolds:
         assert storage.verify_refresh_token_detailed(t0).reason == "rotated"
 
 
-def _disconnect_from_settings(db: _DB, user_id: str, client_id: str) -> None:
-    """What `DELETE /api/user/mcp-clients/[clientId]` writes on every token of the grant."""
+def _disconnect_from_settings(db: _DB, user_id: str, client_id: str | None) -> None:
+    """What `DELETE /api/user/mcp-clients/[clientId]` writes on every token of the grant.
+
+    `client_id=None` is "Sign out everywhere" (`POST /api/user/sign-out-everywhere`):
+    the same marks on the tokens of every client the user connected.
+    """
     now = datetime.now(timezone.utc)
     for doc in db.tokens.values():
-        if doc["user_id"] == user_id and doc["client_id"] == client_id:
+        if doc["user_id"] == user_id and client_id in (None, doc["client_id"]):
             doc.setdefault("revoked_at", now)
             doc["disconnected_at"] = now
             doc.pop("rotated_to", None)
@@ -222,6 +228,54 @@ class TestDisconnectedFromSettings:
 
         assert storage.verify_refresh_token_detailed(t0).reason == "disconnected"
         assert storage.verify_refresh_token_detailed("other").ok
+
+
+class TestSignedOutEverywhere:
+    """Settings > Security "Sign out everywhere": every AI connection of the
+    user has to sign in again. An old access token is refused on its next MCP
+    request and an old refresh token cannot mint a new one, on every client."""
+
+    @pytest.fixture(autouse=True)
+    def _jwt_secret(self, monkeypatch):
+        monkeypatch.setenv("OAUTH_JWT_SECRET", "test-secret")
+
+    def _connect(self, token: str, user_id: str, client_id: str) -> str:
+        """A sign-in: a refresh token and the access token issued with it."""
+        storage.store_refresh_token(token, user_id, client_id, "read write")
+        return create_access_token(user_id, "read write", client_id, storage.grant_id(token))
+
+    def test_old_access_tokens_are_refused_on_every_client(self, db):
+        codex = self._connect("codex", "uid-1", "mcp_codex")
+        claude = self._connect("claude", "uid-1", "mcp_claude")
+        assert verify_oauth_token(codex) and verify_oauth_token(claude)
+
+        _disconnect_from_settings(db, "uid-1", None)
+        storage._grant_cache.clear()
+
+        assert verify_oauth_token(codex) is None
+        assert verify_oauth_token(claude) is None
+
+    def test_old_refresh_tokens_are_refused_on_every_client(self, db):
+        self._connect("codex", "uid-1", "mcp_codex")
+        self._connect("claude", "uid-1", "mcp_claude")
+        rotated = _refresh("codex")["refresh_token"]
+
+        _disconnect_from_settings(db, "uid-1", None)
+
+        for token in ("codex", rotated, "claude"):
+            assert storage.verify_refresh_token_detailed(token).reason == "disconnected"
+            with pytest.raises(HTTPException):
+                _refresh(token)
+
+    def test_someone_elses_connection_keeps_working(self, db):
+        self._connect("mine", "uid-1", "mcp_codex")
+        theirs = self._connect("theirs", "uid-2", "mcp_codex")
+
+        _disconnect_from_settings(db, "uid-1", None)
+        storage._grant_cache.clear()
+
+        assert verify_oauth_token(theirs)["userId"] == "uid-2"
+        assert storage.verify_refresh_token_detailed("theirs").ok
 
 
 class _FormRequest:

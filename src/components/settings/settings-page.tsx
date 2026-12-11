@@ -15,6 +15,7 @@ import {
   CreditCard,
   FileText,
   Globe,
+  LockKeyhole,
   LogOut,
   Plug,
   Shield,
@@ -47,6 +48,7 @@ import { WorkspaceMembersSection, useWorkspaceMembers } from '@/components/works
 import { WorkspaceApprovalsSection } from '@/components/workspace/workspace-approvals-section'
 import { GroupLabel, InitialsDisc } from './settings-ui'
 import { ConnectedAppsSection } from './connected-apps-section'
+import { SecuritySection } from './security-section'
 import {
   DeleteAccountSection,
   LanguageSection,
@@ -185,6 +187,7 @@ export function SettingsPage({
                 <NotificationsSection prefs={prefs} />
                 <PrivacySection workspaceId={workspaceId} />
                 <ConnectedAppsSection workspaceId={workspaceId} />
+                <SecuritySection workspaceId={workspaceId} />
                 <DeleteAccountSection />
               </>
             ) : (
@@ -209,6 +212,7 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
   notifications: Bell,
   privacy: Shield,
   apps: Plug,
+  security: LockKeyhole,
   workspace: User,
   members: Users,
   approvals: CircleCheck,
@@ -417,6 +421,7 @@ function MobileIndex({
         {link('notifications', <Bell className={iconClass} aria-hidden />, t('nav.notifications'), value(prefsOn === null ? null : t('notifications.onCount', { count: prefsOn }).toLowerCase()))}
         {link('privacy', <Shield className={iconClass} aria-hidden />, t('nav.privacy'))}
         {link('apps', <Plug className={iconClass} aria-hidden />, t('nav.apps'))}
+        {link('security', <LockKeyhole className={iconClass} aria-hidden />, t('nav.security'))}
       </div>
 
       <GroupLabel className="pt-2">{t('groupWorkspace')}</GroupLabel>

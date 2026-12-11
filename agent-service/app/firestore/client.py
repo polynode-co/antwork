@@ -92,13 +92,17 @@ def reset_db() -> None:
 def verify_firebase_id_token(id_token: str) -> dict:
     """Verify a Firebase ID token and return its decoded claims.
 
-    Raises if the token is invalid, expired, not issued for this project, or
-    its email is not verified.
+    Raises if the token is invalid, expired, not issued for this project, its
+    session was revoked ("Sign out everywhere", a disabled account), or its
+    email is not verified.
     Used to authenticate the end user behind the OAuth consent callback so a
-    caller cannot bind an arbitrary UID to an authorization request.
+    caller cannot bind an arbitrary UID to an authorization request. The
+    revocation check costs a call to Firebase Auth, and belongs here: approving
+    a consent creates a new AI connection, which a browser that was signed out
+    elsewhere must not be able to do in the hour its ID token still verifies.
     """
     _ensure_app()
-    decoded = firebase_auth.verify_id_token(id_token, app=_app)
+    decoded = firebase_auth.verify_id_token(id_token, app=_app, check_revoked=True)
     # Refuse an unverified email. The web UI only produces verified sign-ins
     # (Google, magic link); an unverified token comes from an email+password
     # account made through Firebase's REST API, for an address nobody proved.
