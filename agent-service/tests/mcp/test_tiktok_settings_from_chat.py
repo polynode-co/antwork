@@ -188,7 +188,7 @@ class TestTheRouteDecides:
         assert result["problems"][0]["code"] == "consent_required"
 
     def test_the_tools_say_to_ask_and_never_choose(self):
-        assert "never yours" in server.mcp.instructions
+        assert "never the assistant's" in server.mcp.instructions
         assert "tiktok_settings" in server.mcp.instructions
         doc = server.publish_post.__doc__ or ""
         assert "never" in doc and "tiktok_settings" in doc

@@ -65,6 +65,7 @@ Decide before adding a `catch`. Over-reporting is worse than none: every `$excep
 ## Code gotchas
 
 - **MCP tools `return {"error": ...}`, never raise.** The analytics hook marks the call as an error from that; a raise skips it.
+- **MCP text states facts, never orders a call.** Descriptions, argument text and the server instructions say what a tool does and when it is useful, not "call X first" or "check Y before drafting". After changing any, `cd agent-service && uv run python -m scripts.dump_mcp_surface --write` refreshes `tests/fixtures/mcp_served_text.md` (what `/mcp` serves, the analytics layer's `get_more_tools` and arguments included); `test_descriptions_state_facts.py` scans it.
 - **`brandVersion`** auto-increments in `editWorkspace` (`src/lib/workspaces/update-workspace.ts`), the one workspace edit for web (`PATCH /api/workspace/[id]`), API and MCP `update_workspace` (internal `update-workspace` route). The browser cannot write workspaces (`firestore.rules`). OAuth-connection writes use `bump_connections_modified_at` and skip it, preserving the `antwork:ws:<id>:brand` cache key.
 - **Workspace resolution**: every tool calls `_resolve_wid` → single workspace → persisted default → ambiguous error embedding the workspace list.
 - **`fetch_platform_posts` is per-account**, not per-platform (two LinkedIn accounts → two entries in `accounts`).

@@ -134,4 +134,4 @@ def test_video_platforms_get_the_file_before_the_captions():
     # before a first post may never draft at all.
     assert "one draft still saves" in text
     assert "a series of them with nothing attached cannot go out" in text
-    assert "`settingsRequired.tiktokChoices`" in text and "never yours" in text
+    assert "`settingsRequired.tiktokChoices`" in text and "never the assistant's" in text

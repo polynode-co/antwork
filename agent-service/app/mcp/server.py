@@ -1127,7 +1127,7 @@ mcp = MCPServer(
         "- schedule_post and publish_post send a post, and are for a post the "
         "user has approved. Both take one `post_id` or `post_ids` (every "
         "version of a post goes in one call, which waits once). publish_post "
-        "on a failed post retries it. A new draft's next step is the user's "
+        "on a failed post retries it. What happens to a new draft is the user's "
         "choice: publish now, schedule (e.g. at a time "
         "the account's `topPosts` went out), or keep as a draft; their pick is "
         "the approval for that call. Where the workspace requires approval, a "
@@ -1149,7 +1149,7 @@ mcp = MCPServer(
         "by plan; `x_link_requires_paid`, `x_link_credits_needed` and "
         "`x_fair_use_reached` name the limit a post met, and `xUsage` "
         "(get_post_context) holds the counts.\n"
-        "- TikTok settings are the user's, per post, never yours: they answer "
+        "- TikTok settings are the user's, per post, never the assistant's: they answer "
         "each choice in `settingsRequired.tiktokChoices` (no defaults), with "
         "its declaration, while reviewing the draft with the post and creator "
         "in view; `tiktok_settings` with `userConsented: true` carries their "
@@ -1163,7 +1163,7 @@ mcp = MCPServer(
         "`settingsUrl` (platform settings open); a new draft also carries "
         "`publishUrl` and `scheduleUrl` (the composer with that choice made, "
         "waiting for the user's click). The copy plus the link that fits "
-        "the next step is all the user needs to see.\n\n"
+        "what the user chose is all the user needs to see.\n\n"
         "Media: add_media stores one file and attaches it to every post in "
         "`attach_to_post_ids`. attach_media sets a post's exact media list.\n\n"
         "Comments: get_post(include_comments=True) reads a published post's "
@@ -1173,7 +1173,7 @@ mcp = MCPServer(
         "`recentPosts` in get_post_context).\n\n"
         "Analytics: get_performance returns per-post rows, per-day and follower "
         "series to chart, and `findings` already computed from them. "
-        "`refresh=true` re-reads the networks first.\n\n"
+        "With `refresh=true` the numbers are re-read from the networks.\n\n"
         "Autopilot: a recurring rhythm the user sets up is a routine "
         "(manage_routine), whose `schedule` and `publish` modes send posts "
         "with no per-post approval; update_post's repeat / evergreen re-send "
@@ -1399,7 +1399,7 @@ async def create_workspace(
 ) -> dict[str, Any]:
     """Create a new workspace owned by the authenticated user.
 
-    Use this when the user wants a separate brand / client / project space —
+    For a separate brand, client or project space:
     each workspace has its own connected social accounts,
     posts, and media library. Subsequent tool calls can target the new
     workspace by passing `workspace_id` (its returned ID or its name).
@@ -1561,13 +1561,13 @@ async def list_posts(
 ) -> dict[str, Any]:
     """List the workspace's posts, optionally filtered, or laid out by day.
 
-    Not needed to find duplicates before drafting: create_post answers
-    `similarRecent` for that. Recent published history on one network (e.g.
-    before posting on X): `status="published", platform="x"`. The count against
+    Near-duplicates of a new draft are already in create_post's
+    `similarRecent`. Recent published history on one network is
+    `status="published", platform="x"`. The count against
     the daily cap and X's plan allowance are already in get_post_context
     (`account.dailyPostCap`, `xUsage`). Pages run newest scheduled time first; each is
     sorted scheduled (soonest first), then draft, published, failed. `hasMore`
-    means more posts: pass `nextCursor` back as `cursor`.
+    means more posts: `nextCursor` as `cursor` reads the next page.
     get_post returns one in full. A draft whose
     `approval.state` is `changes_requested` carries the reviewer's `note`. `group_by_day=true` is the
     calendar view: `calendar` maps each date (YYYY-MM-DD) to that day's posts
@@ -1862,8 +1862,8 @@ async def fetch_platform_posts(
     `source="own"` (default): the connected accounts' own posts, Antwork's or
     not, one entry per account in `accounts`, so two LinkedIn accounts come
     back side by side. It includes posts made on the platform directly, which
-    get_performance (Antwork-published posts only) does not; a duplicate check
-    before drafting is create_post's `similarRecent`. LinkedIn personal profiles cannot be read this way (LinkedIn
+    get_performance (Antwork-published posts only) does not; near-duplicates
+    of a new draft are in create_post's `similarRecent`. LinkedIn personal profiles cannot be read this way (LinkedIn
     closed that API): they come back `unsupported: true` with a reason.
     Antwork-published posts on them still have metrics in get_performance
     and get_post.
@@ -1876,7 +1876,7 @@ async def fetch_platform_posts(
     repost one; they expire.
     `previewUrl` is a small JPEG of the post (a video's cover, else its first
     image) on api.antwork.io, for 24 hours: it shows what was posted, e.g.
-    before a photo or video is reused. Instagram, Facebook, Threads,
+    when a photo or video is reused. Instagram, Facebook, Threads,
     YouTube, TikTok, Pinterest and Bluesky; never X, LinkedIn or Mastodon.
     `durationSeconds` is a video's length: YouTube, TikTok and Mastodon.
     Instagram and TikTok page back through older posts: an entry with
@@ -2263,7 +2263,7 @@ async def get_performance(
     lifetime). A total across platforms adds them, except impressions of
     different bases and reach. `followers`: the same `dates` and per account
     a `followers` array (weekly: the week's last count). In both a null is a
-    period not measured (draw a gap), never a zero; a metric or platform with
+    period not measured (a gap in a chart), never a zero; a metric or platform with
     no measurement is left out. In post rows a missing field was not
     measured, and `text` is the first 100 characters (`textTruncated`;
     get_post has it all). `format="rows"` gives the long daily tables
@@ -2418,7 +2418,7 @@ async def get_post(
         post_ids: Several Antwork posts to read at once, instead of post_id.
             Not with account_id.
         account_id: The connected account whose own post `post_id` is, for
-            its comments. One post_id per call. Leave it out to read Antwork
+            its comments. One post_id per call. Without it the read is of Antwork
             posts, by post_id or post_ids.
     """
     if account_id:
@@ -3342,15 +3342,15 @@ async def create_post(
     they apply: `mediaRequired` (TikTok and YouTube need a video, Instagram
     and Pinterest an image or video), `derivedTitle` (YouTube takes the first
     100 characters unless `platform_options.title` is set), `settingsRequired`
-    (TikTok: the user's choices to ask, `tiktokChoices`),
+    (TikTok: the choices the user answers, `tiktokChoices`),
     `pinterestBoard`, and `similarRecent`: this account's posts from the last
     30 days that read nearly the same, for the user to see before it goes
-    out (no need to list posts to check for duplicates). The same text
+    out. The same text
     and media as an unsent post of the account is not saved again: the result
     is that post (`duplicateOf`, `created: false`), to use instead.
 
     Args:
-        text: Post copy; may be empty with media on X, Facebook, Instagram and Threads, and always on an Instagram or Facebook story (platform_options publishType "story"), which shows no text: omit it there. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels and groups; on Facebook, Pinterest, Discord, Google Business Profile and Slack it stays plain text; on LinkedIn it links only with `user_tags`.
+        text: Post copy; may be empty with media on X, Facebook, Instagram and Threads, and always on an Instagram or Facebook story (platform_options publishType "story"), which shows no text, so it is left empty there. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels and groups; on Facebook, Pinterest, Discord, Google Business Profile and Slack it stays plain text; on LinkedIn it links only with `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags, unless platform_options.tags; Threads: never added to the text, a single one becomes platform_options.topicTag). A list, or a string split on commas (on spaces if it has none).
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
@@ -3366,7 +3366,7 @@ async def create_post(
         posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body. Sending them is 10 per schedule_post or publish_post call.
         allow_duplicate: Saves a second copy of a post the account already has unsent, for a user who asks for one.
         routine_id: The Autopilot routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
-        idea: Save `text` (and `media_urls`) as an idea instead: notes for a post with no account yet, for "save this for later" or moving a backlog in. Notes are up to 5000 characters: split longer text into several ideas. `list_posts(status="idea")` lists them.
+        idea: Save `text` (and `media_urls`) as an idea instead: notes for a post with no account yet, for "save this for later" or moving a backlog in. Notes are up to 5000 characters; longer text is several ideas. `list_posts(status="idea")` lists them.
         idea_id: The idea these drafts are written from (from list_posts(status="idea")); it is marked done once they are saved.
     """
     if idea:
@@ -3991,8 +3991,8 @@ async def update_post_tool(
     `status: "draft"` unschedules them all): only status, hashtags, goal,
     campaign_id, pinterest_board_id, slack_channel and platform_options; each post answers
     in `posts`, and one that fails does not stop the rest. `updates` changes
-    up to 50 posts each its own way (new text, a new time) in one call; to
-    schedule drafts each at its own time, schedule_post(schedules=...).
+    up to 50 posts each its own way (new text, a new time) in one call; drafts
+    scheduled each at its own time are schedule_post's `schedules`.
     `status: "idea"` with `post_ids` moves unscheduled drafts to Ideas (text,
     media, links kept; account dropped; the draft removed), answered per post
     in `moved` / `notMoved`. `idea_id` with `text` and/or `title` rewrites a
@@ -5446,7 +5446,7 @@ async def publish_post(
         post_id: One post; the same as `post_ids=[post_id]`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         tiktok_settings: A TikTok post's settings, as the user answered the
-            `tiktokChoices` a first call returned: {privacyLevel, allowComment,
+            `tiktokChoices` an earlier call returned: {privacyLevel, allowComment,
             allowDuet, allowStitch, commercialContent: {enabled, yourBrand,
             brandedContent}, userConsented: true}, or {useLast: true,
             userConsented: true} once the user said yes to the `lastUsed`
@@ -5709,7 +5709,7 @@ async def manage_routine(
     - own_scheduler (default): the AI's own scheduled task runs it.
       `setup.prompt` is the text of that recurring task (ChatGPT Tasks, Grok
       Automations, Claude Code /schedule…); `setup.steps` says where it goes.
-    - claude_routine: Antwork starts the user's Claude routine. Read here,
+    - claude_routine: Antwork starts the user's Claude routine. It is
       set only in Antwork: the user pastes that routine's trigger URL and
       token on the routine's page (`autopilotUrl`), and this tool takes
       neither.
@@ -5937,8 +5937,8 @@ async def schedule_post(
     call). `schedules` gives up to 25 posts each its own time in one call;
     `next_slot` gives each post its account's next free posting slot in turn. A
     cadence the user asks for ("3 a day", "at 12:00 and 19:00") is the
-    account's posting `slots`, set once with update_workspace(account_posting=...),
-    which `next_slot` then fills; it is not a limit.
+    account's posting `slots` (update_workspace's `account_posting`),
+    which `next_slot` fills; it is not a limit.
 
     Args:
         scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future (Free: up to 30 days ahead; paid plans: any time); or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot` (no slots: the soonest allowed time, `slotFallback`).
