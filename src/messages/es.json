@@ -7967,7 +7967,7 @@
     "story": {
       "label": "Por qué existe",
       "p1": "Escribía los posts dentro del asistente de IA que ya tenía abierto, los copiaba a un programador de publicaciones en otra pestaña y volvía a arreglar el formato por tercera vez. Antwork elimina las dos pestañas que sobran. Conectas tus cuentas una vez y el asistente que ya usas puede redactar, programar y publicar por ti.",
-      "p2": "El asistente ayuda con la investigación, las ideas y el acabado. Las palabras siguen siendo tuyas: no sale nada que no hayas leído, y cada borrador se puede editar antes de publicarse.",
+      "p2": "El asistente ayuda con la investigación, las ideas y el acabado. Las palabras siguen siendo tuyas: cada publicación empieza como un borrador que puedes leer y editar, y sale cuando tú lo dices, o según lo que dejes programado.",
       "p3": "Lo construyo a la vista de todos, de uno en uno. Eso condiciona lo que se hace. Las cosas pequeñas se arreglan esa misma semana, las grandes tardan más de lo que tardarían en una empresa con equipo, y prefiero decirte cuál es cuál antes que disimularlo."
     },
     "principles": {
@@ -7978,7 +7978,7 @@
       },
       "yourWords": {
         "title": "Tus palabras",
-        "body": "La IA te ayuda a investigar, redactar y pulir. Tú apruebas todo antes de que llegue a nadie."
+        "body": "La IA te ayuda a investigar, redactar y pulir. Cada publicación empieza como borrador, y tú decides qué sale y cuándo."
       },
       "reply": {
         "title": "Una respuesta real",
@@ -10890,7 +10890,7 @@
           },
           {
             "question": "¿Cómo funciona el botón de copiar prompt?",
-            "answer": "Copia una instrucción para tu IA. Con Antwork conectado a ChatGPT, Claude u otra app compatible con conectores MCP, tu IA lee tus últimos posts en esa cuenta, redacta la idea con tu voz y la guarda como borrador. No se publica nada hasta que tú lo apruebas."
+            "answer": "Copia una instrucción para tu IA. Con Antwork conectado a ChatGPT, Claude u otra app compatible con conectores MCP, tu IA lee tus últimos posts en esa cuenta, redacta la idea con tu voz y la guarda como borrador. Sale cuando tú lo pides, o según lo que dejes programado."
           },
           {
             "question": "¿Publico los ejemplos tal cual?",
@@ -11235,7 +11235,7 @@
     "viewAll": "Ver todo",
     "tableOfContents": "En esta página",
     "sidebarTitle": "Publica desde tu IA, con tu propia voz.",
-    "sidebarDescription": "Conecta Claude o ChatGPT una vez. Los borradores parten de tus publicaciones recientes y nada sale hasta que lo apruebas.",
+    "sidebarDescription": "Conecta Claude o ChatGPT una vez. Los borradores parten de tus publicaciones recientes y una publicación sale cuando tú lo pides.",
     "sidebarButton": "Empieza gratis",
     "sidebarFine": "Gratis para {free} cuentas sociales. Sin tarjeta y sin API key.",
     "inThisGuide": "En esta guía",
@@ -11285,7 +11285,7 @@
       "draft": "Borrador",
       "scheduled": "Programado",
       "button": "Hazlo desde Claude o ChatGPT, gratis",
-      "fine": "Sin tarjeta. No se publica nada hasta que lo apruebes.",
+      "fine": "Sin tarjeta. Cada publicación empieza como borrador.",
       "endLine": "Escribe tus posts cuando tengas tiempo y deja que tu IA los programe a las horas de este estudio.",
       "layoutLine": "Escribe tus posts de {platform} cuando tengas tiempo y deja que tu IA los programe por ti.",
       "layoutLineAny": "Escribe tus posts cuando tengas tiempo y deja que tu IA los programe por ti."
@@ -11294,7 +11294,7 @@
       "label": "Hazlo con tu IA",
       "title": "Pídele a {first} o a {second} que lo haga por ti.",
       "titlePlatform": "Pídele a {first} o a {second} que publique en {platform} por ti.",
-      "body": "Conecta Antwork una vez y pídelo con tus palabras: tu IA redacta a partir de tus publicaciones recientes y las programa, y no sale nada hasta que lo apruebes.",
+      "body": "Conecta Antwork una vez y pídelo con tus palabras: tu IA redacta a partir de tus publicaciones recientes y las programa cuando se lo pides. Cada publicación empieza como borrador.",
       "button": "Empieza gratis",
       "link": "Cómo funciona en {client}",
       "linkPlatform": "{platform} desde {client}"
@@ -11343,7 +11343,7 @@
   "articleCta": {
     "title": "Deja que Claude o ChatGPT lleven tus redes sociales, gratis para empezar.",
     "topicTitle": "Deja que {name} lleve tus redes sociales, gratis para empezar.",
-    "body": "Conecta tu IA una vez. Redacta a partir de tus publicaciones recientes y nada sale hasta que lo apruebas. Gratis para {free} cuentas sociales, sin tarjeta.",
+    "body": "Conecta tu IA una vez. Redacta a partir de tus publicaciones recientes y una publicación sale cuando tú lo pides. Gratis para {free} cuentas sociales, sin tarjeta.",
     "endTitle": "¿Lo pruebas con tus propias cuentas?",
     "button": "Empieza gratis",
     "topicButton": "Mira cómo con {name}"
@@ -11553,7 +11553,7 @@
       "eyebrow": "Míralo funcionar",
       "eyebrowWithLength": "Míralo funcionar · {seconds} segundos",
       "title": "De un mensaje a un post publicado.",
-      "subtitle": "Pídeselo a la IA que ya usas. Antwork lee la cuenta, imita tu voz y tú apruebas cada palabra antes de publicar. Después programa, mide y aprende.",
+      "subtitle": "Pídeselo a la IA que ya usas. Antwork lee la cuenta, imita tu voz y te enseña el borrador antes de publicar. Después programa, mide y aprende.",
       "play": "Reproducir la demo",
       "pause": "Pausar la demo",
       "captionsLabel": "Narración en inglés",
@@ -11572,7 +11572,7 @@
       },
       "captions": {
         "title": "Esto es Antwork. Tú escribes, tu IA te ayuda y el post sale donde y cuando tú quieras.",
-        "ask": "Dile a la IA que ya usas qué quieres contar. Lee tus últimos posts para que el borrador suene a ti, lo guarda en Antwork y tú apruebas cada palabra antes de que nada se publique.",
+        "ask": "Dile a la IA que ya usas qué quieres contar. Lee tus últimos posts para que el borrador suene a ti, lo guarda en Antwork como borrador y lo programa o publica cuando tú se lo dices.",
         "compose": "Cada borrador, venga de tu IA o de ti, aterriza en un mismo espacio. Edítalo, añade imágenes y prográmalo para cuando tu audiencia está conectada de verdad.",
         "calendar": "Toda tu semana, de un vistazo.",
         "analytics": "Después, mira qué funcionó. Impresiones, interacciones, tus mejores posts y las horas en las que aparece tu audiencia. Elige cualquier rango y todas las gráficas lo siguen.",
@@ -11659,7 +11659,7 @@
         "step3": "Inicia sesión en Antwork y aprueba los permisos. Claude muestra entonces las herramientas de Antwork, configuradas para pedir permiso antes de cada uso. El mismo conector funciona en Claude Desktop una vez has iniciado sesión. Luego pide a Claude que conecte tu LinkedIn.",
         "walkthrough": "Ver el vídeo de 1 minuto",
         "step4Title": "Pide un post",
-        "step4": "Dile a Claude qué quieres publicar. Primero lee tus posts recientes, redacta con tu voz y te enseña exactamente lo que va a guardar antes de hacerlo. Los borradores llegan a Antwork; no se programa ni publica nada hasta que lo pidas."
+        "step4": "Dile a Claude qué quieres publicar. Primero lee tus posts recientes, redacta con tu voz y te enseña exactamente lo que va a guardar antes de hacerlo. Los borradores llegan a Antwork; una publicación se programa o se publica cuando tú lo pides."
       },
       "chatgpt": {
         "step1": "Pulsa Conectar y abriremos la ficha de Antwork en el directorio de apps de ChatGPT. O búscala tú: escribe Antwork en el directorio de apps.",
@@ -11669,7 +11669,7 @@
         "step2Title": "Pulsa Connect",
         "step3Title": "Inicia sesión y aprueba",
         "step4Title": "Pide un post",
-        "step4": "Elige Antwork entre las herramientas del cuadro de texto y dile a ChatGPT qué quieres publicar. Lee tus posts recientes y guarda borradores en Antwork. Nada se programa ni se publica hasta que tú lo digas.",
+        "step4": "Elige Antwork entre las herramientas del cuadro de texto y dile a ChatGPT qué quieres publicar. Lee tus posts recientes y guarda borradores en Antwork. Una publicación se programa o se publica cuando tú lo pides.",
         "buttonLabel": "Conectar con ChatGPT"
       },
       "windsurf": {
@@ -11722,7 +11722,7 @@
       "claudeDuet": {
         "step1": "Pulsa Conectar y abriremos el diálogo Add custom connector de Claude con el nombre y la URL MCP ya rellenados. Duet usa los conectores de tu cuenta de Claude, así que esta es toda la configuración.",
         "step2": "Comprueba el nombre y la MCP server URL y pulsa Continue. Si el diálogo se abrió vacío, escribe el nombre y pega la URL, que está en tu portapapeles. Deja Sign in now y Register automatically, y pulsa Add.",
-        "step3": "Antwork te pide iniciar sesión y aprobar la conexión. Después pídele a Duet que redacte las publicaciones de hoy; nada se publica hasta que lo apruebas."
+        "step3": "Antwork te pide iniciar sesión y aprobar la conexión. Después pídele a Duet que redacte las publicaciones de hoy; una publicación sale cuando tú lo pides."
       },
       "grokBot": {
         "step1": "Pídele a tu Grok Bot: \"Connect Antwork.\" Antwork está en su catálogo de conectores, así que no hay nada que pegar. Si te pregunta qué programador quieres, elige Antwork.",
@@ -11736,7 +11736,7 @@
         "step2Title": "Comprueba que está activado",
         "step2": "En ChatGPT, comprueba que Antwork está activado en Plugins. Un dot solo usa los plugins instalados y activados en tu cuenta.",
         "step3Title": "Dale un trabajo a tu dot",
-        "step3": "Dale un trabajo a tu dot, como un lote semanal de borradores o un resumen el viernes. Los borradores se quedan como borradores hasta que los apruebas.",
+        "step3": "Dale un trabajo a tu dot, como un lote semanal de borradores o un resumen el viernes. Los borradores se quedan como borradores salvo que el trabajo diga que programe o publique.",
         "buttonLabel": "Abrir Antwork en ChatGPT",
         "prereqLabel": "ChatGPT Pro o Business Premium",
         "prereqDetail": "Los dots se están desplegando en ChatGPT Pro y Business Premium, y en los espacios Enterprise, Edu y Healthcare donde un administrador los activa."
@@ -14819,7 +14819,7 @@
       "noAccounts": "Aún no hay nada que revisar. Cuando conectes una cuenta, aquí aparecerán las publicaciones fallidas y las conexiones a punto de caducar.",
       "firstPost": {
         "title": "Pide a tu IA tu primera publicación",
-        "detail": "Para {names}: lee tus publicaciones recientes, propone una idea y la redacta con tu tono. Tú la apruebas antes de que salga nada.",
+        "detail": "Para {names}: lee tus publicaciones recientes, propone una idea y la redacta con tu tono. Se queda como borrador hasta que pidas enviarla.",
         "open": "Abrir {client}",
         "copy": "Copiar prompt",
         "copied": "Copiado",

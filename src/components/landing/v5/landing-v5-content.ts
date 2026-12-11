@@ -365,15 +365,15 @@ export const LANDING_V5 = {
     {
       q: { en: 'What is Antwork?', es: '¿Qué es Antwork?' },
       a: {
-        en: 'The agentic social media scheduler: an AI social media manager that works inside the agent you already use. Through its connector (an MCP server), your agent, for example Claude, Claude Code or ChatGPT, drafts in your voice, schedules and publishes to {networksEn}. A web calendar shows everything it queued, and you approve every post.',
-        es: 'El programador de redes sociales agéntico: un gestor de redes sociales con IA que funciona dentro del agente que ya usas. A través de su conector (un servidor MCP), tu agente, por ejemplo Claude, Claude Code o ChatGPT, prepara posts con tu voz, los programa y los publica en {networksEs}. Un calendario web muestra todo lo que ha dejado en cola, y tú apruebas cada post.',
+        en: 'The agentic social media scheduler: an AI social media manager that works inside the agent you already use. Through its connector (an MCP server), your agent, for example Claude, Claude Code or ChatGPT, drafts in your voice, schedules and publishes to {networksEn}. A web calendar shows everything it queued, and you decide what goes out.',
+        es: 'El programador de redes sociales agéntico: un gestor de redes sociales con IA que funciona dentro del agente que ya usas. A través de su conector (un servidor MCP), tu agente, por ejemplo Claude, Claude Code o ChatGPT, prepara posts con tu voz, los programa y los publica en {networksEs}. Un calendario web muestra todo lo que ha dejado en cola, y tú decides qué sale.',
       },
     },
     {
       q: { en: 'Is there an AI agent that posts to all my social media accounts?', es: '¿Hay un agente de IA que publique en todas mis cuentas de redes sociales?' },
       a: {
-        en: 'Yes. Connect your accounts to Antwork once, and the AI agent you already use publishes to all of them: several accounts on the same network too, each with its own text, on one calendar. It works with any agent that supports MCP. Nothing goes out until you approve it.',
-        es: 'Sí. Conecta tus cuentas a Antwork una vez y el agente de IA que ya usas publica en todas ellas: también en varias cuentas de la misma red, cada una con su propio texto, en un solo calendario. Funciona con cualquier agente compatible con MCP. No sale nada hasta que lo apruebas.',
+        en: 'Yes. Connect your accounts to Antwork once, and the AI agent you already use publishes to all of them: several accounts on the same network too, each with its own text, on one calendar. It works with any agent that supports MCP. A post goes out when you ask, or on a schedule you set up.',
+        es: 'Sí. Conecta tus cuentas a Antwork una vez y el agente de IA que ya usas publica en todas ellas: también en varias cuentas de la misma red, cada una con su propio texto, en un solo calendario. Funciona con cualquier agente compatible con MCP. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
       },
     },
     {
@@ -416,8 +416,8 @@ export const LANDING_V5 = {
     {
       q: { en: 'Can I check posts before they go out?', es: '¿Puedo revisar los posts antes de que salgan?' },
       a: {
-        en: 'Yes. Every draft has a link to the Antwork composer, where you see it as each network will show it, edit it and pick the time. Nothing is published without your OK.',
-        es: 'Sí. Cada borrador tiene un enlace al editor de Antwork, donde lo ves como lo mostrará cada red, lo editas y eliges la hora. No se publica nada sin tu visto bueno.',
+        en: 'Yes. Every draft has a link to the Antwork composer, where you see it as each network will show it, edit it and pick the time. A post goes out when you ask, or on a schedule you set up.',
+        es: 'Sí. Cada borrador tiene un enlace al editor de Antwork, donde lo ves como lo mostrará cada red, lo editas y eliges la hora. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
       },
     },
     {

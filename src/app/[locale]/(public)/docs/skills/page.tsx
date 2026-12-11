@@ -251,7 +251,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           name: 'antwork-ship',
           description:
-            'Run /antwork ship inside a repo: it reads your recent commits, merged PRs or a release, picks the few worth posting, and drafts them per account in each account’s voice. Nothing goes out until you approve it.',
+            'Run /antwork ship inside a repo: it reads your recent commits, merged PRs or a release, picks the few worth posting, and drafts them per account in each account’s voice. A post goes out when you ask, or on a schedule you set up.',
         },
         {
           name: 'antwork-calendar · antwork-campaign',
@@ -361,7 +361,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           name: 'antwork-ship',
           description:
-            'Ejecuta /antwork ship dentro de un repositorio: lee tus commits recientes, los PR fusionados o una release, elige los pocos que merecen un post y los redacta por cuenta, con la voz de cada cuenta. Nada sale hasta que lo apruebas.',
+            'Ejecuta /antwork ship dentro de un repositorio: lee tus commits recientes, los PR fusionados o una release, elige los pocos que merecen un post y los redacta por cuenta, con la voz de cada cuenta. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
         },
         {
           name: 'antwork-calendar · antwork-campaign',

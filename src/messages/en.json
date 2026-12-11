@@ -7967,7 +7967,7 @@
     "story": {
       "label": "Why this exists",
       "p1": "I kept drafting posts inside the AI assistant I already had open, then copying them into a scheduler in another tab, then fixing the formatting a third time. Antwork removes the two tabs after the first one. You connect your accounts once, and the assistant you already use can draft, schedule and publish for you.",
-      "p2": "The assistant helps with the research, the ideas and the polish. The words stay yours: nothing goes out that you have not read, and every draft is editable before it publishes.",
+      "p2": "The assistant helps with the research, the ideas and the polish. The words stay yours: every post starts as a draft you can read and edit, and it goes out when you say so, or on a schedule you set.",
       "p3": "I am building this in the open, one person at a time. That shapes what gets built. Small things get fixed the same week, big things take longer than they would at a company with a team, and I would rather tell you which is which than pretend otherwise."
     },
     "principles": {
@@ -7978,7 +7978,7 @@
       },
       "yourWords": {
         "title": "Your words",
-        "body": "The AI helps you research, draft and polish. You approve everything before it reaches an audience."
+        "body": "The AI helps you research, draft and polish. Every post starts as a draft, and you decide what goes out and when."
       },
       "reply": {
         "title": "A real reply",
@@ -10890,7 +10890,7 @@
           },
           {
             "question": "How does the copy prompt work?",
-            "answer": "It copies an instruction for your AI. With Antwork connected to ChatGPT, Claude or another app that supports MCP connectors, your AI reads your recent posts on that account, drafts the idea in your voice and saves it as a draft. Nothing is published until you approve it."
+            "answer": "It copies an instruction for your AI. With Antwork connected to ChatGPT, Claude or another app that supports MCP connectors, your AI reads your recent posts on that account, drafts the idea in your voice and saves it as a draft. It goes out when you ask, or on a schedule you set up."
           },
           {
             "question": "Should I post the examples as they are?",
@@ -11235,7 +11235,7 @@
     "viewAll": "View all",
     "tableOfContents": "On this page",
     "sidebarTitle": "Post from your AI, in your own voice.",
-    "sidebarDescription": "Connect Claude or ChatGPT once. Drafts start from your recent posts, and nothing goes out until you approve it.",
+    "sidebarDescription": "Connect Claude or ChatGPT once. Drafts start from your recent posts, and a post goes out when you ask.",
     "sidebarButton": "Start free",
     "sidebarFine": "Free for {free} social accounts. No card, no API key.",
     "inThisGuide": "In this guide",
@@ -11285,7 +11285,7 @@
       "draft": "Draft",
       "scheduled": "Scheduled",
       "button": "Do this from Claude or ChatGPT — free",
-      "fine": "No card. Nothing goes out until you approve it.",
+      "fine": "No card. Every post starts as a draft.",
       "endLine": "Write your posts when you have time, and let your AI schedule them at the times in this study.",
       "layoutLine": "Write your {platform} posts when you have time, and let your AI schedule them for you.",
       "layoutLineAny": "Write your posts when you have time, and let your AI schedule them for you."
@@ -11294,7 +11294,7 @@
       "label": "Do this with your AI",
       "title": "Ask {first} or {second} to do this for you.",
       "titlePlatform": "Ask {first} or {second} to post to {platform} for you.",
-      "body": "Connect Antwork once and ask in plain words: your AI drafts from your recent posts and schedules them, and nothing goes out until you approve it.",
+      "body": "Connect Antwork once and ask in plain words: your AI drafts from your recent posts and schedules them when you ask. Every post starts as a draft.",
       "button": "Start free",
       "link": "How it works in {client}",
       "linkPlatform": "{platform} from {client}"
@@ -11343,7 +11343,7 @@
   "articleCta": {
     "title": "Let Claude or ChatGPT run your social accounts, free to start.",
     "topicTitle": "Let {name} run your social accounts, free to start.",
-    "body": "Connect your AI once. It drafts from your recent posts, and nothing goes out until you approve it. Free for {free} social accounts, no card.",
+    "body": "Connect your AI once. It drafts from your recent posts, and a post goes out when you ask. Free for {free} social accounts, no card.",
     "endTitle": "Ready to try it on your own accounts?",
     "button": "Start free",
     "topicButton": "See how with {name}"
@@ -11553,7 +11553,7 @@
       "eyebrow": "See it run",
       "eyebrowWithLength": "See it run · {seconds} seconds",
       "title": "From a message to a published post.",
-      "subtitle": "Ask the AI you already use. Antwork reads the account, matches the voice, and you approve every word before it goes live. Then it schedules, measures and learns.",
+      "subtitle": "Ask the AI you already use. Antwork reads the account, matches the voice, and shows you the draft before it goes live. Then it schedules, measures and learns.",
       "play": "Play the demo",
       "pause": "Pause the demo",
       "captionsLabel": "English narration",
@@ -11572,7 +11572,7 @@
       },
       "captions": {
         "title": "This is Antwork. You write, your AI helps, and the post goes out where and when you want it.",
-        "ask": "Tell the AI you already use what you want to say. It reads your recent posts so the draft sounds like you, saves it in Antwork, and you approve every word before anything goes live.",
+        "ask": "Tell the AI you already use what you want to say. It reads your recent posts so the draft sounds like you, saves it in Antwork as a draft, and schedules or publishes it when you say so.",
         "compose": "Every draft, from your AI or from you, lands in one workspace. Edit it, attach media, and schedule it for when your audience is actually online.",
         "calendar": "Your whole week, at a glance.",
         "analytics": "Then see what worked. Impressions, engagement, your best posts, and the hours your audience shows up. Pick any range, and every chart follows.",
@@ -11659,7 +11659,7 @@
         "step3": "Sign in to Antwork and approve the permissions. Claude then lists Antwork's tools, set to ask before each use. The same connector works in Claude Desktop once you're signed in. Then ask Claude to connect your LinkedIn.",
         "walkthrough": "Watch the 1-minute walkthrough",
         "step4Title": "Ask for a post",
-        "step4": "Tell Claude what you want to post. It reads your recent posts first, drafts in your voice, and shows you exactly what it will save before it does. Drafts land in Antwork; nothing is scheduled or published until you say so."
+        "step4": "Tell Claude what you want to post. It reads your recent posts first, drafts in your voice, and shows you exactly what it will save before it does. Drafts land in Antwork; a post is scheduled or published when you ask."
       },
       "chatgpt": {
         "step1": "Click Connect and we'll open Antwork's listing in ChatGPT's app directory. Or find it yourself: search for Antwork in the app directory.",
@@ -11669,7 +11669,7 @@
         "step2Title": "Click Connect",
         "step3Title": "Sign in and approve",
         "step4Title": "Ask for a post",
-        "step4": "Pick Antwork from the tools in the composer and tell ChatGPT what to post. It reads your recent posts, then saves drafts in Antwork. Nothing is scheduled or published until you say so.",
+        "step4": "Pick Antwork from the tools in the composer and tell ChatGPT what to post. It reads your recent posts, then saves drafts in Antwork. A post is scheduled or published when you ask.",
         "buttonLabel": "Connect to ChatGPT"
       },
       "windsurf": {
@@ -11722,7 +11722,7 @@
       "claudeDuet": {
         "step1": "Click Connect and we'll open Claude's Add custom connector dialog with the name and MCP URL filled in. Duet uses the connectors on your Claude account, so this is the only setup.",
         "step2": "Check the Name and the MCP server URL and click Continue. If the dialog opened empty, enter the name and paste the URL, which is on your clipboard. Keep Sign in now and Register automatically, and click Add.",
-        "step3": "Antwork asks you to sign in and approve the connection. Then ask Duet to draft today's posts; nothing publishes until you approve it."
+        "step3": "Antwork asks you to sign in and approve the connection. Then ask Duet to draft today's posts; a post goes out when you ask."
       },
       "grokBot": {
         "step1": "Ask your Grok Bot: \"Connect Antwork.\" Antwork is in its connector catalog, so there is nothing to paste. If it asks which scheduler you want, pick Antwork.",
@@ -11736,7 +11736,7 @@
         "step2Title": "Check it is enabled",
         "step2": "In ChatGPT, check that Antwork is enabled under Plugins. A dot only uses plugins that are installed and enabled for your account.",
         "step3Title": "Give your dot a job",
-        "step3": "Give your dot a job, like a weekly batch of drafts or a Friday recap. Drafts stay drafts until you approve them.",
+        "step3": "Give your dot a job, like a weekly batch of drafts or a Friday recap. Drafts stay drafts unless the job says to schedule or publish.",
         "buttonLabel": "Open Antwork in ChatGPT",
         "prereqLabel": "ChatGPT Pro or Business Premium",
         "prereqDetail": "Dots are rolling out to ChatGPT Pro and Business Premium, and to Enterprise, Edu and Healthcare workspaces where an admin turns them on."
@@ -14819,7 +14819,7 @@
       "noAccounts": "Nothing to check yet. Once an account is connected, failed posts and connections about to expire show up here.",
       "firstPost": {
         "title": "Ask your AI for your first post",
-        "detail": "For {names}: it reads your recent posts, suggests an idea and drafts it in your voice. You approve it before anything goes out.",
+        "detail": "For {names}: it reads your recent posts, suggests an idea and drafts it in your voice. It stays a draft until you ask to send it.",
         "open": "Open {client}",
         "copy": "Copy prompt",
         "copied": "Copied",

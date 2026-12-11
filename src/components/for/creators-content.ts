@@ -76,8 +76,8 @@ export const CREATORS: VerticalContent = {
     {
       title: { en: 'Approve and schedule', es: 'Aprueba y programa' },
       body: {
-        en: 'Nothing goes out until you approve it. Each version goes out at the time you pick, up to {days} days ahead on Free, any time on a paid plan.',
-        es: 'No sale nada hasta que lo apruebas. Cada versión sale a la hora que elijas, hasta con {days} días en Free, sin límite en un plan de pago.',
+        en: 'A post goes out when you ask, or on a schedule you set up. Each version goes out at the time you pick, up to {days} days ahead on Free, any time on a paid plan.',
+        es: 'Una publicación sale cuando tú lo pides, o según lo que dejes programado. Cada versión sale a la hora que elijas, hasta con {days} días en Free, sin límite en un plan de pago.',
       },
     },
   ],
@@ -92,7 +92,7 @@ export const CREATORS: VerticalContent = {
       bullets: [
         { en: 'Shorts and longer videos on the same channel', es: 'Shorts y vídeos largos en el mismo canal' },
         { en: 'Videos up to {ytSize}', es: 'Vídeos de hasta {ytSize}' },
-        { en: 'You approve every upload', es: 'Apruebas cada subida' },
+        { en: 'You decide what goes up', es: 'Tú decides qué se sube' },
       ],
       items: [0],
     },

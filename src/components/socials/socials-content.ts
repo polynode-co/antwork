@@ -231,7 +231,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'We rebuilt pricing this week. Two plans now, and the free one has no end date…', es: 'Esta semana rehicimos los precios. Ahora hay dos planes, y el gratis no caduca…' },
       steps: [
         { title: { en: 'Connect, then ask for the week', es: 'Conecta y pide la semana' }, body: { en: 'Add Antwork to Claude or ChatGPT and connect LinkedIn once. Then ask it to plan the week: a launch, a lesson, a hire.', es: 'Añade Antwork a Claude o ChatGPT y conecta LinkedIn una vez. Luego pídele que planifique la semana: un lanzamiento, una lección, una contratación.' } },
-        { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent LinkedIn posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de tus últimos posts de LinkedIn, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent LinkedIn posts, so they sound like you. A post goes out when you ask, or on a schedule you set up.', es: 'Los borradores parten de tus últimos posts de LinkedIn, así que suenan a ti. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -265,8 +265,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       kicker: { en: 'How to schedule LinkedIn posts', es: 'Cómo programar publicaciones en LinkedIn' },
       title: { en: 'LinkedIn can schedule a post on its own. Here is what a scheduler adds.', es: 'LinkedIn ya programa posts por sí solo. Esto es lo que añade un programador.' },
       answer: {
-        en: 'To schedule a LinkedIn post in LinkedIn itself, start a post, click the clock icon and pick a time between 10 minutes and 3 months ahead. That works one post at a time, written by you. A LinkedIn post scheduler like Antwork adds the rest: your AI drafts the week from your recent posts, your profile and Company Pages share one calendar, and nothing goes out until you approve it.',
-        es: 'Para programar una publicación en el propio LinkedIn, empieza un post, pulsa el icono del reloj y elige una hora entre 10 minutos y 3 meses en adelante. Funciona post a post, y lo escribes tú. Un programador como Antwork añade lo demás: tu IA redacta la semana a partir de tus últimos posts, tu perfil y tus páginas de empresa comparten un calendario y no sale nada hasta que lo apruebas.',
+        en: 'To schedule a LinkedIn post in LinkedIn itself, start a post, click the clock icon and pick a time between 10 minutes and 3 months ahead. That works one post at a time, written by you. A LinkedIn post scheduler like Antwork adds the rest: your AI drafts the week from your recent posts, your profile and Company Pages share one calendar, and a post goes out when you ask, or on a schedule you set up.',
+        es: 'Para programar una publicación en el propio LinkedIn, empieza un post, pulsa el icono del reloj y elige una hora entre 10 minutos y 3 meses en adelante. Funciona post a post, y lo escribes tú. Un programador como Antwork añade lo demás: tu IA redacta la semana a partir de tus últimos posts, tu perfil y tus páginas de empresa comparten un calendario y una publicación sale cuando tú lo pides, o según lo que dejes programado.',
       },
       native: {
         title: { en: 'In LinkedIn', es: 'En LinkedIn' },
@@ -458,7 +458,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       {
         q: { en: 'Can I review a post before it goes out?', es: '¿Puedo revisar un post antes de que salga?' },
-        a: { en: 'Always. Your AI saves drafts only; nothing is scheduled or published until you approve it. You can edit in the chat or open the draft in Antwork\'s composer, and change or cancel a scheduled post before its time.', es: 'Siempre. Tu IA solo guarda borradores; no se programa ni se publica nada hasta que lo apruebas. Puedes editar en el chat o abrir el borrador en el editor de Antwork, y cambiar o cancelar un post programado antes de su hora.' },
+        a: { en: 'Yes. Every post starts as a draft, and it goes out when you ask, or on a schedule you set up. You can edit in the chat or open the draft in Antwork\'s composer, and change or cancel a scheduled post before its time.', es: 'Sí. Cada publicación empieza como borrador, y sale cuando tú lo pides, o según lo que dejes programado. Puedes editar en el chat o abrir el borrador en el editor de Antwork, y cambiar o cancelar un post programado antes de su hora.' },
       },
     ],
   },
@@ -507,7 +507,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'New drop on Friday. Three colours, one rule: wear it to the office, wear it out after. 🧡', es: 'Nueva colección el viernes. Tres colores, una regla: a la oficina y después de fiesta. 🧡' },
       steps: [
         { title: { en: 'Tell your AI what you are posting', es: 'Cuéntale a tu IA qué vas a publicar' }, body: { en: 'Share the photos or Reels and a line about each. ChatGPT or Claude takes it from there.', es: 'Comparte las fotos o los Reels y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
-        { title: APPROVE_TITLE, body: { en: 'Captions start from your recent Instagram posts, so they sound like you. Nothing goes out until you say so.', es: 'Los textos parten de tus últimos posts de Instagram, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Captions start from your recent Instagram posts, so they sound like you. A post goes out when you ask, or on a schedule you set up.', es: 'Los textos parten de tus últimos posts de Instagram, así que suenan a ti. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -541,8 +541,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       kicker: { en: 'How to automate Instagram posts', es: 'Cómo automatizar publicaciones de Instagram' },
       title: { en: 'Instagram can schedule a post on its own. Here is what automating adds.', es: 'Instagram ya programa posts por sí solo. Esto es lo que añade automatizarlo.' },
       answer: {
-        en: 'To schedule an Instagram post in Instagram itself, create a post or Reel, turn on Schedule this post under More options and pick a time up to 30 days ahead. A public account can schedule up to 25 posts a day that way, and Meta Business Suite schedules posts and stories too. Both work one post at a time, written by you. To automate Instagram posts, Antwork adds the rest: ChatGPT or Claude drafts the week from your recent captions, Stories and carousels come from the same chat, every Instagram account you connect shares one calendar, and nothing goes out until you approve it.',
-        es: 'Para programar una publicación en el propio Instagram, crea un post o un Reel, activa Programar esta publicación en Más opciones y elige una hora hasta 30 días en adelante. Una cuenta pública puede programar así hasta 25 posts al día, y Meta Business Suite también programa posts e historias. Los dos funcionan post a post, y lo escribes tú. Para automatizar publicaciones de Instagram, Antwork añade lo demás: ChatGPT o Claude redacta la semana a partir de tus últimos textos, las Stories y los carruseles salen del mismo chat, todas las cuentas de Instagram que conectas comparten un calendario y no sale nada hasta que lo apruebas.',
+        en: 'To schedule an Instagram post in Instagram itself, create a post or Reel, turn on Schedule this post under More options and pick a time up to 30 days ahead. A public account can schedule up to 25 posts a day that way, and Meta Business Suite schedules posts and stories too. Both work one post at a time, written by you. To automate Instagram posts, Antwork adds the rest: ChatGPT or Claude drafts the week from your recent captions, Stories and carousels come from the same chat, every Instagram account you connect shares one calendar, and a post goes out when you ask, or on a schedule you set up.',
+        es: 'Para programar una publicación en el propio Instagram, crea un post o un Reel, activa Programar esta publicación en Más opciones y elige una hora hasta 30 días en adelante. Una cuenta pública puede programar así hasta 25 posts al día, y Meta Business Suite también programa posts e historias. Los dos funcionan post a post, y lo escribes tú. Para automatizar publicaciones de Instagram, Antwork añade lo demás: ChatGPT o Claude redacta la semana a partir de tus últimos textos, las Stories y los carruseles salen del mismo chat, todas las cuentas de Instagram que conectas comparten un calendario y una publicación sale cuando tú lo pides, o según lo que dejes programado.',
       },
       native: {
         title: { en: 'In Instagram', es: 'En Instagram' },
@@ -680,7 +680,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'New: exports keep your timezone. Small fix, lots of you asked for it.', es: 'Novedad: las exportaciones mantienen tu zona horaria. Un cambio pequeño que muchos pedíais.' },
       steps: [
         { title: { en: 'Tell your AI what happened', es: 'Cuéntale a tu IA qué ha pasado' }, body: { en: 'A launch, a fix, an opinion. One sentence in ChatGPT or Claude is enough to start.', es: 'Un lanzamiento, un arreglo, una opinión. Una frase en ChatGPT o Claude basta para empezar.' } },
-        { title: APPROVE_TITLE, body: { en: 'Posts start from your recent posts on X, so they sound like you. Nothing goes out until you say so.', es: 'Los posts parten de tus últimos posts en X, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Posts start from your recent posts on X, so they sound like you. A post goes out when you ask, or on a schedule you set up.', es: 'Los posts parten de tus últimos posts en X, así que suenan a ti. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -714,8 +714,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       kicker: { en: 'How to schedule a tweet', es: 'Cómo programar un tuit' },
       title: { en: 'X can schedule a post on its own. Here is what a scheduler adds.', es: 'X ya programa posts por sí solo. Esto es lo que añade un programador.' },
       answer: {
-        en: 'X\'s Help Center documents scheduling from its Composer at ads.x.com: write the post, open the arrow next to Post, pick a date and time and click Schedule. That works one post at a time, written by you. Antwork adds the rest: your AI drafts the week from your recent posts on X, each post is counted the way X counts before it is scheduled, and nothing goes out until you approve it.',
-        es: 'El centro de ayuda de X explica cómo programar desde su Composer en ads.x.com: escribe el post, abre la flecha junto a Post, elige fecha y hora y pulsa Schedule. Funciona post a post, y lo escribes tú. Antwork añade lo demás: tu IA redacta la semana a partir de tus últimos posts en X, cada post se cuenta como lo cuenta X antes de programarlo y no sale nada hasta que lo apruebas.',
+        en: 'X\'s Help Center documents scheduling from its Composer at ads.x.com: write the post, open the arrow next to Post, pick a date and time and click Schedule. That works one post at a time, written by you. Antwork adds the rest: your AI drafts the week from your recent posts on X, each post is counted the way X counts before it is scheduled, and a post goes out when you ask, or on a schedule you set up.',
+        es: 'El centro de ayuda de X explica cómo programar desde su Composer en ads.x.com: escribe el post, abre la flecha junto a Post, elige fecha y hora y pulsa Schedule. Funciona post a post, y lo escribes tú. Antwork añade lo demás: tu IA redacta la semana a partir de tus últimos posts en X, cada post se cuenta como lo cuenta X antes de programarlo y una publicación sale cuando tú lo pides, o según lo que dejes programado.',
       },
       native: {
         title: { en: 'In X', es: 'En X' },
@@ -829,7 +829,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'Autumn menu is here. Three new dishes, one old favourite back by request.', es: 'Ya está la carta de otoño. Tres platos nuevos y un clásico que vuelve porque lo pedisteis.' },
       steps: [
         { title: { en: 'Tell your AI what is happening', es: 'Cuéntale a tu IA qué está pasando' }, body: { en: 'New hours, a new menu, a team photo. One sentence in ChatGPT or Claude is enough to start.', es: 'Horario nuevo, carta nueva, una foto del equipo. Una frase en ChatGPT o Claude basta para empezar.' } },
-        { title: APPROVE_TITLE, body: { en: 'Drafts start from your Page\'s recent posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de los últimos posts de tu página, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Drafts start from your Page\'s recent posts, so they sound like you. A post goes out when you ask, or on a schedule you set up.', es: 'Los borradores parten de los últimos posts de tu página, así que suenan a ti. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -887,7 +887,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       {
         q: { en: 'Does the AI write my posts?', es: '¿La IA escribe mis posts?' },
-        a: { en: 'It helps with ideas and a first draft based on your Page\'s recent posts. Nothing goes out until you approve it.', es: 'Te ayuda con ideas y un primer borrador basado en los últimos posts de tu página. No sale nada hasta que lo apruebas.' },
+        a: { en: 'It helps with ideas and a first draft based on your Page\'s recent posts. A post goes out when you ask, or on a schedule you set up.', es: 'Te ayuda con ideas y un primer borrador basado en los últimos posts de tu página. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' },
       },
       FREE_FAQ({ en: 'What does it cost?', es: '¿Cuánto cuesta?' }),
     ],
@@ -945,7 +945,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'Day 3 of building a desk from scrap wood. Today: the part that went wrong.', es: 'Día 3 construyendo un escritorio con madera reciclada. Hoy: lo que salió mal.' },
       steps: [
         { title: { en: 'Tell your AI what each video is about', es: 'Cuéntale a tu IA de qué va cada vídeo' }, body: { en: 'Attach the videos and a line about each. ChatGPT or Claude takes it from there.', es: 'Adjunta los vídeos y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
-        { title: { en: 'Choose who sees it, approve the rest', es: 'Elige quién lo ve y aprueba el resto' }, body: { en: 'Captions start from what you tell your AI about the video and your style. You pick each video\'s audience from TikTok\'s own options; nothing goes out until you say so.', es: 'Los textos parten de lo que le cuentas a tu IA sobre el vídeo y tu estilo. Tú eliges la audiencia de cada vídeo entre las opciones de TikTok; no sale nada hasta que tú lo dices.' } },
+        { title: { en: 'Choose who sees it, approve the rest', es: 'Elige quién lo ve y aprueba el resto' }, body: { en: 'Captions start from what you tell your AI about the video and your style. You pick each video\'s audience from TikTok\'s own options; a post goes out when you ask, or on a schedule you set up.', es: 'Los textos parten de lo que le cuentas a tu IA sobre el vídeo y tu estilo. Tú eliges la audiencia de cada vídeo entre las opciones de TikTok; una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         { title: STEP3_DEFAULT.title, body: { en: 'Pick the times, up to {days} days ahead on Free, any time on a paid plan. Videos go out from our servers, even with your laptop closed.', es: 'Elige las horas, hasta con {days} días en Free, sin límite en un plan de pago. Los vídeos salen desde nuestros servidores, aunque cierres el portátil.' } },
       ],
     },
@@ -1059,7 +1059,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'How I plan a week of videos (and the one rule I never break)', es: 'Cómo planifico una semana de vídeos (y la única regla que nunca rompo)' },
       steps: [
         { title: { en: 'Tell your AI what each video is about', es: 'Cuéntale a tu IA de qué va cada vídeo' }, body: { en: 'Attach the videos and a line about each. ChatGPT or Claude takes it from there.', es: 'Adjunta los vídeos y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
-        { title: APPROVE_TITLE, body: { en: 'Titles and descriptions start from your recent videos, so they sound like your channel. Nothing goes up until you say so.', es: 'Los títulos y descripciones parten de tus últimos vídeos, así que suenan a tu canal. No se sube nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Titles and descriptions start from your recent videos, so they sound like your channel. A video goes up when you ask, or at the time you set.', es: 'Los títulos y descripciones parten de tus últimos vídeos, así que suenan a tu canal. Un vídeo se sube cuando tú lo pides, o a la hora que dejes puesta.' } },
         { title: STEP3_DEFAULT.title, body: { en: 'Pick the times, or let your AI spread the week. Uploads run on our servers, even with your laptop closed.', es: 'Elige las horas o deja que tu IA reparta la semana. Las subidas se hacen desde nuestros servidores, aunque cierres el portátil.' } },
       ],
     },
@@ -1160,7 +1160,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'One-pan lemon chicken. Twenty minutes, one tray, almost no washing up.', es: 'Pollo al limón en una sola bandeja. Veinte minutos y casi nada que fregar.' },
       steps: [
         { title: { en: 'Tell your AI what you are pinning', es: 'Cuéntale a tu IA qué vas a pinear' }, body: { en: 'Share the images or videos and a line about each. ChatGPT or Claude takes it from there.', es: 'Comparte las imágenes o vídeos y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
-        { title: APPROVE_TITLE, body: { en: 'Titles and descriptions start from your recent pins, so they sound like you. Nothing goes out until you say so.', es: 'Los títulos y descripciones parten de tus últimos pines, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Titles and descriptions start from your recent pins, so they sound like you. A post goes out when you ask, or on a schedule you set up.', es: 'Los títulos y descripciones parten de tus últimos pines, así que suenan a ti. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -1269,7 +1269,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'It is live. Here is what changed, what we cut, and why.', es: 'Ya está. Esto es lo que cambia, lo que quitamos y por qué.' },
       steps: [
         { title: { en: 'Tell your AI what happened', es: 'Cuéntale a tu IA qué ha pasado' }, body: { en: 'A launch, a photo set, a question. One sentence in ChatGPT or Claude is enough to start.', es: 'Un lanzamiento, unas fotos, una pregunta. Una frase en ChatGPT o Claude basta para empezar.' } },
-        { title: APPROVE_TITLE, body: { en: 'Posts start from your recent Threads posts, so they sound like you. Nothing goes out until you say so.', es: 'Los posts parten de tus últimos posts de Threads, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Posts start from your recent Threads posts, so they sound like you. A post goes out when you ask, or on a schedule you set up.', es: 'Los posts parten de tus últimos posts de Threads, así que suenan a ti. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -1375,7 +1375,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'Exports keep your timezone now. A small fix, and a big relief if you work across two.', es: 'Las exportaciones ya mantienen tu zona horaria. Un arreglo pequeño y un gran alivio si trabajas entre dos.' },
       steps: [
         { title: { en: 'Connect with an app password', es: 'Conecta con una contraseña de aplicación' }, body: { en: 'Make an app password in Bluesky and enter it in Antwork once, with your handle. Then ask Claude or ChatGPT for the week.', es: 'Crea una contraseña de aplicación en Bluesky e introdúcela una vez en Antwork, con tu usuario. Luego pide la semana a Claude o ChatGPT.' } },
-        { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent Bluesky posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de tus últimos posts de Bluesky, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent Bluesky posts, so they sound like you. A post goes out when you ask, or on a schedule you set up.', es: 'Los borradores parten de tus últimos posts de Bluesky, así que suenan a ti. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -1490,7 +1490,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'v2.4 is out. Exports keep your timezone, and the calendar has a week view. Full notes in #changelog.', es: 'Ya está la v2.4. Las exportaciones mantienen tu zona horaria y el calendario tiene vista semanal. Notas completas en #changelog.' },
       steps: [
         { title: { en: 'Make a webhook, paste it once', es: 'Crea un webhook y pégalo una vez' }, body: { en: 'In Discord, make a webhook for the channel under Server Settings, Integrations. Paste its URL into Antwork, then ask Claude or ChatGPT for the post.', es: 'En Discord, crea un webhook para el canal en Ajustes del servidor, Integraciones. Pega su URL en Antwork y luego pide el post a Claude o ChatGPT.' } },
-        { title: APPROVE_TITLE, body: { en: 'Antwork cannot read the channel, so share an announcement you liked and your AI follows it. Nothing goes out until you say so.', es: 'Antwork no puede leer el canal, así que comparte un anuncio que te gustara y tu IA lo sigue. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Antwork cannot read the channel, so share an announcement you liked and your AI follows it. A post goes out when you ask, or on a schedule you set up.', es: 'Antwork no puede leer el canal, así que comparte un anuncio que te gustara y tu IA lo sigue. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -1610,7 +1610,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'The source is public now. Here is what is in it, and what we left out on purpose. #OpenSource', es: 'El código ya es público. Esto es lo que incluye y lo que dejamos fuera a propósito. #CódigoAbierto' },
       steps: [
         { title: { en: 'Sign in on your server', es: 'Inicia sesión en tu servidor' }, body: { en: 'Type your server, mastodon.social or any other, and sign in on its own page. Then ask Claude or ChatGPT for the week.', es: 'Escribe tu servidor, mastodon.social o cualquier otro, e inicia sesión en su propia página. Luego pide la semana a Claude o ChatGPT.' } },
-        { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent Mastodon posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de tus últimos posts de Mastodon, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent Mastodon posts, so they sound like you. A post goes out when you ask, or on a schedule you set up.', es: 'Los borradores parten de tus últimos posts de Mastodon, así que suenan a ti. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -1735,7 +1735,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'This week: the new booking page is live, and Thursday\'s Q&A is open to everyone.', es: 'Esta semana: ya está la nueva página de reservas y las preguntas del jueves están abiertas a todos.' },
       steps: [
         { title: { en: 'Add the bot, name the channel', es: 'Añade el bot e indica el canal' }, body: { en: 'Make Antwork\'s bot an administrator with Post messages, then enter the channel\'s @username, or its id if it is private. Then ask Claude or ChatGPT for the post.', es: 'Haz administrador al bot de Antwork con Publicar mensajes e indica el @usuario del canal, o su id si es privado. Luego pide el post a Claude o ChatGPT.' } },
-        { title: APPROVE_TITLE, body: { en: 'Antwork does not read your channel, so share a post you liked and your AI follows it. Nothing goes out until you say so.', es: 'Antwork no lee tu canal, así que comparte un post que te gustara y tu IA lo sigue. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Antwork does not read your channel, so share a post you liked and your AI follows it. A post goes out when you ask, or on a schedule you set up.', es: 'Antwork no lee tu canal, así que comparte un post que te gustara y tu IA lo sigue. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -1867,7 +1867,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'New this week: we now open at 9 on Saturdays, and the winter menu is in. See you soon.', es: 'Novedad de esta semana: ahora abrimos a las 9 los sábados y ya está la carta de invierno. Hasta pronto.' },
       steps: [
         { title: { en: 'Connect, pick the locations', es: 'Conecta y elige las ubicaciones' }, body: { en: 'Sign in with the Google account that owns or manages the profile, then tick the locations this workspace posts to. Each one is its own account. Then ask Claude or ChatGPT for the update.', es: 'Inicia sesión con la cuenta de Google que es propietaria o gestiona el perfil y marca las ubicaciones en las que publica este espacio. Cada una es su propia cuenta. Luego pide la novedad a Claude o ChatGPT.' } },
-        { title: APPROVE_TITLE, body: { en: 'Antwork does not read your past updates, so share one you liked and your AI follows it. Nothing goes out until you say so.', es: 'Antwork no lee tus novedades anteriores, así que comparte una que te gustara y tu IA la sigue. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Antwork does not read your past updates, so share one you liked and your AI follows it. A post goes out when you ask, or on a schedule you set up.', es: 'Antwork no lee tus novedades anteriores, así que comparte una que te gustara y tu IA la sigue. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -2006,7 +2006,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       draft: { en: 'Shipped this week: exports keep your filters, and the dashboard loads faster. Demo on Friday at 4.', es: 'Novedades de esta semana: las exportaciones mantienen tus filtros y el panel carga más rápido. Demo el viernes a las 4.' },
       steps: [
         { title: { en: 'Connect your workspace', es: 'Conecta tu espacio de trabajo' }, body: { en: 'Sign in on Slack\'s own screen and allow Antwork to post as you. Then ask Claude or ChatGPT for the message and name the channel.', es: 'Inicia sesión en la pantalla de Slack y permite que Antwork publique como tú. Luego pide el mensaje a Claude o ChatGPT e indica el canal.' } },
-        { title: APPROVE_TITLE, body: { en: 'Antwork does not read your channels\' messages, so share one you liked and your AI follows it. Nothing goes out until you say so.', es: 'Antwork no lee los mensajes de tus canales, así que comparte uno que te gustara y tu IA lo sigue. No sale nada hasta que tú lo dices.' } },
+        { title: APPROVE_TITLE, body: { en: 'Antwork does not read your channels\' messages, so share one you liked and your AI follows it. A post goes out when you ask, or on a schedule you set up.', es: 'Antwork no lee los mensajes de tus canales, así que comparte uno que te gustara y tu IA lo sigue. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' } },
         STEP3_DEFAULT,
       ],
     },
@@ -2109,7 +2109,7 @@ export const SOCIAL_COMMON = {
   mcpLabel: { en: 'Read the comparison', es: 'Leer la comparativa' },
   edit: { en: 'Edit', es: 'Editar' },
   approve: { en: 'Approve', es: 'Aprobar' },
-  approveEvery: { en: 'You approve every post before it is scheduled', es: 'Apruebas cada post antes de programarlo' },
+  approveEvery: { en: 'Every post starts as a draft you can edit', es: 'Cada post empieza como un borrador que puedes editar' },
   offerUnit: { en: 'for {free} accounts and {posts} posts a month', es: 'con {free} cuentas y {posts} posts al mes' },
   offerBody: {
     en: 'Pro is ${builderPrice} a month for {builder} accounts, unlimited posts and analytics, and every new account starts with {trial} days of it. No seats, no card to start.',

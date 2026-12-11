@@ -73,8 +73,8 @@ export const LOCAL = {
     {
       title: { en: 'Approve and schedule', es: 'Aprueba y programa' },
       body: {
-        en: 'Nothing goes out until you approve it. Each version goes out at the time you pick, up to {days} days ahead.',
-        es: 'No sale nada hasta que lo apruebas. Cada versión sale a la hora que elijas, hasta {days} días antes.',
+        en: 'A post goes out when you ask, or on a schedule you set up. Each version goes out at the time you pick, up to {days} days ahead.',
+        es: 'Una publicación sale cuando tú lo pides, o según lo que dejes programado. Cada versión sale a la hora que elijas, hasta {days} días antes.',
       },
     },
   ],
@@ -88,7 +88,7 @@ export const LOCAL = {
     bullets: [
       { en: 'Several locations in one request', es: 'Varias ubicaciones en una sola petición' },
       { en: 'A photo with each update', es: 'Una foto con cada novedad' },
-      { en: 'You approve every post', es: 'Apruebas cada post' },
+      { en: 'You decide what goes out', es: 'Tú decides qué sale' },
     ],
   },
   social: {

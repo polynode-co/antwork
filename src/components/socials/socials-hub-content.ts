@@ -117,8 +117,8 @@ export const HUB = {
       {
         title: { en: 'Edit what you want, approve the rest', es: 'Edita lo que quieras y aprueba el resto' },
         body: {
-          en: "Drafts start from each account's recent posts, so they sound like you. Nothing goes out until you say so.",
-          es: 'Los borradores parten de los últimos posts de cada cuenta, así que suenan a ti. No sale nada hasta que lo digas.',
+          en: "Drafts start from each account's recent posts, so they sound like you. A post goes out when you ask, or on a schedule you set up.",
+          es: 'Los borradores parten de los últimos posts de cada cuenta, así que suenan a ti. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
         },
       },
       {
@@ -228,8 +228,8 @@ export const HUB = {
     {
       q: { en: 'Does Antwork write the posts for me?', es: '¿Antwork escribe los posts por mí?' },
       a: {
-        en: 'Your AI helps with ideas and a first draft in the voice of your recent posts. You edit and approve; nothing is published without your OK.',
-        es: 'Tu IA te ayuda con ideas y un primer borrador con el tono de tus últimos posts. Tú editas y apruebas; no se publica nada sin tu visto bueno.',
+        en: 'Your AI helps with ideas and a first draft in the voice of your recent posts. You edit and approve; a post goes out when you ask, or on a schedule you set up.',
+        es: 'Tu IA te ayuda con ideas y un primer borrador con el tono de tus últimos posts. Tú editas y apruebas; una publicación sale cuando tú lo pides, o según lo que dejes programado.',
       },
     },
   ] as FaqItem[],
