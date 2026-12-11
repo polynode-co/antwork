@@ -152,10 +152,20 @@ function labelEvery(days: number): number {
   return 30
 }
 
+/** Percent of a day's slot left empty between days, whatever the window. */
+const SLOT_GAP = 20
+
+/** The chart's plot height: taller on desktop, still readable on a phone. */
+const PLOT_HEIGHT = 'h-[220px] md:h-[320px]'
+
 /**
  * One metric per day, this window against the one before: each day's earlier
  * bar (grey) beside its current one (ink). Bars grow from zero both ways, so a
  * day that lost followers reads as a loss.
+ *
+ * The bars fill 80% of each day's slot, alone or as a pair, so consecutive
+ * days sit next to each other at 7, 30 or 90 days, and only a day with no
+ * value (or a real zero) reads as a gap.
  */
 export function PairedBars({
   current,
@@ -165,7 +175,6 @@ export function PairedBars({
   dateLabel,
   labels,
   emptyText,
-  height = 180,
 }: {
   current: Values
   previous?: Values
@@ -174,14 +183,16 @@ export function PairedBars({
   dateLabel: (day: string) => string
   labels: { current: string; previous: string }
   emptyText: string
-  height?: number
 }) {
   const [hover, setHover] = React.useState<number | null>(null)
   const n = days.length
   const all = [...current, ...(previous ?? [])].filter((v): v is number => v !== null)
   if (n === 0 || all.length === 0) {
-    return <p className="flex items-center font-sans text-[13px] text-ink-soft" style={{ height: height / 2 }}>{emptyText}</p>
+    return <p className="flex h-[110px] items-center font-sans text-[13px] text-ink-soft md:h-[160px]">{emptyText}</p>
   }
+  const inner = 100 - SLOT_GAP
+  const width = previous ? inner / 2 : inner
+  const start = SLOT_GAP / 2
   const step = niceStep((Math.max(0, ...all) - Math.min(0, ...all)) / 3)
   const lo = Math.floor(Math.min(0, ...all) / step) * step
   const hi = Math.max(lo + step, Math.ceil(Math.max(0, ...all) / step) * step)
@@ -190,14 +201,20 @@ export function PairedBars({
   for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v)
   const every = labelEvery(n)
 
-  const bar = (v: number | null | undefined, left: string, color: string) => {
+  const bar = (v: number | null | undefined, left: number, color: string) => {
     if (v === null || v === undefined) return null
     const top = pct(Math.max(v, 0))
     const bottom = pct(Math.min(v, 0))
     return (
       <span
         className="absolute"
-        style={{ left, width: '38%', bottom: `${bottom}%`, height: `max(${top - bottom}%, ${v === 0 ? 0 : 1}px)`, background: color }}
+        style={{
+          left: `${left}%`,
+          width: `${width}%`,
+          bottom: `${bottom}%`,
+          height: `max(${top - bottom}%, ${v === 0 ? 0 : 1}px)`,
+          background: color,
+        }}
       />
     )
   }
@@ -205,7 +222,7 @@ export function PairedBars({
   return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex w-full gap-3">
-        <div className="relative w-9 shrink-0" style={{ height }} aria-hidden>
+        <div className={cn('relative w-9 shrink-0', PLOT_HEIGHT)} aria-hidden>
           {ticks.map((v) => (
             <span
               key={v}
@@ -217,8 +234,7 @@ export function PairedBars({
           ))}
         </div>
         <div
-          className="relative flex-1"
-          style={{ height }}
+          className={cn('relative flex-1', PLOT_HEIGHT)}
           onMouseLeave={() => setHover(null)}
           onMouseMove={(e) => {
             const box = e.currentTarget.getBoundingClientRect()
@@ -237,8 +253,8 @@ export function PairedBars({
           <div className="absolute inset-0 flex" aria-hidden>
             {days.map((day, i) => (
               <span key={day} className={cn('relative h-full flex-1 transition-opacity', hover !== null && hover !== i && 'opacity-40')}>
-                {previous && bar(previous[i], '10%', PREVIOUS_FILL)}
-                {bar(current[i], '52%', INK)}
+                {previous && bar(previous[i], start, PREVIOUS_FILL)}
+                {bar(current[i], previous ? start + width : start, INK)}
               </span>
             ))}
           </div>
