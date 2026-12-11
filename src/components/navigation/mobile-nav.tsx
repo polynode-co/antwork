@@ -3,16 +3,14 @@
 import { Fragment, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  Bug,
   Calendar,
   ChartColumn,
+  CircleHelp,
   CreditCard,
   FileText,
   House,
   Image as ImageIcon,
   KeyRound,
-  LifeBuoy,
-  Lightbulb,
   Menu,
   Plus,
   Settings,
@@ -27,6 +25,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { UserMenu } from '@/components/navigation/user-menu'
 import { IssueReportModal } from '@/components/navigation/issue-report-modal'
 import { RequestFeatureModal } from '@/components/navigation/request-feature-modal'
+import { HelpMenu } from '@/components/navigation/help-menu'
 import { WorkspaceSwitcher } from '@/components/navigation/app-sidebar'
 import { CreateWorkspaceModal } from '@/components/workspace/create-workspace-modal'
 import { useWorkspaceAccountCounts } from '@/hooks/use-workspace-account-counts'
@@ -170,7 +169,6 @@ function MoreSheet({
     { key: 'analytics', icon: ChartColumn },
     { key: 'connections', icon: Share2 },
     { key: 'media', icon: ImageIcon },
-    { key: 'support', icon: LifeBuoy },
     { key: 'api-keys', icon: KeyRound },
     { key: 'webhooks', icon: Webhook },
   ]
@@ -213,30 +211,30 @@ function MoreSheet({
             <ul className="flex flex-col">
               {items.map(({ key, icon: Icon }) => (
                 <Fragment key={key}>
-                  {/* Just above Support, as in the desktop sidebar: both open a
-                      sheet over the page rather than leaving it. */}
-                  {key === 'support' && (
+                  {/* After Media, where Support was: the desktop sidebar's one
+                      Help row and its menu (Docs, Support, Report a problem,
+                      Request a feature), opening above the row. */}
+                  {key === 'api-keys' && (
                     <li>
-                      <button
-                        type="button"
-                        onClick={onRequest}
-                        className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
+                      <HelpMenu
+                        workspaceId={workspaceId}
+                        surface="mobile"
+                        align="start"
+                        onReport={onReport}
+                        onRequest={onRequest}
+                        onNavigate={() => onOpenChange(false)}
                       >
-                        <Lightbulb className="w-[19px] h-[19px]" />
-                        {ts('featureRequest.button')}
-                      </button>
-                    </li>
-                  )}
-                  {key === 'support' && (
-                    <li>
-                      <button
-                        type="button"
-                        onClick={onReport}
-                        className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
-                      >
-                        <Bug className="w-[19px] h-[19px]" />
-                        {ts('issueReport.button')}
-                      </button>
+                        <button
+                          type="button"
+                          className={cn(
+                            'flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-left',
+                            section === 'support' ? 'text-flame' : 'text-ink'
+                          )}
+                        >
+                          <CircleHelp className="w-[19px] h-[19px]" />
+                          {ts('help.button')}
+                        </button>
+                      </HelpMenu>
                     </li>
                   )}
                 <li>
