@@ -10,6 +10,10 @@
  * same rule order, so a rule here never disagrees with the full sheet that
  * lands on top of it (#3355).
  *
+ * The loader's `scope` option says which pages: `public` (every public page,
+ * `?critical`) or `automate` (the /automate pages alone, `?critical-automate`).
+ * See `SCOPES` in `public-sources.cjs`.
+ *
  * Built on every `next build` and `next dev` from the current source, never
  * committed, so it cannot go stale.
  */
@@ -22,18 +26,18 @@ const loadConfig = require('tailwindcss/loadConfig')
 const autoprefixer = require('autoprefixer')
 // What `tailwindcss --minify` uses: a local cssnano, or the one Tailwind ships.
 const { loadCssNano } = require('tailwindcss/lib/cli/build/deps')
-const { publicSourceFiles, CONTENT_GLOBS, REPO_ROOT } = require('./public-sources.cjs')
+const { publicSourceFiles, contentGlobs, REPO_ROOT } = require('./public-sources.cjs')
 
-/** The public pages' CSS for `source` (globals.css), minified. */
-async function buildCriticalCss(source, from) {
+/** The scope's pages' CSS for `source` (globals.css), minified. */
+async function buildCriticalCss(source, from, scope = 'public') {
   const config = loadConfig(path.join(REPO_ROOT, 'tailwind.config.js'))
-  const files = publicSourceFiles()
+  const files = publicSourceFiles(scope)
   // The sources themselves, not their paths: Tailwind reads `content` paths as
   // globs, and `src/app/[locale]/(public)/…` is glob syntax, so passed as paths
   // the pages under it would match nothing and their classes would be missing.
   const content = [
     ...files.map((file) => ({ raw: fs.readFileSync(file, 'utf8'), extension: path.extname(file).slice(1) })),
-    ...CONTENT_GLOBS.map((g) => path.join(REPO_ROOT, g)),
+    ...contentGlobs(scope).map((g) => path.join(REPO_ROOT, g)),
   ]
   // `tailwindcss/nesting` flattens globals.css's nested blocks, as Turbopack does
   // for the full sheet; left nested, browsers without CSS nesting drop them.
@@ -48,7 +52,8 @@ async function buildCriticalCss(source, from) {
 
 module.exports = function criticalCssLoader(source) {
   const callback = this.async()
-  buildCriticalCss(source, this.resourcePath).then(
+  const scope = (typeof this.getOptions === 'function' && this.getOptions()?.scope) || 'public'
+  buildCriticalCss(source, this.resourcePath, scope).then(
     ({ css, files }) => {
       // So `next dev` rebuilds it when a public component changes, where the
       // loader API supports it.

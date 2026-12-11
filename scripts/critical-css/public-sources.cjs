@@ -21,13 +21,43 @@ const EXTS = ['.tsx', '.ts', '.jsx', '.js']
 
 // The 404 is styled the same way (components/layout/not-found-page.tsx).
 const ENTRY_FILES = ['src/app/[locale]/layout.tsx', 'src/app/not-found.tsx']
-const ENTRY_DIRS = ['src/app/[locale]/(public)']
+const PUBLIC_DIR = 'src/app/[locale]/(public)'
 
 /**
  * Not imported by anything: the blog, changelog and docs read these from disk,
  * and their markup carries classes too.
  */
 const CONTENT_GLOBS = ['./content/**/*.{md,mdx}']
+
+/**
+ * The `(public)` group's own files that wrap every page in it (layout, error
+ * boundary), as opposed to its pages.
+ */
+function publicShellFiles() {
+  return fs
+    .readdirSync(path.join(REPO_ROOT, PUBLIC_DIR), { withFileTypes: true })
+    .filter((e) => e.isFile() && EXTS.includes(path.extname(e.name)) && !/^page\./.test(e.name))
+    .map((e) => `${PUBLIC_DIR}/${e.name}`)
+}
+
+/**
+ * Which pages an inline sheet is for. `public`: every public page, the 404
+ * and the Markdown content. `automate`: the /automate pages alone, with the
+ * shell around them and the 404 (an unknown /automate URL renders it), and no
+ * Markdown. Their sheet is about half the size of the `public` one, so their
+ * first paint waits for half the bytes (`criticalCssScope`,
+ * src/lib/critical-css-scope.ts, picks one per URL).
+ */
+const SCOPES = {
+  public: { files: () => ENTRY_FILES, dirs: [PUBLIC_DIR], contentGlobs: CONTENT_GLOBS },
+  automate: { files: () => [...ENTRY_FILES, ...publicShellFiles()], dirs: [`${PUBLIC_DIR}/automate`], contentGlobs: [] },
+}
+
+function scopeOf(name) {
+  const scope = SCOPES[name]
+  if (!scope) throw new Error(`Unknown critical CSS scope: ${name}`)
+  return scope
+}
 
 const IMPORT_PATTERNS = [
   /(?:^|[\s;])import\s+(?!type\b)[^'"`;]*?\sfrom\s*['"]([^'"]+)['"]/g,
@@ -65,11 +95,12 @@ function filesUnder(dir) {
   })
 }
 
-/** Absolute paths, sorted, of every source file a public page can render. */
-function publicSourceFiles() {
+/** Absolute paths, sorted, of every source file the scope's pages can render. */
+function publicSourceFiles(scopeName = 'public') {
+  const scope = scopeOf(scopeName)
   const entries = [
-    ...ENTRY_FILES.map((f) => path.join(REPO_ROOT, f)),
-    ...ENTRY_DIRS.flatMap((d) => filesUnder(path.join(REPO_ROOT, d))),
+    ...scope.files().map((f) => path.join(REPO_ROOT, f)),
+    ...scope.dirs.flatMap((d) => filesUnder(path.join(REPO_ROOT, d))),
   ]
   const seen = new Set(entries)
   const queue = [...entries]
@@ -86,4 +117,9 @@ function publicSourceFiles() {
   return [...seen].sort()
 }
 
-module.exports = { publicSourceFiles, CONTENT_GLOBS, REPO_ROOT }
+/** The Markdown globs the scope's pages render, beside its source files. */
+function contentGlobs(scopeName = 'public') {
+  return scopeOf(scopeName).contentGlobs
+}
+
+module.exports = { publicSourceFiles, contentGlobs, REPO_ROOT }
