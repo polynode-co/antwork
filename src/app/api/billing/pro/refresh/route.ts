@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   if (off) return off;
   let userId: string | undefined;
   try {
-    const authResult = await verifyAuthOrRespond(request);
+    const authResult = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (authResult instanceof NextResponse) return authResult;
     userId = authResult.userId;
     if ((await getBillingModel(userId)) !== 'plans') return NextResponse.json({ found: false, live: false });

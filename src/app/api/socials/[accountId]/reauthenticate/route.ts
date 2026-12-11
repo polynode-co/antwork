@@ -11,7 +11,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
   const params = await props.params;
   try {
     // Verify authentication
-    const authResult = await verifyAuthAndSubscription(request);
+    const authResult = await verifyAuthAndSubscription(request, { checkRevoked: true });
     if (authResult instanceof NextResponse) {
       return authResult;
     }

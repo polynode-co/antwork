@@ -19,7 +19,7 @@ export async function DELETE(
   { params }: { params: Promise<{ clientId: string }> },
 ) {
   try {
-    const auth = await verifyAuthOrRespond(request);
+    const auth = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (auth instanceof NextResponse) return auth;
 
     const { clientId } = await params;

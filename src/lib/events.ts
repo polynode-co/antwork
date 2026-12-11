@@ -128,6 +128,10 @@ export const EVENTS = {
   // The agent service sends the same event for a client's own /oauth/revoke,
   // so one event counts every deliberate disconnect.
   AI_CLIENT_DISCONNECTED: 'ai_client_disconnected',
+  // Settings › Security "Sign out everywhere": every browser session and AI
+  // connection of the account ended at once. `ai_connections` is how many AI
+  // clients were connected.
+  SIGNED_OUT_EVERYWHERE: 'signed_out_everywhere',
   // The self-hosted relay (`agent-service/app/relay/`), all four sent by the
   // agent service with the connection (`selfhosted:<id>`) as `distinct_id`.
   // Counts only: `method`, `status`, `reason`, `instance_version`; never the

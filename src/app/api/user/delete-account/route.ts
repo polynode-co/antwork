@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
   try {
     // Verify authentication - use verifyAuthOrRespond since we're deleting the account
     // (subscription check not needed for account deletion)
-    const authResult = await verifyAuthOrRespond(request);
+    const authResult = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (authResult instanceof NextResponse) {
       return authResult;
     }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
-import { verifyAuth } from '@/lib/api-auth';
+import { verifyAuth, verifyAuthOrRespond } from '@/lib/api-auth';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { Timestamp } from 'firebase-admin/firestore';
 import { LAST_WORKSPACE } from '@/lib/workspace-errors';
@@ -85,14 +85,10 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ wor
 
 export async function DELETE(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
-  let userId: string;
-  try {
-    ({ userId } = await verifyAuth(request));
-  } catch {
-    // error-reporting: log-only — an unverifiable token is answered with a 401,
-    // which is the check working
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  // Deleting a workspace is refused to a session that was signed out elsewhere.
+  const auth = await verifyAuthOrRespond(request, { checkRevoked: true });
+  if (auth instanceof NextResponse) return auth;
+  const userId = auth.userId;
 
   const workspaceId = params.workspaceId;
   const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);

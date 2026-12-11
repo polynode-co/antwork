@@ -21,7 +21,7 @@ const adminDb = getAdminDb();
 export async function POST(request: NextRequest, props: { params: Promise<{ accountId: string }> }) {
   const params = await props.params;
   try {
-    const authResult = await verifyAuthOrRespond(request);
+    const authResult = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (authResult instanceof NextResponse) {
       return authResult;
     }

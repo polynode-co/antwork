@@ -908,6 +908,24 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
   },
   {
+    id: 'sign_out_everywhere',
+    group: 'accounts',
+    label: 'Sign out of every browser and AI connection at once',
+    web: okNote(
+      'Settings · Security (`?section=security`): revokes the Firebase refresh tokens and ends every AI connection of the user (`disconnectAllAiClients`), this browser included. The sensitive routes (billing, account and security settings, connecting and disconnecting accounts, API keys, members) refuse an ID token issued before it (`checkRevoked`, `sensitive-routes-check-revoked.test.ts`) and the browser signs out on that answer. API keys keep working; the confirmation says so and links to them (polynode-co/antwork#228).',
+      'POST /api/user/sign-out-everywhere',
+      'src/components/settings/security-section.tsx',
+    ),
+    mcp: absent(
+      'It ends the very connection that would call it, and every other one; the account holder does it in the web app. A client ends its own grant through `/oauth/revoke`.',
+      'polynode-co/antwork#228',
+    ),
+    api: absent(
+      'An API key cannot end browser sessions: a leaked key could then lock its owner out of every device. Keys are deleted on Developer › API keys.',
+      'polynode-co/antwork#228',
+    ),
+  },
+  {
     id: 'choose_active_accounts',
     group: 'accounts',
     label: 'Choose which accounts stay active when the plan holds fewer than are connected',

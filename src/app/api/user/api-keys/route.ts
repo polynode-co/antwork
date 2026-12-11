@@ -23,7 +23,7 @@ const DEFAULT_SCOPES: ApiKeyScope[] = [...API_KEY_SCOPES];
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await verifyAuthOrRespond(request);
+    const auth = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (auth instanceof NextResponse) return auth;
 
     const keys = await listApiKeys(auth.userId);
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await verifyAuthOrRespond(request);
+    const auth = await verifyAuthOrRespond(request, { checkRevoked: true });
     if (auth instanceof NextResponse) return auth;
 
     const body = await request

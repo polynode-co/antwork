@@ -3,11 +3,26 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { assertVerifiedEmail, getAdminAuth, getAdminDb } from './firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/past-due';
+import { SESSION_HEADER, SESSION_REVOKED, isRevokedSessionError } from '@/lib/session-revoked';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 export interface AuthResult {
   userId: string;
   decodedToken: DecodedIdToken;
+}
+
+export interface VerifyAuthOptions {
+  /**
+   * Also refuse an ID token whose session was ended after it was issued
+   * ("Sign out everywhere", a disabled or deleted account). An ID token stays
+   * valid for up to an hour on its signature alone, so without this a signed
+   * out browser keeps working until then. The check is a network call to
+   * Firebase Auth on every request, which is why only the sensitive routes
+   * ask for it (billing, account and security settings, connecting and
+   * disconnecting social accounts, API keys, workspace members);
+   * `test/unit/sensitive-routes-check-revoked.test.ts` holds the list.
+   */
+  checkRevoked?: boolean;
 }
 
 export interface SubscriptionAccessResult {
@@ -21,10 +36,11 @@ export interface SubscriptionAccessResult {
  * Extracts token from Authorization header and verifies it
  * 
  * @param request - Next.js request object
+ * @param options - `checkRevoked` for the sensitive routes
  * @returns AuthResult with userId and decodedToken
  * @throws Returns NextResponse with 401 status if authentication fails
  */
-export async function verifyAuth(request: NextRequest): Promise<AuthResult> {
+export async function verifyAuth(request: NextRequest, options: VerifyAuthOptions = {}): Promise<AuthResult> {
   // Get the authorization header
   const authHeader = request.headers.get('Authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -37,13 +53,18 @@ export async function verifyAuth(request: NextRequest): Promise<AuthResult> {
   try {
     const adminAuth = getAdminAuth();
     // Unverified email → 401, same as a bad token. See `assertVerifiedEmail`.
-    const decodedToken = assertVerifiedEmail(await adminAuth.verifyIdToken(token));
+    const decodedToken = assertVerifiedEmail(
+      await adminAuth.verifyIdToken(token, options.checkRevoked === true)
+    );
     
     return {
       userId: decodedToken.uid,
       decodedToken,
     };
   } catch (error) {
+    if (options.checkRevoked && isRevokedSessionError(error)) {
+      throw new Error('UNAUTHORIZED_SESSION_REVOKED');
+    }
     console.error('Token verification error:', error);
     throw new Error('UNAUTHORIZED_INVALID_TOKEN');
   }
@@ -54,17 +75,27 @@ export async function verifyAuth(request: NextRequest): Promise<AuthResult> {
  * Helper function that wraps verifyAuth and returns proper NextResponse on error
  * 
  * @param request - Next.js request object
+ * @param options - `checkRevoked` for the sensitive routes
  * @returns AuthResult if successful, or NextResponse with error if failed
  */
 export async function verifyAuthOrRespond(
-  request: NextRequest
+  request: NextRequest,
+  options: VerifyAuthOptions = {}
 ): Promise<AuthResult | NextResponse> {
   try {
-    return await verifyAuth(request);
+    return await verifyAuth(request, options);
   } catch (error) {
     // error-reporting: log-only — an invalid or unrefreshable token is a product
     // outcome — the account is flagged for reconnection, not a defect here
     if (error instanceof Error) {
+      if (error.message === 'UNAUTHORIZED_SESSION_REVOKED') {
+        // The header is what the browser acts on (`installRevokedSessionSignOut`):
+        // it signs out, and the auth guard sends the person to sign in.
+        return NextResponse.json(
+          { error: 'Unauthorized - Signed out', code: SESSION_REVOKED },
+          { status: 401, headers: { [SESSION_HEADER]: SESSION_REVOKED } }
+        );
+      }
       if (error.message === 'UNAUTHORIZED_NO_TOKEN') {
         return NextResponse.json(
           { error: 'Unauthorized - No token provided' },
@@ -207,13 +238,13 @@ export async function verifySubscriptionAccess(
  */
 export async function verifyAuthAndSubscription(
   request: NextRequest,
-  options?: {
+  options?: VerifyAuthOptions & {
     allowPastDueGracePeriod?: boolean;
     gracePeriodDays?: number;
   }
 ): Promise<AuthResult | NextResponse> {
   // First verify authentication
-  const authResult = await verifyAuthOrRespond(request);
+  const authResult = await verifyAuthOrRespond(request, { checkRevoked: options?.checkRevoked });
   
   // If authentication failed, return the error response
   if (authResult instanceof NextResponse) {
@@ -251,37 +282,3 @@ export async function verifyAuthAndSubscription(
 
   return authResult;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

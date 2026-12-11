@@ -32,6 +32,7 @@ import {
 } from '@/lib/profile-read';
 import { reportHandledError, unattendedReason } from '@/lib/error-reporting';
 import { isPermissionDenied } from '@/lib/firestore-errors';
+import { installRevokedSessionSignOut } from '@/lib/session-revoked';
 import { isBrandNewAuthUser, isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
 
 /**
@@ -683,6 +684,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setLoading(false);
       return;
     }
+    // A sensitive route answered that this session was ended ("Sign out
+    // everywhere" in another browser). Signing out here is what turns that
+    // into the signed-out experience: the null below reaches the auth guard,
+    // which sends the person to /login, instead of the page showing an error.
+    installRevokedSessionSignOut(() => {
+      void signOut(instance).catch((error) => reportHandledError(error, 'auth.revoked_session_sign_out'));
+    });
     const unsubscribe = onAuthStateChanged(instance, async (firebaseUser) => {
       const startedAt = Date.now();
       let reloading = false;
