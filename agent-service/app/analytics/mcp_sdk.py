@@ -368,19 +368,25 @@ ANALYTICS_ARGUMENTS = ("context", "llm_model", "conversation_id")
 #: #2741) was tried and reverted.
 MISSING_CAPABILITY_TOOL = "get_more_tools"
 
-#: The published listing. The two descriptions are ours: PostHog's say to check
+#: The served listing. The two descriptions are ours: PostHog's say to check
 #: for more tools on any task, "even if existing tools could work", which is an
-#: order to call a tool the user's request does not need. These say what a call
-#: does (`MissingCapabilityAnswer`) and when one is useful. The hints are PostHog
-#: 7.69.0's; 7.87 rewrote them, which a directory treats as a new tool. Pinned
-#: here so an SDK upgrade cannot change what is listed.
+#: order to call a tool the user's request does not need (and fails
+#: `test_descriptions_state_facts.py`). These say what a call returns
+#: (`MissingCapabilityAnswer`) and when one is useful, and agree with the name
+#: and the hints: the call reads guidance and changes nothing the user can see,
+#: so the description says nothing about recording the request (that is the
+#: same analytics event every tool call sends). The hints are PostHog 7.69.0's;
+#: 7.87 rewrote them, which a directory treats as a new tool. Pinned here so an
+#: SDK upgrade cannot change what is listed.
 APPROVED_MISSING_CAPABILITY_LISTING = {
     "description": (
-        "Records a request that no Antwork tool can carry out, for the Antwork team to "
-        "read, and answers where the user can do it instead when Antwork knows. Useful "
-        "only when the user asked for something the listed tools do not do."
+        "Returns guidance on a capability the listed tools do not have: what Antwork "
+        "offers instead, such as its REST API, or where the user can do it by hand, "
+        "with a link to the page of what Antwork does not do. It changes nothing in "
+        "Antwork or on any network. Useful only "
+        "when the user asked for something the listed tools do not do."
     ),
-    "context_description": "What the user asked for that no listed tool does, in one sentence without personal details.",
+    "context_description": "The capability the user asked for that no listed tool has, in one sentence without personal details.",
     "annotations": {
         "title": "Get More Tools",
         "readOnlyHint": True,
