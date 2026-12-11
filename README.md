@@ -16,6 +16,25 @@ Hosted at [antwork.io](https://antwork.io), free to start. This repository is th
 - **One post, a version per network.** Each version has its own copy, schedule and result.
 - **A REST API and a CLI** that behave like the MCP server (`src/lib/surfaces/capabilities.ts` keeps them in step).
 
+## What the MCP tools can change
+
+Nine of the 23 tools only read. The other fourteen write, and these are the ones that act outside a draft:
+
+| What happens | Tools |
+|---|---|
+| A post goes live in public on a social network | `publish_post` (at once), `schedule_post` (at the time set, with no further prompt), `update_post` with `status: "scheduled"`, `repeat` or `evergreen` (a post re-sent on its own) |
+| A live post changes | `update_post` (the text of a published post, on the networks that allow edits) |
+| A post is deleted | `delete_post`: from Antwork, and from the networks too with `delete_from_platforms` |
+| A public comment reply is posted, or a comment hidden | `reply_to_comment` |
+| Media is stored, attached, detached or deleted | `add_media` (stores a file, from a link Antwork downloads or an upload), `attach_media` (sets a post's media, which can remove files from it), `delete_media` (removes the library entry; the stored file is not erased) |
+| A workspace is created or changed | `create_workspace`, `update_workspace` (name, website, logo, time zone, posting rules), `set_default_workspace` |
+| Posts are made on a schedule | `manage_routine` creates, changes, pauses, deletes and starts Autopilot routines. A routine in `draft` mode only drafts; in `schedule` or `publish` mode its runs send posts without a person approving each one |
+| A message reaches the Antwork team | `report_issue` (with the session's earlier Antwork tool calls attached) |
+
+`create_post` only saves drafts in Antwork. Connecting a social account is the user's own step: `get_connection_urls` returns the links, and the account is connected when the user opens one and signs in to that network. No tool disconnects an account, invites or removes a member, changes a role, takes a payment or changes the plan; those happen in the web app.
+
+The assistant is told to send a post only after the user approved it, and the sending tools are marked so a client can ask first, but the server cannot see that approval: a workspace that needs a guarantee turns on **approvals** (the Agency plan), where every send waits for a person's yes in Antwork and no tool can give it. A Claude routine's trigger token is pasted by the user in the web app and never passes through a tool.
+
 ## Architecture
 
 | Path | What it is |

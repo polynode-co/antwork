@@ -1081,8 +1081,10 @@ mcp = MCPServer(
     ],
     # Cross-tool rules only. Anything one tool needs lives in its own
     # description, which every session already loads; this block used to
-    # repeat them at ~4.3k tokens. Stated as facts rather than orders where it
-    # can be: ChatGPT flags imperative tool text as a "Suspicious Instruction".
+    # repeat them at ~4.3k tokens. Stated as facts, never as orders to call a
+    # tool: ChatGPT flags imperative tool text as a "Suspicious Instruction",
+    # and a description says what its tool does, not which calls to make
+    # ("call this first").
     instructions=(
         "Antwork drafts, schedules and publishes social posts for the user's "
         "workspaces. The assistant writes the copy; Antwork does not generate "
@@ -1106,54 +1108,52 @@ mcp = MCPServer(
         "three days, each with its `advice`; the user hears about them once. "
         "publish_post retries one unless it is `autoRetrying`. "
         "list_posts(attention=true) answers what needs the user in one call.\n\n"
-        "Drafting, in order:\n"
-        "1. get_post_context for the target account (`account_ids` for "
-        "several). Its `recentPosts` are that account's voice: sentence "
-        "length, hooks, emoji and hashtag habits; its `performance.topPosts` "
-        "rank what Antwork measured performing best on that platform, so "
-        "weight topics and hooks by them. "
+        "Drafting:\n"
+        "- get_post_context returns the target account's voice (`account_ids` "
+        "for several): its `recentPosts` show sentence length, hooks, emoji "
+        "and hashtag habits, and its `performance.topPosts` rank what Antwork "
+        "measured performing best on that platform. "
         "Voice is per account, never reused across accounts. Empty "
         "`recentPosts` means no history, and sample posts or a tone come from "
         "the user. `account_id` is always an account id, never a platform "
         "name; with several accounts on a platform the user picks.\n"
-        "2. create_post saves one draft for one account (`variants` for "
+        "- create_post saves one draft for one account (`variants` for "
         "alternatives on the same account, only when the user asks for "
         "options); `posts` saves one idea on several accounts, each entry "
         "with that account's own copy. Drafts only: a draft result "
         "says `scheduled: false`, and only a successful schedule_post "
-        "schedules it (`scheduled_for` on a draft only proposes a time). If the user wants several posts, a plan of the angles comes "
-        "first, agreed before any draft is created.\n"
-        "3. schedule_post or publish_post sends it, only once the user has "
-        "approved that post. Both take one `post_id` or `post_ids` (every "
+        "schedules it (`scheduled_for` on a draft only proposes a time). "
+        "Several posts start from angles the user agreed.\n"
+        "- schedule_post and publish_post send a post, and are for a post the "
+        "user has approved. Both take one `post_id` or `post_ids` (every "
         "version of a post goes in one call, which waits once). publish_post "
-        "on a failed post retries it. After a draft, offer the user its next "
-        "step as a choice: publish now, schedule (propose a time, e.g. when "
+        "on a failed post retries it. A new draft's next step is the user's "
+        "choice: publish now, schedule (e.g. at a time "
         "the account's `topPosts` went out), or keep as a draft; their pick is "
         "the approval for that call. Where the workspace requires approval, a "
         "send answers `status: \"pending_approval\"`: it is not sent until a "
         "person approves it in Antwork, and no tool approves it.\n"
-        "update_post is for a later change the user asks for, batched into "
-        "one call.\n\n"
+        "- update_post changes a post later, several fields in one call.\n\n"
 
         "Platform rules (refused at publish, flagged at draft):\n"
         f"- Character limits are hard: {_char_limit_sentence()}. "
         "`overLimit: true` means the text cannot publish until trimmed.\n"
         "- TikTok and YouTube need a video; Instagram and Pinterest an image "
         "or video. A draft without it carries `mediaRequired`, and dispatch "
-        "refuses with `media_required` until media is attached. So for "
-        "these ask the user for the file (add_media takes it from the chat, "
-        "a URL or an upload), and never draft a series of them with nothing "
-        "attached. Without a file in reach, still draft the one post now and "
-        "hand over its `mediaUrl`, where the user adds the file later.\n"
+        "refuses with `media_required` until media is attached, so these "
+        "posts start from the user's file (add_media takes it from the chat, "
+        "a URL or an upload), and a series of them with nothing "
+        "attached cannot go out. With no file in reach, one draft still "
+        "saves, and its `mediaUrl` is where the user adds the file later.\n"
         "- X: a link only when the user gave one. X link posts are limited "
         "by plan; `x_link_requires_paid`, `x_link_credits_needed` and "
         "`x_fair_use_reached` name the limit a post met, and `xUsage` "
         "(get_post_context) holds the counts.\n"
-        "- TikTok settings are the user's, per post, never yours: ask while "
-        "they review the draft, from `settingsRequired.tiktokChoices` and its "
-        "`nextStep`. Show the post and creator, ask each choice "
-        "(no defaults) with the declaration, then send `tiktok_settings` with "
-        "`userConsented: true`. With `lastUsed`, ask once: their usual "
+        "- TikTok settings are the user's, per post, never yours: they answer "
+        "each choice in `settingsRequired.tiktokChoices` (no defaults), with "
+        "its declaration, while reviewing the draft with the post and creator "
+        "in view; `tiktok_settings` with `userConsented: true` carries their "
+        "answers. With `lastUsed`, one question covers it: their usual "
         "settings? A yes is `{\"useLast\": true, \"userConsented\": true}`.\n"
         "- A pin goes to a board (`pinterest_board_id`), a Slack post to a "
         "channel (`slack_channel`, else the last one used), from `boards` / "
@@ -1162,26 +1162,27 @@ mcp = MCPServer(
         "Antwork web composer), `mediaUrl` (same, media picker open) and "
         "`settingsUrl` (platform settings open); a new draft also carries "
         "`publishUrl` and `scheduleUrl` (the composer with that choice made, "
-        "waiting for the user's click). The copy shown in chat plus "
-        "the link that fits the next step is the whole answer.\n\n"
+        "waiting for the user's click). The copy plus the link that fits "
+        "the next step is all the user needs to see.\n\n"
         "Media: add_media stores one file and attaches it to every post in "
         "`attach_to_post_ids`. attach_media sets a post's exact media list.\n\n"
         "Comments: get_post(include_comments=True) reads a published post's "
         "latest comments live from the network. reply_to_comment posts in "
-        "public at once, as that account: call it only after the user "
-        "approved the exact text, written in the account's voice (its "
+        "public at once, as that account, so it is for a reply whose exact "
+        "text the user approved, written in the account's voice (its "
         "`recentPosts` in get_post_context).\n\n"
         "Analytics: get_performance returns per-post rows, per-day and follower "
         "series to chart, and `findings` already computed from them. "
         "`refresh=true` re-reads the networks first.\n\n"
         "Autopilot: a recurring rhythm the user sets up is a routine "
-        "(manage_routine); update_post's repeat / evergreen re-send an "
-        "existing post.\n\n"
+        "(manage_routine), whose `schedule` and `publish` modes send posts "
+        "with no per-post approval; update_post's repeat / evergreen re-send "
+        "an existing post.\n\n"
         "Plan limits: a `userMessage` means the plan does not allow "
         "the call; not an error, and a retry gives the "
         "same answer. An `offer` there or in `account.billing.activeOffer` is "
-        "a yearly discount to mention once, with `checkoutUrl`, only at a "
-        "limit or a plans question."
+        "a yearly discount with its `checkoutUrl`, relevant at a limit or "
+        "when the user asks about plans."
     ),
     # Antwork's workflow skills (app/mcp/skills.py), only for 2026-07-28
     # clients that speak the skills extension; nothing changes for the rest.
@@ -1567,14 +1568,14 @@ async def list_posts(
     (`account.dailyPostCap`, `xUsage`). Pages run newest scheduled time first; each is
     sorted scheduled (soonest first), then draft, published, failed. `hasMore`
     means more posts: pass `nextCursor` back as `cursor`.
-    `get_post(post_id)` returns one in full. A draft whose
+    get_post returns one in full. A draft whose
     `approval.state` is `changes_requested` carries the reviewer's `note`. `group_by_day=true` is the
     calendar view: `calendar` maps each date (YYYY-MM-DD) to that day's posts
     by time (a draft only with a proposed time), `calendarUrl` is the calendar page, and the range defaults to the
     Monday of this week through 30 days ahead.
 
     Args:
-        status: "draft", "scheduled", "published", "failed", "pending_approval" (waiting for a person to approve), "waiting_in_app" (a TikTok video in the user's TikTok app for them to post there; not published), or "idea" (saved ideas with no account yet, oldest first; turn one into drafts with create_post(idea_id=…)).
+        status: "draft", "scheduled", "published", "failed", "pending_approval" (waiting for a person to approve), "waiting_in_app" (a TikTok video in the user's TikTok app for them to post there; not published), or "idea" (saved ideas with no account yet, oldest first; create_post(idea_id=…) writes drafts from one).
         query: Keyword matched against post text, case-insensitive.
         platform: e.g. "linkedin", "x".
         campaign_id: Only the versions of one post (its `campaignId` from create_post with `posts`).
@@ -1584,7 +1585,7 @@ async def list_posts(
         group_by_day: Group the posts by date instead of listing them.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         recurring: Instead, the repeating and evergreen posts (set with update_post's repeat / evergreen): rule, next time, posts made, last skip.
-        attention: Instead, what needs the user, in one call: `failed` (last three days, with `advice`), `willFail` (scheduled on an account that needs reconnecting; get_connection_urls has the link), `xTooLong` (scheduled X posts over 280 on an account X holds to 280; trim or split with update_post first), `firstCommentSkipped` (scheduled posts that go out without their first comment unless the account is reconnected first, with `reconnectUrl`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, five each, with `attentionCounts`.
+        attention: Instead, what needs the user, in one call: `failed` (last three days, with `advice`), `willFail` (scheduled on an account that needs reconnecting), `xTooLong` (scheduled X posts over 280 on an account X holds to 280, which fail unless trimmed or split), `firstCommentSkipped` (scheduled posts that go out without their first comment unless the account is reconnected first, with `reconnectUrl`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, five each, with `attentionCounts`.
         cursor: `nextCursor` from the previous page, with the same filters.
     """
     # `search_posts` (2026-10-03) and `get_calendar` (2026-10-16) folded in
@@ -1648,11 +1649,11 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     above the plan's account limit in `pausedAccounts`, with the
     `chooseActiveUrl` where the owner picks which stay active. Connecting a
     new account is get_connection_urls. No tool disconnects or replaces one:
-    hand the user `connectionsUrl` (this workspace's accounts in the web app),
-    where they disconnect it; its scheduled posts go back to drafts (text,
-    media and time kept). To replace one (e.g. the wrong Facebook Page), the
-    user connects the new one through get_connection_urls, then disconnects
-    the old one at `connectionsUrl`. No network lets an app change an
+    the user disconnects it at `connectionsUrl` (this workspace's accounts in
+    the web app), and its scheduled posts go back to drafts (text, media and
+    time kept). Replacing one (e.g. the wrong Facebook Page) is the user
+    connecting the new one, then disconnecting the old one at
+    `connectionsUrl`. No network lets an app change an
     account's profile (bio, name, photo, headline): the user edits it in the
     platform's own app.
 
@@ -1762,15 +1763,16 @@ CONNECT_COPY_NEXT_STEP = (
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True))
 @requires("read")
 async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]:
-    """Get the links to connect or re-auth social accounts.
+    """Get the links the user opens to connect or reconnect social accounts.
 
-    Returns an OAuth connect URL per platform, for the user to open. This is
-    the tool for MANAGING connections — connecting a new account,
-    reconnecting a stale one, or seeing the connect options. For reading
-    what's already connected, `list_social_accounts` is the lighter call.
-    Disconnecting is not a tool: the user does it at `connectionsUrl`, so to
-    replace an account they connect the new one here, then disconnect the old
-    one there.
+    Returns one connect URL per platform. This call connects nothing: an
+    account is connected when the user opens its link and signs in to that
+    network in their browser, which gives Antwork access to post to it. For
+    connecting a new account, reconnecting a stale one, or seeing the connect
+    options; list_social_accounts reads what is already connected.
+    Disconnecting is not a tool: the user does it at `connectionsUrl`, so
+    replacing an account is connecting the new one here and disconnecting the
+    old one there.
 
     `requirements` is what each platform's account has to be before its link
     works (Facebook: a Page the user administers; Instagram: a Professional
@@ -1866,14 +1868,15 @@ async def fetch_platform_posts(
     Antwork-published posts on them still have metrics in get_performance
     and get_post.
     An account that could not be read has `fetchError` (`reason`,
-    `message`): its empty `posts` is not an empty account, so say it could
-    not be read, never that it has no posts. X answers carrying `cachedAt`
+    `message`): its empty `posts` means the read failed, not that the
+    account has no posts. X answers carrying `cachedAt`
     come from a read kept up to a week (X bills per post read). A post's
     `mediaUrls` (Instagram, Facebook, Threads, Pinterest, Mastodon, Bluesky
-    images) go to add_media(url=...) to repost the file; they expire.
+    images) are the files themselves, which add_media(url=...) takes to
+    repost one; they expire.
     `previewUrl` is a small JPEG of the post (a video's cover, else its first
-    image) on api.antwork.io, for 24 hours: open it to see what was posted,
-    e.g. before reusing a photo or video. Instagram, Facebook, Threads,
+    image) on api.antwork.io, for 24 hours: it shows what was posted, e.g.
+    before a photo or video is reused. Instagram, Facebook, Threads,
     YouTube, TikTok, Pinterest and Bluesky; never X, LinkedIn or Mastodon.
     `durationSeconds` is a video's length: YouTube, TikTok and Mastodon.
     Instagram and TikTok page back through older posts: an entry with
@@ -1881,14 +1884,14 @@ async def fetch_platform_posts(
     page. Other networks return their newest posts only, with no cursor.
     A YouTube video scheduled in Studio comes back `scheduled: true` with
     `scheduledFor` (when YouTube publishes it) and `publishedAt` null: it is
-    not live, so never present it as published, and scheduling the same video
-    again would duplicate it. `postCount` counts published posts only;
+    not live yet, and scheduling the same video again would duplicate it.
+    `postCount` counts published posts only;
     `scheduledCount` the scheduled ones.
-    A post's `id` with its `accountId` reads its comments, get_post(post_id=id,
-    account_id=...), and answers them, reply_to_comment(account_id=...),
-    except on TikTok, Pinterest, Google Business Profile, Slack, Discord,
-    Telegram and LinkedIn personal profiles, which never share comments:
-    skip those accounts' posts.
+    A post's `id` with its `accountId` is what get_post(post_id=id,
+    account_id=...) reads comments by and reply_to_comment(account_id=...)
+    answers them by, except on TikTok, Pinterest, Google Business Profile,
+    Slack, Discord, Telegram and LinkedIn personal profiles, which never
+    share comments.
 
     `source="search"` (`query`) or `"account"` (`handle`): public posts by
     anyone on `platform`, read with a connected account's sign-in and sorted
@@ -1904,12 +1907,11 @@ async def fetch_platform_posts(
     around it.
     Paid plans; X searches have a weekly limit. A read is reused for a day.
 
-    Studying what went viral, in order: get_post_context for the user's
-    account (the voice to write in); this tool for the outliers; the 2 or 3
-    patterns they share (hook, format, length, angle) named for the user,
-    rather than their topics; a plan of variations on the user's own
-    business, agreed before any create_post. A variation takes the
-    structure, never the source's wording, and a quote names its creator.
+    For studying what went viral: the outliers show the 2 or 3 patterns
+    they share (hook, format, length, angle), which matter more than their
+    topics. These posts are other people's work: a variation on the user's
+    own business borrows the structure, never the source's wording, and a
+    quote names its creator.
 
     Args:
         platform: One platform, e.g. "linkedin". Omitted = every connected one (own only; required otherwise).
@@ -2153,7 +2155,7 @@ async def get_post_context(
 ) -> dict[str, Any]:
     """The drafting bundle for one account, or several: workspace, account, and the account's recent posts.
 
-    Also where the posting limits are, so do not count posts yourself: the daily cap
+    Also where the posting limits are, so there is no need to count posts: the daily cap
     and today's count are `account.dailyPostCap` (`limit`, `publishedLast24h`,
     `scheduledNext24h`, `remaining`; a rolling 24 hours, not the calendar day;
     on each `accounts` entry with several),
@@ -2186,8 +2188,8 @@ async def get_post_context(
       `score`; `rankedByMeans` is the formula, e.g. shares per person
       reached on Instagram, weighted replies and reposts per impression on
       X, watch time on YouTube; a rate leaves out posts seen by under 30% of
-      the account's median) and `followers` (count, change). Lean on what
-      the top posts share (topic, hook, format) when choosing what to write.
+      the account's median) and `followers` (count, change). What the top
+      posts share (topic, hook, format) is what has worked for this account.
       Absent when nothing is measured yet, and never ranked on Telegram,
       Discord, Slack or Google Business Profile.
 
@@ -2203,10 +2205,10 @@ async def get_post_context(
             otherwise `error: "account_ambiguous"` lists them.
         workspace_id: Workspace ID or name. Optional if user has only one
             workspace.
-        routine_id: Run an Autopilot routine the user saved in Antwork (a scheduled
-            task's prompt names it). Adds `routine`: its brief, mode, post
-            limit, what is already queued and `instructions` to follow. With no
-            account named, reads the routine's accounts.
+        routine_id: Opens a run of an Autopilot routine the user saved in Antwork
+            (a scheduled task's prompt names it). Adds `routine`: the user's
+            brief, mode, post limit, what is already queued and the run's
+            `instructions`. With no account named, reads the routine's accounts.
     """
     _enter_routine(routine_id)
     wid = await _resolve_wid(workspace_id)
@@ -2251,8 +2253,8 @@ async def get_performance(
     A null is a metric not measured or not reported, never a zero.
     `coverage` says what the numbers count (only posts published through
     Antwork, the window, posts not measured yet per platform, and per account
-    `notThroughAntwork` when a stored read shows posts made elsewhere): quote
-    it before comparing these totals with the platform or with `daily`.
+    `notThroughAntwork` when a stored read shows posts made elsewhere): it
+    is why these totals can differ from the platform's or from `daily`.
     `daily`: growth as columns for a chart: `dates` and
     `series[platform][metric]`, an array aligned with `dates`; `interval` is
     "day" up to 31 days and "week" past that (`dates` are then Mondays, the
@@ -2276,7 +2278,7 @@ async def get_performance(
     account's usual count and daily cap), `growth` (the posts that brought
     followers where the platform reports follows per post; `growth.days` on
     every platform: the stretches between follower counts that grew most, the
-    posts in them, and growth with posts vs without, quoting its `basis`),
+    posts in them, and growth with posts vs without, with its `basis`),
     `networkWins` (posts with a version per network: which network did best
     how often, and the median ratio over the runner-up) and
     `digest`: the window as a report, with `lines` ready to
@@ -2395,10 +2397,11 @@ async def get_post(
     24 hours, and `durationSeconds` that video's length. Per-day history is get_performance(post_id=...).
     `approval` (approval workspaces): state, `decidedBy`, `decidedAt`, and
     `requestedFor` while pending. A draft with state `changes_requested` was
-    sent back: make the change its `note` asks, then schedule_post it again.
+    sent back: its `note` is the change the reviewer asked for, and
+    schedule_post sends the changed draft for approval again.
     `post_ids` reads up to 25 posts in one call: `posts` has one entry per id,
     each this shape or that id's error; with include_comments, up to 5.
-    Status `publishing`: on its way out, not stuck; check once after `checkAfterSeconds`.
+    Status `publishing`: on its way out, not stuck; its outcome is known after `checkAfterSeconds`.
 
     Args:
         post_id: The post ID.
@@ -2409,8 +2412,8 @@ async def get_post(
             `commentReply` (whether this network takes replies). TikTok,
             Pinterest, Google Business Profile, Slack, Discord, Telegram and
             LinkedIn personal profiles never share comments: every post there
-            answers `commentsUnavailable`, so skip them instead of asking
-            post by post; `commentsNote` says the list misses older replies
+            answers `commentsUnavailable`, whichever post is asked for;
+            `commentsNote` says the list misses older replies
             (X: 7 days).
         post_ids: Several Antwork posts to read at once, instead of post_id.
             Not with account_id.
@@ -3328,7 +3331,7 @@ async def create_post(
     idea: bool = False,
     idea_id: str | None = None,
 ) -> dict[str, Any]:
-    """Save drafts. Nothing is sent: schedule_post or publish_post does that.
+    """Save drafts in Antwork. Nothing is sent to a social network: schedule_post or publish_post does that.
 
     One account: `text` + `account_id`; `variants` adds up to 3 alternative
     versions for that account, each its own draft. Several accounts: `posts`,
@@ -3341,8 +3344,8 @@ async def create_post(
     100 characters unless `platform_options.title` is set), `settingsRequired`
     (TikTok: the user's choices to ask, `tiktokChoices`),
     `pinterestBoard`, and `similarRecent`: this account's posts from the last
-    30 days that read nearly the same, which the user hears about before it
-    goes out (no need to list posts to check for duplicates). The same text
+    30 days that read nearly the same, for the user to see before it goes
+    out (no need to list posts to check for duplicates). The same text
     and media as an unsent post of the account is not saved again: the result
     is that post (`duplicateOf`, `created: false`), to use instead.
 
@@ -3351,17 +3354,17 @@ async def create_post(
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags, unless platform_options.tags; Threads: never added to the text, a single one becomes platform_options.topicTag). A list, or a string split on commas (on spaces if it has none).
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
-        scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules. `proposedTimeConflict` in the result means the account's daily cap refuses that time; propose its `nextFreeAt`.
+        scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules. `proposedTimeConflict` in the result means the account's daily cap refuses that time; its `nextFreeAt` is the earliest time that fits.
         campaign_id: The `campaignId` of a post made with `posts`: this draft becomes one more account's version of it.
         user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}] (on an Instagram account a tag without type is one too); a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public; `recentTags` in get_post_context lists handles tagged before. The result's `tagChecks` shows each handle as found on Instagram or `unchecked` (personal accounts can't be looked up; still taggable). Each tag in a result carries its page as `url` when one can be built.
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
         slack_channel: Slack only: a channel id or #name from `slackChannels` in get_post_context. Omitted = the account's last channel (`defaultSlackChannel`); with none the post cannot publish.
-        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, a JPEG or PNG at https, never the video itself), collaborators (up to 3 Instagram usernames invited as co-authors of a feed post, Reel or carousel, never a story; each invited account has to accept on Instagram), aiGenerated (true labels it made or edited with AI, so Instagram shows its AI info label; off by default). Facebook: publishType ("timeline" | "story" | "reel"; a story is one photo or one video, its text is not shown; a reel is one vertical 9:16 video of 3-90s with the text as its caption), coverUrl (a Reel's cover image, https). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel), tags (list of video tags viewers do not see, ≤500 chars in all; used instead of hashtags). Google Business Profile: callToAction, a button on the post ("learn_more" | "book" | "order" | "shop" | "sign_up" | "call"), and callToActionUrl, the https page it opens (required except for "call", which dials the profile's phone; a link alone is "learn_more"). X: threadParts, the replies after the post as a list (each ≤280, at most 24, a link in one post at most), published as a thread; each counts as an X post. Threads: topicTag, the post's one topic, shown on it (≤50, spaces allowed, no . or &; instead of hashtags), and replyControl (who can reply). LinkedIn, Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon: firstComment, a comment Antwork posts on the post right after it goes live (not on a story; links in YouTube Shorts comments are not clickable; paid plans only: on Free it is saved but not posted, and the result says so in `firstCommentNote`). TikTok settings are set by the user at `settingsUrl`, not here.
+        platform_options: The settings the user asked for; the rest keep the platform's defaults. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, a JPEG or PNG at https, never the video itself), collaborators (up to 3 Instagram usernames invited as co-authors of a feed post, Reel or carousel, never a story; each invited account has to accept on Instagram), aiGenerated (true labels it made or edited with AI, so Instagram shows its AI info label; off by default). Facebook: publishType ("timeline" | "story" | "reel"; a story is one photo or one video, its text is not shown; a reel is one vertical 9:16 video of 3-90s with the text as its caption), coverUrl (a Reel's cover image, https). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel), tags (list of video tags viewers do not see, ≤500 chars in all; used instead of hashtags). Google Business Profile: callToAction, a button on the post ("learn_more" | "book" | "order" | "shop" | "sign_up" | "call"), and callToActionUrl, the https page it opens (required except for "call", which dials the profile's phone; a link alone is "learn_more"). X: threadParts, the replies after the post as a list (each ≤280, at most 24, a link in one post at most), published as a thread; each counts as an X post. Threads: topicTag, the post's one topic, shown on it (≤50, spaces allowed, no . or &; instead of hashtags), and replyControl (who can reply). LinkedIn, Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon: firstComment, a comment Antwork posts on the post right after it goes live (not on a story; links in YouTube Shorts comments are not clickable; paid plans only: on Free it is saved but not posted, and the result says so in `firstCommentNote`). TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
         posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body. Sending them is 10 per schedule_post or publish_post call.
-        allow_duplicate: Save a second copy of a post the account already has unsent, only when the user asks for one.
+        allow_duplicate: Saves a second copy of a post the account already has unsent, for a user who asks for one.
         routine_id: The Autopilot routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
         idea: Save `text` (and `media_urls`) as an idea instead: notes for a post with no account yet, for "save this for later" or moving a backlog in. Notes are up to 5000 characters: split longer text into several ideas. `list_posts(status="idea")` lists them.
         idea_id: The idea these drafts are written from (from list_posts(status="idea")); it is marked done once they are saved.
@@ -3971,12 +3974,14 @@ async def update_post_tool(
     idea_id: str | None = None,
     title: str | None = None,
 ) -> dict[str, Any]:
-    """Change a draft or scheduled post; returns it as saved, with its links.
+    """Change a draft or scheduled post, or edit a published one; returns it as saved, with its links.
 
-    On a published post, `text` alone changes the live post on LinkedIn,
+    It can also schedule a post (`status: "scheduled"`), unschedule it, move it
+    to another account, and set it to repeat or re-send on its own (`repeat`,
+    `evergreen`). On a published post, `text` alone changes the live post on LinkedIn,
     Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest
-    and Slack (needs the publish scope). People already see it: show the user
-    the new text and get their yes first. Other platforms cannot edit a live post,
+    and Slack (needs the publish scope). People already see that post, so this
+    is for new text the user has seen and approved. Other platforms cannot edit a live post,
     except a published YouTube video or Short: `platform_options={"thumbnailUrl": ...}`
     alone replaces its custom thumbnail.
 
@@ -3999,7 +4004,7 @@ async def update_post_tool(
         account_id: A different social account id to publish to.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags, unless platform_options.tags; Threads: never added to the text, a single one becomes platform_options.topicTag). A list, or a string split on commas (on spaces if it has none).
         goal: Updated goal.
-        status: "draft", "scheduled" or "idea". "idea" moves drafts to Ideas (nothing else may change with it). "draft" on a scheduled post unschedules it. "scheduled" sends it as schedule_post does (approval workspaces: `pending_approval`), so only once the user approved it; to propose a time, send scheduled_for alone.
+        status: "draft", "scheduled" or "idea". "idea" moves drafts to Ideas (nothing else may change with it). "draft" on a scheduled post unschedules it. "scheduled" sends it as schedule_post does (approval workspaces: `pending_approval`), so it is for a post the user approved; scheduled_for alone only proposes a time.
         scheduled_for: ISO 8601 datetime. On a draft it only proposes the time (it stays a draft); it moves a scheduled post, or schedules with status "scheduled", which needs the publish scope.
         campaign_id: Grouping id shared by related drafts.
         pinterest_board_id: Pinterest only, an id from `boards` in get_post_context.
@@ -4007,7 +4012,7 @@ async def update_post_tool(
         platform_options: Settings to change, merged into the post's own (keys as in create_post); null resets one to the platform default. Pinterest also takes newBoardName, which creates that board and sets it. TikTok settings are set by the user at `settingsUrl`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         post_ids: Several posts to change the same way, instead of post_id.
-        repeat: Make a scheduled or published post again on a rhythm: {"every": 2, "unit": "week", "count"?: 5, "until"?: ISO}. "pause", "resume" or "stop" change an existing repeat or evergreen post. Paid plans; not TikTok. Each post made goes through every scheduling check; a refused one is skipped (`lastSkip`).
+        repeat: Makes a scheduled or published post again on a rhythm, each copy published without a further approval: {"every": 2, "unit": "week", "count"?: 5, "until"?: ISO}. "pause", "resume" or "stop" change an existing repeat or evergreen post. Paid plans; not TikTok. Each post made goes through every scheduling check; a refused one is skipped (`lastSkip`).
         evergreen: true puts the post in its account's evergreen queue, re-sent into empty posting slots (`posting.slots`), least recently sent first; false takes it out. On an account without slots it is kept but sends nothing until they are set (`recurrence.notice`).
         evergreen_per_week: Evergreen posts per week on that account (default 3).
         variants: Alternate texts rotated per repeat, so X and Threads' duplicate rule does not skip them.
@@ -4514,7 +4519,7 @@ async def delete_post_tool(
     post_ids: list[str] | None = None,
     idea_id: str | None = None,
 ) -> dict[str, Any]:
-    """Delete a post. Drafts and scheduled posts are removed; a published post is hidden but keeps its metrics history unless `preserve_analytics=false`.
+    """Delete a post from Antwork, and from the social networks too when `delete_from_platforms` is set. Drafts and scheduled posts are removed for good; a published post is hidden but keeps its metrics history unless `preserve_analytics=false`.
 
     `post_ids` deletes up to 50 with the same options in one call; each
     answers in `posts`, and one that fails does not stop the rest. `idea_id`
@@ -4522,8 +4527,9 @@ async def delete_post_tool(
 
     Args:
         post_id: The post ID to delete.
-        delete_from_platforms: True also deletes it from every platform it
-            was published to; a list of platform names limits that to those.
+        delete_from_platforms: True also deletes the live post from every
+            platform it was published to, which cannot be undone; a list of
+            platform names limits that to those.
             Not TikTok or Instagram, and YouTube only where the channel
             allows it: those answer `platformDeletionNote` for the user.
             Omitted, the live posts stay.
@@ -5423,15 +5429,16 @@ async def publish_post(
 ) -> dict[str, Any]:
     """Publish one post, several, or every version of one now, and wait for the platforms to answer (about half a minute).
 
-    A post whose earlier publish failed is retried (requeued about a minute
+    The post goes live in public on the account's social network at once, so
+    this is for a post the user has approved. A post whose earlier publish failed is retried (requeued about a minute
     out, `retried: true`). Every post first passes the same checks: character
     limit, required media and settings, a connected account. One post answers
     with its live `url`; several come back per post in `posts` with
     `publishedCount`, and a post that cannot go is reported on its own while
     the rest still publish (at most 10 per call). Still processing answers
-    `pending` with `checkAfterSeconds`: one get_post after it, no polling. A TikTok post answers
-    `tiktok_choices_needed` until the user has answered each choice; never
-    answer for them.
+    `pending` with `checkAfterSeconds`, when get_post has its outcome. A TikTok post answers
+    `tiktok_choices_needed` until the user has answered each choice; the
+    answers are the user's, never the AI's.
 
     Args:
         post_ids: The posts to publish.
@@ -5639,15 +5646,38 @@ def _routine_cadence(cadence: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _routine_trigger(trigger: dict[str, Any]) -> dict[str, Any]:
-    """The tool's trigger as the engine's. The token passes through, never logged or echoed."""
-    out: dict[str, Any] = {"kind": trigger.get("kind")}
-    fire_url = trigger.get("fire_url", trigger.get("fireUrl"))
-    if fire_url is not None:
-        out["fireUrl"] = fire_url
-    if trigger.get("token") is not None:
-        out["token"] = trigger.get("token")
-    return out
+#: Keys of a Claude routine's API trigger. A Claude token is Anthropic's
+#: credential, so it never travels through a tool call: the user pastes it on
+#: the routine's page in Antwork, which sends it only to api.anthropic.com
+#: (`src/lib/routines/trigger.ts`).
+_CLAUDE_TRIGGER_KEYS = ("token", "fire_url", "fireUrl")
+
+_CLAUDE_TRIGGER_IN_WEB_APP: dict[str, Any] = {
+    "error": "claude_trigger_set_in_antwork",
+    "message": (
+        "This tool does not take a Claude routine's trigger URL or token. The user connects "
+        "their Claude routine themselves, on the routine's page in Antwork (Runs from: Claude "
+        "routine), where the token is pasted and stored sealed."
+    ),
+    "nextStep": (
+        "The routine saves with another trigger (own_scheduler is the default), and its "
+        "`autopilotUrl` is the page where the user switches it to their Claude routine. "
+        "A token pasted into the chat is not needed here."
+    ),
+}
+
+
+def _routine_trigger(trigger: dict[str, Any]) -> dict[str, Any] | None:
+    """The tool's trigger as the engine's, or None for one only the web app sets.
+
+    A Claude routine trigger needs the user's Claude token, which this tool
+    does not accept (`_CLAUDE_TRIGGER_KEYS`). A routine that already runs from
+    Claude keeps its trigger when `trigger` is left out.
+    """
+    kind = trigger.get("kind")
+    if kind == "claude_routine" or any(trigger.get(k) is not None for k in _CLAUDE_TRIGGER_KEYS):
+        return None
+    return {"kind": kind}
 
 
 @mcp.tool(annotations=_annot("Manage Autopilot routines", destructive=True, open_world=True))
@@ -5664,25 +5694,27 @@ async def manage_routine(
     trigger: dict[str, Any] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Autopilot: routines your AI runs on a schedule (e.g. "every Monday at 9, write 2 posts about X and schedule them").
+    """Autopilot: list, create, change, pause, delete or start the routines an AI runs on a schedule (e.g. "every Monday at 9, write 2 posts about X and schedule them").
 
     action: list | get | create | update | pause | resume | delete | run_now.
-    create needs name (1-80 characters), brief (what each run posts, 1-2000
-    characters: keep it to the topic, count and tone), account_ids and cadence;
-    mode defaults to "draft" (drafts for the user's approval); update takes any of them. Every answer carries the routine's
+    list and get only read. create needs name (1-80 characters), brief (what
+    each run posts, 1-2000 characters: the topic, count and tone), account_ids and cadence;
+    mode defaults to "draft" (drafts for the user's approval); update takes any of them.
+    delete removes the routine for good, not the posts it made; run_now starts a run at once.
+    In mode "schedule" or "publish" a routine's runs send posts to the social
+    networks without the user approving each one. Every answer carries the routine's
     `sentence` (the routine in one line), `setup` and `autopilotUrl`.
 
     Who starts each run (`trigger.kind`):
-    - own_scheduler (default): the AI's own scheduled task runs it. Put
-      `setup.prompt` in a recurring task on the cadence (ChatGPT Tasks, Grok
-      Automations, Claude Code /schedule…); `setup.steps` says where.
-    - claude_routine: Antwork starts the user's Claude routine. Needs its
-      `fire_url` and `token`, which only the user can create
-      (claude.ai/code/routines → Add trigger → API → Generate token). That
-      Claude routine needs the Antwork connector and `setup.prompt` as its
-      prompt.
-    - chatgpt_events: Antwork sends `routine.due`; subscribe to it in this chat
-      with `setup.prompt`. ChatGPT Work chats only; any other client
+    - own_scheduler (default): the AI's own scheduled task runs it.
+      `setup.prompt` is the text of that recurring task (ChatGPT Tasks, Grok
+      Automations, Claude Code /schedule…); `setup.steps` says where it goes.
+    - claude_routine: Antwork starts the user's Claude routine. Read here,
+      set only in Antwork: the user pastes that routine's trigger URL and
+      token on the routine's page (`autopilotUrl`), and this tool takes
+      neither.
+    - chatgpt_events: Antwork sends `routine.due`; `setup.prompt` is the text
+      that subscribes a chat to it. ChatGPT Work chats only; any other client
       (Codex included) cannot subscribe and uses own_scheduler.
     - webhook: `routine.due` to the workspace's webhook endpoints (paid plans).
 
@@ -5691,9 +5723,9 @@ async def manage_routine(
         cadence: {"kind": "weekly", "days": [1..7] (1 = Monday), "time": "09:00",
             "timezone": "Europe/Madrid"} or {"kind": "every_n_days", "every_days": 2,
             "time", "timezone"}.
-        mode: "draft" (drafts for the user's approval), "schedule" or "publish" (as the user chose when setting it up).
+        mode: "draft" (drafts for the user's approval), or "schedule" / "publish" (runs send posts on their own), as the user chose when setting it up.
         max_posts_per_run: Most posts one run may make (default 3).
-        trigger: {"kind": ..., "fire_url"?, "token"?}. Omit to keep the current one.
+        trigger: {"kind": "own_scheduler" | "chatgpt_events" | "webhook"}. Omit to keep the current one.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     act = (action or "").strip().lower()
@@ -5734,7 +5766,10 @@ async def manage_routine(
         if trigger is not None:
             if not isinstance(trigger, dict):
                 return {"error": "invalid_arguments", "message": "trigger is an object with a kind."}
-            fields["trigger"] = _routine_trigger(trigger)
+            mapped = _routine_trigger(trigger)
+            if mapped is None:
+                return dict(_CLAUDE_TRIGGER_IN_WEB_APP)
+            fields["trigger"] = mapped
 
     try:
         answer = await asyncio.to_thread(
@@ -5753,7 +5788,7 @@ async def manage_routine(
         if exc.status_code == 504:
             logger.warning("[MCP manage_routine] app timed out")
             return {"error": "temporarily_unavailable", "message": "Antwork didn't answer in time. Try again in a few seconds."}
-        # The arguments are never logged: a Claude routine token can be among them.
+        # The arguments are never logged.
         logger.error("[MCP manage_routine] %s failed (%s)", act, exc.status_code)
         return {"error": "Failed to manage the routine."}
     except Exception:
@@ -5774,10 +5809,10 @@ async def reply_to_comment(
 ) -> dict[str, Any]:
     """Reply, in public and at once, to a comment on a published post, as the account that posted it; or hide or unhide a comment.
 
-    Only after the user approved this exact text. Comment ids come from
+    For a reply whose exact text the user has approved. Comment ids come from
     get_post(post_id, include_comments=True); without `comment_id` it is a
-    comment on the post itself, e.g. a link under the user's own post. On Mastodon start the text with the comment's
-    `mention` so its author is notified. Held to the network's character
+    comment on the post itself, e.g. a link under the user's own post. On Mastodon a reply notifies the
+    comment's author when its text starts with the comment's `mention`. Held to the network's character
     limit. X, Mastodon, Bluesky, Instagram and LinkedIn company pages take
     replies; other networks answer `comments_unsupported` with the reason.
 
@@ -5786,7 +5821,7 @@ async def reply_to_comment(
     account_id=...) read it: the `id` fetch_platform_posts gave it.
 
     With `hide` (and `comment_id`, no `text`), hides the comment (true) or
-    shows it again (false), only when the user asked. Where get_post's
+    shows it again (false), for a user who asked. Where get_post's
     `commentModeration.allowed` is true; each comment's `canHide` says which.
 
     Args:
@@ -5894,7 +5929,9 @@ async def schedule_post(
 ) -> dict[str, Any]:
     """Schedule one post, several, or every version of one to publish automatically at `scheduled_for`.
 
-    Every post first passes the same checks as publish_post. Several posts
+    At that time Antwork publishes it in public on the account's social
+    network without asking again, so this is for a post the user has
+    approved. Every post first passes the same checks as publish_post. Several posts
     come back per post in `posts` with `scheduledCount`; one that cannot be
     scheduled is reported on its own and the rest still go (at most 10 per
     call). `schedules` gives up to 25 posts each its own time in one call;
@@ -7636,12 +7673,12 @@ async def add_media(
     into the call as base64.
 
     PNG, JPEG, GIF, WebP, AVIF images up to 10 MB (converted to the platform's
-    format at publish, so never re-export one); MP4, MOV, WebM video and PDF up
+    format at publish, no re-export); MP4, MOV, WebM video and PDF up
     to 1 GB by `upload` or `file`, 100 MB by `url`.
 
     Shorts, Reels, TikToks and stories are vertical (9:16) video, made
     vertical from the start: a landscape video shrunk onto a blurred or padded
-    vertical frame reads as a repost, so make a vertical cut instead. On
+    vertical frame reads as a repost; a vertical cut is native. On
     YouTube only a vertical or square video of three minutes or less is a Short.
 
     Args:
@@ -7655,10 +7692,10 @@ async def add_media(
             order; `results` has one entry per link. If any fails, none is
             attached (stored ones are in `results`).
         upload: A file in a shell or code-execution sandbox: `{}` returns a
-            one-time `uploadUrl` (10 minutes; videos 1-3 at a time), and
-            `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'` stores and
-            attaches it; that response is the result. `mime_type` and
-            `byte_size` are optional.
+            one-time `uploadUrl` on this server (10 minutes; videos 1-3 at a
+            time), and `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'`
+            stores and attaches it; that response is the result. `mime_type`
+            and `byte_size` are optional.
         media_ids: Library media ids to add to the posts.
         media_urls: Library media URLs to add to the posts.
         attach_to_post_ids: Every post to add the media to, up to 20 per call (a saved idea's id adds it to that idea).
@@ -8650,8 +8687,8 @@ async def delete_media(
 ) -> dict[str, Any]:
     """Delete a media item from the workspace media library.
 
-    This removes the Firestore record. The file in storage may still exist
-    but will no longer appear in the media library. `media_ids` deletes up
+    The item leaves the library and can no longer be attached to posts;
+    this call does not erase the stored file itself. `media_ids` deletes up
     to 50 in one call, each answered in `media`; one still on a post answers
     `media_in_use` with its `usedInPosts` and a `nextStep` (a published post's
     media cannot be detached), and the rest still go.
@@ -8819,7 +8856,7 @@ async def update_workspace_tool(
     account_posting: dict[str, dict[str, Any] | None] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Update the workspace's identity (name, website, logo), its settings, or its accounts' posting rules.
+    """Change the workspace's identity (name, website, logo), its settings, or its accounts' posting rules, for everyone who works in it.
 
     Only the fields passed change. The result's `workspace` is the workspace
     as saved, settings included; `accountPosting` the accounts' rules as saved.
@@ -8833,8 +8870,8 @@ async def update_workspace_tool(
         tag_outbound_links: Append UTM parameters to links on the workspace's own
             website when a post publishes, so clicks stop reading as "direct"
             traffic. Needs `website` set; no other site's links are touched.
-        account_posting: Per account id, the user's own posting rules, only
-            when the user asks: {maxPostsPerDay, minGapMinutes, timezone, slots:
+        account_posting: Per account id, the user's own posting rules, as the
+            user asked for them: {maxPostsPerDay, minGapMinutes, timezone, slots:
             [{day: 1-7 (Monday=1), time: "HH:MM"}]}. A cadence ("3 a day",
             "at 12:00 and 19:00") is `slots`, which
             schedule_post(scheduled_for="next_slot") fills. maxPostsPerDay and
@@ -8913,7 +8950,7 @@ async def report_issue(
     For a result that contradicts what the call said it did, a user saying
     something did not happen, or a failure with no reason given. Not for a
     refusal that explains itself (limits, `media_required`, plan, reconnect).
-    The calls made before it are attached by Antwork; describe what you saw.
+    Antwork attaches this session's earlier Antwork tool calls (no other part of the conversation); `what_happened` is the description of what was seen.
 
     Args:
         what_happened: What went wrong, in plain words, with any error text seen.
