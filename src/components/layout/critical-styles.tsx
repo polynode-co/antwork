@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import { onFirstInteraction } from '@/lib/after-first-paint'
+import { criticalCssScope, scopeCovers, type CriticalCssScope } from '@/lib/critical-css-scope'
 
 /**
  * How a public page gets its CSS without a render-blocking request (#3355).
@@ -22,6 +24,13 @@ import { onFirstInteraction } from '@/lib/after-first-paint'
  *   nothing a public page shows; it is there for anything the scan cannot see
  *   and for a later move into the app.
  *
+ * The /automate pages inline a smaller sheet, compiled from their own source
+ * alone (`criticalCssScope`, src/lib/critical-css-scope.ts): about half the
+ * bytes before their hero. A client-side navigation from one of them to
+ * another public page, whose rules that sheet may lack, loads the full sheet
+ * at once and keeps the page hidden until it has (`useRouteStyled`), so it
+ * never shows unstyled.
+ *
  * The root 404 does the same (`not-found-page.tsx`). The signed-in app imports
  * `globals.css` statically (`(app)/layout.tsx`) and loads it exactly as before.
  * `globals.css` must not be imported statically anywhere a public page renders,
@@ -31,25 +40,81 @@ import { onFirstInteraction } from '@/lib/after-first-paint'
 
 /**
  * Server render only. In the browser bundle `typeof window` is a constant, so
- * this `require` and the ~140 KB string it returns are dropped: the CSS
- * reaches the browser once, in the HTML, not again in JavaScript or in the RSC
- * payload. On hydration React finds the server's `<style>` by its `href` and
- * keeps it as it is.
+ * these `require`s and the strings they return (~160 KB and ~70 KB) are
+ * dropped: the CSS reaches the browser once, in the HTML, not again in
+ * JavaScript or in the RSC payload. On hydration React finds the server's
+ * `<style>` by its `href` and keeps it as it is.
  */
-const CRITICAL_CSS: string =
+const CRITICAL_CSS: Record<CriticalCssScope, string> =
   typeof window === 'undefined'
-    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-      (require('@/styles/globals.css?critical') as { default: string }).default
-    : ''
+    ? {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        public: (require('@/styles/globals.css?critical') as { default: string }).default,
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        automate: (require('@/styles/globals.css?critical-automate') as { default: string }).default,
+      }
+    : { public: '', automate: '' }
 
-const CRITICAL_CSS_HREF = 'antwork-critical-css'
+const CRITICAL_CSS_HREF: Record<CriticalCssScope, string> = {
+  public: 'antwork-critical-css',
+  automate: 'antwork-critical-css-automate',
+}
 
+/** The page's inline sheet: the /automate pages' own, or the public pages'. */
 export function CriticalStyles() {
+  const scope = criticalCssScope(usePathname())
   return (
-    <style href={CRITICAL_CSS_HREF} precedence="critical">
-      {CRITICAL_CSS}
+    <style href={CRITICAL_CSS_HREF[scope]} precedence="critical">
+      {CRITICAL_CSS[scope]}
     </style>
   )
+}
+
+// Whether the full sheet's chunk has loaded (or failed, and the page carries
+// on without it), for every component that waits on it.
+let fullSheetLoaded = false
+const fullSheetListeners = new Set<() => void>()
+
+function markFullSheetLoaded() {
+  if (fullSheetLoaded) return
+  fullSheetLoaded = true
+  fullSheetListeners.forEach((listener) => listener())
+}
+
+function subscribeFullSheet(listener: () => void) {
+  fullSheetListeners.add(listener)
+  return () => {
+    fullSheetListeners.delete(listener)
+  }
+}
+
+/**
+ * Whether the document holds, inline, every rule a page of scope `needed`
+ * uses. Always on the server, which inlines the page's own. In the browser,
+ * not where the server inlined nothing (a 404 rendered in the browser first)
+ * or after a client-side navigation from an /automate page to another public
+ * page: the browser renders `CriticalStyles` without CSS.
+ */
+function documentCovers(needed: CriticalCssScope): boolean {
+  if (typeof document === 'undefined') return true
+  return (Object.keys(CRITICAL_CSS_HREF) as CriticalCssScope[]).some(
+    (inlined) =>
+      scopeCovers(inlined, needed) &&
+      Boolean(document.querySelector(`style[data-href="${CRITICAL_CSS_HREF[inlined]}"]`)?.textContent)
+  )
+}
+
+/**
+ * Whether the current page can be shown: its rules are inline, or the full
+ * sheet has loaded. False only between a client-side navigation to a page the
+ * inline sheet does not cover and the full sheet's arrival, which
+ * `FullStylesheet` starts at once. `PublicLayoutClient` hides the page for
+ * that moment instead of showing it unstyled.
+ */
+export function useRouteStyled(): boolean {
+  const needed = criticalCssScope(usePathname())
+  const loaded = useSyncExternalStore(subscribeFullSheet, () => fullSheetLoaded, () => false)
+  return loaded || documentCovers(needed)
 }
 
 /** Stands in when the sheet's chunk fails: carries on as if it had loaded. */
@@ -79,35 +144,31 @@ const FullStylesheetImport = dynamic(
  * and that only matters to a visitor who interacts. Loaded at hydration it
  * landed among the page's own long tasks; at idle after `load` it still cost
  * Lighthouse ~400 ms of Total Blocking Time on the /automate pages (#3355).
+ *
+ * At once instead on a page the inline sheet does not cover: after a
+ * client-side navigation from an /automate page to another public page.
  */
 export function FullStylesheet() {
-  const [wanted, setWanted] = useState(false)
-  useEffect(() => onFirstInteraction(() => setWanted(true)), [])
-  return wanted ? <FullStylesheetImport /> : null
-}
-
-/**
- * Whether the server inlined the CSS in this document. Not when the page was
- * first rendered in the browser: the 404 Next renders after a `notFound()` in
- * a dynamic route arrives as an empty shell, and `CriticalStyles` has no CSS
- * in the browser.
- */
-function serverInlinedCss(): boolean {
-  if (typeof document === 'undefined') return true
-  return Boolean(document.querySelector(`style[data-href="${CRITICAL_CSS_HREF}"]`)?.textContent)
+  const needed = criticalCssScope(usePathname())
+  const [interacted, setInteracted] = useState(false)
+  useEffect(() => onFirstInteraction(() => setInteracted(true)), [])
+  const loaded = useSyncExternalStore(subscribeFullSheet, () => fullSheetLoaded, () => false)
+  const wanted = interacted || loaded || !documentCovers(needed)
+  return wanted ? <FullStylesheetImport onLoaded={markFullSheetLoaded} /> : null
 }
 
 /**
  * `children`, styled from the first frame: at once where the server inlined the
  * CSS, otherwise hidden until the full sheet has arrived, which then loads
  * straight away. For a page that may be rendered in the browser first (the
- * 404), where it used to wait on its stylesheet the same way.
+ * 404, which Next renders after a `notFound()` in a dynamic route as an empty
+ * shell), where it used to wait on its stylesheet the same way.
  */
 export function WhenStyled({ children }: { children: React.ReactNode }) {
-  const [styled, setStyled] = useState(serverInlinedCss)
+  const styled = useRouteStyled()
   return (
     <>
-      {!styled && <FullStylesheetImport onLoaded={() => setStyled(true)} />}
+      {!styled && <FullStylesheetImport onLoaded={markFullSheetLoaded} />}
       <div style={styled ? undefined : { visibility: 'hidden' }}>{children}</div>
     </>
   )

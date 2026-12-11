@@ -141,11 +141,19 @@ const nextConfig = {
       // share of the stylesheet as a string, inlined in their <head> so the
       // first paint does not wait for the full sheet (#3355). See
       // scripts/critical-css/loader.cjs and src/components/layout/critical-styles.tsx.
-      '*.css': {
-        condition: { query: '?critical' },
-        loaders: [path.join(process.cwd(), 'scripts', 'critical-css', 'loader.cjs')],
-        as: '*.js',
-      },
+      // `?critical-automate`: the /automate pages' smaller share.
+      '*.css': [
+        {
+          condition: { query: '?critical' },
+          loaders: [{ loader: path.join(process.cwd(), 'scripts', 'critical-css', 'loader.cjs'), options: { scope: 'public' } }],
+          as: '*.js',
+        },
+        {
+          condition: { query: '?critical-automate' },
+          loaders: [{ loader: path.join(process.cwd(), 'scripts', 'critical-css', 'loader.cjs'), options: { scope: 'automate' } }],
+          as: '*.js',
+        },
+      ],
     },
   },
 

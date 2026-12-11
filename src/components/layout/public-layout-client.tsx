@@ -7,6 +7,7 @@ import { GoogleOneTap } from '@/components/auth/google-one-tap';
 import { Toaster } from '@/components/ui/sonner';
 import { BlackFridayBar } from '@/components/promo/black-friday';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
+import { useRouteStyled } from '@/components/layout/critical-styles';
 
 // Flows a visitor is in the middle of (connecting an AI or an account, signing
 // in, a client link, redeeming an AppSumo code) never carry the Black Friday bar.
@@ -26,12 +27,16 @@ const NO_PROMO = /\/(oauth|client|connect|auth|login|reset-password|verify-email
 export function PublicLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = useSafePathname();
   const promo = !NO_PROMO.test(pathname ?? '');
+  // Hidden only for the moment after a client-side navigation from an
+  // /automate page, whose inline CSS is its own, to a page that needs the
+  // full sheet, which is then on its way (critical-styles.tsx).
+  const styled = useRouteStyled();
   return (
     <ErrorBoundary>
       <AuthProviderLite>
         {/* One Tap drives itself; self-suppresses when signed in or in a webview */}
         <GoogleOneTap />
-        <div className="min-h-screen bg-paper">
+        <div className="min-h-screen bg-paper" style={styled ? undefined : { visibility: 'hidden' }}>
           {promo && <BlackFridayBar />}
           {children}
         </div>
