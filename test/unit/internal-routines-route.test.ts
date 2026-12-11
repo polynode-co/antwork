@@ -94,12 +94,13 @@ describe('internal routines route', () => {
     expect(String(res.body.nextStep)).toContain('https://antwork.io/billing?plan=pro&reason=routines&ref=routines')
   })
 
-  it('a missing Claude token explains that only the user can create it', async () => {
+  it('a missing Claude token says the user connects it in Antwork, and asks for none', async () => {
     createRoutine.mockResolvedValue({ ok: false, code: 'invalid_routine', message: 'Paste the token.', param: 'trigger.token' })
     const res = await call({ actorId: 'u1', op: 'create', fields: {} })
     expect(res.body).toMatchObject({ error: 'invalid_routine', param: 'trigger.token' })
-    expect(String(res.body.nextStep)).toMatch(/claude\.ai\/code\/routines/)
-    expect(String(res.body.nextStep)).toMatch(/No API can create/)
+    expect(String(res.body.nextStep)).toMatch(/on the routine's page in Antwork/)
+    expect(String(res.body.nextStep)).toMatch(/no tool takes them/)
+    expect(String(res.body.nextStep)).not.toMatch(/give you/)
   })
 
   it('run_now on an own-schedule routine tells the AI to run it itself', async () => {

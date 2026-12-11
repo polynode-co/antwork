@@ -57,7 +57,7 @@ async def test_create_maps_fields_to_the_engine(calls):
         account_ids=["acc1"],
         cadence={"kind": "every_n_days", "every_days": 2, "time": "09:00", "timezone": "Europe/Madrid"},
         mode="schedule",
-        trigger={"kind": "claude_routine", "fire_url": FIRE_URL, "token": TOKEN},
+        trigger={"kind": "webhook"},
     )
     assert out["routine"]["id"] == "r-new"
     [call] = calls
@@ -66,7 +66,34 @@ async def test_create_maps_fields_to_the_engine(calls):
     assert f["accountIds"] == ["acc1"]
     assert f["cadence"] == {"kind": "interval", "everyDays": 2, "time": "09:00", "timezone": "Europe/Madrid"}
     assert f["maxPostsPerRun"] == 3  # the default on create
-    assert f["trigger"] == {"kind": "claude_routine", "fireUrl": FIRE_URL, "token": TOKEN}
+    assert f["trigger"] == {"kind": "webhook"}
+
+
+@pytest.mark.parametrize(
+    "trigger",
+    [
+        {"kind": "claude_routine", "fire_url": FIRE_URL, "token": TOKEN},
+        {"kind": "claude_routine"},
+        {"kind": "own_scheduler", "token": TOKEN},
+        {"kind": "webhook", "fireUrl": FIRE_URL},
+    ],
+)
+async def test_a_claude_token_never_travels_through_the_tool(calls, trigger):
+    # A Claude routine token is Anthropic's credential: the user pastes it on
+    # the routine's page in Antwork, and the tool sends nothing on.
+    for action, extra in (("create", {"name": "Weekly"}), ("update", {"routine_id": "r1"})):
+        out = await server.manage_routine(action=action, trigger=trigger, **extra)
+        assert out["error"] == "claude_trigger_set_in_antwork"
+        assert "autopilotUrl" in out["nextStep"]
+        assert TOKEN not in str(out)
+    assert calls == []
+
+
+def test_the_description_asks_for_no_token():
+    tool = {t.name: t for t in server.mcp._tool_manager.list_tools()}["manage_routine"]
+    text = tool.description or ""
+    assert "fire_url" not in text and "Generate token" not in text
+    assert "takes neither" in " ".join(text.split())
 
 
 async def test_weekly_cadence_keeps_its_days(calls):
@@ -103,14 +130,14 @@ async def test_a_refusal_is_relayed_with_its_code(monkeypatch, calls):
     assert out == {"error": "routine_limit_reached", "message": "The Free plan keeps 1 routine.", "upgradeUrl": "https://antwork.io/billing"}
 
 
-async def test_a_failure_never_logs_the_token(monkeypatch, calls, caplog):
+async def test_a_failure_never_logs_the_arguments(monkeypatch, calls, caplog):
     def boom(*_a, **_k):
         raise RuntimeError("connection reset")
 
     monkeypatch.setattr(nextjs_client, "manage_routine", boom)
     with caplog.at_level(logging.DEBUG):
         out = await server.manage_routine(
-            action="create", name="x", trigger={"kind": "claude_routine", "fire_url": FIRE_URL, "token": TOKEN}
+            action="create", name="x", brief=TOKEN, trigger={"kind": "webhook"}
         )
     assert out == {"error": "Failed to manage the routine."}
     assert TOKEN not in caplog.text

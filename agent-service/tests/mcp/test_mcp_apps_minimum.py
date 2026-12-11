@@ -107,7 +107,7 @@ def test_draft_links_are_the_two_next_steps(public_url):
 
 def test_instructions_offer_the_next_step_as_a_choice():
     text = server.mcp.instructions or ""
-    assert "offer the user its next step as a choice" in text
+    assert "next step is the user's choice" in text
     assert "`publishUrl` and `scheduleUrl`" in text
 
 

@@ -138,7 +138,7 @@ def test_comment_tools_name_the_networks_that_never_share_comments(name):
     desc = _description(name)
     for network in NEVER_SHARE:
         assert network in desc
-    assert "skip" in desc
+    assert "never share comments" in desc
 
 
 async def test_reply_sends_the_approved_text(monkeypatch):
@@ -237,7 +237,7 @@ async def test_get_post_says_when_comments_can_be_hidden(monkeypatch):
 def test_the_instructions_require_approval_before_a_reply():
     text = server.mcp.instructions or ""
     assert "reply_to_comment" in text
-    assert "approved the exact text" in text
+    assert "exact text the user approved" in text
 
 
 # #3367: an account's own post made outside Antwork, by the id fetch_platform_posts gave.

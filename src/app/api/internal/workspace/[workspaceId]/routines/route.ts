@@ -25,15 +25,20 @@ export const dynamic = 'force-dynamic';
  * → { routines } | { routine } | { deleted } | { outcome, reason, routine };
  *   a refusal is { error: <code>, message, param?, upgradeUrl?, nextStep? }.
  *
- * `fields.trigger.token` (a Claude routine token) is sealed by the engine and
- * never answered back: routines carry only its last four characters.
+ * `manage_routine` sends no Claude routine token (the user pastes it on the
+ * routine's page); a stored one is never answered back: routines carry only
+ * its last four characters.
  */
 
 const OPS = new Set(['list', 'get', 'create', 'update', 'pause', 'resume', 'delete', 'run_now']);
 
-/** Claude routine triggers come from claude.ai; nothing creates them for the user. */
+/**
+ * A Claude routine's trigger URL and token are pasted by the user on the
+ * routine's page, never handed to a tool: the token is Anthropic's credential,
+ * and `manage_routine` refuses a trigger that carries one before it gets here.
+ */
 const CLAUDE_TRIGGER_STEP =
-  'Ask the user to create the routine in Claude: claude.ai/code/routines → New routine with the Antwork connector and setup.prompt as its prompt → Add trigger → API → Generate token, then give you the URL and the token (shown once). No API can create a Claude routine or its token. Or use trigger {kind: "own_scheduler"} and put setup.prompt in the AI\'s own scheduled task.';
+  'A Claude routine trigger is connected by the user on the routine\'s page in Antwork (Runs from: Claude routine), where they paste its URL and token themselves; no tool takes them. The routine saves with trigger {kind: "own_scheduler"}, with setup.prompt as the text of the AI\'s own scheduled task.';
 
 function refusal(r: RoutineRefusal) {
   const status =

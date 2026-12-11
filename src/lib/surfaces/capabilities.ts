@@ -440,7 +440,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/routines/routines-page.tsx',
     ),
     mcp: okNote(
-      'ChatGPT subscribes through MCP Events (`events/list`, `events/subscribe`, `events/unsubscribe`, answered in agent-service/app/mcp/events.py; MCP_EVENTS_ENABLED=0 turns them off) to `routine.due`; the run itself is routine_run. Choosing the trigger is part of routine_manage (web or MCP).',
+      'ChatGPT subscribes through MCP Events (`events/list`, `events/subscribe`, `events/unsubscribe`, answered in agent-service/app/mcp/events.py; MCP_EVENTS_ENABLED=0 turns them off) to `routine.due`; the run itself is routine_run. Choosing own_scheduler, chatgpt_events or webhook is part of routine_manage (web or MCP); a Claude routine trigger is set on the web only, because its URL and token are the user\'s to paste and `manage_routine` takes neither (`claude_trigger_set_in_antwork`).',
       'get_post_context',
     ),
     api: okNote(
