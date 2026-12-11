@@ -360,7 +360,7 @@ const LABELS = {
     h1: 'Post to social media from Telegram',
     proofEyebrow: 'In Telegram',
     proofTitle: 'What a message to your bot does',
-    dotFieldChips: ['OpenClaw or Hermes Agent', 'Your own Telegram bot', 'You approve every post'],
+    dotFieldChips: ['OpenClaw or Hermes Agent', 'Your own Telegram bot', 'You decide what goes out'],
     lede:
       'Make a Telegram bot, put OpenClaw or Hermes Agent behind it, and connect the agent to Antwork. Then a message to your bot drafts, schedules and publishes to your social accounts.',
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
@@ -374,7 +374,7 @@ const LABELS = {
     facts: [
       { title: 'You chat, the agent posts', body: 'Your agent reads your recent posts, writes the draft and sends it through Antwork.' },
       { title: 'Every network, one connector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, Telegram channels and Google Business Profile locations.' },
-      { title: 'Nothing goes out unasked', body: 'Drafts stay drafts. Scheduling or publishing is a separate step you ask for.' },
+      { title: 'Drafts stay drafts', body: 'Scheduling or publishing is a separate step you ask for, or a routine you set up.' },
     ],
     botEyebrow: 'First, the bot',
     botTitle: 'Make your Telegram bot',
@@ -500,7 +500,7 @@ const LABELS = {
     h1: 'Publica en redes sociales desde Telegram',
     proofEyebrow: 'En Telegram',
     proofTitle: 'Qué hace un mensaje a tu bot',
-    dotFieldChips: ['OpenClaw o Hermes Agent', 'Tu propio bot de Telegram', 'Apruebas cada publicación'],
+    dotFieldChips: ['OpenClaw o Hermes Agent', 'Tu propio bot de Telegram', 'Tú decides qué sale'],
     lede:
       'Crea un bot de Telegram, pon OpenClaw o Hermes Agent detrás y conecta el agente a Antwork. A partir de ahí, un mensaje a tu bot redacta, programa y publica en tus cuentas sociales.',
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
@@ -514,7 +514,7 @@ const LABELS = {
     facts: [
       { title: 'Tú escribes, el agente publica', body: 'Tu agente lee tus publicaciones recientes, escribe el borrador y lo envía a través de Antwork.' },
       { title: 'Todas las redes, un conector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, canales de Telegram y ubicaciones de Google Business Profile.' },
-      { title: 'Nada sale sin que lo pidas', body: 'Los borradores se quedan como borradores. Programar o publicar es un paso aparte que tú pides.' },
+      { title: 'Los borradores se quedan como borradores', body: 'Programar o publicar es un paso aparte que tú pides, o una rutina que tú configuras.' },
     ],
     botEyebrow: 'Primero, el bot',
     botTitle: 'Crea tu bot de Telegram',

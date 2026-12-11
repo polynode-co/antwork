@@ -416,7 +416,7 @@ const LABELS = {
     h1: 'Post to social media from WhatsApp',
     proofEyebrow: 'In WhatsApp',
     proofTitle: 'What a message to your assistant does',
-    dotFieldChips: ['Four assistants in WhatsApp', 'No API key', 'You approve every post'],
+    dotFieldChips: ['Four assistants in WhatsApp', 'No API key', 'You decide what goes out'],
     lede:
       'WhatsApp cannot post to Instagram or LinkedIn on its own. Four AI assistants that live in WhatsApp can, through Antwork: text one, and it drafts, schedules and publishes to your accounts.',
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
@@ -430,7 +430,7 @@ const LABELS = {
     facts: [
       { title: 'You chat, the assistant posts', body: 'Your assistant reads your recent posts, writes the draft and sends it through Antwork.' },
       { title: 'Every network, one Antwork account', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, Telegram channels and Google Business Profile locations.' },
-      { title: 'Nothing goes out unasked', body: 'Drafts stay drafts. Scheduling or publishing is a separate step you ask for.' },
+      { title: 'Drafts stay drafts', body: 'Scheduling or publishing is a separate step you ask for, or a routine you set up.' },
     ],
     routesEyebrow: 'The assistants',
     routesTitle: 'Four ways to reach Antwork from WhatsApp',
@@ -566,7 +566,7 @@ const LABELS = {
     h1: 'Publica en redes sociales desde WhatsApp',
     proofEyebrow: 'En WhatsApp',
     proofTitle: 'Qué hace un mensaje a tu asistente',
-    dotFieldChips: ['Cuatro asistentes en WhatsApp', 'Sin clave de API', 'Apruebas cada publicación'],
+    dotFieldChips: ['Cuatro asistentes en WhatsApp', 'Sin clave de API', 'Tú decides qué sale'],
     lede:
       'WhatsApp no puede publicar en Instagram ni en LinkedIn por sí solo. Cuatro asistentes de IA que viven en WhatsApp sí pueden, a través de Antwork: les escribes y redactan, programan y publican en tus cuentas.',
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
@@ -580,7 +580,7 @@ const LABELS = {
     facts: [
       { title: 'Tú escribes, el asistente publica', body: 'Tu asistente lee tus publicaciones recientes, escribe el borrador y lo envía a través de Antwork.' },
       { title: 'Todas las redes, una cuenta de Antwork', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, canales de Telegram y ubicaciones de Google Business Profile.' },
-      { title: 'Nada sale sin que lo pidas', body: 'Los borradores se quedan como borradores. Programar o publicar es un paso aparte que tú pides.' },
+      { title: 'Los borradores se quedan como borradores', body: 'Programar o publicar es un paso aparte que tú pides, o una rutina que tú configuras.' },
     ],
     routesEyebrow: 'Los asistentes',
     routesTitle: 'Cuatro formas de llegar a Antwork desde WhatsApp',

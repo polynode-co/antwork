@@ -35,7 +35,7 @@ export const siteConfig = {
     // citing homepages that say that sentence about themselves, so this one
     // says it too. Agents are examples, never the definition.
     title: "AI Social Media Manager: An AI Agent That Posts to All Your Accounts | Antwork",
-    description: `Antwork is the agentic social media scheduler: your AI agent, like Claude, Claude Code or ChatGPT, drafts in your voice and publishes to all your accounts on Instagram, TikTok, YouTube and ${MORE_NETWORKS} more. You approve every post.`,
+    description: `Antwork is the agentic social media scheduler: your AI agent, like Claude, Claude Code or ChatGPT, drafts in your voice and publishes to all your accounts on Instagram, TikTok, YouTube and ${MORE_NETWORKS} more. You decide what goes out.`,
     keywords: [
       "ai social media manager",
       "claude connector for social media",
@@ -62,7 +62,7 @@ export const siteConfig = {
     // Spanish searches name scheduling, not "IA":
     // "gestor de redes sociales", "programar publicaciones".
     title: "Gestor de redes sociales con IA: un agente que publica en todas tus cuentas | Antwork",
-    description: `Antwork es el programador de redes sociales agéntico: tu agente de IA, como Claude, Claude Code o ChatGPT, prepara publicaciones con tu voz, las programa y las publica en todas tus cuentas de Instagram, TikTok, YouTube y ${MORE_NETWORKS} redes más. Tú apruebas cada post.`,
+    description: `Antwork es el programador de redes sociales agéntico: tu agente de IA, como Claude, Claude Code o ChatGPT, prepara publicaciones con tu voz, las programa y las publica en todas tus cuentas de Instagram, TikTok, YouTube y ${MORE_NETWORKS} redes más. Tú decides qué sale.`,
     keywords: [
       "gestor de redes sociales",
       "programar publicaciones instagram",

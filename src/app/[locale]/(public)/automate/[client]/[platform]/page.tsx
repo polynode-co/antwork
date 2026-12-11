@@ -1007,8 +1007,8 @@ const LABELS = {
     seeSetup: 'See the setup',
     shortQuestion: (c: string, p: string) => `Can ${c} post to ${p}?`,
     approvalFact: {
-      title: 'You approve every post',
-      body: 'Drafting and publishing are separate steps. Nothing goes out until you say so.',
+      title: 'You decide what goes out',
+      body: 'Drafting and publishing are separate steps. A post goes out when you ask, or on a schedule you set up.',
     },
     setupTitle: (c: string, p: string, n: number) => `Connect ${c} to ${p} in ${n} steps`,
     mobileTip: (client: string): string | null =>
@@ -1095,7 +1095,7 @@ const LABELS = {
     ctaButton: (c: string, p: string) => `Connect ${c} to ${p}`,
     // The dot-field hero's one button, and its chips.
     dotFieldButton: (client: string) => (client === 'chatgpt' ? 'Open Antwork in ChatGPT' : 'Open Claude with Antwork'),
-    dotFieldChips: ['Drafts in your voice', 'Schedule or publish', 'You approve every post'],
+    dotFieldChips: ['Drafts in your voice', 'Schedule or publish', 'You decide what goes out'],
     copyCommand: 'Copy the install command',
     commandCopied: 'Command copied',
     /* The "native" block. This exists because of what the SERP for "<client>
@@ -1197,8 +1197,8 @@ const LABELS = {
     seeSetup: 'Ver los pasos',
     shortQuestion: (c: string, p: string) => `¿Puede ${c} publicar en ${p}?`,
     approvalFact: {
-      title: 'Apruebas cada publicación',
-      body: 'Redactar y publicar son pasos separados. Nada sale hasta que lo dices.',
+      title: 'Tú decides qué sale',
+      body: 'Redactar y publicar son pasos separados. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
     },
     setupTitle: (c: string, p: string, n: number) => `Conecta ${c} con ${p} en ${n} pasos`,
     mobileTip: (client: string): string | null =>
@@ -1280,7 +1280,7 @@ const LABELS = {
         : `Gratis para ${PLANS.free.accounts} cuentas sociales. Se configura en unos dos minutos.`,
     ctaButton: (c: string, p: string) => `Conecta ${c} con ${p}`,
     dotFieldButton: (client: string) => (client === 'chatgpt' ? 'Abre Antwork en ChatGPT' : 'Abre Claude con Antwork'),
-    dotFieldChips: ['Borradores con tu voz', 'Programa o publica', 'Apruebas cada publicación'],
+    dotFieldChips: ['Borradores con tu voz', 'Programa o publica', 'Tú decides qué sale'],
     copyCommand: 'Copia el comando de instalación',
     commandCopied: 'Comando copiado',
     updated: (d: string) => `Comprobado con el producto el ${d}`,

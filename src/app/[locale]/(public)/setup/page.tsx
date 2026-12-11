@@ -51,7 +51,7 @@ const L = {
     copiedUrl: 'Copied',
     trust: [
       ['Sign in, no keys', 'OAuth in your browser. There is no API key to paste into a chat, a file or a repository.'],
-      ['Nothing posts during setup', 'Your AI only reads to check the connection. Every post later starts as a draft you approve.'],
+      ['Nothing posts during setup', 'Your AI only reads to check the connection. Every post later starts as a draft.'],
       ['Free to start', `The Free plan has ${PLANS.free.accounts} accounts and ${PLANS.free.postsPerMonth} posts a month, and every new account starts with a ${PLANS.trialDays}-day ${PRO} trial. No card.`],
     ],
     agentsLabel: 'For AI agents',
@@ -87,7 +87,7 @@ const L = {
     copiedUrl: 'Copiado',
     trust: [
       ['Inicio de sesión, sin claves', 'OAuth en tu navegador. No hay clave de API que pegar en un chat, un archivo o un repositorio.'],
-      ['No se publica nada al configurar', 'Tu IA solo lee para comprobar la conexión. Cada post empieza después como un borrador que apruebas.'],
+      ['No se publica nada al configurar', 'Tu IA solo lee para comprobar la conexión. Cada post empieza después como un borrador.'],
       ['Gratis para empezar', `El plan Free tiene ${PLANS.free.accounts} cuentas y ${PLANS.free.postsPerMonth} publicaciones al mes, y toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PRO}. Sin tarjeta.`],
     ],
     agentsLabel: 'Para agentes de IA',

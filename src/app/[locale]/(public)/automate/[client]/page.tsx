@@ -876,7 +876,7 @@ const LABELS = {
         : client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
           ? `Open Antwork in ${c}`
           : `Add Antwork to ${c}`,
-    dotFieldChips: (n: number) => [`${n} networks`, 'Drafts in your voice', 'You approve every post'],
+    dotFieldChips: (n: number) => [`${n} networks`, 'Drafts in your voice', 'You decide what goes out'],
     dotFieldLedeWorkflow: (c: string) => `Add Antwork to a ${c} workflow and every run saves a draft for each account, in its voice. You publish from Antwork.`,
     dotFieldChipsWorkflow: (n: number) => [`${n} networks`, 'Drafts in each account’s voice', 'You publish from Antwork'],
     dotFieldCatalog: (c: string) => `Open Antwork in ${c}`,
@@ -899,7 +899,7 @@ const LABELS = {
       isWorkflowTool(client)
         ? `Add Antwork to a ${c} workflow and every run saves a draft for ${list}, written in that account's voice. Workflows create drafts only; publishing stays your step in Antwork.`
         : isChatApp(client)
-        ? `Connect ${list} once, then ask ${c} to draft, schedule and publish to all of them from one chat. Each post is written for its platform, and nothing goes out until you approve it.`
+        ? `Connect ${list} once, then ask ${c} to draft, schedule and publish to all of them from one chat. Each post is written for its platform, and a post goes out when you ask, or on a schedule you set up.`
         : `Add Antwork to ${c}, then draft, schedule and publish to ${list} without leaving it: launch posts from a changelog, the same idea written for each account.`,
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     fineWithKey: `Free for ${PLANS.free.accounts} social accounts. No card.`,
@@ -962,7 +962,7 @@ const LABELS = {
     facts: (n: number, c: string) => [
       { title: `${n} platforms, one connector`, body: `Every account you connect is there in the same ${c} chat.` },
       { title: 'One idea, a post per account', body: "Each version is written for its platform and that account's voice." },
-      { title: 'You approve every post', body: 'Drafting and publishing are separate steps. Nothing goes out until you say so.' },
+      { title: 'You decide what goes out', body: 'Drafting and publishing are separate steps. A post goes out when you ask, or on a schedule you set up.' },
     ],
     platformsEyebrow: 'Pick your platform',
     platformsTitle: (c: string) => `Where ${c} can post`,
@@ -1020,7 +1020,7 @@ const LABELS = {
     videoTitle: (s: number) => `Prefer to watch? The whole setup in ${s} seconds.`,
     promptsEyebrow: 'What you can ask',
     promptsTitle: (c: string) => `Run every account from ${c}`,
-    promptsSub: 'One request, a draft for every account. Nothing is scheduled or published until you say so.',
+    promptsSub: 'One request, a draft for every account. A post goes out when you ask, or on a schedule you set up.',
     showcase: {
       groups: { plan: 'Plan', publish: 'Publish', learn: 'Learn' },
       newChat: 'New chat',
@@ -1116,7 +1116,7 @@ const LABELS = {
         : client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
           ? `Abre Antwork en ${c}`
           : `Añade Antwork a ${c}`,
-    dotFieldChips: (n: number) => [`${n} redes`, 'Borradores con tu voz', 'Apruebas cada publicación'],
+    dotFieldChips: (n: number) => [`${n} redes`, 'Borradores con tu voz', 'Tú decides qué sale'],
     dotFieldLedeWorkflow: (c: string) => `Añade Antwork a un flujo de ${c} y cada ejecución guarda un borrador para cada cuenta, con su voz. Publicas desde Antwork.`,
     dotFieldChipsWorkflow: (n: number) => [`${n} redes`, 'Borradores con la voz de cada cuenta', 'Publicas desde Antwork'],
     dotFieldCatalog: (c: string) => `Abre Antwork en ${c}`,
@@ -1139,7 +1139,7 @@ const LABELS = {
       isWorkflowTool(client)
         ? `Añade Antwork a un flujo de ${c} y cada ejecución guarda un borrador para ${list}, escrito con el tono de esa cuenta. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.`
         : isChatApp(client)
-        ? `Conecta ${list} una vez y pídele a ${c} que redacte, programe y publique en todas desde un solo chat. Cada publicación se escribe para su plataforma, y nada sale hasta que la apruebas.`
+        ? `Conecta ${list} una vez y pídele a ${c} que redacte, programe y publique en todas desde un solo chat. Cada publicación se escribe para su plataforma, y una publicación sale cuando tú lo pides, o según lo que dejes programado.`
         : `Añade Antwork a ${c} y redacta, programa y publica en ${list} sin salir de él: lanzamientos a partir de un changelog, la misma idea escrita para cada cuenta.`,
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     fineWithKey: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta.`,
@@ -1202,7 +1202,7 @@ const LABELS = {
     facts: (n: number, c: string) => [
       { title: `${n} plataformas, un conector`, body: `Todas las cuentas que conectas están en el mismo chat de ${c}.` },
       { title: 'Una idea, una publicación por cuenta', body: 'Cada versión se escribe para su plataforma y con la voz de esa cuenta.' },
-      { title: 'Apruebas cada publicación', body: 'Redactar y publicar son pasos separados. Nada sale hasta que lo dices.' },
+      { title: 'Tú decides qué sale', body: 'Redactar y publicar son pasos separados. Una publicación sale cuando tú lo pides, o según lo que dejes programado.' },
     ],
     platformsEyebrow: 'Elige tu plataforma',
     platformsTitle: (c: string) => `Dónde puede publicar ${c}`,
@@ -1260,7 +1260,7 @@ const LABELS = {
     videoTitle: (s: number) => `¿Prefieres verlo? Toda la configuración en ${s} segundos.`,
     promptsEyebrow: 'Qué puedes pedir',
     promptsTitle: (c: string) => `Gestiona todas tus cuentas desde ${c}`,
-    promptsSub: 'Una petición, un borrador para cada cuenta. No se programa ni se publica nada hasta que lo digas.',
+    promptsSub: 'Una petición, un borrador para cada cuenta. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
     showcase: {
       groups: { plan: 'Planificar', publish: 'Publicar', learn: 'Aprender' },
       newChat: 'Nuevo chat',

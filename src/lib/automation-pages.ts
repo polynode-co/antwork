@@ -4171,7 +4171,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post to social media?',
           answer:
-            `Yes, through a connector. With Antwork, Claude publishes to ${listNames(PUBLIC_PLATFORM_NAMES, 'en')} from the same conversation, each account connected once through that platform's own sign-in. Drafting and publishing are separate steps, so nothing goes out until you say so.`,
+            `Yes, through a connector. With Antwork, Claude publishes to ${listNames(PUBLIC_PLATFORM_NAMES, 'en')} from the same conversation, each account connected once through that platform's own sign-in. Drafting and publishing are separate steps, so a post goes out when you ask, or on a schedule you set up.`,
         },
         {
           question: 'Can I connect a personal Instagram account?',
@@ -4226,7 +4226,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar en redes sociales?',
           answer:
-            `Sí, mediante un conector. Con Antwork, Claude publica en ${listNames(PUBLIC_PLATFORM_NAMES, 'es')} desde la misma conversación, con cada cuenta conectada una vez con el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.`,
+            `Sí, mediante un conector. Con Antwork, Claude publica en ${listNames(PUBLIC_PLATFORM_NAMES, 'es')} desde la misma conversación, con cada cuenta conectada una vez con el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que una publicación sale cuando tú lo pides, o según lo que dejes programado.`,
         },
         {
           question: '¿Puedo conectar una cuenta personal de Instagram?',
@@ -4270,7 +4270,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post to Facebook?',
           answer:
-            'Yes, to a Facebook Page, through a connector. With Antwork connected, Claude drafts a post in the conversation, shows it to you, and schedules or publishes it to the Page you choose once you approve. Nothing goes out until you ask for it.',
+            'Yes, to a Facebook Page, through a connector. With Antwork connected, Claude drafts a post in the conversation, shows it to you, and schedules or publishes it to the Page you choose once you approve. A post goes out when you ask, or on a schedule you set up.',
         },
         {
           question: 'Can Claude post to my personal Facebook profile?',
@@ -4310,7 +4310,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar en Facebook?',
           answer:
-            'Sí, en una Página de Facebook, mediante un conector. Con Antwork conectado, Claude redacta el post en la conversación, te lo enseña y lo programa o publica en la Página que elijas cuando lo apruebas. Nada sale hasta que lo pides.',
+            'Sí, en una Página de Facebook, mediante un conector. Con Antwork conectado, Claude redacta el post en la conversación, te lo enseña y lo programa o publica en la Página que elijas cuando lo apruebas. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
         },
         {
           question: '¿Puede Claude publicar en mi perfil personal de Facebook?',
@@ -4351,7 +4351,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post to TikTok?',
           answer:
-            'Yes, through a connector. With Antwork connected, Claude writes the caption for a video you provide, shows you the post, and schedules or publishes it to your TikTok account once you approve. Nothing goes out until you ask for it.',
+            'Yes, through a connector. With Antwork connected, Claude writes the caption for a video you provide, shows you the post, and schedules or publishes it to your TikTok account once you approve. A post goes out when you ask, or on a schedule you set up.',
         },
         {
           question: 'Will my TikTok posts be public?',
@@ -4416,7 +4416,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar en TikTok?',
           answer:
-            'Sí, mediante un conector. Con Antwork conectado, Claude escribe el texto de un vídeo que tú aportas, te enseña la publicación y la programa o publica en tu cuenta de TikTok cuando la apruebas. Nada sale hasta que lo pides.',
+            'Sí, mediante un conector. Con Antwork conectado, Claude escribe el texto de un vídeo que tú aportas, te enseña la publicación y la programa o publica en tu cuenta de TikTok cuando la apruebas. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
         },
         {
           question: '¿Serán públicas mis publicaciones de TikTok?',
@@ -4492,7 +4492,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude upload videos to YouTube?',
           answer:
-            'Yes, through a connector. With Antwork connected, Claude writes the title and description for a video you provide, shows you the post, and uploads it to your channel now or at the time you choose once you approve. Nothing goes out until you ask for it.',
+            'Yes, through a connector. With Antwork connected, Claude writes the title and description for a video you provide, shows you the post, and uploads it to your channel now or at the time you choose once you approve. A post goes out when you ask, or on a schedule you set up.',
         },
         {
           question: 'Do I need my own Google Cloud project or YouTube API key?',
@@ -4559,7 +4559,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude subir vídeos a YouTube?',
           answer:
-            'Sí, mediante un conector. Con Antwork conectado, Claude escribe el título y la descripción de un vídeo que tú aportas, te enseña la publicación y la sube a tu canal ahora o a la hora que elijas cuando la apruebas. Nada sale hasta que lo pides.',
+            'Sí, mediante un conector. Con Antwork conectado, Claude escribe el título y la descripción de un vídeo que tú aportas, te enseña la publicación y la sube a tu canal ahora o a la hora que elijas cuando la apruebas. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
         },
         {
           question: '¿Necesito mi propio proyecto de Google Cloud o una clave de la API de YouTube?',
@@ -4628,7 +4628,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post to X (Twitter)?',
           answer:
-            'Yes, through a connector. With Antwork connected, Claude drafts the post in the conversation, shows it to you, and publishes it or schedules it for later once you approve. Nothing goes out until you ask for it.',
+            'Yes, through a connector. With Antwork connected, Claude drafts the post in the conversation, shows it to you, and publishes it or schedules it for later once you approve. A post goes out when you ask, or on a schedule you set up.',
         },
         {
           question: 'Will Claude get the X character count right?',
@@ -4668,7 +4668,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar en X (Twitter)?',
           answer:
-            'Sí, mediante un conector. Con Antwork conectado, Claude redacta la publicación en la conversación, te la enseña y la publica o la programa para más tarde cuando la apruebas. Nada sale hasta que lo pides.',
+            'Sí, mediante un conector. Con Antwork conectado, Claude redacta la publicación en la conversación, te la enseña y la publica o la programa para más tarde cuando la apruebas. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
         },
         {
           question: '¿Contará bien Claude los caracteres de X?',
@@ -4774,7 +4774,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
       answer:
-        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels, Reels and Stories from inside the conversation, through Instagram\'s official publishing API, and nothing goes out until you approve it. No password shared, no API key, no Facebook Page to link, no browser extension. Most guides to connecting ChatGPT to Instagram describe analytics connectors, which bring your Instagram numbers into the chat but do not publish; Antwork is the publishing side.',
+        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels, Reels and Stories from inside the conversation, through Instagram\'s official publishing API, and a post goes out when you ask, or on a schedule you set up. No password shared, no API key, no Facebook Page to link, no browser extension. Most guides to connecting ChatGPT to Instagram describe analytics connectors, which bring your Instagram numbers into the chat but do not publish; Antwork is the publishing side.',
       boundary:
         `Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts (${METRICS_PLAN.en}). It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.`,
       native:
@@ -4842,7 +4842,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'Añades Antwork desde las apps de ChatGPT y apruebas tu cuenta de Empresa o Creador una vez. Después ChatGPT escribe el copy con tu voz, adjunta tus fotos o tu vídeo y publica o programa cuando lo apruebas, sin copiar y pegar en Instagram.',
       answer:
-        'Sí. Para conectar ChatGPT con Instagram usas Antwork, una app del directorio de apps de ChatGPT construida sobre Model Context Protocol (MCP), con la que ChatGPT publica directamente en tu cuenta. Son tres pasos: abres Antwork en el directorio de apps de ChatGPT y haces clic en Connect, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí le pides la publicación en el chat: ChatGPT escribe el copy con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica posts, carruseles, Reels e historias mediante la API oficial de publicación de Instagram. Nada sale hasta que lo apruebas. Ya no hace falta pedirle el texto a ChatGPT y pegarlo a mano en la app de Instagram, y no hay contraseña que compartir, ni clave de API, ni Página de Facebook que vincular, ni extensión de navegador.',
+        'Sí. Para conectar ChatGPT con Instagram usas Antwork, una app del directorio de apps de ChatGPT construida sobre Model Context Protocol (MCP), con la que ChatGPT publica directamente en tu cuenta. Son tres pasos: abres Antwork en el directorio de apps de ChatGPT y haces clic en Connect, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí le pides la publicación en el chat: ChatGPT escribe el copy con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica posts, carruseles, Reels e historias mediante la API oficial de publicación de Instagram. Una publicación sale cuando tú lo pides, o según lo que dejes programado. Ya no hace falta pedirle el texto a ChatGPT y pegarlo a mano en la app de Instagram, y no hay contraseña que compartir, ni clave de API, ni Página de Facebook que vincular, ni extensión de navegador.',
       boundary:
         `Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}). No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.`,
       native:
@@ -4927,7 +4927,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can ChatGPT post to X (Twitter) automatically?',
           answer:
-            'It publishes when you ask it to, and it can schedule posts for later. Each post is saved as a draft first and nothing goes out until you confirm, so it is automatic in the sense of no copying and pasting, not in the sense of posting unsupervised.',
+            'It publishes when you ask it to, and it can schedule posts for later. Each post is saved as a draft first and goes out when you ask, so it is automatic in the sense of no copying and pasting. It posts unsupervised only where you set that up, with an Autopilot routine or a repeating post.',
         },
         {
           question: 'Is there a ChatGPT app for X?',
@@ -4989,7 +4989,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede ChatGPT publicar en X (Twitter) automáticamente?',
           answer:
-            'Publica cuando se lo pides y puede programar publicaciones para más tarde. Cada publicación se guarda antes como borrador y nada sale hasta que lo confirmas, así que es automático en el sentido de no copiar y pegar, no en el de publicar sin supervisión.',
+            'Publica cuando se lo pides y puede programar publicaciones para más tarde. Cada publicación se guarda antes como borrador y sale cuando tú lo pides, así que es automático en el sentido de no copiar y pegar. Publica sin supervisión solo donde tú lo configuras, con una rutina de Autopilot o una publicación que se repite.',
         },
         {
           question: '¿Hay una app de ChatGPT para X?',
@@ -5133,7 +5133,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Necesito Meta Business Suite, Zapier o Make?',
           answer:
-            'Para publicar desde ChatGPT, no. Meta Business Suite programa posts de Página, pero los escribes o pegas tú allí. Zapier y Make pueden publicar en una Página desde un flujo que diseñas, algo útil cuando la publicación la dispara algo fuera del chat. Con Antwork es el propio ChatGPT quien redacta, programa y publica, y tú apruebas cada post en la conversación.',
+            'Para publicar desde ChatGPT, no. Meta Business Suite programa posts de Página, pero los escribes o pegas tú allí. Zapier y Make pueden publicar en una Página desde un flujo que diseñas, algo útil cuando la publicación la dispara algo fuera del chat. Con Antwork es el propio ChatGPT quien redacta, programa y publica, y tú decides qué sale en la conversación.',
         },
         {
           question: '¿Cómo conecto ChatGPT con Facebook?',
@@ -5190,7 +5190,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can ChatGPT post to TikTok?',
           answer:
-            'Yes, with an app connected. With Antwork, ChatGPT writes the caption for a video you provide, shows you the post, and publishes or schedules it to your TikTok account once you approve. Nothing goes out until you ask for it, and ChatGPT asks for your permission before an app writes anything.',
+            'Yes, with an app connected. With Antwork, ChatGPT writes the caption for a video you provide, shows you the post, and publishes or schedules it to your TikTok account once you approve. A post goes out when you ask, or on a schedule you set up, and ChatGPT asks for your permission before an app writes anything.',
         },
         {
           question: 'How do I schedule TikTok posts from ChatGPT?',
@@ -5265,7 +5265,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede ChatGPT publicar en TikTok?',
           answer:
-            'Sí, con una app conectada. Con Antwork, ChatGPT escribe el texto de un vídeo que tú aportas, te enseña la publicación y la publica o programa en tu cuenta de TikTok cuando la apruebas. Nada sale hasta que lo pides, y ChatGPT te pide permiso antes de que una app escriba nada.',
+            'Sí, con una app conectada. Con Antwork, ChatGPT escribe el texto de un vídeo que tú aportas, te enseña la publicación y la publica o programa en tu cuenta de TikTok cuando la apruebas. Una publicación sale cuando tú lo pides, o según lo que dejes programado, y ChatGPT te pide permiso antes de que una app escriba nada.',
         },
         {
           question: '¿Cómo programo publicaciones de TikTok desde ChatGPT?',
