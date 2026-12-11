@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { PenLine } from 'lucide-react'
+import { List, PenLine } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -13,53 +13,69 @@ import { sortPostSections, type PostSort } from '@/components/posts/shared/post-
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { buildSections, limitSections } from '@/components/posts/shared/post-sections'
 import { getPostOverallStatus, getPostPlatformAccounts } from '@/components/posts/shared/table-utils'
+import { accountPosts } from '@/lib/metrics/analytics-overview'
 
 /** Rows per "Load more", as on the Posts page. */
 const PAGE = 25
 
-/** The account's posts in the workspace's loaded list, every status. */
-export function useAccountPostRows(workspaceId: string, accountId: string): { rows: PostRow[]; loading: boolean } {
+/**
+ * The account's posts in the workspace's loaded list: every status, or with
+ * `only`, just those posts (Analytics passes the ones published in its
+ * window). `only: null` means that list is not known yet, and reads as loading.
+ */
+export function useAccountPostRows(
+  workspaceId: string,
+  accountId: string,
+  only?: ReadonlySet<string> | null,
+): { rows: PostRow[]; loading: boolean } {
   const { scheduledPosts, loading, postsLoading } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
   const rows = React.useMemo(
     () =>
-      scheduledPosts
-        .filter((post) => post.workspaceId === workspaceId && post.accountId === accountId)
-        .map((post) => {
-          const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-          return {
-            post,
-            platform: platformAccounts[0]?.platform ?? post.platform ?? '',
-            account: platformAccounts[0]?.account ?? null,
-            platformStatus: getPostOverallStatus(post),
-            platformAccounts,
-          }
-        }),
-    [scheduledPosts, workspaceId, accountId, socialAccounts],
+      accountPosts(scheduledPosts, workspaceId, accountId, only).map((post) => {
+        const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
+        return {
+          post,
+          platform: platformAccounts[0]?.platform ?? post.platform ?? '',
+          account: platformAccounts[0]?.account ?? null,
+          platformStatus: getPostOverallStatus(post),
+          platformAccounts,
+        }
+      }),
+    [scheduledPosts, workspaceId, accountId, socialAccounts, only],
   )
-  return { rows, loading: loading || postsLoading }
+  return { rows, loading: loading || postsLoading || only === null }
 }
 
 /**
- * One account's posts on its analytics tab: the Posts page's table, already
- * narrowed to the account, every status (drafts, scheduled, published, failed),
- * sectioned and paged the same way. Bulk actions and deleting stay on Posts.
- * `readOnly` (the account page) drops the row menu: the rows only open and preview.
+ * One account's posts: the Posts page's table, already narrowed to the
+ * account, sectioned and paged the same way. Bulk actions and deleting stay
+ * on Posts. `readOnly` (the account page) drops the row menu: the rows only
+ * open and preview.
+ *
+ * Without `published` (the account page) it lists every status. Analytics
+ * passes `published`, the posts published in its window, and lists only
+ * those: they all have a publish date, so they fall under the published
+ * sections, newest first, and drafts and scheduled posts stay on Posts.
  */
 export function AccountPosts({
   workspaceId,
   accountId,
   readOnly = false,
+  published,
 }: {
   workspaceId: string
   accountId: string
   readOnly?: boolean
+  /** Null while that list loads. */
+  published?: ReadonlySet<string> | null
 }) {
   const router = useRouter()
   const t = useTranslations('posts')
   const tList = useTranslations('posts.list')
   const { refreshPosts } = useWorkspace()
-  const { rows, loading } = useAccountPostRows(workspaceId, accountId)
+  const { rows, loading } = useAccountPostRows(workspaceId, accountId, published)
+  const onlyPublished = published !== undefined
   const [now] = React.useState(() => new Date())
   const [limit, setLimit] = React.useState(PAGE)
   const [sort, setSort] = React.useState<PostSort | null>(null)
@@ -88,13 +104,26 @@ export function AccountPosts({
           setLimit(PAGE)
         }}
         empty={
-          // The table gets no filter here, so an empty table means the account has no posts.
+          // The table gets no filter of its own here, so an empty table means
+          // the account has no posts, or none published in the window.
           <div className="flex flex-col items-center gap-3 rounded-[6px] border border-rule bg-white py-14 text-center font-sans text-[13px] text-ink-muted">
-            <span>{t('accountEmpty')}</span>
-            <Link href={`/workspace/${workspaceId}/compose`} className={flatButtonClass('neutral', 'sm')}>
-              <PenLine className="h-3.5 w-3.5" aria-hidden />
-              {t('accountEmptyAction')}
-            </Link>
+            {onlyPublished ? (
+              <>
+                <span>{t('accountNonePublished')}</span>
+                <Link href={`/workspace/${workspaceId}/posts`} className={flatButtonClass('neutral', 'sm')}>
+                  <List className="h-3.5 w-3.5" aria-hidden />
+                  {t('accountNonePublishedAction')}
+                </Link>
+              </>
+            ) : (
+              <>
+                <span>{t('accountEmpty')}</span>
+                <Link href={`/workspace/${workspaceId}/compose`} className={flatButtonClass('neutral', 'sm')}>
+                  <PenLine className="h-3.5 w-3.5" aria-hidden />
+                  {t('accountEmptyAction')}
+                </Link>
+              </>
+            )}
           </div>
         }
       />

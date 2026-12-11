@@ -293,6 +293,26 @@ export function formatFinding(rows: PerformanceRow[], platform: string, metric: 
   }
 }
 
+/**
+ * The posts an account's Analytics → Posts view lists: those in its report
+ * rows, which are only posts published in the window (`status: published`,
+ * not deleted), with or without metrics read. Drafts, scheduled, held and
+ * failed posts are never in them, so the view, its count and the CSV agree.
+ */
+export function reportedPostIds(rows: ReadonlyArray<Pick<PerformanceRow, 'postId'>>): Set<string> {
+  return new Set(rows.map((r) => r.postId))
+}
+
+/** One account's posts out of a workspace's list, and with `only`, just those. */
+export function accountPosts<T extends { id: string; workspaceId: string; accountId?: string }>(
+  posts: T[],
+  workspaceId: string,
+  accountId: string,
+  only?: ReadonlySet<string> | null,
+): T[] {
+  return posts.filter((p) => p.workspaceId === workspaceId && p.accountId === accountId && (!only || only.has(p.id)))
+}
+
 /** Rows grouped by the account that published them. */
 export function rowsByAccount(rows: PerformanceRow[]): Map<string, PerformanceRow[]> {
   const out = new Map<string, PerformanceRow[]>()
