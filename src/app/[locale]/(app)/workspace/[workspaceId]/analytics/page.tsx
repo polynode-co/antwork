@@ -33,7 +33,7 @@ import { lastRead } from '@/lib/metrics/platform-analytics'
 import { AccountPosts, useAccountPostRows } from '@/components/workspace/analytics/account-posts'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
-import { outcomeTiles, rowsByAccount } from '@/lib/metrics/analytics-overview'
+import { outcomeTiles, reportedPostIds, rowsByAccount } from '@/lib/metrics/analytics-overview'
 import { workspaceFindings } from '@/lib/metrics/do-more'
 import type { PerformanceAccount, WorkspacePerformance } from '@/lib/metrics/performance'
 import type { AccountSeries, WorkspaceSeries } from '@/lib/metrics/account-series'
@@ -206,12 +206,6 @@ export default function AnalyticsPage() {
   // An account id that is not one of this workspace's accounts reads as "All".
   const account = accountId ? tabAccounts.find((a) => a.id === accountId) ?? null : null
 
-  // One account opens on its analytics; "Posts" lists every post of it. The
-  // choice belongs to the account it was made on, so another tab starts over.
-  const [viewFor, setViewFor] = React.useState<{ account: string; view: AccountView } | null>(null)
-  const accountView: AccountView = account && viewFor?.account === account.id ? viewFor.view : 'analytics'
-  const { rows: accountPostRows, loading: accountPostsLoading } = useAccountPostRows(workspaceId ?? '', account?.id ?? '')
-
   const tiles = React.useMemo(
     () =>
       series.data
@@ -222,6 +216,22 @@ export default function AnalyticsPage() {
   const heatmap = React.useMemo(() => buildSlotHeatmap(rows), [rows])
   const findings = React.useMemo(() => (perf ? workspaceFindings(perf) : []), [perf])
   const accountRows = React.useMemo(() => (account ? (grouped.get(account.id) ?? []) : []), [account, grouped])
+
+  // One account opens on its analytics; "Posts" lists the posts it published
+  // in the window: the report's rows, so the list, its count and the CSV
+  // agree. The choice belongs to the account it was made on, so another tab
+  // starts over.
+  const [viewFor, setViewFor] = React.useState<{ account: string; view: AccountView } | null>(null)
+  const accountView: AccountView = account && viewFor?.account === account.id ? viewFor.view : 'analytics'
+  const publishedIds = React.useMemo(
+    () => (performance.state === 'ready' ? reportedPostIds(accountRows) : null),
+    [performance.state, accountRows],
+  )
+  const { rows: accountPostRows, loading: accountPostsLoading } = useAccountPostRows(
+    workspaceId ?? '',
+    account?.id ?? '',
+    publishedIds,
+  )
   const accountSeries = account ? seriesById.get(account.id) : undefined
   // The window before, per network: this account's own only when it is the
   // workspace's one account on that network, or another account's posts
@@ -360,8 +370,14 @@ export default function AnalyticsPage() {
         />
       )}
 
-      {account && accountView === 'posts' && workspaceId && (
-        <AccountPosts key={account.id} workspaceId={workspaceId} accountId={account.id} />
+      {account && accountView === 'posts' && workspaceId && !locked && (
+        perfFailed ? (
+          <p className="rounded-[6px] border border-rule bg-band px-4 py-3 font-sans text-[12.5px] text-ink-soft">
+            {tv('loadFailed.posts')}
+          </p>
+        ) : (
+          <AccountPosts key={account.id} workspaceId={workspaceId} accountId={account.id} published={publishedIds} />
+        )
       )}
 
       {firstLoad && !noAccounts && <BrandedLoading variant="inline" />}
@@ -457,7 +473,7 @@ export default function AnalyticsPage() {
 
 type AccountView = 'analytics' | 'posts'
 
-/** One account's two views: its numbers, or every post it has. */
+/** One account's two views: its numbers, or the posts it published in the window. */
 function AccountViewTabs({
   view,
   onChange,

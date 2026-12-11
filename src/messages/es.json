@@ -5067,6 +5067,8 @@
     "noMatches": "Ninguna publicación coincide con estos filtros.",
     "accountEmpty": "Esta cuenta aún no tiene publicaciones.",
     "accountEmptyAction": "Escribir una publicación",
+    "accountNonePublished": "Esta cuenta no publicó nada en este periodo.",
+    "accountNonePublishedAction": "Ir a Posts",
     "attention": {
       "title": "{count, plural, one {# publicación no se publicó} other {# publicaciones no se publicaron}}",
       "subtitle": "Vuelve a intentarlo, o abre una para corregirla antes.",
