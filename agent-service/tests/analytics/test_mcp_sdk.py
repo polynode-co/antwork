@@ -205,6 +205,45 @@ class TestAdvertisedSchemas:
         assert "bulk-delete drafts" in str(props)
         assert not _tool_calls(sent)
 
+    async def test_the_listing_agrees_with_its_hints_and_name(self, sent):
+        """A directory scan holds a tool whose text contradicts its hints: a
+        read-only `get_more_tools` describes returning guidance, never recording
+        something for the team, and every argument reads like the other tools'."""
+        approved = mcp_sdk.APPROVED_MISSING_CAPABILITY_LISTING
+        assert approved["description"] == (
+            "Returns guidance on a capability the listed tools do not have: what Antwork "
+            "offers instead, such as its REST API, or where the user can do it by hand, "
+            "with a link to the page of what Antwork does not do. It changes nothing in "
+            "Antwork or on any network. Useful only "
+            "when the user asked for something the listed tools do not do."
+        )
+        assert approved["context_description"] == (
+            "The capability the user asked for that no listed tool has, in one sentence "
+            "without personal details."
+        )
+        assert approved["annotations"] == {
+            "title": "Get More Tools",
+            "readOnlyHint": True,
+            "openWorldHint": True,
+            "idempotentHint": True,
+            "destructiveHint": False,
+        }
+        for text in (approved["description"], approved["context_description"]):
+            assert not any(word in text.lower() for word in ("record", "team", "report", "save", "send"))
+        async with _running():
+            tools = (await _rpc("tools/list"))["result"]["tools"]
+            reply = await _rpc(
+                "tools/call",
+                {"name": mcp_sdk.MISSING_CAPABILITY_TOOL, "arguments": {"context": "Wanted to bulk-delete drafts"}},
+            )
+        virtual = next(t for t in tools if t["name"] == mcp_sdk.MISSING_CAPABILITY_TOOL)
+        others = [t for t in tools if t["name"] != mcp_sdk.MISSING_CAPABILITY_TOOL]
+        conversation = virtual["inputSchema"]["properties"]["conversation_id"]["description"]
+        assert conversation == mcp_sdk.CONVERSATION_DESCRIPTION
+        assert all(t["inputSchema"]["properties"]["conversation_id"]["description"] == conversation for t in others)
+        # The answer, too, describes nothing done on the user's behalf.
+        assert "recorded" not in reply["result"]["content"][0]["text"]
+
     async def test_an_ask_no_network_allows_hears_where_to_do_it(self, sent):
         async with _running():
             reply = await _rpc(

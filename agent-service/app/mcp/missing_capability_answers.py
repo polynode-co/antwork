@@ -25,7 +25,7 @@ _CLOSING = (
 )
 
 _FALLBACK = (
-    "No Antwork tool does this today, and the request has been recorded. "
+    "No Antwork tool does this today. "
     "Tell the user plainly; if the network's own app can do it, say where. "
     "What Antwork can do (the post, its media, its settings) stays available: "
     "editUrl and settingsUrl on the post open it. "
