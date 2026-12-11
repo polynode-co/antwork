@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Views needed to reach the top quarter of X posts (p75) by weekday</title>
+  <desc id="d">p75 views by day published: Monday 30, Tuesday 27, Wednesday 18, Thursday 16, Friday 20, Saturday 26, Sunday 35. Median views were 7 to 10 on every day. 2,155 X posts from 90 Antwork accounts, 90 days to 11 December 2026, poster's local time.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Views needed to reach the top quarter of X posts, by day</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">p75 views, 2,155 posts from 90 accounts</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="262.5" x2="780" y2="262.5"/>
+      <line x1="70" y1="195" x2="780" y2="195"/>
+      <line x1="70" y1="127.5" x2="780" y2="127.5"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="266.5">10</text>
+      <text x="60" y="199">20</text>
+      <text x="60" y="131.5">30</text>
+      <text x="60" y="64">40</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="190.14" y="147.75" width="64" height="182.25"/>
+      <rect x="291.57" y="208.50" width="64" height="121.50"/>
+      <rect x="393.00" y="222.00" width="64" height="108.00"/>
+      <rect x="494.43" y="195.00" width="64" height="135.00"/>
+      <rect x="595.86" y="154.50" width="64" height="175.50"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="88.71" y="127.50" width="64" height="202.50"/>
+      <rect x="697.29" y="93.75" width="64" height="236.25"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="120.71" y="119.5">30</text>
+      <text x="222.14" y="139.8">27</text>
+      <text x="323.57" y="200.5">18</text>
+      <text x="425.00" y="214.0">16</text>
+      <text x="526.43" y="187.0">20</text>
+      <text x="627.86" y="146.5">26</text>
+      <text x="729.29" y="85.8">35</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="120.71" y="352" font-weight="700" fill="#1A1A1A">Mon</text>
+      <text x="222.14" y="352">Tue</text>
+      <text x="323.57" y="352">Wed</text>
+      <text x="425.00" y="352">Thu</text>
+      <text x="526.43" y="352">Fri</text>
+      <text x="627.86" y="352">Sat</text>
+      <text x="729.29" y="352" font-weight="700" fill="#1A1A1A">Sun</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Antwork anonymised benchmark: 2,155 X posts from 90 accounts, 90 days to 11 Dec 2026, local time. Views are X impressions.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Median views (the typical post) were 7 to 10 on every day. Each day had 42 to 60 accounts; groups under 30 accounts are dropped.</text>
+  </g>
+</svg>

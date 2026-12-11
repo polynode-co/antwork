@@ -22,6 +22,7 @@ const DEMO_POSTS = {
     'how-to-get-more-followers-on-instagram',
     'how-to-get-more-views-on-youtube',
     'how-to-schedule-linkedin-posts',
+    'how-to-schedule-tweets',
     'how-often-to-post-on-social-media',
   ],
   es: [
@@ -33,6 +34,7 @@ const DEMO_POSTS = {
     'como-tener-mas-vistas-en-tiktok',
     'como-ganar-seguidores-en-instagram',
     'como-programar-publicaciones-en-linkedin',
+    'como-programar-tweets',
   ],
 }
 
@@ -67,7 +69,7 @@ describe('SchedulingDemo in the data posts', () => {
 
         it('names a platform and a prompt, and every row has a day, a time and a post', () => {
           const open = full[0][0].slice(0, full[0][0].indexOf('>') + 1)
-          expect(open).toMatch(/platform="(instagram|youtube|facebook|tiktok|linkedin)"/)
+          expect(open).toMatch(/platform="(instagram|youtube|facebook|tiktok|linkedin|x)"/)
           expect(open).toMatch(/prompt="[^"]{20,}"/)
           const lines = full[0][1].split('\n').filter((l) => l.trim())
           expect(lines.length).toBeGreaterThanOrEqual(1)
