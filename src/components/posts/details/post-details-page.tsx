@@ -37,6 +37,7 @@ import { reportClientFailure } from '@/lib/client-failure'
 import { offerUploadLimitSchedule, uploadLimitEarliest } from '@/components/posts/shared/upload-limit-offer'
 import { isPostLimitRefusal, offerPostLimitUpgrade } from '@/components/posts/shared/post-limit-offer'
 import { usePostsListHref } from '@/components/posts/shared/posts-view'
+import { POSTS_ORIGIN, postOriginHref, postOriginLabelKey, withPostOrigin, type PostOrigin } from '@/lib/posts/post-origin'
 import {
   offerTikTokAudience,
   rewordTikTokAudience,
@@ -135,15 +136,20 @@ interface PerformanceData {
  *
  * `?platform=` opens the page for a platform the post is no longer bound to
  * (the analytics tables, for posts from before the single-account migration).
+ * `?from=` is the page it was opened from (`post-origin.ts`): the breadcrumb,
+ * the phone's back link and the way out after a delete return there, and
+ * Edit and the other versions carry it on.
  */
 export function PostDetailsPage({
   workspaceId,
   postId,
   platformOverride,
+  origin = POSTS_ORIGIN,
 }: {
   workspaceId: string
   postId: string
   platformOverride: string | null
+  origin?: PostOrigin
 }) {
   const t = useTranslations('posts.details')
   const { state, reload, deleted, gone } = usePostDetails(workspaceId, postId)
@@ -173,6 +179,7 @@ export function PostDetailsPage({
         accounts={state.accounts}
         versions={state.versions}
         platformOverride={platformOverride}
+        origin={origin}
         reload={reload}
         onDeleted={deleted}
       />
@@ -259,6 +266,7 @@ function PostDetails({
   accounts,
   versions,
   platformOverride,
+  origin,
   reload,
   onDeleted,
 }: {
@@ -267,6 +275,7 @@ function PostDetails({
   accounts: SocialAccount[]
   versions: ScheduledPost[]
   platformOverride: string | null
+  origin: PostOrigin
   reload: () => Promise<void>
   /** The post was deleted: refresh the list without reading the post again. */
   onDeleted: () => Promise<void>
@@ -283,8 +292,11 @@ function PostDetails({
   const tApproval = useTranslations('posts.approval')
   const tAlreadyPublished = useTranslations('posts.alreadyPublished')
   const followPublish = usePublishFollower(workspaceId)
-  // The way back to Posts opens the view the list was left in.
+  // The way back: the page this post was opened from (`?from=`), else Posts
+  // in the view the list was left in.
   const postsHref = usePostsListHref(workspaceId)
+  const backHref = postOriginHref(origin, workspaceId, postsHref)
+  const backLabel = tp(postOriginLabelKey(origin))
   const targetOf = (v: ScheduledPost) => publishTargetOf(v, accounts.find((a) => a.id === v.accountId))
 
   const status = detailsStatus(post)
@@ -464,12 +476,13 @@ function PostDetails({
   const charCount = platform ? weightedLength(platform, text) : text.length
 
   // ── Actions ───────────────────────────────────────────────────────────────
-  const goEdit = () => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+  // The composer keeps `?from=`, so its breadcrumb reads origin › Post details › Edit post.
+  const goEdit = () => router.push(withPostOrigin(`/workspace/${workspaceId}/compose?postId=${post.id}`, origin))
   // The failure card's Reschedule lands on the composer's date picker, as the Posts row's Schedule does.
-  const goSchedule = () => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&focus=schedule`)
+  const goSchedule = () => router.push(withPostOrigin(`/workspace/${workspaceId}/compose?postId=${post.id}&focus=schedule`, origin))
   // Duplicate and "Post again" are the compose reuse flow: the content loads,
   // the post id is dropped, and what gets saved is a new draft.
-  const goReuse = () => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
+  const goReuse = () => router.push(withPostOrigin(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`, origin))
   const goConnections = () => router.push(`/workspace/${workspaceId}/connections`)
   const scheduledDate = toDate(post.scheduledFor)
   const calendarHref = scheduledDate
@@ -673,7 +686,7 @@ function PostDetails({
       if (response.ok) {
         toast.success(tDelete('success'))
         setShowDelete(false)
-        router.push(postsHref)
+        router.push(backHref)
         await onDeleted()
       } else {
         // error-reporting: log-only — the body of a non-OK response may not be
@@ -967,9 +980,9 @@ function PostDetails({
         <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-7 pt-4 lg:pt-6 pb-28 lg:pb-12 flex flex-col gap-5 lg:gap-6">
           {/* Mobile top row */}
           <div className="lg:hidden flex items-center justify-between">
-            <Link href={postsHref} className="flex items-center gap-1 font-sans text-[14px] font-medium text-ink">
+            <Link href={backHref} className="flex items-center gap-1 font-sans text-[14px] font-medium text-ink">
               <ChevronLeft className="w-4 h-4" />
-              {tp('breadcrumbPosts')}
+              {backLabel}
             </Link>
             {(hasMenu || canDelete) && menu}
           </div>
@@ -977,9 +990,9 @@ function PostDetails({
           {/* Header */}
           <header className="flex flex-col gap-3">
             <nav className="hidden lg:flex items-center gap-2 font-sans text-[13px] text-ink-soft" aria-label={tp('breadcrumb')}>
-              <Link href={postsHref} className="flex items-center gap-1.5 hover:text-ink">
+              <Link href={backHref} className="flex items-center gap-1.5 hover:text-ink">
                 <ArrowLeft className="w-3.5 h-3.5" />
-                {tp('breadcrumbPosts')}
+                {backLabel}
               </Link>
               <span className="text-ink-muted">/</span>
               <span className="truncate max-w-[480px] text-ink">{title}</span>
@@ -1053,10 +1066,10 @@ function PostDetails({
 
           {/* Versions */}
           <div className="hidden lg:block">
-            <VersionsStrip workspaceId={workspaceId} current={post} versions={versions} accounts={accounts} variant="tabs" />
+            <VersionsStrip workspaceId={workspaceId} origin={origin} current={post} versions={versions} accounts={accounts} variant="tabs" />
           </div>
           <div className="lg:hidden">
-            <VersionsStrip workspaceId={workspaceId} current={post} versions={versions} accounts={accounts} variant="chips" />
+            <VersionsStrip workspaceId={workspaceId} origin={origin} current={post} versions={versions} accounts={accounts} variant="chips" />
           </div>
 
           {/* Body: two columns from lg (the post and what people said on the

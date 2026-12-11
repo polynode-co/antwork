@@ -10,6 +10,7 @@ import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
 import { detailsStatus, toDate } from './post-view'
 import { versionLabels } from './version-set'
+import { POSTS_ORIGIN, withPostOrigin, type PostOrigin } from '@/lib/posts/post-origin'
 
 /**
  * The post's versions, one tab per account (Pencil `o8CNN`, `ppNvU`): the
@@ -20,12 +21,15 @@ import { versionLabels } from './version-set'
  */
 export function VersionsStrip({
   workspaceId,
+  origin = POSTS_ORIGIN,
   current,
   versions,
   accounts = [],
   variant,
 }: {
   workspaceId: string
+  /** The page the post was opened from; another version keeps it. */
+  origin?: PostOrigin
   current: ScheduledPost
   versions: ScheduledPost[]
   accounts?: SocialAccount[]
@@ -48,7 +52,7 @@ export function VersionsStrip({
     return { status, text: t('versionDraft') }
   }
 
-  const href = (post: ScheduledPost) => `/workspace/${workspaceId}/posts/${post.id}`
+  const href = (post: ScheduledPost) => withPostOrigin(`/workspace/${workspaceId}/posts/${post.id}`, origin)
   const single = versions.length < 2
   const labels = versionLabels(versions, accounts)
 

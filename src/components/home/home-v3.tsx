@@ -11,6 +11,10 @@ import type { Pulse, PulseMetric } from '@/lib/home/insights'
 import type { WeekDay } from '@/lib/home/week'
 import type { ScheduledPost } from '@/types/database'
 import { ReconnectBadge } from '@/components/posts/shared/reconnect-badge'
+import { withPostOrigin, type PostOrigin } from '@/lib/posts/post-origin'
+
+/** Up next opens a post's details, whose breadcrumb leads back to Home. */
+const HOME_ORIGIN: PostOrigin = { page: 'home' }
 
 /**
  * Home v3 ("WS · Home v3" / "Mobile — Home v3" in antwork.pen, 2026-11-11):
@@ -172,7 +176,7 @@ export function UpNext({
         return (
           <li key={post.id} className="min-w-0">
             <Link
-              href={`${base}/compose?postId=${post.id}` as never}
+              href={withPostOrigin(`${base}/posts/${post.id}`, HOME_ORIGIN) as never}
               className="group flex md:items-start items-center gap-3 min-w-0"
             >
               <PlatformTile platform={post.platform ?? ''} />

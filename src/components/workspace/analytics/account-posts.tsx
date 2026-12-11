@@ -14,6 +14,7 @@ import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-
 import { buildSections, limitSections } from '@/components/posts/shared/post-sections'
 import { getPostOverallStatus, getPostPlatformAccounts } from '@/components/posts/shared/table-utils'
 import { accountPosts } from '@/lib/metrics/analytics-overview'
+import { POSTS_ORIGIN, withPostOrigin, type PostOrigin } from '@/lib/posts/post-origin'
 
 /** Rows per "Load more", as on the Posts page. */
 const PAGE = 25
@@ -83,7 +84,11 @@ export function AccountPosts({
 
   const sections = React.useMemo(() => sortPostSections(buildSections(rows, now), sort), [rows, now, sort])
   const page = React.useMemo(() => limitSections(sections, limit), [sections, limit])
-  const compose = (postId: string, extra = '') => router.push(`/workspace/${workspaceId}/compose?postId=${postId}${extra}`)
+  // On Analytics (`published` given) a post's breadcrumb returns to Analytics,
+  // on this account (`?from=`).
+  const origin: PostOrigin = onlyPublished ? { page: 'analytics', accountId } : POSTS_ORIGIN
+  const compose = (postId: string, extra = '') =>
+    router.push(withPostOrigin(`/workspace/${workspaceId}/compose?postId=${postId}${extra}`, origin))
 
   return (
     <div className="flex flex-col">
@@ -92,7 +97,7 @@ export function AccountPosts({
         now={now}
         loading={loading}
         hideActions={readOnly}
-        onRowClick={(post) => router.push(`/workspace/${workspaceId}/posts/${post.id}`)}
+        onRowClick={(post) => router.push(withPostOrigin(`/workspace/${workspaceId}/posts/${post.id}`, origin))}
         onPreviewClick={setPreviewRow}
         onEditPost={(post) => compose(post.id)}
         onAddMedia={(post) => compose(post.id, '&focus=media')}
