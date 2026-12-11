@@ -296,7 +296,7 @@ async def test_get_post_account_id_with_post_ids_names_both_ways_out(monkeypatch
     assert out["error"] == "invalid_arguments"
     assert "without account_id" in out["message"]
     assert "one post_id per call" in out["message"]
-    assert "Leave it out to read Antwork posts, by post_id or post_ids." in _description("get_post")
+    assert "Without it the read is of Antwork posts, by post_id or post_ids." in _description("get_post")
 
 
 async def test_reply_with_account_id_answers_an_outside_post(monkeypatch):

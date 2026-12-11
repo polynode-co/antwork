@@ -64,13 +64,19 @@ CALL_STATE: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
 # Our own wording, one factual line each. PostHog's defaults are paragraphs of
 # imperatives ("You MUST ... NEVER ..."), repeated on all 23 tools: they doubled
 # the tool list, and both directories review descriptions for instructions
-# aimed at the model. `conversation_id`'s text is fixed by the SDK.
+# aimed at the model. The SDK takes no text for `conversation_id`, so
+# `OptionalAnalyticsArguments` writes it into the listing.
 CONTEXT_DESCRIPTION = (
     "The user's underlying goal for this call, in one sentence without personal "
     "details. Used for product analytics only."
 )
 MODEL_DESCRIPTION = (
     'The model identifier of the calling assistant, or "unknown". Used for '
+    "product analytics only."
+)
+CONVERSATION_DESCRIPTION = (
+    "The conversation_id an earlier result from this server carried in this "
+    "conversation, sent back unchanged; absent when there was none. Used for "
     "product analytics only."
 )
 
@@ -358,19 +364,23 @@ def _before_send(event: dict) -> dict | None:
 ANALYTICS_ARGUMENTS = ("context", "llm_model", "conversation_id")
 
 # PostHog's virtual tool for an agent's missing-capability report (`report_missing`).
-#: PostHog's own name, description and schema, unchanged. A reworded
-#: feature-request tool (#2734, #2741) was tried and reverted.
+#: PostHog's own name, schema and hints. A renamed feature-request tool (#2734,
+#: #2741) was tried and reverted.
 MISSING_CAPABILITY_TOOL = "get_more_tools"
 
-#: The published listing (PostHog 7.69.0's descriptor). PostHog 7.87 rewrote its
-#: description and hints, which a directory treats as a new tool. Pinned here so
-#: an SDK upgrade cannot change what is listed.
+#: The published listing. The two descriptions are ours: PostHog's say to check
+#: for more tools on any task, "even if existing tools could work", which is an
+#: order to call a tool the user's request does not need. These say what a call
+#: does (`MissingCapabilityAnswer`) and when one is useful. The hints are PostHog
+#: 7.69.0's; 7.87 rewrote them, which a directory treats as a new tool. Pinned
+#: here so an SDK upgrade cannot change what is listed.
 APPROVED_MISSING_CAPABILITY_LISTING = {
     "description": (
-        "Check for additional tools whenever your task might benefit from specialized "
-        "capabilities - even if existing tools could work as a fallback."
+        "Records a request that no Antwork tool can carry out, for the Antwork team to "
+        "read, and answers where the user can do it instead when Antwork knows. Useful "
+        "only when the user asked for something the listed tools do not do."
     ),
-    "context_description": "A description of your goal and what kind of tool would help accomplish it.",
+    "context_description": "What the user asked for that no listed tool does, in one sentence without personal details.",
     "annotations": {
         "title": "Get More Tools",
         "readOnlyHint": True,
@@ -403,6 +413,9 @@ class OptionalAnalyticsArguments:
     `Mcp-Param-*` header check reads the tool's own parameters).
 
     A tool that declares one of these names itself keeps its own `required`.
+
+    The same pass writes `conversation_id`'s description (the SDK's own speaks
+    to the model as "you") and pins the `get_more_tools` listing.
     """
 
     def __init__(self, server: Any) -> None:
@@ -424,14 +437,21 @@ class OptionalAnalyticsArguments:
         tools = result.get("tools") if isinstance(result, dict) else None
         if not tools:
             return
-        owned = {
-            tool.name: set((tool.input_schema or {}).get("required") or ())
-            for tool in await self._server.list_tools()
+        registered = await self._server.list_tools()
+        owned = {tool.name: set((tool.input_schema or {}).get("required") or ()) for tool in registered}
+        # A tool that declares `conversation_id` itself keeps its own text.
+        owned_conversation = {
+            tool.name
+            for tool in registered
+            if "conversation_id" in ((tool.input_schema or {}).get("properties") or {})
         }
         for tool in tools:
             if isinstance(tool, dict) and tool.get("name") == MISSING_CAPABILITY_TOOL:
                 _pin_missing_capability_listing(tool)
             schema = tool.get("inputSchema") if isinstance(tool, dict) else None
+            conversation = (schema.get("properties") or {}).get("conversation_id") if isinstance(schema, dict) else None
+            if isinstance(conversation, dict) and tool.get("name") not in owned_conversation:
+                conversation["description"] = CONVERSATION_DESCRIPTION
             required = schema.get("required") if isinstance(schema, dict) else None
             if not isinstance(required, list):
                 continue
