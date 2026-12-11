@@ -11360,7 +11360,17 @@
     "backToLogin": "Back to Login"
   },
   "sidebar": {
-    "docs": "Docs & prompts",
+    "help": {
+      "button": "Help",
+      "docs": "Docs & prompts",
+      "docsHint": "Guides and ready prompts",
+      "support": "Support",
+      "supportHint": "Checks, email us",
+      "report": "Report a problem",
+      "reportHint": "Goes to the team with this page",
+      "request": "Request a feature",
+      "requestHint": "Tell us what to build"
+    },
     "accounts": {
       "needReconnect": "{platform, select, none {{count, plural, one {# account needs} other {# accounts need}} reconnecting} other {{count, plural, one {# {platform} account needs} other {# {platform} accounts need}} reconnecting}}",
       "expiringSoon": "{platform, select, none {{count, plural, one {# account token expires} other {# account tokens expire}} soon} other {{count, plural, one {# {platform} token expires} other {# {platform} tokens expire}} soon}}",
@@ -11369,11 +11379,7 @@
     "developer": "Developer",
     "resize": "Drag to resize, double-click to reset",
     "new": "New",
-    "featureRequest": {
-      "button": "Request feature"
-    },
     "issueReport": {
-      "button": "Report issue",
       "eyebrow": "Report issue",
       "title": "What went wrong?",
       "intro": "Tell me what broke or didn't work as you expected. I read every report and reply by email.",

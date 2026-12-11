@@ -11360,7 +11360,17 @@
     "backToLogin": "Volver al Inicio de Sesión"
   },
   "sidebar": {
-    "docs": "Documentación y prompts",
+    "help": {
+      "button": "Ayuda",
+      "docs": "Documentación y prompts",
+      "docsHint": "Guías y prompts listos",
+      "support": "Soporte",
+      "supportHint": "Comprobaciones, escríbenos",
+      "report": "Reportar un problema",
+      "reportHint": "Llega al equipo con esta página",
+      "request": "Pedir una función",
+      "requestHint": "Dinos qué construir"
+    },
     "accounts": {
       "needReconnect": "{platform, select, none {{count, plural, one {# cuenta necesita} other {# cuentas necesitan}} reconectarse} other {{count, plural, one {# cuenta de {platform} necesita} other {# cuentas de {platform} necesitan}} reconectarse}}",
       "expiringSoon": "{platform, select, none {{count, plural, one {# token de cuenta caduca} other {# tokens de cuenta caducan}} pronto} other {{count, plural, one {# token de {platform} caduca} other {# tokens de {platform} caducan}} pronto}}",
@@ -11369,11 +11379,7 @@
     "developer": "Desarrollador",
     "resize": "Arrastra para cambiar el ancho, doble clic para restablecer",
     "new": "Nuevo",
-    "featureRequest": {
-      "button": "Pedir función"
-    },
     "issueReport": {
-      "button": "Reportar problema",
       "eyebrow": "Reportar un problema",
       "title": "¿Qué ha fallado?",
       "intro": "Cuéntame qué se ha roto o no ha funcionado como esperabas. Leo cada reporte y respondo por email.",

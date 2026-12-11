@@ -49,6 +49,12 @@ export const EVENTS = {
   // Its twin, sidebar → "Report issue": a person reporting a defect from the
   // web app (an AI reports through MCP report_issue). Same properties.
   ISSUE_REPORT_SENT: 'issue_report_sent',
+  // The one Help row that replaced the sidebar's four help links
+  // (`help-menu.tsx`): fired when its menu opens, `surface: 'sidebar' |
+  // 'sidebar_rail' | 'mobile'`. Picking an entry is still the $autocapture
+  // click it always was, now tagged `help_item` (docs, support, report,
+  // request) so the old rows and the new entries compare.
+  HELP_MENU_OPENED: 'help_menu_opened',
   // The Agency card on /pricing: a fake door that measures whether agencies
   // want a plan before one is built. Its contact link carries `from=agency_card`.
   AGENCY_PLAN_CLICKED: 'agency_plan_clicked',

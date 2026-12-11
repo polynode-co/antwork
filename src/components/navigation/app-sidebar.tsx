@@ -6,7 +6,7 @@ import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { isCurrentPage, useReselectPage } from "@/hooks/use-reselect-page"
-import { BookOpen, Bug, Calendar, ChartColumn, Check, ChevronDown, ChevronRight, ChevronsUpDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Lightbulb, PanelLeft, PenLine, Plug, Plane, Plus, Settings, TriangleAlert, UserPlus, Webhook } from 'lucide-react'
+import { Calendar, ChartColumn, Check, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, PanelLeft, PenLine, Plug, Plane, Plus, Settings, TriangleAlert, UserPlus, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -29,6 +29,7 @@ import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-mo
 import { UserMenu } from "@/components/navigation/user-menu"
 import { IssueReportModal } from "@/components/navigation/issue-report-modal"
 import { RequestFeatureModal } from "@/components/navigation/request-feature-modal"
+import { HelpMenu } from "@/components/navigation/help-menu"
 import { scrollTopToReveal } from "@/components/navigation/reveal-in-scroller"
 import { getImageUrl } from "@/lib/image-utils"
 import { settingsHref } from "@/lib/settings/sections"
@@ -83,11 +84,11 @@ function NavRow({
   count,
   badge,
   newLabel,
-  onClick,
   isCurrent = false,
   quiet = false,
   compact = false,
-}: {
+  ...buttonProps
+}: Omit<React.ComponentPropsWithRef<"button">, "children"> & {
   item: NavItem
   isActive: boolean
   /** The page on screen itself (not a child of it): pressing it scrolls up and refreshes. */
@@ -99,8 +100,6 @@ function NavRow({
   badge?: number
   /** The "New" label's text, shown when `item.isNew`. */
   newLabel?: string
-  /** Opens something instead of navigating (the feedback modals). */
-  onClick?: () => void
   /** The footer's rows: a step shorter and softer than the pages above. */
   quiet?: boolean
   /** The collapsed rail: the icon alone, named by its tooltip. */
@@ -112,7 +111,7 @@ function NavRow({
     "relative flex items-center w-full rounded-[6px] text-left transition-colors",
     quiet ? "h-7" : "h-[30px]",
     compact ? "justify-center" : "gap-[9px] px-2",
-    isActive ? "bg-ink/[0.06]" : "hover:bg-ink/[0.03]",
+    isActive ? "bg-ink/[0.06]" : "hover:bg-ink/[0.03] data-[state=open]:bg-ink/[0.06]",
   )
   const icon = (
     <item.icon
@@ -163,9 +162,11 @@ function NavRow({
   )
   const title = compact ? (item.shortcut ? `${label} (${item.shortcut.toUpperCase()})` : label) : undefined
 
-  if (onClick) {
+  // No `href`: a button that opens something over the page (the Help menu,
+  // which renders it as its trigger and so hands it a ref and its handlers).
+  if (!item.href) {
     return (
-      <button type="button" onClick={onClick} aria-label={compact ? label : undefined} title={title} className={className}>
+      <button type="button" aria-label={compact ? label : undefined} title={title} {...buttonProps} className={className}>
         {body}
       </button>
     )
@@ -676,12 +677,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   ]
 
   // Settings is always one click away here, so the user menu and the
-  // workspace switcher no longer carry it.
-  const footerItems: (NavItem & { label: string })[] = [
-    { key: "settings", labelKey: "settings", label: t("settings"), href: `/workspace/${wsId}/settings`, match: "/settings", icon: Settings },
-    { key: "support", labelKey: "support", label: t("support"), href: `/workspace/${wsId}/support`, match: "/support", icon: LifeBuoy },
-    { key: "docs", labelKey: "docs", label: ts("docs"), href: "/docs/mcp", match: "/docs", icon: BookOpen },
-  ]
+  // workspace switcher no longer carry it. Docs, Support and the two feedback
+  // modals sit behind the one Help row below it (`help-menu.tsx`).
+  const settingsItem: NavItem = { key: "settings", labelKey: "settings", href: `/workspace/${wsId}/settings`, match: "/settings", icon: Settings }
+  const helpItem: NavItem = { key: "help", labelKey: "help", href: "", match: "", icon: CircleHelp }
 
   // Counts come from context the sidebar already has — no request is added for
   // a number in a nav row. Scheduled-only for the calendar: a calendar counts
@@ -781,34 +780,26 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter className={cn("gap-0 pt-2 pb-0 bg-band shrink-0", compact ? "px-1.5" : "px-2")}>
         <ReconnectAlert workspaceId={wsId} accounts={allAccounts} compact={compact} />
         <div className="flex flex-col gap-px pb-2">
-          {/* Both open over the current page, so nobody loses their place;
+          <NavRow item={settingsItem} isActive={isActive(settingsItem)} label={t("settings")} quiet compact={compact} />
+          {/* The menu opens above the row (beside it on the rail). Its two
+              modals open over the current page, so nobody loses their place;
               a report also keeps the page it came from. */}
-          <NavRow
-            item={{ key: "featureRequest", labelKey: "featureRequest", href: "", match: "", icon: Lightbulb }}
-            isActive={requestOpen}
-            label={ts("featureRequest.button")}
-            onClick={() => setRequestOpen(true)}
-            quiet
-            compact={compact}
-          />
-          <NavRow
-            item={{ key: "issueReport", labelKey: "issueReport", href: "", match: "", icon: Bug }}
-            isActive={reportOpen}
-            label={ts("issueReport.button")}
-            onClick={() => setReportOpen(true)}
-            quiet
-            compact={compact}
-          />
-          {footerItems.map((item) => (
+          <HelpMenu
+            workspaceId={wsId}
+            surface={compact ? "sidebar_rail" : "sidebar"}
+            side={compact ? "right" : "top"}
+            align={compact ? "end" : "start"}
+            onReport={() => setReportOpen(true)}
+            onRequest={() => setRequestOpen(true)}
+          >
             <NavRow
-              key={item.key}
-              item={item}
-              isActive={isActive(item)}
-              label={item.label}
+              item={helpItem}
+              isActive={reportOpen || requestOpen || pathname?.includes("/support") || false}
+              label={ts("help.button")}
               quiet
               compact={compact}
             />
-          ))}
+          </HelpMenu>
           {/* The rail has no header button, so expanding lives at its foot. */}
           {compact && (
             <button
