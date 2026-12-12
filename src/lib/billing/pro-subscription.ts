@@ -51,6 +51,7 @@ import {
 import { chargedCurrency, extraAccountPrice, planCurrencyOf, planPrice, type PlanCurrency } from './currency';
 import { stripeSecretKey } from './billing-off';
 import { daysPastDue, pastDueGraceLapsed } from './past-due';
+import type { LinkPlacement } from './offer-placement';
 
 /**
  * The paid subscription of the Free / Pro / Business / Scale / Agency plans (pricing
@@ -426,6 +427,8 @@ export async function createProCheckoutSession(input: {
   promoCode?: string;
   /** The visit's `utm_campaign` (an email's), for `pro_checkout_started`. */
   campaign?: string;
+  /** Where the link that opened it was shown (`?placement=`, `offer-placement.ts`), for `trial_offer_clicked`. */
+  placement?: LinkPlacement;
   /** The currency the buyer was shown (`currencyForCountry`), for `pro_checkout_started`. */
   currency?: PlanCurrency;
 }): Promise<{ url: string; sessionId: string | null }> {
@@ -564,8 +567,9 @@ export async function createProCheckoutSession(input: {
       plan: input.interval === 'month' ? 'monthly' : 'yearly',
       plan_tier: input.plan,
       discounted: trialEndCoupon !== null,
-      // An email's link carries its campaign; everything else came from the app.
-      placement: input.campaign ? 'email' : 'app',
+      // A link from an email or an AI says so (`?placement=`); an older email
+      // link carries only its campaign; everything else came from the app.
+      placement: input.placement ?? (input.campaign ? 'email' : 'app'),
       ...(input.campaign ? { campaign: input.campaign } : {}),
       hours_to_deadline: Math.max(0, Math.round((trialOffer.endsAt - Date.now()) / 3_600_000)),
     });

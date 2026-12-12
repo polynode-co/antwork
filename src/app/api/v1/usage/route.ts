@@ -46,7 +46,7 @@ async function handleGet(request: NextRequest) {
     // No plan page or offers to describe while billing is off (`billing-off.ts`).
     const billing = onPlans && !isBillingOff() ? billingContext(user, Date.now(), createdAtMs) : null;
     // MCP's `account.trialNotice`: the trial's end, in the same words.
-    const notice = billing ? await trialNotice(ownerId, user, Date.now(), createdAtMs) : null;
+    const notice = billing ? await trialNotice(ownerId, user, Date.now(), createdAtMs, null, 'api') : null;
     // MCP's `xUsage` (get_post_context): the X fair-use ceiling, link posts and credits.
     // error-reporting: log-only — optional figures; `xUsageUnavailable` logs and leaves them out.
     const x = onPlans ? await xUsageForOwner(ownerId).catch(xUsageUnavailable) : null;

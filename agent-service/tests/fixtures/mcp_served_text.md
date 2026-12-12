@@ -727,7 +727,10 @@ date after which Free allows `postsPerMonthAfter` posts a month. A
 `comped` account is free and has nothing to change. `account.trialNotice`
 appears in a trial's last days and the week after: `state` (`ending` or
 `ended`), the `plan` tried, `endsAt`, and `free`, what the Free plan
-keeps.
+keeps; its `offers` are the trial-end offers the user can still take
+(`firstMonthOff` with a monthly `checkoutUrl`, `reviewBonus` with the
+testimonial page the user writes in), and `offers.advice` is the sentence
+that offers them.
 
 
 inputSchema descriptions:

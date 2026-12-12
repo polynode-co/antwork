@@ -470,18 +470,24 @@ export const EVENTS = {
   // `price_copy` (the `trial-price-copy` flag's arm).
   TRIAL_BANNER_VIEWED: 'trial_banner_viewed',
   // The review bonus (`billing/review-bonus.ts`): 3 more trial days, once, for
-  // an honest review. `review_offer_shown` once per tab session the card was
-  // on screen; `review_offer_clicked` with `site` (`testimonial` or an
-  // external site's id); `review_bonus_granted` with `site`, `has_link`,
+  // an honest review. `review_offer_shown` with `placement`
+  // (`offer-placement.ts`): `card` once per tab session the card was on
+  // screen, `email` when the trial ending email offers it, `mcp` / `api` the
+  // first time a tool or API result carries it (`trialNotice.offers`);
+  // `review_offer_clicked` with `site` (`testimonial` or an external site's
+  // id) and `placement` (`card`, or the `?placement=` of the email or AI link
+  // that opened the testimonial page); `review_bonus_granted` with `site`, `has_link`,
   // `days`, from the server when the trial end moved. `testimonial_submitted`
   // is any in-app testimonial (`rating`, `review_bonus`: it granted the bonus).
   // The trial's first month off (`billing/trial-end-offer.ts`), from 2 days
   // before the trial ends to 48 hours after. `trial_offer_shown` with
   // `placement` (`banner` once per deadline per browser, `email` when the
-  // trial ending or ended email carries it; not `surface`, which every event
-  // already carries as app, mcp or api); `trial_offer_clicked` from the server
-  // when a checkout opens inside the window, with `plan` (`monthly` or
-  // `yearly`) and `placement` (`email` or `app`); `trial_offer_redeemed` when
+  // trial ending or ended email carries it, `mcp` / `api` the first time a
+  // tool or API result carries it; not `surface`, which every event already
+  // carries as app, mcp or api); `trial_offer_clicked` from the server when a
+  // checkout opens inside the window, with `plan` (`monthly` or `yearly`) and
+  // `placement` (the link's `?placement=`: `email`, `mcp`, `api`; else
+  // `email` for an email's campaign, `app` otherwise); `trial_offer_redeemed` when
   // the discounted subscription went live (the account's one redemption).
   TRIAL_OFFER_SHOWN: 'trial_offer_shown',
   TRIAL_OFFER_CLICKED: 'trial_offer_clicked',
