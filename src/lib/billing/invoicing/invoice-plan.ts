@@ -8,7 +8,9 @@ import { formatOriginal, toEur, type EurRate } from './exchange-rate';
  * (`verifacti.ts`) only maps the plan to its own body.
  *
  * Every amount is in euros at the charge's rate (`exchange-rate.ts`); a note
- * keeps the amount and currency actually charged. The tax treatment follows
+ * keeps the amount and currency actually charged. The gross is converted
+ * once and base and VAT derived from it, so the invoice total is the charge
+ * in euros to the cent (`eurLines`). The tax treatment follows
  * what Stripe Tax decided for each line:
  *
  * | Stripe charged                          | Line                                      |
@@ -103,6 +105,12 @@ export interface InvoiceLine {
   percentage: number;
   /** Not subject to Spanish VAT by place of supply (TicketBAI cause RL). */
   notSubject: boolean;
+  /**
+   * The VAT in euros, fixed when the line was split from its converted gross
+   * (`splitGross`), so base + tax is that gross to the cent. Absent on a line
+   * stored before it was kept, whose tax `invoiceTotals` derives from the base.
+   */
+  tax?: number;
 }
 
 export type InvoiceType = 'full' | 'simplified';
@@ -158,15 +166,35 @@ export function lineDescription(line: ChargeLineFact): string {
   return line.discount > 0 ? `${base} (discount applied)` : base;
 }
 
-interface ClassifiedLine extends InvoiceLine {
+interface ClassifiedLine {
+  description: string;
+  percentage: number;
+  notSubject: boolean;
   reverseCharge: boolean;
+}
+
+/** Rounds half away from zero, so a negative amount rounds as its positive does. */
+const roundHalfAway = (n: number) => Math.sign(n) * Math.round(Math.abs(n));
+
+/**
+ * A gross amount, in cents, split into its base and VAT, both in cents:
+ * base = gross / (1 + rate) to the cent, VAT the rest, so base + VAT is the
+ * gross exactly. A line not subject is all base.
+ */
+export function splitGross(grossCents: number, percentage: number, notSubject: boolean): { base: number; tax: number } {
+  if (notSubject || percentage === 0) return { base: grossCents, tax: 0 };
+  const base = roundHalfAway((grossCents * 100) / (100 + percentage));
+  return { base, tax: grossCents - base };
+}
+
+/** A line's gross (tax included) in minor units of the charge currency. */
+function grossMinor(line: ChargeLineFact): number {
+  const taxMinor = line.taxes.reduce((s, t) => s + t.amount, 0);
+  return line.taxInclusive ? line.amount : line.amount + taxMinor;
 }
 
 function classifyLine(line: ChargeLineFact, facts: ChargeFacts): ClassifiedLine | { reason: NeedsAttentionReason; detail: string } {
   const charged = line.taxes.filter((t) => t.amount > 0);
-  const taxMinor = line.taxes.reduce((s, t) => s + t.amount, 0);
-  const baseMinor = line.taxInclusive ? line.amount - taxMinor : line.amount;
-  const base = toEur(baseMinor, facts.currency, facts.rate.rate);
   const description = lineDescription(line);
   const buyerCountry = facts.buyer.address?.country ?? null;
 
@@ -176,7 +204,7 @@ function classifyLine(line: ChargeLineFact, facts: ChargeFacts): ClassifiedLine 
   if (charged.length === 1) {
     const tax = charged[0];
     const country = tax.country ?? buyerCountry;
-    if (country === 'ES') return { description, base, percentage: tax.percentage, notSubject: false, reverseCharge: false };
+    if (country === 'ES') return { description, percentage: tax.percentage, notSubject: false, reverseCharge: false };
     if (country && EU_COUNTRIES.has(country)) {
       // OSS: TicketBAI files it as not subject with foreign VAT (cause IE), a shape not yet proven in the sandbox.
       return { reason: 'other_eu_vat', detail: `VAT of ${country} charged at ${tax.percentage}% (OSS)` };
@@ -187,7 +215,7 @@ function classifyLine(line: ChargeLineFact, facts: ChargeFacts): ClassifiedLine 
   // No tax on the line.
   const reverseCharge = line.taxes.some((t) => t.taxabilityReason === 'reverse_charge');
   if (reverseCharge || (buyerCountry && !EU_COUNTRIES.has(buyerCountry))) {
-    return { description, base, percentage: 0, notSubject: true, reverseCharge };
+    return { description, percentage: 0, notSubject: true, reverseCharge };
   }
   if (buyerCountry === 'ES') {
     return { reason: 'spanish_sale_without_tax', detail: 'A buyer in Spain was charged no VAT' };
@@ -214,14 +242,35 @@ export function originalChargeNote(facts: Pick<ChargeFacts, 'amount' | 'currency
   );
 }
 
+/**
+ * The charge in euros, converted once: each line's share is the converted
+ * running gross up to it, less the converted running gross before it, so the
+ * lines add up to the whole charge converted at its rate, to the cent, rather
+ * than to the sum of lines converted and rounded one by one. Each line's
+ * gross is then split into base and VAT (`splitGross`).
+ */
+function eurLines(sources: Array<{ line: ChargeLineFact; classified: ClassifiedLine }>, facts: ChargeFacts): InvoiceLine[] {
+  const eurCents = (minor: number) => Math.round(toEur(minor, facts.currency, facts.rate.rate) * 100);
+  let runningMinor = 0;
+  let convertedSoFar = 0;
+  return sources.map(({ line, classified: { description, percentage, notSubject } }) => {
+    runningMinor += grossMinor(line);
+    const converted = eurCents(runningMinor);
+    const { base, tax } = splitGross(converted - convertedSoFar, percentage, notSubject);
+    convertedSoFar = converted;
+    return { description, base: base / 100, percentage, notSubject, tax: tax / 100 };
+  });
+}
+
 export function planInvoice(facts: ChargeFacts): InvoicePlan {
-  const classified: ClassifiedLine[] = [];
+  const sources: Array<{ line: ChargeLineFact; classified: ClassifiedLine }> = [];
   for (const line of facts.lines) {
     if (line.amount === 0) continue;
     const result = classifyLine(line, facts);
     if ('reason' in result) return { kind: 'needs_attention', ...result };
-    classified.push(result);
+    sources.push({ line, classified: result });
   }
+  const classified = sources.map((s) => s.classified);
   if (classified.length === 0) return { kind: 'needs_attention', reason: 'unsupported_tax', detail: 'No line with an amount to invoice' };
   const notSubject = classified.filter((l) => l.notSubject);
   if (notSubject.length > 0 && notSubject.length < classified.length) {
@@ -230,7 +279,7 @@ export function planInvoice(facts: ChargeFacts): InvoicePlan {
 
   const id = buyerIdentifier(facts.buyer);
   const name = facts.buyer.name?.trim() || null;
-  const lines: InvoiceLine[] = classified.map(({ description, base, percentage, notSubject: ns }) => ({ description, base, percentage, notSubject: ns }));
+  const lines = eurLines(sources, facts);
   const note = originalChargeNote(facts);
   const common = { email: facts.buyer.email || null, address: facts.buyer.address };
 
@@ -269,11 +318,12 @@ export interface InvoiceTotals {
 
 /**
  * Tax and totals of a set of lines, rounded the one way the provider body and
- * the PDF both use: the tax per line, to the cent, and every sum from those.
+ * the PDF both use: the tax per line, to the cent (the line's own `tax` when
+ * it carries one), and every sum from those.
  */
 export function invoiceTotals(lines: InvoiceLine[]): InvoiceTotals {
   const withTax = lines.map((l) => {
-    const tax = l.notSubject ? 0 : round2((l.base * l.percentage) / 100);
+    const tax = l.notSubject ? 0 : (l.tax ?? round2((l.base * l.percentage) / 100));
     return { ...l, tax, total: round2(l.base + tax) };
   });
   const vat = new Map<number, { percentage: number; base: number; tax: number }>();
@@ -305,8 +355,12 @@ export type CorrectivePlan =
 
 /**
  * The corrective for one refund, by differences (TicketBAI type I), at the
- * original charge's rate: each original line with a negative base, scaled to
- * the share refunded. R5 corrects a simplified invoice, R1 a full one.
+ * original charge's rate: each original line negated, scaled to the share
+ * refunded. R5 corrects a simplified invoice, R1 a full one.
+ *
+ * The share is taken of each line's gross (base + VAT, in euros), then split
+ * into base and VAT the way the invoice was (`splitGross`), so a full refund
+ * takes back exactly the invoice's base, VAT and total.
  *
  * Partial refunds are tracked against what is left on the charge:
  * `refundedBefore` is what earlier refunds took, and each line's share is the
@@ -314,6 +368,44 @@ export type CorrectivePlan =
  * the correctives of a charge refunded in pieces add up to its invoice to the
  * cent. A refund past what is left is not issued (`over_refund`).
  */
+function correctiveLines(lines: InvoiceLine[], amount: number, refundedBefore: number, after: number): InvoiceLine[] {
+  // The invoice's gross per line, in cents, and running totals of it.
+  const gross = lines.map((l) => Math.round((l.base + (l.tax ?? 0)) * 100));
+  const running = gross.map((_, i) => gross.slice(0, i + 1).reduce((s, g) => s + g, 0));
+  // What a refunded share of `refunded` minor units takes from each line, in cents:
+  // the whole invoice's gross scaled once, spread over the lines by running totals,
+  // so the lines add up to the scaled whole and a full refund takes every line whole.
+  const taken = (refunded: number) =>
+    lines.map((l, i) => {
+      const lineGross = Math.round((running[i] * refunded) / amount) - (i === 0 ? 0 : Math.round((running[i - 1] * refunded) / amount));
+      return { gross: lineGross, base: splitGross(lineGross, l.percentage, l.notSubject).base };
+    });
+  const before = taken(refundedBefore);
+  const now = taken(after);
+  const negative = (cents: number) => (cents === 0 ? 0 : -cents / 100);
+  return lines.map((line, i) => {
+    const grossCents = now[i].gross - before[i].gross;
+    const baseCents = now[i].base - before[i].base;
+    return {
+      description: `Refund - ${line.description}`,
+      base: negative(baseCents),
+      percentage: line.percentage,
+      notSubject: line.notSubject,
+      tax: negative(grossCents - baseCents),
+    };
+  });
+}
+
+/** A line stored without its tax: its base scaled, the tax left to `invoiceTotals`, as such lines were invoiced. */
+function legacyCorrectiveLines(lines: InvoiceLine[], shareBefore: number, shareAfter: number): InvoiceLine[] {
+  return lines.map((line) => ({
+    description: `Refund - ${line.description}`,
+    base: -round2(round2(line.base * shareAfter) - round2(line.base * shareBefore)),
+    percentage: line.percentage,
+    notSubject: line.notSubject,
+  }));
+}
+
 export function planCorrective(
   original: { type: InvoiceType; lines: InvoiceLine[]; amount: number; currency: string; rate: EurRate },
   refundedBefore: number,
@@ -326,14 +418,9 @@ export function planCorrective(
       detail: `Refund of ${formatOriginal(refund.amount, original.currency)} with ${formatOriginal(original.amount - refundedBefore, original.currency)} left on the charge`,
     };
   }
-  const shareBefore = refundedBefore / original.amount;
-  const shareAfter = after / original.amount;
-  const lines = original.lines.map((line) => ({
-    description: `Refund - ${line.description}`,
-    base: -round2(round2(line.base * shareAfter) - round2(line.base * shareBefore)),
-    percentage: line.percentage,
-    notSubject: line.notSubject,
-  }));
+  const lines = original.lines.some((l) => l.tax === undefined)
+    ? legacyCorrectiveLines(original.lines, refundedBefore / original.amount, after / original.amount)
+    : correctiveLines(original.lines, original.amount, refundedBefore, after);
   const refunded = formatOriginal(refund.amount, original.currency);
   const note =
     original.currency.toLowerCase() === 'eur'

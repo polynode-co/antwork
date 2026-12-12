@@ -212,6 +212,34 @@ describe('the invoice plan', () => {
     expect(plan.note).toBe('Original charge: 22.99 USD. Exchange rate: 1 USD = 0.925000 EUR (Stripe, 2026-12-01).')
   })
 
+  it('converts the charge once, so the invoice total is the whole charge in euros to the cent', () => {
+    // Converting base and VAT apart and rounding each came to 19.54 here, and to 19.98 in yen.
+    const usd = planInvoice(facts({ currency: 'usd', rate: { rate: 0.8502, source: 'stripe', date: DAY } }))
+    if (usd.kind !== 'issue') throw new Error(usd.detail)
+    expect(usd.lines).toEqual([{ description: '1 × Pro', base: 16.16, percentage: 21, notSubject: false, tax: 3.39 }])
+    expect(invoiceTotals(usd.lines).total).toBe(toEur(2299, 'usd', 0.8502))
+    expect(invoiceTotals(usd.lines).total).toBe(19.55)
+
+    const jpyVat = [{ amount: 630, taxableAmount: 3000, percentage: 21, country: 'ES', taxabilityReason: 'standard_rated' }]
+    const jpy = planInvoice(facts({ currency: 'jpy', amount: 3630, rate: { rate: 0.005502, source: 'stripe', date: DAY }, lines: [line(jpyVat, 3000)] }))
+    if (jpy.kind !== 'issue') throw new Error(jpy.detail)
+    expect(jpy.lines[0]).toMatchObject({ base: 16.5, tax: 3.47 })
+    expect(invoiceTotals(jpy.lines).total).toBe(19.97)
+  })
+
+  it('spreads the converted charge over several lines so they add up to it, not subject lines included', () => {
+    const vat = (n: number) => [{ amount: n, taxableAmount: null, percentage: 21, country: 'ES', taxabilityReason: 'standard_rated' }]
+    const rate = { rate: 0.8502, source: 'stripe' as const, date: DAY }
+    const plan = planInvoice(facts({ currency: 'usd', amount: 2299 * 3, rate, lines: [line(vat(399)), line(vat(399)), line(vat(399))] }))
+    if (plan.kind !== 'issue') throw new Error(plan.detail)
+    expect(invoiceTotals(plan.lines).total).toBe(toEur(2299 * 3, 'usd', 0.8502))
+
+    const us = { name: null, email: null, address: { ...spainAddress, country: 'US' }, taxIds: [] }
+    const rl = planInvoice(facts({ currency: 'usd', amount: 1901, rate, buyer: us, lines: [line(NONE('US'), 1901)] }))
+    if (rl.kind !== 'issue') throw new Error(rl.detail)
+    expect(rl.lines[0]).toMatchObject({ base: toEur(1901, 'usd', 0.8502), tax: 0, notSubject: true })
+  })
+
   it('leaves for an admin what it will not guess, and spends no number on it', () => {
     const de = [{ amount: 361, taxableAmount: 1900, percentage: 19, country: 'DE', taxabilityReason: 'standard_rated' }]
     expect(planInvoice(facts({ lines: [line(de)] }))).toMatchObject({ kind: 'needs_attention', reason: 'other_eu_vat' })
@@ -235,6 +263,48 @@ describe('the invoice plan', () => {
     expect(bases.reduce((s, n) => s + n, 0)).toBeCloseTo(-10, 10)
     expect(planCorrective(original, 806, { refundId: 're_d', amount: 405, created: CREATED })).toMatchObject({ kind: 'over_refund' })
     expect(planCorrective({ ...original, type: 'simplified' }, 0, { refundId: 're_e', amount: 100, created: CREATED })).toMatchObject({ code: 'R5', full: false })
+  })
+
+  it('nets a converted invoice to exactly zero on a full refund, and on partial ones that add up to it', () => {
+    const vat = (n: number) => [{ amount: n, taxableAmount: null, percentage: 21, country: 'ES', taxabilityReason: 'standard_rated' }]
+    const rate = { rate: 0.8502, source: 'stripe' as const, date: DAY }
+    for (const charge of [
+      facts({ currency: 'usd', rate }),
+      facts({ currency: 'usd', amount: 2299 * 2 + 1210, rate, lines: [line(vat(399)), line(vat(399)), line(vat(210), 1000)] }),
+      facts({ currency: 'jpy', amount: 3630, rate: { rate: 0.005502, source: 'stripe', date: DAY }, lines: [line(vat(630), 3000)] }),
+    ]) {
+      const plan = planInvoice(charge)
+      if (plan.kind !== 'issue') throw new Error(plan.detail)
+      const invoice = invoiceTotals(plan.lines)
+      const original = { type: plan.type, lines: plan.lines, amount: charge.amount, currency: charge.currency, rate: charge.rate }
+      const cents = (n: number) => Math.round(n * 100)
+      const nets = (correctives: ReturnType<typeof planCorrective>[]) => {
+        const totals = correctives.map((c) => {
+          if (c.kind !== 'issue') throw new Error(c.detail)
+          return invoiceTotals(c.lines)
+        })
+        expect(cents(invoice.total) + totals.reduce((s, t) => s + cents(t.total), 0)).toBe(0)
+        for (const [i, line] of invoice.lines.entries()) {
+          expect(cents(line.base) + totals.reduce((s, t) => s + cents(t.lines[i].base), 0)).toBe(0)
+          expect(cents(line.tax) + totals.reduce((s, t) => s + cents(t.lines[i].tax), 0)).toBe(0)
+        }
+      }
+
+      const full = planCorrective(original, 0, { refundId: 're_1', amount: charge.amount, created: CREATED })
+      expect(full).toMatchObject({ full: true })
+      nets([full])
+
+      const third = Math.floor(charge.amount / 3)
+      const pieces = [third, third, charge.amount - 2 * third]
+      let before = 0
+      nets(
+        pieces.map((amount, i) => {
+          const c = planCorrective(original, before, { refundId: `re_${i}`, amount, created: CREATED })
+          before += amount
+          return c
+        })
+      )
+    }
   })
 })
 
