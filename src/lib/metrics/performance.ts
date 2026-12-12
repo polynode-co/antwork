@@ -37,20 +37,19 @@ export async function buildWorkspacePerformance(
   // Needs the (workspaceId, status, publishedAt DESC) composite index. At
   // collection scope a missing composite errors; at group scope it returns
   // zero rows silently, which is why this is deliberately a collection query.
-  const snapshot = await adminDb
-    .collection('posts')
-    .where('workspaceId', '==', workspaceId)
-    .where('status', '==', 'published')
-    .where('publishedAt', '>=', queryFrom)
-    .where('publishedAt', '<=', query.to)
-    .orderBy('publishedAt', 'desc')
-    .limit(readLimit)
-    .get();
-
-  const accountsSnapshot = await adminDb
-    .collection('social_accounts')
-    .where('workspaceId', '==', workspaceId)
-    .get();
+  // The posts and the accounts are read together.
+  const [snapshot, accountsSnapshot] = await Promise.all([
+    adminDb
+      .collection('posts')
+      .where('workspaceId', '==', workspaceId)
+      .where('status', '==', 'published')
+      .where('publishedAt', '>=', queryFrom)
+      .where('publishedAt', '<=', query.to)
+      .orderBy('publishedAt', 'desc')
+      .limit(readLimit)
+      .get(),
+    adminDb.collection('social_accounts').where('workspaceId', '==', workspaceId).get(),
+  ]);
 
   const accounts = accountsSnapshot.docs.map((d) => ({
     id: d.id,

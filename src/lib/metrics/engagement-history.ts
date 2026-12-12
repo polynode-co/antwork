@@ -323,8 +323,11 @@ export async function workspaceEngagementHistory(
 ): Promise<WorkspaceHistory> {
   const now = options.now ?? Date.now()
   const days = clampHistoryDays(options.days ?? 30)
-  const data = await loadWorkspaceDaily(workspaceId, days, now)
-  const followers = await followerHistoryTable(workspaceId, days, now)
+  // Independent reads: together, not one after the other.
+  const [data, followers] = await Promise.all([
+    loadWorkspaceDaily(workspaceId, days, now),
+    followerHistoryTable(workspaceId, days, now),
+  ])
   const head = {
     workspaceId,
     days: data.days,
