@@ -980,9 +980,12 @@ export async function manualRefreshAccounts(
   const accounts = (await loadWorkspaceAccounts(workspaceId)).filter((a) =>
     opts.accountId ? a.id === opts.accountId : !opts.platform || (a.platform ?? '').toLowerCase() === opts.platform.toLowerCase(),
   );
-  const results: ManualRefreshResult[] = [];
-
-  for (const account of accounts) {
+  // Every account is read at once, each with its own workers and the same
+  // deadline: one after the other, the refresh took the sum of the accounts'
+  // reads, and the accounts left when the budget ran out were put to rest
+  // with nothing read. Each account still reads with its own token at
+  // MANUAL_REFRESH_CONCURRENCY.
+  const refreshAccount = async (account: SocialAccount): Promise<ManualRefreshResult> => {
     const platform = (account.platform ?? '').toLowerCase();
     const ref = db.collection('social_accounts').doc(account.id);
     const claim = await db.runTransaction(async (tx) => {
@@ -993,8 +996,7 @@ export async function manualRefreshAccounts(
     });
     const base = { accountId: account.id, platform, refreshed: 0, failed: 0 };
     if (claim.verdict !== 'go') {
-      results.push({ ...base, outcome: claim.verdict, availableAt: claim.availableAt ? new Date(claim.availableAt).toISOString() : null });
-      continue;
+      return { ...base, outcome: claim.verdict, availableAt: claim.availableAt ? new Date(claim.availableAt).toISOString() : null };
     }
     const availableAt = new Date(manualRefreshAvailableAt(platform, now, now) ?? now).toISOString();
 
@@ -1015,10 +1017,7 @@ export async function manualRefreshAccounts(
         return at !== undefined && at >= opts.from.getTime() && at <= opts.to.getTime();
       })
       .slice(0, manualRefreshPostCap(platform));
-    if (posts.length === 0) {
-      results.push({ ...base, outcome: 'no_posts', availableAt });
-      continue;
-    }
+    if (posts.length === 0) return { ...base, outcome: 'no_posts', availableAt };
 
     let refreshed = 0;
     let failed = 0;
@@ -1043,9 +1042,9 @@ export async function manualRefreshAccounts(
     };
     await Promise.all(Array.from({ length: MANUAL_REFRESH_CONCURRENCY }, worker));
     log.info('manual refresh', { job: 'metrics_manual_refresh', platform, posts: posts.length, refreshed, failed });
-    results.push({ ...base, outcome: 'refreshed', refreshed, failed, availableAt });
-  }
-  return results;
+    return { ...base, outcome: 'refreshed', refreshed, failed, availableAt };
+  };
+  return Promise.all(accounts.map(refreshAccount));
 }
 
 async function loadWorkspaceAccounts(workspaceId: string): Promise<SocialAccount[]> {
