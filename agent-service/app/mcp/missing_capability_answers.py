@@ -220,6 +220,23 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "Other people's posts are not read or answered.",
     ),
     (
+        # Asks to read the X home timeline or an account's liked posts kept
+        # looking for a tool. Neither is offered; a bare "likes" (a metric)
+        # does not match, only the liked posts themselves.
+        (
+            r"\b(x|twitter|tweets?)\b",
+            r"\b(home ?timeline|(read\w*|fetch\w*|see|view\w*|get|pull\w*|scroll\w*|show\w*|list\w*|check\w*)\b"
+            r"[^.]{0,30}\btimeline|for you|following (feed|tab|timeline)|home feed|(my|the|their|x) feed|"
+            r"liked (posts?|tweets?)|(posts?|tweets?) (i|we|they|it|the account) (have |'ve |has )?liked|"
+            r"(my|our|their|the account'?s) likes|likes (list|tab|timeline))\b",
+        ),
+        "Antwork does not read an X home timeline (For You or Following) or the posts an "
+        "account has liked. What it reads on X: the connected account's own posts with "
+        "fetch_platform_posts(source=\"own\"), the default, and recent public posts with "
+        "fetch_platform_posts(source=\"search\", query=...) on paid plans (source=\"account\", "
+        "handle=... for one account's posts).",
+    ),
+    (
         (r"\b(x|twitter|tweets?)\b", r"\b(search\w*|discover\w*|monitor\w*|mentions?|conversations?|trend\w*|find (and|relevant|recent))\b"),
         "fetch_platform_posts(source=\"search\", query=...) reads recent public X posts on paid "
         "plans (source=\"account\", handle=... for one account's posts); a reply to one is "
