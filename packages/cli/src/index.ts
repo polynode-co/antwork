@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util'
 
 import { UsageError, parseToolArgs } from './args.js'
 import { CLIENT_VERSION, mcpUrl } from './config.js'
-import { formatWhoami, whoamiPayload } from './format.js'
+import { formatToolHelp, formatWhoami, whoamiPayload } from './format.js'
 import { ToolError, callTool, initialize, listTools } from './mcp.js'
 import * as oauth from './oauth.js'
 import * as store from './store.js'
@@ -18,6 +18,7 @@ Usage
   antwork whoami                    Show your plan, workspace and quota
   antwork tools                     List every available tool
   antwork tool <name> [key=value]   Call any tool directly
+  antwork tool <name> --help        Show a tool's arguments
   antwork upload <file> [post_id ...] [--workspace <id>]
                                     Upload a local image, video or PDF to the
                                     media library and attach it to the posts
@@ -85,6 +86,9 @@ async function main(): Promise<number> {
       args: rest,
       options: {
         json: { type: 'boolean', default: false },
+        // Only `tool` reads `--help`. Elsewhere it stays an unknown flag, which
+        // `strict` refuses, rather than being accepted and then ignored.
+        ...(command === 'tool' ? { help: { type: 'boolean' as const, default: false } } : {}),
         workspace: { type: 'string' },
         attach: { type: 'string' },
       },
@@ -147,8 +151,19 @@ async function main(): Promise<number> {
     case 'tool': {
       const name = positionals[0]
       if (!name) {
-        process.stderr.write('Usage: antwork tool <name> [key=value ...]\n')
+        process.stderr.write('Usage: antwork tool <name> [key=value ...] [--help] [--json]\n')
         return 2
+      }
+      if (values.help === true) {
+        const tool = (await listTools()).find((candidate) => candidate.name === name)
+        if (!tool) {
+          process.stderr.write(`Unknown tool: ${name}\nRun \`antwork tools\` to list them.\n`)
+          return 2
+        }
+        // `--json` is the raw schema, for piping into a validator or a client
+        // generator; the human output is the formatted summary.
+        emit(json ? (tool.inputSchema ?? {}) : formatToolHelp(tool), json)
+        return 0
       }
       const result = await callTool(name, parseToolArgs(positionals.slice(1)))
       emit(result, true)

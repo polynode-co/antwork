@@ -160,9 +160,18 @@ export async function initialize(): Promise<void> {
   )
 }
 
-export async function listTools(): Promise<Array<{ name: string; description?: string }>> {
+/** A tool as `tools/list` describes it. `inputSchema` is a JSON Schema object. */
+export interface McpTool {
+  name: string
+  description?: string
+  inputSchema?: Record<string, unknown>
+}
+
+export async function listTools(): Promise<McpTool[]> {
   const token = await accessToken()
   const response = await rpc('tools/list', {}, token)
-  const tools = (response.result as unknown as { tools?: Array<{ name: string; description?: string }> })?.tools
+  // Keep `inputSchema`: `antwork tool <name> --help` reads it to show the
+  // arguments, and dropping it here would leave the CLI with only a name.
+  const tools = (response.result as unknown as { tools?: McpTool[] })?.tools
   return tools ?? []
 }
