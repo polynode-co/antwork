@@ -19,6 +19,7 @@ import {
   utmFromUrl,
 } from '@/lib/acquisition-carry'
 import { withReturnUrl } from '@/lib/auth-redirect'
+import { refLabel, signupSource } from '@/lib/signup-acquisition'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
@@ -65,6 +66,49 @@ describe('touchFromContext', () => {
     })
     expect(touch.landing_path).toBe('/oauth/consent')
     expect(JSON.stringify(touch)).not.toMatch(/secret|a@b|%40/)
+  })
+
+  it('names a ?ref= link the source when there are no UTM tags, and keeps the label either way', () => {
+    expect(touchFromContext({ referringDomain: 'github.com', landingUrl: `${ORIGIN}/?ref=github` })).toEqual({
+      source: 'github',
+      medium: 'referral',
+      referrer_domain: 'github.com',
+      landing_path: '/',
+      ref: 'github',
+    })
+    // Without a referrer, which a browser may strip.
+    expect(touchFromContext({ referringDomain: '$direct', landingUrl: `${ORIGIN}/docs?ref=GitHub` })).toMatchObject({
+      source: 'github',
+      medium: 'referral',
+      ref: 'github',
+    })
+    expect(
+      touchFromContext({ utmSource: 'newsletter', utmMedium: 'email', landingUrl: `${ORIGIN}/?ref=github` }),
+    ).toMatchObject({ source: 'newsletter', medium: 'email', ref: 'github' })
+  })
+
+  it('never reads a referral link user id, or a malformed value, as a ref label', () => {
+    expect(refLabel(`${ORIGIN}/?ref=AbCdEf0123456789XyZw01`)).toBeUndefined()
+    expect(refLabel(`${ORIGIN}/?ref=${encodeURIComponent('a b@c.com')}`)).toBeUndefined()
+    expect(refLabel(`${ORIGIN}/?ref=${'a'.repeat(41)}`)).toBeUndefined()
+    expect(refLabel(`${ORIGIN}/`)).toBeUndefined()
+    expect(refLabel(`${ORIGIN}/?ref=product-hunt`)).toBe('product-hunt')
+    expect(touchFromContext({ referringDomain: 'google.com', landingUrl: `${ORIGIN}/?ref=AbCdEf0123456789XyZw01` })).toEqual({
+      source: 'google.com',
+      medium: 'organic',
+      referrer_domain: 'google.com',
+      landing_path: '/',
+    })
+  })
+
+  it('puts the ref on the sign_up event and the acquisition properties', () => {
+    expect(signupSource({ referringDomain: 'github.com', landingUrl: `${ORIGIN}/?ref=github&code=secret` })).toEqual({
+      referring_domain: 'github.com',
+      landing_path: '/',
+      ref: 'github',
+    })
+    const props = acquisitionProperties(buildAcquisition({ first: { landingUrl: `${ORIGIN}/?ref=github` }, locale: 'en' }))
+    expect(props.setOnce).toMatchObject({ acquisition_source: 'github', acquisition_medium: 'referral', acquisition_ref: 'github' })
   })
 
   it('does not call the sign-in email link a source', () => {
@@ -148,6 +192,16 @@ describe('carrying the source through sign-in, with no cookie', () => {
       last: { utmSource: 'newsletter', utmCampaign: 'nov', landingUrl: `${ORIGIN}/pricing` },
     })
     expect(encodeCarry({}, {})).toBe('')
+  })
+
+  it('carries a ?ref= label through sign-in, and no other part of the query', () => {
+    const raw = encodeCarry({ referringDomain: 'github.com', landingUrl: `${ORIGIN}/?ref=github&email=a%40b.com` }, undefined)
+    expect(raw).not.toMatch(/email|%40/)
+    const back = decodeCarry(raw, ORIGIN)
+    expect(back?.first).toEqual({ referringDomain: 'github.com', landingUrl: `${ORIGIN}/?ref=github` })
+    expect(touchFromContext(back?.first).source).toBe('github')
+    // A referral link's user id is not carried as a label.
+    expect(encodeCarry({ landingUrl: `${ORIGIN}/?ref=AbCdEf0123456789XyZw01` }, undefined)).not.toMatch(/AbCdEf/)
   })
 
   it('reads the magic link back from any hop: /verify-email → /auth/finish', () => {

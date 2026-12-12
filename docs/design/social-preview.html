@@ -1,0 +1,127 @@
+<!doctype html>
+<!--
+  Source of docs/social-preview.png (1280×640), the repository's social preview image
+  (Settings → General → Social preview). Render from the repo root with headless Chrome:
+
+    chrome --headless --hide-scrollbars --allow-file-access-from-files --window-size=1280,640 \
+      --virtual-time-budget=8000 --screenshot=docs/social-preview.png \
+      "file://$PWD/docs/design/social-preview.html"
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Antwork social preview</title>
+    <style>
+      @font-face { font-family: "Plus Jakarta Sans"; src: url("../../src/fonts/plus-jakarta-sans-latin-variable.woff2") format("woff2"); font-weight: 200 800; }
+      @font-face { font-family: "JetBrains Mono"; src: url("../../src/fonts/jetbrains-mono-latin-variable.woff2") format("woff2"); font-weight: 100 800; }
+      /* The landing's palette (src/lib/colors.ts): paper, ink, one flame accent. */
+      :root {
+        --bg: #fffef9;
+        --grid: #f1eee6;
+        --fg: #141311;
+        --soft: #555555;
+        --rule: #d8d3c9;
+        --flame: #ff6d1f;
+        --mark: rgb(255 109 31 / 0.32);
+      }
+      * { box-sizing: border-box; margin: 0; }
+      body {
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        -webkit-font-smoothing: antialiased;
+      }
+      .card { position: relative; width: 1280px; height: 640px; overflow: hidden; }
+      .grid {
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 40px),
+          repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 40px);
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 45%, #000 75%);
+      }
+      .art {
+        position: absolute;
+        right: -60px;
+        bottom: 40px;
+        width: 560px;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 6%, #000 30%);
+      }
+      .frame { position: absolute; inset: 0; border: 1px solid var(--rule); }
+      .copy {
+        position: absolute;
+        left: 80px;
+        top: 0;
+        width: 760px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+      }
+      .kicker { font-size: 16px; font-weight: 500; color: var(--flame); }
+      .brand { display: flex; align-items: center; gap: 18px; margin-top: 28px; }
+      .brand img { height: 84px; }
+      .wordmark {
+        font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+        font-size: 92px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+      .tagline {
+        margin-top: 30px;
+        font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+        font-size: 44px;
+        font-weight: 700;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+      }
+      .tagline span {
+        background: linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 90%, transparent 90%);
+        padding: 0 0.06em;
+      }
+      .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 40px; }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 13px;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--soft);
+        background: var(--bg);
+        border: 1px solid var(--rule);
+        white-space: nowrap;
+      }
+      .chip.live { color: var(--fg); border-color: var(--flame); font-weight: 600; }
+      .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--flame); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="grid"></div>
+      <img class="art" src="../../public/illustrations/publish-everywhere.svg" alt="" />
+      <div class="copy">
+        <div class="mono kicker">[ Open source · AGPL-3.0 · self-hostable ]</div>
+        <div class="brand">
+          <img src="../../public/logo.svg" alt="" />
+          <span class="wordmark">Antwork</span>
+        </div>
+        <div class="tagline">The open-source social publishing layer <span>for AI agents.</span></div>
+        <div class="chips">
+          <span class="mono chip live"><span class="dot"></span>MCP · Claude · ChatGPT · Cursor</span>
+          <span class="mono chip">REST API · CLI</span>
+          <span class="mono chip">14 networks</span>
+        </div>
+      </div>
+      <div class="frame"></div>
+    </div>
+  </body>
+</html>

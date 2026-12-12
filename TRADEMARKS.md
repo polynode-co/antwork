@@ -26,4 +26,4 @@ The fonts in `src/fonts/` and `public/fonts/` (Inter, JetBrains Mono, IBM Plex S
 
 A fork or a hosted copy must use its own name and branding. Replace the logos and brand assets in `public/` and the product name in `src/messages/`, and set `ANTWORK_SELF_HOSTED=true` so Antwork's marketing site is not served on your domain (see the README).
 
-For permission or questions, open an issue or write to the contact address on [antwork.io](https://antwork.io).
+For permission or questions, open an issue or write to the contact address on [antwork.io](https://antwork.io/?ref=github).

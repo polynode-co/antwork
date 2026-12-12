@@ -171,9 +171,33 @@ export function describeCountry(ctx: SignupContext): string {
   return ctx.timeZone ? `Unknown (browser time zone ${ctx.timeZone})` : 'Not captured'
 }
 
+// A referral link's `ref` is a user id (`record-referral.ts`): never a channel label.
+const REFERRAL_UID = /^[A-Za-z0-9]{20,40}$/
+const REF_LABEL = /^[a-z0-9][a-z0-9_-]{0,39}$/
+
 /**
- * The `sign_up` event's source properties: UTM tags, the referring site and the
- * landing path (never its query, which can carry a one-time OAuth code).
+ * The channel label of a first page's `?ref=` (`antwork.io/?ref=github` on the
+ * repository's links), lowercased, or undefined. Only a short slug counts: a
+ * referral link's user id, or anything else in that parameter, is not read as one.
+ */
+export function refLabel(landingUrl: string | undefined): string | undefined {
+  if (!landingUrl) return undefined
+  let raw: string | null
+  try {
+    raw = new URL(landingUrl, 'https://antwork.io').searchParams.get('ref')
+  } catch {
+    // error-reporting: log-only — an unparseable first page has no ref.
+    return undefined
+  }
+  if (!raw || REFERRAL_UID.test(raw)) return undefined
+  const label = raw.trim().toLowerCase()
+  return REF_LABEL.test(label) ? label : undefined
+}
+
+/**
+ * The `sign_up` event's source properties: UTM tags, the referring site, the
+ * landing path (never its query, which can carry a one-time OAuth code) and
+ * the landing page's `ref` label (`refLabel`).
  */
 export function signupSource(source: SignupContext | undefined): Record<string, string> {
   const out: Record<string, string> = {}
@@ -183,6 +207,8 @@ export function signupSource(source: SignupContext | undefined): Record<string, 
   if (source.utmCampaign) out.utm_campaign = source.utmCampaign
   if (source.utmContent) out.utm_content = source.utmContent
   if (source.referringDomain) out.referring_domain = source.referringDomain
+  const ref = refLabel(source.landingUrl)
+  if (ref) out.ref = ref
   if (source.landingUrl) {
     try {
       out.landing_path = new URL(source.landingUrl).pathname

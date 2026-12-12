@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Antwork REST API example: list accounts and save a draft. No dependencies.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node draft-post.ts"
+  }
+}

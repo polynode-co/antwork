@@ -1,4 +1,4 @@
-import { sanitizeSignupContext, type SignupContext } from './signup-acquisition'
+import { refLabel, sanitizeSignupContext, type SignupContext } from './signup-acquisition'
 
 /**
  * How the visit's source survives the trip through sign-in without a cookie
@@ -12,13 +12,13 @@ import { sanitizeSignupContext, type SignupContext } from './signup-acquisition'
  *   in that chain they sit, and put back on the page after sign-in
  *   (`carryUtm`), so that page and checkout still know the campaign.
  *
- * Only a domain, a path and UTM values travel: never a query string, which can
+ * Only a domain, a path, a `ref` label and UTM values travel: never a query string, which can
  * hold a one-time OAuth code.
  */
 export const CARRY_PARAM = 'ft'
 export const UTM_PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'] as const
 
-type Compact = { r?: string; p?: string; s?: string; m?: string; c?: string; n?: string }
+type Compact = { r?: string; p?: string; g?: string; s?: string; m?: string; c?: string; n?: string }
 
 function compact(ctx: SignupContext | undefined): Compact | undefined {
   if (!ctx) return undefined
@@ -32,6 +32,8 @@ function compact(ctx: SignupContext | undefined): Compact | undefined {
   const out: Compact = {
     r: ctx.referringDomain,
     p: path,
+    // The landing page's `ref` label only (`refLabel`), never the rest of its query.
+    g: refLabel(ctx.landingUrl),
     s: ctx.utmSource,
     m: ctx.utmMedium,
     c: ctx.utmCampaign,
@@ -47,7 +49,10 @@ function expand(raw: unknown, origin: string): SignupContext | undefined {
   let landingUrl: string | undefined
   if (typeof o.p === 'string' && o.p.startsWith('/')) {
     try {
-      landingUrl = new URL(o.p, origin).href
+      const url = new URL(o.p, origin)
+      const ref = refLabel(typeof o.g === 'string' ? `/?ref=${encodeURIComponent(o.g)}` : undefined)
+      if (ref) url.searchParams.set('ref', ref)
+      landingUrl = url.href
     } catch {
       // error-reporting: log-only — a bad path is just no landing page.
       landingUrl = undefined

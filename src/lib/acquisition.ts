@@ -1,4 +1,4 @@
-import { referrerKind, type SignupContext } from './signup-acquisition'
+import { referrerKind, refLabel, type SignupContext } from './signup-acquisition'
 
 /**
  * Where a new account came from, recorded by the server at sign-up (#3289).
@@ -26,6 +26,8 @@ export interface AcquisitionTouch {
   content?: string
   referrer_domain?: string
   landing_path?: string
+  /** The landing page's `?ref=` label (`refLabel`), e.g. `github`. */
+  ref?: string
 }
 
 export interface Acquisition extends AcquisitionTouch {
@@ -100,8 +102,13 @@ export function touchFromContext(ctx: SignupContext | undefined): AcquisitionTou
     ...(domain && domain !== '$direct' ? { referrer_domain: domain } : {}),
     ...(path ? { landing_path: path } : {}),
   }
+  const ref = refLabel(c.landingUrl)
+  if (ref) base.ref = ref
   const utmSource = lower(c.utmSource)
   if (utmSource) return { source: utmSource, medium: lower(c.utmMedium) ?? NONE, ...base }
+  // A link we placed ourselves (`?ref=github` in the repository) names its
+  // channel better than the referrer, which a browser may strip.
+  if (ref) return { source: ref, medium: MEDIUM_BY_KIND.referral, ...base }
   if (isSignInLink(path) || !domain) return { source: UNKNOWN, medium: NONE, ...base }
   if (domain === '$direct') return { source: DIRECT, medium: NONE, ...base }
   if (domain === 'antwork.io' || domain.endsWith('.antwork.io')) return { source: UNKNOWN, medium: NONE, ...base }
@@ -109,7 +116,7 @@ export function touchFromContext(ctx: SignupContext | undefined): AcquisitionTou
 }
 
 function sameTouch(a: AcquisitionTouch, b: AcquisitionTouch): boolean {
-  const keys: (keyof AcquisitionTouch)[] = ['source', 'medium', 'campaign', 'content', 'referrer_domain', 'landing_path']
+  const keys: (keyof AcquisitionTouch)[] = ['source', 'medium', 'campaign', 'content', 'referrer_domain', 'landing_path', 'ref']
   return keys.every((k) => (a[k] ?? null) === (b[k] ?? null))
 }
 
