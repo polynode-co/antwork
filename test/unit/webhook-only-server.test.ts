@@ -172,7 +172,11 @@ describe('webhook-only-server.cjs as the container command', () => {
       path.join(dir, 'server.js'),
       `const http = require('http')
 const port = process.env.PORT, host = process.env.HOSTNAME
-http.createServer((req, res) => res.end(JSON.stringify({ next: true, port, host, url: req.url })))
+http.createServer((req, res) => {
+  console.log('app stdout ' + req.url)
+  process.stderr.write('app stderr ' + req.url + '\\n')
+  res.end(JSON.stringify({ next: true, port, host, url: req.url }))
+})
   .listen(Number(port), host || '0.0.0.0', () => console.log('next listening'))
 `
     )
@@ -192,16 +196,25 @@ http.createServer((req, res) => res.end(JSON.stringify({ next: true, port, host,
     return port
   }
 
+  /** What the container wrote, as Cloud Run would collect it. */
+  const output = { stdout: '', stderr: '' }
+
   async function start(env: Record<string, string>): Promise<void> {
+    output.stdout = ''
+    output.stderr = ''
     child = spawn(process.execPath, ['webhook-only-server.cjs'], {
       cwd: dir,
       env: { PATH: process.env.PATH ?? '', NODE_ENV: 'production', ...env },
       stdio: ['ignore', 'pipe', 'pipe'],
     })
+    child.stderr!.on('data', (chunk) => {
+      output.stderr += chunk
+    })
     const ready = env.WEBHOOK_ONLY ? '[webhook-only] serving' : 'next listening'
     await new Promise<void>((resolve, reject) => {
       let out = ''
       child!.stdout!.on('data', (chunk) => {
+        output.stdout += chunk
         out += chunk
         if (out.includes(ready)) resolve()
       })
@@ -219,6 +232,26 @@ http.createServer((req, res) => res.end(JSON.stringify({ next: true, port, host,
 
     const page = await fetch(`http://127.0.0.1:${port}/dashboard`)
     expect(page.status).toBe(404)
+  })
+
+  // Cloud Logging reads the container's stdout and stderr, so what the app
+  // writes while handling a delivery must come out of this process's own
+  // streams (Next runs in it, not in a child whose streams could be dropped).
+  it('with WEBHOOK_ONLY, the lines the app writes for a delivery reach the container output', async () => {
+    const port = await freePort()
+    const upstreamPort = await freePort()
+    await start({ WEBHOOK_ONLY: '1', PORT: String(port), WEBHOOK_ONLY_UPSTREAM_PORT: String(upstreamPort) })
+
+    const webhook = await fetch(`http://127.0.0.1:${port}/api/stripe/webhook`, { method: 'POST', body: '{}' })
+    expect(webhook.status).toBe(200)
+    await webhook.text()
+
+    // The app writes the lines before it answers; give the pipes a moment to drain.
+    for (let i = 0; i < 50 && !output.stderr.includes('app stderr /api/stripe/webhook'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    expect(output.stdout).toContain('app stdout /api/stripe/webhook')
+    expect(output.stderr).toContain('app stderr /api/stripe/webhook')
   })
 
   it('without WEBHOOK_ONLY, only starts Next, on PORT, serving every path', async () => {
