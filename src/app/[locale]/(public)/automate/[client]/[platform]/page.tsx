@@ -61,6 +61,8 @@ import { MAX_VIDEO_PDF_UPLOAD_BYTES } from '@/lib/media/upload-limits'
 import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-install'
 import { PhoneStickyBar, PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
 import { DOT_FIELD_HERO_ID, DotFieldHero, InlineMark } from '@/components/automate/dot-field-hero'
+import { DataBlock } from '@/components/automate/data-block'
+import { dataBlockFor, dataBlockView } from '@/lib/automate-data-block'
 import { CopyCommandCta } from '@/components/automate/copy-command-cta'
 import { automateAccent } from '@/lib/automate-accent'
 import type { MarkAsset } from '@/components/automate/automate-chrome'
@@ -194,6 +196,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const cardSteps = steps.length > 4 ? mergeAfterUrlStep(steps, t.mergedUrlTitle) : steps
   const related = relatedLeaves(client, platform, l)
   const answerBody = leaf.answer.replace(/^(Yes|Sí)\.\s*/, '')
+  // Original-data block in place of the hero chips, on its test pages only (#258).
+  const dataBlock = dataBlockFor(slug, platform)
 
   // The hero is the dot-field one (H4, antwork.pen): one centred button and no
   // setup card, so the setup band below always carries the steps, and the
@@ -250,6 +254,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         action={heroAction(false)}
         caption={isHeroConnectClient(client) ? t.fine : `$ ${c.install}`}
         chips={t.dotFieldChips}
+        facts={dataBlock ? <DataBlock view={dataBlockView(dataBlock, p.displayName, l)} page={`${localePath}/automate/${slug}/${platform}`} /> : undefined}
       />
 
       <ContextBar

@@ -87,6 +87,7 @@ export function DotFieldHero({
   action,
   caption,
   chips,
+  facts,
 }: {
   accent: Accent
   /** The h1's content, marks included. */
@@ -98,6 +99,8 @@ export function DotFieldHero({
   caption?: React.ReactNode
   /** Short, true facts; the third hides on the narrowest phones. */
   chips: readonly string[]
+  /** Shown in place of the chips: the original-data block on its test pages. */
+  facts?: React.ReactNode
 }) {
   return (
     <HeroMotionSection
@@ -124,6 +127,7 @@ export function DotFieldHero({
         {action}
         {caption ? <span className="font-mono text-[11px] md:text-[12px] font-semibold text-ink-muted">{caption}</span> : null}
       </div>
+      {facts ?? (
       <ul className="flex flex-wrap justify-center gap-2">
         {chips.map((c, i) => (
           <li
@@ -137,6 +141,7 @@ export function DotFieldHero({
           </li>
         ))}
       </ul>
+      )}
     </HeroMotionSection>
   )
 }

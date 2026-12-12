@@ -797,6 +797,11 @@ export const EVENTS = {
   // source or FAQ section scrolls into view; `section` is the only property. Before v4 the
   // pricing section sat ~7,500px down, far below the fold.
   LANDING_SECTION_VIEWED: 'landing_section_viewed',
+  // The original-data block (posts published through Antwork, last 30 days,
+  // weekly bars) on the `/automate` leaf pages that carry it
+  // (`src/lib/automate-data-block.ts`) came into view. Once per page view;
+  // `page` is the path, locale prefix included.
+  AUTOMATE_DATA_BLOCK_VIEWED: 'automate_data_block_viewed',
   // A marketing "start" button was clicked. `placement` says which one on the
   // page (`hero`, `final`, `nav`, `nav_mobile`; `hero_setup_prompt` and
   // `setup_page_prompt` are a copy of the setup prompt; `compare_inline` and
