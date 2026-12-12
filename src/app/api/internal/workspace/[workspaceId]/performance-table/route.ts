@@ -20,6 +20,9 @@ import { derivedMetricsNoteFields } from '@/lib/metrics/derived-metrics-note';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was read.
+/** How long `refresh: true` spends reading the networks before the report is built. */
+const MCP_REFRESH_BUDGET_MS = 4_000;
+
 const invalid = (message: string) => NextResponse.json({ error: 'invalid_arguments', message }, { status: 400 });
 
 /**
@@ -111,10 +114,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
 
     // The Refresh button, for an AI: re-read the accounts in view first. A
     // shorter budget than the page's, since the report is still to build
-    // inside one tool call.
+    // inside one tool call: the accounts read at once, newest posts first,
+    // and what is left past the budget waits for the scheduled refresh.
     const refreshNote =
       body.refresh === true
-        ? { refresh: await manualRefreshAccounts(workspaceId, { accountId, platform, from, to, budgetMs: 15_000 }) }
+        ? { refresh: await manualRefreshAccounts(workspaceId, { accountId, platform, from, to, budgetMs: MCP_REFRESH_BUDGET_MS }) }
         : {};
 
     if (body.format === 'table') {
