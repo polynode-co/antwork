@@ -318,6 +318,24 @@ class TestFailureClass:
         assert outcome.code == "invalid_option"
         assert outcome.expected is True
 
+    def test_youtube_consent_ask_is_expected(self):
+        """publish_post / schedule_post waiting for the channel owner's yes on a YouTube post."""
+        outcome = mcp_results.read_tool_outcome(
+            200,
+            "application/json",
+            _result(
+                {
+                    "error": "youtube_consent_needed",
+                    "message": "Waits for the channel owner's yes: see youtubeConsentNeeded.",
+                    "postId": "p1",
+                    "youtubeConsentNeeded": {"postIds": ["p1"], "posts": []},
+                }
+            ),
+        )
+        assert outcome.ok is False
+        assert outcome.code == "youtube_consent_needed"
+        assert outcome.expected is True
+
     def test_a_prose_refusal_with_a_sibling_code_is_expected(self):
         """`add_media(url=...)` answers prose in `error` and the cause in `code`.
 

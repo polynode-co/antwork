@@ -266,6 +266,10 @@ _EXPECTED_CODES = frozenset(
         # upload limit less than 24 h ago (#3385): refused with the advice and
         # `earliestScheduledFor`, which the model offers to schedule_post.
         "youtube_upload_limit",
+        # publish_post / schedule_post on a YouTube post the channel owner has
+        # not said yes to (`youtube-send-gate.ts`): the answer is the ask
+        # (`youtubeConsentNeeded`), and the retry carries `youtube_consent`.
+        "youtube_consent_needed",
         # A Pinterest board id or name the account does not have. The refusal
         # lists the account's boards and how to create one; the model retries
         # with a real one.
