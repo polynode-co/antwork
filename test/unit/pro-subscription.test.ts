@@ -1391,6 +1391,20 @@ describe('createProCheckoutSession: the trial first-month offer', () => {
     ])
   })
 
+  it("a link from an AI keeps its placement on the click, over the visit's campaign", async () => {
+    await createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval: 'month', placement: 'mcp' })
+    await createProCheckoutSession({
+      userId: 'u1',
+      userEmail: 'u1@example.com',
+      plan: 'builder',
+      interval: 'month',
+      placement: 'mcp',
+      campaign: 'pro-trial-ending',
+    })
+    const clicks = eventProps.filter((p) => p.event === 'trial_offer_clicked')
+    expect(clicks.map((p) => p.placement)).toEqual(['mcp', 'mcp'])
+  })
+
   it('a yearly checkout keeps its own offer while the monthly one is open', async () => {
     process.env.LAUNCH_OFFER = JSON.stringify({
       couponId: 'test-launch-coupon',

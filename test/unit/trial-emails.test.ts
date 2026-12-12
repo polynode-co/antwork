@@ -337,6 +337,53 @@ describe('pro-trial-ending update email', () => {
   })
 })
 
+describe('the review bonus in the trial ending email', () => {
+  const base = {
+    trial_plan_name: 'Pro',
+    trial_plan_id: 'pro',
+    trial_end_at_en: 'March 1, 12:00',
+    trial_end_at_es: '1 de marzo, 12:00',
+    founding_offer_active: false,
+    offer_percent: null,
+    accounts: 1,
+  }
+  const review = { review_bonus_available: true, review_bonus_days: 3, review_bonus_sites: [] }
+  const sites = [{ name: 'Site A', url: 'https://reviews.example/antwork' }]
+
+  it('offers the days with a button to the testimonial page, marked as this email, en and es', () => {
+    const props = { ...base, ...review }
+    const en = renderLiquid(proTrialEnding.text, props, 'en')
+    expect(en).toContain('Get 3 more days: leave a review.')
+    expect(en).toMatch(
+      /Write a short testimonial: https:\/\/antwork\.io\/testimonial\?from=review-bonus&placement=email&.*utm_campaign=pro-trial-ending/
+    )
+    expect(en).not.toContain('one of these sites')
+    const es = renderLiquid(proTrialEnding.text, props, 'es')
+    expect(es).toContain('Consigue 3 días más: deja tu opinión.')
+    expect(es).toContain('https://antwork.io/es/testimonial?from=review-bonus&placement=email')
+    const html = renderLiquid(proTrialEnding.html, props, 'en')
+    // A button (the dark cell), not an arrow link.
+    expect(html).toMatch(/<td bgcolor="#1A1A1A"[^>]*>\s*<a href="https:\/\/antwork\.io\/testimonial\?from=review-bonus&amp;placement=email[^"]*"[^>]*>Write a short testimonial<\/a>/)
+  })
+
+  it('lists the external review sites when there are any', () => {
+    const props = { ...base, ...review, review_bonus_sites: sites }
+    const en = renderLiquid(proTrialEnding.text, props, 'en')
+    expect(en).toContain('Or leave it on one of these sites, then press “I left my review” on the card in Antwork')
+    expect(en).toContain('Site A: https://reviews.example/antwork')
+    expect(renderLiquid(proTrialEnding.text, props, 'es')).toContain('O déjala en uno de estos sitios')
+    expect(renderLiquid(proTrialEnding.html, props, 'en')).toContain('<a href="https://reviews.example/antwork"')
+  })
+
+  it('says nothing about it to someone who cannot get it', () => {
+    const props = { ...base, ...review, review_bonus_available: false, review_bonus_sites: sites }
+    for (const locale of ['en', 'es'] as const) {
+      const out = renderLiquid(proTrialEnding.text, props, locale) + renderLiquid(proTrialEnding.html, props, locale)
+      expect(out).not.toMatch(/testimonial|reviews\.example/)
+    }
+  })
+})
+
 describe('the trial first-month offer in the trial emails', () => {
   // What the sweep sends (`trialEndOfferFacts`); invented percentage.
   const offer = {
