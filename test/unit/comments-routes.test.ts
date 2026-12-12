@@ -81,7 +81,7 @@ describe('REST v1', () => {
     const body = await res.json()
     expect(body).not.toHaveProperty('ok')
     expect(body.comments).toHaveLength(1)
-    expect(list).toHaveBeenCalledWith('p1', { actorId: 'user-1' }, { limit: 5, cursor: 'abc' })
+    expect(list).toHaveBeenCalledWith('p1', { actorId: 'user-1', surface: 'api' }, { limit: 5, cursor: 'abc' })
   })
 
   it('GET refuses a bad limit, and words each engine refusal with its code', async () => {
@@ -102,7 +102,7 @@ describe('REST v1', () => {
     expect(res.status).toBe(201)
     expect(await res.json()).toEqual({ postId: 'p1', platform: 'mastodon', comment: PAGE.comments[0] })
     expect((withIdempotency as jest.Mock).mock.calls[0][2]).toEqual({ postId: 'p1', action: 'comment', commentId: 'c1', text: 'thanks' })
-    expect(reply).toHaveBeenCalledWith('p1', 'c1', 'thanks', { actorId: 'user-1' })
+    expect(reply).toHaveBeenCalledWith('p1', 'c1', 'thanks', { actorId: 'user-1', surface: 'api' })
 
     expect((await (await v1Reply(req({}), byPost('p1'))).json()).error.code).toBe('invalid_text')
     expect((await (await v1Reply(req({ text: 'x', commentId: 4 }), byPost('p1'))).json()).error.code).toBe('invalid_body')
@@ -124,7 +124,7 @@ describe("REST v1, an account's own post by its network id (#3367)", () => {
     const body = await res.json()
     expect(body).toMatchObject({ accountId: 'acc1', platformPostId: '1849', platform: 'mastodon' })
     expect(body).not.toHaveProperty('postId')
-    expect(list).toHaveBeenCalledWith({ accountId: 'acc1', platformPostId: '1849' }, { actorId: 'user-1' }, { limit: 5, cursor: null })
+    expect(list).toHaveBeenCalledWith({ accountId: 'acc1', platformPostId: '1849' }, { actorId: 'user-1', surface: 'api' }, { limit: 5, cursor: null })
   })
 
   it('GET refuses a missing platformPostId, and answers not_own_post as a 404', async () => {
@@ -146,7 +146,7 @@ describe("REST v1, an account's own post by its network id (#3367)", () => {
     expect(res.status).toBe(201)
     expect(await res.json()).toEqual({ accountId: 'acc1', platformPostId: '1849', platform: 'mastodon', comment: PAGE.comments[0] })
     expect((withIdempotency as jest.Mock).mock.calls[0][2]).toEqual({ accountId: 'acc1', platformPostId: '1849', action: 'comment', commentId: 'c1', text: 'thanks' })
-    expect(reply).toHaveBeenCalledWith({ accountId: 'acc1', platformPostId: '1849' }, 'c1', 'thanks', { actorId: 'user-1' })
+    expect(reply).toHaveBeenCalledWith({ accountId: 'acc1', platformPostId: '1849' }, 'c1', 'thanks', { actorId: 'user-1', surface: 'api' })
 
     expect((await (await v1AccountReply(req({ text: 'x' }), byAccount('acc1'))).json()).error).toMatchObject({ code: 'invalid_body', param: 'platformPostId' })
     reply.mockResolvedValue({ ok: false, code: 'not_own_post', status: 404, message: 'no' })

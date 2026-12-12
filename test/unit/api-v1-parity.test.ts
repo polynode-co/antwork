@@ -333,11 +333,8 @@ const CASES: Array<{ name: string; drafts: McpDraft[]; media?: string[]; expect:
     ],
     expect: [{ blocker: null }, { blocker: 'text_too_long' }],
   },
-  {
-    name: 'a YouTube derived title',
-    drafts: [{ accountId: 'acc_yt', text: 'A long description that becomes the title. '.repeat(4) }],
-    expect: [{ blocker: 'media_required' }],
-  },
+  // No YouTube draft is compared: YouTube is not on the API
+  // (`youtube_not_available_via_api`, capabilities.ts), so the two differ on purpose.
   {
     name: 'hashtags folded past the X limit',
     drafts: [{ accountId: 'acc_x', text: 'y'.repeat(270), hashtags: ['launch', 'shipping'] }],
@@ -513,15 +510,8 @@ const EDIT_CASES: EditCase[] = [
     api: { text: 'New text', hashtags: ['ai', 'build'] },
     expect: null,
   },
-  { name: 'YouTube keeps hashtags as tags', post: { accountId: 'acc_yt' }, mcp: { hashtags: ['demo'] }, api: { hashtags: ['demo'] }, expect: null },
-  {
-    name: 'YouTube settings merged, one removed',
-    post: { accountId: 'acc_yt', platformMetadata: { acc_yt: { privacyStatus: 'public', title: 'Demo' } } },
-    mcp: { platformOptions: { privacyStatus: 'unlisted', title: null } },
-    api: { options: { privacyStatus: 'unlisted', title: null } },
-    expect: null,
-  },
-  { name: 'an unknown option', post: { accountId: 'acc_yt' }, mcp: { platformOptions: { colour: 'red' } }, api: { options: { colour: 'red' } }, expect: 'invalid_option' },
+  // No YouTube edit is compared: YouTube is not on the API (`youtube_not_available_via_api`).
+  { name: 'an unknown option', post: { accountId: 'acc_x' }, mcp: { platformOptions: { colour: 'red' } }, api: { options: { colour: 'red' } }, expect: 'invalid_option' },
   {
     name: 'TikTok settings',
     post: { accountId: 'acc_tt' },

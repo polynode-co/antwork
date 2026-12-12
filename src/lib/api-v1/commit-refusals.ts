@@ -25,7 +25,7 @@ import { apiErrorDocUrl } from '@/lib/troubleshooting-links';
  * `post_result.reason` from a create branches on the same words here.
  */
 export interface SendRefusal {
-  status: 400 | 409;
+  status: 400 | 403 | 409;
   code: string;
   message: string;
   /**
@@ -114,7 +114,11 @@ export function commitRefusal(error: unknown): SendRefusal | null {
     };
   }
   if (isDailyCapRefusal(error)) return { status: 409, code: dailyCapCode(error), message: dailyCapMessage(error) };
-  if (isPostingGuardRefusal(error)) return { status: 409, code: error.code, message: postingGuardMessage(error) };
+  if (isPostingGuardRefusal(error)) {
+    // YouTube is not on the API at all: refused as a permission, not a conflict to wait out.
+    const status = error.code === 'youtube_not_available_via_api' ? 403 : 409;
+    return { status, code: error.code, message: postingGuardMessage(error) };
+  }
   return null;
 }
 

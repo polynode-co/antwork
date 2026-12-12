@@ -19,6 +19,7 @@ import re
 import shlex
 import time
 import uuid
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
 from urllib.parse import quote, unquote, urlparse
@@ -4810,6 +4811,11 @@ def _pending_approval_entry(post_id: str, answer: Any, platform: str | None = No
         entry["platform"] = platform or answer.get("platform")
     if answer.get("requestedFor"):
         entry["requestedFor"] = answer["requestedFor"]
+    if answer.get("youtubeConsentHeld"):
+        # A routine's YouTube post: it waits for the owner's yes in Antwork.
+        entry["youtubeConsentHeld"] = True
+        if answer.get("approveUrl"):
+            entry["approveUrl"] = answer["approveUrl"]
     return entry
 
 
@@ -4993,9 +4999,118 @@ def _await_media_extra() -> dict[str, Any]:
     return {"await_media": True} if _calling_from_chatgpt() else {}
 
 
+#: The user's yes to YouTube posts in this tool call (`youtube_consent`), by
+#: post id: what Next.js records as the channel owner's consent with source
+#: `chat` (`src/lib/platforms/youtube/consent.ts`). Set at the entry of
+#: publish_post and schedule_post, to a map or to {}, so it never outlives the call.
+_youtube_consent_scope: ContextVar[dict[str, dict[str, Any]]] = ContextVar("youtube_consent_scope", default={})
+
+_YOUTUBE_CONSENT_SHAPE = (
+    'youtube_consent is {"userConsented": true, "postIds": [...]}: the YouTube posts the user said yes to '
+    "in this conversation, after seeing each one's summary (`youtubeConsentNeeded`)."
+)
+
+
+def _youtube_consent_by_post(youtube_consent: Any, post_ids: list[str]) -> dict[str, Any]:
+    """`{"byPost": {post_id: consent}}` for the posts the user's yes names, or a refusal.
+
+    A yes covers only the posts it names (one post in the call may leave
+    `postIds` out). There is no reuse: no `useLast`, no default, no "same as
+    last time"; every YouTube version gets its own yes.
+    """
+    if youtube_consent is None:
+        return {"byPost": {}}
+    if not isinstance(youtube_consent, dict):
+        return {"error": "invalid_arguments", "message": _YOUTUBE_CONSENT_SHAPE}
+    if "useLast" in youtube_consent or "use_last" in youtube_consent:
+        return {
+            "error": "invalid_arguments",
+            "message": "YouTube has no reuse of an earlier yes: each upload is approved for itself. " + _YOUTUBE_CONSENT_SHAPE,
+        }
+    if youtube_consent.get("userConsented", youtube_consent.get("user_consented")) is not True:
+        return {"byPost": {}}
+    named = youtube_consent.get("postIds", youtube_consent.get("post_ids"))
+    if named is None and not post_ids:
+        # A campaign's posts are known once it is read; the call sets the scope again then.
+        return {"byPost": {}}
+    if named is None and len(post_ids) == 1:
+        named = list(post_ids)
+    if not isinstance(named, list) or not all(isinstance(p, str) for p in named):
+        return {"error": "invalid_arguments", "message": _YOUTUBE_CONSENT_SHAPE}
+    covered = [pid for pid in post_ids if pid in set(named)]
+    answer = {"userConsented": True, "client": client_surface(get_client_name()), "batchSize": len(covered)}
+    return {"byPost": {pid: dict(answer) for pid in covered}}
+
+
+def _enter_youtube_consent(youtube_consent: Any, post_ids: list[str]) -> dict[str, Any] | None:
+    """Set this call's YouTube consent scope; a refusal to return when the argument is malformed."""
+    resolved = _youtube_consent_by_post(youtube_consent, post_ids)
+    if "error" in resolved:
+        _youtube_consent_scope.set({})
+        return resolved
+    _youtube_consent_scope.set(resolved["byPost"])
+    return None
+
+
+def _youtube_consent_extra(post_id: str) -> dict[str, Any]:
+    consent = _youtube_consent_scope.get().get(post_id)
+    return {"youtube_consent": consent} if consent else {}
+
+
+def _consolidate_youtube_consent(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """One ask for every YouTube post of a batch that waits for the owner's yes, or None.
+
+    Each refused row keeps its code and loses its own block; the answer gains
+    `youtubeConsentNeeded` with every post's summary, so the user approves
+    them in one answer, each post named.
+    """
+    asking = [
+        r for r in rows
+        if r.get("error") == "youtube_consent_needed" and isinstance(r.get("youtubeConsentNeeded"), dict)
+    ]
+    if not asking:
+        return None
+    posts: list[Any] = []
+    for row in asking:
+        block = row.pop("youtubeConsentNeeded")
+        posts.extend(block.get("posts") or [])
+        row["message"] = "Waits for the channel owner's yes: see youtubeConsentNeeded."
+    post_ids = [r.get("postId") for r in asking if r.get("postId")]
+    first_url = next((p.get("approveUrl") for p in posts if isinstance(p, dict) and p.get("approveUrl")), None)
+    approve_url = f"{first_url.split('posts=')[0]}posts={','.join(post_ids)}" if first_url else None
+    return {
+        "postIds": post_ids,
+        "posts": posts,
+        "approveUrl": approve_url,
+        "answer": 'youtube_consent={"userConsented": true, "postIds": [...]} with the posts the user said yes to',
+    }
+
+
+def _with_youtube_ask(payload: dict[str, Any]) -> dict[str, Any]:
+    """*payload* with its posts' YouTube consent asks in one block (`_consolidate_youtube_consent`)."""
+    rows = payload.get("posts")
+    if isinstance(rows, list):
+        ask = _consolidate_youtube_consent(rows)
+        if ask:
+            payload["youtubeConsentNeeded"] = ask
+            payload.setdefault("message", YOUTUBE_CONSENT_MESSAGE)
+    return payload
+
+
+#: What a YouTube send without the owner's yes answers (`consent-message.ts` words the route's own).
+YOUTUBE_CONSENT_MESSAGE = (
+    "Uploading to YouTube needs the channel owner's yes for each video. `youtubeConsentNeeded` lists every "
+    "post with its summary (video, title, description start, visibility, made for kids, altered or synthetic "
+    "content, playlist, time); the user's yes to them, given in this conversation, goes back as "
+    'youtube_consent={"userConsented": true, "postIds": [...]}. A yes is never inferred or given for the user; '
+    "with no person in the conversation the owner approves them in Antwork at `approveUrl`."
+)
+
+
 async def _queue_publish(wid: str, post_id: str, settings: dict[str, Any] | None) -> Any:
     extra: dict[str, Any] = {"tiktok_settings": settings} if settings is not None else {}
     extra.update(_await_media_extra())
+    extra.update(_youtube_consent_extra(post_id))
     return await asyncio.to_thread(
         nextjs_client.publish_post, wid, post_id, actor_id=get_user_id(), **extra
     )
@@ -5012,6 +5127,7 @@ async def _queue_schedule(
     if moving_post_ids:
         extra["moving_post_ids"] = moving_post_ids
     extra.update(_await_media_extra())
+    extra.update(_youtube_consent_extra(post_id))
     return await asyncio.to_thread(
         nextjs_client.schedule_post, wid, post_id, scheduled_for, actor_id=get_user_id(), **extra
     )
@@ -5232,7 +5348,9 @@ async def _retry_failed(post: dict, wid: str) -> dict[str, Any]:
     """
     post_id = post["id"]
     try:
-        queued = await asyncio.to_thread(nextjs_client.retry_post, wid, post_id, actor_id=get_user_id())
+        queued = await asyncio.to_thread(
+            nextjs_client.retry_post, wid, post_id, actor_id=get_user_id(), **_youtube_consent_extra(post_id)
+        )
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — refusal tier. A plan limit declining a
         # request is a product outcome, not a defect; the payload is the answer.
@@ -5429,6 +5547,7 @@ async def publish_post(
     workspace_id: str | None = None,
     tiktok_settings: dict[str, Any] | None = None,
     routine_id: str | None = None,
+    youtube_consent: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Publish one post, several, or every version of one now, and wait for the platforms to answer (about half a minute).
 
@@ -5441,7 +5560,15 @@ async def publish_post(
     the rest still publish (at most 10 per call). Still processing answers
     `pending` with `checkAfterSeconds`, when get_post has its outcome. A TikTok post answers
     `tiktok_choices_needed` until the user has answered each choice; the
-    answers are the user's, never the AI's.
+    answers are the user's, never the AI's. A YouTube post answers
+    `youtube_consent_needed` with `youtubeConsentNeeded` (every YouTube post of
+    the call, each with its video, title, description start, visibility, made
+    for kids, altered or synthetic content, playlist and time) until the user,
+    shown that summary, says yes in this conversation; their yes is
+    `youtube_consent` and is recorded per post. A later change to the video,
+    title, description, visibility, made for kids or disclosure asks again. A
+    routine run never uploads to YouTube: its YouTube posts wait for the owner
+    in Antwork (`pending_approval`, `approveUrl`).
 
     Args:
         post_ids: The posts to publish.
@@ -5461,9 +5588,17 @@ async def publish_post(
             post id otherwise. Only the user's own answers, for the posts
             they were shown.
         routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
+        youtube_consent: The user's yes, in this conversation, to the YouTube
+            posts whose summary they were shown: {"userConsented": true,
+            "postIds": [...]} naming each post they approved (one post may
+            leave postIds out). Only the user's own yes; there is no reuse of
+            an earlier one.
     """
     _enter_routine(routine_id)
     ids = _dispatch_ids(post_ids, post_id)
+    bad_consent = _enter_youtube_consent(youtube_consent, ids)
+    if bad_consent:
+        return bad_consent
     asked = await _confirm_send("publish", ids=ids, campaign_id=campaign_id, workspace_id=workspace_id)
     if asked is not None:
         return asked
@@ -5483,6 +5618,9 @@ async def publish_post(
     if isinstance(resolved, dict):
         return resolved
     posts, results = resolved
+    bad_consent = _enter_youtube_consent(youtube_consent, [p["id"] for p in posts])
+    if bad_consent:
+        return bad_consent
     tiktok_accounts = _tiktok_accounts(posts)
     tiktok = _tiktok_settings_by_post(
         tiktok_settings,
@@ -5584,6 +5722,7 @@ async def publish_post(
             f"for the posts still `pending`. {publish_timing.NOT_STUCK}"
         )
     payload = _with_tiktok_ask(payload, tiktok_accounts)
+    payload = _with_youtube_ask(payload)
     payload = await _with_first_publish_offers(payload, wid, [r["postId"] for r in published])
     return await _publish_answer(await _stamp_connections(payload, wid))
 
@@ -5809,6 +5948,7 @@ async def reply_to_comment(
     hide: bool | None = None,
     workspace_id: str | None = None,
     account_id: str | None = None,
+    youtube_consent: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Reply, in public and at once, to a comment on a published post, as the account that posted it; or hide or unhide a comment.
 
@@ -5818,6 +5958,10 @@ async def reply_to_comment(
     comment's author when its text starts with the comment's `mention`. Held to the network's character
     limit. X, Mastodon, Bluesky, Instagram and LinkedIn company pages take
     replies; other networks answer `comments_unsupported` with the reason.
+    A reply on YouTube answers `youtube_consent_needed` with the reply and the
+    comment it answers (`youtubeReplyConsentNeeded`) until the user, shown
+    both, says yes to that reply in this conversation (`youtube_consent`); each
+    reply is its own yes.
 
     With `account_id`, `post_id` is one of that account's own posts on its
     network, published through Antwork or not, as get_post(post_id,
@@ -5834,6 +5978,7 @@ async def reply_to_comment(
         hide: True hides the comment, false unhides it, instead of replying.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         account_id: The connected account whose own post `post_id` is, when it is not an Antwork post id.
+        youtube_consent: On YouTube, the user's yes to this exact reply in this conversation: {"userConsented": true}.
     """
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
@@ -5856,6 +6001,12 @@ async def reply_to_comment(
             comment_id=comment_id or None,
             text=text,
             **({"account_id": account_id} if account_id else {}),
+            **(
+                {"youtube_consent": {"userConsented": True, "client": client_surface(get_client_name())}}
+                if isinstance(youtube_consent, dict)
+                and youtube_consent.get("userConsented", youtube_consent.get("user_consented")) is True
+                else {}
+            ),
         )
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — a product refusal (`invalid_text`,
@@ -6011,6 +6162,7 @@ async def schedule_post(
     tiktok_settings: dict[str, Any] | None = None,
     schedules: list[dict[str, Any]] | None = None,
     routine_id: str | None = None,
+    youtube_consent: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Schedule one post, several, or every version of one to publish automatically at `scheduled_for`.
 
@@ -6023,7 +6175,10 @@ async def schedule_post(
     `next_slot` gives each post its account's next free posting slot in turn. A
     cadence the user asks for ("3 a day", "at 12:00 and 19:00") is the
     account's posting `slots` (update_workspace's `account_posting`),
-    which `next_slot` fills; it is not a limit.
+    which `next_slot` fills; it is not a limit. A YouTube post needs the
+    user's yes to its summary first, as in publish_post (`youtube_consent`);
+    once given, the scheduled post goes out at its time with no further step,
+    and a new time alone keeps the yes.
 
     Args:
         scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future (Free: up to 30 days ahead; paid plans: any time); or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot` (no slots: the soonest allowed time, `slotFallback`).
@@ -6034,8 +6189,17 @@ async def schedule_post(
         tiktok_settings: As publish_post's.
         schedules: Instead of post_id / post_ids / campaign_id: [{post_id, scheduled_for, tiktok_settings?}], each scheduled as a one-post call, in order, e.g. [{"post_id": "a1", "scheduled_for": "2026-04-01T10:00:00Z", "tiktok_settings": {"useLast": true}}]. A top-level scheduled_for or tiktok_settings fills the entries that leave theirs out (tiktok_settings only on TikTok posts).
         routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
+        youtube_consent: As publish_post's: the user's yes to the YouTube posts they were shown, by post id.
     """
     _enter_routine(routine_id)
+    entry_ids = (
+        [str(_schedule_entry_field(e, "post_id") or "") for e in schedules if isinstance(e, dict)]
+        if isinstance(schedules, list)
+        else []
+    )
+    bad_consent = _enter_youtube_consent(youtube_consent, entry_ids or _dispatch_ids(post_ids, post_id))
+    if bad_consent:
+        return bad_consent
     if schedules is not None:
         # The targets are the entries; a second list of them would be ambiguous.
         given = {"post_ids": post_ids, "campaign_id": campaign_id, "post_id": post_id}
@@ -6085,6 +6249,9 @@ async def schedule_post(
     if isinstance(resolved, dict):
         return resolved
     posts, results = resolved
+    bad_consent = _enter_youtube_consent(youtube_consent, [p["id"] for p in posts])
+    if bad_consent:
+        return bad_consent
     tiktok_accounts = _tiktok_accounts(posts)
     tiktok = _tiktok_settings_by_post(
         tiktok_settings,
@@ -6157,7 +6324,7 @@ async def schedule_post(
         payload["pendingApprovalCount"] = len(held)
     if campaign_id:
         payload["campaignId"] = campaign_id
-    return await _stamp_connections(_with_tiktok_ask(payload, tiktok_accounts), wid)
+    return await _stamp_connections(_with_youtube_ask(_with_tiktok_ask(payload, tiktok_accounts)), wid)
 
 
 #: Entries one `schedule_post(schedules=[...])` takes. Scheduling waits on no
@@ -6414,7 +6581,7 @@ async def _schedule_each(
     }
     if held:
         payload["pendingApprovalCount"] = held
-    payload = _with_tiktok_ask(payload, _tiktok_accounts(list(plan.posts.values())))
+    payload = _with_youtube_ask(_with_tiktok_ask(payload, _tiktok_accounts(list(plan.posts.values()))))
     wid = await resolve_workspace_id(workspace_id)
     return await _stamp_connections(payload, wid) if wid else payload
 

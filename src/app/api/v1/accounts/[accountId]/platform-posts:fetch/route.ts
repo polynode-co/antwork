@@ -15,6 +15,7 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { discoverPlatformPosts, type DiscoveryOutcome } from '@/lib/platforms/discovery';
 import type { DiscoveryPreview } from '@/lib/platforms/discovery/preview';
+import { isYouTubePlatform, youtubeOffApi } from '@/lib/api-v1/youtube-off-api';
 
 /** Token states the publisher refuses; the platform would refuse the read too. */
 const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
@@ -136,6 +137,7 @@ async function handlePost(
     if (!data || !(await isWorkspaceMember(ownerId, String(data.workspaceId ?? '')))) {
       return apiError(404, 'invalid_request_error', 'account_not_found', `No social account \`${accountId}\` on this account.`, undefined, headers);
     }
+    if (isYouTubePlatform(data.platform)) return youtubeOffApi(headers);
     const platform = String(data.platform ?? '');
     const entry = {
       object: 'platform_posts' as const,

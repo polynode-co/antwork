@@ -151,8 +151,13 @@ def publish_post(
     *,
     actor_id: str | None = None,
     await_media: bool = False,
+    youtube_consent: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Call Next.js to publish a post immediately via Cloud Tasks.
+
+    *youtube_consent*: the user's yes in this conversation to this YouTube
+    post's summary, ``{userConsented: true, client, batchSize}``; without it a
+    YouTube post is refused ``youtube_consent_needed`` (`youtube-send-gate.ts`).
 
     `tiktok_settings` is the user's answers for this one TikTok post, passed
     through untouched: the route checks them (`post-settings.ts`). With
@@ -173,6 +178,8 @@ def publish_post(
         payload["tiktokSettings"] = tiktok_settings
     if await_media:
         payload["awaitMedia"] = True
+    if youtube_consent:
+        payload["youtubeConsent"] = youtube_consent
     return _call(url, _with_routine(payload))
 
 
@@ -185,8 +192,9 @@ def schedule_post(
     actor_id: str | None = None,
     moving_post_ids: list[str] | None = None,
     await_media: bool = False,
+    youtube_consent: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings, actor and *await_media* as `publish_post`).
+    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings, actor, *await_media* and *youtube_consent* as `publish_post`).
 
     *moving_post_ids*: posts of the same `schedules` batch that move after this
     one, whose current times the gap and daily-cap checks leave out.
@@ -201,6 +209,8 @@ def schedule_post(
         payload["tiktokSettings"] = tiktok_settings
     if await_media:
         payload["awaitMedia"] = True
+    if youtube_consent:
+        payload["youtubeConsent"] = youtube_consent
     return _call(url, _with_routine(payload))
 
 
@@ -322,12 +332,20 @@ def update_post(workspace_id: str, post_id: str, *, actor_id: str, **fields: Any
     return _call(url, payload, timeout=20)
 
 
-def retry_post(workspace_id: str, post_id: str, *, actor_id: str | None = None) -> dict[str, Any]:
-    """Call Next.js to retry a failed post via Cloud Tasks (actor as `publish_post`)."""
+def retry_post(
+    workspace_id: str,
+    post_id: str,
+    *,
+    actor_id: str | None = None,
+    youtube_consent: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Call Next.js to retry a failed post via Cloud Tasks (actor and *youtube_consent* as `publish_post`)."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/retry-post"
     payload: dict[str, Any] = {"postId": post_id}
     if actor_id:
         payload["actorId"] = actor_id
+    if youtube_consent:
+        payload["youtubeConsent"] = youtube_consent
     return _call(url, payload)
 
 
@@ -685,17 +703,22 @@ def reply_comment(
     comment_id: str | None,
     text: str,
     account_id: str | None = None,
+    youtube_consent: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """MCP `reply_to_comment`: post a reply on the network as the post's account.
 
     `replyToPostComment` in `src/lib/comments/service.ts`: `{postId,
     platform, comment}`. A refusal raises `InternalRefusal` with its code
-    (`invalid_text`, `not_own_post`, `comments_unsupported`, `reconnect_for_comments`, ...).
+    (`invalid_text`, `not_own_post`, `comments_unsupported`, `reconnect_for_comments`,
+    `youtube_consent_needed`, ...). *youtube_consent*: the user's yes to this
+    YouTube reply, ``{userConsented: true, client}``.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/reply-comment"
     payload: dict[str, Any] = {"actorId": actor_id, **_comments_post(post_id, account_id), "text": text}
     if comment_id:
         payload["commentId"] = comment_id
+    if youtube_consent:
+        payload["youtubeConsent"] = youtube_consent
     return _call(url, payload, timeout=40)
 
 

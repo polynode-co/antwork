@@ -51,7 +51,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       post,
       (body.commentId as string | undefined) || null,
       body.text,
-      { actorId: body.actorId, workspaceId, surface: 'mcp' },
+      {
+        actorId: body.actorId,
+        workspaceId,
+        surface: 'mcp',
+        // A YouTube reply: the user's yes to this reply in their conversation (MCP `youtube_consent`).
+        ...(body.youtubeConsent && typeof body.youtubeConsent === 'object'
+          ? {
+              youtubeConsent: {
+                userConsented: (body.youtubeConsent as { userConsented?: unknown }).userConsented,
+                client: typeof (body.youtubeConsent as { client?: unknown }).client === 'string' ? ((body.youtubeConsent as { client: string }).client) : null,
+              },
+            }
+          : {}),
+      },
     );
     if (!result.ok) {
       // error-reporting: log-only — the comments engine refused the reply; reply_to_comment returns the code to the model.

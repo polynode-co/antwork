@@ -4,8 +4,9 @@ import type { EndpointSpec } from './types'
 
 const postIdParam = { name: 'postId', in: 'path', required: true, description: 'A published post id.', schema: { type: 'string' } } as const
 
-const REFUSALS = ['post_not_found', 'comments_requires_upgrade', 'not_published', 'comments_unsupported', 'reconnect_for_comments', 'account_inactive', 'platform_error'] as const
+const REFUSALS = ['post_not_found', 'comments_requires_upgrade', 'not_published', 'comments_unsupported', 'reconnect_for_comments', 'account_inactive', 'platform_error', 'youtube_not_available_via_api'] as const
 const REFUSAL_STATUSES = {
+  youtube_not_available_via_api: 403,
   comments_requires_upgrade: 402,
   not_published: 409,
   comments_unsupported: 409,
@@ -92,8 +93,9 @@ export const setPostCommentHidden: EndpointSpec = {
 /** `src/app/api/v1/accounts/[accountId]/comments/route.ts` (#3367). */
 const accountIdParam = { name: 'accountId', in: 'path', required: true, description: 'An account id from GET /accounts.', schema: { type: 'string' } } as const
 
-const ACCOUNT_POST_REFUSALS = ['post_not_found', 'not_own_post', 'comments_requires_upgrade', 'comments_unsupported', 'reconnect_for_comments', 'platform_error'] as const
+const ACCOUNT_POST_REFUSALS = ['post_not_found', 'not_own_post', 'comments_requires_upgrade', 'comments_unsupported', 'reconnect_for_comments', 'platform_error', 'youtube_not_available_via_api'] as const
 const ACCOUNT_POST_STATUSES = {
+  youtube_not_available_via_api: 403,
   not_own_post: 404,
   comments_requires_upgrade: 402,
   comments_unsupported: 409,

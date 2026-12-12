@@ -30,8 +30,8 @@ export const getPerformance: EndpointSpec = {
       schema: { oneOf: [{ $ref: 'Performance' }, { $ref: 'PerformanceTable' }, { $ref: 'VersionComparison' }] },
     },
   },
-  codes: ['workspace_required', 'workspace_not_found', 'invalid_filter', 'invalid_limit', 'account_not_found', 'post_not_found'],
-  statuses: { workspace_not_found: 404, account_not_found: 404, post_not_found: 404 },
+  codes: ['workspace_required', 'workspace_not_found', 'invalid_filter', 'invalid_limit', 'account_not_found', 'post_not_found', 'youtube_not_available_via_api'],
+  statuses: { workspace_not_found: 404, account_not_found: 404, post_not_found: 404, youtube_not_available_via_api: 403 },
 }
 
 /** `src/app/api/v1/analytics/daily/route.ts`. */
@@ -51,6 +51,6 @@ export const getDailyEngagement: EndpointSpec = {
   responses: {
     '200': { description: 'The workspace table (with `followers`), or the post’s.', schema: { $ref: 'EngagementHistory' } },
   },
-  codes: ['workspace_required', 'workspace_not_found', 'invalid_filter', 'post_not_found'],
-  statuses: { workspace_not_found: 404, post_not_found: 404 },
+  codes: ['workspace_required', 'workspace_not_found', 'invalid_filter', 'post_not_found', 'youtube_not_available_via_api'],
+  statuses: { workspace_not_found: 404, post_not_found: 404, youtube_not_available_via_api: 403 },
 }

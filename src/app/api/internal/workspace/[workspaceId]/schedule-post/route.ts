@@ -16,6 +16,7 @@ import { movingPostIdsFrom } from '@/lib/posts/posting-guards';
 import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
 import { youtubeExtrasCheck } from '@/lib/platforms/youtube/extras-notice';
 import { holdBeforeSend, holdOnRefusal } from '@/lib/posts/awaiting-media';
+import { agentYouTubeOptions } from '@/lib/platforms/youtube/consent-input';
 
 const adminDb = getAdminDb();
 
@@ -29,7 +30,9 @@ const PUBLISHED_MESSAGE =
  * Creates Cloud Tasks that execute publishing at the scheduled time.
  *
  * Body: { postId: string, scheduledFor: string (ISO 8601, or "next_slot"), actorId: string, tiktokSettings?: object,
- *         movingPostIds?: string[], routineId?: string, client?: string }
+ *         movingPostIds?: string[], routineId?: string, client?: string, youtubeConsent?: object }
+ * `youtubeConsent`: the user's yes to a YouTube post's summary, as on
+ * `publish-post` (`agentYouTubeOptions`).
  * `movingPostIds`: posts of the same `schedule_post(schedules)` call that move
  * after this one; their current times do not count against it (`commitPost`).
  * `routineId`: a routine run's schedule, held to the routine's mode and accounts
@@ -53,7 +56,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, scheduledFor, actorId, tiktokSettings, movingPostIds, routineId, client, awaitMedia } = await request.json();
+    const { postId, scheduledFor, actorId, tiktokSettings, movingPostIds, routineId, client, awaitMedia, youtubeConsent } = await request.json();
     if (!postId || !scheduledFor) {
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
     }
@@ -198,6 +201,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       at: scheduleDate,
       actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
       movingPostIds: movingPostIdsFrom(movingPostIds),
+      youtube: agentYouTubeOptions({ youtubeConsent, routineId, actorId, client }),
     });
     if (!outcome.ok) {
       const held = hold ? await holdOnRefusal(outcome.refusal, hold) : null;
@@ -206,7 +210,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE, params.workspaceId);
     }
     const { platform } = outcome;
-    if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, scheduleDate));
+    if (outcome.pendingApproval) {
+      return NextResponse.json(
+        agentPendingApprovalBody(postId, platform, scheduleDate, outcome.youtubeConsent ? { workspaceId: params.workspaceId } : undefined),
+      );
+    }
 
     if (routineId) {
       await recordRoutinePosts({ routineId, kind: 'scheduled', postIds: [postId], client: typeof client === 'string' ? client : null });

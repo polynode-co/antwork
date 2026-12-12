@@ -6,6 +6,7 @@ import { apiServerError } from '@/lib/api-v1/errors';
 import { serializeAccount } from '@/lib/api-v1/serialize';
 import { listWorkspaces } from '@/lib/api-v1/workspace';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { isYouTubePlatform } from '@/lib/api-v1/youtube-off-api';
 
 /**
  * `GET /api/v1/accounts` — the connected accounts this key can post to.
@@ -45,6 +46,8 @@ async function handleGet(request: NextRequest) {
       .map(d => ({ id: d.id, data: d.data() as Record<string, unknown> }))
       .filter(row => !workspaceId || row.data.workspaceId === workspaceId)
       .filter(row => !platform || row.data.platform === platform)
+      // YouTube is not on the API (`youtube_not_available_via_api`): its channels are not listed.
+      .filter(row => !isYouTubePlatform(row.data.platform))
       .map(row => serializeAccount(row.id, row.data))
       .sort((a, b) => a.platform.localeCompare(b.platform) || a.name.localeCompare(b.name));
 

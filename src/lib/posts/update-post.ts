@@ -55,6 +55,7 @@ import { assessPost } from './post-readiness';
 import { isApproved } from './approval-gate';
 import { schedulePostById } from './schedule-post';
 import { unschedulePostById } from './unschedule-post';
+import { reportYouTubeConsentInvalidated, youtubeConsentLost } from '@/lib/platforms/youtube/consent';
 
 type Json = Record<string, unknown>;
 
@@ -277,11 +278,17 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
   const current = post.status;
   const approvalLost = isApproved(post) && changesApprovedContent(post, candidate(post, input, postId));
   if (approvalLost) updateData.approval = FieldValue.delete();
+  // YouTube: a new video, title, description, visibility, made-for-kids or
+  // disclosure voids the owner's consent (a new time keeps it). A scheduled
+  // post is sent through `commitPost` again, which asks for a new yes (the
+  // composer's save is one); the publish check holds it if none comes.
+  const youtubeLost = youtubeConsentLost(post, candidate(post, input, postId));
+  if (youtubeLost) updateData.youtubeConsent = FieldValue.delete();
   // Moving a held post back to draft withdraws it from review.
   const withdraw = status === 'draft' && current === 'pending_approval';
   if (withdraw) updateData.approval = FieldValue.delete();
   const storedAt = asDate(post.scheduledFor);
-  const recommit = approvalLost && status === undefined && !scheduledFor && current === 'scheduled' && !!storedAt && storedAt > new Date();
+  const recommit = (approvalLost || youtubeLost) && status === undefined && !scheduledFor && current === 'scheduled' && !!storedAt && storedAt > new Date();
 
   // What the edit does to the schedule. A status of `scheduled` or `published`
   // is a commitment, and so is a new time for a post already scheduled.
@@ -401,6 +408,7 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
   }
 
   await postRef.update(updateData);
+  if (youtubeLost) await reportYouTubeConsentInvalidated(postId, post, actorId, surface);
 
   if (unschedule) {
     await unschedulePostById(postId, post);

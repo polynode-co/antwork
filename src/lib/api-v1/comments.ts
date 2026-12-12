@@ -32,13 +32,22 @@ export function commentsRefusal(r: CommentsRefusal, headers: Record<string, stri
       return apiError(400, 'invalid_request_error', 'invalid_text', r.message, 'text', headers);
     case 'platform_error':
       return apiError(502, 'api_error', 'platform_error', r.message, undefined, headers);
+    case 'youtube_not_available_via_api':
+      return apiError(403, 'permission_error', 'youtube_not_available_via_api', r.message, undefined, headers);
+    case 'youtube_consent_needed':
+      // MCP only: the API never reaches YouTube, so it answers the code above first.
+      return apiError(403, 'permission_error', 'youtube_not_available_via_api', r.message, undefined, headers);
   }
 }
 
 /** The body of a refusal, for an idempotent answer that has to be stored. */
 export function commentsRefusalBody(r: CommentsRefusal): { status: number; body: ApiErrorBody } {
   const type =
-    r.code === 'platform_error' ? 'api_error' : r.code === 'comments_requires_upgrade' ? 'permission_error' : 'invalid_request_error';
+    r.code === 'platform_error'
+      ? 'api_error'
+      : r.code === 'comments_requires_upgrade' || r.code === 'youtube_not_available_via_api'
+        ? 'permission_error'
+        : 'invalid_request_error';
   return {
     status: r.status,
     body: {

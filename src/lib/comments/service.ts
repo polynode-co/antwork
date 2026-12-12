@@ -14,6 +14,12 @@ import { findOwnPlatformPost, ownPostLookupMax } from '@/lib/platforms/common/fe
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { commentSupportFor, commentSupportForPost } from './registry';
+import { YOUTUBE_NOT_ON_API_MESSAGE } from '@/lib/posts/posting-guards';
+import {
+  recordYouTubeReplyConsent,
+  YOUTUBE_REPLY_CONSENT_MESSAGE,
+  type YouTubeReplyConsent,
+} from '@/lib/platforms/youtube/reply-consent';
 import type { AccountPostRef, CommentsPostRef } from './post-ref';
 import { canModerateComments, MODERATION_UNAVAILABLE_MESSAGE } from './moderation';
 import { invalidateCachedComments, readCachedComments, writeCachedComments } from './cache';
@@ -65,7 +71,11 @@ export type CommentsRefusalCode =
   | 'reconnect_for_comments'
   | 'account_inactive'
   | 'invalid_text'
-  | 'platform_error';
+  | 'platform_error'
+  /** A YouTube reply the channel owner has not said yes to in this conversation (`youtube-reply-consent.ts`). */
+  | 'youtube_consent_needed'
+  /** YouTube comments are not on the public REST API. */
+  | 'youtube_not_available_via_api';
 
 export interface CommentsRefusal {
   ok: false;
@@ -88,14 +98,21 @@ export interface CommentsRefusal {
    * hand over its reconnect link (`reconnect-link.ts`, #3543).
    */
   reconnect?: { platform: string; accountId: string };
+  /** `youtube_consent_needed` only: the reply and the comment it answers, for the owner to approve. */
+  youtubeReplyConsentNeeded?: Record<string, unknown>;
 }
 
 export interface CommentsActor {
   actorId: string;
   /** When set, a post in another workspace is not found. */
   workspaceId?: string;
-  /** The surface the read or reply came through, for the events. */
+  /** The surface the read or reply came through, for the events. Absent: the web app. */
   surface?: 'mcp' | 'api';
+  /**
+   * A YouTube reply from the AI: the user's yes to this reply in their
+   * conversation (MCP `youtube_consent`), with the client it came from.
+   */
+  youtubeConsent?: { userConsented?: unknown; client?: string | null };
 }
 
 export interface ReplyAbility {
@@ -162,7 +179,8 @@ function refuse(code: CommentsRefusalCode, message: string, extra: Partial<Comme
       : code === 'invalid_text' ? 400
         : code === 'platform_error' ? 502
           : code === 'comments_requires_upgrade' ? 402
-            : 409;
+            : code === 'youtube_not_available_via_api' ? 403
+              : 409;
   return { ok: false, code, message, status, ...extra };
 }
 
@@ -555,6 +573,7 @@ async function readPostComments(
 ): Promise<PostComments | CommentsRefusal> {
   const target = await loadTarget(post, actor, 'read', ctx);
   if (!target.ok) return target;
+  if (actor.surface === 'api' && target.platform === 'youtube') return refuse('youtube_not_available_via_api', YOUTUBE_NOT_ON_API_MESSAGE);
   if (!target.support.read.ok) return unsupportedRefusal(target.support.read);
 
   const asked = Number.isFinite(opts.limit) ? Math.floor(opts.limit!) : DEFAULT_COMMENTS_LIMIT;
@@ -654,6 +673,32 @@ async function sendCommentReply(
   const check = validateTextForPlatform(target.platform as Platform, body, target.account.maxCharacters);
   if (!check.valid) return refuse('invalid_text', check.error ?? 'The reply is over the network\'s character limit.');
 
+  // YouTube: every reply is the channel owner's yes, per reply. The API does
+  // not reach YouTube; the AI shows the reply and the comment and sends the
+  // user's yes; the web app's Reply click is one (`youtube-reply-consent.ts`).
+  let youtubeReplyConsent: YouTubeReplyConsent | null = null;
+  if (target.platform === 'youtube') {
+    if (actor.surface === 'api') return refuse('youtube_not_available_via_api', YOUTUBE_NOT_ON_API_MESSAGE);
+    const consented = actor.surface !== 'mcp' || actor.youtubeConsent?.userConsented === true;
+    const ask = { postId: target.postId, platformPostId: target.platformPostId, commentId, replyText: body };
+    if (!consented) {
+      await captureServer(actor.actorId, EVENTS.YOUTUBE_CONSENT_REQUESTED, {
+        workspace_id: target.workspaceId,
+        reason: 'chat',
+        kind: 'reply',
+        posts_count: 1,
+      });
+      return refuse('youtube_consent_needed', YOUTUBE_REPLY_CONSENT_MESSAGE, { youtubeReplyConsentNeeded: ask });
+    }
+    youtubeReplyConsent = {
+      ...ask,
+      workspaceId: target.workspaceId,
+      userId: actor.actorId,
+      source: actor.surface === 'mcp' ? 'chat' : 'app',
+      client: actor.youtubeConsent?.client ?? null,
+    };
+  }
+
   let comment: Comment;
   try {
     comment = await target.support.adapter!.replyToComment!(target.account, target.platformPostId, commentId, body);
@@ -663,6 +708,7 @@ async function sendCommentReply(
   }
   // The cached list no longer has this reply.
   if (target.support.cacheTtlMs) await invalidateCachedComments(target.cacheId);
+  if (youtubeReplyConsent) await recordYouTubeReplyConsent(youtubeReplyConsent, comment.id);
 
   void captureServer(
     actor.actorId,

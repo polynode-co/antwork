@@ -12,6 +12,7 @@ import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { agentPendingApprovalBody } from '@/lib/posts/send-refusal-payload';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
+import { agentYouTubeOptions } from '@/lib/platforms/youtube/consent-input';
 
 const adminDb = getAdminDb();
 
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, actorId } = await request.json();
+    const { postId, actorId, youtubeConsent, client } = await request.json();
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
@@ -107,10 +108,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
 
     let scheduledFor: Date;
     let pendingApproval: true | undefined;
+    let youtubeHeld: true | undefined;
     try {
       // The agent's route: `publish_post` on a failed post. The quota surface is
       // shared with the our-side retry cron; `mcp` is what tells them apart.
-      ({ scheduledFor, pendingApproval } = await requeueFailedPost(postDoc, params.workspaceId, 'internal_retry', 'mcp'));
+      // A YouTube retry needs the user's yes like a first send (`youtubeConsent`).
+      const youtube = agentYouTubeOptions({ youtubeConsent, routineId: null, actorId, client });
+      ({ scheduledFor, pendingApproval, youtubeConsent: youtubeHeld } = await requeueFailedPost(postDoc, params.workspaceId, 'internal_retry', 'mcp', undefined, youtube));
     } catch (error) {
       if (isDailyCapRefusal(error)) {
         // error-reporting: log-only — the account's daily cap, a product outcome
@@ -131,7 +135,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
 
     // Never approved, in a workspace that now requires it: held, not retried.
-    if (pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, scheduledFor));
+    if (pendingApproval) {
+      return NextResponse.json(
+        agentPendingApprovalBody(postId, platform, scheduledFor, youtubeHeld ? { workspaceId: params.workspaceId } : undefined),
+      );
+    }
 
     return NextResponse.json({
       success: true,

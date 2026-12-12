@@ -157,6 +157,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'x_fair_use_reached',
   'x_link_credits_needed',
   'youtube_upload_limit',
+  'youtube_not_available_via_api',
   'schedule_failed',
 ] as const
 

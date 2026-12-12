@@ -12,6 +12,7 @@ import {
   type ClientApprovalRequestInput,
 } from '@/lib/emails/client-approval-request';
 import { renderClientReport, type ClientReportEmailInput } from '@/lib/emails/client-report';
+import { renderYouTubeConsentRequest, type YouTubeConsentRequestInput } from '@/lib/emails/youtube-consent-request';
 
 /** The address every Resend email goes out from, whatever name it shows. */
 const DEFAULT_FROM_ADDRESS = 'iker.gonzalez@mail.antwork.io';
@@ -215,6 +216,22 @@ export class EmailService {
     });
     if (error) {
       throw new Error(`Resend refused the client approval request: ${error.message}`);
+    }
+  }
+
+  /** YouTube videos wait for the channel owner's approval (`platforms/youtube/consent-notify.ts`). Throws when Resend refuses. */
+  static async sendYouTubeConsentRequest(to: string, data: YouTubeConsentRequestInput): Promise<void> {
+    const email = renderYouTubeConsentRequest(data);
+    const { error } = await this.getResendClient().emails.send({
+      from: senderFrom('Antwork'),
+      replyTo: this.replyToEmail,
+      to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    });
+    if (error) {
+      throw new Error(`Resend refused the YouTube approval request: ${error.message}`);
     }
   }
 

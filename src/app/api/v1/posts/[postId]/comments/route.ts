@@ -37,7 +37,7 @@ async function handleGet(
     }
 
     const { postId } = await params;
-    const result = await listPostComments(postId, { actorId: ownerId }, { limit, cursor: request.nextUrl.searchParams.get('cursor') });
+    const result = await listPostComments(postId, { actorId: ownerId, surface: 'api' }, { limit, cursor: request.nextUrl.searchParams.get('cursor') });
     if (!result.ok) return commentsRefusal(result, headers);
     const { postId: id, platform, accountId, comments, nextCursor, reply, moderation, olderThanSearchWindow, note, cachedAt } = result;
     return NextResponse.json(
@@ -92,7 +92,7 @@ async function handlePost(
     // different request, not a replay.
     const key = { postId, action: 'comment', commentId, text };
     return await withIdempotency(request, ownerId, key, headers, async () => {
-      const result = await replyToPostComment(postId, commentId, text, { actorId: ownerId! });
+      const result = await replyToPostComment(postId, commentId, text, { actorId: ownerId!, surface: 'api' });
       if (!result.ok) {
         // error-reporting: log-only — the comments engine refused the reply; stored as the idempotent answer.
         return commentsRefusalBody(result);

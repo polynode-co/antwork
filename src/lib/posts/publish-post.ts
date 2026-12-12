@@ -37,6 +37,7 @@ import { pinterestBoardBlocker } from './pinterest-board-gate';
 import { isPostingGuardRefusal, type PostingGuardRefusal } from './posting-guards';
 import { schedulePostById } from './schedule-post';
 import { resolveTikTokDispatch } from '@/lib/platforms/tiktok/dispatch-settings';
+import type { YouTubeSendOptions } from './youtube-send-gate';
 
 type Json = Record<string, unknown>;
 
@@ -56,7 +57,7 @@ export type SendOutcome =
    * so `commitPost` held it (`pending_approval`); nothing is queued yet and
    * `at` is the time it asked for.
    */
-  | { ok: true; platform: string; at: Date; cloudTaskName: string | null; pendingApproval?: true }
+  | { ok: true; platform: string; at: Date; cloudTaskName: string | null; pendingApproval?: true; youtubeConsent?: true }
   | { ok: false; refusal: SendRefusalKind };
 
 export interface SendInput {
@@ -73,6 +74,8 @@ export interface SendInput {
   tiktokSettings?: unknown;
   /** Who is sending, for a held send's `approval.requestedBy`. */
   actorId?: string;
+  /** A YouTube post: the owner's yes with this send, or a hold instead of a refusal (`youtube-send-gate.ts`). */
+  youtube?: YouTubeSendOptions;
 }
 
 /** API surfaces word the TikTok next step with the API's field names. */
@@ -156,10 +159,18 @@ export async function publishPostById(input: SendInput): Promise<SendOutcome> {
       surface,
       publishNow: true,
       actorId: input.actorId,
+      ...(input.youtube ? { youtube: input.youtube } : {}),
     });
     // Held for approval: the approval replays this publish, so nothing more here.
     if (committed?.status === 'pending_approval') {
-      return { ok: true, platform, at: deliverAt, cloudTaskName: null, pendingApproval: true };
+      return {
+        ok: true,
+        platform,
+        at: deliverAt,
+        cloudTaskName: null,
+        pendingApproval: true,
+        ...(committed.youtubeConsent ? { youtubeConsent: true as const } : {}),
+      };
     }
   } catch (error) {
     // error-reporting: log-only — `commitOutcome` returns a commit refusal and
@@ -216,7 +227,7 @@ export async function scheduleStoredPost(
   const platform = post.platform as string;
   await writeTikTokSettings(postId, checked.platformMetadata);
   try {
-    const { cloudTaskName, pendingApproval } = await schedulePostById({
+    const { cloudTaskName, pendingApproval, youtubeConsent } = await schedulePostById({
       postId,
       workspaceId,
       ownerId: post.ownerId as string,
@@ -226,8 +237,16 @@ export async function scheduleStoredPost(
       previous: post,
       actorId: input.actorId,
       movingPostIds: input.movingPostIds,
+      ...(input.youtube ? { youtube: input.youtube } : {}),
     });
-    return { ok: true, platform, at, cloudTaskName, ...(pendingApproval ? { pendingApproval } : {}) };
+    return {
+      ok: true,
+      platform,
+      at,
+      cloudTaskName,
+      ...(pendingApproval ? { pendingApproval } : {}),
+      ...(youtubeConsent ? { youtubeConsent } : {}),
+    };
   } catch (error) {
     // error-reporting: log-only — `commitOutcome` returns a commit refusal and
     // rethrows anything else (Cloud Tasks) to the caller's own reporting.

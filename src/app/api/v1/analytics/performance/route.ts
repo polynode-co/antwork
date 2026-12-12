@@ -12,6 +12,7 @@ import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 import { derivedMetricsNoteFields } from '@/lib/metrics/derived-metrics-note';
 import { loadVersionComparison } from '@/lib/metrics/version-comparison-server';
+import { isYouTubePlatform, youtubeOffApi } from '@/lib/api-v1/youtube-off-api';
 
 /**
  * `GET /api/v1/analytics/performance` — lifetime metrics per published post,
@@ -124,7 +125,10 @@ async function handleGet(request: NextRequest) {
       if (!data || data.workspaceId !== workspace.workspaceId) {
         return apiError(404, 'invalid_request_error', 'account_not_found', `No social account \`${accountId}\` in this workspace.`, 'accountId', headers);
       }
+      if (isYouTubePlatform(data.platform)) return youtubeOffApi(headers);
     }
+    // YouTube is not on the API (`youtube_not_available_via_api`).
+    if (isYouTubePlatform(params.get('platform'))) return youtubeOffApi(headers);
 
     const format = params.get('format');
     if (format !== null && format !== 'table') {

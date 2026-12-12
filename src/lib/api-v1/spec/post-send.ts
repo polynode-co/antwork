@@ -40,11 +40,13 @@ const SEND_CODES = [
   'x_link_requires_paid',
   'x_fair_use_reached',
   'x_link_credits_needed',
+  'youtube_not_available_via_api',
   'idempotency_in_flight',
   'idempotency_key_reused',
 ] as const
 
 const SEND_STATUSES = {
+  youtube_not_available_via_api: 403,
   post_already_published: 409,
   token_invalid: 409,
   account_pending_payment: 409,

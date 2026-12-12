@@ -334,6 +334,10 @@
         "youtube": {
           "title": "4.7 Servicios de API de YouTube",
           "content": "Antwork usa los Servicios de API de YouTube. Al conectar un canal de YouTube aceptas las Condiciones de Servicio de YouTube (https://www.youtube.com/t/terms). El tratamiento de tus datos por parte de Google se describe en la Política de privacidad de Google (https://policies.google.com/privacy)."
+        },
+        "youtubeConsent": {
+          "title": "4.8 Tu aprobación antes de que ocurra nada en YouTube",
+          "content": "Cada subida, publicación y respuesta en YouTube la aprueba el dueño del canal antes de que ocurra. Antes de que un vídeo vaya a YouTube ves lo que se va a subir (el vídeo, el título, la descripción, la visibilidad, si es para niños, la declaración de contenido alterado o sintético, la lista de reproducción y la hora) y lo apruebas, en la conversación con tu asistente de IA o en Antwork con un toque, o al pulsar Publicar o Programar en el editor de Antwork. Tu aprobación queda registrada para esa versión exacta, con cuándo y cómo la diste; si después cambian el vídeo, el título, la descripción, la visibilidad, la opción para niños o la declaración, te lo preguntamos de nuevo. Una respuesta a un comentario se te muestra junto al comentario al que responde y se aprueba igual. Nada en YouTube se publica automáticamente: una rutina de Autopilot puede preparar vídeos de YouTube, pero esperan tu aprobación. YouTube no está disponible en la API para desarrolladores de Antwork."
         }
       },
       "informationSharing": {
@@ -5259,6 +5263,55 @@
     },
     "importCsv": "Importar CSV",
     "recurringLink": "Recurrentes",
+    "youtubeApproval": {
+      "eyebrow": "YouTube",
+      "title": "Aprobar subidas a YouTube",
+      "lede": "Nada se sube a YouTube hasta que lo apruebes. Revisa cada vídeo tal como saldrá y apruébalo aquí.",
+      "none": "No hay posts de YouTube que aprobar en este enlace.",
+      "loadFailed": "No pudimos cargar estos posts. Inténtalo de nuevo en un momento.",
+      "approveFailed": "No pudimos aprobar este post. Inténtalo de nuevo en un momento.",
+      "approveAll": "Aprobar los {count}",
+      "approvePublish": "Aprobar y publicar",
+      "approveSchedule": "Aprobar y programar",
+      "untitled": "(sin título)",
+      "yes": "Sí",
+      "no": "No",
+      "notSet": "Sin indicar",
+      "now": "Ahora mismo",
+      "fields": {
+        "video": "Vídeo",
+        "noVideo": "Sin vídeo adjunto",
+        "visibility": "Visibilidad",
+        "madeForKids": "Creado para niños",
+        "synthetic": "Contenido alterado o sintético",
+        "playlist": "Lista de reproducción",
+        "when": "Sale"
+      },
+      "visibility": {
+        "public": "Público",
+        "unlisted": "Oculto",
+        "private": "Privado"
+      },
+      "unavailable": {
+        "not_found": "Este post ya no está.",
+        "not_youtube": "Este post no es de YouTube.",
+        "not_sendable": "Este post ya está publicado o ya no espera aprobación."
+      },
+      "done": {
+        "published": "Aprobado. Se está subiendo a YouTube.",
+        "scheduled": "Aprobado. Sale el {at}.",
+        "pendingReview": "Aprobado. Ahora espera al revisor de tu espacio de trabajo."
+      },
+      "footnote": "Tu aprobación queda registrada para esta versión exacta. Si cambian el vídeo, el título, la descripción, la visibilidad, la opción para niños o la declaración, te lo preguntamos de nuevo.",
+      "consentRecord": "Aprobado para YouTube {when}, {how}",
+      "consentHow": {
+        "chat": "en el chat con la IA",
+        "app": "en Antwork",
+        "composer": "desde el editor"
+      },
+      "consentNeeded": "Espera tu aprobación antes de subirse a YouTube.",
+      "openApproval": "Revisar y aprobar"
+    },
     "recurring": {
       "eyebrow": "Posts",
       "title": "Recurrentes y evergreen",
@@ -13687,6 +13740,7 @@
         "x_fair_use_reached": "El propietario ha usado las publicaciones en X que incluye su plan en este ciclo de facturación y no le quedan créditos de publicaciones de X. Compra créditos en la página de facturación o espera a que se renueve el ciclo; las demás redes no se ven afectadas.",
         "x_link_credits_needed": "Una publicación de X con un enlace, por encima de las publicaciones con enlace que incluye el plan en este ciclo, sin créditos de enlaces de X. Compra créditos en la página de facturación o quita el enlace.",
         "youtube_upload_limit": "Un /publish de una publicación de YouTube fallida cuyo canal alcanzó el límite diario de subidas de YouTube hace menos de 24 horas. Si se envía ahora falla igual, así que no se ha reintentado. Prográmala para `earliestScheduledFor` o más tarde con /schedule.",
+        "youtube_not_available_via_api": "YouTube no está disponible en la API. Al crear, la cuenta es un canal de YouTube y solo se rechaza ese destino; los demás siguen adelante. En cualquier otro punto es un `403`: ni subidas, ni publicaciones, ni respuestas, ni lecturas de comentarios, cuentas, publicaciones o analíticas de YouTube. Cada subida, publicación y respuesta en YouTube la aprueba el dueño del canal antes de que ocurra, en la app de Antwork o en su conversación con la IA (Claude, ChatGPT). Las demás redes no cambian.",
         "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará.",
         "invalid_option": "Un ajuste de `options` es desconocido, tiene un valor que la plataforma no admite o es de una plataforma que no está en la petición. En la forma `accounts` rechaza toda la petición (`400`, con `param`); en `posts` rechaza esa publicación.",
         "tiktok_settings_need_the_creator": "Se enviaron ajustes de TikTok donde se compartirían o quedarían en la edición de un borrador (`options.tiktok` en la forma `accounts`, o `PATCH /posts/{id}`). TikTok exige que el usuario los elija en cada publicación: envíalos en el `posts[].options` de esa publicación, o como `tiktokSettings` en /publish o /schedule.",

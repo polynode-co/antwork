@@ -6,6 +6,7 @@ import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { loadOwnPost } from '@/lib/api-v1/send';
 import { postEngagementHistory, workspaceEngagementHistory } from '@/lib/metrics/engagement-history';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { isYouTubePlatform, youtubeOffApi } from '@/lib/api-v1/youtube-off-api';
 
 const MAX_DAYS = 365;
 
@@ -55,6 +56,8 @@ async function handleGet(request: NextRequest) {
       // The post names its workspace; a `workspaceId` that disagrees is the
       // same 404 as someone else's post.
       const snap = await loadOwnPost(postId, ownerId);
+      // YouTube is not on the API (`youtube_not_available_via_api`).
+      if (snap && isYouTubePlatform(snap.data()?.platform)) return youtubeOffApi(headers);
       const postWorkspace = snap ? String(snap.data()?.workspaceId ?? '') : '';
       const history =
         snap && (!workspaceId || workspaceId === postWorkspace)

@@ -20,8 +20,8 @@ export const getAccount: EndpointSpec = {
   responses: {
     '200': { description: 'The account.', schema: { $ref: 'AccountDetail' } },
   },
-  codes: ['account_not_found', 'invalid_filter', 'platform_read_rate_limited'],
-  statuses: { platform_read_rate_limited: 429 },
+  codes: ['account_not_found', 'invalid_filter', 'platform_read_rate_limited', 'youtube_not_available_via_api'],
+  statuses: { platform_read_rate_limited: 429, youtube_not_available_via_api: 403 },
 }
 
 /** PATCH in `src/app/api/v1/accounts/[accountId]/route.ts`. */
@@ -38,8 +38,8 @@ export const updateAccount: EndpointSpec = {
   responses: {
     '200': { description: 'The account with its settings as saved.', schema: { $ref: 'AccountDetail' } },
   },
-  codes: ['invalid_body', 'account_not_found', 'invalid_posting_settings', 'role_forbidden'],
-  statuses: { role_forbidden: 403 },
+  codes: ['invalid_body', 'account_not_found', 'invalid_posting_settings', 'role_forbidden', 'youtube_not_available_via_api'],
+  statuses: { role_forbidden: 403, youtube_not_available_via_api: 403 },
 }
 
 /** `src/app/api/v1/accounts/[accountId]/platform-posts:fetch/route.ts`. */
@@ -69,8 +69,10 @@ export const fetchPlatformPosts: EndpointSpec = {
     'creator_not_found',
     'instagram_reconnect_for_discovery',
     'platform_error',
+    'youtube_not_available_via_api',
   ],
   statuses: {
+    youtube_not_available_via_api: 403,
     account_inactive: 409,
     token_invalid: 409,
     platform_read_rate_limited: 429,

@@ -15,6 +15,7 @@ import { parsePostingSettings, type PostingSettings } from '@/lib/posts/posting-
 import { updateAccountPosting } from '@/lib/posts/posting-settings-store';
 import { slackChannelContext } from '@/lib/posts/slack-channel-input';
 import type { SocialAccount } from '@/types/database';
+import { isYouTubePlatform, youtubeOffApi } from '@/lib/api-v1/youtube-off-api';
 
 /**
  * `dailyPostCap` with `nextFreeAt` beside `remaining`: the earliest time a new
@@ -105,6 +106,7 @@ async function handleGet(
         headers,
       );
     }
+    if (isYouTubePlatform(data.platform)) return youtubeOffApi(headers);
 
     if (include.has('recentPosts')) {
       const limited = platformReadLimited(auth.principal.keyId, headers);
@@ -177,6 +179,7 @@ async function handlePatch(request: NextRequest, { params }: { params: Promise<{
     if (!workspaceId || !(await isWorkspaceMember(ownerId, workspaceId))) {
       return apiError(404, 'invalid_request_error', 'account_not_found', `No social account \`${accountId}\` on this account.`, undefined, headers);
     }
+    if (isYouTubePlatform(snap.get('platform'))) return youtubeOffApi(headers);
     const outcome = await updateAccountPosting({ workspaceId, accountId, actorId: ownerId, posting: body.posting });
     if (!outcome.ok && outcome.code === 'invalid_posting_settings') {
       return apiError(400, 'invalid_request_error', 'invalid_posting_settings', outcome.message, 'posting', headers);
