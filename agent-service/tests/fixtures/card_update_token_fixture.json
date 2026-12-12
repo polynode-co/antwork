@@ -1,0 +1,17 @@
+{
+  "secret": "fixture-secret-not-real",
+  "cases": [
+    {
+      "name": "plain",
+      "uid": "uFixture123",
+      "exp": 1797465600,
+      "token": "eyJ1aWQiOiJ1Rml4dHVyZTEyMyIsImV4cCI6MTc5NzQ2NTYwMH0._xoXq3ye-wsj2rKCj0tkpZLfyuVbJuab7vAXXMxloy0"
+    },
+    {
+      "name": "long uid",
+      "uid": "aB3dE6gH9jK2mN5pQ8sT1vW4yZ7",
+      "exp": 1800000000,
+      "token": "eyJ1aWQiOiJhQjNkRTZnSDlqSzJtTjVwUThzVDF2VzR5WjciLCJleHAiOjE4MDAwMDAwMDB9.fGFLMwLOl3pvBy_J4YGjujaYkVtP2S9STlcDM8_o6RQ"
+    }
+  ]
+}

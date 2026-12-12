@@ -1509,6 +1509,17 @@ export const CAPABILITIES: readonly Capability[] = [
     api: missing('No invoice listing on /api/v1; billing stays in the web app.'),
   },
   {
+    id: 'past_due_notice',
+    group: 'limits',
+    label: 'Hear that a renewal payment failed, and fix the card',
+    web: okNote(
+      'The past-due banner while the plan is in its grace, with the plan, the date it ends and a button to the unpaid invoice or the card form. The failed-payment email (`payment_failed_notice`) carries `billing_update_url`, the signed no-sign-in link (`billing/card-update-token.ts`, GET /api/billing/update-card).',
+      'src/components/billing/past-due-banner.tsx',
+    ),
+    mcp: okNote('`billingNotice` on every workspace-scoped result while the workspace owner\'s plan is past due and in its grace: the plan, `accessEndsOn` on the owner\'s clock, and for the owner `updateCardUrl`, the same signed link as the email (`agent-service/app/mcp/billing_notice.py`, #296).', 'list_workspaces'),
+    api: missing('No billing notice on /api/v1; the failed-payment email carries the same link.'),
+  },
+  {
     id: 'appsumo_redeem',
     group: 'limits',
     label: 'Redeem an AppSumo code for the lifetime plan (codes stack: Pro, Business, Scale, Agency)',

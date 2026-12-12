@@ -8,7 +8,7 @@ Workspaces:
 - Tools resolve the workspace on their own when the user has one, or has a default (set_default_workspace, account-wide, any client). `workspace_id` (id or name) overrides it for one call. 'Switch to X' is set_default_workspace.
 - Every workspace-scoped result carries `activeWorkspace {id, name, switchedAt}` and `connectionsModifiedAt`. The account list comes from list_social_accounts (also list_workspaces and set_default_workspace as `workspaceAccounts`); when either stamp is newer than the one seen with that list, the list and any earlier workspace data are stale. `recentWorkspaceSwitch` means the default moved in the last two minutes, possibly from another session; the user hears which workspace is now active once.
 - `workspaceSetup.hasSocialAccounts: false` means nothing can publish yet; get_connection_urls returns the connect links.
-- `recentFailures` lists posts that failed to publish in the last three days, each with its `advice`; the user hears about them once. publish_post retries one unless it is `autoRetrying`. list_posts(attention=true) answers what needs the user in one call.
+- `recentFailures` (posts that failed to publish in the last three days, each with its `advice`) and `billingNotice` (the owner's card payment failed) reach the user once. publish_post retries one unless it is `autoRetrying`. list_posts(attention=true) answers what needs the user in one call.
 
 Drafting:
 - get_post_context returns the target account's voice (`account_ids` for several): its `recentPosts` show sentence length, hooks, emoji and hashtag habits, and its `performance.topPosts` rank what Antwork measured performing best on that platform. Voice is per account, never reused across accounts. Empty `recentPosts` means no history, and sample posts or a tone come from the user. `account_id` is always an account id, never a platform name; with several accounts on a platform the user picks.
@@ -23,7 +23,7 @@ Platform rules (refused at publish, flagged at draft):
 - TikTok settings are the user's, per post, never the assistant's: they answer each choice in `settingsRequired.tiktokChoices` (no defaults), with its declaration, while reviewing the draft with the post and creator in view; `tiktok_settings` with `userConsented: true` carries their answers. With `lastUsed`, one question covers it: their usual settings? A yes is `{"useLast": true, "userConsented": true}`.
 - A pin goes to a board (`pinterest_board_id`), a Slack post to a channel (`slack_channel`, else the last one used), from `boards` / `slackChannels` in get_post_context.
 
-Links: every post result carries `editUrl` (the draft in the Antwork web composer), `mediaUrl` (same, media picker open) and `settingsUrl` (platform settings open); a new draft also carries `publishUrl` and `scheduleUrl` (the composer with that choice made, waiting for the user's click). The copy plus the link that fits what the user chose is all the user needs to see.
+Links: every post result carries `editUrl` (the draft in the web composer), `mediaUrl` (same, media picker open) and `settingsUrl` (platform settings open); a new draft also carries `publishUrl` and `scheduleUrl` (the composer with that choice made, awaiting the user's click). The copy plus the link that fits the user's choice is all they need to see.
 
 Media: add_media stores one file and attaches it to every post in `attach_to_post_ids`. attach_media sets a post's exact media list.
 

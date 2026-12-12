@@ -9,12 +9,13 @@ import type { LifecycleEmail } from './types'
 const CAMPAIGN = 'payment-failed'
 
 /**
- * The unpaid invoice's Stripe page, where a new card pays it at once without
- * signing in (`update_card_url`, set by `billing/past-due-notices.ts`).
- * Paying there is the action itself, so a mail scanner opening it changes
- * nothing.
+ * A signed Antwork link (`billing_update_url`, set by
+ * `billing/past-due-notices.ts`, `billing/card-update-token.ts`) that opens,
+ * without signing in, the unpaid invoice's Stripe page, where a new card pays
+ * it at once, or Stripe's card form once nothing is unpaid. Paying there is
+ * the action itself, so a mail scanner opening it changes nothing.
  */
-const UPDATE_CARD = `{{ ${P}.update_card_url }}`
+const UPDATE_CARD = `{{ ${P}.billing_update_url }}`
 
 /**
  * Sent on `payment_failed_notice`, once per failed renewal invoice (never per

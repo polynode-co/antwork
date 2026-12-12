@@ -73,6 +73,7 @@ jest.mock('@/lib/billing/hold-paused-account-posts', () => ({ holdPostsOnPausedA
 
 import { notifyPaymentFailed } from '@/lib/billing/past-due-notices'
 import { sweepPastDuePlans } from '@/lib/billing/past-due-sweep'
+import { verifyCardUpdateToken } from '@/lib/billing/card-update-token'
 
 const invoice = (id = 'in_1', url: string | null = 'https://invoice.stripe.com/i/in_1') =>
   ({ id, hosted_invoice_url: url }) as never
@@ -132,6 +133,30 @@ describe('payment_failed_notice', () => {
   it('falls back to the plan page without an invoice link', async () => {
     await notifyPaymentFailed('u1', invoice('in_1', null), { status: 'past_due' } as never, 'plans', NOW)
     expect(events[0].props.update_card_url).toBe('https://antwork.io/billing')
+  })
+
+  describe('billing_update_url, the button', () => {
+    const original = process.env.MCP_CONNECT_SECRET
+    afterEach(() => {
+      if (original === undefined) delete process.env.MCP_CONNECT_SECRET
+      else process.env.MCP_CONNECT_SECRET = original
+    })
+
+    it("is a signed no-sign-in link for this user, valid past the grace end, beside billing_url", async () => {
+      process.env.MCP_CONNECT_SECRET = 'test-secret'
+      await notifyPaymentFailed('u1', invoice(), { status: 'past_due' } as never, 'plans', NOW)
+      const url = new URL(events[0].props.billing_update_url as string)
+      expect(url.pathname).toBe('/api/billing/update-card')
+      const claims = verifyCardUpdateToken(url.searchParams.get('t'), NOW + 7 * DAY + 2 * DAY)
+      expect(claims?.uid).toBe('u1')
+      expect(events[0].props.billing_url).toBe('https://antwork.io/billing')
+    })
+
+    it('is the invoice page when nothing can sign it', async () => {
+      delete process.env.MCP_CONNECT_SECRET
+      await notifyPaymentFailed('u1', invoice(), { status: 'past_due' } as never, 'plans', NOW)
+      expect(events[0].props.billing_update_url).toBe('https://invoice.stripe.com/i/in_1')
+    })
   })
 
   it('names the old model Pro and reads its own stamp', async () => {
