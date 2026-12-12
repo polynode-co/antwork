@@ -92,6 +92,17 @@ def test_source_is_advertised_as_its_three_values():
     assert schema["default"] == "own"
 
 
+def test_the_description_states_the_source_pairing_before_anything_else():
+    # handle/query sent without their source, and invented sources, were refused
+    # on the first call: the pairing rule leads the description.
+    by_name = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    description = by_name["fetch_platform_posts"].description or ""
+    lead = description.split('`source="own"` (default)')[0]
+    for rule in ('no `source`, no `query`, no `handle`', '`source="search"` with `query`', '`source="account"` with `handle`'):
+        assert rule in lead
+    assert "`nextCursor` as given" in lead
+
+
 def test_an_invented_source_reaches_the_refusal_that_names_the_default():
     # "connected" with an own account_id meant the account's own posts.
     result, calls = _call(account_id="acc-1", source="connected", since_days=7)
