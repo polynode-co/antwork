@@ -100,9 +100,16 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         # 2026-12-01 (#3676): Meta removed the Groups API in April 2024. Both
         # words, side by side, so other uses of "group" don't match. Ahead of
         # the profile rule so an ask that also edits a Page still hears it.
+        # The last branch is an ask to post from a Page into a group that never
+        # says "Facebook" ("a tool with a group id or share-to-group?"); a
+        # group on another network keeps its own answer.
         (
             r"\b(facebook|fb)( public| private| local| third-party)? (groups?|grupos?)\b"
-            r"|\b(groups?|grupos?) (on|in|de|en) (facebook|fb)\b",
+            r"|\b(groups?|grupos?) (on|in|de|en) (facebook|fb)\b"
+            r"|^(?![\s\S]*\b(telegram|linkedin|discord|slack|whatsapp|mastodon|reddit)\b)"
+            r"(?=[\s\S]*\bpages?\b)[\s\S]*(\bgroup[ _-]?ids?\b|\bshare[ _-]?to[ _-]?groups?\b"
+            r"|\b(post|publish|shar)\w*\b[^.]{0,40}\b(into|to|in) "
+            r"(an? |the |their |other |third-party |public |private |local )*groups?\b)",
         ),
         "Facebook gives apps no access to groups: since April 2024 its API cannot search "
         "groups, read their posts, size or rules, join one, or post to one. Antwork "
