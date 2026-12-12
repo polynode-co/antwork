@@ -46,13 +46,20 @@ import { notifyPaymentFailed, readPaymentFailedFacts } from '@/lib/billing/past-
 import { daysPastDue, pastDueGraceLapsed } from '@/lib/billing/past-due';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
+import { log } from '@/lib/log';
 
 /**
- * Process a webhook event
+ * Process a webhook event. The lines a delivery must leave in Cloud Logging
+ * (the event received and finished, the TicketBAI outcome) go through `log`:
+ * production builds strip `console.log` (next.config.mjs `removeConsole`).
  */
 export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): Promise<void> {
-  const eventTimestamp = new Date(event.created * 1000).toISOString();
-  console.log(`[Webhook] ⏰ Processing event: ${event.type} (ID: ${event.id}, Created: ${eventTimestamp})`);
+  const eventFields = { scope: 'stripe.webhook', eventType: event.type, eventId: event.id };
+  log.info('[Webhook] Processing event', {
+    ...eventFields,
+    event: 'stripe_webhook_received',
+    eventCreated: new Date(event.created * 1000).toISOString(),
+  });
   
   // Free/Pro plan subscriptions have one handler for their whole lifecycle and
   // never reach the legacy plan handlers below, which would rewrite `plan`
@@ -169,10 +176,10 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
       break;
 
     default:
-      console.log(`[Webhook] ℹ️ Unhandled event type: ${event.type} (ID: ${event.id})`);
+      log.info('[Webhook] Unhandled event type', { ...eventFields, event: 'stripe_webhook_unhandled' });
   }
-  
-  console.log(`[Webhook] ✅ Finished processing event: ${event.type} (ID: ${event.id})`);
+
+  log.info('[Webhook] Finished processing event', { ...eventFields, event: 'stripe_webhook_processed' });
 }
 
 // Helper functions to handle subscription events
@@ -940,7 +947,12 @@ async function creditPartner(stripe: Stripe, invoice: Stripe.Invoice) {
 async function issueTicketbaiInvoice(run: () => Promise<unknown>, context: Record<string, unknown>) {
   try {
     const outcome = await run();
-    console.log('[Webhook] TicketBAI invoice', { ...context, outcome });
+    log.info('[Webhook] TicketBAI invoice', {
+      ...context,
+      scope: 'stripe.ticketbai_invoice',
+      event: 'ticketbai_invoice_synced',
+      outcome,
+    });
   } catch (error) {
     const status = error instanceof VerifactiError ? error.status : null;
     const retryable = status === null || (error instanceof VerifactiError && error.retryable);
