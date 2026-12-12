@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe('captureSignUpOnce records the acquisition', () => {
   it('a web sign-up that declined the cookie: the visit is the record', async () => {
-    const visit = { referringDomain: 'www.reddit.com', landingUrl: 'https://antwork.io/es/automate/linkedin?ref=x' }
+    const visit = { referringDomain: 'www.reddit.com', landingUrl: 'https://antwork.io/es/automate/linkedin?q=x' }
     expect(await captureSignUpOnce('u1', { surface: 'web', locale: 'es', source: visit, lastTouch: visit })).toBe(true)
 
     expect(writes[0].acquisition).toEqual({

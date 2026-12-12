@@ -17,7 +17,7 @@
     "build": "next build",
     "cli:build": "tsc -p packages/cli",
     "start": "next start",
-    "lint": "eslint src packages/cli/src",
+    "lint": "eslint src packages/cli/src examples",
     "type-check": "tsc --noEmit && tsc -p packages/cli --noEmit",
     "postbuild": "next-sitemap",
     "sitemap": "next-sitemap",

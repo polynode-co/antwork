@@ -59,6 +59,7 @@ export interface UserProfile {
     content?: string;
     referrer_domain?: string;
     landing_path?: string;
+    ref?: string;
     locale: string;
     captured_at: Date;
     last_touch?: Omit<NonNullable<UserProfile['acquisition']>, 'locale' | 'captured_at' | 'last_touch'>;

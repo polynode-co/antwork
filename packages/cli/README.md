@@ -1,6 +1,6 @@
 # antwork
 
-Drive [Antwork](https://antwork.io) from your terminal. Draft, schedule and publish social posts
+Drive [Antwork](https://antwork.io/?ref=github) from your terminal. Draft, schedule and publish social posts
 without opening an AI host.
 
 ```bash

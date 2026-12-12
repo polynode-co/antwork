@@ -1,10 +1,15 @@
-<p align="center"><a href="https://antwork.io"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme-banner-dark.jpg"><img src="docs/readme-banner.jpg" alt="Antwork, the open-source AI social media manager: the social media scheduler your AI runs. Works in Claude and ChatGPT, 14 networks, MCP, CLI and API, open source under AGPL-3.0."></picture></a></p>
+<p align="center"><a href="https://antwork.io/?ref=github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme-banner-dark.jpg"><img src="docs/readme-banner.jpg" alt="Antwork, the open-source AI social media manager: the social media scheduler your AI runs. Works in Claude and ChatGPT, 14 networks, MCP, CLI and API, open source under AGPL-3.0."></picture></a></p>
 
 # Antwork
 
-The social media scheduler your AI runs. Connect Claude, ChatGPT or any MCP client, and your AI drafts, schedules and publishes posts across your accounts, in each account's own voice. The web app covers the calendar, media library and analytics.
+**The open-source social publishing layer for AI agents.** One MCP server, a REST API and a CLI that let Claude, ChatGPT, Cursor or your own agent draft, schedule and publish posts on 14 social networks. Self-host it under the AGPL-3.0, or use the hosted version at [antwork.io](https://antwork.io/?ref=github).
 
-Hosted at [antwork.io](https://antwork.io), free to start. This repository is the whole product, under the [AGPL-3.0](LICENSE).
+<p>
+  <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/github/license/polynode-co/antwork"></a>
+  <a href="server.json"><img alt="MCP server: io.antwork/social" src="https://img.shields.io/badge/MCP-io.antwork%2Fsocial-ff6d1f"></a>
+  <a href="https://github.com/polynode-co/antwork/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/polynode-co/antwork?style=flat"></a>
+  <a href="https://github.com/polynode-co/antwork/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/polynode-co/antwork?sort=date"></a>
+</p>
 
 <p align="center"><img src="public/changelog/2026-11/versions.gif" width="768" alt="Claude, with Antwork connected, is asked to announce a spring menu on LinkedIn, X and Instagram for Thursday. It calls create_post and answers with one post in three versions, each written for its network and scheduled for Thursday at 09:00."></p>
 
@@ -15,6 +20,100 @@ Hosted at [antwork.io](https://antwork.io), free to start. This repository is th
 - **Per-account voice.** Drafts read each account's recent posts (`get_post_context`); nothing is stored as a voice profile.
 - **One post, a version per network.** Each version has its own copy, schedule and result.
 - **A REST API and a CLI** that behave like the MCP server (`src/lib/surfaces/capabilities.ts` keeps them in step).
+
+## Quickstart in 60 seconds
+
+The hosted MCP server is `https://api.antwork.io/mcp`. You sign in to Antwork and connect your social accounts in the browser the first time; there is no key to copy for the clients below.
+
+**Claude** (claude.ai and the desktop app): Customize → Connectors → Add → Add custom connector, with `https://api.antwork.io/mcp` as the URL. The free Claude plan allows one custom connector.
+
+**ChatGPT:** Antwork is in ChatGPT's app directory. Search for Antwork there and click Connect; no URL is needed.
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http antwork https://api.antwork.io/mcp
+```
+
+Then run `/mcp` in Claude Code to sign in.
+
+**Cursor:** add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project) and sign in when Cursor asks:
+
+```json
+{
+  "mcpServers": {
+    "antwork": { "url": "https://api.antwork.io/mcp" }
+  }
+}
+```
+
+Then ask, for example: *"Draft a LinkedIn post about what we shipped this week, in my usual voice."* Drafts stay drafts until you ask to publish or schedule them.
+
+**The CLI** ([`packages/cli`](packages/cli)) talks to the same server from your terminal:
+
+```bash
+npm install -g antwork
+antwork login
+antwork tool list_posts status=draft limit=5
+```
+
+**Headless agents and CI:** create an API key in Antwork (Settings → Developer) and send it as `Authorization: Bearer $ANTWORK_API_KEY`, to the MCP server or to the REST API at `https://antwork.io/api/v1` ([OpenAPI spec](public/openapi.json), [API docs](https://antwork.io/docs/api?ref=github)). The MCP docs are at [antwork.io/docs/mcp](https://antwork.io/docs/mcp?ref=github).
+
+## Examples
+
+[`examples/`](examples) has three small, runnable examples. They use test values only and read keys from the environment:
+
+| Example | What it does |
+|---|---|
+| [`post-what-shipped`](examples/post-what-shipped) | Claude Code reads your recent commits and saves a draft post about them through the Antwork MCP server |
+| [`openai-agents-mcp`](examples/openai-agents-mcp) | An OpenAI Agents SDK agent that uses Antwork's MCP tools with an API key |
+| [`rest-api`](examples/rest-api) | A dependency-free script that lists your accounts and saves a draft through the REST API |
+
+## Supported platforms
+
+| Network | How an account connects | What a self-hosted copy needs |
+|---|---|---|
+| LinkedIn | OAuth | A LinkedIn developer app. Posting to company pages needs LinkedIn to approve the app for its Community Management API |
+| X | OAuth | An X developer app. Posting through the X API is billed by X; check its current plans |
+| Facebook | OAuth (Pages) | A Meta app, with App Review for the publishing permissions and business verification before people other than you can use it |
+| Instagram | OAuth (professional accounts) | The same Meta app review, for the Instagram publishing permissions |
+| Threads | OAuth | The same Meta app review, for the Threads publishing permissions |
+| TikTok | OAuth | A TikTok developer app with the Content Posting API. Until TikTok audits the app, its posts can only be private |
+| YouTube | OAuth | A Google Cloud project with the YouTube Data API. The default daily quota allows only a few uploads a day; more needs Google's quota review, and the OAuth consent screen needs Google's verification for other users |
+| Google Business Profile | OAuth | A Google Cloud project with access to the Business Profile APIs, which Google grants on application |
+| Pinterest | OAuth | A Pinterest developer app. A new app starts on limited trial access; standard access is granted on application |
+| Bluesky | Handle and app password | Nothing |
+| Mastodon | OAuth on the user's server | Nothing: the app registers itself on each server |
+| Telegram | A bot added to the channel | A bot from @BotFather |
+| Discord | A channel webhook | Nothing |
+| Slack | OAuth | A Slack app |
+
+Networks change these rules; the network's own developer docs are the reference.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  AI["Claude · ChatGPT · Cursor<br/>your agent · antwork CLI"] -- MCP --> Agent["agent-service<br/>(FastAPI, MCP server)"]
+  Scripts["Scripts · Zapier · Make<br/>Power Platform · Raycast"] -- "REST /api/v1" --> App
+  Browser["Web app"] --> App["Next.js app<br/>(UI, API, OAuth callbacks)"]
+  Agent -- internal routes --> App
+  App --> DB[("Firestore")]
+  Agent --> DB
+  App -- "publish at time" --> Networks["14 social networks"]
+  Queue["Cloud Tasks or a cron"] -- "due posts" --> App
+```
+
+| Path | What it is |
+|---|---|
+| `src/` | Next.js app (App Router, TypeScript, next-intl en/es): the UI, the API routes, OAuth callbacks and every call to a network |
+| `agent-service/` | Python FastAPI service: the MCP server (`app/mcp/server.py`) and the MCP OAuth provider (`app/oauth/`) |
+| `packages/cli` | The `antwork` CLI, an MCP client (MIT) |
+| `integrations/` | Zapier, Make, Power Platform and Raycast connectors over the REST API |
+| `examples/` | Small runnable examples for agent builders |
+| `test/` | Jest unit and integration tests; `test/e2e/` calls real APIs |
+
+Two front doors onto one Firestore database: browsers reach the Next.js app, AI clients reach `agent-service` over MCP. Only the Next.js app holds platform tokens. Scheduled posts are Cloud Tasks that call the app back at publish time, or, without a queue, a cron that calls `/api/cron/publish-due`.
 
 ## What the MCP tools can change
 
@@ -36,21 +135,11 @@ Nine of the 24 tools only read. The other fifteen write, and these are the ones 
 
 The assistant is told to send a post only after the user approved it, and the sending tools are marked so a client can ask first, but the server cannot see that approval: a workspace that needs a guarantee turns on **approvals** (the Agency plan), where every send waits for a person's yes in Antwork and no tool can give it. A Claude routine's trigger token is pasted by the user in the web app and never passes through a tool.
 
-## Architecture
-
-| Path | What it is |
-|---|---|
-| `src/` | Next.js app (App Router, TypeScript, next-intl en/es): the UI, the API routes, OAuth callbacks and every call to a network |
-| `agent-service/` | Python FastAPI service: the MCP server (`app/mcp/server.py`) and the MCP OAuth provider (`app/oauth/`) |
-| `packages/cli` | The `antwork` CLI, an MCP client (MIT) |
-| `integrations/` | Zapier, Make and Power Platform connectors over the REST API |
-| `test/` | Jest unit and integration tests; `test/e2e/` calls real APIs |
-
-Two front doors onto one Firestore database: browsers reach the Next.js app, AI clients reach `agent-service` over MCP. Only the Next.js app holds platform tokens. Scheduled posts are Cloud Tasks that call the app back at publish time.
-
-## Running it yourself
+## Self-host
 
 Self-hosting is supported on a best-effort basis: there is no support contract and the hosted version gets features first.
+
+**The code runs anywhere; the platform access is the work.** Antwork itself is a Next.js app, a Python service and Firestore, and it runs on your machine in a few commands (below). Publishing for real needs your own developer app on every network you want, and several networks review those apps, cap them with quotas or charge for API access before they post for anyone but you: see the last column of [Supported platforms](#supported-platforms). Or use the [hosted version](https://antwork.io/?ref=github), which already has them.
 
 **What works today, as is:** the whole stack on your machine against the Firebase emulators (`npm run dev:emu`, below). No Firebase project and no Google Cloud account are needed for that.
 
@@ -133,6 +222,10 @@ Each call publishes the posts that are due and tries again, a few minutes apart,
 - MCP `list_workspaces` and REST `GET /v1/usage` describe the account as given for free (`comped`), with no billing link or offer
 - no Stripe client is ever created, even with `STRIPE_SECRET_KEY` set; `/api/stripe/*` and the checkout, plan-change, invoice, trial and X-credit routes under `/api/billing/*` answer 404; the billing jobs (`/api/cron/billing-reconcile`, `/api/cron/pro-trial-sweep`) do nothing
 
+More in the self-hosting docs at [antwork.io/docs/self-hosting](https://antwork.io/docs/self-hosting?ref=github).
+
+**Or use the hosted version, which already has them:** the approved platform apps, the quotas and the publishing queue, at [antwork.io](https://antwork.io/?ref=github), free to start.
+
 ## Development
 
 | Need | Command |
@@ -142,7 +235,11 @@ Each call publishes the posts that are due and tries again, a few minutes apart,
 | Unused files and dependencies | `npx knip --include files,dependencies,unlisted,unresolved` |
 | Generated docs are current | `node scripts/generate-platform-rules.mjs --check`, `node scripts/generate-openapi.mjs --check` |
 
-`npm run build` does not type-check or lint; run the commands above before a pull request. A pull request runs the same checks on GitHub Actions. See [CONTRIBUTING.md](CONTRIBUTING.md), and [AGENTS.md](AGENTS.md) if you work with an AI coding agent.
+`npm run build` does not type-check or lint; run the commands above before a pull request. A pull request runs the same checks on GitHub Actions. See [AGENTS.md](AGENTS.md) if you work with an AI coding agent.
+
+## Contributing
+
+Bug fixes, network quirks, docs and examples are the most useful contributions. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps: branch from `dev`, run the checks above, and sign off your commits (DCO). Issues labelled [good first issue](https://github.com/polynode-co/antwork/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) are small and self-contained, most of them in the CLI and the connectors. For a new feature, open an issue first so the shape is agreed before you build it.
 
 ## Licence
 
