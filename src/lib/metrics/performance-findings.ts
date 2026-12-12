@@ -423,25 +423,24 @@ export async function buildPerformanceFindings(input: {
     .filter((a) => (input.accountId ? a.id === input.accountId : !input.platform || a.platform === input.platform))
     .slice(0, MAX_ACCOUNTS)
     .map((a) => ({ id: a.id, platform: a.platform }));
-  const [posts, benchmark, tz] = await Promise.all([
+  // None of these reads depends on another, so they run together.
+  const [posts, benchmark, tz, failed, scheduledNext7Days, caps] = await Promise.all([
     loadPublishedPosts(input.workspaceId),
     getBenchmark(),
     workspaceTimezone(input.workspaceId),
-  ]);
-  const timezone = tz ?? 'UTC';
-  const [failed, scheduledNext7Days] = await Promise.all([
     countPosts(input.workspaceId, 'failed', input.from, input.to),
     countPosts(input.workspaceId, 'scheduled', input.to, new Date(input.to.getTime() + 7 * 24 * 60 * 60 * 1000)),
-  ]);
-  const caps = await Promise.all(
-    accounts.map((a) =>
-      dailyCapPosition({ ...a, workspaceId: input.workspaceId }, input.actorId).catch((error: unknown) => {
-        // error-reporting: log-only — best-effort enrichment; the account's cap reads as unknown.
-        console.warn('[performance-findings] daily cap unavailable:', error instanceof Error ? error.message : error);
-        return null;
-      }),
+    Promise.all(
+      accounts.map((a) =>
+        dailyCapPosition({ ...a, workspaceId: input.workspaceId }, input.actorId).catch((error: unknown) => {
+          // error-reporting: log-only — best-effort enrichment; the account's cap reads as unknown.
+          console.warn('[performance-findings] daily cap unavailable:', error instanceof Error ? error.message : error);
+          return null;
+        }),
+      ),
     ),
-  );
+  ]);
+  const timezone = tz ?? 'UTC';
   return computeFindings({
     report: input.report,
     followerRows: input.followerRows,

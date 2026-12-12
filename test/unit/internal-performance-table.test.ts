@@ -145,6 +145,27 @@ describe('performance-table with report (get_performance since 2026-10-30)', () 
     expect(body.rows).toBeDefined()
   })
 
+  // One read after another made some loads of this route slow (#267): the
+  // reads that do not depend on each other start together.
+  it('starts the report and the per-day history together, then the findings and the account rows together', async () => {
+    let releaseReport!: (r: Doc) => void
+    build.mockReturnValueOnce(new Promise((resolve) => (releaseReport = resolve)))
+    let releaseFindings!: (f: Doc) => void
+    ;(workspaceEngagementHistory as jest.Mock).mockClear().mockResolvedValueOnce(structuredClone(history))
+    ;(buildPerformanceFindings as jest.Mock).mockReturnValueOnce(new Promise((resolve) => (releaseFindings = resolve)))
+    ;(accountDailyRows as jest.Mock).mockClear()
+    const pending = call({ actorId: fixture.actorId, days: 30, limit: 30, report: true, accountId: 'acc_li' })
+    await new Promise((r) => setImmediate(r))
+    // The report has not answered, and the history is already being read.
+    expect(workspaceEngagementHistory).toHaveBeenCalledTimes(1)
+    releaseReport(report())
+    await new Promise((r) => setImmediate(r))
+    // The findings have not answered, and the account's own rows are already being read.
+    expect(accountDailyRows).toHaveBeenCalledTimes(1)
+    releaseFindings({ timezone: 'UTC' })
+    expect((await pending).status).toBe(200)
+  })
+
   // #2892: the rollup is per platform; with another account on it, the
   // account's own rows replace the platform's, and its own change totals.
   it('answers an account sharing its platform with its own daily rows', async () => {

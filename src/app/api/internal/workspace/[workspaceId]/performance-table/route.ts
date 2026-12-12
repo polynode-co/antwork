@@ -74,12 +74,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (body.format != null && !['table', 'rows', 'series'].includes(body.format as string)) {
       return invalid("format must be 'series', 'rows', 'table' or omitted.");
     }
-    if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
+    // The membership and the workspace are read together; nothing of the
+    // workspace is answered unless the actor is a member.
+    const [member, workspace] = await Promise.all([
+      isWorkspaceMember(body.actorId, workspaceId),
+      getAdminDb().collection('workspaces').doc(workspaceId).get(),
+    ]);
+    if (!member) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
     // Free on the plans has no analytics: the workspace owner's plan decides.
     // A machine code, so the MCP tool re-emits it with the upgrade link.
-    const workspace = await getAdminDb().collection('workspaces').doc(workspaceId).get();
     if (!(await ownerHasAnalytics(workspace.data()?.ownerId))) {
       // error-reporting: log-only — a plan outcome, not a defect.
       return NextResponse.json(
@@ -123,84 +128,100 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
 
     const withReport = body.report === true;
-    const report = await buildWorkspacePerformance(workspaceId, {
-      from,
-      to,
-      platform,
-      accountId,
-      limit: 200,
-      ...(withReport ? { compare: true } : {}),
-    });
+    // The report and the per-day history (`get_performance` since 2026-10-30:
+    // the per-day table and the follower table `get_engagement_history`
+    // returned) are independent reads, so they run together: one after the
+    // other they made the slow loads of this route.
+    const [report, engagementHistory] = await Promise.all([
+      buildWorkspacePerformance(workspaceId, {
+        from,
+        to,
+        platform,
+        accountId,
+        limit: 200,
+        ...(withReport ? { compare: true } : {}),
+      }),
+      withReport ? workspaceEngagementHistory(workspaceId, { days: body.days as number }) : null,
+    ]);
     // A TikTok token connected without the `video.list` scope reads every
     // engagement cell as `requires_elevated_scope`; say so with the fix, as the
     // analytics page does, rather than leave the AI with null cells (#2702).
     const scopeGaps = tiktokScopeGaps(report);
-    let reconnectUrl: string | undefined;
-    if (scopeGaps.length) {
-      try {
-        reconnectUrl = (await buildConnectLinks(body.actorId, workspaceId)).urls.tiktok;
-      } catch (error) {
-        // error-reporting: log-only — the hint stands without the link; get_connection_urls has it.
-        console.warn('[performance-table] TikTok reconnect link unavailable:', error instanceof Error ? error.message : error);
-      }
-    }
-    const table = {
+    // Started now, awaited with the reads below.
+    const reconnectUrlRead: Promise<string | undefined> = scopeGaps.length
+      ? buildConnectLinks(body.actorId, workspaceId).then(
+          (links) => links.urls.tiktok,
+          (error: unknown) => {
+            // error-reporting: log-only — the hint stands without the link; get_connection_urls has it.
+            console.warn('[performance-table] TikTok reconnect link unavailable:', error instanceof Error ? error.message : error);
+            return undefined;
+          },
+        )
+      : Promise.resolve(undefined);
+    const tableWith = (reconnectUrl: string | undefined) => ({
       ...performanceTable(report, body.limit as number),
       ...derivedNote(report),
       ...(scopeGaps.length
         ? { accessGaps: scopeGaps, ...(reconnectUrl ? { reconnectUrl } : {}), nextStep: tiktokScopeNextStep(reconnectUrl) }
         : {}),
-    };
-    if (!withReport) return NextResponse.json({ ...table, ...refreshNote });
+    });
+    if (!engagementHistory) return NextResponse.json({ ...tableWith(await reconnectUrlRead), ...refreshNote });
 
-    // `get_performance` since 2026-10-30: the per-day table and the follower
-    // table `get_engagement_history` returned, and the findings, in one call.
-    const { followers, ...history } = await workspaceEngagementHistory(workspaceId, { days: body.days as number });
     // The daily table is per platform, so an account narrows it to its platform.
+    const { followers, ...history } = engagementHistory;
     const dailyPlatform = accountId ? report.accounts.find((a) => a.id === accountId)?.platform : platform;
-    let dailyRows = dailyPlatform ? history.rows.filter((r) => r.platform === dailyPlatform) : history.rows;
+    const platformDailyRows = dailyPlatform ? history.rows.filter((r) => r.platform === dailyPlatform) : history.rows;
+    const followerRows = followers.rows.filter(inView);
+    // Posts the platform listed that this report does not count, from reads
+    // Antwork already holds: no platform call (2026-11-06, TikTok 10 vs 5).
+    const accountsInView = report.accounts.filter((a) => (accountId ? a.id === accountId : !platform || a.platform === platform));
     // The rollup is per platform: with other accounts on that platform, the
     // platform's rows are theirs too, so the account's own are built (#2892).
-    let accountChangeTotals: Record<string, Record<string, number>> | null = null;
-    let dailyMessage: string | undefined;
-    if (accountId && dailyPlatform) {
+    const ownDaily = async (): Promise<{
+      rows: typeof platformDailyRows;
+      changeTotals: Record<string, Record<string, number>> | null;
+      message?: string;
+    }> => {
+      if (!accountId || !dailyPlatform) return { rows: platformDailyRows, changeTotals: null };
       try {
-        const own = await accountDailyRows(workspaceId, { id: accountId, platform: dailyPlatform }, dailyRows);
-        if (own) {
-          dailyRows = own.rows;
-          accountChangeTotals = own.changeTotals;
-        }
+        const own = await accountDailyRows(workspaceId, { id: accountId, platform: dailyPlatform }, platformDailyRows);
+        return own ? { rows: own.rows, changeTotals: own.changeTotals } : { rows: platformDailyRows, changeTotals: null };
       } catch (error) {
         // error-reporting: log-only — the per-day table is one part of the
         // answer; the platform's rows would be other accounts' numbers under
         // this one's name, so the table is left empty and says why.
         console.warn('[performance-table] account daily rows unavailable:', error instanceof Error ? error.message : error);
-        dailyRows = [];
-        accountChangeTotals = {};
-        dailyMessage = "This account's own per-day numbers could not be read just now; the post rows and followers stand. Try again shortly.";
+        return {
+          rows: [],
+          changeTotals: {},
+          message: "This account's own per-day numbers could not be read just now; the post rows and followers stand. Try again shortly.",
+        };
       }
-    }
-    const followerRows = followers.rows.filter(inView);
-    const findings = await buildPerformanceFindings({
-      workspaceId,
-      actorId: body.actorId,
-      report,
-      followerRows,
-      from,
-      to,
-      platform,
-      accountId,
-    });
+    };
+    // Each of these reads only what is already loaded above, so they run together.
+    const [reconnectUrl, own, findings, notThroughAntwork] = await Promise.all([
+      reconnectUrlRead,
+      ownDaily(),
+      buildPerformanceFindings({
+        workspaceId,
+        actorId: body.actorId,
+        report,
+        followerRows,
+        from,
+        to,
+        platform,
+        accountId,
+      }),
+      loadReadbackGaps(accountsInView, report.rows, report.window),
+    ]);
+    const table = tableWith(reconnectUrl);
+    const dailyRows = own.rows;
     // The daily table's own totals are the sum of daily growth, not lifetime
     // numbers per post. Under the same name as the top-level `platformTotals`
     // an AI read them as two answers to one question (2026-11-06), so here
     // they are `changeTotals`, and `coverage` says what each counts.
     const { platformTotals: changeTotals, ...dailyHistory } = history;
-    // Posts the platform listed that this report does not count, from reads
-    // Antwork already holds: no platform call (2026-11-06, TikTok 10 vs 5).
-    const accountsInView = report.accounts.filter((a) => (accountId ? a.id === accountId : !platform || a.platform === platform));
-    const notThroughAntwork = await loadReadbackGaps(accountsInView, report.rows, report.window);
-    const daily = { ...dailyHistory, changeTotals: accountChangeTotals ?? changeTotals, ...(dailyMessage ? { message: dailyMessage } : {}) };
+    const daily = { ...dailyHistory, changeTotals: own.changeTotals ?? changeTotals, ...(own.message ? { message: own.message } : {}) };
     if (body.format === 'series') {
       // Columns for a chart, weekly past 31 days: 155k characters for 30 days
       // and 303k for 90 became one tool result (#2871).
