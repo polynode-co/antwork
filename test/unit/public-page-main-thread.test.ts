@@ -32,7 +32,7 @@ describe('startsPopupHelper', () => {
 
 describe('Firebase Auth wiring', () => {
   const firebaseAuth = read('src/lib/firebase-auth.ts')
-  const authContext = read('src/components/auth/auth-context.tsx')
+  const googleSignIn = read('src/lib/google-sign-in.ts')
 
   it('gives the popup resolver at init only on the sign-in pages', () => {
     expect(firebaseAuth).toMatch(/startsPopupHelper\(window\.location\.pathname\)\s*\?\s*\{ popupRedirectResolver: browserPopupRedirectResolver \}/)
@@ -40,7 +40,8 @@ describe('Firebase Auth wiring', () => {
   })
 
   it('passes the resolver with the popup call, so the button works on any page', () => {
-    expect(authContext).toContain('signInWithPopup(auth, googleProvider, browserPopupRedirectResolver)')
+    expect(googleSignIn).toContain('signInWithPopup(auth, provider, browserPopupRedirectResolver)')
+    expect(googleSignIn).toContain('signInWithRedirect(auth, provider, browserPopupRedirectResolver)')
   })
 })
 

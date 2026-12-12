@@ -10,7 +10,9 @@ import { locales } from '@/i18n/config'
  * user-gesture window. Every other page leaves it out (`firebase-auth.ts`): a
  * marketing page has no such button, and the helper is ~130 KB of Google
  * script and an iframe (#3746). Reached by a client-side navigation instead of
- * a page load, the button still works: the helper loads at the tap.
+ * a page load, the helper loads at the tap and the popup opens only after it,
+ * too late for iPhone Safari, which blocks it; `signInWithGoogle` then signs
+ * in by redirect, which comes back to the page as a full load, helper and all.
  */
 const POPUP_SIGN_IN_PATHS = ['/login', '/oauth/consent']
 

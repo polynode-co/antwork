@@ -4,8 +4,6 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { reportClientFailure } from '@/lib/client-failure';
 import {
   User,
-  signInWithPopup,
-  browserPopupRedirectResolver,
   signInWithCredential,
   GoogleAuthProvider,
   signOut,
@@ -34,6 +32,7 @@ import { reportHandledError, unattendedReason } from '@/lib/error-reporting';
 import { isPermissionDenied } from '@/lib/firestore-errors';
 import { installRevokedSessionSignOut } from '@/lib/session-revoked';
 import { isBrandNewAuthUser, isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
+import { completeGooglePopupRedirect, signInWithGooglePopupOrRedirect } from '@/lib/google-sign-in';
 
 /**
  * Firestore, loaded on first use. Every route renders inside this provider and
@@ -103,7 +102,12 @@ interface AuthContextType {
   /** Complete sign-in from a magic link. Pass `emailOverride` when the stored
    *  email is unavailable (e.g. link opened on a different device). */
   completeSignInWithEmailLink: (emailOverride?: string) => Promise<UserCredential>;
+  /** Google sign-in in a popup. When the browser blocks the popup, it goes on
+   *  in this tab by redirect instead, and this promise never settles. */
   signInWithGoogle: () => Promise<UserCredential>;
+  /** The outcome of a Google sign-in that left this tab by redirect and came
+   *  back to this page load; null when there is none. */
+  completeGoogleRedirect: () => Promise<UserCredential | null>;
   /** Complete sign-in from a Google One Tap credential (an ID token JWT). */
   signInWithGoogleOneTap: (idToken: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
@@ -552,13 +556,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return result;
   };
 
-  // Sign in with Google (popup)
-  const signInWithGoogle = async (): Promise<UserCredential> => {
-    // The resolver with the call: Auth is set up without one outside the
-    // sign-in pages (`popup-sign-in-routes.ts`), and the popup needs it.
-    const result = await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
-
-    // Check if user is allowed (for both new and existing users)
+  // Check if user is allowed (for both new and existing users)
+  const assertAllowed = async (result: UserCredential): Promise<UserCredential> => {
     if (result.user?.email) {
       if (!(await isAllowedEmail(result.user.email))) {
         // If user is not allowed, sign them out immediately
@@ -568,6 +567,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     return result;
+  };
+
+  // Sign in with Google (popup, or redirect when the popup is blocked)
+  const signInWithGoogle = async (): Promise<UserCredential> => {
+    return assertAllowed(await signInWithGooglePopupOrRedirect(auth, googleProvider));
+  };
+
+  // Back from that redirect (`google-sign-in.ts`).
+  const completeGoogleRedirect = async (): Promise<UserCredential | null> => {
+    const result = await completeGooglePopupRedirect(auth);
+    return result ? assertAllowed(result) : null;
   };
 
   // Complete sign-in from a Google One Tap credential.
@@ -817,6 +827,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isEmailSignInLink,
     completeSignInWithEmailLink,
     signInWithGoogle,
+    completeGoogleRedirect,
     signInWithGoogleOneTap,
     logout,
     updateUserProfile,
