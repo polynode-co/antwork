@@ -10,6 +10,13 @@ import {
   parseQuestionnaireAnswers,
   type QuestionnaireAnswers,
 } from '@/lib/onboarding-questionnaire';
+import {
+  answerEventValue,
+  isFlowStep,
+  parseFlowProgress,
+  type FlowAnswers,
+  type FlowStep,
+} from '@/lib/web-onboarding';
 
 const adminDb = getAdminDb();
 
@@ -77,6 +84,10 @@ export async function POST(request: NextRequest) {
         { setOnce: source }
       );
       return NextResponse.json({ success: true, outcome: 'found_via' });
+    }
+
+    if (body?.flow === 'v2') {
+      return await webOnboarding(userRef, userId, body);
     }
 
     const skipped = body?.outcome === 'skipped';
@@ -155,6 +166,103 @@ export async function POST(request: NextRequest) {
     return serverErrorResponse(error, 'api.user.onboarding', {
       body: { error: 'Failed to record onboarding' },
     });
+  }
+}
+
+type UserRef = FirebaseFirestore.DocumentReference;
+
+/**
+ * Web onboarding v2 (`flow: 'v2'`, `src/lib/web-onboarding.ts`).
+ *
+ * - `outcome: 'progress'`, `{ progress, saved? }`: the page reached and the
+ *   answers so far, kept on the user document as `onboardingFlow` so the flow
+ *   resumes there on any device. `saved` names the page whose answer was just
+ *   given: that answer goes to PostHog as `onboarding_answer_saved` and onto
+ *   the person. Never stamps the flow finished.
+ * - `outcome: 'completed' | 'skipped'`: the flow's end, the same stamp and
+ *   `onboarding_finished` as the questionnaire's, with `flow: 'v2'` and the
+ *   page it ended on. Idempotent like the questionnaire's.
+ */
+async function webOnboarding(userRef: UserRef, userId: string, body: Record<string, unknown>) {
+  const progress = parseFlowProgress(body.progress);
+
+  if (body.outcome === 'progress') {
+    if (!progress) {
+      return NextResponse.json({ error: 'Invalid progress' }, { status: 400 });
+    }
+    await userRef.set(
+      { uid: userId, onboardingFlow: progress, updatedAt: Timestamp.now() },
+      { merge: true }
+    );
+    const saved = isFlowStep(body.saved) ? body.saved : null;
+    const value = saved ? answerEventValue(saved, progress.answers) : null;
+    if (saved && value) {
+      await captureServer(
+        userId,
+        EVENTS.ONBOARDING_ANSWER_SAVED,
+        { flow: 'v2', step: saved, ...value },
+        flowPersonProps(saved, progress.answers)
+      );
+    }
+    return NextResponse.json({ success: true, outcome: 'progress' });
+  }
+
+  if (body.outcome !== 'completed' && body.outcome !== 'skipped') {
+    return NextResponse.json({ error: 'Invalid outcome' }, { status: 400 });
+  }
+  const existing = (await userRef.get()).data();
+  if (existing?.onboardingCompletedAt) {
+    return NextResponse.json({ success: true, alreadyRecorded: true });
+  }
+  await userRef.set(
+    {
+      uid: userId,
+      onboardingCompletedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+      ...(progress ? { onboardingFlow: progress } : {}),
+    },
+    { merge: true }
+  );
+  const answers = progress?.answers ?? {};
+  await captureServer(userId, EVENTS.ONBOARDING_FINISHED, {
+    outcome: body.outcome,
+    flow: 'v2',
+    ended_on: progress?.step ?? null,
+    ...(answers.foundVia ? { found_via: answers.foundVia } : {}),
+    ...(answers.ai ? { ai_tools: [answers.ai] } : {}),
+    ...(answers.networks ? { active_socials: answers.networks } : {}),
+  });
+  return NextResponse.json({ success: true, outcome: body.outcome });
+}
+
+/**
+ * The person properties one answer sets. The source is `setOnce`, as in the
+ * questionnaire; the rest change, so they are `set`. The questionnaire's
+ * `ai_tools` and `active_socials` keep their names, so one breakdown covers both
+ * flows.
+ */
+function flowPersonProps(step: FlowStep, answers: FlowAnswers) {
+  switch (step) {
+    case 'found_via':
+      return answers.foundVia
+        ? {
+            setOnce: {
+              found_via: answers.foundVia,
+              ...(answers.foundViaOther ? { found_via_other: answers.foundViaOther } : {}),
+            },
+          }
+        : undefined;
+    case 'about':
+      // A list: business, personal or both.
+      return answers.kinds?.length ? { set: { account_kinds: answers.kinds } } : undefined;
+    case 'networks':
+      return answers.networks ? { set: { active_socials: answers.networks } } : undefined;
+    case 'ai':
+      return answers.ai ? { set: { ai_tools: [answers.ai] } } : undefined;
+    case 'cadence':
+      return answers.postsPerWeek ? { set: { posts_per_week: answers.postsPerWeek } } : undefined;
+    default:
+      return undefined;
   }
 }
 

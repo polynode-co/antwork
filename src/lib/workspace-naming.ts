@@ -1,7 +1,10 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { DEFAULT_WORKSPACE_NAME } from '@/lib/workspace-provisioning';
-import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit';
+import {
+  isPlaceholderWorkspaceName,
+  PLACEHOLDER_WORKSPACE_NAMES,
+  WORKSPACE_NAME_MAX_LENGTH,
+} from '@/lib/workspace-name-limit';
 
 /**
  * Names a workspace after its first connected account, while it still has the
@@ -19,12 +22,8 @@ import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit';
  * get named the next time their owner connects or reconnects anything.
  */
 
-/** Names nobody chose: the current default and the one it replaced. */
-export const PLACEHOLDER_WORKSPACE_NAMES: readonly string[] = [DEFAULT_WORKSPACE_NAME, 'My Workspace'];
-
-export function isPlaceholderWorkspaceName(name: unknown): boolean {
-  return typeof name === 'string' && PLACEHOLDER_WORKSPACE_NAMES.includes(name.trim());
-}
+// Names nobody chose, kept with the name limit so the browser can read them too.
+export { isPlaceholderWorkspaceName, PLACEHOLDER_WORKSPACE_NAMES };
 
 type AccountForNaming = {
   accountName?: unknown;

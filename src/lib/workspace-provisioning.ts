@@ -18,8 +18,10 @@ import { stampSignupTrial } from '@/lib/billing/plans-trial';
  * remembered to change both.
  */
 
-/** The name a first workspace gets when nobody chose one. */
-export const DEFAULT_WORKSPACE_NAME = 'My brand';
+// The name a first workspace gets when nobody chose one. Kept with the name
+// limit, which has no server-only imports, so the browser can read it too.
+import { DEFAULT_WORKSPACE_NAME } from '@/lib/workspace-name-limit';
+export { DEFAULT_WORKSPACE_NAME };
 
 export interface CreateWorkspaceInput {
   userId: string;

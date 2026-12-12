@@ -13,6 +13,8 @@ import { PageShell } from '@/components/ui/app-page'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { blockedKind } from '@/lib/socials/account-attention'
 import { OnboardingQuestionnaire } from '@/components/onboarding/onboarding-questionnaire'
+import { WebOnboardingFlow } from '@/components/onboarding/web-onboarding-flow'
+import { useWebOnboardingV2 } from '@/hooks/use-web-onboarding-v2'
 import { useOnboardingDone } from '@/hooks/use-onboarding-done'
 import { needsOnboardingQuestionnaire } from '@/lib/onboarding-questionnaire'
 import { ClaudeSkillStrip } from '@/components/connections/claude-skill-strip'
@@ -357,12 +359,40 @@ export default function ConnectionsPage() {
     inFinishFlow,
     doneLocally: onboardingDoneHere,
   })
+  // Web onboarding v2 in place of the questionnaire, behind its PostHog flag.
+  // Someone already part-way through it stays in it whatever the flag says now.
+  const midWebOnboarding = Boolean(userProfile?.onboardingFlow)
+  const webOnboardingFlag = useWebOnboardingV2(needsQuestionnaire && !midWebOnboarding)
+  const webOnboarding = midWebOnboarding || webOnboardingFlag === true
 
-  if (loading || !currentWorkspace) {
+  if (loading || !currentWorkspace || (needsQuestionnaire && !midWebOnboarding && webOnboardingFlag === null)) {
     return (
       <div className="flex items-center justify-center h-full w-full bg-paper">
         <BrandedLoading />
       </div>
+    )
+  }
+
+  if (needsQuestionnaire && webOnboarding) {
+    // A connect that came back with something to say (an error, a notice, the
+    // same account again) is explained by the account manager, as it is
+    // outside the flow; a plain success is shown by the flow's own list.
+    const advice = Boolean(arrival.error || arrival.already || searchParams.get('notice'))
+    return (
+      <>
+        <WebOnboardingFlow
+          outcomeAdvice={advice ? <SocialsTab workspaceId={workspaceId} openRequest={openRequest} /> : undefined}
+        />
+        {picker && (
+          <AccountPickerModal
+            platform={picker.platform}
+            sessionId={picker.sessionId}
+            workspaceId={workspaceId}
+            onClose={closePicker}
+            onConnected={handlePickerConnected}
+          />
+        )}
+      </>
     )
   }
 
