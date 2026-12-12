@@ -82,7 +82,8 @@ export const WEBSITE_MAX = 200
 export interface FlowAnswers {
   foundVia?: FoundVia
   foundViaOther?: string
-  kind?: AccountKind
+  /** Business, personal or both. Earlier builds kept one, as `kind`; read as a list of one. */
+  kinds?: AccountKind[]
   /** Sets the workspace website, and its name while that is still the placeholder. */
   website?: string
   networks?: ConnectPlatform[]
@@ -131,9 +132,10 @@ export function parseFlowAnswers(input: unknown): FlowAnswers {
     const other = out.foundVia === 'other' ? text(raw.foundViaOther, FOUND_VIA_OTHER_MAX) : ''
     if (other) out.foundViaOther = other
   }
-  if (typeof raw.kind === 'string' && (ACCOUNT_KINDS as readonly string[]).includes(raw.kind)) {
-    out.kind = raw.kind as AccountKind
-  }
+  // A list now; progress saved before it was one holds a single `kind`.
+  const kindsRaw: unknown[] = Array.isArray(raw.kinds) ? raw.kinds : raw.kind !== undefined ? [raw.kind] : []
+  const kinds = ACCOUNT_KINDS.filter((k) => kindsRaw.includes(k))
+  if (kinds.length) out.kinds = kinds
   const website = text(raw.website, WEBSITE_MAX)
   if (website && websiteHost(website)) out.website = website
 
@@ -293,8 +295,8 @@ export function answerEventValue(step: FlowStep, answers: FlowAnswers): Record<s
     case 'found_via':
       return answers.foundVia ? { value: answers.foundVia } : null
     case 'about':
-      return answers.kind || answers.website
-        ? { value: answers.kind ?? null, has_website: Boolean(answers.website) }
+      return answers.kinds?.length || answers.website
+        ? { value: answers.kinds ?? [], has_website: Boolean(answers.website) }
         : null
     case 'networks':
       return answers.networks?.length ? { value: answers.networks } : null

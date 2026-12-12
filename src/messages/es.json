@@ -7690,7 +7690,7 @@
       "yourAi": "tu IA",
       "about": {
         "title": "¿Para quién vas a publicar?",
-        "sub": "Si tienes web, pasa a ser la web de tu espacio de trabajo.",
+        "sub": "Elige una o las dos. Si tienes web, pasa a ser la web de tu espacio de trabajo.",
         "kind": {
           "business": "Un negocio o marca",
           "personal": "Mi perfil personal"

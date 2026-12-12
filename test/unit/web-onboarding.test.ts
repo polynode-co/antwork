@@ -171,7 +171,18 @@ describe('web onboarding v2: what the answers set up', () => {
   it('keeps no description or typed name, and only whether a website was given in the event', () => {
     // A description or name saved by an earlier build is dropped on read.
     const answers = parseFlowAnswers({ kind: 'business', name: 'Acme', description: 'Coffee tips', website: 'acme.com' })
-    expect(answers).toEqual({ kind: 'business', website: 'acme.com' })
-    expect(answerEventValue('about', answers)).toEqual({ value: 'business', has_website: true })
+    expect(answers).toEqual({ kinds: ['business'], website: 'acme.com' })
+    expect(answerEventValue('about', answers)).toEqual({ value: ['business'], has_website: true })
+  })
+
+  it('keeps business, personal or both as a list, and reads the single value saved before', () => {
+    expect(parseFlowAnswers({ kinds: ['personal', 'business', 'business', 'agency'] }).kinds).toEqual(['business', 'personal'])
+    expect(parseFlowAnswers({ kinds: ['personal'] }).kinds).toEqual(['personal'])
+    expect(parseFlowAnswers({ kind: 'personal' }).kinds).toEqual(['personal'])
+    expect(parseFlowAnswers({ kinds: [] }).kinds).toBeUndefined()
+    expect(answerEventValue('about', { kinds: ['business', 'personal'] })).toEqual({
+      value: ['business', 'personal'],
+      has_website: false,
+    })
   })
 })

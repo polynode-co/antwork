@@ -40,10 +40,25 @@ describe('POST /api/user/onboarding — web onboarding v2', () => {
   })
 
   it('keeps the page and answers so far, without ending the flow', async () => {
-    const res = await post({ flow: 'v2', outcome: 'progress', progress: progress('networks', { kind: 'business' }) })
+    const res = await post({ flow: 'v2', outcome: 'progress', progress: progress('networks', { kinds: ['business'] }) })
     expect(res.status).toBe(200)
-    expect(stored.onboardingFlow).toEqual(progress('networks', { kind: 'business' }))
+    expect(stored.onboardingFlow).toEqual(progress('networks', { kinds: ['business'] }))
     expect(stored.onboardingCompletedAt).toBeUndefined()
+  })
+
+  it('sends business and personal as one list value and person property', async () => {
+    await post({
+      flow: 'v2',
+      outcome: 'progress',
+      progress: progress('networks', { kinds: ['business', 'personal'] }),
+      saved: 'about',
+    })
+    expect(capture).toHaveBeenCalledWith(
+      'uid-1',
+      'onboarding_answer_saved',
+      { flow: 'v2', step: 'about', value: ['business', 'personal'], has_website: false },
+      { set: { account_kinds: ['business', 'personal'] } },
+    )
   })
 
   it('sends an answer just given as onboarding_answer_saved, with the step and value', async () => {

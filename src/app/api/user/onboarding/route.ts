@@ -253,7 +253,8 @@ function flowPersonProps(step: FlowStep, answers: FlowAnswers) {
           }
         : undefined;
     case 'about':
-      return answers.kind ? { set: { account_kind: answers.kind } } : undefined;
+      // A list: business, personal or both.
+      return answers.kinds?.length ? { set: { account_kinds: answers.kinds } } : undefined;
     case 'networks':
       return answers.networks ? { set: { active_socials: answers.networks } } : undefined;
     case 'ai':

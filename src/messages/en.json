@@ -7690,7 +7690,7 @@
       "yourAi": "your AI",
       "about": {
         "title": "Who are you posting for?",
-        "sub": "A website, if you have one, becomes your workspace's website.",
+        "sub": "Pick one or both. A website, if you have one, becomes your workspace's website.",
         "kind": {
           "business": "A business or brand",
           "personal": "My personal profile"

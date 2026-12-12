@@ -348,8 +348,8 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
           icon: 'arrow',
           disabled: busy,
           run: () =>
-            answers.kind || answers.website
-              ? void withSave(saveAbout, { value: answers.kind ?? null })
+            answers.kinds?.length || answers.website
+              ? void withSave(saveAbout, { value: answers.kinds ?? [] })
               : skip('continue_unanswered'),
         }
       case 'networks':
@@ -401,13 +401,13 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
     const toggleIn = <T,>(list: T[] | undefined, v: T) =>
       list?.includes(v) ? list.filter((x) => x !== v) : [...(list ?? []), v]
     if (step === 'found_via') return FOUND_VIA.map((v) => () => setAnswers({ foundVia: v }))
-    if (step === 'about') return ACCOUNT_KINDS.map((v) => () => setAnswers({ kind: v }))
+    if (step === 'about') return ACCOUNT_KINDS.map((v) => () => setAnswers({ kinds: toggleIn(answers.kinds, v) }))
     if (step === 'networks')
       return offeredNetworks(access).map((v) => () => setAnswers({ networks: toggleIn(answers.networks, v) }))
     if (step === 'ai') return AI_TOOLS.map((v) => () => setAnswers({ ai: v }))
     if (step === 'cadence') return POSTS_PER_WEEK.map((v) => () => setAnswers({ postsPerWeek: v }))
     return []
-  }, [step, setAnswers, answers.networks, access])
+  }, [step, setAnswers, answers.networks, answers.kinds, access])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -478,16 +478,22 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
     case 'about':
       page = (
         <Question n={index + 1} total={counted} title={t('about.title')} sub={t('about.sub')} headingRef={headingRef}>
-          <Tiles label={t('about.title')} multi={false}>
+          <Tiles label={t('about.title')} multi>
             {ACCOUNT_KINDS.map((v, i) => (
               <Option
                 key={v}
                 letter={LETTERS[i]}
                 label={t(`about.kind.${v}`)}
                 icon={KIND_ICONS[v]}
-                selected={answers.kind === v}
-                multi={false}
-                onClick={() => setAnswers({ kind: v })}
+                selected={Boolean(answers.kinds?.includes(v))}
+                multi
+                onClick={() =>
+                  setAnswers({
+                    kinds: answers.kinds?.includes(v)
+                      ? answers.kinds.filter((x) => x !== v)
+                      : ACCOUNT_KINDS.filter((k) => k === v || answers.kinds?.includes(k)),
+                  })
+                }
               />
             ))}
           </Tiles>
