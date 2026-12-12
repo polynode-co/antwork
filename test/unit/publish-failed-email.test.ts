@@ -1,4 +1,5 @@
-import { firstPublishFailed } from '@/lib/emails/lifecycle/first-publish-failed'
+import { PLATFORM_ORDER } from '@/components/socials/platform-brand'
+import { PUBLISH_FAILED_GRAPH, firstPublishFailed } from '@/lib/emails/lifecycle/first-publish-failed'
 import { renderLiquid, visibleText } from '../utils/liquid'
 
 /**
@@ -80,5 +81,65 @@ describe('publish-failed email', () => {
       expect(en.text).toContain('Your LinkedIn connection stopped working')
       expect(en.html).toContain('Reconnect LinkedIn')
     })
+  })
+})
+
+/**
+ * The wait between the failure and the email. A publish on another network
+ * used to end it, so someone posting to several networks never heard that one
+ * of them kept failing (#272).
+ */
+describe('publish-failed workflow graph', () => {
+  const { steps, edges } = PUBLISH_FAILED_GRAPH
+  const step = (id: string) => steps.find((s) => s.id === id)!
+  const out = (from: string) => edges.filter((e) => e.from === from)
+  type Filter = { key: string; type: string; value: string[]; operator: string }
+  const waitPlatforms = (id: string) =>
+    (step(id).config.events as Array<{ filters: { events: Array<{ id: string; properties?: Filter[] }> } }>).map((e) => ({
+      event: e.filters.events[0].id,
+      platforms: (e.filters.events[0].properties ?? []).filter((p) => p.key === 'platform').map((p) => p.value),
+    }))
+
+  it('is part of the email the sync writes', () => {
+    expect(firstPublishFailed.graph).toBe(PUBLISH_FAILED_GRAPH)
+  })
+
+  it('branches every network to a wait that only that network’s publish ends', () => {
+    const conditions = step('branch_platform').config.conditions as Array<{ filters: { properties: Filter[] } }>
+    expect(conditions).toHaveLength(PLATFORM_ORDER.length)
+    for (const [index, platform] of PLATFORM_ORDER.entries()) {
+      expect(conditions[index].filters.properties).toEqual([{ key: 'platform', type: 'event', value: [platform], operator: 'exact' }])
+      const branch = out('branch_platform').find((e) => e.type === 'branch' && e.index === index)
+      expect(branch?.to).toBe(`wait_${platform}`)
+      expect(waitPlatforms(`wait_${platform}`)).toEqual([{ event: 'post_published', platforms: [[platform]] }])
+    }
+  })
+
+  it('every wait lasts 45 minutes, exits on the publish and emails otherwise', () => {
+    const waits = steps.filter((s) => s.type === 'wait_until_condition')
+    expect(waits.map((w) => w.id)).toEqual([...PLATFORM_ORDER.map((p) => `wait_${p}`), 'wait_for_recovery'])
+    for (const wait of waits) {
+      expect(wait.config.max_wait_duration).toBe('45m')
+      expect(out(wait.id)).toEqual([
+        { from: wait.id, to: 'exit', type: 'branch', index: 0 },
+        { from: wait.id, to: 'email_user', type: 'continue' },
+      ])
+    }
+  })
+
+  it('keeps the old any-publish wait only for a failure on a network the branch does not list', () => {
+    expect(out('branch_platform').filter((e) => e.type === 'continue')).toEqual([{ from: 'branch_platform', to: 'wait_for_recovery', type: 'continue' }])
+    expect(waitPlatforms('wait_for_recovery')).toEqual([{ event: 'post_published', platforms: [] }])
+  })
+
+  it('starts at the trigger, keeps the email step and points every edge at a step that exists', () => {
+    expect(out('trigger')).toEqual([{ from: 'trigger', to: 'branch_platform', type: 'continue' }])
+    expect(out('email_user')).toEqual([{ from: 'email_user', to: 'exit', type: 'continue' }])
+    const ids = new Set(['trigger', 'email_user', ...steps.map((s) => s.id)])
+    for (const e of edges) {
+      expect(ids.has(e.from)).toBe(true)
+      expect(ids.has(e.to)).toBe(true)
+    }
+    expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length)
   })
 })

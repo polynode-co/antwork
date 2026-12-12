@@ -2,7 +2,8 @@ import { emailEyebrow, emailHeading, emailHero, emailText } from '../../email-la
 import type { Locale } from './blocks'
 import { emailActions, emailActionsText, emailTag, noticePanel } from './notice-blocks'
 import { LIQUID_PLATFORM_NAME, bilingualEmail, homeLink, withUtm, type LocalizedEmail } from './shell'
-import type { LifecycleEmail } from './types'
+import type { LifecycleEmail, LifecycleGraph } from './types'
+import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand'
 
 const CAMPAIGN = 'first-publish-failed'
 const P = LIQUID_PLATFORM_NAME
@@ -255,6 +256,97 @@ function render(locale: Locale): LocalizedEmail {
   }
 }
 
+/** How long a failure waits for the person to fix it before the email goes. */
+export const RECOVERY_WAIT = '45m'
+
+const publishedOn = (platform?: string) => ({
+  filters: {
+    events: [
+      {
+        id: 'post_published',
+        name: 'post_published',
+        type: 'events',
+        ...(platform ? { properties: [{ key: 'platform', type: 'event', value: [platform], operator: 'exact' }] } : {}),
+      },
+    ],
+    source: 'events',
+  },
+})
+
+/**
+ * Between the failure and the email: a wait for a publish that shows the
+ * person already fixed it (reconnected, retried). Only a publish on the
+ * **same network** cancels the email: someone whose LinkedIn keeps failing
+ * still hears about it while their X posts go out.
+ *
+ * A wait step's filter cannot compare against the trigger event's
+ * `platform`, so the branch reads it first and each network gets its own wait
+ * filtered on that network. A failure without a known network (none today)
+ * takes `wait_for_recovery`, which any publish ends, as every failure did
+ * before. The trigger, its per person and network mask and the email step
+ * stay as they are in PostHog.
+ */
+export const PUBLISH_FAILED_GRAPH: LifecycleGraph = {
+  steps: [
+    {
+      id: 'branch_platform',
+      type: 'conditional_branch',
+      name: 'Which network failed',
+      description: 'One branch per network, so only a publish on the network that failed cancels the email.',
+      config: {
+        conditions: PLATFORM_ORDER.map((platform) => ({
+          filters: { source: 'events', properties: [{ key: 'platform', type: 'event', value: [platform], operator: 'exact' }] },
+        })),
+      },
+    },
+    ...PLATFORM_ORDER.map((platform) => ({
+      id: `wait_${platform}`,
+      type: 'wait_until_condition' as const,
+      name: `Wait 45 minutes for a publish on ${PLATFORM_BRAND[platform].name}`,
+      description: `A failure on ${PLATFORM_BRAND[platform].name} that the person fixes right away needs no email; a publish on another network does not cancel it.`,
+      config: {
+        events: [{ name: `Published on ${PLATFORM_BRAND[platform].name}`, ...publishedOn(platform) }],
+        condition: { filters: null },
+        max_wait_duration: RECOVERY_WAIT,
+      },
+    })),
+    {
+      id: 'wait_for_recovery',
+      type: 'wait_until_condition',
+      name: 'Wait 45 minutes for a publish',
+      description: 'A failure on a network the branch does not list: any publish ends the wait.',
+      config: {
+        events: [{ name: 'Published a post', ...publishedOn() }],
+        condition: { filters: null },
+        max_wait_duration: RECOVERY_WAIT,
+      },
+    },
+    {
+      id: 'exit',
+      type: 'exit',
+      name: 'Exit',
+      description: '',
+      config: { reason: 'Published again on that network, or emailed' },
+    },
+  ],
+  edges: [
+    { from: 'trigger', to: 'branch_platform', type: 'continue' },
+    ...PLATFORM_ORDER.map((platform, index) => ({
+      from: 'branch_platform',
+      to: `wait_${platform}`,
+      type: 'branch' as const,
+      index,
+    })),
+    { from: 'branch_platform', to: 'wait_for_recovery', type: 'continue' },
+    // A wait step's branch 0 is "the event came": the person published, so no email.
+    ...[...PLATFORM_ORDER.map((p) => `wait_${p}`), 'wait_for_recovery'].flatMap((wait) => [
+      { from: wait, to: 'exit', type: 'branch' as const, index: 0 },
+      { from: wait, to: 'email_user', type: 'continue' as const },
+    ]),
+    { from: 'email_user', to: 'exit', type: 'continue' },
+  ],
+}
+
 /**
  * Sent when one of someone's posts fails to publish for good. The key and
  * campaign keep the old "first" name so UTM history stays continuous.
@@ -266,7 +358,9 @@ function render(locale: Locale): LocalizedEmail {
  *
  * Triggers on `post_publish_failed` with `retryable` false, so a transient
  * attempt that Cloud Tasks will retry does not send it; masked per person and
- * platform for 24h, so one dead token failing 20 posts sends one email. No
+ * platform for 24h, so one dead token failing 20 posts sends one email. It
+ * waits 45 minutes first, and a publish on the same network in that time
+ * sends nothing ({@link PUBLISH_FAILED_GRAPH}, written by the sync). No
  * unsubscribe link, like the expiry notice: it is about a post they asked to
  * go out. Settings → Notifications turns it off (`notify_publish_failed`).
  */
@@ -275,6 +369,7 @@ export const firstPublishFailed: LifecycleEmail = {
   name: 'Service — first publish failed',
   // Workflow "Publish failed"; the prd deploy's sync writes the copy.
   target: { kind: 'hog_flow_action', id: '01a1349f-e323-0000-3445-60e16d23e769', actionId: 'email_user' },
+  graph: PUBLISH_FAILED_GRAPH,
   sender: 'antwork',
   ...bilingualEmail(
     { en: render('en'), es: render('es') },

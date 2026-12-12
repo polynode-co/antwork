@@ -15,6 +15,10 @@
  * The step-email endpoint applies design operations and re-renders the sent
  * HTML from the result server-side, so writing that one block keeps the design
  * and what goes out in step by construction.
+ *
+ * Where git owns more than the copy, the same run writes it: a workflow's
+ * trigger and mask (`workflow`), and the steps between trigger and email with
+ * every edge (`graph`).
  */
 
 export interface SyncTarget {
@@ -34,6 +38,20 @@ export interface SyncEmail {
   fromName: string
   /** The workflow's trigger and mask, when git owns them (`LifecycleEmail.workflow`). */
   workflow?: SyncWorkflow
+  /** The steps between trigger and email, and every edge, when git owns them (`LifecycleEmail.graph`). */
+  graph?: SyncGraph
+}
+
+/** Mirrors `LifecycleGraph` in `./lifecycle/types`. */
+export interface SyncGraph {
+  steps: Array<{ id: string; type: string; name: string; description: string; config: Record<string, unknown> }>
+  edges: FlowEdge[]
+}
+interface FlowEdge {
+  from: string
+  to: string
+  type: string
+  index?: number
 }
 
 /** Mirrors `LifecycleWorkflow` in `./lifecycle/types` (this file imports nothing). */
@@ -84,11 +102,14 @@ interface StepEmail {
 interface FlowAction {
   id: string
   type?: string
+  name?: string
+  description?: string
   config?: { inputs?: { email?: { value?: StepEmail } } } & Record<string, unknown>
 }
 interface Flow {
   status?: string
-  draft?: { actions?: FlowAction[] } | null
+  draft?: { actions?: FlowAction[]; edges?: FlowEdge[] } | null
+  edges?: FlowEdge[]
   updated_at?: string
   trigger?: { type?: string; filters?: TriggerFilters } | null
   trigger_masking?: { hash?: string; ttl?: number | null; threshold?: number | null } | null
@@ -167,6 +188,55 @@ export function compareWorkflow(expected: SyncWorkflow, live: Flow): string[] {
   return problems
 }
 
+/** A value with what PostHog adds on save (compiled bytecode, `order`) left out, and an empty filter list as none. */
+function uncompiled(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(uncompiled)
+  if (value === null || typeof value !== 'object') return value
+  const out: Record<string, unknown> = {}
+  for (const [key, v] of Object.entries(value)) {
+    if (key === 'bytecode' || key === 'bytecode_contract' || key === 'order' || v === undefined) continue
+    if (key === 'properties' && Array.isArray(v) && v.length === 0) continue
+    out[key] = uncompiled(v)
+  }
+  return out
+}
+
+/** Object keys in one order, so two shapes compare as JSON whatever order they were written in. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, (v as Record<string, unknown>)[k]]))
+      : v
+  )
+}
+
+const stepShape = (s: FlowAction | SyncGraph['steps'][number]) =>
+  canonical(uncompiled({ id: s.id, type: s.type, name: s.name ?? '', description: s.description ?? '', config: s.config ?? null }))
+
+const edgeShapes = (edges: readonly FlowEdge[]) =>
+  edges.map((e) => canonical({ from: e.from, to: e.to, type: e.type, index: e.index ?? null })).sort()
+
+/**
+ * What differs between the repo's graph and the workflow's. The trigger and
+ * the email step are not part of it: each has its own owner.
+ */
+export function compareGraph(expected: SyncGraph, live: Flow, emailStepId: string): string[] {
+  const problems: string[] = []
+  const owned = new Map(expected.steps.map((s) => [s.id, s]))
+  const liveSteps = (live.actions ?? []).filter((a) => a.type !== 'trigger' && a.id !== emailStepId)
+  const liveIds = new Set(liveSteps.map((a) => a.id))
+  for (const step of expected.steps) {
+    if (!liveIds.has(step.id)) problems.push(`step "${step.id}" missing`)
+  }
+  for (const step of liveSteps) {
+    const want = owned.get(step.id)
+    if (!want) problems.push(`step "${step.id}" is not in the repo`)
+    else if (stepShape(step) !== stepShape(want)) problems.push(`step "${step.id}" differs`)
+  }
+  if (canonical(edgeShapes(live.edges ?? [])) !== canonical(edgeShapes(expected.edges))) problems.push('edges differ')
+  return problems
+}
+
 /**
  * The design operations that make the step's design the repo's single block.
  *
@@ -224,7 +294,8 @@ async function syncOne(api: PostHogApi, email: SyncEmail, apply: boolean): Promi
   const live = stepEmail(flow, target.actionId as string)
   const emailProblems = compareEmail(email, live)
   const workflowProblems = email.workflow ? compareWorkflow(email.workflow, flow) : []
-  const problems = [...emailProblems, ...workflowProblems]
+  const graphProblems = email.graph ? compareGraph(email.graph, flow, target.actionId as string) : []
+  const problems = [...emailProblems, ...workflowProblems, ...graphProblems]
   if (problems.length === 0) return { key, status: 'in_sync', problems }
   if (!apply) return { key, status: 'drifted', problems }
 
@@ -249,15 +320,34 @@ async function syncOne(api: PostHogApi, email: SyncEmail, apply: boolean): Promi
 
   // The trigger is the `trigger` step's config (PostHog derives the
   // top-level `trigger` from it), so the whole step list goes back with only
-  // that step changed. Read after the email write, and from the draft when
+  // what git owns changed. Read after the email write, and from the draft when
   // that write staged one, so the list carries the new copy, not the old.
-  if (email.workflow && workflowProblems.length > 0) {
+  const writeTrigger = Boolean(email.workflow) && workflowProblems.length > 0
+  const writeGraph = Boolean(email.graph) && graphProblems.length > 0
+  if (writeTrigger || writeGraph) {
     const current = (await api.get(path)) as Flow
-    const steps = current.draft?.actions ?? current.actions ?? []
+    let steps = current.draft?.actions ?? current.actions ?? []
     if (!steps.some((a) => a.type === 'trigger')) throw new Error('workflow has no trigger step')
+    if (writeTrigger) steps = steps.map((a) => (a.type === 'trigger' ? { ...a, config: email.workflow!.trigger } : a))
+    if (writeGraph) {
+      // Git owns every step but these two, so the rest is the repo's list.
+      // Removing a step people may be parked on is a release someone
+      // watches, so a write that would drop one writes nothing: the edit on
+      // an active workflow can land live, before any publish preview.
+      const trigger = steps.find((a) => a.type === 'trigger')!
+      const emailStep = steps.find((a) => a.id === target.actionId)
+      if (!emailStep) throw new Error(`workflow has no step "${target.actionId}"; it was renamed or removed`)
+      const kept = new Set(email.graph!.steps.map((s) => s.id))
+      const dropped = steps.filter((a) => a.type !== 'trigger' && a.id !== target.actionId && !kept.has(a.id)).map((a) => a.id)
+      if (dropped.length > 0) {
+        return { key, status: 'error', problems: [...problems, `graph would remove ${dropped.join(', ')}; remove by hand, then sync`] }
+      }
+      steps = [trigger, ...email.graph!.steps.map((s) => ({ ...s, filters: null, on_error: null, output_variable: null })), emailStep]
+    }
     await api.patch(path, {
-      trigger_masking: email.workflow.trigger_masking,
-      actions: steps.map((a) => (a.type === 'trigger' ? { ...a, config: email.workflow!.trigger } : a)),
+      ...(writeTrigger ? { trigger_masking: email.workflow!.trigger_masking } : {}),
+      actions: steps,
+      ...(writeGraph ? { edges: email.graph!.edges } : {}),
     })
   }
 
