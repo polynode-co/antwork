@@ -28,6 +28,7 @@ import {
   yearlyLinkLabel,
 } from './trial-copy'
 import { trialOfferBlock, trialOfferOn } from './trial-offer-block'
+import { OFFER_PLACEMENT_PARAM } from '../../billing/offer-placement'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'pro-trial-ending'
@@ -143,6 +144,7 @@ const COPY = {
     yearly: yearlyLinkLabel('en', P),
     review: `<strong>Get {{ ${P}.review_bonus_days }} more days: leave a review.</strong> Write a short, honest testimonial of Antwork, good or bad, and your trial runs {{ ${P}.review_bonus_days }} days longer. The days do not depend on what you write.`,
     reviewCta: 'Write a short testimonial',
+    reviewSites: 'Or leave it on one of these sites, then press “I left my review” on the card in Antwork and the days are added:',
     alt: 'Happy on Free? You do not need to do anything.',
     human: 'Not sure which plan fits? Reply to this email. It goes to Iker, who reads every one.',
     reason: 'You get this because your Antwork trial is ending.',
@@ -175,6 +177,7 @@ const COPY = {
     yearly: yearlyLinkLabel('es', P),
     review: `<strong>Consigue {{ ${P}.review_bonus_days }} días más: deja tu opinión.</strong> Escribe una opinión breve y sincera sobre Antwork, buena o mala, y tu prueba dura {{ ${P}.review_bonus_days }} días más. Los días no dependen de lo que escribas.`,
     reviewCta: 'Escribir una opinión breve',
+    reviewSites: 'O déjala en uno de estos sitios y después pulsa «Ya dejé mi opinión» en el aviso de Antwork para que se añadan los días:',
     alt: '¿Te basta el plan Free? No tienes que hacer nada.',
     human: '¿No sabes qué plan te encaja? Responde a este correo. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque tu prueba de Antwork está terminando.',
@@ -222,11 +225,24 @@ function render(locale: Locale): LocalizedEmail {
   )
   // Without an offer, a second link beside the button: the same plan, yearly.
   const yearlyUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'pick-plan-yearly' }, pitchedPlan(P, 'id'), 'year')
-  // The review bonus's testimonial page, marked so it says the days do not depend on the words.
-  const reviewUrl = withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/testimonial?from=review-bonus`, {
-    campaign: CAMPAIGN,
-    content: 'review-bonus',
-  })
+  // The review bonus's testimonial page, marked so it says the days do not
+  // depend on the words, and so the visit counts as this email's click.
+  const reviewUrl = withUtm(
+    `https://antwork.io${locale === 'es' ? '/es' : ''}/testimonial?from=review-bonus&${OFFER_PLACEMENT_PARAM}=email`,
+    { campaign: CAMPAIGN, content: 'review-bonus' }
+  )
+  // The external review sites (`REVIEW_BONUS_SITES`), when there are any: the
+  // days for those are claimed on the card in the app.
+  const SITES = `${P}.review_bonus_sites`
+  const eachSite = (one: string) => `{% for site in ${SITES} %}${one}{% endfor %}`
+  const sitesHtml =
+    `{% if ${SITES}.size > 0 %}` +
+    emailSmall(
+      c.reviewSites +
+        eachSite('<br>· <a href="{{ site.url }}" style="color:#C2410C;font-weight:600;">{{ site.name }}</a>')
+    ) +
+    `{% endif %}`
+  const sitesText = `{% if ${SITES}.size > 0 %}\n\n${c.reviewSites}${eachSite('\n{{ site.name }}: {{ site.url }}')}{% endif %}`
   const list = (items: string[]) => items.map((i) => `<div style="margin:0 0 4px;">· ${cap(i)}</div>`).join('')
   const keepsBox = emailBox(emailSectionLabel(c.keepsLabel) + list(keeps) + `<div style="margin:0 0 4px;">· ${c.content}</div>`, { ...BOX.white, margin: '0' })
   const addsBox = emailBox(emailSectionLabel(c.addsLabel, '#C2410C') + list(adds), { ...BOX.peach, margin: '0' })
@@ -257,7 +273,7 @@ function render(locale: Locale): LocalizedEmail {
           emailButtonWith(emailButton(url, `${c.cta}${c.perMonth}`), emailArrowLink(yearlyUrl, c.yearly)) +
           emailSmall(c.alt)
       ),
-      `{% if ${REVIEW} %}${emailText(c.review)}${emailArrowLink(reviewUrl, c.reviewCta)}{% endif %}`,
+      `{% if ${REVIEW} %}${emailText(c.review)}${emailButton(reviewUrl, c.reviewCta)}${sitesHtml}{% endif %}`,
     ].join('\n'),
     text: plainText(
       [
@@ -268,7 +284,7 @@ function render(locale: Locale): LocalizedEmail {
             `${keepsText}\n\n${addsText}\n\n${c.prices}\n\n${c.cta}: ${url}\n\n${c.alt}`,
             `${addsText}\n\n${keepsText}\n\n${c.cta}${c.perMonth}: ${url}\n${c.yearly}: ${yearlyUrl}\n\n${c.alt}`
           ) +
-          `{% if ${REVIEW} %}\n\n${c.review}\n${c.reviewCta}: ${reviewUrl}{% endif %}`,
+          `{% if ${REVIEW} %}\n\n${c.review}\n${c.reviewCta}: ${reviewUrl}${sitesText}{% endif %}`,
       ].join('\n')
     ),
   }

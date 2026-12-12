@@ -7,6 +7,7 @@ import { getBillingModel } from '@/lib/billing/billing-model';
 import { AlreadyOnProError, CompedPlanError, createProCheckoutSession } from '@/lib/billing/pro-subscription';
 import { arePlansPricesConfigured, isPlanPriceConfigured } from '@/lib/billing/plans-price-ids';
 import { parsePaidPlan } from '@/lib/billing/entitlements';
+import { linkPlacement } from '@/lib/billing/offer-placement';
 import { currencyForCountry } from '@/lib/billing/currency';
 import { countryCode } from '@/lib/consent-region';
 
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
     const body = (await request.json().catch(
       // error-reporting: log-only — a missing body means the monthly default.
       () => null
-    )) as { plan?: unknown; interval?: unknown; returnPath?: unknown; promo?: unknown; campaign?: unknown } | null;
+    )) as { plan?: unknown; interval?: unknown; returnPath?: unknown; promo?: unknown; campaign?: unknown; placement?: unknown } | null;
     // Pro is the default: it is the plan the trial gives.
     const plan = parsePaidPlan(body?.plan) ?? 'builder';
     const interval = body?.interval === 'year' ? 'year' : 'month';
@@ -58,6 +59,8 @@ export async function POST(request: NextRequest) {
       typeof body?.campaign === 'string' && /^[A-Za-z0-9_.-]{1,100}$/.test(body.campaign.trim())
         ? body.campaign.trim().toLowerCase()
         : undefined;
+    // Where the link that opened this checkout was shown (`offer-placement.ts`), for `trial_offer_clicked`.
+    const placement = linkPlacement(body?.placement) ?? undefined;
 
     if ((await getBillingModel(userId)) !== 'plans') {
       return NextResponse.json(
@@ -103,6 +106,7 @@ export async function POST(request: NextRequest) {
       returnPath,
       promoCode,
       campaign,
+      placement,
       // What the pages showed them, from the same load-balancer country (#3411).
       currency: currencyForCountry(countryCode(request.headers.get('x-client-region'))),
     });

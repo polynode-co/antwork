@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
@@ -11,7 +11,10 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { RaisedButton, raisedClass } from '@/components/ui/raised-button'
 import { TestimonialCard } from '@/components/testimonial/testimonial-card'
 import { TESTIMONIAL_LIMITS } from '@/lib/testimonial-limits'
-import { REVIEW_BONUS_DAYS } from '@/lib/billing/review-bonus'
+import { REVIEW_BONUS_DAYS, TESTIMONIAL_SITE } from '@/lib/billing/review-bonus'
+import { OFFER_PLACEMENT_PARAM, linkPlacement } from '@/lib/billing/offer-placement'
+import { whenPostHogReady } from '@/lib/posthog-ready'
+import { EVENTS } from '@/lib/events'
 import { formatEnd } from '@/components/billing/review-bonus-card'
 import { clearTrialStatusCache, useTrialEnding } from '@/components/billing/trial-ending-banner'
 import { TrialBonusCard } from '@/components/testimonial/trial-bonus-card'
@@ -57,7 +60,24 @@ export function TestimonialForm() {
   const [submitted, setSubmitted] = useState(false)
   // Came from the review bonus card or email: the page shows the bonus with
   // this person's own dates, and says the days do not depend on what is written.
-  const fromReviewBonus = useSearchParams().get('from') === 'review-bonus'
+  const searchParams = useSearchParams()
+  const fromReviewBonus = searchParams.get('from') === 'review-bonus'
+  // An email's or an AI's link says where the offer was shown; arriving is its click.
+  const arrivedFrom = fromReviewBonus ? linkPlacement(searchParams.get(OFFER_PLACEMENT_PARAM)) : null
+  const uid = user?.uid
+  useEffect(() => {
+    if (!arrivedFrom || !uid) return
+    try {
+      const key = `antwork:review-offer-clicked:${uid}:${arrivedFrom}`
+      if (window.sessionStorage.getItem(key) === '1') return
+      window.sessionStorage.setItem(key, '1')
+    } catch {
+      // error-reporting: log-only — storage blocked; a reload may count the click again.
+    }
+    whenPostHogReady((posthog) =>
+      posthog.capture(EVENTS.REVIEW_OFFER_CLICKED, { site: TESTIMONIAL_SITE, placement: arrivedFrom })
+    )
+  }, [arrivedFrom, uid])
   // The same trial end the banner shows (`/api/billing/trial-status`). Its
   // `reviewOffer` is set only while the bonus can still be granted: in a
   // trial, past its first days, a post published, not granted before.

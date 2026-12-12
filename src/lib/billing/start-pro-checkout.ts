@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import { apiResponseError } from '@/lib/client-failure';
 import type { PaidPlan } from './entitlements';
 import { readCampaign } from '@/lib/signup-context';
+import { OFFER_PLACEMENT_PARAM, linkPlacement } from './offer-placement';
 
 /**
  * Open Stripe Checkout for Pro or Business, or switch a paying user's plan
@@ -18,6 +19,8 @@ export async function startProCheckout(
   const token = await user.getIdToken();
   // The email or ad campaign that brought this visit, for `pro_checkout_started`.
   const campaign = readCampaign();
+  // A link from outside the app (an email's, an AI's) says where it was shown, for `trial_offer_clicked`.
+  const placement = linkPlacement(new URLSearchParams(window.location.search).get(OFFER_PLACEMENT_PARAM));
   const response = await fetch('/api/billing/pro/checkout', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -27,6 +30,7 @@ export async function startProCheckout(
       returnPath,
       ...(promo ? { promo } : {}),
       ...(campaign ? { campaign } : {}),
+      ...(placement ? { placement } : {}),
     }),
   });
   if (!response.ok) throw await apiResponseError(response, 'Could not open checkout');

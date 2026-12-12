@@ -2,6 +2,8 @@ import { PAID_PLAN_NAMES, PLANS, activeFoundingOfferEnd, publicPlanId, trialEnd,
 import { billingUrl } from './limit-reply';
 import { ENDING_NOTICE_DAYS } from './pro-trial-sweep';
 import { countBillableAccounts, countPausedAccounts } from '@/lib/quota-helpers';
+import type { LinkPlacement } from './offer-placement';
+import { trialOffersFor, type TrialOffers } from './trial-offers-notice';
 
 const DAY = 86_400_000;
 
@@ -41,12 +43,21 @@ export interface TrialNotice {
   upgradeUrl: string;
   /** The sentence to tell the user, once, as written. */
   userMessage: string;
+  /**
+   * The trial-end offers this person can take now (`trial-offers-notice.ts`):
+   * the first month off with its checkout link, the review bonus with its
+   * testimonial link, and `advice`, the sentence that offers them. Absent
+   * when neither is open.
+   */
+  offers?: TrialOffers;
   /** For the AI: what to do with `userMessage`. Carried here, not in the server instructions, so it costs nothing on the calls without a notice. */
   instruction: string;
 }
 
 const INSTRUCTION =
   'Tell the user `userMessage` once in this conversation, as written with its link, then carry on with what they asked. Not an error.';
+const INSTRUCTION_WITH_OFFERS =
+  'Tell the user `userMessage` and then `offers.advice` once in this conversation, as written with their links, then carry on with what they asked. Not an error.';
 
 const dateLabel = (ms: number) =>
   new Date(ms).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -61,7 +72,9 @@ export async function trialNotice(
   nowMs: number = Date.now(),
   createdAtMs?: number | null,
   /** The workspace whose Settings the link opens on Plan & billing; without one, `/billing`. */
-  workspaceId?: string | null
+  workspaceId?: string | null,
+  /** Who relays it: an AI over MCP, or a REST API caller. Marks the offer links and their events. */
+  placement: LinkPlacement = 'mcp'
 ): Promise<TrialNotice | null> {
   const status = trialStatus(user, nowMs, createdAtMs);
   if (status !== 'active' && status !== 'used') return null;
@@ -89,7 +102,11 @@ export async function trialNotice(
 
   if (ending) {
     const daysLeft = Math.max(1, Math.ceil((endMs - nowMs) / DAY));
-    const accountsPaused = Math.max(0, (await countBillableAccounts(userId)) - free.accounts);
+    const [billable, offers] = await Promise.all([
+      countBillableAccounts(userId),
+      trialOffersFor(userId, user, nowMs, placement),
+    ]);
+    const accountsPaused = Math.max(0, billable - free.accounts);
     const pause =
       accountsPaused > 0
         ? ` Your ${accountsPaused} newest social account${accountsPaused === 1 ? '' : 's'} would pause: still connected, but not publishing.`
@@ -102,7 +119,8 @@ export async function trialNotice(
       free,
       accountsPaused,
       upgradeUrl,
-      instruction: INSTRUCTION,
+      ...(offers ? { offers } : {}),
+      instruction: offers ? INSTRUCTION_WITH_OFFERS : INSTRUCTION,
       userMessage:
         `Your ${name} trial ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}, on ${dateLabel(endMs)}. ` +
         `After that your account moves to Free: ${keeps}.${pause}${offer} ` +
@@ -110,7 +128,11 @@ export async function trialNotice(
     };
   }
 
-  const accountsPaused = await countPausedAccounts(userId);
+  // The first month off stays open 48 hours past the end.
+  const [accountsPaused, offers] = await Promise.all([
+    countPausedAccounts(userId),
+    trialOffersFor(userId, user, nowMs, placement),
+  ]);
   const pause =
     accountsPaused > 0
       ? ` ${accountsPaused} social account${accountsPaused === 1 ? ' is' : 's are'} paused: still connected, but not publishing until you upgrade or choose which ${free.accounts} stay active.`
@@ -122,7 +144,8 @@ export async function trialNotice(
     free,
     accountsPaused,
     upgradeUrl,
-    instruction: INSTRUCTION,
+    ...(offers ? { offers } : {}),
+    instruction: offers ? INSTRUCTION_WITH_OFFERS : INSTRUCTION,
     userMessage:
       `Your ${name} trial ended on ${dateLabel(endMs)}, so your account is on Free now: ${keeps}.${pause}${offer} ` +
       `To get ${name} back, choose a plan here: ${upgradeUrl}`,

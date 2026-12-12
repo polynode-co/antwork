@@ -30,7 +30,7 @@ import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
 import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline';
 import { trialEndOfferPrices, trialOfferPlan } from './trial-end-offer';
 import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
-import { REVIEW_BONUS_DAYS } from './review-bonus';
+import { REVIEW_BONUS_DAYS, reviewBonusSites } from './review-bonus';
 import { reviewBonusEligibilityFor } from './review-bonus-server';
 import { money } from '@/lib/emails/lifecycle/trial-copy';
 
@@ -66,6 +66,20 @@ export async function trialEndOfferFacts(
     monthly_offer_ends_at: new Date(offer.endsAt).toISOString(),
     ...localMomentFacts('monthly_offer_deadline', offer.endsAt, timeZone, nowMs),
     monthly_offer_yearly_percent: activeYearlyOffer(user, nowMs)?.percentOff ?? null,
+  };
+}
+
+/**
+ * The review bonus (`review-bonus.ts`) as the "trial ends soon" email prints
+ * it: whether it is open to this reader, its days, and the external review
+ * sites (`REVIEW_BONUS_SITES`, name and page) beside the testimonial. Once
+ * per account, as the grant: someone already granted is not `available`.
+ */
+export function reviewBonusFacts(available: boolean): Record<string, unknown> {
+  return {
+    review_bonus_available: available,
+    review_bonus_days: REVIEW_BONUS_DAYS,
+    review_bonus_sites: available ? reviewBonusSites().map(({ name, url }) => ({ name, url })) : [],
   };
 }
 
@@ -406,10 +420,17 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
         await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDING, {
           ...facts,
           ...props,
-          review_bonus_available: review === 'eligible',
-          review_bonus_days: REVIEW_BONUS_DAYS,
+          ...reviewBonusFacts(review === 'eligible'),
         });
         await captureOfferEmail(doc.id, 'trial_ending', props, nowMs);
+        if (review === 'eligible') {
+          await captureServer(doc.id, EVENTS.REVIEW_OFFER_SHOWN, {
+            placement: 'email',
+            email: 'trial_ending',
+            days: REVIEW_BONUS_DAYS,
+            sites: reviewBonusSites().length,
+          });
+        }
         await doc.ref.update({
           proTrialEndingNotifiedAt: Timestamp.fromMillis(nowMs),
           // What the notice told them, so a later sweep can tell whether it got worse.

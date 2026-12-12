@@ -8,6 +8,8 @@ jest.mock('@/lib/quota-helpers', () => ({
   countPausedAccounts: jest.fn(),
 }))
 jest.mock('@/lib/billing/pro-trial-sweep', () => ({ ENDING_NOTICE_DAYS: 2 }))
+// The offers have their own test (`trial-offers-notice.test.ts`).
+jest.mock('@/lib/billing/trial-offers-notice', () => ({ trialOffersFor: async () => null }))
 
 import { countBillableAccounts, countPausedAccounts } from '@/lib/quota-helpers'
 import { trialNotice } from '@/lib/billing/trial-notice'

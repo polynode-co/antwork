@@ -1507,11 +1507,15 @@ export const CAPABILITIES: readonly Capability[] = [
       'POST /api/billing/review-bonus',
       'src/components/billing/review-bonus-card.tsx',
     ),
-    mcp: absent(
-      'A review is the person\'s own words about Antwork, written in the app or on a review site; an assistant writing it would make the reward an incentive for generated reviews.',
-      '#3775',
+    mcp: okNote(
+      'Offered, not claimed: in the trial\'s last 2 days `trialNotice.offers.reviewBonus` (list_workspaces, get_post_context) carries the days and the testimonial link (`?placement=mcp`), with `offers.advice` to relay once (`trial-offers-notice.ts`). The person writes the review in the app; no tool writes or submits one, since an assistant writing it would make the reward an incentive for generated reviews (#3775).',
+      'list_workspaces',
+      'get_post_context',
     ),
-    api: absent('A review bonus is a one-time step for a trial user, not something an integration does.', '#3775'),
+    api: okNote(
+      'Offered, not claimed: `trialNotice.offers.reviewBonus` from the same `trialOffersFor` (`?placement=api`); the grant stays in the app.',
+      'GET /api/v1/usage',
+    ),
   },
   {
     id: 'trial_first_month_offer',
@@ -1522,11 +1526,15 @@ export const CAPABILITIES: readonly Capability[] = [
       'GET /api/billing/trial-status',
       'src/components/billing/trial-ending-banner.tsx',
     ),
-    mcp: absent(
-      'A price offer is shown where the person pays (the app and the trial emails). Any upgrade link an assistant hands over opens the same Checkout, which applies the offer by itself inside the window.',
-      '#3780',
+    mcp: okNote(
+      'Inside the window `trialNotice.offers.firstMonthOff` (list_workspaces, get_post_context) carries the percentage, the first month and list price, the deadline and a monthly checkout link (`?placement=mcp`), with `offers.advice` to relay once (`trial-offers-notice.ts`). The same Checkout applies the coupon by itself.',
+      'list_workspaces',
+      'get_post_context',
     ),
-    api: absent('A trial offer is for the person paying, not something an integration does.', '#3780'),
+    api: okNote(
+      '`trialNotice.offers.firstMonthOff` from the same `trialOffersFor` (`?placement=api`).',
+      'GET /api/v1/usage',
+    ),
   },
   {
     id: 'partner_earnings',

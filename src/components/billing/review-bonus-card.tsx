@@ -68,7 +68,7 @@ export function ReviewBonusCard({
     } catch {
       // error-reporting: log-only — storage blocked; the event may repeat on the next page.
     }
-    capture(EVENTS.REVIEW_OFFER_SHOWN, { days: offer.days, sites: offer.sites.length })
+    capture(EVENTS.REVIEW_OFFER_SHOWN, { placement: 'card', days: offer.days, sites: offer.sites.length })
   }, [uid, visible, offer.days, offer.sites.length])
 
   if (!user || dismissed) return null
@@ -151,7 +151,7 @@ export function ReviewBonusCard({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => {
-                capture(EVENTS.REVIEW_OFFER_CLICKED, { site: entry.id })
+                capture(EVENTS.REVIEW_OFFER_CLICKED, { placement: 'card', site: entry.id })
                 setSite(entry)
               }}
               className="inline-flex items-center gap-1 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
@@ -162,7 +162,7 @@ export function ReviewBonusCard({
           ))}
           <Link
             href={REVIEW_TESTIMONIAL_HREF as never}
-            onClick={() => capture(EVENTS.REVIEW_OFFER_CLICKED, { site: TESTIMONIAL_SITE })}
+            onClick={() => capture(EVENTS.REVIEW_OFFER_CLICKED, { placement: 'card', site: TESTIMONIAL_SITE })}
             className="font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
           >
             {t('testimonial')}

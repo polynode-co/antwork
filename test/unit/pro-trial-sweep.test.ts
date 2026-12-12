@@ -358,8 +358,43 @@ describe('the ending notice and the founding offer', () => {
         { id: 'ended2', data: { proTrialEndsAt: ts(NOW - HOUR) } },
       ]
       await sweepProTrials(NOW)
-      expect(events).toHaveLength(4)
+      // The review bonus still rides on both notices (`review_offer_shown`); the first month off on none.
+      expect(events.filter((e) => e.event !== 'review_offer_shown')).toHaveLength(4)
+      expect(events.filter((e) => e.event === 'trial_offer_shown')).toHaveLength(0)
       for (const { props } of events) expect(props.monthly_offer_active).toBeUndefined()
+    })
+
+    it('offers the review bonus by email only to whoever can still get it, with the review sites', async () => {
+      const saved = process.env.REVIEW_BONUS_SITES
+      process.env.REVIEW_BONUS_SITES = JSON.stringify([{ id: 'site-a', name: 'Site A', url: 'https://reviews.example/antwork' }])
+      try {
+        users = [
+          { id: 'eligible', data: { proTrialEndsAt: ts(NOW + DAY), proTrialStartedAt: ts(NOW - 5 * DAY) } },
+          {
+            id: 'granted',
+            data: { proTrialEndsAt: ts(NOW + DAY), proTrialStartedAt: ts(NOW - 8 * DAY), reviewBonusGrantedAt: ts(NOW - 2 * DAY) },
+          },
+          {
+            id: 'paying',
+            data: { proTrialEndsAt: ts(NOW + DAY), proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' },
+          },
+        ]
+        await sweepProTrials(NOW)
+      } finally {
+        if (saved === undefined) delete process.env.REVIEW_BONUS_SITES
+        else process.env.REVIEW_BONUS_SITES = saved
+      }
+      const ending = (id: string) => events.find((e) => e.id === id && e.event === 'pro_trial_ending')?.props
+      expect(ending('eligible')).toMatchObject({
+        review_bonus_available: true,
+        review_bonus_days: 3,
+        review_bonus_sites: [{ name: 'Site A', url: 'https://reviews.example/antwork' }],
+      })
+      expect(ending('granted')).toMatchObject({ review_bonus_available: false, review_bonus_sites: [] })
+      expect(ending('paying')).toBeUndefined()
+      expect(events.filter((e) => e.event === 'review_offer_shown')).toEqual([
+        { id: 'eligible', event: 'review_offer_shown', props: { placement: 'email', email: 'trial_ending', days: 3, sites: 1 } },
+      ])
     })
 
     it('runs next to a yearly offer: the notice carries both, each with its own percentage', async () => {

@@ -12467,9 +12467,67 @@
               "userMessage": {
                 "type": "string"
               },
+              "offers": {
+                "type": "object",
+                "description": "The trial-end offers this account can take now; absent when none is open.",
+                "required": [
+                  "advice"
+                ],
+                "properties": {
+                  "firstMonthOff": {
+                    "type": "object",
+                    "description": "The first month of a monthly plan at `percentOff` off, from 2 days before the trial ends to 48 hours after.",
+                    "properties": {
+                      "percentOff": {
+                        "type": "number"
+                      },
+                      "plan": {
+                        "type": "string"
+                      },
+                      "planName": {
+                        "type": "string"
+                      },
+                      "priceUsd": {
+                        "type": "number",
+                        "description": "The first month with the offer."
+                      },
+                      "fullPriceUsd": {
+                        "type": "number",
+                        "description": "The plan's monthly list price."
+                      },
+                      "endsAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "checkoutUrl": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Opens the monthly Checkout, which applies the discount."
+                      }
+                    }
+                  },
+                  "reviewBonus": {
+                    "type": "object",
+                    "description": "More trial days for an honest review, good or bad, once per account; written by the person in the app.",
+                    "properties": {
+                      "days": {
+                        "type": "integer"
+                      },
+                      "testimonialUrl": {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    }
+                  },
+                  "advice": {
+                    "type": "string",
+                    "description": "One sentence offering them, with the links."
+                  }
+                }
+              },
               "instruction": {
                 "type": "string",
-                "description": "For an AI caller: what to do with `userMessage`."
+                "description": "For an AI caller: what to do with `userMessage` (and `offers.advice`)."
               }
             }
           }
