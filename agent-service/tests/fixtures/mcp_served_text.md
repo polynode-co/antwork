@@ -803,7 +803,15 @@ with its live `url`; several come back per post in `posts` with
 the rest still publish (at most 10 per call). Still processing answers
 `pending` with `checkAfterSeconds`, when get_post has its outcome. A TikTok post answers
 `tiktok_choices_needed` until the user has answered each choice; the
-answers are the user's, never the AI's.
+answers are the user's, never the AI's. A YouTube post answers
+`youtube_consent_needed` with `youtubeConsentNeeded` (every YouTube post of
+the call, each with its video, title, description start, visibility, made
+for kids, altered or synthetic content, playlist and time) until the user,
+shown that summary, says yes in this conversation; their yes is
+`youtube_consent` and is recorded per post. A later change to the video,
+title, description, visibility, made for kids or disclosure asks again. A
+routine run never uploads to YouTube: its YouTube posts wait for the owner
+in Antwork (`pending_approval`, `approveUrl`).
 
 Args:
     post_ids: The posts to publish.
@@ -823,6 +831,11 @@ Args:
         post id otherwise. Only the user's own answers, for the posts
         they were shown.
     routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
+    youtube_consent: The user's yes, in this conversation, to the YouTube
+        posts whose summary they were shown: {"userConsented": true,
+        "postIds": [...]} naming each post they approved (one post may
+        leave postIds out). Only the user's own yes; there is no reuse of
+        an earlier one.
 
 
 inputSchema descriptions:
@@ -845,6 +858,10 @@ comment on the post itself, e.g. a link under the user's own post. On Mastodon a
 comment's author when its text starts with the comment's `mention`. Held to the network's character
 limit. X, Mastodon, Bluesky, Instagram and LinkedIn company pages take
 replies; other networks answer `comments_unsupported` with the reason.
+A reply on YouTube answers `youtube_consent_needed` with the reply and the
+comment it answers (`youtubeReplyConsentNeeded`) until the user, shown
+both, says yes to that reply in this conversation (`youtube_consent`); each
+reply is its own yes.
 
 With `account_id`, `post_id` is one of that account's own posts on its
 network, published through Antwork or not, as get_post(post_id,
@@ -861,6 +878,7 @@ Args:
     hide: True hides the comment, false unhides it, instead of replying.
     workspace_id: Workspace ID or name. Optional if user has only one workspace.
     account_id: The connected account whose own post `post_id` is, when it is not an Antwork post id.
+    youtube_consent: On YouTube, the user's yes to this exact reply in this conversation: {"userConsented": true}.
 
 
 inputSchema descriptions:
@@ -913,7 +931,10 @@ call). `schedules` gives up to 25 posts each its own time in one call;
 `next_slot` gives each post its account's next free posting slot in turn. A
 cadence the user asks for ("3 a day", "at 12:00 and 19:00") is the
 account's posting `slots` (update_workspace's `account_posting`),
-which `next_slot` fills; it is not a limit.
+which `next_slot` fills; it is not a limit. A YouTube post needs the
+user's yes to its summary first, as in publish_post (`youtube_consent`);
+once given, the scheduled post goes out at its time with no further step,
+and a new time alone keeps the yes.
 
 Args:
     scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future (Free: up to 30 days ahead; paid plans: any time); or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot` (no slots: the soonest allowed time, `slotFallback`).
@@ -924,6 +945,7 @@ Args:
     tiktok_settings: As publish_post's.
     schedules: Instead of post_id / post_ids / campaign_id: [{post_id, scheduled_for, tiktok_settings?}], each scheduled as a one-post call, in order, e.g. [{"post_id": "a1", "scheduled_for": "2026-04-01T10:00:00Z", "tiktok_settings": {"useLast": true}}]. A top-level scheduled_for or tiktok_settings fills the entries that leave theirs out (tiktok_settings only on TikTok posts).
     routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
+    youtube_consent: As publish_post's: the user's yes to the YouTube posts they were shown, by post id.
 
 
 inputSchema descriptions:

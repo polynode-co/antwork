@@ -3174,7 +3174,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
       ],
       keyFacts: [
-        { title: 'Your YouTube channel', body: 'Connected with Google\'s own sign-in. No Google Cloud project of your own.' },
+        {
+          title: 'Your channel, your yes',
+          body: 'Connected with Google\'s own sign-in. You approve every upload before it goes to YouTube, in the chat or with one tap in Antwork; nothing is published automatically.',
+        },
         { title: 'One video per post', body: 'Public, unlisted or private, up to 1 GB, Short or long.' },
       ],
       promptGroups: {
@@ -3230,7 +3233,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
       ],
       keyFacts: [
-        { title: 'Tu canal de YouTube', body: 'Se conecta con el propio inicio de sesión de Google. Sin proyecto propio en Google Cloud.' },
+        {
+          title: 'Tu canal, tu sí',
+          body: 'Se conecta con el propio inicio de sesión de Google. Apruebas cada subida antes de que vaya a YouTube, en el chat o con un toque en Antwork; nada se publica automáticamente.',
+        },
         { title: 'Un vídeo por publicación', body: 'Público, oculto o privado, hasta 1 GB, Short o largo.' },
       ],
       promptGroups: {

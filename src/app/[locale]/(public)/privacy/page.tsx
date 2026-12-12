@@ -31,7 +31,7 @@ export async function generateMetadata({
  * page claimed a fresh revision every month whether or not anything changed.
  * Bump it with any edit to the policy's substance.
  */
-const LAST_UPDATED = new Date('2026-12-10T12:00:00Z');
+const LAST_UPDATED = new Date('2026-12-12T12:00:00Z');
 
 export default async function PrivacyPolicyPage({
   params,
@@ -132,7 +132,7 @@ export default async function PrivacyPolicyPage({
           <P>{tSections('googleUserData.intro')}</P>
           <Sub>{tSections('googleUserData.accessed.title')}</Sub>
           <List items={(tSections.raw('googleUserData.accessed.items') as string[])} />
-          {(['use', 'sharing', 'storage', 'retention', 'limitedUse', 'youtube'] as const).map((key) => (
+          {(['use', 'sharing', 'storage', 'retention', 'limitedUse', 'youtube', 'youtubeConsent'] as const).map((key) => (
             <React.Fragment key={key}>
               <Sub>{tSections(`googleUserData.${key}.title`)}</Sub>
               <P>{linkify(tSections(`googleUserData.${key}.content`))}</P>

@@ -13,6 +13,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { isLaterCycle } from '@/lib/posts/post-quota-wording';
 import { approvalHold, holdForApproval } from '@/lib/posts/approval-gate';
+import { youtubeSendGate, type YouTubeSendOptions } from '@/lib/posts/youtube-send-gate';
+import { holdForYouTubeConsent, recordYouTubeConsent } from '@/lib/platforms/youtube/consent';
 
 /**
  * Committing a post.
@@ -115,6 +117,11 @@ export interface CommitPostInput {
    * cap still apply.
    */
   exemptFromPlanQuota?: boolean;
+  /**
+   * A YouTube post: the owner's yes given with this send (the AI chat), or
+   * how a send without one is answered (`youtube-send-gate.ts`).
+   */
+  youtube?: YouTubeSendOptions;
 }
 
 /**
@@ -123,7 +130,8 @@ export interface CommitPostInput {
  */
 export type CommitPostResult =
   | { postId: string; status: 'scheduled' | 'published'; quota: QuotaSnapshot }
-  | { postId: string; status: 'pending_approval'; quota?: undefined };
+  /** `youtubeConsent`: held for the YouTube channel owner's yes, not an Agency approval. */
+  | { postId: string; status: 'pending_approval'; quota?: undefined; youtubeConsent?: true };
 
 /**
  * What the posting guards check: the values being written, falling back to the
@@ -164,6 +172,43 @@ async function guardSubject(
  *   in the 24 hours before `deliverAt`.
  */
 export async function commitPost(input: CommitPostInput): Promise<CommitPostResult> {
+  // YouTube first: a send its owner has not said yes to is refused or held
+  // before any guard, cap or quota is read (`youtube-send-gate.ts`).
+  if (input.toStatus === 'scheduled') {
+    const gate = await youtubeSendGate({
+      postId: input.postId,
+      workspaceId: input.workspaceId,
+      ownerId: input.ownerId,
+      fields: input.fields ?? {},
+      surface: input.surface,
+      deliverAt: input.deliverAt,
+      publishNow: input.publishNow,
+      actorId: input.actorId,
+      options: input.youtube,
+    });
+    if (gate && 'hold' in gate) {
+      const held = await holdForYouTubeConsent({
+        postId: input.postId,
+        workspaceId: input.workspaceId,
+        ownerId: input.ownerId,
+        requestedBy: input.actorId ?? input.ownerId,
+        deliverAt: input.deliverAt,
+        publishNow: input.publishNow === true,
+        fields: input.fields ?? {},
+        reason: gate.hold,
+      });
+      return { postId: held.postId, status: 'pending_approval', youtubeConsent: true };
+    }
+    if (gate && 'write' in gate) {
+      const committed = await commitPostChecked({ ...input, fields: { ...(input.fields ?? {}), youtubeConsent: gate.write.field } });
+      await recordYouTubeConsent(committed.postId, input.workspaceId, gate.write);
+      return committed;
+    }
+  }
+  return commitPostChecked(input);
+}
+
+async function commitPostChecked(input: CommitPostInput): Promise<CommitPostResult> {
   const adminDb = getAdminDb();
   const { postId, ownerId, workspaceId, toStatus, deliverAt, surface, fields = {} } = input;
 

@@ -62,9 +62,9 @@ describe('GET /api/v1/posts/comments?ids=', () => {
     expect(body.posts[2]).toMatchObject({ object: 'post_error', id: 'p3', error: { code: 'post_not_found' } })
     // `limit` is per post, and a batch has no cursor.
     expect(list.mock.calls.map((c) => [c[0], c[1], c[2]])).toEqual([
-      ['p1', { actorId: 'user-1' }, { limit: 5, cursor: null }],
-      ['p2', { actorId: 'user-1' }, { limit: 5, cursor: null }],
-      ['p3', { actorId: 'user-1' }, { limit: 5, cursor: null }],
+      ['p1', { actorId: 'user-1', surface: 'api' }, { limit: 5, cursor: null }],
+      ['p2', { actorId: 'user-1', surface: 'api' }, { limit: 5, cursor: null }],
+      ['p3', { actorId: 'user-1', surface: 'api' }, { limit: 5, cursor: null }],
     ])
   })
 

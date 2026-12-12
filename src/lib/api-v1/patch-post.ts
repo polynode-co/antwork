@@ -17,6 +17,7 @@ import { liveEditPlatformNames, liveEditRefusalAnswer } from '@/lib/posts/live-e
 import { publishedEditGuidance } from '@/lib/posts/published-edit-guidance';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { isDocumentId } from '@/lib/firestore-ids';
+import { YOUTUBE_NOT_ON_API_MESSAGE } from '@/lib/posts/posting-guards';
 
 /**
  * One post's edit as `PATCH /api/v1/posts/{id}` makes it, for that route and
@@ -155,6 +156,10 @@ export async function planPatch(input: {
   const post = snap?.exists ? (snap.data() as Json) : undefined;
   if (!post || post.deletedAt || !(await isWorkspaceMember(ownerId, String(post.workspaceId ?? '')))) {
     return answer(notFound(postId));
+  }
+  // YouTube is not on the API: no edit of a YouTube post, live or not.
+  if (post.platform === 'youtube') {
+    return answer(refuse(403, 'permission_error', 'youtube_not_available_via_api', YOUTUBE_NOT_ON_API_MESSAGE));
   }
   const notEditable = editRefusal(post);
   if (notEditable?.kind === 'published') {

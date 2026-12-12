@@ -4,6 +4,7 @@ import { commitPost } from '@/lib/posts/commit-post';
 import type { QuotaSurface } from '@/lib/quota-helpers';
 import { emitPostEvent } from '@/lib/webhooks/emit';
 import type { RetrySurface } from './retry-surface';
+import type { YouTubeSendOptions } from './youtube-send-gate';
 
 /**
  * Re-queue a failed post one minute out, or at `at` when the caller has a slot.
@@ -35,7 +36,9 @@ export async function requeueFailedPost(
   surface: QuotaSurface,
   via: RetrySurface,
   at?: Date,
-): Promise<{ scheduledFor: Date; platform: string; pendingApproval?: true }> {
+  /** A YouTube post: the owner's yes with this retry, or how one without it is answered (`youtube-send-gate.ts`). */
+  youtube?: YouTubeSendOptions,
+): Promise<{ scheduledFor: Date; platform: string; pendingApproval?: true; youtubeConsent?: true }> {
   const postData = postDoc.data()!;
   const platform = postData.platform as string;
 
@@ -73,8 +76,11 @@ export async function requeueFailedPost(
       publishTrigger: 'retry',
       retrySurface: via,
     },
+    ...(youtube ? { youtube } : {}),
   });
-  if (committed?.status === 'pending_approval') return { scheduledFor, platform, pendingApproval: true };
+  if (committed?.status === 'pending_approval') {
+    return { scheduledFor, platform, pendingApproval: true, ...(committed.youtubeConsent ? { youtubeConsent: true as const } : {}) };
+  }
 
   const cloudTaskName = await CloudTasksService.schedulePost(postDoc.id, scheduledFor, platform, false);
   await postDoc.ref.update({ cloudTaskName, updatedAt: Timestamp.now() });

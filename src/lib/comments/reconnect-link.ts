@@ -24,7 +24,7 @@ export async function mcpCommentsRefusalBody(
   actorId: string,
   workspaceId: string,
 ): Promise<Record<string, unknown>> {
-  const { code, message, reason, scopes, userMessage, upgradeUrl, nextStep } = result;
+  const { code, message, reason, scopes, userMessage, upgradeUrl, nextStep, youtubeReplyConsentNeeded } = result;
   const body: Record<string, unknown> = {
     error: code,
     message,
@@ -32,6 +32,7 @@ export async function mcpCommentsRefusalBody(
     ...(scopes ? { scopes } : {}),
     ...(userMessage ? { userMessage, upgradeUrl } : {}),
     ...(nextStep ? { nextStep } : {}),
+    ...(youtubeReplyConsentNeeded ? { youtubeReplyConsentNeeded } : {}),
   };
   if (code !== 'reconnect_for_comments') return body;
   const target = result.reconnect;

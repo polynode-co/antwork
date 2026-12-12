@@ -10,6 +10,7 @@ import { patchBodyProblem, planPatch } from '@/lib/api-v1/patch-post';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { isDocumentId } from '@/lib/firestore-ids';
+import { isYouTubePlatform, youtubeOffApi } from '@/lib/api-v1/youtube-off-api';
 
 /**
  * `GET /api/v1/posts/{id}` — the poll target.
@@ -37,6 +38,7 @@ async function handleGet(
     // The read `GET /api/v1/posts?ids=` shares (`readPostDetail`): a deleted
     // post or another owner's is missing, a stale published one is read live.
     const detail = await readPostDetail(ownerId, postId);
+    if (detail === 'youtube') return youtubeOffApi(rateLimitHeaders(auth.rateLimit));
     if (!detail) {
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`);
     }
@@ -92,6 +94,8 @@ async function handleDelete(
         headers,
       );
     }
+
+    if (isYouTubePlatform(data.platform)) return youtubeOffApi(headers);
 
     const deleteFromPlatform =
       new URL(request.url).searchParams.get('deleteFromPlatform') === 'true';

@@ -119,6 +119,7 @@ import { PostCard } from './post-card'
 import { ReadinessChecklist } from './readiness-checklist'
 import { LiveEditPanel } from './live-edit'
 import { YouTubeLiveEditPanel } from './youtube-live-edit'
+import { YouTubeConsentNote } from './youtube-consent-note'
 
 interface PerformanceData {
   series: ReachDay[]
@@ -427,7 +428,8 @@ function PostDetails({
     firstComment && firstCommentSkipped(post, account, firstCommentLocked) ? `/workspace/${workspaceId}/connections` : undefined
   const approval = approvalOf(post)
   const askedNow = approval?.intent?.kind === 'now'
-  const canDecide = isPending && !!access?.canDecide
+  // A YouTube upload held for its owner's yes is approved on its own page, by any member who may send.
+  const canDecide = isPending && !!access?.canDecide && approval?.kind !== 'youtube_consent'
   const proposal = draftProposal({ status, scheduledFor: post.scheduledFor, createdAt: post.createdAt })
 
   const metricsEntry = metricsFor(post, platform, platformOverride)
@@ -1053,6 +1055,8 @@ function PostDetails({
               </div>
             </div>
           </header>
+
+          {post.platform === 'youtube' && <YouTubeConsentNote post={post} workspaceId={workspaceId} />}
 
           {canDecide && approvalPanel && (
             <ApprovalPanel

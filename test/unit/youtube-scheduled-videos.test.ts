@@ -138,18 +138,14 @@ describe('fetch_platform_posts on a channel with a scheduled video', () => {
     expect(all.totalPosts).toBe(2)
   })
 
-  it('REST: the same rows, postCount published only, scheduledCount the rest', async () => {
+  it('REST: refused, YouTube is not on the API', async () => {
     const res = await restRoute(
       new NextRequest('https://antwork.io/api/v1/accounts/acc-yt/platform-posts:fetch', { method: 'POST', body: JSON.stringify({ maxPosts: 10 }) }),
       { params: Promise.resolve({ accountId: 'acc-yt' }) },
     )
-    expect(res.status).toBe(200)
-    const body = (await res.json()) as Doc
-    const posts = byId(body.posts as unknown[])
-    expect(posts['vid-sched']).toMatchObject({ scheduled: true, scheduledFor: '2026-12-10T15:00:00.000Z', publishedAt: null })
-    expect(posts['vid-pub']).not.toHaveProperty('scheduled')
-    expect(posts['vid-priv']).not.toHaveProperty('scheduled')
-    expect(body).toMatchObject({ postCount: 2, scheduledCount: 1 })
+    expect(res.status).toBe(403)
+    const body = (await res.json()) as { error: Doc }
+    expect(body.error).toMatchObject({ code: 'youtube_not_available_via_api' })
   })
 
   it('voice samples leave the scheduled video out', async () => {

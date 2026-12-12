@@ -11,6 +11,7 @@ import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
 import { routineAgentRefusal } from '@/lib/routines/http';
 import { youtubeExtrasCheck } from '@/lib/platforms/youtube/extras-notice';
 import { holdBeforeSend, holdOnRefusal } from '@/lib/posts/awaiting-media';
+import { agentYouTubeOptions } from '@/lib/platforms/youtube/consent-input';
 
 const adminDb = getAdminDb();
 
@@ -27,6 +28,12 @@ const PUBLISHED_MESSAGE =
  *
  * `routineId` (with `client`): a routine run's publish, held to the routine's
  * mode and accounts (`routineGate`, 409 `routine_*`) and recorded on its run.
+ *
+ * `youtubeConsent: {userConsented: true, client?, batchSize?}`: the user's yes
+ * in their AI conversation to this YouTube post's summary (MCP
+ * `youtube_consent`); without it a YouTube post answers
+ * `youtube_consent_needed`, and a routine's is held for the owner
+ * (`agentYouTubeOptions`, `youtube-send-gate.ts`).
  *
  * Body: { postId: string, actorId: string, tiktokSettings?: object, routineId?: string, awaitMedia?: true } — a
  * TikTok post's choices, as the user answered them in the chat (MCP
@@ -45,7 +52,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, actorId, tiktokSettings, routineId, client, awaitMedia } = await request.json();
+    const { postId, actorId, tiktokSettings, routineId, client, awaitMedia, youtubeConsent } = await request.json();
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
@@ -95,6 +102,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       surface: 'internal_publish',
       tiktokSettings,
       actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
+      youtube: agentYouTubeOptions({ youtubeConsent, routineId, actorId, client }),
     });
     if (!outcome.ok) {
       const held = hold ? await holdOnRefusal(outcome.refusal, hold) : null;
@@ -103,7 +111,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE, params.workspaceId);
     }
     const { platform } = outcome;
-    if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, outcome.at));
+    if (outcome.pendingApproval) {
+      return NextResponse.json(
+        agentPendingApprovalBody(postId, platform, outcome.at, outcome.youtubeConsent ? { workspaceId: params.workspaceId } : undefined),
+      );
+    }
 
     if (routineId) {
       await recordRoutinePosts({ routineId, kind: 'published', postIds: [postId], client: typeof client === 'string' ? client : null });

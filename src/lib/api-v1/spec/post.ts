@@ -14,7 +14,8 @@ export const getPost: EndpointSpec = {
   responses: {
     '200': { description: 'The post, with links into the web composer.', schema: { $ref: 'PostDetail' } },
   },
-  codes: ['post_not_found'],
+  codes: ['post_not_found', 'youtube_not_available_via_api'],
+  statuses: { youtube_not_available_via_api: 403 },
 }
 
 export const deletePost: EndpointSpec = {
@@ -30,7 +31,8 @@ export const deletePost: EndpointSpec = {
   responses: {
     '200': { description: 'Deleted.', schema: { $ref: 'PostDeleted' } },
   },
-  codes: ['post_not_found'],
+  codes: ['post_not_found', 'youtube_not_available_via_api'],
+  statuses: { youtube_not_available_via_api: 403 },
 }
 
 export const updatePost: EndpointSpec = {
@@ -38,7 +40,7 @@ export const updatePost: EndpointSpec = {
   path: '/posts/{postId}',
   summary: 'Change a draft, scheduled or failed post, or the text of a live one where the platform allows it.',
   description:
-    'A published post takes `text` alone, and changes the live post on LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack (it needs `publish`); on YouTube it also takes `options` `title`, `description`, `tags` (a list, replacing the video tags), `defaultAudioLanguage` (a language code), `captions` (`[{language, name?, srt}]`, the SRT or WebVTT text) and `playlist` (an id, or a name created when missing), where Antwork’s access holds the YouTube permission this needs (`youtube_manage_unavailable` otherwise, `reconnect_required` on a channel connected before it was asked); and on every channel `options` `thumbnailUrl`, a new custom thumbnail (an https link to a JPEG or PNG of at most 2 MB; Shorts too), which needs no such permission when sent alone (`youtube_thumbnail_unverified_channel` on a channel without a verified phone number, `youtube_thumbnail_rate_limited` after too many recent changes); the answer then carries `youtubeChanges`. The other platforms answer `edit_not_supported_on_platform`. Text and hashtags are set (media and tags stay); `options` are merged one key at a time, `null` removes a key and `options: null` removes them all. `scheduledFor` on a scheduled post reschedules it; on a draft it only proposes a time. Nothing is written when an argument or a platform rule refuses; when the plan or the account has no room at the new time, the edit is saved, the old time kept, and the answer carries `post`.',
+    'A published post takes `text` alone, and changes the live post on LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack (it needs `publish`). The other platforms answer `edit_not_supported_on_platform`. A YouTube post, live or not, is refused with `youtube_not_available_via_api` (403): YouTube is not on the API, because every YouTube upload and change is approved by the channel owner in the Antwork app or their AI conversation. Text and hashtags are set (media and tags stay); `options` are merged one key at a time, `null` removes a key and `options: null` removes them all. `scheduledFor` on a scheduled post reschedules it; on a draft it only proposes a time. Nothing is written when an argument or a platform rule refuses; when the plan or the account has no room at the new time, the edit is saved, the old time kept, and the answer carries `post`.',
   scope: 'write',
   scopeNote: 'Moving a scheduled post to a new time, or changing a published post, also needs `publish`.',
   docs: '/docs/api/update-post',
@@ -65,6 +67,7 @@ export const updatePost: EndpointSpec = {
     'youtube_manage_unavailable',
     'youtube_thumbnail_unverified_channel',
     'youtube_thumbnail_rate_limited',
+    'youtube_not_available_via_api',
     'reconnect_required',
     'approval_required',
     'account_unavailable',
@@ -116,6 +119,7 @@ export const updatePost: EndpointSpec = {
     youtube_manage_unavailable: 409,
     youtube_thumbnail_unverified_channel: 409,
     youtube_thumbnail_rate_limited: 429,
+    youtube_not_available_via_api: 403,
     reconnect_required: 409,
     approval_required: 403,
     account_unavailable: 409,

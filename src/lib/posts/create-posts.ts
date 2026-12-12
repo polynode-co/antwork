@@ -43,7 +43,7 @@ import {
   type RecentPost,
   type SimilarPost,
 } from '@/lib/posts/similar-posts';
-import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
+import { isPostingGuardRefusal, postingGuardMessage, YOUTUBE_NOT_ON_API_MESSAGE } from '@/lib/posts/posting-guards';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import type { QuotaSurface } from '@/lib/quota-helpers';
@@ -130,7 +130,9 @@ export type RejectionReason =
   | 'x_link_requires_paid'
   // Past the plan's X fair-use ceiling, or a link past its included links with no credit.
   | 'x_fair_use_reached'
-  | 'x_link_credits_needed';
+  | 'x_link_credits_needed'
+  // YouTube on the REST API (`youtube-send-gate.ts`).
+  | 'youtube_not_available_via_api';
 
 /** A dispatch-guard refusal (`dispatch-guards.ts`) as a rejection reason the API documents. */
 const GUARD_REASONS: Record<string, RejectionReason> = {
@@ -589,6 +591,15 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       if (!target.accountId || !target.platform || target.active === false) {
         reject(target, 'account_unresolved', 'This account is not connected to this workspace');
       }
+    }
+  }
+
+  // YouTube is not on the public REST API, drafts included: every YouTube
+  // upload is approved by its channel owner in Antwork or their AI chat
+  // (`youtube-send-gate.ts`). The target fails alone.
+  if (String(input.surface).startsWith('api')) {
+    for (const target of [...viable]) {
+      if (target.platform === 'youtube') reject(target, 'youtube_not_available_via_api', YOUTUBE_NOT_ON_API_MESSAGE);
     }
   }
 
@@ -1081,7 +1092,8 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           accountId: target.accountId,
           platform: target.platform,
           status: 'rejected',
-          reason: error.code,
+          // `youtube_consent_needed` never reaches the API (its YouTube targets are refused first).
+          reason: error.code as RejectionReason,
           error: postingGuardMessage(error),
         });
         continue;

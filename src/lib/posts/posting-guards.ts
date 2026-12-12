@@ -4,6 +4,7 @@ import { capTierFromUser } from '@/lib/posts/daily-cap-limits';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { CADENCE_HINT } from '@/lib/posts/posting-settings';
 import { isDocumentId } from '@/lib/firestore-ids';
+import { YOUTUBE_CONSENT_MESSAGE } from '@/lib/platforms/youtube/consent-message';
 import { checkXAllowance, creditsPassCeiling, type XCreditSpend } from '@/lib/posts/x-allowance';
 
 /**
@@ -57,7 +58,11 @@ export type PostingGuardCode =
   | 'posting_too_close'
   | 'x_link_requires_paid'
   | 'x_fair_use_reached'
-  | 'x_link_credits_needed';
+  | 'x_link_credits_needed'
+  /** YouTube: this version has no consent from the channel's owner (`platforms/youtube/consent.ts`). */
+  | 'youtube_consent_needed'
+  /** YouTube is not reachable through the public REST API. */
+  | 'youtube_not_available_via_api';
 
 /** For the X allowance refusals: where the owner stands this billing cycle. */
 export interface XAllowanceFigures {
@@ -85,6 +90,8 @@ export class PostingGuardRefusal extends Error {
   readonly duplicateOf?: string;
   /** For `x_fair_use_reached` and `x_link_credits_needed`. */
   readonly xAllowance?: XAllowanceFigures;
+  /** For `youtube_consent_needed`: what to show the owner (`youtubeConsentNeeded`). */
+  readonly details?: Record<string, unknown>;
 
   constructor(opts: {
     code: PostingGuardCode;
@@ -92,6 +99,7 @@ export class PostingGuardRefusal extends Error {
     nextAvailableAt?: Date;
     duplicateOf?: string;
     xAllowance?: XAllowanceFigures;
+    details?: Record<string, unknown>;
   }) {
     super(opts.code);
     this.name = 'PostingGuardRefusal';
@@ -100,6 +108,7 @@ export class PostingGuardRefusal extends Error {
     this.nextAvailableAt = opts.nextAvailableAt;
     this.duplicateOf = opts.duplicateOf;
     this.xAllowance = opts.xAllowance;
+    this.details = opts.details;
   }
 }
 
@@ -109,9 +118,16 @@ export function isPostingGuardRefusal(error: unknown): error is PostingGuardRefu
 
 const PLATFORM_NAME: Record<string, string> = { x: 'X', threads: 'Threads' };
 
+/** `youtube_not_available_via_api`, worded once for the API and its docs. */
+export const YOUTUBE_NOT_ON_API_MESSAGE =
+  'YouTube is not available through the Antwork API: every YouTube upload, post and reply is approved by the channel owner before it happens, ' +
+  'in the Antwork app or in their AI conversation. Other networks are not affected.';
+
 /** One sentence a person can act on. Compose and the REST API show this as-is. */
 export function postingGuardMessage(refusal: PostingGuardRefusal): string {
   const name = PLATFORM_NAME[refusal.platform] ?? refusal.platform;
+  if (refusal.code === 'youtube_not_available_via_api') return YOUTUBE_NOT_ON_API_MESSAGE;
+  if (refusal.code === 'youtube_consent_needed') return YOUTUBE_CONSENT_MESSAGE;
   if (refusal.code === 'x_link_requires_paid') {
     return 'Links in X posts are included on paid plans, because X charges about 13 times more for a post with a link. Remove the link (your profile bio is the usual place for it) or upgrade to post it.';
   }
@@ -174,6 +190,7 @@ export function postingGuardRefusalPayload(refusal: PostingGuardRefusal, workspa
     ...(refusal.nextAvailableAt ? { nextAvailableAt: refusal.nextAvailableAt.toISOString() } : {}),
     ...(refusal.duplicateOf ? { duplicateOf: refusal.duplicateOf } : {}),
     ...(refusal.code === 'posting_too_close' ? { cadenceHint: CADENCE_HINT } : {}),
+    ...(refusal.details ?? {}),
     // The same call again gets the same answer: the post (or its time) has to change.
     retryable: false,
   };

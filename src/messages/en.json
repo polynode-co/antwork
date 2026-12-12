@@ -334,6 +334,10 @@
         "youtube": {
           "title": "4.7 YouTube API Services",
           "content": "Antwork uses YouTube API Services. By connecting a YouTube channel you agree to be bound by the YouTube Terms of Service (https://www.youtube.com/t/terms). Google's handling of your data is described in the Google Privacy Policy (https://policies.google.com/privacy)."
+        },
+        "youtubeConsent": {
+          "title": "4.8 Your approval before anything happens on YouTube",
+          "content": "Every YouTube upload, post and reply is approved by the channel owner before it happens. Before a video goes to YouTube, you see what will be uploaded (the video, title, description, visibility, made for kids, the altered or synthetic content disclosure, playlist and time) and approve it, either in your AI assistant's conversation or in Antwork with one tap, or by clicking Publish or Schedule in the Antwork composer. Your approval is recorded for that exact version, with when and how you gave it; if the video, title, description, visibility, made for kids or disclosure change afterwards, you are asked again. A reply to a comment is shown to you with the comment it answers and is approved the same way. Nothing on YouTube is published automatically: an Autopilot routine can prepare YouTube videos, but they wait for your approval. YouTube is not available through Antwork's developer API."
         }
       },
       "informationSharing": {
@@ -5259,6 +5263,55 @@
     },
     "importCsv": "Import CSV",
     "recurringLink": "Recurring",
+    "youtubeApproval": {
+      "eyebrow": "YouTube",
+      "title": "Approve YouTube uploads",
+      "lede": "Nothing is uploaded to YouTube until you approve it. Check each video as it will go out, then approve it here.",
+      "none": "There are no YouTube posts to approve in this link.",
+      "loadFailed": "We could not load these posts. Try again in a moment.",
+      "approveFailed": "We could not approve this post. Try again in a moment.",
+      "approveAll": "Approve all {count}",
+      "approvePublish": "Approve and publish",
+      "approveSchedule": "Approve and schedule",
+      "untitled": "(untitled)",
+      "yes": "Yes",
+      "no": "No",
+      "notSet": "Not set",
+      "now": "Right away",
+      "fields": {
+        "video": "Video",
+        "noVideo": "No video attached",
+        "visibility": "Visibility",
+        "madeForKids": "Made for kids",
+        "synthetic": "Altered or synthetic content",
+        "playlist": "Playlist",
+        "when": "Goes out"
+      },
+      "visibility": {
+        "public": "Public",
+        "unlisted": "Unlisted",
+        "private": "Private"
+      },
+      "unavailable": {
+        "not_found": "This post is no longer here.",
+        "not_youtube": "This post is not a YouTube post.",
+        "not_sendable": "This post is already published or no longer waiting."
+      },
+      "done": {
+        "published": "Approved. It is uploading to YouTube now.",
+        "scheduled": "Approved. It goes out on {at}.",
+        "pendingReview": "Approved. It now waits for your workspace's reviewer."
+      },
+      "footnote": "Your approval is recorded for this exact version. If the video, title, description, visibility, made for kids or disclosure change, you are asked again.",
+      "consentRecord": "Approved for YouTube {when}, {how}",
+      "consentHow": {
+        "chat": "in the AI chat",
+        "app": "in Antwork",
+        "composer": "from the composer"
+      },
+      "consentNeeded": "Waiting for your approval before it uploads to YouTube.",
+      "openApproval": "Review and approve"
+    },
     "recurring": {
       "eyebrow": "Posts",
       "title": "Recurring & evergreen",
@@ -13607,6 +13660,7 @@
         "x_fair_use_reached": "The owner has used the X posts their plan includes this billing cycle and has no X post credits left. Buy X post credits on the billing page, or wait for the cycle to reset; other networks are not affected.",
         "x_link_credits_needed": "An X post with a link, past the link posts the plan includes this billing cycle, with no X link credits left. Buy credits on the billing page, or remove the link.",
         "youtube_upload_limit": "A /publish of a failed YouTube post whose channel reached YouTube's daily upload limit less than 24 hours ago. Sent again now it fails the same way, so it was not retried. Schedule it for `earliestScheduledFor` or later with /schedule.",
+        "youtube_not_available_via_api": "YouTube is not available through the API. In a create, the account is a YouTube channel and only that target is refused; the others still go. Anywhere else it is a `403`: no YouTube upload, post, reply, comment, account, post or analytics read. Every YouTube upload, post and reply is approved by the channel owner before it happens, in the Antwork app or in their AI conversation (Claude, ChatGPT). Other networks are not affected.",
         "schedule_failed": "The post was created but could not be queued (`failed`). It exists and will not go out.",
         "invalid_option": "A setting in `options` is unknown, has a value the platform does not take, or is for a platform not in the request. In the `accounts` form it refuses the whole request (`400`, with `param`); in `posts` it refuses that post.",
         "tiktok_settings_need_the_creator": "TikTok settings were sent where they would be shared or kept on a draft edit (`options.tiktok` on the `accounts` form, or `PATCH /posts/{id}`). TikTok requires the user to choose them for each post: send them in that post's `posts[].options`, or as `tiktokSettings` on /publish or /schedule.",

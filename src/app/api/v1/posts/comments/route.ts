@@ -43,7 +43,7 @@ async function handleGet(request: NextRequest) {
     const rows = await Promise.all(
       ids.ids.map(async (postId): Promise<Record<string, unknown> | PostErrorRow> => {
         try {
-          const result = await listPostComments(postId, { actorId: ownerId! }, { limit, cursor: null });
+          const result = await listPostComments(postId, { actorId: ownerId!, surface: 'api' }, { limit, cursor: null });
           if (!result.ok) {
             const refused = commentsRefusalBody(result);
             return postErrorFromAnswer(postId, refused.status, refused.body as unknown as Record<string, unknown>);

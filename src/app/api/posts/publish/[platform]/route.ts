@@ -23,6 +23,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { verifyCronSecretRequest } from '@/lib/cron-secret';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSentToApp, PlatformSuccess } from '@/types/database';
 import { TIKTOK_SEND_TO_APP } from '@/lib/platforms/tiktok/post-settings';
+import { hasValidYouTubeConsent, holdForYouTubeConsent } from '@/lib/platforms/youtube/consent';
 import {
   publishToLinkedIn,
   publishToX,
@@ -498,6 +499,26 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         { message: 'Post is not in scheduled state', status: post.status },
         { status: 200 },
       );
+    }
+
+    // YouTube: nothing is uploaded without the channel owner's yes for this
+    // exact version (`platforms/youtube/consent.ts`). Every send asks for it at
+    // `commitPost`; this catches a post edited after its yes, or scheduled
+    // before the rule, and holds it for the owner instead of uploading.
+    if (platform === 'youtube' && !hasValidYouTubeConsent(stored as unknown as Record<string, unknown>)) {
+      await holdForYouTubeConsent({
+        postId,
+        workspaceId: String(post.workspaceId ?? ''),
+        ownerId: String(post.ownerId ?? ''),
+        requestedBy: String(post.ownerId ?? ''),
+        deliverAt: new Date(),
+        publishNow: true,
+        fields: {},
+        reason: 'publish_check',
+        keepTask: true,
+      });
+      log.info('publish completed', { event: 'publish_completed', outcome: 'skipped', platform, reason: 'youtube_consent_needed', postId });
+      return NextResponse.json({ message: 'Held for the channel owner\'s approval', postId, platform, status: 'held_for_consent' });
     }
 
     // Empty-text guard, for the platforms that need a body. TikTok's caption

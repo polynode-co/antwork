@@ -12,11 +12,16 @@ import { postDetail } from './post-result';
  * Soft-deleted posts are gone as far as the API is concerned, and a post owned
  * by somebody else reads as missing: a 403 would confirm the id exists.
  */
-export async function readPostDetail(ownerId: string, postId: string): Promise<Awaited<ReturnType<typeof postDetail>> | null> {
+export async function readPostDetail(
+  ownerId: string,
+  postId: string,
+): Promise<Awaited<ReturnType<typeof postDetail>> | 'youtube' | null> {
   const ref = isDocumentId(postId) ? getAdminDb().collection('posts').doc(postId) : null;
   const snap = ref ? await ref.get() : null;
   let data = snap?.exists ? (snap.data() as Record<string, unknown>) : undefined;
   if (!data || data.deletedAt || !(await isWorkspaceMember(ownerId, String(data.workspaceId ?? '')))) return null;
+  // YouTube is not on the API, its posts' data included (`youtube_not_available_via_api`).
+  if (data.platform === 'youtube') return 'youtube';
 
   // A published post whose numbers are older than its network's floor is
   // read from its network now, as MCP `get_post` does (`liveReadNow`), rather than answered empty.
@@ -45,7 +50,9 @@ export async function readPostDetails(
   const worker = async () => {
     while (next < postIds.length) {
       const i = next++;
-      read[i] = await readPostDetail(ownerId, postIds[i]);
+      const detail = await readPostDetail(ownerId, postIds[i]);
+      // A YouTube post is not on the API: listed with the ids not found.
+      read[i] = detail === 'youtube' ? null : detail;
     }
   };
   await Promise.all(Array.from({ length: Math.min(BATCH_READ_CONCURRENCY, postIds.length) }, worker));

@@ -7,6 +7,7 @@ import { postingGuardRefusalPayload } from './posting-guards';
 import type { SendRefusalKind } from './publish-post';
 import { withAspectFit } from './aspect-fit-hint';
 import { publishedPostRefusal } from './published-edit-guidance';
+import { youtubeApprovalUrl } from '@/lib/platforms/youtube/approval-url';
 
 /**
  * The words the agent relays for a send held for approval (Agency): a
@@ -18,8 +19,22 @@ export const PENDING_APPROVAL_MESSAGE =
   'It is pending approval, not scheduled or published yet; it goes out at the time asked for (or right away) once approved in Antwork. ' +
   'Tell the user it is waiting for approval. Do not send it again.';
 
+/**
+ * A YouTube send held for the channel owner (a routine's run, which has no
+ * person in it to say yes): what the agent relays instead.
+ */
+export const YOUTUBE_CONSENT_HELD_MESSAGE =
+  'Prepared, not uploaded: every YouTube upload waits for the channel owner\'s approval, and a routine never uploads on its own. ' +
+  'It is waiting in Antwork (`approveUrl`); the owner also gets an email to approve it there. ' +
+  'It is not scheduled or published yet; once approved it goes out at the time asked for (or right away).';
+
 /** The success body of an agent send that was held for approval. */
-export function agentPendingApprovalBody(postId: string, platform: string | undefined, at: Date) {
+export function agentPendingApprovalBody(
+  postId: string,
+  platform: string | undefined,
+  at: Date,
+  youtube?: { workspaceId: string },
+) {
   return {
     success: true,
     postId,
@@ -27,7 +42,8 @@ export function agentPendingApprovalBody(postId: string, platform: string | unde
     status: 'pending_approval',
     pendingApproval: true,
     requestedFor: at.toISOString(),
-    message: PENDING_APPROVAL_MESSAGE,
+    message: youtube ? YOUTUBE_CONSENT_HELD_MESSAGE : PENDING_APPROVAL_MESSAGE,
+    ...(youtube ? { youtubeConsentHeld: true, approveUrl: youtubeApprovalUrl(youtube.workspaceId, [postId]) } : {}),
   };
 }
 

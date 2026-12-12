@@ -344,6 +344,20 @@ export const EVENTS = {
   // still has to post it in the app. Same `trigger` / `created_via` /
   // `lateness_seconds` as `post_published`.
   TIKTOK_SENT_TO_APP: 'tiktok_sent_to_app',
+  // Per-upload consent for YouTube (`platforms/youtube/consent.ts`). Server-side.
+  // `youtube_consent_requested`: a YouTube send waits for the channel owner's
+  // yes, either asked in the AI chat (`youtube_consent_needed`, `reason: chat`,
+  // `posts_count`) or held for approval in Antwork (`reason`: routine,
+  // recurrence, automatic, publish_check). `youtube_consent_given`: the yes,
+  // per post, with `source` (chat | app | composer), `client` and
+  // `posts_count` (how many posts one answer covered). `youtube_consent_invalidated`:
+  // an edit to the video, title, description, visibility, made-for-kids or
+  // disclosure voided a consent (`surface`). `youtube_consent_email_sent`:
+  // the owner's "N YouTube videos ready to approve" email.
+  YOUTUBE_CONSENT_REQUESTED: 'youtube_consent_requested',
+  YOUTUBE_CONSENT_GIVEN: 'youtube_consent_given',
+  YOUTUBE_CONSENT_INVALIDATED: 'youtube_consent_invalidated',
+  YOUTUBE_CONSENT_EMAIL_SENT: 'youtube_consent_email_sent',
 
   // Recurring posts and the evergreen queue (`src/lib/posts/recurrence/`).
   // `recurrence_created` when a post is set to repeat or marked evergreen

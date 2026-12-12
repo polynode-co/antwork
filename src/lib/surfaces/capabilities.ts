@@ -136,6 +136,12 @@ const CLIENT_REPORT_DECISION = 'Agency plan, PR 9 "The client report", approved 
 const APPROVAL_DECISION ='Agency plan, approvals engine (PR 5), approved by Iker 2026-10-28; src/lib/posts/approve-post.ts'
 const ALL_CLIENTS_DECISION = 'Agency plan, PR 10 "The all-clients view, /agency", approved by Iker 2026-10-28'
 
+/** The public REST API does not reach this network (`youtube_not_available_via_api`, src/lib/api-v1/youtube-off-api.ts). */
+const YOUTUBE_API_REASON =
+  'Every upload, post and reply on this network is the channel owner\'s own yes before it happens, given in the Antwork app or in their AI conversation; an API client has no person to give it, so it is refused there (`youtube_not_available_via_api`).'
+
+const YOUTUBE_API_DECISION = 'Per-upload consent, decided by Iker on 2026-12-12 (GitHub #265)'
+
 export const CAPABILITIES: readonly Capability[] = [
   // ── Drafting ────────────────────────────────────────────────────────────
   {
@@ -660,7 +666,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "Change a published YouTube video: thumbnail, title, description, tags, spoken language, caption tracks, playlist",
     web: okNote('"Edit video on YouTube" on the post details page, shown when `GET /api/posts/[postId]/live-edit` says the channel\'s owner has `youtube.force-ssl` (`inScopeReview` owners while `YOUTUBE_REPLIES_LIVE` is off; #2766). Everyone else gets "Change thumbnail on YouTube", the one change `youtube.upload` covers (#3568).', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/details/youtube-live-edit.tsx'),
     mcp: okNote('`update_post(post_id, platform_options={title, description, tags, defaultAudioLanguage, captions, playlist, thumbnailUrl})` on a published YouTube post, through `editPublishedPost` → `edit-published-youtube.ts`. `thumbnailUrl` alone needs only `youtube.upload` (every channel, Shorts too; #3568) and is in the docstring; the rest is refused `youtube_manage_unavailable` (scope not asked yet) or `reconnect_required` (token without it), and taught through the published-post refusal. A thumbnail YouTube refuses answers `youtube_thumbnail_unverified_channel` (403, no verified phone) or `youtube_thumbnail_rate_limited` (429).', 'update_post'),
-    api: okNote('`options` `title`, `description`, `tags`, `defaultAudioLanguage`, `captions`, `playlist`, `thumbnailUrl` on a published YouTube post; same gate and refusals; the answer carries `youtubeChanges`.', 'PATCH /api/v1/posts/[postId]'),
+    api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
   },
   {
     id: 'youtube_upload_extras',
@@ -668,7 +674,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Add a new YouTube upload to a playlist and give it caption tracks',
     web: missing('The composer has no playlist or caption fields. A post that carries them (from MCP or the API) shows a notice in the validation bar when the owner is not asked for `youtube.force-ssl`: the upload will go out without them (#3460).'),
     mcp: okNote('`platform_options` `playlist` and `captions` on create_post and update_post, applied after the upload (`applyYouTubeExtras` in `youtube/publisher.ts`) only where the owner has `youtube.force-ssl` (`inScopeReview` owners while `YOUTUBE_REPLIES_LIVE` is off). Elsewhere the video publishes without them, and the create, update, schedule and publish results say so first in `youtubeExtrasNote` + `youtubeExtrasSkipped` (`youtube/extras-notice.ts`, #3460). Never refused.', 'create_post', 'update_post'),
-    api: okNote('`options` `playlist` and `captions`, same gate. The `post_result` of `POST /api/v1/posts` and of the batch publish and schedule, and every single-post answer (GET, PATCH, publish, schedule) of an unpublished post, carry `youtubeExtrasNote` + `youtubeExtrasSkipped` when the upload will go out without them (#3460).', 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+    api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
   },
   {
     id: 'youtube_studio_only',
@@ -851,7 +857,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'List connected accounts and their health',
     web: ok(CONNECTIONS_PAGE),
     mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route. YouTube accounts carry `channelUrl` (also on create_post\'s echo), to tell a brand channel from the personal one. `connectAttempts`: the last day\'s latest connect per platform and how it ended (`recentConnectAttempts`, 2026-11-09). `pausedAccounts` + `chooseActiveUrl`: accounts paused above the plan limit and the picker link (2026-11-10).', 'list_social_accounts'),
-    api: okNote('`tokenHealth` per account; `channelUrl` on YouTube accounts. No `connectAttempts` here: this list spans every workspace the key reaches, and the per-workspace connect-urls carries them.', 'GET /api/v1/accounts'),
+    api: okNote('`tokenHealth` per account; YouTube channels are not listed (`youtube_not_available_via_api`). No `connectAttempts` here: this list spans every workspace the key reaches, and the per-workspace connect-urls carries them.', 'GET /api/v1/accounts'),
   },
   {
     id: 'account_detail',
@@ -1232,9 +1238,17 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'publish_youtube',
     group: 'platforms',
     label: 'Publish to YouTube',
-    web: ok('POST /api/posts/create'),
-    mcp: ok('create_post'),
-    api: ok('POST /api/v1/posts'),
+    web: okNote('The composer\'s Publish or Schedule click is the owner\'s consent for that version (source `composer`, src/lib/posts/youtube-send-gate.ts).', 'POST /api/posts/create'),
+    mcp: okNote('schedule_post / publish_post answer `youtube_consent_needed` with `youtubeConsentNeeded` (one block for a batch) until the user\'s yes comes back as `youtube_consent`; a routine\'s YouTube post is held `pending_approval` for the owner (#265).', 'create_post', 'publish_post', 'schedule_post'),
+    api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
+  },
+  {
+    id: 'youtube_consent',
+    group: 'platforms',
+    label: 'Approve a YouTube upload (per-upload consent), and see when and how it was approved',
+    web: okNote('Approve in Antwork: the summary of each upload and one Approve (`approveYouTubePosts`, source `app`); the post details show the consent. Linked from the AI\'s `approveUrl` and the owner\'s "videos ready to approve" email.', 'POST /api/posts/youtube-approval', 'src/components/posts/youtube-approval-page.tsx'),
+    mcp: okNote('`youtube_consent` on schedule_post, publish_post and reply_to_comment: the user\'s yes in the conversation, recorded with source `chat` and the client (src/lib/platforms/youtube/consent.ts).', 'publish_post', 'schedule_post', 'reply_to_comment'),
+    api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
   },
   {
     id: 'publish_pinterest',
@@ -1433,7 +1447,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'YouTube settings (privacy, title, category, spoken language, made for kids, custom thumbnail)',
     web: ok(COMPOSE_SIDEBAR),
     mcp: ok('create_post', 'update_post'),
-    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
+    api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
   },
   {
     id: 'youtube_video_tags',

@@ -6,6 +6,7 @@ import { EVENTS } from '@/lib/events';
 import type { QuotaSurface } from '@/lib/quota-helpers';
 import { commitPost } from './commit-post';
 import { emitPostEvent } from '@/lib/webhooks/emit';
+import type { YouTubeSendOptions } from './youtube-send-gate';
 
 export interface SchedulePostInput {
   postId: string;
@@ -24,12 +25,16 @@ export interface SchedulePostInput {
   actorId?: string;
   /** Batch posts that move after this one (`CommitPostInput.movingPostIds`). */
   movingPostIds?: readonly string[];
+  /** A YouTube post's consent with this send (`CommitPostInput.youtube`). */
+  youtube?: YouTubeSendOptions;
 }
 
 export interface SchedulePostResult {
   cloudTaskName: string | null;
   /** Held for approval (`commitPost`): no task was minted and no `post_scheduled` sent. */
   pendingApproval?: true;
+  /** Held for the YouTube channel owner's yes, not an Agency approval. */
+  youtubeConsent?: true;
 }
 
 /**
@@ -63,9 +68,21 @@ export async function schedulePostById(input: SchedulePostInput): Promise<Schedu
   const toStatus = input.toStatus ?? 'scheduled';
   const postRef = getAdminDb().collection('posts').doc(postId);
 
-  const committed = await commitPost({ postId, ownerId, workspaceId, toStatus, deliverAt: at, surface, actorId: input.actorId, movingPostIds: input.movingPostIds });
+  const committed = await commitPost({
+    postId,
+    ownerId,
+    workspaceId,
+    toStatus,
+    deliverAt: at,
+    surface,
+    actorId: input.actorId,
+    movingPostIds: input.movingPostIds,
+    ...(input.youtube ? { youtube: input.youtube } : {}),
+  });
   // Optional chaining: a mocked `commitPost` in older tests answers nothing.
-  if (committed?.status === 'pending_approval') return { cloudTaskName: null, pendingApproval: true };
+  if (committed?.status === 'pending_approval') {
+    return { cloudTaskName: null, pendingApproval: true, ...(committed.youtubeConsent ? { youtubeConsent: true as const } : {}) };
+  }
 
   let cloudTaskName: string | null = null;
   if (toStatus === 'scheduled' && input.mintTask !== false) {

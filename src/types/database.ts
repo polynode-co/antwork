@@ -288,6 +288,12 @@ export type ApprovalIntent = { kind: 'at'; at: string } | { kind: 'now' };
  */
 export interface PostApproval {
   state: 'pending' | 'approved' | 'changes_requested';
+  /**
+   * `youtube_consent`: a YouTube send held for the channel owner's yes
+   * (`platforms/youtube/consent.ts`), decided by any member who may send
+   * posts, on any plan. Absent: an Agency approval (`requireApproval`).
+   */
+  kind?: 'youtube_consent';
   requestedAt: Date;
   /** Who sent it. */
   requestedBy: string;
@@ -352,6 +358,19 @@ export interface ScheduledPost {
   status: 'draft' | 'scheduled' | 'published' | 'failed' | 'pending_approval' | 'waiting_in_app';
   /** The approval this post is waiting on or was given (`approval-gate.ts`, `approve-post.ts`). */
   approval?: PostApproval;
+  /**
+   * YouTube: the channel owner's consent to upload this exact version
+   * (`platforms/youtube/consent.ts`). Written only by `commitPost`; void once
+   * the video, title, description, visibility, made-for-kids or disclosure change.
+   */
+  youtubeConsent?: {
+    versionHash: string;
+    source: 'chat' | 'app' | 'composer';
+    userId: string;
+    client?: string | null;
+    at: Date;
+    recordId?: string;
+  };
   /**
    * Which surface authored this post. Read by the publish worker, which runs
    * later from a Cloud Task with only the document to go on and otherwise
