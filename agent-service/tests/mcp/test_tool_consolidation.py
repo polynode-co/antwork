@@ -76,7 +76,7 @@ def test_merged_tools_exist():
         "list_workspaces", "get_post_context", "schedule_post", "publish_post",
     } <= set(_tools())
     assert "get_engagement_history" not in _tools()
-    assert len(_tools()) == 23  # manage_routine (Autopilot), 2026-11-09
+    assert len(_tools()) == 24  # update_profile (account profiles, #261), 2026-12-12
 
 
 def test_model_facing_tools_are_not_hidden():

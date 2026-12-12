@@ -120,6 +120,15 @@ _EXPECTED_CODES = frozenset(
         # service.ts`). `not_own_post` scored `unexpected` on 2026-11-25.
         "not_own_post",
         "not_published",
+        # `update_profile`: a network or field whose API does not let Antwork
+        # change it (the user edits it in the network's app), a workspace that
+        # holds every send for approval, a channel without the permission, a
+        # bad value.
+        "profile_unsupported",
+        "profile_field_unsupported",
+        "approval_required",
+        "reconnect_for_profile",
+        "invalid_profile",
         # Routines (`src/lib/routines/`): the routine's own mode, accounts and
         # post limit holding a run to what the user set, or a paused routine.
         "routine_not_found",

@@ -1016,6 +1016,11 @@
               "desc": "OAuth URLs for connecting new social accounts."
             },
             {
+              "name": "update_profile",
+              "kind": "destructive",
+              "desc": "Read a connected X, Facebook Page or YouTube profile (name, bio, website, picture, banner), and change what the network allows once you ask: today a YouTube channel's description and banner. Anything else is changed in the network's own app."
+            },
+            {
               "name": "fetch_platform_posts",
               "kind": "read",
               "desc": "Read an account's recent posts straight from the platform, with their engagement, or find other people's posts that went viral by search or creator on X, YouTube, Bluesky and Mastodon, or by creator on Instagram (paid plans), ranked by how far each beat its usual. Threads, and Instagram search by hashtag, are coming next."

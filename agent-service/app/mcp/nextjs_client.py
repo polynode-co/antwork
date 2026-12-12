@@ -699,6 +699,29 @@ def reply_comment(
     return _call(url, payload, timeout=40)
 
 
+def account_profile(
+    workspace_id: str,
+    *,
+    actor_id: str,
+    account_id: str,
+    change: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """MCP `update_profile`: read a connected account's profile, or change it.
+
+    `readAccountProfile` / `updateAccountProfile` in
+    `src/lib/profiles/account-profile.ts` behind the internal `account-profile`
+    route. *change* holds the engine's camelCase fields (`displayName`, `bio`,
+    `website`, `avatarUrl`, `bannerUrl`); without it the profile is read. A
+    refusal raises `InternalRefusal` (`profile_field_unsupported`,
+    `profile_unsupported`, `approval_required`, `reconnect_for_profile`, ...).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/account-profile"
+    payload: dict[str, Any] = {"actorId": actor_id, "accountId": account_id}
+    if change:
+        payload["change"] = change
+    return _call(url, payload, timeout=60)
+
+
 def hide_comment(
     workspace_id: str, *, actor_id: str, post_id: str, comment_id: str, hidden: bool
 ) -> dict[str, Any]:

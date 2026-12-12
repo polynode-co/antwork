@@ -1016,6 +1016,11 @@
               "desc": "URLs OAuth para conectar nuevas cuentas sociales."
             },
             {
+              "name": "update_profile",
+              "kind": "destructive",
+              "desc": "Lee el perfil de una cuenta conectada de X, página de Facebook o YouTube (nombre, bio, web, foto, portada) y cambia lo que la red permite cuando lo pides: hoy, la descripción y la portada de un canal de YouTube. Lo demás se cambia en la app de la propia red."
+            },
+            {
               "name": "fetch_platform_posts",
               "kind": "read",
               "desc": "Lee los posts recientes de una cuenta directamente de la plataforma, con su engagement, o encuentra posts de otras personas que se hicieron virales, por búsqueda o por creador, en X, YouTube, Bluesky y Mastodon, o por creador en Instagram (planes de pago), ordenados por cuánto superaron lo habitual. Threads y la búsqueda por hashtag en Instagram llegan pronto."
