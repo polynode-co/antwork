@@ -101,6 +101,13 @@ export interface UserProfile {
    */
   foundViaAnsweredAt?: Date;
 
+  /**
+   * Web onboarding v2: the page reached and the answers so far
+   * (`FlowProgress`, `src/lib/web-onboarding.ts`), so a person who leaves
+   * mid-way resumes at the same page. Written only by `api/user/onboarding`.
+   */
+  onboardingFlow?: unknown;
+
   // Metadata
   createdAt?: Date;
   updatedAt?: Date;

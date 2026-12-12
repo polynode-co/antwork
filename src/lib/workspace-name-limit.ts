@@ -19,3 +19,13 @@ export function workspaceNameTooLong(name: string | null): { error: string; code
     code: 'workspace_name_too_long',
   };
 }
+
+/** The name a first workspace gets when nobody chose one (`workspace-provisioning.ts`). */
+export const DEFAULT_WORKSPACE_NAME = 'My brand';
+
+/** Names nobody chose: the current default and the one it replaced. */
+export const PLACEHOLDER_WORKSPACE_NAMES: readonly string[] = [DEFAULT_WORKSPACE_NAME, 'My Workspace'];
+
+export function isPlaceholderWorkspaceName(name: unknown): boolean {
+  return typeof name === 'string' && PLACEHOLDER_WORKSPACE_NAMES.includes(name.trim());
+}

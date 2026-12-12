@@ -7675,6 +7675,93 @@
       "pressEnter": "press Enter ↵",
       "stepOf": "Question {current} of {total}",
       "previous": "Back"
+    },
+    "flow": {
+      "continue": "Continue",
+      "stepOf": "Step {current} of {total}",
+      "skipForNow": "Skip for now",
+      "skipStep": "Skip this step",
+      "failed": "That didn't save. Check your connection and try again.",
+      "yourAi": "your AI",
+      "about": {
+        "title": "What will you post, and for whom?",
+        "sub": "Your workspace gets this name and website. The description goes into your first prompt, so your AI knows what to write.",
+        "kind": {
+          "business": "A business or brand",
+          "personal": "My personal profile"
+        },
+        "nameLabel": "Business name",
+        "nameLabelPersonal": "Your name",
+        "namePlaceholder": "Acme Studio",
+        "descriptionLabel": "In one line: what you post about",
+        "descriptionPlaceholder": "Tips on home coffee for beginners",
+        "websiteLabel": "Website (optional)"
+      },
+      "networks": {
+        "title": "Where do you want to post?",
+        "sub": "Pick all that apply. You'll connect them in this order in a minute."
+      },
+      "ai": {
+        "title": "Which AI will write your posts?",
+        "sub": "Pick the one you use most. You'll see only its steps to connect Antwork."
+      },
+      "cadence": {
+        "title": "How often, and when?",
+        "sub": "These become your workspace's posting times. You can change them in Settings.",
+        "perWeek": "{count, plural, one {# post a week} other {# posts a week}}",
+        "aWeek": "a week",
+        "whenLabel": "Best time of day",
+        "slot": {
+          "morning": "Morning",
+          "midday": "Midday",
+          "evening": "Evening"
+        },
+        "timezoneLabel": "Timezone"
+      },
+      "connectAi": {
+        "title": "Connect {ai}",
+        "sub": {
+          "one_click": "One click adds Antwork to {ai}. Allow it, then ask {ai} anything about Antwork: this page turns green on its first call.",
+          "steps": "Follow these steps in {ai}. This page turns green as soon as {ai} calls Antwork for the first time.",
+          "prompt": "Paste this prompt into your AI and it sets Antwork up itself. This page turns green on its first call."
+        },
+        "waiting": "Waiting for {ai}'s first call…",
+        "connected": "{ai} is connected",
+        "another": "I use a different AI"
+      },
+      "connectSocials": {
+        "title": "Connect your networks",
+        "sub": "Each one opens the network's own sign-in and comes back here. Connect one now; the rest can wait.",
+        "connect": "Connect",
+        "opening": "Opening…",
+        "connectedAs": "Connected as {handle}"
+      },
+      "firstPost": {
+        "title": "Your first post",
+        "sub": "Paste this into {ai}. It drafts the post in your voice, you approve it, and it's scheduled. This page turns green when it is.",
+        "prompt": "Use Antwork to write my first {network} post. Match the voice of my recent posts, show me the draft, and once I approve it, schedule it for tomorrow at {time} ({timezone}).",
+        "promptAbout": "Use Antwork to write my first {network} post. I post about: {about}. Match the voice of my recent posts, show me the draft, and once I approve it, schedule it for tomorrow at {time} ({timezone}).",
+        "anyNetwork": "social",
+        "copy": "Copy prompt",
+        "copied": "Copied",
+        "waiting": "Waiting for your first post to be scheduled…",
+        "scheduled": "Your first post is scheduled",
+        "published": "Your first post is published",
+        "pendingApproval": "Your first post is waiting for approval"
+      },
+      "done": {
+        "title": "You're set up",
+        "sub": "Antwork is ready. From here on, ask your AI for posts and they'll show up in your calendar.",
+        "titlePartial": "Almost there",
+        "subPartial": "What's left is on Connections, whenever you're ready. Nothing else needs doing first.",
+        "cta": "Open Antwork",
+        "items": {
+          "about": "Workspace named and timed",
+          "connect_ai": "AI connected",
+          "connect_socials": "A network connected",
+          "first_post": "First post scheduled"
+        }
+      }
     }
   },
   "onboardingSocials": {

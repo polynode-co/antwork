@@ -7675,6 +7675,93 @@
       "pressEnter": "pulsa Enter ↵",
       "stepOf": "Pregunta {current} de {total}",
       "previous": "Atrás"
+    },
+    "flow": {
+      "continue": "Continuar",
+      "stepOf": "Paso {current} de {total}",
+      "skipForNow": "Saltar por ahora",
+      "skipStep": "Saltar este paso",
+      "failed": "No se ha guardado. Revisa tu conexión y vuelve a intentarlo.",
+      "yourAi": "tu IA",
+      "about": {
+        "title": "¿Qué vas a publicar, y para quién?",
+        "sub": "Tu espacio de trabajo toma este nombre y esta web. La descripción va en tu primer prompt, para que tu IA sepa qué escribir.",
+        "kind": {
+          "business": "Un negocio o marca",
+          "personal": "Mi perfil personal"
+        },
+        "nameLabel": "Nombre del negocio",
+        "nameLabelPersonal": "Tu nombre",
+        "namePlaceholder": "Estudio Acme",
+        "descriptionLabel": "En una línea: de qué publicas",
+        "descriptionPlaceholder": "Consejos de café en casa para principiantes",
+        "websiteLabel": "Web (opcional)"
+      },
+      "networks": {
+        "title": "¿Dónde quieres publicar?",
+        "sub": "Elige todas las que uses. Las conectarás en este orden en un minuto."
+      },
+      "ai": {
+        "title": "¿Qué IA escribirá tus posts?",
+        "sub": "Elige la que más uses. Verás solo sus pasos para conectar Antwork."
+      },
+      "cadence": {
+        "title": "¿Con qué frecuencia, y cuándo?",
+        "sub": "Serán las horas de publicación de tu espacio de trabajo. Puedes cambiarlas en Ajustes.",
+        "perWeek": "{count, plural, one {# post a la semana} other {# posts a la semana}}",
+        "aWeek": "a la semana",
+        "whenLabel": "Mejor momento del día",
+        "slot": {
+          "morning": "Mañana",
+          "midday": "Mediodía",
+          "evening": "Tarde"
+        },
+        "timezoneLabel": "Zona horaria"
+      },
+      "connectAi": {
+        "title": "Conecta {ai}",
+        "sub": {
+          "one_click": "Un clic añade Antwork a {ai}. Permítelo y pregúntale a {ai} cualquier cosa sobre Antwork: esta página se pone en verde con su primera llamada.",
+          "steps": "Sigue estos pasos en {ai}. Esta página se pone en verde en cuanto {ai} llame a Antwork por primera vez.",
+          "prompt": "Pega este prompt en tu IA y ella misma configura Antwork. Esta página se pone en verde con su primera llamada."
+        },
+        "waiting": "Esperando la primera llamada de {ai}…",
+        "connected": "{ai} está conectada",
+        "another": "Uso otra IA"
+      },
+      "connectSocials": {
+        "title": "Conecta tus redes",
+        "sub": "Cada una abre el inicio de sesión de la red y vuelve aquí. Conecta una ahora; el resto puede esperar.",
+        "connect": "Conectar",
+        "opening": "Abriendo…",
+        "connectedAs": "Conectada como {handle}"
+      },
+      "firstPost": {
+        "title": "Tu primer post",
+        "sub": "Pega esto en {ai}. Redacta el post con tu voz, tú lo apruebas y queda programado. Esta página se pone en verde cuando lo esté.",
+        "prompt": "Usa Antwork para escribir mi primer post de {network}. Imita la voz de mis posts recientes, enséñame el borrador y, cuando lo apruebe, prográmalo para mañana a las {time} ({timezone}).",
+        "promptAbout": "Usa Antwork para escribir mi primer post de {network}. Publico sobre: {about}. Imita la voz de mis posts recientes, enséñame el borrador y, cuando lo apruebe, prográmalo para mañana a las {time} ({timezone}).",
+        "anyNetwork": "redes",
+        "copy": "Copiar prompt",
+        "copied": "Copiado",
+        "waiting": "Esperando a que tu primer post quede programado…",
+        "scheduled": "Tu primer post está programado",
+        "published": "Tu primer post está publicado",
+        "pendingApproval": "Tu primer post espera aprobación"
+      },
+      "done": {
+        "title": "Todo listo",
+        "sub": "Antwork está listo. A partir de ahora, pide posts a tu IA y aparecerán en tu calendario.",
+        "titlePartial": "Casi listo",
+        "subPartial": "Lo que falta está en Conexiones, cuando quieras. No hace falta nada más antes.",
+        "cta": "Abrir Antwork",
+        "items": {
+          "about": "Espacio de trabajo con nombre y horario",
+          "connect_ai": "IA conectada",
+          "connect_socials": "Una red conectada",
+          "first_post": "Primer post programado"
+        }
+      }
     }
   },
   "onboardingSocials": {

@@ -632,6 +632,16 @@ export const EVENTS = {
   // up with no data, so the closing event is server-side by construction.
   ONBOARDING_STEP: 'onboarding_step',
   ONBOARDING_FINISHED: 'onboarding_finished',
+  // Web onboarding v2 (`web-onboarding-flow.tsx`, flag `web-onboarding-v2`),
+  // each with `step`, `step_number` and `flow: 'v2'`: a page on screen, a page
+  // passed with its answer or its setup done, and a page passed with Skip
+  // (`via`: `skip_step`, or `skip_for_now` for leaving the flow). The answer
+  // itself is `onboarding_answer_saved`, server-side from `api/user/onboarding`
+  // (`outcome: 'progress'`), with `step` and the value.
+  ONBOARDING_STEP_VIEWED: 'onboarding_step_viewed',
+  ONBOARDING_STEP_COMPLETED: 'onboarding_step_completed',
+  ONBOARDING_SKIPPED: 'onboarding_skipped',
+  ONBOARDING_ANSWER_SAVED: 'onboarding_answer_saved',
   // The source question alone, answered on the MCP consent screen by people
   // who sign up inside their AI and may never open the app. Server-side, from
   // `api/user/onboarding` with `outcome: 'found_via'`; sets `found_via` once.

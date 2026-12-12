@@ -316,14 +316,14 @@ export function OnboardingQuestionnaire() {
 }
 
 /** Options with no brand mark get an icon, so every tile has something on its left. */
-const OPTION_ICONS: Partial<Record<string, LucideIcon>> = {
+export const OPTION_ICONS: Partial<Record<string, LucideIcon>> = {
   ai_assistant: Sparkles,
   directory: LayoutGrid,
   friend: Users,
   other: Ellipsis,
 }
 
-function Option({
+export function Option({
   letter,
   label,
   logo,
