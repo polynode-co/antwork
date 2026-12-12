@@ -112,8 +112,11 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     ),
     (
         (r"\b(bio|biography|profile (picture|photo|name|text)|edit (the )?profile|greeting)\b",),
-        "No network's API lets an app edit a profile (bio, name, picture, profile links). "
-        "The user does it in the network's app: Edit profile.",
+        "update_profile reads a connected X, Facebook Page or YouTube profile and changes what "
+        "the network lets Antwork change there: today a YouTube channel's description and "
+        "banner, listed in its `editable`. No network's API lets Antwork edit a profile beyond "
+        "that (Instagram, LinkedIn, TikTok and the rest; names, pictures, profile links): the "
+        "user does it in the network's app: Edit profile.",
     ),
     (
         (r"\b(boost|boosting|promote|promoted|sponsor|ads?|advert\w*)\b",),

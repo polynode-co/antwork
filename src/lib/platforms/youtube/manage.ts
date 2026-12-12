@@ -26,6 +26,10 @@ import type { YouTubeCaptionInput } from './captions';
  *
  * Out of reach of the Data API, so never offered: end screens, the Shorts
  * related video, playlist order beyond appending, channel homepage sections.
+ *
+ * At the end, the channel's own profile (MCP `update_profile`): read it, and
+ * change its description and banner (the channel name and picture are not
+ * writable through the Data API).
  */
 
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -302,4 +306,123 @@ export async function addYouTubeVideoToPlaylist(
     fetchImpl,
   );
   return { playlistId, title, created };
+}
+
+/** YouTube's limit for a channel description (`brandingSettings.channel.description`). */
+export const YOUTUBE_CHANNEL_DESCRIPTION_MAX = 1000;
+
+interface ChannelBranding {
+  channel?: Record<string, unknown> & { title?: string; description?: string };
+  image?: Record<string, unknown> & { bannerExternalUrl?: string };
+}
+
+interface ChannelItem {
+  id: string;
+  snippet?: { title?: string; customUrl?: string; description?: string; thumbnails?: Record<string, { url?: string }> };
+  brandingSettings?: ChannelBranding;
+}
+
+/** The channel's own id when we stored one (`UC…`), so a token with several brand channels reads the connected one. */
+function channelSelector(account: SocialAccount): string {
+  return account.accountId?.startsWith('UC') ? `id=${encodeURIComponent(account.accountId)}` : 'mine=true';
+}
+
+async function readChannel(account: SocialAccount, fetchImpl: FetchImpl): Promise<ChannelItem> {
+  const listed = await ytCall<{ items?: ChannelItem[] }>(
+    account,
+    `${API}/channels?part=snippet,brandingSettings&${channelSelector(account)}`,
+    {},
+    fetchImpl,
+  );
+  const channel = listed.items?.[0];
+  if (!channel) throw new YouTubeManageError('YouTube has no channel for this connection; it may have been deleted.', 404);
+  return channel;
+}
+
+export interface YouTubeChannelProfile {
+  channelId: string;
+  title: string;
+  handle?: string;
+  description: string;
+  avatarUrl?: string;
+  bannerUrl?: string;
+}
+
+function channelProfile(channel: ChannelItem): YouTubeChannelProfile {
+  const thumbs = channel.snippet?.thumbnails ?? {};
+  const avatarUrl = thumbs.high?.url ?? thumbs.medium?.url ?? thumbs.default?.url;
+  const bannerUrl = channel.brandingSettings?.image?.bannerExternalUrl;
+  return {
+    channelId: channel.id,
+    title: channel.snippet?.title ?? channel.brandingSettings?.channel?.title ?? '',
+    ...(channel.snippet?.customUrl ? { handle: channel.snippet.customUrl } : {}),
+    description: channel.brandingSettings?.channel?.description ?? channel.snippet?.description ?? '',
+    ...(avatarUrl ? { avatarUrl } : {}),
+    ...(bannerUrl ? { bannerUrl } : {}),
+  };
+}
+
+/**
+ * The channel's public profile: `channels.list?part=snippet,brandingSettings`
+ * (`youtube.readonly`, which every connection holds).
+ */
+export async function readYouTubeChannelProfile(account: SocialAccount, fetchImpl: FetchImpl = fetch): Promise<YouTubeChannelProfile> {
+  return channelProfile(await readChannel(account, fetchImpl));
+}
+
+/** What `updateYouTubeChannelProfile` changes; an absent key keeps the channel's value. */
+export interface YouTubeChannelChange {
+  description?: string;
+  /** A JPEG or PNG already checked by the caller (16:9, at least 2048 × 1152 px, at most 6 MB). */
+  banner?: { body: Buffer; contentType: string };
+}
+
+/**
+ * Change the channel's description and banner, the two parts of a channel's
+ * profile the Data API lets an app write. The name and the profile picture
+ * are not writable through it.
+ *
+ *   banner       POST upload/youtube/v3/channelBanners/insert → its url
+ *   both         channels.list?part=brandingSettings, then
+ *                channels.update?part=brandingSettings with the whole part
+ *                (an absent property is cleared), the description and
+ *                `image.bannerExternalUrl` changed
+ *
+ * `channels.update` needs `youtube.force-ssl` (`YouTubeScopeMissingError`
+ * without it); the banner upload alone takes `youtube.upload`.
+ */
+export async function updateYouTubeChannelProfile(
+  account: SocialAccount,
+  change: YouTubeChannelChange,
+  fetchImpl: FetchImpl = fetch,
+): Promise<YouTubeChannelProfile> {
+  const channel = await readChannel(account, fetchImpl);
+  let bannerExternalUrl: string | undefined;
+  if (change.banner) {
+    const uploaded = await ytCall<{ url?: string }>(
+      account,
+      `${UPLOAD_API}/channelBanners/insert?uploadType=media`,
+      { method: 'POST', headers: { 'Content-Type': change.banner.contentType }, body: new Uint8Array(change.banner.body) },
+      fetchImpl,
+    );
+    if (!uploaded.url) throw new YouTubeManageError('YouTube took the banner but returned no address for it.', 502);
+    bannerExternalUrl = uploaded.url;
+  }
+  const current = channel.brandingSettings ?? {};
+  const brandingSettings: ChannelBranding = {
+    channel: {
+      ...(current.channel ?? {}),
+      ...(change.description !== undefined ? { description: change.description } : {}),
+    },
+    ...(current.image || bannerExternalUrl
+      ? { image: { ...(current.image ?? {}), ...(bannerExternalUrl ? { bannerExternalUrl } : {}) } }
+      : {}),
+  };
+  const updated = await ytCall<ChannelItem>(
+    account,
+    `${API}/channels?part=brandingSettings`,
+    { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: channel.id, brandingSettings }) },
+    fetchImpl,
+  );
+  return channelProfile({ ...channel, brandingSettings: updated.brandingSettings ?? brandingSettings });
 }

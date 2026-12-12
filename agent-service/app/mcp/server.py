@@ -5885,6 +5885,88 @@ async def reply_to_comment(
     }
 
 
+_PROFILE_ARGS = (
+    ("display_name", "displayName"),
+    ("bio", "bio"),
+    ("website", "website"),
+    ("avatar_url", "avatarUrl"),
+    ("banner_url", "bannerUrl"),
+)
+
+
+@mcp.tool(annotations=_annot("Read or change an account's profile", destructive=True, open_world=True))
+@requires("read")
+async def update_profile(
+    account_id: str,
+    display_name: str | None = None,
+    bio: str | None = None,
+    website: str | None = None,
+    avatar_url: str | None = None,
+    banner_url: str | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """A connected account's public profile: its name, bio, website, picture and banner.
+
+    With only `account_id` it reads the profile (X, Facebook Pages, YouTube)
+    and answers `editable`, the fields Antwork can change on that account, and
+    `editElsewhere`, where the user changes the rest by hand.
+
+    With a field, it changes it at once and in public on the network. Changes
+    are for a change the user asked for, with the exact new value they
+    approved; Antwork cannot undo one. Networks allow little: today a YouTube
+    channel's description (`bio`) and banner, where `editable` lists them.
+    Every other field and network answers `profile_field_unsupported` or
+    `profile_unsupported`, which names where the user changes it in the
+    network's own app. A workspace that holds posts for approval answers
+    `approval_required`.
+
+    Args:
+        account_id: The connected account (an id from list_social_accounts).
+        display_name: The new profile name.
+        bio: The new bio or description (YouTube: at most 1000 characters).
+        website: The new profile link.
+        avatar_url: An https link to the new profile picture.
+        banner_url: An https link to the new banner: YouTube takes a JPEG or PNG,
+            16:9, at least 2048 x 1152 pixels, at most 6 MB.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    values = {"display_name": display_name, "bio": bio, "website": website, "avatar_url": avatar_url, "banner_url": banner_url}
+    change = {camel: values[snake] for snake, camel in _PROFILE_ARGS if values[snake] is not None}
+    if change:
+        # A profile change goes out on the network at once: the send scope.
+        require_scope("publish")
+    if not isinstance(account_id, str) or not account_id.strip():
+        return {"error": "invalid_arguments", "message": "account_id is required: an id from list_social_accounts."}
+    wid = await resolve_workspace_id(workspace_id)
+    if not wid:
+        return dict(_NOT_FOUND)
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.account_profile,
+            wid,
+            actor_id=get_user_id(),
+            account_id=account_id.strip(),
+            change=change or None,
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a product refusal (a field or network
+        # Antwork cannot change, the role, approvals, a reconnect); the
+        # payload carries the code and the message.
+        return dict(refusal.payload)
+    except nextjs_client.InternalServerError as exc:
+        # error-reporting: log-only — a timeout is retried by the model, and any other status was already filed by the app's route.
+        if exc.status_code == 504:
+            logger.warning("[MCP update_profile] app timed out")
+            return {"error": "temporarily_unavailable", "message": "Antwork didn't answer in time. Try again in a few seconds."}
+        logger.error("[MCP update_profile] route failed (%s)", exc.status_code)
+        return {"error": "Failed to read or change the profile."}
+    except Exception:
+        logger.exception("[MCP update_profile] failed for account %s", account_id)
+        return {"error": "Failed to read or change the profile."}
+    answer.pop("ok", None)
+    return answer
+
+
 async def _set_comment_hidden(wid: str, post_id: str, comment_id: str | None, hide: bool) -> dict[str, Any]:
     """`reply_to_comment(hide=...)`: `setPostCommentHidden` through the internal hide-comment route."""
     if not comment_id:

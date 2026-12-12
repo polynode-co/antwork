@@ -6,6 +6,7 @@
 
 import {
   addYouTubeVideoToPlaylist,
+  updateYouTubeChannelProfile,
   updateYouTubeVideoSnippet,
   uploadYouTubeCaption,
   YouTubeScopeMissingError,
@@ -385,5 +386,50 @@ describe('editPublishedYouTube', () => {
       expect(out.result.changed).toEqual(['title'])
       expect(out.result.notApplied).toEqual([{ change: 'thumbnail', message: expect.stringContaining('403') }])
     })
+  })
+})
+
+describe('updateYouTubeChannelProfile (update_profile, #261)', () => {
+  const channelAccount = { ...account, accountId: 'UCchan' } as unknown as SocialAccount
+  const listed = {
+    items: [
+      {
+        id: 'UCchan',
+        snippet: { title: 'Chan', customUrl: '@chan' },
+        brandingSettings: { channel: { title: 'Chan', description: 'Old', keywords: 'a b' }, image: { bannerExternalUrl: 'https://old' } },
+      },
+    ],
+  }
+
+  it('sends the whole branding part back with the new description and banner', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(json(listed))
+      .mockResolvedValueOnce(json({ url: 'https://new-banner' }))
+      .mockImplementationOnce(async (_url: string, init: RequestInit) => json(JSON.parse(String(init.body))))
+    const out = await updateYouTubeChannelProfile(
+      channelAccount,
+      { description: 'New', banner: { body: JPEG, contentType: 'image/jpeg' } },
+      fetchImpl as unknown as typeof fetch,
+    )
+    expect(fetchImpl.mock.calls[0][0]).toContain('channels?part=snippet,brandingSettings&id=UCchan')
+    expect(fetchImpl.mock.calls[1][0]).toContain('/upload/youtube/v3/channelBanners/insert')
+    const [url, init] = fetchImpl.mock.calls[2]
+    expect(url).toContain('channels?part=brandingSettings')
+    expect(JSON.parse(String(init.body))).toEqual({
+      id: 'UCchan',
+      brandingSettings: { channel: { title: 'Chan', description: 'New', keywords: 'a b' }, image: { bannerExternalUrl: 'https://new-banner' } },
+    })
+    expect(out).toMatchObject({ title: 'Chan', handle: '@chan', description: 'New', bannerUrl: 'https://new-banner' })
+  })
+
+  it('a token without youtube.force-ssl throws YouTubeScopeMissingError', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(json(listed))
+      .mockResolvedValueOnce(json({ error: { errors: [{ reason: 'insufficientPermissions' }] } }, 403))
+    await expect(updateYouTubeChannelProfile(channelAccount, { description: 'New' }, fetchImpl as unknown as typeof fetch)).rejects.toBeInstanceOf(
+      YouTubeScopeMissingError,
+    )
   })
 })

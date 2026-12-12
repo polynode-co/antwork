@@ -862,6 +862,17 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('Plus `dailyPostCap`, and on request `recentPosts` and `bestTimes`.', 'GET /api/v1/accounts/[accountId]'),
   },
   {
+    id: 'account_profile',
+    group: 'accounts',
+    label: "Read or change a connected account's profile (name, bio, website, picture, banner)",
+    web: missing('No profile view or editor in the app; the user edits the profile in the network.'),
+    mcp: okNote(
+      'Reads X, Facebook Page and YouTube profiles and answers `editable`; changes a YouTube channel\'s description and banner where `youtubeForceSslRequestedFor` holds. X (OAuth 2.0 has no profile scope) and Facebook (`pages_manage_metadata`, not asked) refuse every change with `profile_field_unsupported`; other networks `profile_unsupported`; `approval_required` where the workspace holds sends for approval (src/lib/profiles/account-profile.ts, #261).',
+      'update_profile',
+    ),
+    api: missing('No v1 route; the engine is `src/lib/profiles/account-profile.ts`.'),
+  },
+  {
     id: 'connect_account',
     group: 'accounts',
     label: 'Connect a new account',
