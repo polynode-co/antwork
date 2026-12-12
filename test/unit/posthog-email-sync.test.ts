@@ -229,6 +229,96 @@ describe('lifecycle email sync', () => {
     })
   })
 
+  describe('a workflow whose graph git owns', () => {
+    const wait = {
+      id: 'wait_x',
+      type: 'wait_until_condition',
+      name: 'Wait for an X publish',
+      description: '',
+      config: {
+        events: [
+          {
+            name: 'Published on X',
+            filters: {
+              events: [{ id: 'post_published', name: 'post_published', type: 'events', properties: [{ key: 'platform', type: 'event', value: ['x'], operator: 'exact' }] }],
+              source: 'events',
+            },
+          },
+        ],
+        condition: { filters: null },
+        max_wait_duration: '45m',
+      },
+    }
+    const exit = { id: 'exit', type: 'exit', name: 'Exit', description: '', config: { reason: 'done' } }
+    const graph = {
+      steps: [wait, exit],
+      edges: [
+        { from: 'trigger', to: 'wait_x', type: 'continue' },
+        { from: 'wait_x', to: 'exit', type: 'branch', index: 0 },
+        { from: 'wait_x', to: 'email_user', type: 'continue' },
+        { from: 'email_user', to: 'exit', type: 'continue' },
+      ],
+    }
+    const owned: SyncEmail = { ...email, graph }
+    // What PostHog serves back: bytecode on every filter, extra step fields, edges in its own order.
+    const compiled = (step: typeof wait | typeof exit) =>
+      step.type === 'wait_until_condition'
+        ? {
+            ...step,
+            filters: null,
+            on_error: null,
+            config: {
+              ...step.config,
+              events: (step as typeof wait).config.events.map((e) => ({ ...e, filters: { ...e.filters, bytecode: ['_H'], bytecode_contract: 'c' } })),
+            },
+          }
+        : { ...step, filters: null, on_error: null }
+    const withGraph = (steps: object[], edges: object[]) => {
+      const f = flow({ html: email.html })
+      return { ...f, actions: [{ id: 'trigger', type: 'trigger', config: { kept: true } }, ...f.actions, ...steps], edges }
+    }
+
+    it('is in sync when the steps and edges match, whatever PostHog adds on save', async () => {
+      const { api } = fakeApi(withGraph([compiled(exit), compiled(wait)], [...graph.edges].reverse()) as never)
+      const [result] = await syncLifecycleEmails([owned], api, { apply: false })
+      expect(result).toMatchObject({ status: 'in_sync', problems: [] })
+    })
+
+    it('reports a changed wait filter, a missing step, a step git does not know and different edges', async () => {
+      const anyPublish = { ...wait, config: { ...wait.config, events: [{ name: 'Published', filters: { events: [{ id: 'post_published', name: 'post_published', type: 'events' }], source: 'events' } }] } }
+      const { api } = fakeApi(
+        withGraph([compiled(anyPublish as typeof wait), { id: 'old_wait', type: 'wait_until_condition', config: {} }], graph.edges.slice(1)) as never
+      )
+      const [result] = await syncLifecycleEmails([owned], api, { apply: false })
+      expect(result.status).toBe('drifted')
+      expect(result.problems).toEqual(['step "exit" missing', 'step "wait_x" differs', 'step "old_wait" is not in the repo', 'edges differ'])
+    })
+
+    it('writes the repo steps and edges, keeping the trigger and the email step as they are', async () => {
+      const oldWait = { ...wait, config: { ...wait.config, max_wait_duration: '1h' } }
+      const live = withGraph([oldWait, compiled(exit)], [{ from: 'trigger', to: 'wait_x', type: 'continue' }])
+      const { api, calls } = fakeApi(live as never)
+      const [result] = await syncLifecycleEmails([owned], api, { apply: true })
+      expect(result.status).toBe('updated')
+      expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET /hog_flows/flow-1/', 'GET /hog_flows/flow-1/', 'PATCH /hog_flows/flow-1/', 'GET /hog_flows/flow-1/'])
+      const body = calls[2].body as { trigger_masking?: unknown; actions: Array<{ id: string }>; edges: unknown }
+      expect(body).not.toHaveProperty('trigger_masking')
+      expect(body.actions.map((a) => a.id)).toEqual(['trigger', 'wait_x', 'exit', 'email_user'])
+      expect(body.actions[0]).toEqual(live.actions[0])
+      expect(body.actions[3]).toEqual(live.actions[1])
+      expect(body.edges).toEqual(graph.edges)
+    })
+
+    it('writes nothing when the repo graph would remove a step people may be waiting on', async () => {
+      const live = withGraph([{ id: 'old_wait', type: 'wait_until_condition', config: {} }, compiled(wait), compiled(exit)], graph.edges)
+      const { api, calls } = fakeApi(live as never)
+      const [result] = await syncLifecycleEmails([owned], api, { apply: true })
+      expect(result.status).toBe('error')
+      expect(result.problems).toContain('graph would remove old_wait; remove by hand, then sync')
+      expect(calls.map((c) => c.method)).toEqual(['GET', 'GET'])
+    })
+  })
+
   it('keeps going after one email fails', async () => {
     const api: PostHogApi = {
       get: async () => {

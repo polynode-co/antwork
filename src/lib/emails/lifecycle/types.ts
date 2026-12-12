@@ -99,6 +99,28 @@ export interface LifecycleEmail {
    * deploy instead of by hand. Only on a `hog_flow_action` target.
    */
   workflow?: LifecycleWorkflow
+  /**
+   * The steps between the trigger and the email, and every edge, when git
+   * owns them too. The sync writes them on the prd deploy like the copy, so a
+   * change to the graph is reviewed here instead of made by hand in PostHog.
+   * Only on a `hog_flow_action` target.
+   */
+  graph?: LifecycleGraph
+}
+
+/**
+ * A workflow's graph without its trigger and email steps, which keep their own
+ * owners (`workflow` and the copy). Filters only: PostHog compiles bytecode on save.
+ */
+export interface LifecycleGraph {
+  steps: Array<{
+    id: string
+    type: 'conditional_branch' | 'wait_until_condition' | 'delay' | 'exit'
+    name: string
+    description: string
+    config: Record<string, unknown>
+  }>
+  edges: Array<{ from: string; to: string; type: 'continue' | 'branch'; index?: number }>
 }
 
 /** The `hog_flows` fields the sync owns besides the email step. Filters only: PostHog compiles bytecode on save. */

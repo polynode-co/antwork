@@ -32,6 +32,7 @@ function render(): string {
       text: email.text,
       fromName: SENDER_NAMES[email.sender],
       ...(email.workflow ? { workflow: email.workflow } : {}),
+      ...(email.graph ? { graph: email.graph } : {}),
     })),
   }
   return `${JSON.stringify(payload, null, 2)}\n`
