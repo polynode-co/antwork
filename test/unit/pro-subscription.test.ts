@@ -113,6 +113,8 @@ jest.mock('@/lib/billing/review-bonus-server', () => ({
 const stripeCalls: string[] = []
 let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
 let subscriptionUpdates: Array<Record<string, unknown>> = []
+/** Stripe refuses the update that records a cancellation's reason. */
+let refuseCancellationDetails = false
 let listedSubscriptions: Array<Record<string, unknown>> = []
 /** Customers Stripe holds under an email, as `customers.list({ email })` answers. */
 let customersByEmail: Record<string, string[]> = {}
@@ -173,6 +175,7 @@ jest.mock('stripe', () =>
       }),
       update: async (_id: string, params: Record<string, unknown>) => {
         stripeCalls.push('subscription.update')
+        if (refuseCancellationDetails && params.cancellation_details) throw new Error('Stripe is down')
         subscriptionUpdates.push(params)
         type Item = { id: string; price?: string; deleted?: boolean }
         const items: Item[] =
@@ -348,6 +351,7 @@ beforeEach(() => {
   eventProps = []
   stripeCalls.length = 0
   subscriptionUpdates = []
+  refuseCancellationDetails = false
   liveSubscription = { id: 'sub_1', items: { data: [] } }
   listedSubscriptions = []
   customersByEmail = {}
@@ -1033,6 +1037,43 @@ describe('setPaidPlanCancellation', () => {
     expect(userDoc.proCancelAtPeriodEnd).toBe(true)
     expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
     expect(events).toContain('plan_cancel_scheduled')
+  })
+
+  it('records the reason given on the event and on Stripe', async () => {
+    await setPaidPlanCancellation('u1', userDoc, true, { reason: 'missing_feature', feedback: 'Needs Reddit' })
+    expect(subscriptionUpdates).toEqual([
+      { cancel_at_period_end: true },
+      { cancellation_details: { feedback: 'missing_features', comment: 'Needs Reddit' } },
+    ])
+    expect(eventProps.find((e) => e.event === 'plan_cancel_scheduled')).toEqual({
+      event: 'plan_cancel_scheduled',
+      plan: 'builder',
+      cancel_reason: 'missing_feature',
+      cancel_feedback: 'Needs Reddit',
+    })
+    expect(userDoc.proCancelAtPeriodEnd).toBe(true)
+  })
+
+  it('cancels the same way when the question is skipped', async () => {
+    await setPaidPlanCancellation('u1', userDoc, true)
+    expect(subscriptionUpdates).toEqual([{ cancel_at_period_end: true }])
+    expect(eventProps.find((e) => e.event === 'plan_cancel_scheduled')).toEqual({
+      event: 'plan_cancel_scheduled',
+      plan: 'builder',
+      cancel_reason: 'skipped',
+    })
+    expect(userDoc.proCancelAtPeriodEnd).toBe(true)
+  })
+
+  it('still cancels when Stripe refuses the reason', async () => {
+    refuseCancellationDetails = true
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await setPaidPlanCancellation('u1', userDoc, true, { reason: 'too_expensive', feedback: null })
+    expect(subscriptionUpdates).toEqual([{ cancel_at_period_end: true }])
+    expect(userDoc.proCancelAtPeriodEnd).toBe(true)
+    expect(eventProps.find((e) => e.event === 'plan_cancel_scheduled')).toMatchObject({ cancel_reason: 'too_expensive' })
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
   })
 
   it('takes it back', async () => {

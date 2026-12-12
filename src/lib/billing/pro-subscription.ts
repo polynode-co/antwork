@@ -16,6 +16,7 @@ import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { partnerCodeField, partnerProps } from '@/lib/partners/partner-code';
 import { getBillingModel } from './billing-model';
 import { launchOffer } from './launch-offer';
+import { stripeCancellationDetails, type CancelAnswer } from './cancel-reason';
 import {
   TRIAL_END_MONTHLY_OFFER_KIND,
   TRIAL_END_OFFER_PLANS,
@@ -1070,12 +1071,15 @@ export async function subscriptionAmountCents(
  * Move to Free at the end of the paid period (`cancel`), or take that back
  * before it happens (`resume`). Nothing changes until the period ends: the
  * webhook's `deleted` event is what drops the user to Free and pauses accounts
- * above Free's limit.
+ * above Free's limit. `answer` is the optional "why are you cancelling?"
+ * reply: it goes on `plan_cancel_scheduled` and, best effort, on the Stripe
+ * subscription's `cancellation_details`; the cancellation never waits on it.
  */
 export async function setPaidPlanCancellation(
   userId: string,
   user: Record<string, unknown>,
-  cancel: boolean
+  cancel: boolean,
+  answer: CancelAnswer = { reason: null, feedback: null }
 ): Promise<void> {
   if (!cancel) {
     await keepCurrentPlan(userId, user);
@@ -1089,7 +1093,21 @@ export async function setPaidPlanCancellation(
   const updated = await retryStripeCall(() =>
     stripe.subscriptions.update(subscription.id, { cancel_at_period_end: true })
   );
-  await captureServer(userId, EVENTS.PLAN_CANCEL_SCHEDULED, { plan: paidPlanOf(user) });
+  await captureServer(userId, EVENTS.PLAN_CANCEL_SCHEDULED, {
+    plan: paidPlanOf(user),
+    cancel_reason: answer.reason ?? 'skipped',
+    ...(answer.feedback ? { cancel_feedback: answer.feedback } : {}),
+  });
+  const details = stripeCancellationDetails(answer);
+  if (details) {
+    try {
+      await retryStripeCall(() => stripe.subscriptions.update(subscription.id, { cancellation_details: details }));
+    } catch (error) {
+      // error-reporting: log-only — the cancellation itself is already
+      // scheduled, and the answer is on `plan_cancel_scheduled` regardless.
+      console.warn('[pro-subscription] could not record the cancellation reason', subscription.id, error);
+    }
+  }
   await syncProSubscription(updated);
 }
 
