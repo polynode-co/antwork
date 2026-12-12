@@ -116,6 +116,7 @@ describe('buildConnectLinks', () => {
     expect(links.requirements.facebook).toContain('full control')
     expect(links.requirements.facebook).toContain('https://antwork.io/docs/troubleshooting/facebook-connect')
     expect(links.requirements.facebook).toContain('Edit settings (or Edit previous settings), not Continue')
+    expect(links.requirements.facebook).toContain('Facebook groups cannot be posted to through Antwork')
     expect(links.requirements.instagram).toContain('https://antwork.io/docs/troubleshooting/instagram-connect')
     expect(links.requirements.instagram).toContain('https://antwork.io/docs/instagram-professional')
     expect(links.requirements.youtube).toContain('youtube.com/create_channel')

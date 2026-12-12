@@ -197,6 +197,11 @@ FACEBOOK_GROUP_ASKS = [
     "Search Facebook groups for posts with some keywords.",
     "Share a post to public Facebook groups.",
     "Publicar en grupos de Facebook",
+    "Natively share an existing Page post into a Facebook group, keeping the Page identity.",
+    # No "Facebook" in it: a Page posting into a group is still one.
+    "Publish from the Page into third-party groups that allow Page participation, reusing "
+    "images from an existing post; is there a tool with a group id or share-to-group?",
+    "Post my Page's photos to a group by group_id",
 ]
 
 
@@ -213,6 +218,8 @@ def test_other_group_asks_do_not_hear_about_facebook_groups():
         "Group my Facebook and LinkedIn posts by day",
         "Post to a LinkedIn group",
         "Create a group of accounts to post to together",
+        "Share the Page announcement to a Telegram group by its group id",
+        "Post this landing page to the group chat on Slack",
         *(ask for ask, _expected in [*CASES, *REAL_ASKS]),
     ]:
         assert "Facebook gives apps no access to groups" not in answer_for(ask), ask
