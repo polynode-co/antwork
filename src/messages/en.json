@@ -7684,17 +7684,12 @@
       "failed": "That didn't save. Check your connection and try again.",
       "yourAi": "your AI",
       "about": {
-        "title": "What will you post, and for whom?",
-        "sub": "Your workspace gets this name and website. The description goes into your first prompt, so your AI knows what to write.",
+        "title": "Who are you posting for?",
+        "sub": "A website, if you have one, becomes your workspace's website.",
         "kind": {
           "business": "A business or brand",
           "personal": "My personal profile"
         },
-        "nameLabel": "Business name",
-        "nameLabelPersonal": "Your name",
-        "namePlaceholder": "Acme Studio",
-        "descriptionLabel": "In one line: what you post about",
-        "descriptionPlaceholder": "Tips on home coffee for beginners",
         "websiteLabel": "Website (optional)"
       },
       "networks": {
@@ -7739,9 +7734,7 @@
       "firstPost": {
         "title": "Your first post",
         "sub": "Paste this into {ai}. It drafts the post in your voice, you approve it, and it's scheduled. This page turns green when it is.",
-        "prompt": "Use Antwork to write my first {network} post. Match the voice of my recent posts, show me the draft, and once I approve it, schedule it for tomorrow at {time} ({timezone}).",
-        "promptAbout": "Use Antwork to write my first {network} post. I post about: {about}. Match the voice of my recent posts, show me the draft, and once I approve it, schedule it for tomorrow at {time} ({timezone}).",
-        "anyNetwork": "social",
+        "prompt": "Use Antwork to write my first {network} post. Match the voice of my recent posts, show me the draft, and once I approve it, schedule it for tomorrow at {time} ({timezone}).",        "anyNetwork": "social",
         "copy": "Copy prompt",
         "copied": "Copied",
         "waiting": "Waiting for your first post to be scheduled…",

@@ -7684,17 +7684,12 @@
       "failed": "No se ha guardado. Revisa tu conexión y vuelve a intentarlo.",
       "yourAi": "tu IA",
       "about": {
-        "title": "¿Qué vas a publicar, y para quién?",
-        "sub": "Tu espacio de trabajo toma este nombre y esta web. La descripción va en tu primer prompt, para que tu IA sepa qué escribir.",
+        "title": "¿Para quién vas a publicar?",
+        "sub": "Si tienes web, pasa a ser la web de tu espacio de trabajo.",
         "kind": {
           "business": "Un negocio o marca",
           "personal": "Mi perfil personal"
         },
-        "nameLabel": "Nombre del negocio",
-        "nameLabelPersonal": "Tu nombre",
-        "namePlaceholder": "Estudio Acme",
-        "descriptionLabel": "En una línea: de qué publicas",
-        "descriptionPlaceholder": "Consejos de café en casa para principiantes",
         "websiteLabel": "Web (opcional)"
       },
       "networks": {
@@ -7739,9 +7734,7 @@
       "firstPost": {
         "title": "Tu primer post",
         "sub": "Pega esto en {ai}. Redacta el post con tu voz, tú lo apruebas y queda programado. Esta página se pone en verde cuando lo esté.",
-        "prompt": "Usa Antwork para escribir mi primer post de {network}. Imita la voz de mis posts recientes, enséñame el borrador y, cuando lo apruebe, prográmalo para mañana a las {time} ({timezone}).",
-        "promptAbout": "Usa Antwork para escribir mi primer post de {network}. Publico sobre: {about}. Imita la voz de mis posts recientes, enséñame el borrador y, cuando lo apruebe, prográmalo para mañana a las {time} ({timezone}).",
-        "anyNetwork": "redes",
+        "prompt": "Usa Antwork para escribir mi primer post de {network}. Imita la voz de mis posts recientes, enséñame el borrador y, cuando lo apruebe, prográmalo para mañana a las {time} ({timezone}).",        "anyNetwork": "redes",
         "copy": "Copiar prompt",
         "copied": "Copiado",
         "waiting": "Esperando a que tu primer post quede programado…",

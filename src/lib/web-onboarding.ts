@@ -18,9 +18,9 @@
  * - PostHog, as `onboarding_answer_saved` and person properties
  *   (`api/user/onboarding`, `outcome: 'progress'`).
  *
- * The one-line "what you post" is not stored on the workspace: workspace
- * identity is name, website and logo only (AGENTS.md). It reaches the AI in the
- * first-post prompt the last page hands over.
+ * There is no "what you post" question and nothing about voice is kept: the
+ * AI client writes in the account's voice from its recent posts, and workspace
+ * identity is name, website and logo only (AGENTS.md; polynode-co/strategy#139).
  */
 
 import { AI_TOOL_CLIENT, AI_TOOLS, FOUND_VIA, FOUND_VIA_OTHER_MAX, type AiTool, type FoundVia } from '@/lib/onboarding-questionnaire'
@@ -76,18 +76,14 @@ export const POSTING_SLOTS = { morning: '09:00', midday: '13:00', evening: '18:0
 export type PostingSlot = keyof typeof POSTING_SLOTS
 const SLOT_KEYS = Object.keys(POSTING_SLOTS) as PostingSlot[]
 
-export const DESCRIPTION_MAX = 160
-export const NAME_MAX = 60
+const NAME_MAX = 60
 export const WEBSITE_MAX = 200
 
 export interface FlowAnswers {
   foundVia?: FoundVia
   foundViaOther?: string
   kind?: AccountKind
-  /** The workspace name: the business, or the person's own. */
-  name?: string
-  /** One line: what they post about and for whom. */
-  description?: string
+  /** Sets the workspace website, and its name while that is still the placeholder. */
   website?: string
   networks?: ConnectPlatform[]
   ai?: AiTool
@@ -138,10 +134,6 @@ export function parseFlowAnswers(input: unknown): FlowAnswers {
   if (typeof raw.kind === 'string' && (ACCOUNT_KINDS as readonly string[]).includes(raw.kind)) {
     out.kind = raw.kind as AccountKind
   }
-  const name = text(raw.name, NAME_MAX)
-  if (name) out.name = name
-  const description = text(raw.description, DESCRIPTION_MAX)
-  if (description) out.description = description
   const website = text(raw.website, WEBSITE_MAX)
   if (website && websiteHost(website)) out.website = website
 
@@ -293,21 +285,16 @@ export function isFirstPostDone(status: string | undefined): boolean {
 }
 
 /**
- * The page a step's state ends on, for `onboarding_answer_saved`: the answer
- * itself, without the free text (a name or a description is the person's own
- * words, and not a funnel property).
+ * The answer a page ends on, for `onboarding_answer_saved`. The website itself
+ * is left out (only whether one was given): it is not a funnel property.
  */
 export function answerEventValue(step: FlowStep, answers: FlowAnswers): Record<string, unknown> | null {
   switch (step) {
     case 'found_via':
       return answers.foundVia ? { value: answers.foundVia } : null
     case 'about':
-      return answers.kind || answers.description || answers.website
-        ? {
-            value: answers.kind ?? null,
-            has_description: Boolean(answers.description),
-            has_website: Boolean(answers.website),
-          }
+      return answers.kind || answers.website
+        ? { value: answers.kind ?? null, has_website: Boolean(answers.website) }
         : null
     case 'networks':
       return answers.networks?.length ? { value: answers.networks } : null

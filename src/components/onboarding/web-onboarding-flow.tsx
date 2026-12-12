@@ -50,11 +50,9 @@ import {
   ACCOUNT_KINDS,
   aiConnectPlan,
   browserTimeZone,
-  DESCRIPTION_MAX,
   firstPostNetwork,
   flowFor,
   isFirstPostDone,
-  NAME_MAX,
   nameFromWebsite,
   nextStep,
   parseFlowProgress,
@@ -299,18 +297,16 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
   const saveAbout = useCallback(async () => {
     if (!currentWorkspace) return
     const website = answers.website ? websiteUrl(answers.website) : ''
-    // A name nobody typed comes from the website, but never over one the
-    // workspace was already given.
-    const name =
-      (answers.name ?? '').trim() ||
-      (isPlaceholderWorkspaceName(currentWorkspace.name) ? nameFromWebsite(website) : '')
+    // The website names a workspace still called the placeholder, never one
+    // the person already named.
+    const name = isPlaceholderWorkspaceName(currentWorkspace.name) ? nameFromWebsite(website) : ''
     const edit: { name?: string; website?: string } = {}
     if (name && name !== currentWorkspace.name) edit.name = name
     if (website && website !== currentWorkspace.website) edit.website = website
     if (!Object.keys(edit).length) return
     await DatabaseService.updateWorkspace(currentWorkspace.id, edit)
     await refreshData()
-  }, [answers.name, answers.website, currentWorkspace, refreshData])
+  }, [answers.website, currentWorkspace, refreshData])
 
   const saveCadence = useCallback(async () => {
     if (!currentWorkspace) return
@@ -352,7 +348,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
           icon: 'arrow',
           disabled: busy,
           run: () =>
-            answers.kind || answers.name || answers.description || answers.website
+            answers.kind || answers.website
               ? void withSave(saveAbout, { value: answers.kind ?? null })
               : skip('continue_unanswered'),
         }
@@ -495,33 +491,15 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
               />
             ))}
           </Tiles>
-          <div className="flex flex-col gap-3">
-            <Labelled label={answers.kind === 'personal' ? t('about.nameLabelPersonal') : t('about.nameLabel')}>
-              <TextField
-                value={answers.name ?? (!isPlaceholderWorkspaceName(currentWorkspace.name) ? currentWorkspace.name : '')}
-                max={NAME_MAX}
-                placeholder={nameFromWebsite(answers.website ?? '') || t('about.namePlaceholder')}
-                onChange={(v) => setAnswers({ name: v })}
-              />
-            </Labelled>
-            <Labelled label={t('about.descriptionLabel')}>
-              <TextField
-                value={answers.description ?? ''}
-                max={DESCRIPTION_MAX}
-                placeholder={t('about.descriptionPlaceholder')}
-                onChange={(v) => setAnswers({ description: v })}
-              />
-            </Labelled>
-            <Labelled label={t('about.websiteLabel')}>
-              <TextField
-                value={answers.website ?? ''}
-                max={WEBSITE_MAX}
-                placeholder="example.com"
-                inputMode="url"
-                onChange={(v) => setAnswers({ website: v })}
-              />
-            </Labelled>
-          </div>
+          <Labelled label={t('about.websiteLabel')}>
+            <TextField
+              value={answers.website ?? ''}
+              max={WEBSITE_MAX}
+              placeholder="example.com"
+              inputMode="url"
+              onChange={(v) => setAnswers({ website: v })}
+            />
+          </Labelled>
         </Question>
       )
       break
@@ -687,7 +665,6 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
           <PromptBox
             prompt={firstPostPrompt(t, {
               network: networkFor ? tPlatforms(`${networkFor}.name`) : null,
-              description: answers.description ?? '',
               time: preferredTimes(answers.slots)[0],
               timezone: answers.timezone ?? browserTimeZone(),
             })}
@@ -830,12 +807,10 @@ type FlowT = (key: string, values?: Record<string, string | number>) => string
 /** The first prompt, written from the answers, in the page's language. */
 function firstPostPrompt(
   t: FlowT,
-  input: { network: string | null; description: string; time: string; timezone: string }
+  input: { network: string | null; time: string; timezone: string }
 ): string {
   const network = input.network ?? t('firstPost.anyNetwork')
-  return input.description
-    ? t('firstPost.promptAbout', { network, about: input.description, time: input.time, timezone: input.timezone })
-    : t('firstPost.prompt', { network, time: input.time, timezone: input.timezone })
+  return t('firstPost.prompt', { network, time: input.time, timezone: input.timezone })
 }
 
 function Question({
