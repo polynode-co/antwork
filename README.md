@@ -144,6 +144,8 @@ Each call publishes the posts that are due and tries again, a few minutes apart,
 
 `npm run build` does not type-check or lint; run the commands above before a pull request. A pull request runs the same checks on GitHub Actions. See [CONTRIBUTING.md](CONTRIBUTING.md), and [AGENTS.md](AGENTS.md) if you work with an AI coding agent.
 
+Outside contributions are welcome, most of all in `integrations/`, `packages/cli`, docs, translations and per-network bug fixes; issues labelled `good first issue` are a place to start. Each contributor signs the [contributor licence agreement](CONTRIBUTING.md#contributor-licence-agreement) once (FSFE's Fiduciary License Agreement, which keeps Antwork free and open source) and signs off every commit.
+
 ## Licence
 
 Antwork is copyright Polynode Technologies, SL, and licensed under the [GNU Affero General Public License v3.0](LICENSE) (see [NOTICE](NOTICE)). If you run a modified version as a network service, you must offer its source to its users. The clients of the public API are MIT: `packages/cli` and the connectors in `integrations/` (Zapier, Make, Power Platform, Raycast). The fonts are under the SIL Open Font License (see [TRADEMARKS.md](TRADEMARKS.md)).

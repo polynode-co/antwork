@@ -3,15 +3,18 @@ import path from 'path';
 
 /**
  * Every action a workflow runs is pinned to a full commit SHA, and comes from
- * GitHub itself or from the one third-party publisher the repository's Actions
- * settings allow. A tag can be moved to other code after review; a SHA cannot.
+ * GitHub itself or from a third-party action the repository's Actions settings
+ * allow (the list below must match that setting: an action missing from it
+ * fails before its first step). A tag can be moved to other code after
+ * review; a SHA cannot.
  * Dependabot (`github-actions` in dependabot.yml) keeps the pins and their
  * `# vX.Y.Z` comments current.
  */
 
 const WORKFLOWS = path.join(process.cwd(), '.github/workflows');
 const ALLOWED_OWNERS = ['actions/', 'github/'];
-const ALLOWED_THIRD_PARTY = ['astral-sh/setup-uv'];
+// contributor-assistant/github-action: the CLA check (cla.yml).
+const ALLOWED_THIRD_PARTY = ['astral-sh/setup-uv', 'contributor-assistant/github-action'];
 
 function usesLines(): Array<{ file: string; line: number; ref: string }> {
   const found: Array<{ file: string; line: number; ref: string }> = [];

@@ -10,6 +10,10 @@ Third-party material in this repository:
 
 - Fonts in src/fonts/ are under the SIL Open Font License 1.1; each font's
   licence text sits beside it.
+- ICLA.md and CCLA.md are adapted from the Fiduciary License Agreement 2.1
+  template of the Free Software Foundation Europe e.V. and
+  contributoragreements.org, under CC BY-SA 4.0; the adaptations are under
+  CC BY-SA 4.0 too.
 - public/grok--v2.jpg is the Grok icon by Icons8 (https://icons8.com), used
   under the Icons8 licence, which asks for this attribution.
 - Logos of social networks and AI clients in public/ are trademarks of their
