@@ -150,7 +150,7 @@ function BrokenPairingCard({
 export default function OAuthConsentPage() {
   const t = useTranslations('oauthConsent')
   const searchParams = useSearchParams()
-  const { user, loading: authLoading, sendSignInLink, signInWithGoogle, logout } = useAuth()
+  const { user, loading: authLoading, sendSignInLink, signInWithGoogle, completeGoogleRedirect, logout } = useAuth()
   // The onboarding questions are not asked here. From 2026-10-28 they came
   // after Allow and held the hand-back until answered; someone could answer and
   // leave without pressing Continue, and the AI never got the approval (#3119).
@@ -467,6 +467,38 @@ export default function OAuthConsentPage() {
     return () => clearTimeout(timer)
   }, [expiresAtParam, clientName])
 
+  // Sign-in failures are counted by the `sign_in_failed` product event; a
+  // blocked popup or a cancelled one is the browser or the user, not our code.
+  const showGoogleFailure = (err: unknown) => {
+    const { reason } = classifyAuthFailure(err)
+    authAnalytics.failed('google', reason)
+    // Mobile Safari blocks the popup; its raw Firebase text gave no next
+    // step (#3208). Same notice as /login: retry, or the email link.
+    const notice = googleFailureNotice(reason)
+    if (notice === 'blocked' || notice === 'email_fallback') {
+      setGoogleNotice(notice)
+    } else if (notice === 'error') {
+      setSignInError(reason === 'auth/too-many-requests'
+        ? t('errorTooMany')
+        : err instanceof Error ? err.message : t('errorSignIn'))
+    }
+  }
+
+  // Back from Google by redirect, the way on when the popup was blocked
+  // (`signInWithGoogle`): count the outcome as the popup's would be.
+  useEffect(() => {
+    const finishGoogleRedirect = async () => {
+      try {
+        if (await completeGoogleRedirect()) authAnalytics.completed('google')
+      } catch (err) {
+        // error-reporting: log-only — see `showGoogleFailure`.
+        showGoogleFailure(err)
+      }
+    }
+    void finishGoogleRedirect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Validate URL params first — no point making the user wait on auth state
   // for a malformed link.
   //
@@ -652,21 +684,8 @@ export default function OAuthConsentPage() {
       await signInWithGoogle()
       authAnalytics.completed('google')
     } catch (err) {
-      // error-reporting: log-only — sign-in failures are counted by the
-      // `sign_in_failed` product event; a blocked popup or a cancelled one is
-      // the browser or the user, not our code.
-      const { reason } = classifyAuthFailure(err)
-      authAnalytics.failed('google', reason)
-      // Mobile Safari blocks the popup; its raw Firebase text gave no next
-      // step (#3208). Same notice as /login: retry, or the email link.
-      const notice = googleFailureNotice(reason)
-      if (notice === 'blocked' || notice === 'email_fallback') {
-        setGoogleNotice(notice)
-      } else if (notice === 'error') {
-        setSignInError(reason === 'auth/too-many-requests'
-          ? t('errorTooMany')
-          : err instanceof Error ? err.message : t('errorSignIn'))
-      }
+      // error-reporting: log-only — see `showGoogleFailure`.
+      showGoogleFailure(err)
     } finally {
       clearGoogleAttempt()
       setSigningIn(false)

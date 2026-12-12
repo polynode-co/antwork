@@ -191,7 +191,7 @@ function AuthForm() {
   const tMagic = useTranslations('login.magicLink');
   const tErrors = useTranslations('login.errors');
 
-  const { sendSignInLink, signInWithGoogle } = useAuth();
+  const { sendSignInLink, signInWithGoogle, completeGoogleRedirect } = useAuth();
   const searchParams = useSearchParams();
 
   const [email, setEmail] = useState('');
@@ -305,6 +305,23 @@ function AuthForm() {
       reportHandledError(error, `auth.sign_in.${method}`, { reason });
     }
   };
+
+  // Back from Google by redirect, the way on when the popup was blocked
+  // (`signInWithGoogle`): count the outcome as the popup's would be.
+  useEffect(() => {
+    const finishGoogleRedirect = async () => {
+      try {
+        if (!(await completeGoogleRedirect())) return;
+        authAnalytics.completed('google');
+        localStorage.setItem('antwork_last_auth_provider', 'google');
+      } catch (error) {
+        // error-reporting: log-only — `handleAuthFailure` owns the decision, as in `handleGoogleAuth`.
+        handleAuthFailure('google', error);
+      }
+    };
+    void finishGoogleRedirect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSendLink = async (e: React.FormEvent) => {
     e.preventDefault();
