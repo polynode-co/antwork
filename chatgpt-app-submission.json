@@ -188,6 +188,18 @@
         "destructive_justification": "Adds a new reply, or hides or unhides a comment, which the same call reverses; it does not delete, overwrite or revoke anything."
       }
     },
+    "update_profile": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Reads a connected account's public profile; given a new value the user asked for, it changes that account's profile on the network (today a YouTube channel's description and banner).",
+        "open_world_justification": "The change is made on a third-party social platform, where the profile is publicly visible.",
+        "destructive_justification": "A change overwrites the profile's previous description or banner on the network, and Antwork cannot restore the old value."
+      }
+    },
     "schedule_post": {
       "annotations": {
         "readOnlyHint": false,

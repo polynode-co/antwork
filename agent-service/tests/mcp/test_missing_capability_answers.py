@@ -197,6 +197,11 @@ FACEBOOK_GROUP_ASKS = [
     "Search Facebook groups for posts with some keywords.",
     "Share a post to public Facebook groups.",
     "Publicar en grupos de Facebook",
+    "Natively share an existing Page post into a Facebook group, keeping the Page identity.",
+    # No "Facebook" in it: a Page posting into a group is still one.
+    "Publish from the Page into third-party groups that allow Page participation, reusing "
+    "images from an existing post; is there a tool with a group id or share-to-group?",
+    "Post my Page's photos to a group by group_id",
 ]
 
 
@@ -213,6 +218,8 @@ def test_other_group_asks_do_not_hear_about_facebook_groups():
         "Group my Facebook and LinkedIn posts by day",
         "Post to a LinkedIn group",
         "Create a group of accounts to post to together",
+        "Share the Page announcement to a Telegram group by its group id",
+        "Post this landing page to the group chat on Slack",
         *(ask for ask, _expected in [*CASES, *REAL_ASKS]),
     ]:
         assert "Facebook gives apps no access to groups" not in answer_for(ask), ask
@@ -365,6 +372,40 @@ def test_repost_and_poll_asks_hear_they_are_done_in_x():
 
 def test_search_ask_about_another_persons_post_still_hears_x_search():
     assert 'source="search"' in answer_for(OTHERS_X_POST_ASKS[1])
+
+
+# Reading the X home timeline or an account's liked posts is not offered.
+X_TIMELINE_ASKS = [
+    "Read my X home timeline (For You) and summarize it",
+    "Fetch the latest tweets from my Following timeline on X",
+    "Get the posts I have liked on X",
+    "List my liked tweets",
+    "Show my Twitter likes tab",
+    "Read my X feed",
+]
+
+X_TIMELINE_TEXT = "does not read an X home timeline"
+
+
+@pytest.mark.parametrize("ask", X_TIMELINE_ASKS)
+def test_x_timeline_and_likes_asks_hear_what_is_read_instead(ask):
+    text = answer_for(ask)
+    assert text.startswith(f"Antwork {X_TIMELINE_TEXT}"), text
+    assert 'source="own"' in text
+    assert 'source="search", query=' in text
+    assert "Say so plainly" in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Post this to my X timeline",
+        "How many likes did my X posts get last week",
+        "Search recent public X conversations about a topic",
+    ],
+)
+def test_publishing_metrics_and_search_asks_do_not_hear_the_timeline_answer(ask):
+    assert X_TIMELINE_TEXT not in answer_for(ask)
 
 
 @pytest.mark.parametrize(

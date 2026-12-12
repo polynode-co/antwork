@@ -100,9 +100,16 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         # 2026-12-01 (#3676): Meta removed the Groups API in April 2024. Both
         # words, side by side, so other uses of "group" don't match. Ahead of
         # the profile rule so an ask that also edits a Page still hears it.
+        # The last branch is an ask to post from a Page into a group that never
+        # says "Facebook" ("a tool with a group id or share-to-group?"); a
+        # group on another network keeps its own answer.
         (
             r"\b(facebook|fb)( public| private| local| third-party)? (groups?|grupos?)\b"
-            r"|\b(groups?|grupos?) (on|in|de|en) (facebook|fb)\b",
+            r"|\b(groups?|grupos?) (on|in|de|en) (facebook|fb)\b"
+            r"|^(?![\s\S]*\b(telegram|linkedin|discord|slack|whatsapp|mastodon|reddit)\b)"
+            r"(?=[\s\S]*\bpages?\b)[\s\S]*(\bgroup[ _-]?ids?\b|\bshare[ _-]?to[ _-]?groups?\b"
+            r"|\b(post|publish|shar)\w*\b[^.]{0,40}\b(into|to|in) "
+            r"(an? |the |their |other |third-party |public |private |local )*groups?\b)",
         ),
         "Facebook gives apps no access to groups: since April 2024 its API cannot search "
         "groups, read their posts, size or rules, join one, or post to one. Antwork "
@@ -112,8 +119,11 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     ),
     (
         (r"\b(bio|biography|profile (picture|photo|name|text)|edit (the )?profile|greeting)\b",),
-        "No network's API lets an app edit a profile (bio, name, picture, profile links). "
-        "The user does it in the network's app: Edit profile.",
+        "update_profile reads a connected X, Facebook Page or YouTube profile and changes what "
+        "the network lets Antwork change there: today a YouTube channel's description and "
+        "banner, listed in its `editable`. No network's API lets Antwork edit a profile beyond "
+        "that (Instagram, LinkedIn, TikTok and the rest; names, pictures, profile links): the "
+        "user does it in the network's app: Edit profile.",
     ),
     (
         (r"\b(boost|boosting|promote|promoted|sponsor|ads?|advert\w*)\b",),
@@ -218,6 +228,23 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "Telegram and LinkedIn personal profiles share no comments, some networks take no "
         "replies (commentReply says which), and a plan without comments answers a userMessage. "
         "Other people's posts are not read or answered.",
+    ),
+    (
+        # Asks to read the X home timeline or an account's liked posts kept
+        # looking for a tool. Neither is offered; a bare "likes" (a metric)
+        # does not match, only the liked posts themselves.
+        (
+            r"\b(x|twitter|tweets?)\b",
+            r"\b(home ?timeline|(read\w*|fetch\w*|see|view\w*|get|pull\w*|scroll\w*|show\w*|list\w*|check\w*)\b"
+            r"[^.]{0,30}\btimeline|for you|following (feed|tab|timeline)|home feed|(my|the|their|x) feed|"
+            r"liked (posts?|tweets?)|(posts?|tweets?) (i|we|they|it|the account) (have |'ve |has )?liked|"
+            r"(my|our|their|the account'?s) likes|likes (list|tab|timeline))\b",
+        ),
+        "Antwork does not read an X home timeline (For You or Following) or the posts an "
+        "account has liked. What it reads on X: the connected account's own posts with "
+        "fetch_platform_posts(source=\"own\"), the default, and recent public posts with "
+        "fetch_platform_posts(source=\"search\", query=...) on paid plans (source=\"account\", "
+        "handle=... for one account's posts).",
     ),
     (
         (r"\b(x|twitter|tweets?)\b", r"\b(search\w*|discover\w*|monitor\w*|mentions?|conversations?|trend\w*|find (and|relevant|recent))\b"),

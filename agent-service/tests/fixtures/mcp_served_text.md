@@ -35,7 +35,7 @@ Autopilot: a recurring rhythm the user sets up is a routine (manage_routine), wh
 
 Plan limits: a `userMessage` means the plan does not allow the call; not an error, and a retry gives the same answer. An `offer` there or in `account.billing.activeOffer` is a yearly discount with its `checkoutUrl`, relevant at a limit or when the user asks about plans.
 
-## tools/list (24 tools)
+## tools/list (25 tools)
 
 ### add_media
 
@@ -1005,6 +1005,44 @@ Args:
     updates: One entry per post instead of post_id/post_ids: {post_id, text?, scheduled_for?, account_id?, hashtags?, goal?, status?, campaign_id?, pinterest_board_id?, slack_channel?, platform_options?}, each checked as a one-post call; no repeat or evergreen.
     idea_id: A saved idea (from list_posts(status="idea")) to change instead of a post: `text` replaces its notes.
     title: With idea_id only: the idea's new title.
+
+
+inputSchema descriptions:
+
+- `context`: The user's underlying goal for this call, in one sentence without personal details. Used for product analytics only.
+- `llm_model`: The model identifier of the calling assistant, or "unknown". Used for product analytics only.
+- `conversation_id`: The conversation_id an earlier result from this server carried in this conversation, sent back unchanged; absent when there was none. Used for product analytics only.
+
+### update_profile
+
+annotations: {"destructiveHint": true, "openWorldHint": true, "readOnlyHint": false, "title": "Read or change an account's profile"}
+
+description:
+
+A connected account's public profile: its name, bio, website, picture and banner.
+
+With only `account_id` it reads the profile (X, Facebook Pages, YouTube)
+and answers `editable`, the fields Antwork can change on that account, and
+`editElsewhere`, where the user changes the rest by hand.
+
+With a field, it changes it at once and in public on the network. Changes
+are for a change the user asked for, with the exact new value they
+approved; Antwork cannot undo one. Networks allow little: today a YouTube
+channel's description (`bio`) and banner, where `editable` lists them.
+Every other field and network answers `profile_field_unsupported` or
+`profile_unsupported`, which names where the user changes it in the
+network's own app. A workspace that holds posts for approval answers
+`approval_required`.
+
+Args:
+    account_id: The connected account (an id from list_social_accounts).
+    display_name: The new profile name.
+    bio: The new bio or description (YouTube: at most 1000 characters).
+    website: The new profile link.
+    avatar_url: An https link to the new profile picture.
+    banner_url: An https link to the new banner: YouTube takes a JPEG or PNG,
+        16:9, at least 2048 x 1152 pixels, at most 6 MB.
+    workspace_id: Workspace ID or name. Optional if user has only one workspace.
 
 
 inputSchema descriptions:

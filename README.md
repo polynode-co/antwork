@@ -10,7 +10,7 @@ Hosted at [antwork.io](https://antwork.io), free to start. This repository is th
 
 ## What it does
 
-- **An MCP server for social media.** 23 tools to draft, schedule, publish, measure and reply, plus Autopilot routines your AI runs on a schedule.
+- **An MCP server for social media.** 24 tools to draft, schedule, publish, measure and reply, plus Autopilot routines your AI runs on a schedule.
 - **14 networks:** LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Telegram, Discord, Slack and Google Business Profile.
 - **Per-account voice.** Drafts read each account's recent posts (`get_post_context`); nothing is stored as a voice profile.
 - **One post, a version per network.** Each version has its own copy, schedule and result.
@@ -18,7 +18,7 @@ Hosted at [antwork.io](https://antwork.io), free to start. This repository is th
 
 ## What the MCP tools can change
 
-Nine of the 23 tools only read. The other fourteen write, and these are the ones that act outside a draft:
+Nine of the 24 tools only read. The other fifteen write, and these are the ones that act outside a draft:
 
 | What happens | Tools |
 |---|---|
@@ -26,6 +26,7 @@ Nine of the 23 tools only read. The other fourteen write, and these are the ones
 | A live post changes | `update_post` (the text of a published post, on the networks that allow edits) |
 | A post is deleted | `delete_post`: from Antwork, and from the networks too with `delete_from_platforms` |
 | A public comment reply is posted, or a comment hidden | `reply_to_comment` |
+| An account's public profile changes | `update_profile` (a YouTube channel's description and banner; without a new value it only reads the profile) |
 | Media is stored, attached, detached or deleted | `add_media` (stores a file, from a link Antwork downloads or an upload), `attach_media` (sets a post's media, which can remove files from it), `delete_media` (removes the library entry; the stored file is not erased) |
 | A workspace is created or changed | `create_workspace`, `update_workspace` (name, website, logo, time zone, posting rules), `set_default_workspace` |
 | Posts are made on a schedule | `manage_routine` creates, changes, pauses, deletes and starts Autopilot routines. A routine in `draft` mode only drafts; in `schedule` or `publish` mode its runs send posts without a person approving each one |

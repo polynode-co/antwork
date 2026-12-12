@@ -117,6 +117,11 @@ RUN chown nextjs:nodejs .next
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
+# Webhook-only mode's entry point (docker/webhook-only-server.cjs): a deployment
+# started with `node webhook-only-server.cjs` and WEBHOOK_ONLY=1 serves only the
+# Stripe webhook. The default command below does not use it.
+COPY --from=builder --chown=nextjs:nodejs /app/docker/webhook-only-server.cjs ./webhook-only-server.cjs
+
 # Copy @google-cloud/tasks separately to ensure all JSON config files are included
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@google-cloud/tasks ./node_modules/@google-cloud/tasks
 
