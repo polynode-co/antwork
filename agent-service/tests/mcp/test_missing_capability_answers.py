@@ -367,6 +367,40 @@ def test_search_ask_about_another_persons_post_still_hears_x_search():
     assert 'source="search"' in answer_for(OTHERS_X_POST_ASKS[1])
 
 
+# Reading the X home timeline or an account's liked posts is not offered.
+X_TIMELINE_ASKS = [
+    "Read my X home timeline (For You) and summarize it",
+    "Fetch the latest tweets from my Following timeline on X",
+    "Get the posts I have liked on X",
+    "List my liked tweets",
+    "Show my Twitter likes tab",
+    "Read my X feed",
+]
+
+X_TIMELINE_TEXT = "does not read an X home timeline"
+
+
+@pytest.mark.parametrize("ask", X_TIMELINE_ASKS)
+def test_x_timeline_and_likes_asks_hear_what_is_read_instead(ask):
+    text = answer_for(ask)
+    assert text.startswith(f"Antwork {X_TIMELINE_TEXT}"), text
+    assert 'source="own"' in text
+    assert 'source="search", query=' in text
+    assert "Say so plainly" in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Post this to my X timeline",
+        "How many likes did my X posts get last week",
+        "Search recent public X conversations about a topic",
+    ],
+)
+def test_publishing_metrics_and_search_asks_do_not_hear_the_timeline_answer(ask):
+    assert X_TIMELINE_TEXT not in answer_for(ask)
+
+
 @pytest.mark.parametrize(
     "ask",
     [
