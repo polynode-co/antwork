@@ -17150,6 +17150,19 @@
         "confirm": "Confirm move to Free",
         "keep": "Keep {plan}"
       },
+      "cancelReason": {
+        "question": "Why are you cancelling?",
+        "optional": "(optional)",
+        "options": {
+          "too_expensive": "Too expensive",
+          "missing_feature": "Missing a feature I need",
+          "did_not_work": "Something didn't work",
+          "temporary": "I only needed it for a while",
+          "renew_later": "I'll renew later (turning off auto-renew)",
+          "other": "Other"
+        },
+        "feedbackLabel": "Anything we could have done better?"
+      },
       "toast": {
         "cancelled": "Done. You move to Free at the end of this period.",
         "resumed": "Your plan continues.",

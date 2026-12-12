@@ -429,7 +429,9 @@ export const EVENTS = {
   // `pro_checkout_started` → `pro_subscribed` (`during_trial`) is the
   // conversion; `pro_ended` the churn; `plan_changed` a move between paid
   // plans or between monthly and yearly; `plan_cancel_scheduled` /
-  // `plan_cancel_undone` the move to Free at period end, from the plan page. The trial is a date, not a Stripe object, so
+  // `plan_cancel_undone` the move to Free at period end, from the plan page;
+  // `plan_cancel_scheduled` carries `cancel_reason` (a `CANCEL_REASONS` id, or
+  // `skipped`) and `cancel_feedback` when text was given (`billing/cancel-reason.ts`). The trial is a date, not a Stripe object, so
   // `pro_trial_ending` (2 days before the end) and `pro_trial_ended` come from the daily
   // trial sweep and drive the trial emails. `trial_started` is the one trial
   // an account gets (`trial_plan`, `trial_days`, `source`: signup | choice);

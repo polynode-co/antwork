@@ -19,6 +19,7 @@ import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { startPlanTrial } from '@/lib/billing/start-plan-trial';
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import type { PlansSummary } from '@/lib/billing/plans-summary';
+import { CANCEL_FEEDBACK_MAX, CANCEL_REASONS, type CancelAnswer, type CancelReason } from '@/lib/billing/cancel-reason';
 import { cn } from '@/lib/utils';
 import { SettingsCard, SettingsSection } from '@/components/settings/settings-ui';
 import { flatButtonClass } from '@/components/ui/flat-button';
@@ -221,7 +222,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
     }
   };
 
-  const setCancellation = async (cancel: boolean) => {
+  const setCancellation = async (cancel: boolean, answer?: CancelAnswer) => {
     if (!user) return;
     setBusy(cancel ? 'cancel' : 'resume');
     try {
@@ -231,7 +232,11 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
           Authorization: `Bearer ${await user.getIdToken()}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ resume: !cancel }),
+        body: JSON.stringify({
+          resume: !cancel,
+          ...(cancel && answer?.reason ? { reason: answer.reason } : {}),
+          ...(cancel && answer?.feedback ? { feedback: answer.feedback } : {}),
+        }),
       });
       if (!response.ok) throw await apiResponseError(response, 'Could not change the plan');
       await refreshSubscription();
@@ -840,9 +845,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
       )}
 
       {confirming === 'free' && (
-        <ConfirmDialog
-          plan="free"
-          eyebrow={tPage('confirmFree.eyebrow')}
+        <CancelConfirm
           lines={[
             tPage('confirmFree.body', { ...PLAN_COPY_VARS, date: date(plans.currentPeriodEnd), plan: tierName }),
             ...(pausedOnFree > 0 ? [tPage('confirmFree.paused', { count: pausedOnFree, free: PLANS.free.accounts })] : []),
@@ -850,7 +853,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
           confirmLabel={busy === 'cancel' ? working : tPage('confirmFree.confirm')}
           cancelLabel={tPage('confirmFree.keep', { plan: tierName })}
           busy={busy !== null}
-          onConfirm={() => setCancellation(true)}
+          onConfirm={(answer) => setCancellation(true, answer)}
           onCancel={() => setConfirming(null)}
         />
       )}
@@ -945,6 +948,7 @@ function ConfirmDialog({
   confirmDisabled,
   onConfirm,
   onCancel,
+  children,
 }: {
   plan: CardPlan;
   eyebrow: string;
@@ -955,6 +959,8 @@ function ConfirmDialog({
   confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Shown under the lines, before the buttons. */
+  children?: ReactNode;
 }) {
   const tCard = useTranslations('aiNative.pricingPage.plans');
   const accounts = PLANS[plan].accounts;
@@ -985,6 +991,7 @@ function ConfirmDialog({
               </p>
             )
           )}
+          {children}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3 rounded-b-[8px] border-t border-rule bg-band px-6 py-4">
           <button type="button" onClick={onCancel} disabled={busy} className={flatButtonClass('neutral', 'sm')}>
@@ -1001,6 +1008,73 @@ function ConfirmDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * The move to Free's confirm, with one optional question: why, as one choice,
+ * and an optional line of text. Confirming without answering cancels the same
+ * way; the answer is only sent along.
+ */
+function CancelConfirm({
+  lines,
+  confirmLabel,
+  cancelLabel,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  lines: string[];
+  confirmLabel: string;
+  cancelLabel: string;
+  busy: boolean;
+  onConfirm: (answer: CancelAnswer) => void;
+  onCancel: () => void;
+}) {
+  const tPage = useTranslations('plans.page');
+  const [reason, setReason] = useState<CancelReason | null>(null);
+  const [feedback, setFeedback] = useState('');
+  return (
+    <ConfirmDialog
+      plan="free"
+      eyebrow={tPage('confirmFree.eyebrow')}
+      lines={lines}
+      confirmLabel={confirmLabel}
+      cancelLabel={cancelLabel}
+      busy={busy}
+      onConfirm={() => onConfirm({ reason, feedback: feedback.trim() || null })}
+      onCancel={onCancel}
+    >
+      <fieldset className="flex flex-col gap-2 border-t border-rule pt-4" disabled={busy}>
+        <legend className="mb-2 font-sans text-[13.5px] font-medium text-ink">
+          {tPage('cancelReason.question')}{' '}
+          <span className="font-normal text-ink-muted">{tPage('cancelReason.optional')}</span>
+        </legend>
+        {CANCEL_REASONS.map((option) => (
+          <label key={option} className="flex cursor-pointer items-center gap-2.5 font-sans text-[13.5px] text-ink">
+            <input
+              type="radio"
+              name="cancel-reason"
+              value={option}
+              checked={reason === option}
+              onChange={() => setReason(option)}
+              className="h-3.5 w-3.5 accent-ink"
+            />
+            {tPage(`cancelReason.options.${option}`)}
+          </label>
+        ))}
+        <label className="mt-2 flex flex-col gap-1.5 font-sans text-[13px] text-ink-muted">
+          {tPage('cancelReason.feedbackLabel')}
+          <textarea
+            value={feedback}
+            onChange={(event) => setFeedback(event.target.value)}
+            maxLength={CANCEL_FEEDBACK_MAX}
+            rows={2}
+            className="resize-none rounded-[6px] border border-rule bg-paper px-3 py-2 font-sans text-[13.5px] text-ink focus:border-ink focus:outline-none"
+          />
+        </label>
+      </fieldset>
+    </ConfirmDialog>
   );
 }
 

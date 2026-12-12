@@ -17150,6 +17150,19 @@
         "confirm": "Confirmar el paso a Free",
         "keep": "Mantener {plan}"
       },
+      "cancelReason": {
+        "question": "¿Por qué cancelas?",
+        "optional": "(opcional)",
+        "options": {
+          "too_expensive": "Es demasiado caro",
+          "missing_feature": "Le falta una función que necesito",
+          "did_not_work": "Algo no funcionó",
+          "temporary": "Solo lo necesitaba por un tiempo",
+          "renew_later": "Renovaré más adelante (desactivo la renovación automática)",
+          "other": "Otro motivo"
+        },
+        "feedbackLabel": "¿Qué podríamos haber hecho mejor?"
+      },
       "toast": {
         "cancelled": "Hecho. Pasas a Free al final de este periodo.",
         "resumed": "Tu plan continúa.",
