@@ -262,6 +262,16 @@ description:
 
 Posts read straight from a platform, with metrics and permalinks: the account's own, or other people's public posts.
 
+Three reads, each with its own arguments:
+- the connected accounts' own posts: no `source`, no `query`, no `handle`
+  (`account_id` or `platform` picks the accounts; the user's own handle is
+  never needed);
+- `source="search"` with `query`;
+- `source="account"` with `handle`, another creator's public posts.
+`handle` without `source="account"`, `query` without `source="search"`, a
+`source` outside "own", "search" and "account", and a `cursor` other than
+an entry's `nextCursor` as given are refused with `invalid_arguments`.
+
 `source="own"` (default): the connected accounts' own posts, Antwork's or
 not, one entry per account in `accounts`, so two LinkedIn accounts come
 back side by side. It includes posts made on the platform directly, which
@@ -321,12 +331,12 @@ Args:
     account_id: One connected account; with search/account, whose sign-in makes the read.
     max_posts: Own posts per account (1-25, default 10); with search/account, the same as `limit`.
     workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    source: "own" (default), "search" or "account".
+    source: "own" (default; the connected accounts' own posts, also when omitted), "search" (with query) or "account" (with handle). No other value.
     query: Keywords or a #hashtag; needs source="search" in the same call (own posts take none).
     handle: A creator's handle (on Mastodon user@server); needs source="account" in the same call (own posts take none).
     since_days: How far back with search/account, 1-30 (default 7 for search, 30 for account; X search reaches 7).
     limit: Posts returned with search/account (1-25, default 10); with own, the same as `max_posts`.
-    cursor: An entry's `nextCursor`, for that account's next older page (own only; it names the account).
+    cursor: An entry's `nextCursor`, unchanged, for that account's next older page (own only; it names the account). None on a newest-posts read.
 
 
 inputSchema descriptions:
