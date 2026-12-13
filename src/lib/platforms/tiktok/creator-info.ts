@@ -72,12 +72,20 @@ export type TikTokCreatorInfoFailure = 'rate_limited' | 'daily_cap' | 'blocked' 
 export class TikTokCreatorInfoError extends Error {
   readonly statusCode: number | undefined;
   readonly kind: TikTokCreatorInfoFailure;
+  /**
+   * TikTok's own error code (`spam_risk_user_banned_from_posting`), or the
+   * HTTP status when it gave none. The message is written for the user and
+   * does not carry it, so the publish route's parser reads it from here
+   * (`parsePlatformError`).
+   */
+  readonly tiktokCode: string | undefined;
 
-  constructor(message: string, statusCode?: number, kind: TikTokCreatorInfoFailure = 'unavailable') {
+  constructor(message: string, statusCode?: number, kind: TikTokCreatorInfoFailure = 'unavailable', tiktokCode?: string) {
     super(message);
     this.name = 'TikTokCreatorInfoError';
     this.statusCode = statusCode;
     this.kind = kind;
+    this.tiktokCode = tiktokCode;
   }
 }
 
@@ -134,14 +142,16 @@ export async function fetchTikTokCreatorInfo(
       throw new TikTokCreatorInfoError(
         'TikTok is rate-limiting this account — it has posted too many times in the last 24 hours. Try again later.',
         response.status,
-        'daily_cap'
+        'daily_cap',
+        code
       );
     }
     if (code === 'spam_risk_user_banned_from_posting') {
       throw new TikTokCreatorInfoError(
         'TikTok is not letting this account post right now. Try again later.',
         response.status,
-        'blocked'
+        'blocked',
+        code
       );
     }
     if (code === 'reached_active_user_cap') {
