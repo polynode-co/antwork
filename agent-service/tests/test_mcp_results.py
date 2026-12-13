@@ -336,6 +336,18 @@ class TestFailureClass:
         assert outcome.code == "youtube_consent_needed"
         assert outcome.expected is True
 
+    def test_youtube_thumbnail_refusals_are_expected(self):
+        """update_post replacing a published video's thumbnail, which YouTube refuses for the channel."""
+        for code in ("youtube_thumbnail_unverified_channel", "youtube_thumbnail_rate_limited"):
+            outcome = mcp_results.read_tool_outcome(
+                200,
+                "application/json",
+                _result({"error": code, "message": "YouTube refused the custom thumbnail. Nothing was changed on the video."}),
+            )
+            assert outcome.ok is False
+            assert outcome.code == code
+            assert outcome.expected is True
+
     def test_a_prose_refusal_with_a_sibling_code_is_expected(self):
         """`add_media(url=...)` answers prose in `error` and the cause in `code`.
 
