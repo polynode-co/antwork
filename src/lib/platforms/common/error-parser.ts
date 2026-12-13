@@ -1,5 +1,6 @@
 import type { PlatformError } from '@/types/database';
 import { googleErrorFields } from './google-error';
+import { TikTokCreatorInfoError } from '@/lib/platforms/tiktok/creator-info';
 
 /**
  * The advice returned when none of the branches below matched — i.e. when this
@@ -529,6 +530,21 @@ export function isLinkedInShareLimit(message: string): boolean {
  * so it is retried, unlike `spam_risk_too_many_posts` (the day's posting cap).
  * Several TikToks published at once can all hit it.
  */
+/**
+ * TikTok holding the creator back from posting: creator_info answers
+ * `spam_risk_user_banned_from_posting` (`TikTokCreatorInfoError`, kind
+ * `blocked`). A hold on the account, not an outage (that is a 5xx or
+ * `internal_error`): task retries minutes apart all got the same answer. The
+ * route fails the post on the first attempt (`isTikTokRateLimit`, the
+ * `spam_risk` rule) and the advice says to wait and send it again.
+ */
+export function isTikTokPostingBlocked(message: string): boolean {
+  return message.includes('spam_risk_user_banned_from_posting')
+}
+
+export const TIKTOK_POSTING_BLOCKED_ADVICE =
+  "TikTok is not letting this account post right now, so nothing was posted. It is a hold TikTok put on the account; your connection and the post are fine. Open TikTok to check the account for a notice, then publish it again later, or post it directly on TikTok.";
+
 export function isTikTokApiRateLimit(message: string): boolean {
   const lower = message.toLowerCase()
   if (lower.includes('spam_risk') || lower.includes('too_many_posts') || lower.includes('too many posts')) return false
@@ -606,7 +622,13 @@ export function parsePlatformError(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _accountName?: string // Reserved for future use
 ): PlatformError {
-  const errorMessage = error instanceof Error ? error.message : String(error);
+  // TikTok's creator_info refusal says it for the user and keeps TikTok's code
+  // apart (`tiktokCode`); the stored detail carries it, so the branches below,
+  // the route and `failureKind` can tell a hold on the account from an outage.
+  const errorMessage =
+    error instanceof TikTokCreatorInfoError && error.tiktokCode
+      ? `TikTok creator_info error (${error.tiktokCode}): ${error.message}`
+      : error instanceof Error ? error.message : String(error);
 
   // Our own pre-flight refusal (e.g. video too long). Recognised so no
   // $exception is filed, and the message is already the advice for the user.
@@ -758,6 +780,10 @@ export function parsePlatformError(
   }
   else if (platform === 'instagram' && isInstagramAspectRatio(errorMessage)) {
     actionableAdvice = 'Instagram only accepts feed images between 4:5 (portrait) and 1.91:1 (landscape). Crop the image to fit, then publish again.';
+  }
+  // Before the daily-cap branch, which its `spam_risk` code also matches.
+  else if (platform === 'tiktok' && isTikTokPostingBlocked(errorMessage)) {
+    actionableAdvice = TIKTOK_POSTING_BLOCKED_ADVICE;
   }
   // TikTok-specific rate limiting errors (check BEFORE generic 403 auth errors)
   else if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {

@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isTikTokPostingBlocked,isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -42,6 +42,9 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   // TikTok's app-level restriction (`isTikTokUnauditedClient`), not the user's
   // connection. It is a 403, so it must beat the reconnect line below.
   if (platform === 'tiktok' && isTikTokUnauditedClient(error.errorMessage || '')) return 'ours';
+  // TikTok holding the account back from posting (`isTikTokPostingBlocked`):
+  // nothing in the post or the connection to fix, and sending again now gets the same answer.
+  if (platform === 'tiktok' && isTikTokPostingBlocked(error.errorMessage || '')) return 'wait';
   // Pinterest refusing our app's access (`isPinterestAppAccessRefused`): a 401/403
   // a reconnect cannot fix, and not a limit, so before the quota and auth lines.
   if (platform === 'pinterest' && isPinterestAppAccessRefused(error.errorMessage || '')) return 'access';

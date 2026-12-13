@@ -988,6 +988,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const quotaKind = googleQuotaKind(publishError.message);
       const isQuotaDaily = quotaKind === 'daily';
       const isQuotaRate = quotaKind === 'rate';
+      // TikTok's `spam_risk_*` codes: the day's posting cap, and a hold on the
+      // account (`isTikTokPostingBlocked`). Retries minutes apart get the same
+      // answer, so both fail the post on the first attempt.
       const isTikTokRateLimit = platform === 'tiktok' &&
         (errMsgLower.includes('spam_risk') || errMsgLower.includes('too_many_posts') || errMsgLower.includes('too many posts'));
       // A 429 is "too many requests, try again later": the one 4xx a retry
