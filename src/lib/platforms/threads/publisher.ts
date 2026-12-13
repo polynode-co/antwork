@@ -16,9 +16,15 @@ const adminDb = getAdminDb();
 
 /**
  * Publish to Threads
- * Threads API uses a two-step process: create container, then publish
+ * Threads API uses a two-step process: create container, then publish.
+ * `containerRecreated` is set on the one call that makes a fresh container
+ * after Threads lost the first (code 24 / 4279009), so it happens once.
  */
-export async function publishToThreads(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+export async function publishToThreads(
+  account: SocialAccount,
+  post: ScheduledPost,
+  containerRecreated = false,
+): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
   console.log('Publishing to Threads:', {
     accountName: account.accountName,
     accountId: account.accountId,
@@ -514,6 +520,19 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
       console.warn('[threads] container not ready at publish; retrying once in 5s', { creationId });
       await new Promise(resolve => setTimeout(resolve, 5000));
       publishResponse = await publishOnce();
+    }
+  }
+
+  // Still missing after the wait and the second publish: the container itself
+  // is gone on Threads' side. A fresh one is made once, here, and if Threads
+  // refuses that too the error goes up, where the route fails the post on
+  // this attempt (`isThreadsContainerNotReady`): a task retry would only
+  // repeat the same refusal with another container.
+  if (!publishResponse.ok && !containerRecreated) {
+    const lastError = await publishResponse.clone().text();
+    if (isThreadsContainerNotReady(lastError)) {
+      console.warn('[threads] container still missing at publish; creating it again once', { creationId });
+      return publishToThreads(account, post, true);
     }
   }
 

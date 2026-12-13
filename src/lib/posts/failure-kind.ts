@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -62,6 +62,9 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   if (platform === 'facebook' && isFacebookCheckpoint(error.errorMessage || '')) return 'retry';
   // An Instagram container still processing (`isInstagramContainerNotReady`): a 400 about timing, not the post.
   if (platform === 'instagram' && isInstagramContainerNotReady(error.errorMessage || '')) return 'retry';
+  // Threads losing the container it was asked to publish (`isThreadsContainerNotReady`):
+  // a 400 whose localised message says "media", while the post needs no change, only another send.
+  if (platform === 'threads' && isThreadsContainerNotReady(error.errorMessage || '')) return 'retry';
   // Instagram restricting the account (`isInstagramAccountRestricted`): a 400 cleared in Instagram, not in the post.
   if (platform === 'instagram' && isInstagramAccountRestricted(error.errorMessage || '')) return 'retry';
   // Facebook refusing the Page token for one upload (`isFacebookPageTokenMismatch`, #3652):

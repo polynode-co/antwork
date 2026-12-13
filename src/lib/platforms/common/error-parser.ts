@@ -202,14 +202,20 @@ export function googleQuotaKind(errorMessage: string): GoogleQuotaKind | null {
  * app, not their token.
  */
 /**
- * Threads refused to publish a container it does not have yet: code 24,
- * subcode 4279009, "The requested resource does not exist" (localised, e.g.
- * "Media niet gevonden"). Timing, not content: the same post publishes a few
- * seconds later. Seen on text-only posts.
+ * Threads refused to publish a container it does not have: code 24, subcode
+ * 4279009, "The requested resource does not exist" (localised, e.g. "Media
+ * niet gevonden"). Seen on text-only posts too. The publisher waits for the
+ * container, publishes again after 5 s and then makes one fresh container
+ * (`publishToThreads`), so an error that still carries it is final for this
+ * post: task retries, each with a new container, got the same answer every
+ * time. The route fails the post on the first attempt.
  */
 export function isThreadsContainerNotReady(message: string): boolean {
   return message.includes('4279009')
 }
+
+export const THREADS_CONTAINER_GONE_ADVICE =
+  "Threads lost the post Antwork prepared for it before it could go out, so nothing was posted. Nothing in the post needs changing: publish it again and Antwork prepares it for Threads afresh.";
 
 export const INSTAGRAM_CONTAINER_NOT_READY_ADVICE =
   "Instagram was still processing this media when Antwork went to publish it, so nothing was posted. Nothing in the post needs changing: Antwork tries again automatically, and if Instagram is still processing it after the last try, publish it again in a few minutes.";
@@ -651,7 +657,7 @@ export function parsePlatformError(
   // Before the 400 branch below: its message contains "media" (localised) and
   // would be read as a bad media file on a post that may have none.
   else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
-    actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
+    actionableAdvice = THREADS_CONTAINER_GONE_ADVICE;
   }
   // Before the 400 branch, for the reason on `isInstagramContainerNotReady`.
   else if (platform === 'instagram' && isInstagramContainerNotReady(errorMessage)) {
