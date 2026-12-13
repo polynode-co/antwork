@@ -270,6 +270,13 @@ _EXPECTED_CODES = frozenset(
         # not said yes to (`youtube-send-gate.ts`): the answer is the ask
         # (`youtubeConsentNeeded`), and the retry carries `youtube_consent`.
         "youtube_consent_needed",
+        # update_post replacing a published video's custom thumbnail
+        # (`live-edit-refusals.ts`): YouTube allows custom thumbnails only on
+        # a channel with a verified phone number, or refuses a channel that
+        # changed too many recently. The refusal says how to verify or when to
+        # retry; nothing of ours failed.
+        "youtube_thumbnail_unverified_channel",
+        "youtube_thumbnail_rate_limited",
         # A Pinterest board id or name the account does not have. The refusal
         # lists the account's boards and how to create one; the model retries
         # with a real one.
