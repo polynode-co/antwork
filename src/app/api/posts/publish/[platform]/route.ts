@@ -42,7 +42,6 @@ import {
   parsePlatformError,
   wasRecognised,
   isPreflightRejection,
-  isThreadsContainerNotReady,
   isInstagramContainerNotReady,
   googleQuotaKind,
   isTikTokUnauditedClient,
@@ -240,7 +239,9 @@ async function capturePublishFailure(
   // "is publishing broken right now". Emitted from the same function so the
   // `reason` taxonomy cannot drift between them.
   //
-  // `event` is the discriminator the metric filters on — keep it in step.
+  // `event` is the discriminator the metric filters on — keep it in step. It
+  // also skips lines with `retryable: true`, attempts Cloud Tasks will make
+  // again, so a post retried N times counts once: every call passes `retryable`.
   log.warn('publish completed', {
     event: 'publish_completed',
     // `capped` is a refusal we chose, not a publish that broke, so it stays
@@ -1009,10 +1010,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         // A 403 that is really a transient rate limit is not a permanent 4xx.
         !isQuotaRate &&
         !isRetryLater &&
-        // Nor is a Threads container that was not ready yet: a 400 that a
-        // later attempt publishes (see `isThreadsContainerNotReady`).
-        !(platform === 'threads' && isThreadsContainerNotReady(publishError.message)) &&
-        // The same for an Instagram container still processing (9007 / 2207027,
+        // A Threads container Threads lost (`isThreadsContainerNotReady`) stays
+        // permanent: the publisher already waited and made a fresh one.
+        // Nor is an Instagram container still processing (9007 / 2207027,
         // see `isInstagramContainerNotReady`): the next attempt makes a new one.
         !(platform === 'instagram' && isInstagramContainerNotReady(publishError.message)) &&
         // Nor TikTok's per-minute API limit: a minute later (the queue's
@@ -1562,8 +1562,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // failure class nobody anticipated was also the one missing from the
     // publishing metric. `unexpected` was declared for exactly this and had
     // never been passed.
+    // `retryable: false` on the last attempt, the one the metric counts: it
+    // skips attempts Cloud Tasks will retry, so a post counts once.
     captureUnattributableFailure(params.platform, failedPostId, 'unexpected', {
-      retryable: true,
+      retryable: taskRetryCount(request) < MAX_TASK_ATTEMPTS - 1,
       attempt: taskRetryCount(request) + 1,
       max_attempts: MAX_TASK_ATTEMPTS,
     });
