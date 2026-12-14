@@ -6,6 +6,7 @@ import { EVENTS } from '@/lib/events';
 import { PAID_PLAN_NAMES, paidPlanOf, publicPlanId } from './entitlements';
 import { PAST_DUE_GRACE_DAYS, invoiceFirstAttemptMs, pastDueGraceEnd } from './past-due';
 import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline';
+import { cardUpdateUrl } from './card-update-token';
 
 /**
  * The "your payment didn't go through" email (`emails/lifecycle/payment-failed.ts`):
@@ -19,6 +20,10 @@ import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline'
  * invoice's own Stripe page (`hosted_invoice_url`), where a new card pays the
  * invoice at once without signing in; it is also kept on the user
  * (`proPastDueInvoiceUrl`) for the banner's button. Without it, the plan page.
+ * The email's button uses `billing_update_url`, a signed link that opens the
+ * open invoice's page, or Stripe's card form once nothing is unpaid, when it is
+ * clicked (`card-update-token.ts`), so a link opened days later still lands
+ * on the right page.
  */
 
 const BILLING_URL = 'https://antwork.io/billing';
@@ -115,6 +120,10 @@ export async function notifyPaymentFailed(
     ...localDayFacts('grace_end', graceEndMs, timeZone, nowMs),
     ...localMomentFacts('grace_end', graceEndMs, timeZone, nowMs),
     update_card_url: updateUrl,
+    // Stripe's card form for this customer, no Antwork sign-in
+    // (`card-update-token.ts`); the button's link. The invoice page without a
+    // signing secret.
+    billing_update_url: cardUpdateUrl(userId, graceEndMs, nowMs) ?? updateUrl,
     billing_url: BILLING_URL,
   });
 

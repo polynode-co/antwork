@@ -55,6 +55,7 @@ from app.firestore.workspace import (
     get_connections_modified_at,
 )
 from app.mcp import (
+    billing_notice,
     confirm,
     help_links,
     nextjs_client,
@@ -341,8 +342,10 @@ async def _stamp_connections(
         the account-wide default workspace changes, from any client). Plus,
         only when they apply, `recentWorkspaceSwitch` (a switch in the last
         two minutes), `workspaceSetup` (nothing connected, so nothing can
-        publish), the accounts waiting on payment, and `recentFailures`
-        (posts that failed to publish in the last three days).
+        publish), the accounts waiting on payment, `recentFailures`
+        (posts that failed to publish in the last three days), and
+        `billingNotice` (the owner's renewal payment failed and the plan is
+        in its grace, `billing_notice.py`).
       - The full lists, `workspaceAccounts` and `workspaceHeader`, ride only
         on the tools whose job is the workspace itself (`full=True`:
         list_workspaces, set_default_workspace). list_social_accounts returns
@@ -360,12 +363,14 @@ async def _stamp_connections(
     them itself (list_posts(attention=true)'s `failed`).
     """
     try:
-        connections_ts, switch_ts, pending_payment, recent_failures = await asyncio.gather(
+        connections_ts, switch_ts, pending_payment, recent_failures, billing = await asyncio.gather(
             asyncio.to_thread(get_connections_modified_at, wid),
             get_default_workspace_switched_at(),
             # Concurrent with the stamps so it adds no latency. Never raises.
             _pending_payment_accounts(wid),
             _recent_failures(wid) if failures else _no_failures(),
+            # The owner's failed renewal (billing_notice.py). Never raises.
+            billing_notice.billing_notice(wid),
         )
         # gather() runs it as a Task with a copied context, so the memo it
         # wrote is invisible here. Record it in this request's context.
@@ -384,6 +389,11 @@ async def _stamp_connections(
     # failed posts (list_posts(status='failed') already lists them).
     if recent_failures and "recentFailures" not in payload:
         payload["recentFailures"] = recent_failures
+
+    # The owner's card payment failed and the plan is in its grace: the model
+    # says so once, with the link that fixes it without a web sign-in.
+    if billing and "billingNotice" not in payload:
+        payload["billingNotice"] = billing
 
     # Resolved from the per-request memoized workspace list, so the name costs
     # no extra Firestore read.
@@ -1105,8 +1115,9 @@ mcp = MCPServer(
         "workspace is now active once.\n"
         "- `workspaceSetup.hasSocialAccounts: false` means nothing can publish "
         "yet; get_connection_urls returns the connect links.\n"
-        "- `recentFailures` lists posts that failed to publish in the last "
-        "three days, each with its `advice`; the user hears about them once. "
+        "- `recentFailures` (posts that failed to publish in the last three "
+        "days, each with its `advice`) and `billingNotice` (the owner's card "
+        "payment failed) reach the user once. "
         "publish_post retries one unless it is `autoRetrying`. "
         "list_posts(attention=true) answers what needs the user in one call.\n\n"
         "Drafting:\n"
@@ -1160,11 +1171,11 @@ mcp = MCPServer(
         "channel (`slack_channel`, else the last one used), from `boards` / "
         "`slackChannels` in get_post_context.\n\n"
         "Links: every post result carries `editUrl` (the draft in the "
-        "Antwork web composer), `mediaUrl` (same, media picker open) and "
+        "web composer), `mediaUrl` (same, media picker open) and "
         "`settingsUrl` (platform settings open); a new draft also carries "
         "`publishUrl` and `scheduleUrl` (the composer with that choice made, "
-        "waiting for the user's click). The copy plus the link that fits "
-        "what the user chose is all the user needs to see.\n\n"
+        "awaiting the user's click). The copy plus the link that fits "
+        "the user's choice is all they need to see.\n\n"
         "Media: add_media stores one file and attaches it to every post in "
         "`attach_to_post_ids`. attach_media sets a post's exact media list.\n\n"
         "Comments: get_post(include_comments=True) reads a published post's "
@@ -2821,7 +2832,7 @@ _BATCH_READ_CONCURRENCY = 8
 _STAMP_KEYS = (
     "connectionsModifiedAt", "recentFailures", "workspaceHeader", "workspaceAccounts",
     "pendingPaymentAccounts", "pendingPaymentMessage", "resumeCheckoutUrl",
-    "workspaceSetup", "recentWorkspaceSwitch", "activeWorkspace",
+    "workspaceSetup", "recentWorkspaceSwitch", "activeWorkspace", "billingNotice",
 )
 
 
