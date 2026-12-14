@@ -1,13 +1,16 @@
 <!doctype html>
 <!--
-  Source of docs/readme-banner.jpg and docs/readme-banner-dark.jpg (2560×840 each). Render both
-  from the repo root at 2× with headless Chrome; `?dark` switches to the dark theme:
+  Source of docs/readme-banner.png (light) and docs/readme-banner-dark.png (dark), 2560×840 each,
+  both with a transparent background so they print straight onto GitHub's page (white, and
+  #0d1117 in dark mode): no frame, no grid, no panel. Render both from the repo root at 2× with
+  headless Chrome; `?dark` switches to the dark theme:
 
     chrome --headless --hide-scrollbars --allow-file-access-from-files --window-size=1280,420 \
-      --force-device-scale-factor=2 --virtual-time-budget=8000 --screenshot=banner.png \
-      "file://$PWD/docs/design/readme-banner.html"
-    sips -s format jpeg -s formatOptions 85 banner.png --out docs/readme-banner.jpg
-    # same again with "file://$PWD/docs/design/readme-banner.html?dark" → docs/readme-banner-dark.jpg
+      --force-device-scale-factor=2 --virtual-time-budget=8000 --default-background-color=00000000 \
+      --screenshot="$PWD/docs/readme-banner.png" "file://$PWD/docs/design/readme-banner.html"
+    # same again with "file://$PWD/docs/design/readme-banner.html?dark" → docs/readme-banner-dark.png
+
+  Then check both on #0d1117 and on white (`?dark&preview`, `?preview` paint that ground for a look).
 -->
 <html lang="en">
   <head>
@@ -17,57 +20,44 @@
       @font-face { font-family: "Plus Jakarta Sans"; src: url("../../src/fonts/plus-jakarta-sans-latin-variable.woff2") format("woff2"); font-weight: 200 800; }
       @font-face { font-family: "JetBrains Mono"; src: url("../../src/fonts/jetbrains-mono-latin-variable.woff2") format("woff2"); font-weight: 100 800; }
       @font-face { font-family: "Inter"; src: url("../../src/fonts/inter-latin-variable.woff2") format("woff2"); font-weight: 100 900; }
-      /* The landing's palette (src/lib/colors.ts): paper, ink, one flame accent. */
+      /* The landing's palette (src/lib/colors.ts): ink and one flame accent, on no ground at all.
+         Light text sits on GitHub's white; dark text on GitHub's #0d1117 (its fg/muted/border). */
       :root {
-        --bg: #fffef9;
-        --grid: #f1eee6;
         --fg: #141311;
         --soft: #555555;
         --rule: #d8d3c9;
         --flame: #ff6d1f;
         --mark: rgb(255 109 31 / 0.32);
-        --chip: #fffef9;
+        --page: #ffffff;
       }
       .dark {
-        --bg: #141311;
-        --grid: #1f1d1a;
-        --fg: #f4f1ea;
-        --soft: #a8a29a;
-        --rule: #3a3733;
-        --mark: rgb(255 109 31 / 0.42);
-        --chip: #141311;
+        --fg: #f0f3f6;
+        --soft: #b1b9c3;
+        --rule: #3d444d;
+        --mark: rgb(255 109 31 / 0.45);
+        --page: #0d1117;
       }
+      .preview body { background: var(--page); }
       * { box-sizing: border-box; margin: 0; }
       body {
         width: 1280px;
         height: 420px;
         overflow: hidden;
-        background: var(--bg);
+        background: transparent;
         color: var(--fg);
         -webkit-font-smoothing: antialiased;
       }
       .banner { position: relative; width: 1280px; height: 420px; overflow: hidden; }
-      /* The hero's squared paper, faded out behind the text. */
-      .grid {
-        position: absolute;
-        inset: 0;
-        background:
-          repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 40px),
-          repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 40px);
-        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 40%, #000 70%);
-      }
       .art {
         position: absolute;
         right: -48px;
         top: 50%;
         width: 600px;
         transform: translateY(-46%);
-        /* Fade the ground line and plant out before they reach the chips. */
-        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 6%, #000 30%);
+        /* Fade the ground line and plant out before they reach the chips, and the clouds and
+           ground before the banner edge (92% of the art, which overhangs by 48px), so nothing ends on a hard line. */
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 16%, #000 34%, #000 78%, transparent 92%);
       }
-      /* The illustration is drawn for paper: invert its lightness, keep its hues. */
-      .dark .art { filter: invert(1) hue-rotate(180deg) brightness(1.05); }
-      .frame { position: absolute; inset: 0; border: 1px solid var(--rule); }
       .copy {
         position: absolute;
         left: 64px;
@@ -113,31 +103,49 @@
         font-size: 11.5px;
         font-weight: 500;
         color: var(--soft);
-        background: var(--chip);
         border: 1px solid var(--rule);
         white-space: nowrap;
       }
       .chip.live { color: var(--fg); border-color: var(--flame); font-weight: 600; }
+      .dark .chip { color: var(--soft); }
       .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--flame); }
     </style>
     <script>
-      if (location.search.includes("dark")) {
-        document.documentElement.classList.add("dark");
-        // The mark's ant head is ink; on the dark ground it takes the text colour.
-        addEventListener("DOMContentLoaded", () => {
+      const dark = location.search.includes("dark");
+      if (dark) document.documentElement.classList.add("dark");
+      if (location.search.includes("preview")) document.documentElement.classList.add("preview");
+      // Inline both SVGs with their colours swapped for the theme. The card fills take the exact
+      // page colour, so they hide the dashed lines behind them without showing as boxes.
+      const recolour = (src, pairs) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", src, false);
+        xhr.send();
+        let svg = xhr.responseText;
+        for (const [from, to] of pairs) svg = svg.replace(new RegExp(from, "gi"), to);
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      };
+      addEventListener("DOMContentLoaded", () => {
+        const art = document.querySelector(".art");
+        art.src = recolour(
+          art.src,
+          dark
+            ? [
+                ["#2B2B2B", "#C9D1D9"], // ink lines → light grey
+                ["#FDFCF9", "#0D1117"], // card and phone fills → page; light lines on the screen → page
+                ["#FFD2B8", "#4A2819"], // flame tint → flame at 25% over the page
+              ]
+            : [["#FDFCF9", "#FFFFFF"]],
+        );
+        if (dark) {
+          // The mark's ant head is ink; on the dark ground it takes the text colour.
           const mark = document.querySelector(".brand img");
-          const xhr = new XMLHttpRequest();
-          xhr.open("GET", mark.src, false);
-          xhr.send();
-          const svg = xhr.responseText.replace(/#1D1D1D/gi, "#F4F1EA");
-          mark.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-        });
-      }
+          mark.src = recolour(mark.src, [["#1D1D1D", "#F0F3F6"]]);
+        }
+      });
     </script>
   </head>
   <body>
     <div class="banner">
-      <div class="grid"></div>
       <img class="art" src="../../public/illustrations/publish-everywhere.svg" alt="" />
       <div class="copy">
         <div class="mono kicker">[ Open-source AI social media manager · antwork.io ]</div>
@@ -153,7 +161,6 @@
           <span class="mono chip">Open source · AGPL-3.0</span>
         </div>
       </div>
-      <div class="frame"></div>
     </div>
   </body>
 </html>
