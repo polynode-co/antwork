@@ -1,4 +1,4 @@
-<p align="center"><a href="https://antwork.io/?ref=github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme-banner-dark.png"><img src="docs/readme-banner.png" alt="Antwork, the open-source AI social media manager: the social media scheduler your AI runs. Works in Claude and ChatGPT, 14 networks, MCP, CLI and API, open source under AGPL-3.0."></picture></a></p>
+<p align="center"><a href="https://antwork.io/?ref=github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme-banner-dark.png"><img src="docs/readme-banner.png" alt="Antwork, the social media scheduler your AI runs: a bridge from AI clients (Claude, ChatGPT, Cursor, Gemini, Perplexity) to the social networks (LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky)."></picture></a></p>
 
 # Antwork
 
