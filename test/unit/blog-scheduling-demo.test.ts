@@ -23,6 +23,7 @@ const DEMO_POSTS = {
     'how-to-get-more-views-on-youtube',
     'how-to-schedule-linkedin-posts',
     'how-to-schedule-tweets',
+    'how-to-schedule-instagram-posts',
     'how-often-to-post-on-social-media',
   ],
   es: [
