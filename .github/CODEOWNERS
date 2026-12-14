@@ -1,0 +1,103 @@
+# Code owners: a pull request that touches one of these paths needs the
+# owner's review once "Require review from Code Owners" is on for the branch.
+# These are the areas where a mistake costs money, leaks a token or signs
+# someone in as someone else. Everything else is open to any reviewer.
+#
+# Syntax as .gitignore, but GitHub does not support [ ] ranges, so the
+# `[locale]` segment of app routes is written as `*`. Every pattern must
+# match at least one tracked file (test/unit/codeowners.test.ts).
+# The infrastructure (Terraform for Cloud Run, IAM, builds) lives in a
+# separate private repository and has its own owners there.
+
+# --- Sign-in, sessions, API keys and secrets at rest ---
+/src/lib/firebase-auth.ts @iker-gonzalez
+/src/lib/firebase-admin.ts @iker-gonzalez
+/src/lib/auth-*.ts @iker-gonzalez
+/src/lib/resolve-auth.ts @iker-gonzalez
+/src/lib/api-auth.ts @iker-gonzalez
+/src/lib/admin-auth.ts @iker-gonzalez
+/src/lib/cron-auth.ts @iker-gonzalez
+/src/lib/cron-secret.ts @iker-gonzalez
+/src/lib/oidc-auth.ts @iker-gonzalez
+/src/lib/google-sign-in.ts @iker-gonzalez
+/src/lib/popup-sign-in-routes.ts @iker-gonzalez
+/src/lib/session-revoked.ts @iker-gonzalez
+/src/lib/request-guard.ts @iker-gonzalez
+/src/lib/safe-return-url.ts @iker-gonzalez
+/src/lib/api-keys/ @iker-gonzalez
+/src/lib/crypto/ @iker-gonzalez
+/src/app/api/auth/ @iker-gonzalez
+/src/app/api/user/api-keys/ @iker-gonzalez
+/src/app/api/user/sign-out-everywhere/ @iker-gonzalez
+/src/app/*/(public)/login/ @iker-gonzalez
+/src/app/*/(public)/auth/ @iker-gonzalez
+/firestore.rules @iker-gonzalez
+/storage.rules @iker-gonzalez
+
+# --- Social-account connect: OAuth callbacks, token storage and refresh ---
+/src/app/api/socials/ @iker-gonzalez
+/src/lib/socials/oauth-state.ts @iker-gonzalez
+/src/lib/socials/connect-auth.ts @iker-gonzalez
+/src/lib/socials/connect-ticket.ts @iker-gonzalez
+/src/lib/socials/token-exchange-failure.ts @iker-gonzalez
+/src/lib/socials/refresh-token-ceiling.ts @iker-gonzalez
+/src/lib/services/token-refresh-service.ts @iker-gonzalez
+/src/lib/services/token-validation-service.ts @iker-gonzalez
+/src/app/api/cron/refresh-tokens/ @iker-gonzalez
+
+# --- MCP OAuth provider and consent ---
+/agent-service/app/oauth/ @iker-gonzalez
+/src/app/*/(public)/oauth/ @iker-gonzalez
+/src/lib/oauth-*.ts @iker-gonzalez
+/src/lib/mcp-connect-token.ts @iker-gonzalez
+
+# --- Billing and Stripe ---
+/src/lib/billing/ @iker-gonzalez
+/src/lib/stripe-*.ts @iker-gonzalez
+/src/lib/usage-price-ids.ts @iker-gonzalez
+/src/app/api/billing/ @iker-gonzalez
+/src/app/api/stripe/ @iker-gonzalez
+/src/app/api/appsumo/ @iker-gonzalez
+/src/app/api/user/subscription/ @iker-gonzalez
+/src/app/api/cron/billing-reconcile/ @iker-gonzalez
+
+# --- Invoicing (TicketBAI, Verifacti) ---
+/src/lib/billing/invoicing/ @iker-gonzalez
+/src/app/api/verifacti/ @iker-gonzalez
+/src/app/api/admin/ticketbai-invoices/ @iker-gonzalez
+
+# --- Publishing pipeline and the Cloud Tasks worker ---
+/src/services/cloud-tasks-service.ts @iker-gonzalez
+/src/app/api/posts/publish/ @iker-gonzalez
+/src/app/api/cron/publish-due/ @iker-gonzalez
+/src/app/api/cron/retry-our-side-failures/ @iker-gonzalez
+/src/lib/posts/publish-*.ts @iker-gonzalez
+/src/lib/posts/queueless-publish.ts @iker-gonzalez
+/src/lib/posts/dispatch-guards.ts @iker-gonzalez
+/src/lib/posts/schedule-post.ts @iker-gonzalez
+/src/lib/posts/retry-post.ts @iker-gonzalez
+/src/lib/posts/deferred-tasks.ts @iker-gonzalez
+
+# --- YouTube consent ---
+/src/lib/platforms/youtube/*consent* @iker-gonzalez
+/src/lib/posts/youtube-send-gate.ts @iker-gonzalez
+/src/app/api/posts/youtube-approval/ @iker-gonzalez
+/src/lib/emails/youtube-consent-request.ts @iker-gonzalez
+/src/components/posts/details/youtube-consent-note.tsx @iker-gonzalez
+
+# --- Workflows, promotion and release, build and deploy files ---
+/.github/ @iker-gonzalez
+/Dockerfile @iker-gonzalez
+/docker/ @iker-gonzalez
+/compose.yaml @iker-gonzalez
+/firebase.json @iker-gonzalez
+/.firebaserc @iker-gonzalez
+
+# --- Licences and the contributor agreements ---
+/ICLA.md @iker-gonzalez
+/CCLA.md @iker-gonzalez
+/LICENSE @iker-gonzalez
+/NOTICE @iker-gonzalez
+/TRADEMARKS.md @iker-gonzalez
+/packages/cli/LICENSE @iker-gonzalez
+/integrations/*/LICENSE @iker-gonzalez

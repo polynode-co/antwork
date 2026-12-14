@@ -241,6 +241,8 @@ More in the self-hosting docs at [antwork.io/docs/self-hosting](https://antwork.
 
 Bug fixes, network quirks, docs and examples are the most useful contributions. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps: branch from `dev`, run the checks above, and sign off your commits (DCO). Issues labelled [good first issue](https://github.com/polynode-co/antwork/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) are small and self-contained, most of them in the CLI and the connectors. For a new feature, open an issue first so the shape is agreed before you build it.
 
+Outside contributions are welcome, most of all in `integrations/`, `packages/cli`, docs, translations and per-network bug fixes; issues labelled `good first issue` are a place to start. Each contributor signs the [contributor licence agreement](CONTRIBUTING.md#contributor-licence-agreement) once (FSFE's Fiduciary License Agreement, which keeps Antwork free and open source) and signs off every commit.
+
 ## Licence
 
 Antwork is copyright Polynode Technologies, SL, and licensed under the [GNU Affero General Public License v3.0](LICENSE) (see [NOTICE](NOTICE)). If you run a modified version as a network service, you must offer its source to its users. The clients of the public API are MIT: `packages/cli` and the connectors in `integrations/` (Zapier, Make, Power Platform, Raycast). The fonts are under the SIL Open Font License (see [TRADEMARKS.md](TRADEMARKS.md)).

@@ -12,6 +12,7 @@
 ## Checklist
 
 - [ ] Every commit is signed off (`git commit -s`, see CONTRIBUTING.md)
+- [ ] I have signed the contributor licence agreement, or will when the `CLA` check asks (once per account, see CONTRIBUTING.md)
 - [ ] A change to web, MCP or the REST API updates its row in `src/lib/surfaces/capabilities.ts`
 - [ ] A public page ships in English and Spanish
 - [ ] No keys, tokens, real user data or private numbers in the code, tests, commits or this description
