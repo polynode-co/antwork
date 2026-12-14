@@ -394,7 +394,43 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "Instagram's own Insights.",
     ),
     (
-        (r"\b(auto-?repl\w*|automatic\w* repl\w*|unattended|without (individual )?approval|no individual approval)\b",),
+        # Asks to stop YouTube's per-upload consent, or to have a yes given in
+        # the chat count, heard "no tool does this". The consent is by design
+        # (#265, #269), and a yes in the chat already counts.
+        (r"\b(youtube|yt|shorts)\b", r"\b(approv\w*|consent\w*|aprob\w*|autoriz\w*)\b"),
+        "Every YouTube upload needs the channel owner's yes to that exact video, by design: "
+        "no setting turns it off, and no tool gives it for the user. The yes can be given in "
+        "this conversation: publish_post or schedule_post answers youtube_consent_needed "
+        "with each video's summary in youtubeConsentNeeded; once the user has seen it and "
+        "said yes here, the same call goes again with "
+        "youtube_consent={\"userConsented\": true, \"postIds\": [...]}, and schedule_post "
+        "takes scheduled_for as for any post. Or the owner approves it in Antwork: one tap "
+        "at the approveUrl in that answer, or Publish or Schedule in the composer. A change "
+        "to the video, title, description, visibility, made for kids or disclosure asks again.",
+    ),
+    (
+        # Asks to turn off the workspace's approval hold (`settings.requireApproval`,
+        # web only: `approval-setting.ts`). YouTube's consent has the rule above.
+        (
+            r"\b(approv\w*|aprob\w*)\b",
+            r"\b(turn\w* off|switch\w* off|disabl\w*|deactivat\w*|remov\w*|stop\w*|skip\w*|bypass\w*|"
+            r"without|desactiv\w*|quitar|setting|settings)\b",
+            r"^(?![\s\S]*\b(youtube|yt|shorts|repl(y|ies|ying)|comments?|auto-?repl\w*)\b)",
+        ),
+        "Holding posts for approval before they go out is a workspace setting (Agency plan) "
+        "that only a person changes, in the web app: the workspace owner or an admin opens "
+        "Settings, Approvals & client links, and turns off \"Posts need approval before they "
+        "go out\". No tool or API call changes it, by design: the hold is there for what an "
+        "AI or API client sends. Posts already held (status pending_approval) stay held "
+        "until a person approves them in Antwork, from the Posts list or the post's editUrl.",
+    ),
+    (
+        (
+            r"\b(auto-?repl\w*|automatic\w* repl\w*|unattended|without (individual )?approval|no individual approval)\b",
+            # Only asks about replies: an ask to publish posts without approval
+            # hears the workspace approval answer above instead.
+            r"\b(repl(y|ies|ying)|auto-?repl\w*|respon\w*|answer\w*|comments?)\b",
+        ),
         "Antwork replies to comments only with text the user approved (reply_to_comment); "
         "there is no unattended auto-reply, by design. Autopilot (manage_routine) drafts "
         "and schedules posts on a rhythm, not replies.",
