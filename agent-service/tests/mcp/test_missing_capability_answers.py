@@ -446,3 +446,45 @@ def test_meta_connect_trouble_hears_the_guides(ask):
 def test_connect_guides_need_instagram_or_facebook():
     assert "troubleshooting/instagram-connect" not in answer_for("Connect my LinkedIn account")
     assert "troubleshooting/instagram-connect" not in answer_for("Put a link sticker on an Instagram story")
+
+
+# #304: asks to turn off an approval step hear what to do next.
+YOUTUBE_CONSENT_TEXT = "Every YouTube upload needs the channel owner's yes"
+WORKSPACE_APPROVAL_TEXT = "Settings, Approvals & client links"
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Disable the requirement that the owner approve YouTube posts inside Antwork; "
+        "allow approval given to the assistant in chat",
+        "Schedule YouTube Shorts, channel owner upload consent and scheduling tool parameter",
+    ],
+)
+def test_youtube_consent_asks_hear_how_the_yes_is_given(ask):
+    text = answer_for(ask)
+    assert YOUTUBE_CONSENT_TEXT in text
+    assert 'youtube_consent={"userConsented": true' in text
+    assert "approveUrl" in text
+    assert WORKSPACE_APPROVAL_TEXT not in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "User wants to turn off the workspace setting that requires posts to be approved before they publish",
+        "Publish posts without approval",
+    ],
+)
+def test_workspace_approval_asks_hear_where_the_owner_turns_it_off(ask):
+    text = answer_for(ask)
+    assert WORKSPACE_APPROVAL_TEXT in text
+    assert "No tool or API call changes it" in text
+    assert YOUTUBE_CONSENT_TEXT not in text
+    assert "no unattended auto-reply" not in text
+
+
+def test_auto_reply_without_approval_keeps_its_answer():
+    text = answer_for("Auto-reply to Facebook comments without approval")
+    assert "no unattended auto-reply" in text
+    assert WORKSPACE_APPROVAL_TEXT not in text
