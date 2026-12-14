@@ -55,9 +55,11 @@ import {
  * 5. Each refund, once the invoice is accepted: a corrective by differences
  *    (R1 for a full invoice, R5 for a simplified one) for what was refunded,
  *    capped at what is left on the charge.
- * 6. Each document accepted by Batuz is emailed to the buyer once, with the
+ * 6. Only where `TICKETBAI_CUSTOMER_DOCUMENTS=on` (`ticketbaiCustomerDocuments`):
+ *    each document accepted by Batuz is emailed to the buyer once, with the
  *    PDF (`invoice-pdf.ts`). Never before: a 200 from Verifacti is not
- *    accepted.
+ *    accepted. Elsewhere the document is marked `emailSkipped`, and the
+ *    customer sees only Stripe's own invoices and receipts.
  *
  * The record `ticketbai_invoices/{chargeId}` holds it all, with an `outcome`
  * the admin list and the reconcile cron query by.
@@ -104,6 +106,8 @@ export interface TaxDocument {
   emailedAt: string | null;
   emailClaimedAt: string | null;
   emailError: string | null;
+  /** Not emailed because customer documents were off when it was accepted; final, never sent later. */
+  emailSkipped?: boolean;
   /** A corrective's refund, minor units of the charge currency. */
   refundId?: string;
   refundAmount?: number;
@@ -151,6 +155,8 @@ export interface SyncDeps {
   now?: () => Date;
   /** Sends one accepted document to the buyer. Defaults to `sendTaxDocumentEmail`. */
   email?: (record: ChargeInvoiceRecord, doc: TaxDocument) => Promise<void>;
+  /** Whether accepted documents are emailed to the buyer. Defaults to `ticketbaiCustomerDocuments()`. */
+  customerDocuments?: boolean;
   /** How long to wait after a send before reading Batuz's answer once; 0 skips the read. */
   settleMs?: number;
 }
@@ -180,6 +186,17 @@ export function ticketbaiEnabled(deps: SyncDeps = {}): boolean {
   return !!deps.provider || !!verifactiConfig();
 }
 
+/**
+ * Whether customers get their TicketBAI documents at all: the email of each
+ * accepted one, the links in Settings · Invoices and the PDF route. Only with
+ * `TICKETBAI_CUSTOMER_DOCUMENTS=on` (dev, for the end-to-end test). Off by
+ * default: customers see only Stripe's invoices and receipts, and the
+ * TicketBAI documents are for the tax filing.
+ */
+export function ticketbaiCustomerDocuments(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.TICKETBAI_CUSTOMER_DOCUMENTS?.trim() === 'on';
+}
+
 /** The series of a document, with this environment's prefix. */
 export function seriesFor(prefix: string, type: InvoiceType, corrective: boolean): string {
   return `${prefix}${corrective ? (type === 'simplified' ? 'RS' : 'R') : type === 'simplified' ? 'S' : 'F'}`;
@@ -193,7 +210,7 @@ export function chargeOutcome(record: Pick<ChargeInvoiceRecord, 'needsAttention'
     (d.status === 'reserved' && !!d.lastError) || d.status === 'rejected' || d.status === 'accepted_with_errors' || d.cancellation?.status === 'rejected';
   if (record.refundIssue || docs.some(failed)) return 'failed';
   const waiting = (d: TaxDocument) =>
-    d.status === 'reserved' || d.status === 'pending' || d.cancellation?.status === 'pending' || (SENT_STATES.has(d.status) && !d.emailedAt && d.emailError !== 'no_email');
+    d.status === 'reserved' || d.status === 'pending' || d.cancellation?.status === 'pending' || (SENT_STATES.has(d.status) && !d.emailedAt && !d.emailSkipped && d.emailError !== 'no_email');
   if (!record.invoice || docs.some(waiting)) return 'waiting';
   return 'done';
 }
@@ -479,7 +496,11 @@ class Runner {
   /** Email each accepted document once. Claimed in a transaction, so a webhook and a sync racing send one email. */
   async emailAccepted(record: ChargeInvoiceRecord, refundId: string | null): Promise<void> {
     const doc = docOf(record, refundId);
-    if (!doc || !SENT_STATES.has(doc.status) || doc.emailedAt || doc.emailClaimedAt) return;
+    if (!doc || !SENT_STATES.has(doc.status) || doc.emailedAt || doc.emailClaimedAt || doc.emailSkipped) return;
+    if (!(this.deps.customerDocuments ?? ticketbaiCustomerDocuments())) {
+      await patchDocument(this.ref, refundId, { emailSkipped: true, emailError: null });
+      return;
+    }
     if (!record.buyer?.email) {
       await patchDocument(this.ref, refundId, { emailError: 'no_email' });
       return;
