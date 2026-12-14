@@ -10,7 +10,7 @@
 >
 > **Changes from the template:** "We", the project name and the submission instructions are filled in; the signature tables are replaced by the GitHub comment above (Section "Signing"). Everything else is the template's text.
 >
-> **Draft:** the entries marked `[PLACEHOLDER: …]` are still to be filled in, and this text is to be reviewed by a lawyer before the CLA check is required.
+> **Draft:** this text is to be reviewed by a lawyer before the CLA check is required.
 
 ---
 
@@ -22,7 +22,7 @@ based on the
 
 (including the Traditional Patent License OPTION)
 
-Thank you for your interest in contributing to `[PLACEHOLDER: legal name of the Polynode entity]`'s Antwork ("We" or "Us").
+Thank you for your interest in contributing to POLYNODE TECHNOLOGIES, S.L.'s Antwork ("We" or "Us").
 
 The purpose of this contributor agreement ("Agreement") is to clarify and document the rights granted by contributors to Us. To make this document effective, please follow the instructions at <https://github.com/polynode-co/antwork/blob/dev/CONTRIBUTING.md#contributor-licence-agreement>.
 
@@ -40,7 +40,7 @@ This process only serves for the transfer of economic rights. So-called moral ri
 
 ### How to use this FLA
 
-If You are an employee and have created the Contribution as part of your employment, You need to have Your employer approve this Agreement. If You do not own the Copyright in Your Contribution, any other author of the Contribution should also sign this. In any event, please contact Us at `[PLACEHOLDER: contact email for licensing questions]`.
+If You are an employee and have created the Contribution as part of your employment, You need to have Your employer approve this Agreement. If You do not own the Copyright in Your Contribution, any other author of the Contribution should also sign this. In any event, please contact Us at iker.gonzalez@antwork.io.
 
 ### Definitions
 
@@ -128,7 +128,7 @@ In the event of a termination of this Agreement Sections "Disclaimer", "Term" an
 
 ### Miscellaneous
 
-This Agreement and all disputes, claims, actions, suits or other proceedings arising out of this agreement or relating in any way to it shall be governed by the laws of `[PLACEHOLDER: jurisdiction (country, and region if any)]` excluding its private international law provisions.
+This Agreement and all disputes, claims, actions, suits or other proceedings arising out of this agreement or relating in any way to it shall be governed by the laws of Spain excluding its private international law provisions.
 
 This Agreement sets out the entire agreement between You and Us for Your Contributions to Us and overrides all other agreements or understandings.
 
@@ -142,7 +142,7 @@ You agree to notify Us of any facts or circumstances of which you become aware t
 
 You accept this Agreement by posting, from Your GitHub account, the comment `I have read the Antwork CLA and I hereby sign it` on a pull request to Antwork. The date of that comment is the date of Your signature, and Your GitHub account identifies You.
 
-**Us:** `[PLACEHOLDER: legal name of the Polynode entity]`, `[PLACEHOLDER: registered address]`.
+**Us:** POLYNODE TECHNOLOGIES, S.L., CL/ GORDONIZ, 22 - 7, 48012 Bilbao (Bizkaia), Spain.
 
 ---
 
