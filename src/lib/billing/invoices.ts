@@ -2,7 +2,7 @@ import Stripe from 'stripe';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { stripeSecretKey } from './billing-off';
-import { taxDocumentsForCustomer, type CustomerTaxDocument } from './invoicing/ticketbai-invoicing';
+import { taxDocumentsForCustomer, ticketbaiCustomerDocuments, type CustomerTaxDocument } from './invoicing/ticketbai-invoicing';
 
 /**
  * The account's Stripe invoices, for Settings · Invoices (#3321): every
@@ -37,8 +37,9 @@ export interface InvoiceRow {
   /**
    * The TicketBAI invoice of the charge that paid it, and the corrective of
    * each refund, once Batuz accepted them (`billing/invoicing`): their PDFs
-   * come from `/api/billing/invoices/{chargeId}/pdf?doc=…`. Empty when
-   * TicketBAI invoicing is off or nothing is accepted yet.
+   * come from `/api/billing/invoices/{chargeId}/pdf?doc=…`. Only where
+   * `TICKETBAI_CUSTOMER_DOCUMENTS=on` (`ticketbaiCustomerDocuments`); elsewhere
+   * customers see Stripe's invoices only.
    */
   taxDocuments?: TaxDocumentLink[];
 }
@@ -127,11 +128,15 @@ export async function listInvoicesForUser(
     throw error;
   }
   const last = list.data[list.data.length - 1];
-  const taxDocs = await taxDocumentsForCustomer(customer).catch((error) => {
-    // error-reporting: log-only — the Stripe invoices still list; their TicketBAI PDFs show on the next load.
-    console.warn('[Invoices] TicketBAI documents could not be read', error instanceof Error ? error.message : String(error));
-    return new Map<string, CustomerTaxDocument[]>();
-  });
+  // Customers see Stripe's invoices only; the TicketBAI ones are listed where the switch is on (dev).
+  let taxDocs = new Map<string, CustomerTaxDocument[]>();
+  if (ticketbaiCustomerDocuments()) {
+    taxDocs = await taxDocumentsForCustomer(customer).catch((error) => {
+      // error-reporting: log-only — the Stripe invoices still list; their TicketBAI PDFs show on the next load.
+      console.warn('[Invoices] TicketBAI documents could not be read', error instanceof Error ? error.message : String(error));
+      return new Map<string, CustomerTaxDocument[]>();
+    });
+  }
   return {
     invoices: list.data
       .map(toInvoiceRow)

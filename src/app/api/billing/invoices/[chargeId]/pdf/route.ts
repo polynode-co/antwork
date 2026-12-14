@@ -3,7 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { billingOffNotFound } from '@/lib/billing/billing-off-route';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { stripeCustomerOf } from '@/lib/billing/invoices';
-import { customerTaxDocument } from '@/lib/billing/invoicing/ticketbai-invoicing';
+import { customerTaxDocument, ticketbaiCustomerDocuments } from '@/lib/billing/invoicing/ticketbai-invoicing';
 import { documentFileName, renderInvoicePdf } from '@/lib/billing/invoicing/invoice-pdf';
 
 export const runtime = 'nodejs';
@@ -14,11 +14,13 @@ export const dynamic = 'force-dynamic';
  * (Settings · Invoices): `?doc=invoice` (default) or `?doc=<refund id>` for a
  * corrective, `?locale=es|en`. Only a document Batuz accepted, and only on the
  * caller's own Stripe customer, read from their user document; anything else
- * is a 404.
+ * is a 404. Every request is a 404 unless `TICKETBAI_CUSTOMER_DOCUMENTS=on`
+ * (dev): customers see Stripe's invoices only.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ chargeId: string }> }) {
   const off = billingOffNotFound();
   if (off) return off;
+  if (!ticketbaiCustomerDocuments()) return NextResponse.json({ error: 'not_found' }, { status: 404 });
   let userId: string | undefined;
   try {
     const authResult = await verifyAuthOrRespond(request, { checkRevoked: true });

@@ -2,7 +2,8 @@
  * GET /api/billing/invoices (#3321): the signed-in user's own Stripe
  * invoices, paged. The customer comes from the caller's user document and
  * nothing in the request can name another one; with no Stripe customer the
- * answer is empty and Stripe is never called.
+ * answer is empty and Stripe is never called. The TicketBAI documents and
+ * their PDF route reach customers only where TICKETBAI_CUSTOMER_DOCUMENTS=on.
  */
 
 const list = jest.fn()
@@ -10,8 +11,28 @@ jest.mock('stripe', () => jest.fn().mockImplementation(() => ({ invoices: { list
 
 let users: Record<string, Record<string, unknown> | undefined> = {}
 const docFor = jest.fn((id: string) => ({ get: async () => ({ data: () => users[id] }) }))
+// One accepted TicketBAI invoice of cus_A's charge ch_1, paid by in_1.
+const ticketbaiRecord = {
+  chargeId: 'ch_1',
+  stripeInvoiceId: 'in_1',
+  customerId: 'cus_A',
+  locale: 'en',
+  buyer: null,
+  invoice: { series: 'F', number: '2026-000001', status: 'accepted', corrects: null, total: 22.99 },
+  correctives: {},
+}
+const ticketbaiQuery = jest.fn(async () => ({ docs: [{ id: 'ch_1', data: () => ticketbaiRecord }] }))
+const ticketbaiDoc = jest.fn((id: string) => ({ get: async () => ({ exists: id === 'ch_1', data: () => ticketbaiRecord }) }))
 jest.mock('@/lib/firebase-admin', () => ({
-  getAdminDb: () => ({ collection: () => ({ doc: docFor }) }),
+  getAdminDb: () => ({
+    collection: (name: string) =>
+      name === 'ticketbai_invoices' ? { where: () => ({ get: ticketbaiQuery }), doc: ticketbaiDoc } : { doc: docFor },
+  }),
+}))
+const renderInvoicePdf = jest.fn(async () => new Uint8Array([37, 80, 68, 70]))
+jest.mock('@/lib/billing/invoicing/invoice-pdf', () => ({
+  renderInvoicePdf: (...args: unknown[]) => (renderInvoicePdf as (...a: unknown[]) => unknown)(...args),
+  documentFileName: () => 'F-2026-000001.pdf',
 }))
 let caller = 'uid-a'
 jest.mock('@/lib/api-auth', () => ({
@@ -25,6 +46,8 @@ jest.mock('@/lib/api-error', () => ({
 }))
 
 import { GET } from '@/app/api/billing/invoices/route'
+import { GET as GET_PDF } from '@/app/api/billing/invoices/[chargeId]/pdf/route'
+import { verifyAuthOrRespond } from '@/lib/api-auth'
 
 function invoice(id: string, over: Record<string, unknown> = {}) {
   return {
@@ -49,7 +72,11 @@ const get = (query = '') =>
 
 beforeEach(() => {
   process.env.STRIPE_SECRET_KEY = 'sk_test_x'
+  delete process.env.TICKETBAI_CUSTOMER_DOCUMENTS
   list.mockReset()
+  ticketbaiQuery.mockClear()
+  renderInvoicePdf.mockClear()
+  ;(verifyAuthOrRespond as jest.Mock).mockClear()
   caller = 'uid-a'
   users = { 'uid-a': { stripeCustomerId: 'cus_A' }, 'uid-b': { stripeCustomerId: 'cus_B' }, 'uid-free': {} }
 })
@@ -130,5 +157,45 @@ describe('GET /api/billing/invoices', () => {
   it('reports any other Stripe failure as a 500', async () => {
     list.mockRejectedValue(new Error('boom'))
     expect((await get()).status).toBe(500)
+  })
+
+  it('lists Stripe invoices only, without the TicketBAI documents, by default', async () => {
+    list.mockResolvedValue({ data: [invoice('in_1')], has_more: false })
+    const body = await (await get()).json()
+    expect(body.invoices[0]).not.toHaveProperty('taxDocuments')
+    expect(body.invoices[0]).toMatchObject({ pdfUrl: 'https://pay.stripe.com/invoice/in_1/pdf', hostedUrl: 'https://invoice.stripe.com/i/in_1' })
+    expect(ticketbaiQuery).not.toHaveBeenCalled()
+  })
+
+  it('adds the TicketBAI documents where TICKETBAI_CUSTOMER_DOCUMENTS is on', async () => {
+    process.env.TICKETBAI_CUSTOMER_DOCUMENTS = 'on'
+    list.mockResolvedValue({ data: [invoice('in_1')], has_more: false })
+    const body = await (await get()).json()
+    expect(body.invoices[0].taxDocuments).toEqual([{ chargeId: 'ch_1', doc: 'invoice', label: 'F 2026-000001', corrective: false }])
+  })
+})
+
+describe('GET /api/billing/invoices/[chargeId]/pdf', () => {
+  const getPdf = (chargeId: string) =>
+    GET_PDF(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { nextUrl: new URL(`https://antwork.io/api/billing/invoices/${chargeId}/pdf`), headers: new Headers() } as any,
+      { params: Promise.resolve({ chargeId }) }
+    )
+
+  it('is a 404 for everyone by default, before reading anything', async () => {
+    const res = await getPdf('ch_1')
+    expect(res.status).toBe(404)
+    expect(verifyAuthOrRespond).not.toHaveBeenCalled()
+    expect(renderInvoicePdf).not.toHaveBeenCalled()
+  })
+
+  it("serves the caller's own accepted document where TICKETBAI_CUSTOMER_DOCUMENTS is on", async () => {
+    process.env.TICKETBAI_CUSTOMER_DOCUMENTS = 'on'
+    const res = await getPdf('ch_1')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toBe('application/pdf')
+    caller = 'uid-b'
+    expect((await getPdf('ch_1')).status).toBe(404)
   })
 })

@@ -107,6 +107,7 @@ import {
   reconcileTicketbaiInvoices,
   syncChargeInvoices,
   taxDocumentsForCustomer,
+  ticketbaiCustomerDocuments,
   type ChargeInvoiceRecord,
 } from '@/lib/billing/invoicing/ticketbai-invoicing'
 import { renderInvoicePdf } from '@/lib/billing/invoicing/invoice-pdf'
@@ -407,6 +408,12 @@ describe('the Verifacti config', () => {
     expect(() => verifactiConfig(env)).toThrow(/VERIFACTI_ALLOW_LIVE/)
     expect(verifactiConfig({ ...env, VERIFACTI_ALLOW_LIVE: 'true' })).toMatchObject({ live: true })
   })
+
+  it('keeps the documents from customers unless TICKETBAI_CUSTOMER_DOCUMENTS is on', () => {
+    expect(ticketbaiCustomerDocuments({} as NodeJS.ProcessEnv)).toBe(false)
+    expect(ticketbaiCustomerDocuments({ TICKETBAI_CUSTOMER_DOCUMENTS: 'true' } as unknown as NodeJS.ProcessEnv)).toBe(false)
+    expect(ticketbaiCustomerDocuments({ TICKETBAI_CUSTOMER_DOCUMENTS: ' on ' } as unknown as NodeJS.ProcessEnv)).toBe(true)
+  })
 })
 
 describe('the Verifacti client', () => {
@@ -497,7 +504,7 @@ describe('issuing through Verifacti', () => {
     }),
   }
   const email = jest.fn(async () => undefined)
-  const deps = () => ({ provider, email, settleMs: 0, now: () => now, ecb: { eurPer: async () => 1 } })
+  const deps = () => ({ provider, email, customerDocuments: true, settleMs: 0, now: () => now, ecb: { eurPer: async () => 1 } })
   const record = () => db.docs.get('ticketbai_invoices/ch_1') as ChargeInvoiceRecord
   const creates = () => calls.filter((c) => c.op === 'create')
 
@@ -529,6 +536,24 @@ describe('issuing through Verifacti', () => {
     await syncChargeInvoices(stripe, 'ch_1', deps())
     expect(creates()).toHaveLength(1)
     expect(email).toHaveBeenCalledTimes(1)
+  })
+
+  it('emails nothing with customer documents off, and the invoice and its corrective are done', async () => {
+    const off = () => ({ ...deps(), customerDocuments: false })
+    expect(await syncChargeInvoices(stripe, 'ch_1', off())).toEqual({ outcome: 'done', sent: 1 })
+    refunds = [{ id: 're_1', status: 'succeeded', amount: 1210, created: CREATED + 10 }]
+    expect(await syncChargeInvoices(stripe, 'ch_1', off())).toEqual({ outcome: 'done', sent: 1 })
+    expect(email).not.toHaveBeenCalled()
+    expect(record().invoice).toMatchObject({ status: 'accepted', emailSkipped: true, emailedAt: null, emailError: null, emailClaimedAt: null })
+    expect(record().correctives.re_1).toMatchObject({ status: 'accepted', emailSkipped: true, emailedAt: null, emailError: null })
+    expect(record()).toMatchObject({ outcome: 'done', waitingSince: null })
+    // Still registered and stored: both documents went to Verifacti.
+    expect(creates().map((c) => c.body!.serie)).toEqual(['F', 'R'])
+
+    // A skipped document stays skipped when the switch is turned on later.
+    await syncChargeInvoices(stripe, 'ch_1', deps())
+    expect(email).not.toHaveBeenCalled()
+    expect(record().outcome).toBe('done')
   })
 
   it('does not email before Batuz accepts', async () => {
