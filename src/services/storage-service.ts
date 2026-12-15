@@ -149,7 +149,8 @@ export class StorageService {
     const put = await send(authorization.uploadUrl, 'PUT', { 'Content-Type': contentType });
 
     if (!put.ok) {
-      throw new Error(`Upload failed (${put.status})`);
+      // The status as a field too, for the failure event (`uploadFailureDetail`).
+      throw Object.assign(new Error(`Upload failed (${put.status})`), { httpStatus: put.status });
     }
 
     return authorization.publicUrl;
