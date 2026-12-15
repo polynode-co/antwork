@@ -104,12 +104,14 @@ import {
   applyProviderStatuses,
   cancelChargeInvoice,
   chargeOutcome,
+  reconcileSince,
   reconcileTicketbaiInvoices,
   syncChargeInvoices,
   taxDocumentsForCustomer,
   ticketbaiCustomerDocuments,
   type ChargeInvoiceRecord,
 } from '@/lib/billing/invoicing/ticketbai-invoicing'
+import { backfillTicketbaiInvoices, type BackfillResult } from '@/lib/billing/invoicing/ticketbai-backfill'
 import { renderInvoicePdf } from '@/lib/billing/invoicing/invoice-pdf'
 import { renderTaxDocumentEmail } from '@/lib/billing/invoicing/tax-document-email'
 import { log } from '@/lib/log'
@@ -456,12 +458,16 @@ describe('issuing through Verifacti', () => {
   let buyer: Json
   let taxes: Json
   let chargeAmount: number
+  /** What `charges.list` answers, newest first as Stripe does. */
+  let listed: Json[]
+  const at = (time: string) => Date.parse(time) / 1000
+  const paid = (id: string, created: number, over: Json = {}) => ({ id, status: 'succeeded', paid: true, amount: 1210, currency: 'eur', created, customer: 'cus_1', payment_intent: `pi_${id}`, billing_details: {}, ...over })
   const stripe = {
     charges: {
       retrieve: jest.fn(async (id: string) => ({ id, status: 'succeeded', amount: chargeAmount, currency: 'eur', created: CREATED, customer: 'cus_1', payment_intent: 'pi_1', billing_details: {} })),
-      list: jest.fn(() => (async function* () { yield { id: 'ch_missing', status: 'succeeded', amount: 1210, paid: true } })()),
+      list: jest.fn((_params?: Json) => (async function* () { yield* listed })()),
     },
-    customers: { retrieve: jest.fn(async () => ({ id: 'cus_1', preferred_locales: ['es-ES'] })) },
+    customers: { retrieve: jest.fn(async (id: string) => ({ id, preferred_locales: ['es-ES'], email: id === 'cus_ours' ? 'someone@polynode.co' : 'buyer@example.com' })) },
     invoicePayments: { list: jest.fn(async () => ({ data: [{ invoice: 'in_1' }] })) },
     invoices: {
       retrieve: jest.fn(async () => ({ id: 'in_1', customer_tax_ids: [], customer_address: { line1: 'Calle Mayor 1', line2: null, postal_code: '48001', city: 'Bilbao', state: 'Bizkaia', country: 'ES' }, ...buyer })),
@@ -515,6 +521,7 @@ describe('issuing through Verifacti', () => {
     buyer = { customer_name: 'Empresa de ejemplo SL', customer_email: 'billing@example.com', customer_tax_ids: [{ type: 'eu_vat', value: 'ESA15022510' }] }
     taxes = { amount: 210, taxable_amount: 1000, tax_behavior: 'exclusive', taxability_reason: 'standard_rated', tax_rate_details: { tax_rate: 'txr_1' } }
     chargeAmount = 1210
+    listed = [paid('ch_missing', at('2026-12-11T10:00:00Z'))]
     calls = []
     failNext = null
     states = new Map()
@@ -689,8 +696,150 @@ describe('issuing through Verifacti', () => {
     await syncChargeInvoices(stripe, 'ch_1', { ...deps(), provider: pending })
     now = new Date('2026-12-12T10:00:00Z')
     const result = await reconcileTicketbaiInvoices(stripe, { ...deps(), provider: pending })
-    expect(result).toMatchObject({ checked: 1, failed: 0, missing: ['ch_missing'], stale: ['ch_1'] })
+    expect(result).toMatchObject({ checked: 1, failed: 0, missing: ['ch_missing'], uninvoiced: [], stale: ['ch_1'] })
     expect(log.warn).toHaveBeenCalledWith('ticketbai invoices need attention', expect.objectContaining({ event: 'ticketbai_invoices_need_attention', missing_count: 1, not_accepted_count: 1 }))
+  })
+
+  it('reconciles: reports every older paid charge still without an invoice, and does not invoice it', async () => {
+    db.docs.set('users/u1', { email: 'test@polynode.co', stripeCustomerId: 'cus_team' })
+    db.docs.set('ticketbai_invoices/ch_done', { chargeId: 'ch_done', outcome: 'done' })
+    listed = [
+      paid('ch_old', at('2026-11-02T09:00:00Z')),
+      paid('ch_done', at('2026-11-01T09:00:00Z')),
+      paid('ch_ours', at('2026-10-30T09:00:00Z'), { customer: 'cus_ours' }),
+      paid('ch_team', at('2026-10-29T09:00:00Z'), { customer: 'cus_team' }),
+      paid('ch_no_invoice', at('2026-10-28T09:00:00Z'), { payment_intent: null }),
+      paid('ch_declined', at('2026-10-27T09:00:00Z'), { status: 'failed', paid: false }),
+      paid('ch_first', at('2026-10-16T09:00:00Z')),
+    ]
+    const result = await reconcileTicketbaiInvoices(stripe, deps())
+    expect(result).toMatchObject({ missing: [], uninvoiced: ['ch_old', 'ch_first'], stale: [] })
+    expect(creates()).toHaveLength(0)
+    expect(db.docs.has('ticketbai_invoices/ch_old')).toBe(false)
+    // The listing starts on the configured day, not a few days back.
+    expect((stripe.charges.list as jest.Mock).mock.calls.at(-1)![0].created.gte).toBe(at('2026-10-16T00:00:00Z'))
+    expect(log.warn).toHaveBeenCalledWith('ticketbai invoices need attention', expect.objectContaining({ uninvoiced_charge_ids: ['ch_old', 'ch_first'], uninvoiced_count: 2, missing_count: 0 }))
+
+    // Night after night, until they are invoiced.
+    expect((await reconcileTicketbaiInvoices(stripe, deps())).uninvoiced).toEqual(['ch_old', 'ch_first'])
+  })
+
+  it('reconciles from TICKETBAI_RECONCILE_SINCE when it names a day', () => {
+    const env = (value?: string) => ({ TICKETBAI_RECONCILE_SINCE: value }) as unknown as NodeJS.ProcessEnv
+    expect(reconcileSince(env()).toISOString()).toBe('2026-10-16T00:00:00.000Z')
+    expect(reconcileSince(env(' 2027-01-01 ')).toISOString()).toBe('2027-01-01T00:00:00.000Z')
+    expect(reconcileSince(env('last month')).toISOString()).toBe('2026-10-16T00:00:00.000Z')
+    expect(reconcileSince(env('2027-13-45')).toISOString()).toBe('2026-10-16T00:00:00.000Z')
+  })
+
+  describe('the backfill', () => {
+    const FROM = new Date('2026-10-16T00:00:00Z')
+    const run = async (options: { dryRun: boolean; limit?: number }, d: Json = deps()) => {
+      const result = await backfillTicketbaiInvoices(stripe, { from: FROM, ...options }, d)
+      if ('error' in result) throw new Error(result.error)
+      return result as BackfillResult
+    }
+    const byId = (result: BackfillResult) => Object.fromEntries(result.rows.map((r) => [r.chargeId, r]))
+
+    beforeEach(() => {
+      db.docs.set('users/u1', { email: 'test@polynode.co', stripeCustomerId: 'cus_team' })
+      db.docs.set('ticketbai_invoices/ch_done', { chargeId: 'ch_done', outcome: 'done', invoice: { status: 'accepted' } })
+      db.docs.set('ticketbai_invoices/ch_listed', { chargeId: 'ch_listed', outcome: 'needs_attention', invoice: null })
+      listed = [
+        paid('ch_new', at('2026-12-05T09:00:00Z')),
+        paid('ch_done', at('2026-12-04T09:00:00Z')),
+        paid('ch_listed', at('2026-12-03T09:00:00Z')),
+        paid('ch_billing', at('2026-11-20T09:00:00Z'), { billing_details: { email: 'Someone@Polynode.co' } }),
+        paid('ch_ours', at('2026-11-10T09:00:00Z'), { customer: { id: 'cus_ours', email: 'someone@polynode.co' } }),
+        paid('ch_team', at('2026-11-05T09:00:00Z'), { customer: 'cus_team' }),
+        paid('ch_no_invoice', at('2026-11-01T09:00:00Z'), { payment_intent: null }),
+        paid('ch_declined', at('2026-10-27T09:00:00Z'), { status: 'failed', paid: false }),
+        paid('ch_old', at('2026-10-16T09:00:00Z')),
+      ]
+    })
+
+    it('dry run: says what it would do with each charge, oldest first, and changes nothing', async () => {
+      const before = JSON.stringify([...db.docs.entries()])
+      const result = await run({ dryRun: true })
+      expect(result.rows.map((r) => r.chargeId)).toEqual(['ch_old', 'ch_no_invoice', 'ch_team', 'ch_ours', 'ch_billing', 'ch_listed', 'ch_done', 'ch_new'])
+      expect(byId(result)).toMatchObject({
+        ch_old: { created: '2026-10-16T09:00:00.000Z', amount: 1210, currency: 'eur', action: 'invoice', invoiceType: 'full', eur: 12.1 },
+        ch_new: { action: 'invoice', eur: 12.1 },
+        ch_done: { action: 'skip', reason: 'already_invoiced' },
+        ch_listed: { action: 'skip', reason: 'on_admin_list' },
+        ch_billing: { action: 'skip', reason: 'internal_account' },
+        ch_ours: { action: 'skip', reason: 'internal_account' },
+        ch_team: { action: 'skip', reason: 'internal_account' },
+        ch_no_invoice: { action: 'skip', reason: 'no_stripe_invoice' },
+      })
+      expect(result.summary).toEqual({ charges: 8, toInvoice: 2, needsAttention: 0, internal: 3, alreadyInvoiced: 1, onAdminList: 1, noStripeInvoice: 1, eurTotal: 24.2, invoiced: 0, failed: 0, remaining: 0 })
+      expect(calls).toEqual([])
+      expect(JSON.stringify([...db.docs.entries()])).toBe(before)
+      expect((stripe.charges.list as jest.Mock).mock.calls.at(-1)![0]).toMatchObject({ created: { gte: at('2026-10-16T00:00:00Z'), lte: at('2026-12-10T09:00:00Z') } })
+    })
+
+    it('dry run: names the charge the code will not invoice alone, and works with invoicing off', async () => {
+      taxes = { ...taxes, tax_rate_details: { tax_rate: 'txr_de' } }
+      ;(stripe.taxRates.retrieve as jest.Mock).mockResolvedValueOnce({ id: 'txr_de', percentage: 19, country: 'DE' })
+      const result = await run({ dryRun: true }, { now: () => now })
+      expect(byId(result).ch_old).toMatchObject({ action: 'needs_attention', reason: 'other_eu_vat' })
+      expect(result.summary).toMatchObject({ toInvoice: 1, needsAttention: 1, eurTotal: 12.1 })
+    })
+
+    it('invoices through the webhook’s own path: issued today, the charge’s day as operation date, never emailed', async () => {
+      ;(stripe.charges.retrieve as jest.Mock).mockImplementation(async (id: string) => listed.find((c) => c.id === id))
+      const result = await run({ dryRun: false })
+      expect(creates().map((c) => [c.key, c.body!.numero, c.body!.fecha_expedicion, c.body!.fecha_operacion])).toEqual([
+        ['antwork-ch_old-10-12-2026', '2026-000001', '10-12-2026', '16-10-2026'],
+        ['antwork-ch_new-10-12-2026', '2026-000002', '10-12-2026', '05-12-2026'],
+      ])
+      expect(byId(result)).toMatchObject({ ch_old: { action: 'invoice', outcome: 'done' }, ch_new: { action: 'invoice', outcome: 'done' }, ch_team: { action: 'skip', reason: 'internal_account' } })
+      expect(result.summary).toMatchObject({ invoiced: 2, failed: 0, remaining: 0 })
+      // `deps()` has customer documents on: the backfill still emails nobody.
+      expect(email).not.toHaveBeenCalled()
+      expect(db.docs.get('ticketbai_invoices/ch_old')).toMatchObject({ outcome: 'done', invoice: { status: 'accepted', emailSkipped: true, emailedAt: null } })
+      for (const id of ['ch_team', 'ch_ours', 'ch_billing', 'ch_no_invoice']) expect(db.docs.has(`ticketbai_invoices/${id}`)).toBe(false)
+
+      // Run again: every charge is skipped, nothing is sent twice.
+      const again = await run({ dryRun: false })
+      expect(creates()).toHaveLength(2)
+      expect(again.summary).toMatchObject({ toInvoice: 0, alreadyInvoiced: 3, invoiced: 0 })
+    })
+
+    it('sends at most `limit` charges a run and says how many are left', async () => {
+      const first = await run({ dryRun: false, limit: 1 })
+      expect(creates().map((c) => c.key)).toEqual(['antwork-ch_old-10-12-2026'])
+      expect(byId(first).ch_new).toMatchObject({ action: 'invoice', deferred: true })
+      expect(first.summary).toMatchObject({ invoiced: 1, remaining: 1 })
+      const second = await run({ dryRun: false, limit: 1 })
+      expect(creates().map((c) => c.key)).toEqual(['antwork-ch_old-10-12-2026', 'antwork-ch_new-10-12-2026'])
+      expect(second.summary).toMatchObject({ invoiced: 1, remaining: 0, alreadyInvoiced: 2 })
+    })
+
+    it('stops after three failures in a row, and leaves the rest for the next run', async () => {
+      listed = ['a', 'b', 'c', 'd', 'e'].map((id, i) => paid(`ch_${id}`, at('2026-11-01T09:00:00Z') + i)).reverse()
+      const down = { ...provider, create: jest.fn(async () => { throw new VerifactiError(503, 'down') }) }
+      const result = await run({ dryRun: false }, { ...deps(), provider: down })
+      expect(down.create).toHaveBeenCalledTimes(3)
+      expect(result.stopped).toBe('consecutive_failures')
+      expect(result.rows.map((r) => r.error ?? (r.deferred ? 'deferred' : r.outcome))).toEqual(['down', 'down', 'down', 'deferred', 'deferred'])
+      expect(result.summary).toMatchObject({ invoiced: 0, failed: 3, remaining: 2 })
+      // A failed send keeps its number on the admin list; the backfill does not send it again.
+      expect((await run({ dryRun: true })).rows.map((r) => r.reason ?? r.action)).toEqual(['on_admin_list', 'on_admin_list', 'on_admin_list', 'invoice', 'invoice'])
+    })
+
+    it('refuses to run where invoicing is off', async () => {
+      expect(await backfillTicketbaiInvoices(stripe, { from: FROM, dryRun: false }, { now: () => now })).toEqual({ error: 'not_configured' })
+      expect(db.docs.has('ticketbai_invoices/ch_old')).toBe(false)
+    })
+
+    it('does not take a charge for a customer’s when the lookup fails', async () => {
+      ;(stripe.customers.retrieve as jest.Mock).mockRejectedValueOnce(new Error('stripe is down'))
+      listed = [paid('ch_team', at('2026-11-05T09:00:00Z'), { customer: 'cus_team' })]
+      const result = await run({ dryRun: false })
+      expect(result.rows[0]).toMatchObject({ error: 'stripe is down' })
+      expect(creates()).toHaveLength(0)
+    })
   })
 })
 

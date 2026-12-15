@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { log } from '@/lib/log';
 import { eurRateForCharge, type EcbRates, type EurRate } from './exchange-rate';
+import { isInternalCharge } from './internal-charge';
 import {
   invoiceTotals,
   planCorrective,
@@ -216,7 +217,7 @@ export function chargeOutcome(record: Pick<ChargeInvoiceRecord, 'needsAttention'
 }
 
 /** The Stripe invoice a charge paid, if any. */
-async function stripeInvoiceIdForCharge(stripe: Stripe, charge: Stripe.Charge): Promise<string | null> {
+export async function stripeInvoiceIdForCharge(stripe: Stripe, charge: Stripe.Charge): Promise<string | null> {
   const pi = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
   if (!pi) return null;
   const payments = await stripe.invoicePayments.list({ payment: { type: 'payment_intent', payment_intent: pi }, limit: 1 });
@@ -777,16 +778,31 @@ export async function ticketbaiInvoicesNeedingAction(): Promise<AdminRow[]> {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** How far back the reconcile looks for a paid charge without a record. */
+/** How far back the reconcile invoices a paid charge without a record by itself. */
 const MISSING_LOOKBACK_DAYS = 3;
 /** A charge younger than this is still in its own webhook's hands. */
 const MISSING_GRACE_MS = 60 * 60 * 1000;
+/** The first day the reconcile checks charges from, unless `TICKETBAI_RECONCILE_SINCE` says another. */
+const RECONCILE_SINCE_DEFAULT = '2026-10-16';
+
+/**
+ * The day (UTC) from which every paid charge must have its invoice:
+ * `TICKETBAI_RECONCILE_SINCE` (`YYYY-MM-DD`), or the default. Moving it
+ * forward shortens the nightly listing once the older charges are settled.
+ */
+export function reconcileSince(env: NodeJS.ProcessEnv = process.env): Date {
+  const value = env.TICKETBAI_RECONCILE_SINCE?.trim() ?? '';
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : RECONCILE_SINCE_DEFAULT;
+  return new Date(`${day}T00:00:00Z`);
+}
 
 export interface ReconcileResult {
   checked: number;
   failed: number;
-  /** Paid charges found without a record, and invoiced now. */
+  /** Paid charges of the last days found without a record, and invoiced now. */
   missing: string[];
+  /** Older paid charges, since `reconcileSince`, with no record: a gap for the admin's backfill, not invoiced here. */
+  uninvoiced: string[];
   /** Charges not done a day after they stopped being done. */
   stale: string[];
 }
@@ -798,9 +814,15 @@ export interface ReconcileResult {
  * not done after a day, or was missing, is logged as one
  * `ticketbai_invoices_need_attention` line (ids only) the alerting and the
  * signal scout read.
+ *
+ * The same line carries the gaps further back: every paid charge since
+ * `reconcileSince` with no record, that paid a Stripe invoice and is not one
+ * of our own accounts (`internal-charge.ts`). Those are only reported, night
+ * after night, until an admin's backfill (`ticketbai-backfill.ts`) invoices
+ * them: issuing months of invoices is a decision, not a job's.
  */
 export async function reconcileTicketbaiInvoices(stripe: Stripe, deps: SyncDeps = {}): Promise<ReconcileResult> {
-  if (!ticketbaiEnabled(deps)) return { checked: 0, failed: 0, missing: [], stale: [] };
+  if (!ticketbaiEnabled(deps)) return { checked: 0, failed: 0, missing: [], uninvoiced: [], stale: [] };
   const now = deps.now?.() ?? new Date();
   const col = getAdminDb().collection(TICKETBAI_INVOICES);
   const waiting = await rowsWithOutcome(['waiting']);
@@ -817,21 +839,33 @@ export async function reconcileTicketbaiInvoices(stripe: Stripe, deps: SyncDeps 
   for (const row of waiting) await run(row.id);
 
   const missing: string[] = [];
-  const since = Math.floor((now.getTime() - MISSING_LOOKBACK_DAYS * DAY_MS) / 1000);
+  const uninvoiced: string[] = [];
+  const recent = Math.floor((now.getTime() - MISSING_LOOKBACK_DAYS * DAY_MS) / 1000);
+  const since = Math.min(recent, Math.floor(reconcileSince().getTime() / 1000));
   const until = Math.floor((now.getTime() - MISSING_GRACE_MS) / 1000);
-  for await (const charge of stripe.charges.list({ created: { gte: since, lte: until }, limit: 100 })) {
+  for await (const charge of stripe.charges.list({ created: { gte: since, lte: until }, limit: 100, expand: ['data.customer'] })) {
     if (charge.status !== 'succeeded' || charge.amount <= 0 || !charge.paid) continue;
     if ((await col.doc(charge.id).get()).exists) continue;
-    const before = failed;
-    await run(charge.id);
-    if ((await col.doc(charge.id).get()).exists || failed > before) missing.push(charge.id);
+    if (charge.created >= recent) {
+      const before = failed;
+      await run(charge.id);
+      if ((await col.doc(charge.id).get()).exists || failed > before) missing.push(charge.id);
+      continue;
+    }
+    try {
+      if ((await isInternalCharge(stripe, charge)) || !(await stripeInvoiceIdForCharge(stripe, charge))) continue;
+    } catch (error) {
+      // error-reporting: log-only — a charge that could not be looked up is reported as a gap, and looked up again tomorrow.
+      log.warn('ticketbai gap check failed', { scope: 'billing.ticketbai', chargeId: charge.id, error: errorText(error) });
+    }
+    uninvoiced.push(charge.id);
   }
 
   const notDone = await rowsWithOutcome(['failed', 'needs_attention', 'waiting']);
   const stale = notDone
     .filter((r) => r.outcome !== 'waiting' || (r.waitingSince && now.getTime() - Date.parse(r.waitingSince) > DAY_MS))
     .map((r) => r.id);
-  if (stale.length > 0 || missing.length > 0) {
+  if (stale.length > 0 || missing.length > 0 || uninvoiced.length > 0) {
     log.warn('ticketbai invoices need attention', {
       scope: 'billing.ticketbai',
       event: 'ticketbai_invoices_need_attention',
@@ -839,9 +873,11 @@ export async function reconcileTicketbaiInvoices(stripe: Stripe, deps: SyncDeps 
       not_accepted_count: stale.length,
       missing_charge_ids: missing.slice(0, 50),
       missing_count: missing.length,
+      uninvoiced_charge_ids: uninvoiced.slice(0, 50),
+      uninvoiced_count: uninvoiced.length,
     });
   }
-  return { checked: waiting.length, failed, missing, stale };
+  return { checked: waiting.length, failed, missing, uninvoiced, stale };
 }
 
 /** The customer's own documents, for Settings · Invoices: accepted ones only, by the Stripe invoice they belong to. */
