@@ -6280,6 +6280,8 @@
         "uploading": "Subiendo {count, plural, one {# archivo} other {# archivos}}…",
         "uploaded": "{count, plural, one {# archivo subido} other {# archivos subidos}}",
         "uploadFailed": "{count, plural, one {Un archivo no se pudo subir y no se adjuntó.} other {# archivos no se pudieron subir y no se adjuntaron.}}",
+        "fileTooLarge": "{count, plural, one {Este archivo supera el límite de {limit} y no se adjuntó. Guarda una copia más pequeña y añádela.} other {# archivos superan el límite de {limit} y no se adjuntaron. Guarda copias más pequeñas y añádelas.}}",
+        "fileTypeRefused": "{count, plural, one {Este tipo de archivo no se puede adjuntar. Usa una imagen (JPG, PNG, WebP, GIF), un vídeo (MP4, MOV) o un PDF.} other {# archivos son de un tipo que no se puede adjuntar. Usa imágenes (JPG, PNG, WebP, GIF), vídeos (MP4, MOV) o PDFs.}}",
         "uploadTimedOut": "{count, plural, one {Una subida dejó de responder y el archivo no se adjuntó.} other {# subidas dejaron de responder y esos archivos no se adjuntaron.}}",
         "fileUnreadable": "{count, plural, one {Este archivo no se pudo leer y no se adjuntó. Guárdalo en este ordenador y vuelve a elegirlo.} other {# archivos no se pudieron leer y no se adjuntaron. Guárdalos en este ordenador y vuelve a elegirlos.}}",
         "uploadPartial": "{count, plural, one {Se adjuntó # archivo} other {Se adjuntaron # archivos}}.",
@@ -16706,7 +16708,8 @@
           "id": "web-upload",
           "title": "Una subida en Antwork se para o falla",
           "body": [
-            "Los vídeos grandes y muchos archivos a la vez tardan, y la subida se para si la pestaña se cierra, se recarga o pasa a segundo plano, o si se corta la conexión. En el móvil es más frecuente: Safari pausa las pestañas que oculta."
+            "Los vídeos grandes y muchos archivos a la vez tardan, y la subida se para si la pestaña se cierra, se recarga o pasa a segundo plano, o si se corta la conexión. En el móvil es más frecuente: Safari pausa las pestañas que oculta.",
+            "Una foto que supera el límite de tamaño de imagen se reduce en tu navegador antes de subirse. Cualquier otro archivo que supere su límite (un GIF animado, un vídeo muy largo) se rechaza y el mensaje indica el límite: guarda una copia más pequeña y añádela."
           ],
           "steps": [
             "Mantén la pestaña abierta y delante hasta que termine la subida.",

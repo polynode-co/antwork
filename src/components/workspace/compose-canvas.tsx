@@ -48,7 +48,8 @@ import {
 } from '@/lib/platforms/common/text-validations'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
-import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail, type ComposeUploadStage } from '@/lib/media/compose-upload'
+import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail, tooLargeLimitBytes, isTypeRefusal, type ComposeUploadStage } from '@/lib/media/compose-upload'
+import { formatUploadCap } from '@/lib/media/upload-limits'
 import { placeInPickOrder, settleInTurns } from '@/lib/media/upload-queue'
 import { browserUploadPauseGate, hiddenPagesSuspendUploads, untilPageVisible } from '@/lib/media/upload-pause'
 import { attachedMediaTypes } from '@/lib/media/attached-media'
@@ -885,6 +886,9 @@ export function ComposeCanvas({
           // `$exception`.
           reportClientFailure(result.reason, 'compose_canvas.media_upload', {
             mediaType: composeMediaTypeFor(mediaFile.file),
+            // What the browser called it (empty for a file it could not type):
+            // a type, not a name, so nothing personal.
+            mimeType: mediaFile.file.type || 'none',
             sizeBytes: mediaFile.file.size,
             fileCount: files.length,
             ...uploadFailureDetail(stages[index], result.reason),
@@ -929,13 +933,22 @@ export function ComposeCanvas({
     }
     // Files the browser could not read (empty or gone from disk, #3061) say
     // so, with what to do, when that is all that went wrong.
-    const unreadable = results.filter((result) => result.status === 'rejected' && isUnreadableFileError(result.reason)).length
+    const rejections = results.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []))
+    const unreadable = rejections.filter(isUnreadableFileError).length
+    // Refused for its size or type: say which, and what to do, rather than
+    // "couldn't be uploaded" for a file that will never upload as it is.
+    const tooLarge = rejections.map(tooLargeLimitBytes).filter((limit): limit is number => limit !== null)
+    const wrongType = rejections.filter(isTypeRefusal).length
     toast.error(
       timedOut
         ? tMedia('uploadTimedOut', { count: failed.length })
         : unreadable === failed.length
           ? tMedia('fileUnreadable', { count: failed.length })
-          : tMedia('uploadFailed', { count: failed.length }),
+          : tooLarge.length === failed.length && Math.max(...tooLarge) > 0
+            ? tMedia('fileTooLarge', { count: failed.length, limit: formatUploadCap(Math.max(...tooLarge)) })
+            : wrongType === failed.length
+              ? tMedia('fileTypeRefused', { count: failed.length })
+              : tMedia('uploadFailed', { count: failed.length }),
       {
         id: toastId,
         // Stays until dismissed or retried: an error that fades on its own is

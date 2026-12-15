@@ -1,6 +1,7 @@
-import { apiResponseError } from '@/lib/client-failure'
+import { apiResponseError, ApiResponseError } from '@/lib/client-failure'
 import type { UploadPauseGate } from '@/lib/media/upload-pause'
 import { whileUploading } from '@/lib/media/upload-leave-guard'
+import { fitImageForUpload } from '@/lib/media/fit-image-upload'
 
 /**
  * Upload a file from Compose and register it in the media library, with a
@@ -102,16 +103,35 @@ export type ComposeUploadStage = 'prepare' | 'upload' | 'register'
  * upload died at the token refresh, the signed-URL request
  * or the storage PUT; nothing reached our server, so the logs could not either.
  */
-export function uploadFailureDetail(stage: ComposeUploadStage, error: unknown): Record<string, string> {
+export function uploadFailureDetail(stage: ComposeUploadStage, error: unknown): Record<string, string | number> {
   const name = (error as { name?: unknown } | null)?.name
   const code = (error as { code?: unknown } | null)?.code
+  // Our route's status (`ApiResponseError.status`) or the bucket's
+  // (`httpStatus` on a failed PUT): a 413 and a 403 are different fixes.
+  const status = (error as { status?: unknown } | null)?.status ?? (error as { httpStatus?: unknown } | null)?.httpStatus
   const message = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
   return {
     stage,
     ...(typeof name === 'string' ? { errorName: name } : {}),
     ...(typeof code === 'string' ? { errorCode: code } : {}),
+    ...(typeof status === 'number' ? { httpStatus: status } : {}),
     ...(message ? { errorMessage: message.replace(/https?:\/\/\S+/g, '<url>').slice(0, 200) } : {}),
   }
+}
+
+/**
+ * The size limit a refused file went over (`file_too_large` from
+ * `/api/media/upload-url`), or null when the failure was something else.
+ */
+export function tooLargeLimitBytes(error: unknown): number | null {
+  if (!(error instanceof ApiResponseError) || error.code !== 'file_too_large') return null
+  const limit = error.body?.limitBytes
+  return typeof limit === 'number' && limit > 0 ? limit : 0
+}
+
+/** Whether our route refused the file's type (`content_type_not_allowed`). */
+export function isTypeRefusal(error: unknown): boolean {
+  return error instanceof ApiResponseError && error.code === 'content_type_not_allowed'
 }
 
 type ComposeUploadArgs = {
@@ -161,6 +181,11 @@ type ComposeUploadArgs = {
    * session's bytes once the gate opens (#3517).
    */
   pause?: UploadPauseGate
+  /**
+   * Makes a photo over the image cap into a smaller copy before it goes up
+   * (`fit-image-upload.ts`). Default `fitImageForUpload`.
+   */
+  fitImage?: (file: File) => Promise<File>
 }
 
 export function uploadAndRegisterComposeMedia(args: ComposeUploadArgs): Promise<string> {
@@ -169,7 +194,11 @@ export function uploadAndRegisterComposeMedia(args: ComposeUploadArgs): Promise<
   return whileUploading(() => uploadAndRegister(args))
 }
 
-async function uploadAndRegister(args: ComposeUploadArgs): Promise<string> {
+async function uploadAndRegister(requested: ComposeUploadArgs): Promise<string> {
+  // A camera photo over the image cap goes up as a smaller copy rather than
+  // being refused (the copy is what is stored and registered).
+  const file = await (requested.fitImage ?? fitImageForUpload)(requested.file)
+  const args = file === requested.file ? requested : { ...requested, file }
   const fetchImpl = args.fetchImpl ?? fetch
   const url = await uploadUnlessPaused(args)
   // The library write waits for the gate too: a request a hidden page drops

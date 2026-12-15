@@ -60,6 +60,7 @@ import { settleInTurns } from '@/lib/media/upload-queue'
 import { browserUploadPauseGate, hiddenPagesSuspendUploads } from '@/lib/media/upload-pause'
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
 import { formatUploadCap, uploadCapForFile } from '@/lib/media/upload-limits'
+import { needsImageFit } from '@/lib/media/fit-image-upload'
 import { cn } from '@/lib/utils'
 import { formatStorageGb, gbToBytes } from '@/lib/media/storage-format'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
@@ -265,7 +266,10 @@ export default function MediaPage() {
         toast.error(tToasts('invalidFile', { filename: file.name }))
         return false
       }
-      if (file.size > sizeLimit) {
+      // A photo over the image cap goes up as a smaller copy
+      // (`fit-image-upload.ts`, in the shared upload); only what cannot be
+      // shrunk is refused here.
+      if (file.size > sizeLimit && !needsImageFit(file)) {
         // Name the limit that applied. The message hardcoded "10MB", so a
         // refused video reported the image cap and the number the user was
         // told to aim for was wrong for the file they had.
@@ -374,6 +378,7 @@ export default function MediaPage() {
         // upload got, which `reason` alone could not (#3515).
         reportClientFailure(result.reason, 'media_page.file_select', {
           mediaType: composeMediaTypeFor(file),
+          mimeType: file.type || 'none',
           sizeBytes: file.size,
           fileCount: validFiles.length,
           ...uploadFailureDetail(stages[index], result.reason),

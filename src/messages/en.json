@@ -6264,6 +6264,8 @@
         "uploading": "Uploading {count, plural, one {# file} other {# files}}…",
         "uploaded": "Uploaded {count, plural, one {# file} other {# files}}",
         "uploadFailed": "{count, plural, one {A file couldn't be uploaded, so it wasn't attached.} other {# files couldn't be uploaded, so they weren't attached.}}",
+        "fileTooLarge": "{count, plural, one {This file is over the {limit} limit, so it wasn't attached. Save a smaller copy and add that instead.} other {# files are over the {limit} limit, so they weren't attached. Save smaller copies and add those instead.}}",
+        "fileTypeRefused": "{count, plural, one {This type of file can't be attached. Use an image (JPG, PNG, WebP, GIF), a video (MP4, MOV) or a PDF.} other {# files are of a type that can't be attached. Use images (JPG, PNG, WebP, GIF), videos (MP4, MOV) or PDFs.}}",
         "uploadTimedOut": "{count, plural, one {An upload stopped responding, so the file wasn't attached.} other {# uploads stopped responding, so those files weren't attached.}}",
         "fileUnreadable": "{count, plural, one {This file could not be read, so it wasn't attached. Save it on this computer and pick it again.} other {# files could not be read, so they weren't attached. Save them on this computer and pick them again.}}",
         "uploadPartial": "{count, plural, one {# file was} other {# files were}} attached.",
@@ -16706,7 +16708,8 @@
           "id": "web-upload",
           "title": "An upload in Antwork stops or fails",
           "body": [
-            "Large videos and many files at once take a while, and the upload stops if the tab is closed, reloaded or put in the background, or the connection drops. Phones are the most affected: Safari pauses tabs it hides."
+            "Large videos and many files at once take a while, and the upload stops if the tab is closed, reloaded or put in the background, or the connection drops. Phones are the most affected: Safari pauses tabs it hides.",
+            "A photo over the image size limit is made smaller in your browser before it goes up. Any other file over its limit (an animated GIF, a very long video) is refused, and the message names the limit: save a smaller copy and add that."
           ],
           "steps": [
             "Keep the tab open and in front until the upload finishes.",

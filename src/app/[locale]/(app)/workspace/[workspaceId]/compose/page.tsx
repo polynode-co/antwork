@@ -13,6 +13,7 @@ import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DatabaseService } from '@/services/database-service'
 import { auth as firebaseAuth } from '@/lib/firebase'
+import { fitImageForUpload } from '@/lib/media/fit-image-upload'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { whileUploading } from '@/lib/media/upload-leave-guard'
@@ -1161,8 +1162,10 @@ export default function ComposePage() {
 
     // Upload new files to workspace media storage
     const uploadPromises = filesToUpload.map(async (mediaFile) => {
-      // Upload to workspace media storage
-      const url = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
+      // Upload to workspace media storage; a photo over the image cap as a
+      // smaller copy (`fit-image-upload.ts`).
+      const file = await fitImageForUpload(mediaFile.file)
+      const url = await StorageService.uploadWorkspaceMedia(workspaceId, file)
       
       // Determine file type
       let fileType: 'image' | 'video' | 'other' = 'other'
@@ -1187,9 +1190,9 @@ export default function ComposePage() {
         },
         body: JSON.stringify({
           url,
-          name: mediaFile.file.name,
+          name: file.name,
           type: fileType,
-          size: mediaFile.file.size,
+          size: file.size,
           userId: user.uid,
           tags: ['compose'], // Tag media from compose page
           durationSeconds,
