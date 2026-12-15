@@ -91,6 +91,7 @@ export async function GET(request: NextRequest) {
       ticketbaiInvoicesChecked: ticketbaiInvoices.checked,
       ticketbaiInvoicesFailed: ticketbaiInvoices.failed,
       ticketbaiInvoicesMissing: ticketbaiInvoices.missing,
+      ticketbaiInvoicesUninvoiced: ticketbaiInvoices.uninvoiced,
       ticketbaiInvoicesStale: ticketbaiInvoices.stale,
     });
 
@@ -257,16 +258,18 @@ async function releaseStalePending(dryRun: boolean): Promise<number> {
  * fallback for Verifacti's webhook (answers still due are read, and the
  * correctives and emails that waited for them go out), paid charges of the
  * last days without an invoice, and one `ticketbai_invoices_need_attention`
- * log line for what is still not accepted a day on. Failures stay on each
- * charge's record, for the admin list.
+ * log line for what is still not accepted a day on, and for every older paid
+ * charge since `reconcileSince` that still has no invoice (reported, not
+ * invoiced: that is the admin's backfill). Failures stay on each charge's
+ * record, for the admin list.
  */
-async function reconcileTicketbai(dryRun: boolean): Promise<{ checked: number; failed: number; missing: number; stale: number }> {
-  const none = { checked: 0, failed: 0, missing: 0, stale: 0 };
+async function reconcileTicketbai(dryRun: boolean): Promise<{ checked: number; failed: number; missing: number; uninvoiced: number; stale: number }> {
+  const none = { checked: 0, failed: 0, missing: 0, uninvoiced: 0, stale: 0 };
   const key = stripeSecretKey();
   if (dryRun || !key) return none;
   try {
     const result = await reconcileTicketbaiInvoices(new Stripe(key, { apiVersion: '2026-11-18.endive' }));
-    return { checked: result.checked, failed: result.failed, missing: result.missing.length, stale: result.stale.length };
+    return { checked: result.checked, failed: result.failed, missing: result.missing.length, uninvoiced: result.uninvoiced.length, stale: result.stale.length };
   } catch (error) {
     await reportServerError(error, 'billing.reconcile_ticketbai_invoices', {});
     return none;

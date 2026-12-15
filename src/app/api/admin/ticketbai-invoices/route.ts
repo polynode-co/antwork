@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAdminToken } from '@/lib/admin-auth';
 import { stripeSecretKey } from '@/lib/billing/billing-off';
+import { backfillTicketbaiInvoices } from '@/lib/billing/invoicing/ticketbai-backfill';
 import {
   cancelChargeInvoice,
   syncChargeInvoices,
@@ -27,6 +28,14 @@ import {
  *      `{ chargeId, cancel: true }` → cancels (anulación) an accepted invoice
  *      issued in error. Never for a refund: that is a corrective.
  *      `{ all: true }` → runs every failed or waiting charge.
+ *      `{ backfill: { from, to?, dryRun?, limit? } }` → the paid charges made
+ *      from `from` to `to` (`YYYY-MM-DD` UTC days, both included, or ISO
+ *      times; `to` defaults to an hour ago) that have no invoice
+ *      (`ticketbai-backfill.ts`). A dry run unless `dryRun` is exactly
+ *      `false`: it writes nothing and answers, per charge, `invoice`,
+ *      `needs_attention` or `skip` with the reason. A run invoices at most
+ *      `limit` charges (20 unless given) and answers `summary.remaining`;
+ *      repeat it until that is 0.
  */
 
 export const dynamic = 'force-dynamic';
@@ -37,6 +46,24 @@ const CHARGE_ID = /^(ch|py)_[A-Za-z0-9]+$/;
 function stripeClient(): Stripe | null {
   const key = stripeSecretKey();
   return key ? new Stripe(key, { apiVersion: '2026-11-18.endive' }) : null;
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A day or an ISO time as a date; a day is its first instant, or its last for the end of a range. */
+function instant(value: unknown, endOfDay: boolean): Date | null {
+  if (typeof value !== 'string') return null;
+  const date = new Date(DAY.test(value) ? `${value}T${endOfDay ? '23:59:59' : '00:00:00'}Z` : value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function backfillRange(input: unknown): { from: Date; to?: Date; dryRun: boolean; limit?: number } | null {
+  if (!input || typeof input !== 'object') return null;
+  const { from, to, dryRun, limit } = input as Record<string, unknown>;
+  const start = instant(from, false);
+  const end = to === undefined ? undefined : instant(to, true);
+  if (!start || end === null || (end && end < start)) return null;
+  return { from: start, to: end, dryRun: dryRun !== false, limit: typeof limit === 'number' && Number.isFinite(limit) ? limit : undefined };
 }
 
 export async function GET(request: NextRequest) {
@@ -68,6 +95,17 @@ export async function POST(request: NextRequest) {
 
   const stripe = stripeClient();
   if (!stripe) return NextResponse.json({ error: 'stripe_not_configured' }, { status: 503 });
+
+  if (body?.backfill !== undefined) {
+    const range = backfillRange(body.backfill);
+    if (!range) return NextResponse.json({ error: 'backfill_from_required' }, { status: 400 });
+    try {
+      const result = await backfillTicketbaiInvoices(stripe, range);
+      return NextResponse.json(result, { status: 'error' in result ? 503 : 200 });
+    } catch (error) {
+      return serverErrorResponse(error, 'api.admin.ticketbai_invoices.backfill', { body: { error: 'backfill_failed' } });
+    }
+  }
 
   let chargeIds: string[];
   if (body?.all === true) {
