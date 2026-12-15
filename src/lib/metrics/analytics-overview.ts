@@ -1,5 +1,5 @@
 import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch'
-import type { AccountSeries, SeriesField, SeriesPair } from './account-series'
+import type { AccountSeries, SeriesField, SeriesPair, WorkspaceSeries } from './account-series'
 import type { FollowerAccountSeries } from './follower-series'
 import type { PerformanceAccount, PerformanceRow } from './performance'
 import type { PostFormat } from './post-format'
@@ -140,6 +140,21 @@ function combine(a: SeriesPair | undefined, b: SeriesPair | undefined): SeriesPa
   return {
     current: addSeries([a.current, b.current], a.current.length),
     previous: addSeries([a.previous, b.previous], a.previous.length),
+  }
+}
+
+/**
+ * The `/analytics/series` answer with every list present. The page reads
+ * `days`, `previousDays` and `accounts` as arrays everywhere; a body missing
+ * one (a workspace with nothing measured yet, or an older response shape)
+ * reads as empty instead of throwing on `.length`.
+ */
+export function seriesFromResponse(body: Partial<WorkspaceSeries> | null | undefined): WorkspaceSeries {
+  return {
+    days: Array.isArray(body?.days) ? body.days : [],
+    previousDays: Array.isArray(body?.previousDays) ? body.previousDays : [],
+    accounts: Array.isArray(body?.accounts) ? body.accounts : [],
+    unavailable: Array.isArray(body?.unavailable) ? body.unavailable : [],
   }
 }
 
