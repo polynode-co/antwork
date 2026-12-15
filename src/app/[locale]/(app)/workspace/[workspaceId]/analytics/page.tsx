@@ -33,7 +33,7 @@ import { lastRead } from '@/lib/metrics/platform-analytics'
 import { AccountPosts, useAccountPostRows } from '@/components/workspace/analytics/account-posts'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
-import { outcomeTiles, reportedPostIds, rowsByAccount } from '@/lib/metrics/analytics-overview'
+import { outcomeTiles, reportedPostIds, rowsByAccount, seriesFromResponse } from '@/lib/metrics/analytics-overview'
 import { workspaceFindings } from '@/lib/metrics/do-more'
 import type { PerformanceAccount, WorkspacePerformance } from '@/lib/metrics/performance'
 import type { AccountSeries, WorkspaceSeries } from '@/lib/metrics/account-series'
@@ -179,8 +179,8 @@ export default function AnalyticsPage() {
     if (!workspaceId || !user) return
     let cancelled = false
     const key = `${workspaceId}:${range.from}:${range.to}`
-    load<WorkspaceSeries>('series', { from: range.from, to: range.to })
-      .then((data) => !cancelled && setSeries({ key, state: 'ready', data }))
+    load<Partial<WorkspaceSeries> | null>('series', { from: range.from, to: range.to })
+      .then((body) => !cancelled && setSeries({ key, state: 'ready', data: seriesFromResponse(body) }))
       .catch(() => {
         // error-reporting: log-only — the charts hide and say so; the route
         // reports its own failures with frames via serverErrorResponse.
