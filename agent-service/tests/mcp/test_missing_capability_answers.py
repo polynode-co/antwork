@@ -488,3 +488,37 @@ def test_auto_reply_without_approval_keeps_its_answer():
     text = answer_for("Auto-reply to Facebook comments without approval")
     assert "no unattended auto-reply" in text
     assert WORKSPACE_APPROVAL_TEXT not in text
+
+
+# #320: reading a public Instagram creator's or a competitor's posts is
+# fetch_platform_posts(source="account"); the ask heard the fallback.
+PUBLIC_IG_ASKS = [
+    "Analyze viral reels from competitor accounts that are not the user's.",
+    "Retrieve public Instagram posts by public creator handle without owning that account.",
+    "Read the latest Instagram posts of an influencer by their handle",
+    "Study what another creator's Instagram reels do well",
+]
+
+PUBLIC_IG_TEXT = 'fetch_platform_posts(platform="instagram", source="account", handle=...)'
+
+
+@pytest.mark.parametrize("ask", PUBLIC_IG_ASKS)
+def test_public_instagram_creator_asks_hear_the_account_source(ask):
+    text = answer_for(ask)
+    assert text.startswith(PUBLIC_IG_TEXT), text
+    assert "public Business and Creator accounts" in text
+    assert "download the video" in text
+    assert "Say so plainly" in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Connect my Instagram creator account",
+        "Get all my older Instagram posts",
+        "Read comments on my own Instagram reels",
+        "Publish Facebook Reels",
+    ],
+)
+def test_own_account_and_connect_asks_do_not_hear_the_public_creator_answer(ask):
+    assert PUBLIC_IG_TEXT not in answer_for(ask)
