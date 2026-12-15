@@ -1,6 +1,7 @@
-import { emailButton, emailEyebrow, emailHeading, emailHero, emailPanel, emailText } from '../../email-layout'
+import { emailButton, emailEyebrow, emailHeading, emailPanel, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
-import { emailArrowLink, emailButtonWith, emailCheck, emailItem, emailSectionLabel, emailSmall } from '../parts'
+import { emailArrowLink, emailButtonWith, emailCheck, emailItem, emailSectionLabel } from '../parts'
+import { textLink } from './notice-blocks'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, homeLink, upgradeLink, type LocalizedEmail } from './shell'
 import {
@@ -160,14 +161,15 @@ function render(locale: Locale): LocalizedEmail {
             `{% if ${noPaused} %}${emailCheck(c.allActive)}{% endif %}` +
             emailCheck(c.publishes) +
             `{% unless ${AT_CAP} %}${emailCheck(c.allowance)}{% endunless %}` +
-            `{% if ${PAUSED} > 0 %}${emailCheck(c.choose)}{% endif %}`
+            `{% if ${PAUSED} > 0 %}${emailCheck(`${c.choose} ${textLink(manage, `${c.manage} &rarr;`)}`)}{% endif %}`
         ) +
         `{% endif %}`,
       `{% if ${OFFER_ENDED} %}${emailText(c.offer)}{% endif %}`,
-      // "Choose your accounts" takes the slot beside the button when an
-      // account was paused; the yearly link then goes on the line under it.
+      // One button and the yearly price under it. Choosing which accounts
+      // publish is a link in its own line above ("To change which 2 publish"),
+      // not a third action beside the button.
       `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}${pitch}` +
-        `{% if ${PAUSED} > 0 %}${emailButtonWith(emailButton(reactivateUrl, c.reactivate), emailArrowLink(manage, c.manage))}${emailSmall(yearlyLink)}{% else %}${emailButtonWith(emailButton(reactivateUrl, c.reactivate), yearlyLink)}{% endif %}` +
+        `${emailButtonWith(emailButton(reactivateUrl, c.reactivate), yearlyLink)}` +
         `{% elsif ${P}.accounts != blank and ${empty} %}${emailButtonWith(emailButton(connect, c.connect), emailArrowLink(compare, c.orPlan))}` +
         `{% else %}${pitch}${emailButtonWith(emailButton(upgrade, c.cta), yearlyLink)}{% endif %}`,
     ].join('\n'),
@@ -196,7 +198,6 @@ export const proTrialEnded: LifecycleEmail = {
     {
       campaign: CAMPAIGN,
       kind: 'system',
-      hero: emailHero('trial-ended', 'Your Antwork Free plan: accounts and posts this month'),
       human: { en: COPY.en.human, es: COPY.es.human },
     }
   ),

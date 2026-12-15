@@ -3,10 +3,13 @@ import { emailMonoLabel, escapeHtml } from '../email-layout'
 
 /**
  * Blocks the v2 designs (antwork.pen, "Email v2 · B|C", 2026-11-12) set data
- * in, beyond what `email-layout` has: stat cells, marked rows, number rows,
- * two columns, a tinted box, and a button with a text link beside it.
+ * in, beyond what `email-layout` has: stat figures, marked rows, number rows,
+ * stacked blocks, a tinted box, and a button with a quiet line under it.
  *
- * Same rules as the shell: tables for layout, inline styles, no web fonts.
+ * Same rules as the shell: tables for layout, inline styles, no web fonts, and
+ * one column at every width. Blocks that used to sit side by side ("two
+ * columns", "a link beside the button") now stack, because a phone gave each
+ * half about 130px and set one word per line (Iker, 2026-12-15).
  * Every block is self-contained, so a Liquid `{% if %}` can drop any one of
  * them without leaving a half-open table behind.
  */
@@ -19,8 +22,8 @@ const SANS = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helv
 const OK = '#2E7D4F'
 
 /** A mono caption inside a panel or box ("WHAT CHANGES ON FREE"). */
-export function emailSectionLabel(text: string, color?: string): string {
-  return `<div style="margin:0 0 12px;">${emailMonoLabel(text, color)}</div>`
+export function emailSectionLabel(text: string, color: string = ink): string {
+  return `<div style="margin:0 0 8px;">${emailMonoLabel(text, color)}</div>`
 }
 
 /** A thin rule between two sections of one panel. */
@@ -29,23 +32,23 @@ export function emailDivider(): string {
 }
 
 /**
- * Big numbers in white cells, side by side ("14 posts scheduled or
- * published"). `value` may be Liquid.
+ * Big numbers with a word or two under each ("14 posts"), side by side with
+ * no box around them: the figure is the data, and a cell per figure took a
+ * phone's width to say one number. Keep labels to a word or two. `value` may
+ * be Liquid.
  */
 export function emailStats(cells: Array<{ value: string; label: string }>): string {
   const width = Math.floor(100 / cells.length)
   const tds = cells
     .map(
-      (c, i) =>
-        `<td width="${width}%" valign="top" style="padding:0 ${i === cells.length - 1 ? '0' : '5px'} 0 ${i === 0 ? '0' : '5px'};">` +
-        `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>` +
-        `<td bgcolor="#FFFFFF" style="background-color:#FFFFFF;border:1px solid ${rule};border-radius:6px;padding:12px 14px;">` +
+      (c) =>
+        `<td width="${width}%" valign="top" style="padding:0 12px 0 0;">` +
         `<div style="font-family:${SANS};font-size:24px;line-height:1.2;font-weight:700;color:${ink};">${c.value}</div>` +
-        `<div style="margin-top:4px;font-family:${SANS};font-size:12px;line-height:1.4;color:${inkSoft};">${c.label}</div>` +
-        `</td></tr></table></td>`
+        `<div style="margin-top:2px;font-family:${SANS};font-size:13px;line-height:1.4;color:${inkSoft};">${c.label}</div>` +
+        `</td>`
     )
     .join('')
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 4px;"><tr>${tds}</tr></table>`
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 20px;"><tr>${tds}</tr></table>`
 }
 
 /**
@@ -74,20 +77,16 @@ export function emailNumberRow(number: string, title: string, desc: string): str
     `</tr></table>`
 }
 
-/** Two blocks side by side, each in its own cell. */
-export function emailColumns(left: string, right: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;"><tr>` +
-    `<td width="50%" valign="top" style="padding-right:6px;">${left}</td>` +
-    `<td width="50%" valign="top" style="padding-left:6px;">${right}</td>` +
-    `</tr></table>`
+/** Two blocks, one above the other, full width each. Never side by side: see the file header. */
+export function emailColumns(first: string, second: string): string {
+  return emailCells([first, second], { gap: 12 }) + `<div style="height:24px;line-height:24px;font-size:0;">&nbsp;</div>`
 }
 
-/** Three or more short blocks side by side ("Approve · Request changes · No login"). */
-export function emailCells(cells: string[]): string {
-  const width = Math.floor(100 / cells.length)
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>` +
-    cells.map((c) => `<td width="${width}%" valign="top" style="padding-right:12px;">${c}</td>`).join('') +
-    `</tr></table>`
+/** Short blocks one under the other ("Approve · Request changes · No login"). */
+export function emailCells(cells: string[], { gap = 12 }: { gap?: number } = {}): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">` +
+    cells.map((c, i) => `<tr><td valign="top" style="padding:${i ? gap : 0}px 0 0;">${c}</td></tr>`).join('') +
+    `</table>`
 }
 
 /**
@@ -108,26 +107,23 @@ export const BOX = {
   red: { bg: '#FCEBEB', border: '#F3C9C9', color: '#9B2C2C' },
 } as const
 
-/** A flame text link with an arrow, the secondary action next to a button. */
+/**
+ * The secondary option as a quiet text link (under a button, via
+ * {@link emailButtonWith}). Grey and underlined, not flame: the button is the
+ * one thing in the email that should pull the eye.
+ */
 export function emailArrowLink(href: string, label: string): string {
-  return `<a href="${escapeHtml(href)}" style="font-family:${SANS};font-size:13px;font-weight:600;color:${flame};text-decoration:none;">${label} &rarr;</a>`
+  return `<a href="${escapeHtml(href)}" style="font-family:${SANS};font-size:14px;color:${inkSoft};text-decoration:underline;">${label}</a>`
 }
 
 /**
- * A button (from `emailButton`) with a line of text or a link beside it.
- *
- * Aligned by arithmetic, not `valign="middle"`, which some clients ignore (the
- * link then rode at the button's top edge, Iker 2026-11-12). Both cells sit at
- * the top; the button's label line starts 21px down (its table's 8px top
- * margin plus 13px padding) and is 16px tall, so the text beside it gets the
- * same 21px on its `<td>` (cell padding survives where `<p>` padding does not)
- * and the same 16px line.
+ * A button (from `emailButton`) with a short line under it, centred: a quiet
+ * second option ("or $180 a year") or a reassurance ("Happy on Free? Do
+ * nothing."). It sat beside the button until 2026-12-15, where on a phone it
+ * squeezed the button to a third of the width and competed with it.
  */
 export function emailButtonWith(button: string, beside: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>` +
-    `<td valign="top" style="padding-right:16px;">${button}</td>` +
-    `<td valign="top" style="padding:21px 0 0;font-family:${SANS};font-size:13px;line-height:16px;color:${inkMuted};">${beside}</td>` +
-    `</tr></table>`
+  return `${button}\n<p style="margin:-4px 0 24px;text-align:center;font-family:${SANS};font-size:14px;line-height:1.5;color:${inkMuted};">${beside}</p>`
 }
 
 /** A small line under the button ("This invitation expires in 7 days…"). */

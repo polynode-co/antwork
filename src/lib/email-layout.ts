@@ -18,8 +18,9 @@
  *     is required to keep it.
  *   - No web fonts. Inter is the app's face, so the stack asks for it and falls
  *     through to the system UI face, which is what most mail clients show.
- *   - `box-shadow` for the offset lift on buttons. Unsupported in Outlook, and
- *     that is fine: the button is a solid ink block with or without it.
+ *   - No media queries. Not every client keeps them (Gmail drops them for
+ *     some accounts), so the layout is one column at every width: fluid up to
+ *     640px, never two blocks side by side.
  *
  * PostHog's lifecycle workflows render from this same shell. They used to hold
  * hand-pasted copies of it, which is how the footer drifted: this file said
@@ -32,15 +33,11 @@
 import { surfaceColors } from './colors';
 
 const {
-  paper,
   rule,
-  ruleStrong,
   ink,
   inkSoft,
   inkMuted,
-  inkWarm,
   flame,
-  lift,
   danger,
 } = surfaceColors;
 
@@ -69,6 +66,20 @@ const LINE_HEIGHT = '1.65';
  * the line length gets long enough to hurt reading anyway.
  */
 const CONTENT_WIDTH = 640;
+
+/**
+ * The space either side of the copy. The message used to sit 16px inside the
+ * screen and then 32px inside itself, which left a 375px phone a column of
+ * about 280px. The width is fluid now (`max-width`, not a fixed 640 that Gmail
+ * shrinks to fit), so one 24px gutter is all the frame there is.
+ */
+const GUTTER = 24;
+
+/**
+ * The button's flame: the accent one step darker, so white on it passes AA.
+ * The same colour the lifecycle emails use for links (`LINK_COLOR`).
+ */
+export const ACTION = '#C2410C';
 
 /**
  * The ground an email sits on. Pure white, deliberately not `paper`.
@@ -122,14 +133,60 @@ export function emailImage(src: string, alt: string, opts: { width?: number; hre
   return `<div style="margin:0 0 24px;">${inner}</div>`;
 }
 
-/** The small flame caps line above a notice's title ("YOUR POST · LINKEDIN"). */
+/**
+ * The small flame line above a notice's title ("Your post · LinkedIn").
+ * Sentence case, no tracking: letter-spaced capitals took two lines on a phone
+ * and said less than the heading under them.
+ */
 export function emailEyebrow(text: string): string {
-  return `<p style="margin:0 0 10px;font-family:${SANS};font-size:11px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${flame};">${text}</p>`;
+  return `<p style="margin:0 0 8px;font-family:${SANS};font-size:13px;line-height:1.4;font-weight:600;color:${ACTION};">${text}</p>`;
 }
 
-/** A hero for a `system` or `personal` email, by file name in `public/email/heroes/`. */
-export function emailHero(name: string, alt: string): { src: string; alt: string } {
-  return { src: `https://antwork.io/email/heroes/${name}.png`, alt };
+/**
+ * Every hero in `public/email/heroes/`, with the first 8 hex of its SHA-256.
+ *
+ * The hash goes on the URL (`?v=`) because Gmail fetches an image once through
+ * its proxy and keeps serving that copy: a redrawn PNG at the same URL went on
+ * showing the old picture (the trial-ending calendar kept a dated page after
+ * #109 drew it undated). `email-layout.test.ts` fails when a file and its hash
+ * disagree, so a redraw gets a new URL.
+ */
+export const HERO_VERSIONS = {
+  'black-friday-last-day': '38b8cbe8',
+  'black-friday': 'f52e82a7',
+  'changes-requested': 'cbdf8523',
+  'connect-abandoned': 'fb182d27',
+  'connection-expiring': '7af2f0f3',
+  'data-deletion-done': '6254b0f6',
+  'data-deletion-verify': '61bdf136',
+  'facebook-no-pages': '6a703570',
+  'first-post-live': 'f5aa924e',
+  'founding-offer-ending': '48b56982',
+  'grace-ended': 'd50b027e',
+  'grace-ending-today': '53ecd639',
+  'grace-ending': '08700619',
+  'media-upload-missed': 'edc144f1',
+  'post-approved': 'dd7a6c19',
+  'publish-failed': 'ffcf6c9f',
+  'routine-missed': '81c2724b',
+  'sign-in': '78d8b799',
+  'trial-ended': 'b9c13af2',
+  'trial-ending-update': 'c31afa8d',
+  'trial-ending': '33b45d5c',
+  'workspace-invite': '15523981',
+} as const;
+
+export type HeroName = keyof typeof HERO_VERSIONS;
+
+/**
+ * A hero for a `system` or `personal` email, by file name in `public/email/heroes/`.
+ *
+ * Draw no figure that the email fills per reader (a date, a count, a plan, an
+ * account): the picture is the same for everyone, so it is wrong for most of
+ * them. The copy carries the data.
+ */
+export function emailHero(name: HeroName, alt: string): { src: string; alt: string } {
+  return { src: `https://antwork.io/email/heroes/${name}.png?v=${HERO_VERSIONS[name]}`, alt };
 }
 
 /** The one heading an email gets. Emails are short; a hierarchy is noise. */
@@ -138,39 +195,45 @@ export function emailHeading(text: string): string {
 }
 
 /**
- * The mono, uppercase, wide-tracked label the app uses for meta text.
- * Section captions, footer lines, panel titles.
+ * The small label for meta text: section captions, footer lines, panel titles.
+ *
+ * It was the app's mono, uppercase, wide-tracked label. On a phone that wrapped
+ * a three-word caption onto two lines and read as decoration; a plain
+ * semibold line says the same in half the room (Iker, 2026-12-15).
  */
-export function emailMonoLabel(text: string, color: string = inkWarm): string {
-  return `<span style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${color};">${text}</span>`;
+export function emailMonoLabel(text: string, color: string = inkMuted): string {
+  return `<span style="font-family:${SANS};font-size:13px;line-height:1.4;font-weight:600;color:${color};">${text}</span>`;
 }
 
 /**
- * Primary action. Ink block, square corners, hard offset shadow — the app's
- * button, minus the hover it cannot have.
+ * The one action an email asks for: a full-width flame block, white label,
+ * nothing beside it.
+ *
+ * Full width because a phone is where most of these are read, and a button
+ * that fills the column is the thing the thumb finds. Flame rather than ink:
+ * Gmail's dark mode turns an ink block into a pale grey box that reads as
+ * disabled, while a saturated colour survives the inversion. `ACTION` is the
+ * darker flame, so white text on it passes AA (5.2:1).
  *
  * A table, not a styled `<a>`: Outlook ignores padding on an anchor, which
  * collapses the button to underlined text.
  */
 export function emailButton(href: string, label: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:8px 0 16px;">
   <tr>
-    <td bgcolor="${ink}" style="background-color:${ink};box-shadow:3px 3px 0 ${lift};">
-      <a href="${escapeHtml(href)}" style="display:block;padding:13px 24px;font-family:${SANS};font-size:13px;line-height:16px;font-weight:600;letter-spacing:0.01em;color:${paper};text-decoration:none;">${label}</a>
+    <td align="center" bgcolor="${ACTION}" style="background-color:${ACTION};border-radius:6px;">
+      <a href="${escapeHtml(href)}" style="display:block;padding:15px 20px;font-family:${SANS};font-size:16px;line-height:20px;font-weight:600;color:#FFFFFF;text-align:center;text-decoration:none;">${label}</a>
     </td>
   </tr>
 </table>`;
 }
 
-/** Secondary action, for the second of a pair. Outlined, never coloured. */
+/**
+ * The other way out, when an email has one: a quiet centred text link under
+ * the button, never a second button beside it.
+ */
 export function emailButtonSecondary(href: string, label: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
-  <tr>
-    <td bgcolor="${GROUND}" style="background-color:${GROUND};border:1px solid ${ruleStrong};">
-      <a href="${escapeHtml(href)}" style="display:block;padding:12px 23px;font-family:${SANS};font-size:13px;line-height:16px;font-weight:600;letter-spacing:0.01em;color:${ink};text-decoration:none;">${label}</a>
-    </td>
-  </tr>
-</table>`;
+  return `<p style="margin:0 0 24px;text-align:center;font-family:${SANS};font-size:14px;line-height:1.5;"><a href="${escapeHtml(href)}" style="color:${inkSoft};text-decoration:underline;">${label}</a></p>`;
 }
 
 /**
@@ -213,17 +276,11 @@ export function emailNotice(html: string, opts: { tone?: 'flame' | 'danger' } = 
 }
 
 /**
- * Two actions on one line. Each button is its own table so it can size to its
- * label; this puts them in one row rather than stacking them, which is what a
- * pair of them does otherwise.
+ * The button, then the quiet second option under it. Stacked, never side by
+ * side: two actions on one line competed, and squeezed into a phone's width.
  */
 export function emailButtonPair(primary: string, secondary: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0">
-  <tr>
-    <td valign="top" style="padding-right:12px;">${primary}</td>
-    <td valign="top">${secondary}</td>
-  </tr>
-</table>`;
+  return `${primary}\n${secondary}`;
 }
 
 /**
@@ -347,7 +404,7 @@ function shellHeader(kind: EmailShellOptions['kind'], hero: EmailShellOptions['h
     const name = brand?.name ?? 'Antwork';
     const color = brand?.color ?? BAND;
     return `              <tr>
-                <td style="padding:24px 32px 0;">
+                <td style="padding:24px ${GUTTER}px 0;">
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
                     <td width="32" height="32" align="center" bgcolor="${color}" style="width:32px;height:32px;background-color:${color};border-radius:7px;font-family:${SANS};font-size:15px;font-weight:700;color:#FFFFFF;">${escapeHtml(name.charAt(0).toUpperCase())}</td>
                     <td style="padding-left:10px;font-family:${SANS};font-size:15px;font-weight:700;color:${ink};">${escapeHtml(name)}</td>
@@ -403,9 +460,9 @@ export function emailBodyShell({
   human,
 }: EmailShellOptions): string {
   const yearLabel = year ?? new Date().getFullYear();
-  const dot = `<span style="font-family:${MONO};font-size:10px;color:${rule};">·</span>`;
+  const dot = `<span style="font-family:${SANS};font-size:12px;color:${inkMuted};">·</span>`;
   const footerLink = (href: string, label: string) =>
-    `<a href="${href}" style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${inkWarm};text-decoration:none;">${escapeHtml(label)}</a>`;
+    `<a href="${href}" style="font-family:${SANS};font-size:12px;color:${inkMuted};text-decoration:underline;">${escapeHtml(label)}</a>`;
   const reasonHtml = reason
     ? `<p style="margin:0 0 6px;font-family:${SANS};font-size:12px;line-height:1.5;color:${inkMuted};">${reason}</p>`
     : '';
@@ -423,7 +480,7 @@ export function emailBodyShell({
     credit +
     (footer ??
     [
-      emailMonoLabel(`© ${yearLabel} Antwork`),
+      `<span style="font-family:${SANS};font-size:12px;color:${inkMuted};">© ${yearLabel} Antwork</span>`,
       footerLink('https://antwork.io', 'antwork.io'),
       // The href is not escaped: it is a Liquid tag PostHog fills per recipient.
       ...(unsubscribe ? [footerLink(unsubscribe.href, unsubscribe.label)] : []),
@@ -432,22 +489,24 @@ export function emailBodyShell({
   return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${GROUND};">${escapeHtml(preheader)}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${GROUND}" style="background-color:${GROUND};width:100%;">
   <tr>
-    <td align="center" style="padding:24px 16px;">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="${CONTENT_WIDTH}" style="width:${CONTENT_WIDTH}px;max-width:${CONTENT_WIDTH}px;">
+    <td align="center" style="padding:16px 0;">
+      <!--[if mso]><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="${CONTENT_WIDTH}"><tr><td><![endif]-->
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;max-width:${CONTENT_WIDTH}px;">
         <tr>
           <td bgcolor="${GROUND}" style="background-color:${GROUND};">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
 ${headerHtml}
               <tr>
-                <td style="padding:${kind === 'personal' ? '36px 32px 8px' : '32px'};">${body}</td>
+                <td style="padding:${kind === 'personal' ? `28px ${GUTTER}px 8px` : `28px ${GUTTER}px`};">${body}</td>
               </tr>
               <tr>
-                <td bgcolor="${GROUND}" style="background-color:${GROUND};border-top:1px solid ${rule};padding:16px 32px;">${footerHtml}</td>
+                <td bgcolor="${GROUND}" style="background-color:${GROUND};border-top:1px solid ${rule};padding:16px ${GUTTER}px;">${footerHtml}</td>
               </tr>
             </table>
           </td>
         </tr>
       </table>
+      <!--[if mso]></td></tr></table><![endif]-->
     </td>
   </tr>
 </table>`;

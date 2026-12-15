@@ -38,9 +38,25 @@ export function lifecycleHtml(
   })
   // The wordmark, the signature and the footer all link the bare homepage.
   // Tagged here, once, so a click on any of them still counts as this email.
-  if (!opts.campaign) return html
+  if (!opts.campaign) return unescapeLiquid(html)
   const home = escapeHtml(withUtm('https://antwork.io', { campaign: opts.campaign, content: 'home' }))
-  return html.split('href="https://antwork.io"').join(`href="${home}"`)
+  return unescapeLiquid(html.split('href="https://antwork.io"').join(`href="${home}"`))
+}
+
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
+
+/**
+ * Undo HTML escaping inside Liquid tags, and only there.
+ *
+ * The shell escapes what it is given (a preheader, a button's `href`), and
+ * copy that carries Liquid came out as `{% if n &gt; 1 %}` or
+ * `default: &#39;pro&#39;`, which Liquid cannot parse. Inside a tag an entity
+ * is never what was meant, so every lifecycle email goes through this last.
+ */
+export function unescapeLiquid(rendered: string): string {
+  return rendered.replace(/\{%[\s\S]*?%\}|\{\{[\s\S]*?\}\}/g, (tag) =>
+    tag.replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity])
+  )
 }
 
 /** PostHog's per-recipient unsubscribe link, filled in at send. */
@@ -230,10 +246,12 @@ export function bilingualEmail(
   return {
     subject: liquidLocaleBranch(es.subject, en.subject),
     preheader: liquidLocaleBranch(es.preheader, en.preheader),
-    html: fillSlots(html, {
-      PREHEADERSLOT: liquidLocaleBranch(escapeHtml(es.preheader), escapeHtml(en.preheader)),
-      UNSUBSCRIBELABELSLOT: liquidLocaleBranch(escapeHtml(UNSUBSCRIBE_LABELS.es), escapeHtml(UNSUBSCRIBE_LABELS.en)),
-    }),
+    html: unescapeLiquid(
+      fillSlots(html, {
+        PREHEADERSLOT: liquidLocaleBranch(escapeHtml(es.preheader), escapeHtml(en.preheader)),
+        UNSUBSCRIBELABELSLOT: liquidLocaleBranch(escapeHtml(UNSUBSCRIBE_LABELS.es), escapeHtml(UNSUBSCRIBE_LABELS.en)),
+      })
+    ),
     text: liquidLocaleBranch(text('es'), text('en')),
   }
 }

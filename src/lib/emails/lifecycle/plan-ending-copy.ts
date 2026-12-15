@@ -77,6 +77,26 @@ export function planOnlyBranch(locale: Locale, render: (item: string) => string)
   )
 }
 
+/**
+ * {@link planOnlyItems} for the plan on the event as one sentence ("Unlimited
+ * posts (Free is 10 a month), analytics on every post and teammates"): nine
+ * rows of crosses took a phone's whole screen to say what one line does.
+ */
+export function planOnlySentence(locale: Locale): string {
+  const [first, ...rest] = PAID_PLANS
+  const and = locale === 'es' ? ' y ' : ' and '
+  const line = (plan: PaidPlan) => {
+    const items = planOnlyItems(locale, plan)
+    const joined = items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')}${and}${items[items.length - 1]}`
+    return `${cap(joined)}.`
+  }
+  return (
+    rest.map((plan) => `{% if ${P}.plan == '${plan}' %}${line(plan)}{% else %}`).join('') +
+    line(first) +
+    rest.map(() => '{% endif %}').join('')
+  )
+}
+
 /** "Free: 2 accounts and 10 posts a month, at no cost." Spanish leaves the article to the sentence ("al", "en el"). */
 export function freePlanLine(locale: Locale): string {
   const f = PLANS.free

@@ -130,8 +130,8 @@ describe('free grace ended email', () => {
     expect(stripConditionals(email.text)).not.toMatch(/posts_moved_to_drafts|posts_kept_scheduled/)
   })
 
-  it('opens with its cover and sends one button to /billing in each language', () => {
-    expect(email.html).toContain('https://antwork.io/email/heroes/grace-ended.png')
+  it('has no cover (its calendar page showed one fixed date) and sends one button to /billing in each language', () => {
+    expect(email.html).not.toContain('/email/heroes/')
     expect(email.html).toContain('href="https://antwork.io/billing?utm_source=antwork')
     expect(email.html).toContain('href="https://antwork.io/es/billing?utm_source=antwork')
   })

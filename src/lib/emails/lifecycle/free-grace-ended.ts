@@ -1,4 +1,4 @@
-import { emailButton, emailHero, emailText } from '../../email-layout'
+import { emailButton, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, withUtm, type LocalizedEmail } from './shell'
@@ -98,6 +98,6 @@ export const freeGraceEnded: LifecycleEmail = {
   sender: 'iker',
   ...bilingualEmail(
     { en: renderGraceEnded('en'), es: renderGraceEnded('es') },
-    { campaign: CAMPAIGN, hero: emailHero('grace-ended', 'A calendar page for the first day on Free') }
+    { campaign: CAMPAIGN }
   ),
 }

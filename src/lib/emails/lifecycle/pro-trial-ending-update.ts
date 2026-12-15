@@ -1,4 +1,4 @@
-import { emailButton, emailEyebrow, emailHeading, emailHero, emailPanel, emailText } from '../../email-layout'
+import { emailButton, emailEyebrow, emailHeading, emailPanel, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
 import { emailArrowLink, emailButtonWith, emailNumberRow, emailSmall } from '../parts'
 import { plural, type Locale } from './blocks'
@@ -104,7 +104,6 @@ export const proTrialEndingUpdate: LifecycleEmail = {
     {
       campaign: CAMPAIGN,
       kind: 'system',
-      hero: emailHero('trial-ending-update', 'Your connected accounts, with the ones that will pause marked'),
       human: { en: COPY.en.human, es: COPY.es.human },
     }
   ),

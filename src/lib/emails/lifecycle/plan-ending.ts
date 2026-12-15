@@ -7,6 +7,7 @@ import {
   freePlanLine,
   keepPlanLink,
   planOnlyBranch,
+  planOnlySentence,
   postsOverFreeLine,
   postsToDraftsAtEndLine,
 } from './plan-ending-copy'
@@ -93,7 +94,7 @@ function render(locale: Locale): LocalizedEmail {
       emailPanel(
         `{% if ${P}.accounts_over_free > 0 or ${TO_DRAFTS} > 0 or ${P}.posts_last_30d_over_free > 0 %}${emailSectionLabel(c.changes)}${changesHtml}{% endif %}` +
           emailSectionLabel(c.notOnFree) +
-          planOnlyBranch(locale, (item) => emailCross(item)) +
+          emailCross(planOnlySentence(locale)) +
           emailSectionLabel(c.stays) +
           stays((s) => emailCheck(s))
       ),
