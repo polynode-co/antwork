@@ -263,11 +263,12 @@ describe('what each trial email asks for, by situation', () => {
       expect(used).toBeGreaterThan(-1)
       expect(paused).toBeGreaterThan(used)
       expect(nothing).toBeGreaterThan(paused)
-      expect(keeps).toBeGreaterThan(nothing)
-      // What Pro adds comes after what Free keeps (#2641), then the prices.
+      // What Pro adds, then the prices; what Free keeps rides on the
+      // "Happy on Free? Do nothing." line under the button.
       const adds = body.indexOf('Pro adds')
-      expect(adds).toBeGreaterThan(keeps)
+      expect(adds).toBeGreaterThan(nothing)
       expect(body.indexOf('Pro is $')).toBeGreaterThan(adds)
+      expect(keeps).toBeGreaterThan(body.indexOf('Happy on Free?'))
     }
   })
 
@@ -350,7 +351,7 @@ describe('the review bonus in the trial ending email', () => {
   const review = { review_bonus_available: true, review_bonus_days: 3, review_bonus_sites: [] }
   const sites = [{ name: 'Site A', url: 'https://reviews.example/antwork' }]
 
-  it('offers the days with a button to the testimonial page, marked as this email, en and es', () => {
+  it('offers the days with a link to the testimonial page, marked as this email, en and es', () => {
     const props = { ...base, ...review }
     const en = renderLiquid(proTrialEnding.text, props, 'en')
     expect(en).toContain('Get 3 more days: leave a review.')
@@ -362,8 +363,9 @@ describe('the review bonus in the trial ending email', () => {
     expect(es).toContain('Consigue 3 días más: deja tu opinión.')
     expect(es).toContain('https://antwork.io/es/testimonial?from=review-bonus&placement=email')
     const html = renderLiquid(proTrialEnding.html, props, 'en')
-    // A button (the dark cell), not an arrow link.
-    expect(html).toMatch(/<td bgcolor="#1A1A1A"[^>]*>\s*<a href="https:\/\/antwork\.io\/testimonial\?from=review-bonus&amp;placement=email[^"]*"[^>]*>Write a short testimonial<\/a>/)
+    // A link in the line, not a second button competing with "Keep Pro".
+    expect(html).toMatch(/<a href="https:\/\/antwork\.io\/testimonial\?from=review-bonus&amp;placement=email[^"]*"[^>]*>Write a short testimonial &rarr;<\/a>/)
+    expect(html.match(/bgcolor="#C2410C"/g)).toHaveLength(1)
   })
 
   it('lists the external review sites when there are any', () => {

@@ -208,13 +208,13 @@ describe('trial emails without an offer: the price and a yearly link', () => {
   const biz = PLANS.business
   const save = PLANS.yearlyDiscountPercent
 
-  it('ending: "Pro adds" before "Free keeps", the price on the button, then the yearly link, then "Happy on Free?"', () => {
+  it('ending: "Pro adds", the price on the button, then the yearly link, then "Happy on Free?" with what Free keeps', () => {
     const r = render(proTrialEnding.html, notice(3))
     expect(r.en).toContain(`Keep Pro · $${pro.monthlyUsd}/month`)
     expect(r.es).toContain(`Mantener Pro · ${pro.monthlyUsd} $/mes`)
     expect(r.en).toContain(`or $${pro.yearlyUsd}/year, save ${save}%`)
     expect(r.es).toContain(`o ${pro.yearlyUsd} $ al año, ahorras un ${save}%`)
-    const order = ['Pro adds', 'Free keeps', `Keep Pro · $${pro.monthlyUsd}/month`, `or $${pro.yearlyUsd}/year`, 'Happy on Free?']
+    const order = ['Pro adds', `Keep Pro · $${pro.monthlyUsd}/month`, `or $${pro.yearlyUsd}/year`, 'Happy on Free?', 'Free keeps']
     const at = order.map((s) => r.en.indexOf(s))
     expect(at.every((n) => n > -1)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
@@ -243,9 +243,10 @@ describe('trial emails without an offer: the price and a yearly link', () => {
     expect(subject({ ...props, trial_end_on_en: undefined }, 'en')).toContain('ends November 12:')
   })
 
-  it('ending: the offer variant is unchanged, Free keeps first and every plan priced', () => {
+  it('ending: the offer variant prices every plan above its one button, and Free keeps rides on "Happy on Free?"', () => {
     const r = render(proTrialEnding.html, { ...notice(3), founding_offer_active: true, offer_percent: PLANS.foundingOffer.percentOff, founding_offer_days_left: 2 })
-    expect(r.en.indexOf('Free keeps')).toBeLessThan(r.en.indexOf('Pro adds'))
+    expect(r.en.indexOf('Pro adds')).toBeLessThan(r.en.indexOf('Business $'))
+    expect(r.en.indexOf('Happy on Free?')).toBeLessThan(r.en.indexOf('Free keeps'))
     expect(r.en).toContain(`Business $${biz.monthlyUsd} a month`)
     expect(r.en).not.toContain('save')
     expect(r.enRaw).not.toContain('pick-plan-yearly')
@@ -289,7 +290,9 @@ describe('trial emails without an offer: the price and a yearly link', () => {
     const r = render(proTrialEnded.html, ended(7, 5))
     expect(r.en).toContain(`Business is $${biz.monthlyUsd} a month, or $${biz.yearlyUsd} a year (save ${save}%).`)
     expect(r.en).toContain('Reactivate everything')
-    expect(r.en).toContain('Choose your accounts')
+    // Choosing accounts is a link in the "To change which 2 publish" line, not
+    // a second action beside the button.
+    expect(proTrialEnded.html).toMatch(/To change which 2 publish:<\/strong>[^{]*<a href="[^"]*utm_content=choose-accounts[^"]*"[^>]*>Choose your accounts &rarr;<\/a>/)
     expect(r.enRaw).toContain('/pricing?start=business&amp;interval=year')
   })
 

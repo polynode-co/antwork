@@ -85,8 +85,11 @@ describe('the shell ground', () => {
     expect(html).toContain('border-top:1px solid #E5E2DC')
   })
 
-  it('is 640 wide — past ~700 it stops fitting a preview pane', () => {
-    expect(html).toContain('width:640px;max-width:640px')
+  it('is fluid up to 640 wide — past ~700 it stops fitting a preview pane, and a fixed 640 is shrunk to fit a phone', () => {
+    expect(html).toContain('width:100%;max-width:640px;')
+    expect(html).not.toMatch(/[^-]width:640px/)
+    // Outlook ignores max-width, so it gets the fixed width in a conditional table.
+    expect(html).toContain('<!--[if mso]><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="640">')
     expect(html).not.toContain('width:600px')
   })
 })

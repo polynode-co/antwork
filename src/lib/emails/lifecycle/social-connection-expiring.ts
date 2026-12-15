@@ -1,4 +1,4 @@
-import { emailEyebrow, emailHeading, emailHero, emailText } from '../../email-layout'
+import { emailEyebrow, emailHeading, emailText } from '../../email-layout'
 import type { Locale } from './blocks'
 import { emailActions, emailActionsText, emailTag, noticePanel, panelText } from './notice-blocks'
 import { LIQUID_PLATFORM_NAME, bilingualEmail, withUtm, type LocalizedEmail } from './shell'
@@ -153,7 +153,6 @@ export const socialConnectionExpiring: LifecycleEmail = {
       campaign: 'social-connection-expiring',
       unsubscribe: false,
       kind: 'system',
-      hero: emailHero('connection-expiring', 'A connection about to expire'),
       human: { en: COPY.en.human, es: COPY.es.human },
     }
   ),

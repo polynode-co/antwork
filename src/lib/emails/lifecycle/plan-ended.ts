@@ -1,7 +1,7 @@
 import { emailButton, emailEyebrow, emailHeading, emailPanel, emailText } from '../../email-layout'
 import { emailArrowLink, emailButtonWith, emailCheck, emailCross, emailItem, emailSectionLabel } from '../parts'
 import { plural, type Locale } from './blocks'
-import { P, PLAN, freePlanLine, planOnlyBranch } from './plan-ending-copy'
+import { P, PLAN, freePlanLine, planOnlyBranch, planOnlySentence } from './plan-ending-copy'
 import { bilingualEmail, homeLink, upgradeLink, type LocalizedEmail } from './shell'
 import { draftReasons, keptReason, plainText } from './trial-copy'
 import type { LifecycleEmail } from './types'
@@ -98,7 +98,7 @@ function render(locale: Locale): LocalizedEmail {
       emailPanel(
         `{% if ${PAUSED} > 0 or ${MOVED} > 0 or ${AT_CAP} %}${emailSectionLabel(c.changed)}${changed((s) => emailItem(s))}{% endif %}` +
           emailSectionLabel(c.gone) +
-          planOnlyBranch(locale, (item) => emailCross(item)) +
+          emailCross(planOnlySentence(locale)) +
           emailSectionLabel(c.works) +
           works((s) => emailCheck(s))
       ),

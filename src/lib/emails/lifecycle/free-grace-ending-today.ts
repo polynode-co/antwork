@@ -1,4 +1,3 @@
-import { emailHero } from '../../email-layout'
 import { bilingualEmail } from './shell'
 import { renderGraceEmail } from './free-grace-ending'
 import type { LifecycleEmail } from './types'
@@ -17,6 +16,6 @@ export const freeGraceEndingToday: LifecycleEmail = {
   sender: 'iker',
   ...bilingualEmail(
     { en: renderGraceEmail('today', 'en'), es: renderGraceEmail('today', 'es') },
-    { campaign: 'free-grace-ending-today', hero: emailHero('grace-ending-today', 'A calendar page for the last day of unlimited posts') }
+    { campaign: 'free-grace-ending-today' }
   ),
 }

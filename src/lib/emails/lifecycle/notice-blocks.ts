@@ -9,7 +9,7 @@
  */
 import { emailButton, emailMonoLabel, emailPanel, escapeHtml } from '../../email-layout'
 import { surfaceColors } from '../../colors'
-import { emailButtonWith } from '../parts'
+import { emailArrowLink, emailButtonWith } from '../parts'
 
 const { ink, inkSoft, rule, danger } = surfaceColors
 
@@ -80,11 +80,11 @@ export function panelText(html: string, opts: { last?: boolean } = {}): string {
   return `<p style="margin:0 0 ${opts.last ? '0' : '10px'};font-family:${SANS};font-size:14px;line-height:1.6;color:${inkSoft};">${html}</p>`
 }
 
-/** The primary button, with an optional text link beside it ("Open your posts →"), aligned by {@link emailButtonWith}. */
+/** The primary button, with an optional quiet text link under it ("Open your posts"), by {@link emailButtonWith}. */
 export function emailActions(button: { href: string; label: string }, link?: { href: string; label: string }): string {
   const primary = emailButton(button.href, button.label)
   if (!link) return primary
-  return emailButtonWith(primary, textLink(link.href, `${link.label} &rarr;`))
+  return emailButtonWith(primary, emailArrowLink(link.href, link.label))
 }
 
 /** The plain-text twin of {@link emailActions}. */

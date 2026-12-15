@@ -148,8 +148,8 @@ export function pausedOnFreeLine(locale: Locale, P: string, wrap: (s: string) =>
   // Named (`freeAccountSplitFacts`, since 2026-11-14): which pause, which stay and why.
   const named =
     locale === 'es'
-      ? `En el plan Free, <strong>${plural(n, 'se pausa', 'se pausan')} {{ ${P}.paused_accounts_es }}</strong>: ${plural(n, 'sigue conectada pero deja', 'siguen conectadas pero dejan')} de publicar hasta que mejores el plan o elijas qué ${keep} siguen activas. ${plural(`${P}.kept_accounts`, 'Sigue activa', 'Siguen activas')} {{ ${P}.kept_accounts_es }}${keptReason('es', P, 'present')}.`
-      : `On Free, <strong>{{ ${P}.paused_accounts_en }} ${plural(n, 'pauses', 'pause')}</strong>: ${plural(n, 'it stays connected but stops', 'they stay connected but stop')} publishing until you upgrade or choose which ${keep} stay active. {{ ${P}.kept_accounts_en }} ${plural(`${P}.kept_accounts`, 'stays', 'stay')} active${keptReason('en', P, 'present')}.`
+      ? `En el plan Free <strong>${plural(n, 'se pausa', 'se pausan')} {{ ${P}.paused_accounts_es }}</strong>: ${plural(n, 'sigue conectada, pero no publica', 'siguen conectadas, pero no publican')}. ${plural(`${P}.kept_accounts`, 'Sigue activa', 'Siguen activas')} {{ ${P}.kept_accounts_es }}${keptReason('es', P, 'present')}, o las ${keep} que elijas.`
+      : `On Free, <strong>{{ ${P}.paused_accounts_en }} ${plural(n, 'pauses', 'pause')}</strong>: ${plural(n, 'it stays connected but stops', 'they stay connected but stop')} publishing. {{ ${P}.kept_accounts_en }} ${plural(`${P}.kept_accounts`, 'stays', 'stay')} active${keptReason('en', P, 'present')}, or any ${keep} you choose.`
   // An event from before the names: the old count-only line.
   const counted =
     locale === 'es'
@@ -245,7 +245,7 @@ function listJoin(locale: Locale, items: string[]): string {
 /**
  * What Free keeps and what Pro adds on top (decided 2026-11-10, #2641), as
  * two lists, so the day-5 email answers "what do I lose" and "what would I
- * pay for" side by side. Every item comes from `PLANS`: a Pro entitlement
+ * pay for" together. Every item comes from `PLANS`: a Pro entitlement
  * Free lacks is named, one both share is not. `freePosts` is the Liquid for
  * Free's monthly posts (the event carries it).
  */

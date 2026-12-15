@@ -1,4 +1,4 @@
-import { emailButton, emailHero, emailText } from '../../email-layout'
+import { emailButton, emailText } from '../../email-layout'
 import { PAID_PLAN_NAMES, PLANS, type PaidPlan } from '../../billing/entitlements'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, withUtm, type LocalizedEmail } from './shell'
@@ -200,5 +200,5 @@ export const freeGraceEnding: LifecycleEmail = {
   // A draft workflow in PostHog, created 2026-11-19 (#3078); Iker enables it.
   target: { kind: 'hog_flow_action', id: '01a1f3a9-d391-0000-3754-9b2d11a9098b', actionId: 'email_free_grace_ending' },
   sender: 'iker',
-  ...bilingualEmail({ en: renderGraceEmail('ending', 'en'), es: renderGraceEmail('ending', 'es') }, { campaign: 'free-grace-ending', hero: emailHero('grace-ending', 'Three days left of unlimited posts') }),
+  ...bilingualEmail({ en: renderGraceEmail('ending', 'en'), es: renderGraceEmail('ending', 'es') }, { campaign: 'free-grace-ending' }),
 }

@@ -1,17 +1,8 @@
-import { emailButton, emailEyebrow, emailHeading, emailHero, emailPanel, emailText } from '../../email-layout'
+import { emailButton, emailHeading, emailHero, emailText } from '../../email-layout'
 import { PAID_PLAN_NAMES, PLANS } from '../../billing/entitlements'
-import {
-  BOX,
-  emailArrowLink,
-  emailBox,
-  emailButtonWith,
-  emailColumns,
-  emailDivider,
-  emailItem,
-  emailSectionLabel,
-  emailSmall,
-  emailStats,
-} from '../parts'
+import { emailArrowLink, emailButtonWith, emailSectionLabel, emailSmall } from '../parts'
+import { surfaceColors } from '../../colors'
+import { textLink } from './notice-blocks'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, upgradeLink, withUtm, type LocalizedEmail } from './shell'
 import {
@@ -32,6 +23,11 @@ import { OFFER_PLACEMENT_PARAM } from '../../billing/offer-placement'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'pro-trial-ending'
+
+const { inkSoft } = surfaceColors
+const SANS = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+/** The tick's green, as `emailCheck` draws it. */
+const OK = '#2E7D4F'
 
 /** What the trial sweep measured (`pro_trial_ending`, `billing/pro-trial-sweep.ts`). */
 const P = 'event.properties'
@@ -99,7 +95,7 @@ const MONTHLY_OFFER = trialOfferOn(P)
  * all, with its accounts and price, and the button opens that plan instead of
  * the trial's (`planFitLine`).
  */
-/** What Free keeps and what Pro adds (#2641), as the two lists side by side. */
+/** What Free keeps and what Pro adds (#2641): a list of the additions, and a line of what Free keeps. */
 const keepsAdds = (locale: Locale) => freeKeepsProAddsItems(locale, `{{ ${P}.free_posts_per_month }}`)
 
 /** Capitalise a list item for its own line ("2 accounts", "Unlimited posts"). */
@@ -125,14 +121,9 @@ const COPY = {
       'After that, Antwork is back to its usual price. Here is what you used, and what changes on Free.',
       'Here is what you used, and what changes on Free.'
     ),
-    eyebrow: `Billing · Your {{ ${P}.trial_plan_name }} trial`,
     title: `Your ${TRIAL.en} ends on {{ ${P}.trial_end_at_en }}`,
     offer: `<strong>Last call: ${OFF}% off your first year ends in ${plural(`${P}.founding_offer_days_left`, '1 day', `{{ ${P}.founding_offer_days_left }} days`)}.</strong> Pick any yearly plan before then and the discount is applied at checkout, no code needed.`,
     used: `{% if ${P}.accounts > 0 %}During your trial you have scheduled or published ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, and you have ${plural(`${P}.accounts`, '1 account', `{{ ${P}.accounts }} accounts`)} connected.{% else %}You have not connected a social account yet. Free covers ${F.accounts}, so you can still connect one and start posting without paying.{% endif %}`,
-    soFar: 'Your trial so far',
-    postsStat: plural(`${P}.posts_in_trial`, 'post scheduled or published', 'posts scheduled or published'),
-    accountsStat: plural(`${P}.accounts`, 'account connected', 'accounts connected'),
-    changes: 'What changes on Free',
     postsOver: `You posted more than Free's ${F.postsPerMonth} a month during the trial. On Free, once ${F.postsPerMonth} posts are scheduled or published in a month, <strong>new ones wait for the next month</strong>{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: you have already used {{ ${P}.posts_this_month }} this month, so your next post would wait until {{ ${P}.posts_reset_on_en }}{% endif %}.`,
     nothing: `<strong>Nothing you have set up changes on Free</strong>: your accounts keep publishing and your scheduled posts stay scheduled.`,
     keepsLabel: 'Free keeps',
@@ -145,7 +136,7 @@ const COPY = {
     review: `<strong>Get {{ ${P}.review_bonus_days }} more days: leave a review.</strong> Write a short, honest testimonial of Antwork, good or bad, and your trial runs {{ ${P}.review_bonus_days }} days longer. The days do not depend on what you write.`,
     reviewCta: 'Write a short testimonial',
     reviewSites: 'Or leave it on one of these sites, then press “I left my review” on the card in Antwork and the days are added:',
-    alt: 'Happy on Free? You do not need to do anything.',
+    alt: 'Happy on Free? Do nothing.',
     human: 'Not sure which plan fits? Reply to this email. It goes to Iker, who reads every one.',
     reason: 'You get this because your Antwork trial is ending.',
   },
@@ -158,17 +149,12 @@ const COPY = {
       'Después, Antwork vuelve a su precio normal. Esto es lo que has usado y lo que cambia en el plan Free.',
       'Esto es lo que has usado y lo que cambia en el plan Free.'
     ),
-    eyebrow: `Facturación · Tu prueba de {{ ${P}.trial_plan_name }}`,
     title: `Tu ${TRIAL.es} termina el {{ ${P}.trial_end_at_es }}`,
     offer: `<strong>Última oportunidad: tu ${OFF}% de descuento en el primer año termina en ${plural(`${P}.founding_offer_days_left`, '1 día', `{{ ${P}.founding_offer_days_left }} días`)}.</strong> Elige cualquier plan anual antes y el descuento se aplica al pagar, sin código.`,
     used: `{% if ${P}.accounts > 0 %}Durante tu prueba has programado o publicado ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, y tienes ${plural(`${P}.accounts`, '1 cuenta conectada', `{{ ${P}.accounts }} cuentas conectadas`)}.{% else %}Todavía no has conectado ninguna red social. El plan Free incluye ${F.accounts}, así que puedes conectar una y empezar a publicar sin pagar.{% endif %}`,
-    soFar: 'Tu prueba hasta ahora',
-    postsStat: plural(`${P}.posts_in_trial`, 'post programado o publicado', 'posts programados o publicados'),
-    accountsStat: plural(`${P}.accounts`, 'cuenta conectada', 'cuentas conectadas'),
-    changes: 'Lo que cambia en el plan Free',
     postsOver: `En la prueba publicaste más de los ${F.postsPerMonth} posts al mes del plan Free. En el plan Free, cuando llegas a ${F.postsPerMonth} posts programados o publicados en un mes, <strong>los nuevos esperan al mes siguiente</strong>{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: este mes ya llevas {{ ${P}.posts_this_month }}, así que tu próximo post esperaría hasta el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
     nothing: `<strong>En el plan Free no cambia nada de lo que tienes</strong>: tus cuentas siguen publicando y tus posts programados siguen programados.`,
-    keepsLabel: 'El plan Free mantiene',
+    keepsLabel: 'Free mantiene',
     addsLabel: `${PAID_PLAN_NAMES.builder} añade`,
     content: FREE_KEEPS_CONTENT.es,
     prices: planPricesLine('es', { proDetail: false }),
@@ -178,7 +164,7 @@ const COPY = {
     review: `<strong>Consigue {{ ${P}.review_bonus_days }} días más: deja tu opinión.</strong> Escribe una opinión breve y sincera sobre Antwork, buena o mala, y tu prueba dura {{ ${P}.review_bonus_days }} días más. Los días no dependen de lo que escribas.`,
     reviewCta: 'Escribir una opinión breve',
     reviewSites: 'O déjala en uno de estos sitios y después pulsa «Ya dejé mi opinión» en el aviso de Antwork para que se añadan los días:',
-    alt: '¿Te basta el plan Free? No tienes que hacer nada.',
+    alt: '¿Te basta el plan Free? No hagas nada.',
     human: '¿No sabes qué plan te encaja? Responde a este correo. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque tu prueba de Antwork está terminando.',
   },
@@ -209,20 +195,9 @@ function render(locale: Locale): LocalizedEmail {
     postsToDraftsLine(locale, P, wrap) +
     `{% if ${P}.posts_over_free > 0 %}${wrap(c.postsOver)}{% endif %}` +
     `{% elsif ${P}.accounts > 0 %}${wrap(c.nothing)}{% endif %}`
-  // The usage and what changes, in one panel; with no account and nothing
-  // changing there is nothing to show, so the panel goes.
-  const panel = emailPanel(
-    `{% if ${P}.accounts > 0 %}` +
-      emailSectionLabel(c.soFar) +
-      emailStats([
-        { value: `{{ ${P}.posts_in_trial }}`, label: c.postsStat },
-        { value: `{{ ${P}.accounts }}`, label: c.accountsStat },
-      ]) +
-      emailDivider() +
-      `{% endif %}` +
-      emailSectionLabel(c.changes) +
-      consequences((s) => emailItem(s))
-  )
+  // What changes, as plain lines under the usage sentence. The usage used to
+  // be said twice (the sentence, then stat tiles in a panel); the sentence
+  // stays and the tiles went (Iker, 2026-12-15).
   // Without an offer, a second link beside the button: the same plan, yearly.
   const yearlyUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'pick-plan-yearly' }, pitchedPlan(P, 'id'), 'year')
   // The review bonus's testimonial page, marked so it says the days do not
@@ -243,37 +218,38 @@ function render(locale: Locale): LocalizedEmail {
     ) +
     `{% endif %}`
   const sitesText = `{% if ${SITES}.size > 0 %}\n\n${c.reviewSites}${eachSite('\n{{ site.name }}: {{ site.url }}')}{% endif %}`
-  const list = (items: string[]) => items.map((i) => `<div style="margin:0 0 4px;">· ${cap(i)}</div>`).join('')
-  const keepsBox = emailBox(emailSectionLabel(c.keepsLabel) + list(keeps) + `<div style="margin:0 0 4px;">· ${c.content}</div>`, { ...BOX.white, margin: '0' })
-  const addsBox = emailBox(emailSectionLabel(c.addsLabel, '#C2410C') + list(adds), { ...BOX.peach, margin: '0' })
-  const keepsText = `${c.keepsLabel}: ${keeps.join(', ')}. ${c.content}`
+  // What the paid plan adds, as one short list; what Free keeps rides on the
+  // "do nothing" line under the button, which is where the reader weighs it.
+  const list = (items: string[]) =>
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 16px;">` +
+    items.map((i) => `<tr><td width="22" valign="top" style="width:22px;font-family:${SANS};font-size:14px;line-height:1.6;color:${OK};">&#10003;</td><td valign="top" style="font-family:${SANS};font-size:14px;line-height:1.6;color:${inkSoft};">${cap(i)}</td></tr>`).join('') +
+    `</table>`
+  const addsList = emailSectionLabel(c.addsLabel) + list(adds)
+  const keepsLine = `${c.keepsLabel} ${keeps.join(', ')}. ${c.content}`
   const addsText = `${c.addsLabel}: ${adds.join(', ')}.`
   return {
     subject: c.subject,
     preheader: c.preheader,
     reason: c.reason,
     body: [
-      emailEyebrow(c.eyebrow),
       emailHeading(c.title),
       // The first month off leads, with its own button and the yearly path
       // beside it; otherwise a yearly offer's last call.
       `{% if ${MONTHLY_OFFER} %}${offerBlock.html}{% elsif ${OFFER} %}${emailText(c.offer)}{% endif %}`,
       emailText(c.used),
       planFitLine(locale, P, 'notice', (s) => emailText(s), false),
-      `{% if ${P}.accounts > 0 or ${CHANGES} %}${panel}{% endif %}`,
+      consequences((s) => emailText(s)),
       // With the offer, every plan's price above the button. Without it, what
       // the paid plan adds leads, and the button carries its monthly price
       // with the yearly one beside it.
       offerBranch(
-        emailColumns(keepsBox, addsBox) +
-          emailSmall(c.prices) +
-          '<div style="height:20px;line-height:20px;font-size:0;">&nbsp;</div>' +
-          emailButtonWith(emailButton(url, c.cta), c.alt),
-        emailColumns(addsBox, keepsBox) +
+        addsList + emailSmall(c.prices) + emailButtonWith(emailButton(url, c.cta), `${c.alt} ${keepsLine}`),
+        addsList +
           emailButtonWith(emailButton(url, `${c.cta}${c.perMonth}`), emailArrowLink(yearlyUrl, c.yearly)) +
-          emailSmall(c.alt)
+          emailSmall(`${c.alt} ${keepsLine}`)
       ),
-      `{% if ${REVIEW} %}${emailText(c.review)}${emailButton(reviewUrl, c.reviewCta)}${sitesHtml}{% endif %}`,
+      // The review bonus is a second offer, so it is a line with a link, not a second button.
+      `{% if ${REVIEW} %}<div style="height:16px;line-height:16px;font-size:0;">&nbsp;</div>${emailText(`${c.review} ${textLink(reviewUrl, `${c.reviewCta} &rarr;`)}`)}${sitesHtml}{% endif %}`,
     ].join('\n'),
     text: plainText(
       [
@@ -281,8 +257,8 @@ function render(locale: Locale): LocalizedEmail {
         `{% if ${MONTHLY_OFFER} %}${offerBlock.text}{% elsif ${OFFER} %}${c.offer}\n\n{% endif %}${c.used}`, '',
         `${planFitLine(locale, P, 'notice', (s) => `${s}\n\n`, false)}${consequences((s) => `${s}\n\n`)}` +
           offerBranch(
-            `${keepsText}\n\n${addsText}\n\n${c.prices}\n\n${c.cta}: ${url}\n\n${c.alt}`,
-            `${addsText}\n\n${keepsText}\n\n${c.cta}${c.perMonth}: ${url}\n${c.yearly}: ${yearlyUrl}\n\n${c.alt}`
+            `${addsText}\n\n${c.prices}\n\n${c.cta}: ${url}\n\n${c.alt} ${keepsLine}`,
+            `${addsText}\n\n${c.cta}${c.perMonth}: ${url}\n${c.yearly}: ${yearlyUrl}\n\n${c.alt} ${keepsLine}`
           ) +
           `{% if ${REVIEW} %}\n\n${c.review}\n${c.reviewCta}: ${reviewUrl}${sitesText}{% endif %}`,
       ].join('\n')

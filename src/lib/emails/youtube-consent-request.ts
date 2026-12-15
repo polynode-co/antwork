@@ -10,7 +10,10 @@
  * only on the signed-in owner's tap.
  */
 
+import { surfaceColors } from '@/lib/colors';
 import { emailButton, emailEyebrow, emailHeading, emailPanel, emailShell, emailText, escapeHtml } from '@/lib/email-layout';
+
+const SANS = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 export interface YouTubeConsentRequestInput {
   workspaceName: string;
@@ -53,8 +56,10 @@ export function renderYouTubeConsentRequest(data: YouTubeConsentRequestInput): {
   const rows = listed
     .map(
       (p) =>
-        `<div style="margin:0 0 10px;font-size:13.5px;line-height:1.5;"><strong style="font-weight:600;">${escapeHtml(p.title || '(untitled)')}</strong><br />` +
-        `<a href="${escapeHtml(p.approveUrl)}" style="color:inherit;">${copy.each}</a></div>`,
+        // The panel cell sets no font, so each row names its own: without it
+        // the titles fell back to the client's serif.
+        `<div style="margin:0 0 10px;font-family:${SANS};font-size:14px;line-height:1.5;color:${surfaceColors.ink};"><strong style="font-weight:600;">${escapeHtml(p.title || '(untitled)')}</strong><br />` +
+        `<a href="${escapeHtml(p.approveUrl)}" style="color:${surfaceColors.inkSoft};text-decoration:underline;">${copy.each}</a></div>`,
     )
     .join('');
   const body = [

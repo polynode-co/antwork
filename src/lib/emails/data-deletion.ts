@@ -27,8 +27,6 @@ import {
 import { surfaceColors } from '@/lib/colors';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
 import {
-  BOX,
-  emailBox,
   emailCheck,
   emailColumns,
   emailCross,
@@ -179,11 +177,10 @@ export function renderDataDeletionConfirmation(data: DeletionConfirmationInput):
       ]),
       { label: c.summary },
     ),
-    emailSectionLabel(c.what),
-    c.whatItems.map((i) => emailCheck(i)).join(''),
-    emailText(c.unaffected),
+    // The connections, tokens and cache it removed are in the plain-text part;
+    // in the HTML the lead and the summary already say it.
+    emailText(`${c.unaffected} ${c.permanent}`),
     emailButton(data.statusUrl, c.button),
-    emailBox(`&#9888;&nbsp; ${c.permanent}`, BOX.red),
   ].join('\n');
 
   return emailShell({
