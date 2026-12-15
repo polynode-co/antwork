@@ -230,6 +230,32 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "Other people's posts are not read or answered.",
     ),
     (
+        # Reading another creator's or a competitor's public Instagram posts
+        # (#320) is fetch_platform_posts(source="account"); the AI asked for it
+        # as a missing tool and heard the fallback.
+        (
+            r"\b(instagram|ig|insta|reels?)\b",
+            r"\b(competitors?|creators?|influencers?|public (accounts?|profiles?|posts?|handles?|reels?)|"
+            r"(by|from|of) (a |the |their |that )?(public )?(\w+ )?handles?|without owning|not (the user'?s|ours|mine|our own|my own)|"
+            r"other (people|users|accounts|creators|brands|pages)|someone else|"
+            r"another (person|user|account|creator|brand|page)|third-party)\b",
+            r"\b(read\w*|retriev\w*|fetch\w*|get|pull\w*|analy[sz]\w*|stud(y|ies|ying)|scrap\w*|see|view\w*|"
+            r"list\w*|monitor\w*|research\w*|track\w*|download\w*|watch\w*|look at|find|spy|benchmark\w*)\b",
+            # Connecting an account is answered by the connect guides.
+            r"^(?![\s\S]*\b(connect\w*|log ?in|sign\w* in|reconnect\w*)\b)",
+        ),
+        "fetch_platform_posts(platform=\"instagram\", source=\"account\", handle=...) reads a "
+        "public Instagram creator's recent posts without owning the account (the handle "
+        "without @, on paid plans): each post's caption, link, format (image, carousel, "
+        "video), like and comment counts where Instagram shows them, and an outlierScore "
+        "against that creator's usual. It answers for public Business and Creator accounts "
+        "only (a personal or private one reads as not found) and reads with an Instagram "
+        "account connected through Facebook; a workspace with only Instagram Login accounts "
+        "gets instagram_reconnect_for_discovery with the reconnect link. It does not search "
+        "Instagram by hashtag or keyword, read Stories, view counts or the comments "
+        "themselves, or download the video or image: each post's link opens it on Instagram.",
+    ),
+    (
         # Asks to read the X home timeline or an account's liked posts kept
         # looking for a tool. Neither is offered; a bare "likes" (a metric)
         # does not match, only the liked posts themselves.
