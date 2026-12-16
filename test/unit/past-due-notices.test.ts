@@ -147,7 +147,8 @@ describe('payment_failed_notice', () => {
       await notifyPaymentFailed('u1', invoice(), { status: 'past_due' } as never, 'plans', NOW)
       const url = new URL(events[0].props.billing_update_url as string)
       expect(url.pathname).toBe('/api/billing/update-card')
-      const claims = verifyCardUpdateToken(url.searchParams.get('t'), NOW + 7 * DAY + 2 * DAY)
+      // Still valid at day 20: Stripe keeps retrying after the 7-day grace.
+      const claims = verifyCardUpdateToken(url.searchParams.get('t'), NOW + 20 * DAY)
       expect(claims?.uid).toBe('u1')
       expect(events[0].props.billing_url).toBe('https://antwork.io/billing')
     })
@@ -186,6 +187,37 @@ describe('the daily past-due pass', () => {
     expect(result).toMatchObject({ checked: 3, lapsed: 1, stamped: 1, resynced: 0, failed: 0 })
     expect(enforced).toEqual(['over'])
     expect((users.fresh.proPastDueSince as { toMillis: () => number }).toMillis()).toBe(NOW)
+  })
+
+  it('tells the customer once when the grace ends and the accounts pause, never inside it', async () => {
+    users.inside = { proStatus: 'past_due', proSubscriptionId: 'sub_in', proPlan: 'builder', proPastDueSince: ts(NOW - 2 * DAY) }
+    users.over = { proStatus: 'past_due', proSubscriptionId: 'sub_over', proPlan: 'builder', proPastDueSince: ts(NOW - 8 * DAY) }
+    const statuses = stripe({ sub_in: 'past_due', sub_over: 'past_due' })
+    const first = await sweepPastDuePlans(statuses, { nowMs: NOW })
+    expect(first.pausedNotified).toBe(1)
+    const paused = events.filter((e) => e.event === 'past_due_accounts_paused')
+    expect(paused).toEqual([expect.objectContaining({ id: 'over' })])
+    expect(paused[0].props).toMatchObject({ plan_name: 'Pro', billing_model: 'plans' })
+    expect(String(paused[0].props.billing_update_url)).toBeTruthy()
+    expect(users.over.pastDuePausedNotifiedAt).toBeDefined()
+    // The next daily runs pause again (idempotent) but say nothing again.
+    for (const day of [1, 2]) await sweepPastDuePlans(statuses, { nowMs: NOW + day * DAY })
+    expect(events.filter((e) => e.event === 'past_due_accounts_paused')).toHaveLength(1)
+  })
+
+  it("gives the pause email a card link that works until Stripe's retries end", async () => {
+    const original = process.env.MCP_CONNECT_SECRET
+    process.env.MCP_CONNECT_SECRET = 'test-secret'
+    try {
+      users.over = { proStatus: 'past_due', proSubscriptionId: 'sub_over', proPlan: 'builder', proPastDueSince: ts(NOW - 8 * DAY) }
+      await sweepPastDuePlans(stripe({ sub_over: 'past_due' }), { nowMs: NOW })
+      const url = new URL(events.find((e) => e.event === 'past_due_accounts_paused')!.props.billing_update_url as string)
+      // Stripe's retries run about two weeks from the first failure: 6 more days here.
+      expect(verifyCardUpdateToken(url.searchParams.get('t'), NOW + 6 * DAY)?.uid).toBe('over')
+    } finally {
+      if (original === undefined) delete process.env.MCP_CONNECT_SECRET
+      else process.env.MCP_CONNECT_SECRET = original
+    }
   })
 
   describe('a customer already past due before this shipped', () => {
@@ -249,8 +281,9 @@ describe('the daily past-due pass', () => {
       nowMs: NOW,
       dryRun: true,
     })
-    expect(result).toMatchObject({ lapsed: 1, stamped: 1 })
+    expect(result).toMatchObject({ lapsed: 1, stamped: 1, pausedNotified: 0 })
     expect(enforced).toEqual([])
     expect(updates).toEqual([])
+    expect(events).toEqual([])
   })
 })

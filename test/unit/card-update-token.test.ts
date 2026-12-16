@@ -48,13 +48,13 @@ describe('scope and expiry', () => {
     expect(payload).toEqual({ uid: 'u1', exp: 2_000_000_000 })
   })
 
-  it('lasts three days past the grace end, and at least a day', () => {
+  it('lasts two weeks past the grace end, while Stripe still retries, and at least a day', () => {
     const graceEnd = NOW + 5 * DAY
-    expect(cardUpdateExpiry(graceEnd, NOW)).toBe((graceEnd + 3 * DAY) / 1000)
+    expect(cardUpdateExpiry(graceEnd, NOW)).toBe((graceEnd + 14 * DAY) / 1000)
     // A link minted after the grace ended still works for a day.
-    expect(cardUpdateExpiry(NOW - 10 * DAY, NOW)).toBe((NOW + DAY) / 1000)
+    expect(cardUpdateExpiry(NOW - 20 * DAY, NOW)).toBe((NOW + DAY) / 1000)
     // No stamp yet: a full grace from now, plus the margin.
-    expect(cardUpdateExpiry(null, NOW)).toBe((NOW + 10 * DAY) / 1000)
+    expect(cardUpdateExpiry(null, NOW)).toBe((NOW + 21 * DAY) / 1000)
   })
 
   it('stops working at its expiry', () => {

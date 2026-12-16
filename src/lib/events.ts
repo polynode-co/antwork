@@ -390,7 +390,20 @@ export const EVENTS = {
   // is on screen; `past_due_update_clicked` from its button (`target`:
   // `invoice` or `portal`); `payment_recovered` from the server when the
   // subscription is paid again, with `days_to_recover` and `within_grace`.
+  // `payment_failed_reminder` the two follow-ups to the notice, from the
+  // hourly sweep while the invoice is still open (`billing/past-due-reminders.ts`):
+  // `stage` `reminder` (about three days later) or `last_call` (the day
+  // before the grace ends), with `email_number` 2 or 3 and the notice's facts.
   PAYMENT_FAILED_NOTICE: 'payment_failed_notice',
+  PAYMENT_FAILED_REMINDER: 'payment_failed_reminder',
+  // The grace ended unpaid (`billing/past-due-sweep.ts`): the accounts above
+  // Free's were paused and their scheduled posts held as drafts. Once per
+  // failure (`pastDuePausedNotifiedAt`); `payment_recovered` then carries
+  // `after_pause: true` for the "you're back" email. And when Stripe cancels
+  // the plan after its last retry, `subscription_ended_unpaid`
+  // (`syncProSubscription`), the "your plan ended" email.
+  PAST_DUE_ACCOUNTS_PAUSED: 'past_due_accounts_paused',
+  SUBSCRIPTION_ENDED_UNPAID: 'subscription_ended_unpaid',
   PAST_DUE_BANNER_SHOWN: 'past_due_banner_shown',
   PAST_DUE_UPDATE_CLICKED: 'past_due_update_clicked',
   PAYMENT_RECOVERED: 'payment_recovered',

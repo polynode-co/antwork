@@ -87,6 +87,7 @@ export async function GET(request: NextRequest) {
       plansExtrasChanged: plansExtras.changed,
       pastDueChecked: pastDue?.checked ?? 0,
       pastDueLapsed: pastDue?.lapsed ?? 0,
+      pastDuePausedNotified: pastDue?.pausedNotified ?? 0,
       pastDueResynced: pastDue?.resynced ?? 0,
       ticketbaiInvoicesChecked: ticketbaiInvoices.checked,
       ticketbaiInvoicesFailed: ticketbaiInvoices.failed,

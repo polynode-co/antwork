@@ -305,6 +305,15 @@ jest.mock('@/lib/billing/trial-end-posts', () => ({
   },
 }))
 
+/** The hold when Stripe cancels a plan after a failed renewal: which accounts it was given. */
+const pastDueHolds: string[][] = []
+jest.mock('@/lib/billing/hold-paused-account-posts', () => ({
+  holdPostsOnPausedAccounts: async (_userId: string, ids: ReadonlySet<string>) => {
+    pastDueHolds.push([...ids].sort())
+    return ids.size
+  },
+}))
+
 import {
   createProCheckoutSession,
   syncExtraAccounts,
@@ -632,6 +641,55 @@ describe('syncProSubscription', () => {
       await syncProSubscription(subscription('past_due'))
       expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
       expect(events).not.toContain('pro_ended')
+    })
+
+    it("says you're back only when the pause email went out, and clears its latch", async () => {
+      userDoc = {
+        proSubscriptionId: 'sub_1',
+        proStatus: 'past_due',
+        proPlan: 'business',
+        proPastDueSince: at(Date.now() - 9 * DAY),
+        pastDuePausedNotifiedAt: at(Date.now() - 2 * DAY),
+      }
+      seed(4, 'paused')
+      await syncProSubscription(subscription('active'))
+      expect(eventProps.find((e) => e.event === 'payment_recovered')).toMatchObject({
+        after_pause: true,
+        plan_name: 'Business',
+      })
+      expect(userDoc.pastDuePausedNotifiedAt).toBe('__delete__')
+      expect(userDoc.pastDueRecoveredAt).toBeDefined()
+    })
+
+    it('sends no "you are back" for a payment inside the grace', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'past_due', proPlan: 'business', proPastDueSince: at(Date.now() - 2 * DAY) }
+      await syncProSubscription(subscription('active'))
+      expect(eventProps.find((e) => e.event === 'payment_recovered')).toMatchObject({ after_pause: false })
+      expect(userDoc).not.toHaveProperty('pastDueRecoveredAt')
+    })
+
+    it('says the plan ended, once, and holds the posts on the paused accounts, when Stripe cancels it after the last retry', async () => {
+      pastDueHolds.length = 0
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'past_due', proPlan: 'business', proPastDueSince: at(Date.now() - 12 * DAY) }
+      seed(6)
+      await syncProSubscription(subscription('canceled'))
+      const paused = accounts.filter((a) => a.billingState === 'paused').map((a) => a.id).sort()
+      expect(paused).toHaveLength(4)
+      expect(pastDueHolds).toEqual([paused])
+      expect(eventProps.filter((e) => e.event === 'subscription_ended_unpaid')).toEqual([
+        expect.objectContaining({ plan_name: 'Business', subscription_id: 'sub_1', accounts_paused: 4 }),
+      ])
+      expect(userDoc.proPlanEndedUnpaidAt).toBeDefined()
+      // A later sync of the same ended plan says nothing again.
+      await syncProSubscription(subscription('canceled'))
+      expect(eventProps.filter((e) => e.event === 'subscription_ended_unpaid')).toHaveLength(1)
+    })
+
+    it('says nothing of a failed payment for a plan the user cancelled', async () => {
+      userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proCancelAtPeriodEnd: true }
+      seed(6)
+      await syncProSubscription(subscription('canceled'))
+      expect(events).not.toContain('subscription_ended_unpaid')
     })
 
     it('restores the plan and records the recovery when it is paid', async () => {

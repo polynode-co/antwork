@@ -4,7 +4,10 @@ While the workspace owner's paid plan is past due and inside its grace
 (`src/lib/billing/past-due.ts`), every workspace-scoped result carries one
 `billingNotice`: the card payment failed, the plan holds until the grace end
 (on the owner's clock, as the failed-payment email says it), and, for the
-owner, `updateCardUrl`. Someone who uses Antwork only through an AI assistant
+owner, `updateCardUrl`. Past the grace, unpaid, it says the accounts above Free's
+are paused (`accounts_paused`); for a few days after, that the payment went
+through (`payment_recovered`, only after a pause) or that Stripe ended the
+plan (`plan_ended`). Someone who uses Antwork only through an AI assistant
 never signs in on the web, so the email's old link to `/billing` was one they
 could not use and the plan lapsed while they kept working.
 
@@ -43,8 +46,8 @@ logger = logging.getLogger(__name__)
 
 _DOMAIN = "billing-card-update:"
 _DAY_SECONDS = 86_400
-#: Days the link outlives the grace end (`CARD_UPDATE_DAYS_AFTER_GRACE`).
-CARD_UPDATE_DAYS_AFTER_GRACE = 3
+#: Days the link outlives the grace end (`CARD_UPDATE_DAYS_AFTER_GRACE`): Stripe retries past the grace.
+CARD_UPDATE_DAYS_AFTER_GRACE = 14
 #: `PAID_PLAN_NAMES` (entitlements.ts).
 _PLAN_NAMES = {"builder": "Pro", "business": "Business", "scale": "Scale", "agency": "Agency"}
 
@@ -87,7 +90,7 @@ def _millis(value: Any) -> int | None:
 
 
 def card_update_expiry(grace_end_ms: int | None, now_ms: int) -> int:
-    """`cardUpdateExpiry`: a few days past the grace end, at least a day from now (epoch s)."""
+    """`cardUpdateExpiry`: two weeks past the grace end, at least a day from now (epoch s)."""
     now_s = now_ms // 1000
     end_s = now_s + int(_grace_days() * _DAY_SECONDS) if grace_end_ms is None else grace_end_ms // 1000
     return max(end_s + CARD_UPDATE_DAYS_AFTER_GRACE * _DAY_SECONDS, now_s + _DAY_SECONDS)
@@ -141,8 +144,37 @@ def past_due_state(user: dict[str, Any], now_ms: int) -> dict[str, Any] | None:
     start = _millis(since)
     end = None if start is None else start + int(_grace_days() * _DAY_SECONDS * 1000)
     if end is not None and now_ms >= end:
-        return None
+        # The grace ended unpaid: the accounts above Free's are paused
+        # (`past-due-sweep.ts`) while Stripe keeps retrying.
+        return {"planName": name, "graceEndMs": end, "paused": True}
     return {"planName": name, "graceEndMs": end}
+
+
+#: How long the notice of a recovery after a pause, or of a plan Stripe ended, stays on.
+RECOVERED_NOTICE_DAYS = 3
+ENDED_NOTICE_DAYS = 7
+
+
+def after_state(user: dict[str, Any], now_ms: int) -> dict[str, Any] | None:
+    """What followed a pause: paid again (`pastDueRecoveredAt`), or ended by Stripe (`proPlanEndedUnpaidAt`)."""
+    plan = user.get("proPlan")
+    name = _PLAN_NAMES.get(plan if isinstance(plan, str) else "", "Business")
+    status = user.get("proStatus")
+    recovered = _millis(user.get("pastDueRecoveredAt"))
+    if (
+        recovered is not None
+        and status in ("active", "trialing")
+        and now_ms - recovered < RECOVERED_NOTICE_DAYS * _DAY_SECONDS * 1000
+    ):
+        return {"planName": name, "status": "payment_recovered"}
+    ended = _millis(user.get("proPlanEndedUnpaidAt"))
+    if (
+        ended is not None
+        and status not in ("active", "trialing", "past_due")
+        and now_ms - ended < ENDED_NOTICE_DAYS * _DAY_SECONDS * 1000
+    ):
+        return {"planName": name, "status": "plan_ended"}
+    return None
 
 
 def _valid_zone(tz: Any) -> str | None:
@@ -193,11 +225,14 @@ def build_notice(
     if _billing_off():
         return None
     state = past_due_state(user, now_ms)
+    is_owner = owner_id == caller_id
     if state is None:
-        return None
+        after = after_state(user, now_ms)
+        return None if after is None else _after_notice(after, is_owner)
     plan = state["planName"]
     end = state["graceEndMs"]
-    is_owner = owner_id == caller_id
+    if state.get("paused"):
+        return _paused_notice(plan, owner_id, is_owner, now_ms, secret, end)
     notice: dict[str, Any] = {"status": "payment_failed", "plan": plan, "isOwner": is_owner}
     if end is not None:
         tz = _owner_zone(user, workspace)
@@ -222,6 +257,60 @@ def build_notice(
         message += " Only the owner can update the card, from the payment email or Plan & billing."
     notice["message"] = message
     return notice
+
+
+def _paused_notice(
+    plan: str, owner_id: str, is_owner: bool, now_ms: int, secret: str | None, grace_end: int | None
+) -> dict[str, Any]:
+    """The grace ended unpaid: accounts above Free's paused, Stripe still retrying."""
+    whose = "this Antwork" if is_owner else "the workspace owner's Antwork"
+    message = (
+        f"The card payment for {whose} {plan} plan is still failing, so the account is on Free's limits: "
+        f"the accounts above Free's are paused and the posts scheduled on them are saved as drafts. "
+        f"Nothing is deleted. Stripe keeps retrying the card; once it is paid, {plan} comes back, the accounts "
+        f"unpause and drafts whose time is still ahead go back on the schedule."
+    )
+    notice: dict[str, Any] = {"status": "accounts_paused", "plan": plan, "isOwner": is_owner}
+    if is_owner:
+        url = card_update_url(owner_id, grace_end, now_ms, secret)
+        if url:
+            notice["updateCardUrl"] = url
+            message += " updateCardUrl opens Stripe's page to update the card, with no Antwork sign-in."
+    else:
+        message += " Only the owner can update the card, from the payment email or Plan & billing."
+    notice["message"] = message
+    return notice
+
+
+def _after_notice(after: dict[str, Any], is_owner: bool) -> dict[str, Any]:
+    """Paid again after the pause, or the plan ended: said for a few days, with no link."""
+    plan = after["planName"]
+    if after["status"] == "payment_recovered":
+        message = (
+            f"The {plan} payment went through and the paused accounts are active again. Posts saved as drafts "
+            f"whose time is still ahead are back on the schedule; any whose time passed while paused are still "
+            f"drafts to reschedule."
+        )
+    else:
+        message = (
+            f"The {plan} plan ended: Stripe could not collect the payment after several tries and cancelled it, "
+            f"so the account is on Free. The accounts above Free's stay paused with their scheduled posts saved "
+            f"as drafts; nothing is deleted, and choosing a plan again in Plan & billing brings them back."
+        )
+    notice = {"status": after["status"], "plan": plan, "isOwner": is_owner, "message": message}
+    if after["status"] == "payment_recovered":
+        notice["postsUrl"] = f"{_public_url()}/home?to=posts"
+        notice["message"] += " postsUrl opens the posts, where the drafts are."
+    else:
+        notice["billingUrl"] = f"{_public_url()}/billing"
+        notice["message"] += " billingUrl opens Plan & billing, where a plan is chosen again."
+    return notice
+
+
+def _public_url() -> str:
+    from app.config import NEXTJS_PUBLIC_URL
+
+    return NEXTJS_PUBLIC_URL.rstrip("/")
 
 
 def _read_owner(owner_id: str) -> tuple[dict[str, Any], dict[str, Any] | None]:

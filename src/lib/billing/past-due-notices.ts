@@ -7,6 +7,7 @@ import { PAID_PLAN_NAMES, paidPlanOf, publicPlanId } from './entitlements';
 import { PAST_DUE_GRACE_DAYS, invoiceFirstAttemptMs, pastDueGraceEnd } from './past-due';
 import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline';
 import { cardUpdateUrl } from './card-update-token';
+import type { PastDueEmails } from './past-due-reminders';
 
 /**
  * The "your payment didn't go through" email (`emails/lifecycle/payment-failed.ts`):
@@ -24,6 +25,10 @@ import { cardUpdateUrl } from './card-update-token';
  * open invoice's page, or Stripe's card form once nothing is unpaid, when it is
  * clicked (`card-update-token.ts`), so a link opened days later still lands
  * on the right page.
+ *
+ * It is the first of three emails per invoice: `past-due-reminders.ts` sends
+ * a reminder about three days later and a last call the day before the grace
+ * ends, both only while the invoice is still open.
  */
 
 const BILLING_URL = 'https://antwork.io/billing';
@@ -129,6 +134,15 @@ export async function notifyPaymentFailed(
 
   await ref.update({
     pastDueNotifiedInvoice: invoice.id,
+    // What the two follow-ups read (`past-due-reminders.ts`): this invoice,
+    // when its first email went, and when its grace ends. One email so far.
+    pastDueEmails: {
+      invoiceId: invoice.id,
+      model,
+      notifiedAt: Timestamp.fromMillis(nowMs),
+      graceEndsAt: Timestamp.fromMillis(graceEndMs),
+      sent: 1,
+    } satisfies PastDueEmails,
     ...(since ? {} : { [sinceField]: Timestamp.fromMillis(startMs) }),
     ...(model === 'plans' && invoice.hosted_invoice_url ? { proPastDueInvoiceUrl: invoice.hosted_invoice_url } : {}),
   });

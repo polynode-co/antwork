@@ -1513,7 +1513,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'limits',
     label: 'Hear that a renewal payment failed, and fix the card',
     web: okNote(
-      'The past-due banner while the plan is in its grace, with the plan, the date it ends and a button to the unpaid invoice or the card form. The failed-payment email (`payment_failed_notice`) carries `billing_update_url`, the signed no-sign-in link (`billing/card-update-token.ts`, GET /api/billing/update-card).',
+      'The past-due banner while the plan is in its grace, with the plan, the date it ends and a button to the unpaid invoice or the card form. The failed-payment email (`payment_failed_notice`) carries `billing_update_url`, the signed no-sign-in link (`billing/card-update-token.ts`, GET /api/billing/update-card); a reminder about day 3 and a last call the day before the grace ends (`payment_failed_reminder`, `billing/past-due-reminders.ts`) carry the same link while the invoice is still open. Past the grace, unpaid, `past_due_accounts_paused` says the accounts are paused; a payment after that, `payment_recovered` with `after_pause`, says they are back; a plan Stripe cancels after its last retry, `subscription_ended_unpaid`, says it ended. MCP `billingNotice` says the same (`accounts_paused`, `payment_recovered`, `plan_ended`).',
       'src/components/billing/past-due-banner.tsx',
     ),
     mcp: okNote('`billingNotice` on every workspace-scoped result while the workspace owner\'s plan is past due and in its grace: the plan, `accessEndsOn` on the owner\'s clock, and for the owner `updateCardUrl`, the same signed link as the email (`agent-service/app/mcp/billing_notice.py`, #296).', 'list_workspaces'),
