@@ -6,7 +6,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { holdPostsOnPausedAccounts } from './hold-paused-account-posts';
 import { accountsByAge, enforcePlanAccountLimit, syncProSubscription } from './pro-subscription';
-import { PAST_DUE_GRACE_DAYS, invoiceFirstAttemptMs, pastDueGraceLapsed } from './past-due';
+import { invoiceFirstAttemptMs, pastDueGraceEnd, pastDueGraceLapsed } from './past-due';
 import { PAID_PLAN_NAMES, paidPlanOf, publicPlanId } from './entitlements';
 import { cardUpdateUrl } from './card-update-token';
 
@@ -79,8 +79,9 @@ async function notifyPaused(
     plan_name: PAID_PLAN_NAMES[plan],
     accounts_paused: moved.paused,
     posts_held: moved.postsHeld,
-    // Stripe keeps retrying after the pause, so the link outlives the grace.
-    billing_update_url: cardUpdateUrl(doc.id, nowMs + PAST_DUE_GRACE_DAYS * 86_400_000, nowMs) ?? fallback,
+    // Valid two weeks past the grace end (`CARD_UPDATE_DAYS_AFTER_GRACE`):
+    // Stripe keeps retrying after the pause.
+    billing_update_url: cardUpdateUrl(doc.id, pastDueGraceEnd(user.proPastDueSince), nowMs) ?? fallback,
     update_card_url: fallback,
     billing_url: 'https://antwork.io/billing',
   });

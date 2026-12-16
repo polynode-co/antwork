@@ -26,8 +26,13 @@ import { PAST_DUE_GRACE_DAYS } from './past-due';
 const DOMAIN = 'billing-card-update:';
 const DAY_SECONDS = 86_400;
 
-/** Days the link outlives the grace end. */
-export const CARD_UPDATE_DAYS_AFTER_GRACE = 3;
+/**
+ * Days the link outlives the grace end. Stripe keeps retrying the card after
+ * the grace (the accounts are paused, the plan is not cancelled yet) for up
+ * to about two weeks from the first failure, so every email's button, the
+ * day-0 one included, still pays the invoice until Stripe gives up.
+ */
+export const CARD_UPDATE_DAYS_AFTER_GRACE = 14;
 
 export interface CardUpdateClaims {
   uid: string;
@@ -49,7 +54,7 @@ function sign(payloadB64: string, secret: string): Buffer {
 
 /**
  * When a link for a grace ending at `graceEndMs` stops working (epoch
- * seconds): a few days after it, and at least a day from now. Without a grace
+ * seconds): two weeks after it, and at least a day from now. Without a grace
  * end, a full grace from now.
  */
 export function cardUpdateExpiry(graceEndMs: number | null, nowMs: number = Date.now()): number {

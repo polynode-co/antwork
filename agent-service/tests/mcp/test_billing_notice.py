@@ -73,8 +73,8 @@ def test_notice_while_past_due_carries_date_and_link():
     assert url.path == "/api/billing/update-card"
     token = unquote(parse_qs(url.query)["t"][0])
     payload = json.loads(base64.urlsafe_b64decode(token.split(".")[0] + "=="))
-    # Only the user and the expiry: three days past the grace end.
-    assert payload == {"uid": "owner1", "exp": (NOW + 5 * DAY_MS) // 1000 + 3 * 86_400}
+    # Only the user and the expiry: two weeks past the grace end, while Stripe still retries.
+    assert payload == {"uid": "owner1", "exp": (NOW + 5 * DAY_MS) // 1000 + 14 * 86_400}
 
 
 @pytest.mark.parametrize(
@@ -166,6 +166,7 @@ def test_paid_after_the_pause_is_said_for_three_days():
     assert notice["status"] == "payment_recovered"
     assert "active again" in notice["message"]
     assert "reschedule" in notice["message"]
+    assert notice["postsUrl"].endswith("/home?to=posts")
     assert _notice(user, now=NOW + 3 * DAY_MS) is None
 
 
@@ -174,6 +175,7 @@ def test_plan_stripe_ended_is_said_for_a_week():
     notice = _notice(user)
     assert notice["status"] == "plan_ended"
     assert "on Free" in notice["message"]
+    assert notice["billingUrl"].endswith("/billing")
     assert _notice(user, now=NOW + 7 * DAY_MS) is None
     # A new plan since: nothing to say.
     assert _notice({**user, "proStatus": "active"}) is None
