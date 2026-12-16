@@ -24,6 +24,7 @@ const DEMO_POSTS = {
     'how-to-schedule-linkedin-posts',
     'how-to-schedule-tweets',
     'how-to-schedule-instagram-posts',
+    'how-to-schedule-tiktok-posts',
     'how-often-to-post-on-social-media',
   ],
   es: [
@@ -36,6 +37,7 @@ const DEMO_POSTS = {
     'como-ganar-seguidores-en-instagram',
     'como-programar-publicaciones-en-linkedin',
     'como-programar-tweets',
+    'como-programar-videos-en-tiktok',
   ],
 }
 

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Visualizaciones medianas por vídeo de TikTok según la longitud del texto</title>
+  <desc id="d">Visualizaciones medianas según la longitud del texto: de 100 a 299 caracteres, 222 visualizaciones (70 cuentas); de 300 a 999 caracteres, 135 (34 cuentas). 1.363 vídeos de TikTok de 93 cuentas de Antwork, 90 días hasta el 16 de diciembre de 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Visualizaciones medianas por vídeo de TikTok, según el texto</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">1.363 vídeos de 93 cuentas</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="262.5" x2="780" y2="262.5"/>
+      <line x1="70" y1="195" x2="780" y2="195"/>
+      <line x1="70" y1="127.5" x2="780" y2="127.5"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="266.5">60</text>
+      <text x="60" y="199">120</text>
+      <text x="60" y="131.5">180</text>
+      <text x="60" y="64">240</text>
+    </g>
+
+    <g fill="#FF6D1F">
+      <rect x="190" y="80.25" width="160" height="249.75"/>
+    </g>
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="500" y="178.13" width="160" height="151.87"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="16" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="270" y="72">222</text>
+      <text x="580" y="170">135</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="270" y="352" font-weight="700" fill="#1A1A1A">De 100 a 299 caracteres (70 cuentas)</text>
+      <text x="580" y="352">De 300 a 999 caracteres (34 cuentas)</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Benchmark anonimizado de Antwork: 1.363 vídeos de TikTok de 93 cuentas, 90 días hasta el 16 dic 2026. Caracteres del texto, hashtags incluidos.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Cada cuenta cuenta una vez, por su propia mediana. Los textos de menos de 100 o más de 999 caracteres tuvieron menos de 30 cuentas.</text>
+  </g>
+</svg>
