@@ -25,7 +25,9 @@ import {
 } from './trial-end-offer';
 import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
 import {
+  PAID_PLAN_NAMES,
   PLANS,
+  publicPlanId,
   activePersonalOffer,
   activeYearlyOffer,
   activeTrialEnd,
@@ -1198,6 +1200,9 @@ export function pastDueStampFields(
   return {
     ...(user?.proPastDueSince ? { proPastDueSince: FieldValue.delete() } : {}),
     ...(user?.proPastDueInvoiceUrl ? { proPastDueInvoiceUrl: FieldValue.delete() } : {}),
+    // The "accounts paused" email's latch (`past-due-sweep.ts`): the next
+    // failed renewal can tell its own pause.
+    ...(user?.pastDuePausedNotifiedAt ? { pastDuePausedNotifiedAt: FieldValue.delete() } : {}),
   };
 }
 
@@ -1312,13 +1317,23 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
   if (user?.proStatus === 'past_due' && (subscription.status === 'active' || subscription.status === 'trialing')) {
     // A retry or a new card paid it. The plan's limits come back with the
     // `enforcePlanAccountLimit` below, which restores the paused accounts.
+    // `after_pause`: the "accounts paused" email went out for this failure,
+    // so the "you're back" email follows (`payment-failed-pause.ts`); a
+    // payment inside the grace sends nothing. Once: this is the one sync that
+    // still finds the user past due.
     const nowMs = Date.now();
+    const afterPause = Boolean(user?.pastDuePausedNotifiedAt);
+    const recoveredPlan = plan ?? paidPlanOf(user);
     await captureServer(userId, EVENTS.PAYMENT_RECOVERED, {
-      plan: plan ?? paidPlanOf(user),
+      plan: recoveredPlan,
+      plan_name: recoveredPlan ? PAID_PLAN_NAMES[recoveredPlan] : null,
       days_to_recover: daysPastDue(user?.proPastDueSince, nowMs),
       within_grace: !pastDueGraceLapsed('past_due', user?.proPastDueSince, nowMs),
+      after_pause: afterPause,
       billing_model: 'plans',
     });
+    // The AI assistant's notice says it too, for a few days (`billing_notice.py`).
+    if (afterPause) await userRef.update({ pastDueRecoveredAt: Timestamp.fromMillis(nowMs) });
   }
   if (!live && wasLive) {
     await captureServer(
@@ -1370,6 +1385,44 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
       await reportServerError(error, 'billing.pro_sync.plan_end_hold', { distinctId: userId });
     }
     await userRef.update({ proPlanEndedAt: Timestamp.fromMillis(nowMs) });
+  }
+  // A plan Stripe cancelled when the retries on a failed renewal ran out
+  // (`past-due.ts`): not one the user chose, so not the plan-ended email
+  // above. The accounts above Free's were just paused; the posts scheduled on
+  // them go back to draft, stamped `trialHeldAt`, so they do not fail at their
+  // slot and a later plan puts them back (most were held at the grace's end
+  // already, `past-due-sweep.ts`). Then `subscription_ended_unpaid`, the
+  // "your plan ended" email (`payment-failed-pause.ts`). Once: the sync that
+  // ends the plan is the only one that still finds it live (`wasLive`).
+  if (!live && wasLive && !chosenEnd && user?.proStatus === 'past_due' && !isComped(user)) {
+    const nowMs = Date.now();
+    let postsHeld = 0;
+    let accountsPaused = 0;
+    try {
+      const { paused } = await accountsByAge(userId);
+      accountsPaused = paused.length;
+      const { holdPostsOnPausedAccounts } = await import('./hold-paused-account-posts');
+      postsHeld = await holdPostsOnPausedAccounts(
+        userId,
+        new Set(paused.map((doc) => doc.id)),
+        nowMs,
+        'billing.pro_sync.past_due_end_hold'
+      );
+    } catch (error) {
+      await reportServerError(error, 'billing.pro_sync.past_due_end_hold', { distinctId: userId });
+    }
+    const endedPlan = paidPlanOf(user) ?? 'business';
+    await captureServer(userId, EVENTS.SUBSCRIPTION_ENDED_UNPAID, {
+      billing_model: 'plans',
+      plan: endedPlan,
+      plan_id: publicPlanId(endedPlan),
+      plan_name: PAID_PLAN_NAMES[endedPlan],
+      subscription_id: subscription.id,
+      accounts_paused: accountsPaused,
+      posts_held: postsHeld,
+      billing_url: 'https://antwork.io/billing',
+    });
+    await userRef.update({ proPlanEndedUnpaidAt: Timestamp.fromMillis(nowMs) });
   }
   if (cancelScheduled || chosenEnd) {
     try {

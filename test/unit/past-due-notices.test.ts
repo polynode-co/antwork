@@ -188,6 +188,21 @@ describe('the daily past-due pass', () => {
     expect((users.fresh.proPastDueSince as { toMillis: () => number }).toMillis()).toBe(NOW)
   })
 
+  it('tells the customer once when the grace ends and the accounts pause, never inside it', async () => {
+    users.inside = { proStatus: 'past_due', proSubscriptionId: 'sub_in', proPlan: 'builder', proPastDueSince: ts(NOW - 2 * DAY) }
+    users.over = { proStatus: 'past_due', proSubscriptionId: 'sub_over', proPlan: 'builder', proPastDueSince: ts(NOW - 8 * DAY) }
+    const statuses = stripe({ sub_in: 'past_due', sub_over: 'past_due' })
+    const first = await sweepPastDuePlans(statuses, { nowMs: NOW })
+    expect(first.pausedNotified).toBe(1)
+    const paused = events.filter((e) => e.event === 'past_due_accounts_paused')
+    expect(paused).toEqual([expect.objectContaining({ id: 'over' })])
+    expect(paused[0].props).toMatchObject({ plan_name: 'Pro', billing_model: 'plans' })
+    expect(users.over.pastDuePausedNotifiedAt).toBeDefined()
+    // The next daily runs pause again (idempotent) but say nothing again.
+    for (const day of [1, 2]) await sweepPastDuePlans(statuses, { nowMs: NOW + day * DAY })
+    expect(events.filter((e) => e.event === 'past_due_accounts_paused')).toHaveLength(1)
+  })
+
   describe('a customer already past due before this shipped', () => {
     const withInvoice = (finalizedMs: number) =>
       ({
@@ -249,8 +264,9 @@ describe('the daily past-due pass', () => {
       nowMs: NOW,
       dryRun: true,
     })
-    expect(result).toMatchObject({ lapsed: 1, stamped: 1 })
+    expect(result).toMatchObject({ lapsed: 1, stamped: 1, pausedNotified: 0 })
     expect(enforced).toEqual([])
     expect(updates).toEqual([])
+    expect(events).toEqual([])
   })
 })

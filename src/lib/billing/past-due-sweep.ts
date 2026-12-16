@@ -2,9 +2,13 @@ import type Stripe from 'stripe';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 import { holdPostsOnPausedAccounts } from './hold-paused-account-posts';
 import { accountsByAge, enforcePlanAccountLimit, syncProSubscription } from './pro-subscription';
-import { invoiceFirstAttemptMs, pastDueGraceLapsed } from './past-due';
+import { PAST_DUE_GRACE_DAYS, invoiceFirstAttemptMs, pastDueGraceLapsed } from './past-due';
+import { PAID_PLAN_NAMES, paidPlanOf, publicPlanId } from './entitlements';
+import { cardUpdateUrl } from './card-update-token';
 
 export interface PastDueSweepResult {
   /** Past-due plans looked at. */
@@ -17,6 +21,8 @@ export interface PastDueSweepResult {
   lapsed: number;
   /** Scheduled posts on the paused accounts moved to draft (`trialHeldAt`). */
   postsHeld: number;
+  /** `past_due_accounts_paused` sent: the "accounts paused" email. */
+  pausedNotified: number;
   failed: number;
 }
 
@@ -32,15 +38,53 @@ export interface PastDueSweepResult {
  * paused them first (a webhook after the grace) is covered as well. Returns
  * the posts moved.
  */
-async function endGrace(userId: string, subscription: Stripe.Subscription, nowMs: number): Promise<number> {
+async function endGrace(
+  userId: string,
+  subscription: Stripe.Subscription,
+  nowMs: number
+): Promise<{ postsHeld: number; paused: number }> {
   await enforcePlanAccountLimit(userId, subscription);
   const { paused } = await accountsByAge(userId);
-  return holdPostsOnPausedAccounts(
+  const postsHeld = await holdPostsOnPausedAccounts(
     userId,
     new Set(paused.map((doc) => doc.id)),
     nowMs,
     'billing.reconcile_past_due.hold_posts'
   );
+  return { postsHeld, paused: paused.length };
+}
+
+/**
+ * `past_due_accounts_paused`, the "accounts paused" email
+ * (`emails/lifecycle/payment-failed-pause.ts`), once per failed renewal: the
+ * first run that ends the grace latches `pastDuePausedNotifiedAt`, which the
+ * recovery clears (`pastDueStampFields`) and reads for the "you're back"
+ * email. Latched before the event: a failed run sends one email fewer, never two.
+ */
+async function notifyPaused(
+  doc: FirebaseFirestore.QueryDocumentSnapshot,
+  user: FirebaseFirestore.DocumentData,
+  moved: { postsHeld: number; paused: number },
+  nowMs: number
+): Promise<boolean> {
+  if (user.pastDuePausedNotifiedAt) return false;
+  await doc.ref.update({ pastDuePausedNotifiedAt: Timestamp.fromMillis(nowMs) });
+  const plan = paidPlanOf(user) ?? 'business';
+  const invoiceUrl = typeof user.proPastDueInvoiceUrl === 'string' ? user.proPastDueInvoiceUrl : null;
+  const fallback = invoiceUrl ?? 'https://antwork.io/billing';
+  await captureServer(doc.id, EVENTS.PAST_DUE_ACCOUNTS_PAUSED, {
+    billing_model: 'plans',
+    plan,
+    plan_id: publicPlanId(plan),
+    plan_name: PAID_PLAN_NAMES[plan],
+    accounts_paused: moved.paused,
+    posts_held: moved.postsHeld,
+    // Stripe keeps retrying after the pause, so the link outlives the grace.
+    billing_update_url: cardUpdateUrl(doc.id, nowMs + PAST_DUE_GRACE_DAYS * 86_400_000, nowMs) ?? fallback,
+    update_card_url: fallback,
+    billing_url: 'https://antwork.io/billing',
+  });
+  return true;
 }
 
 /**
@@ -57,7 +101,8 @@ async function endGrace(userId: string, subscription: Stripe.Subscription, nowMs
  *  - still past due past the grace: `endGrace`, which pauses the accounts
  *    above Free's and keeps them, tokens included, for the payment that brings
  *    them back, and holds their scheduled posts as drafts until then.
- *    Idempotent, so a second run moves nothing.
+ *    Idempotent, so a second run moves nothing. The first run that does it
+ *    sends the "accounts paused" email (`notifyPaused`).
  *
  * Before the grace ends nothing moves: a failed payment keeps its queue.
  *
@@ -67,7 +112,15 @@ export async function sweepPastDuePlans(
   stripe: Stripe,
   { dryRun = false, nowMs = Date.now() }: { dryRun?: boolean; nowMs?: number } = {}
 ): Promise<PastDueSweepResult> {
-  const result: PastDueSweepResult = { checked: 0, resynced: 0, stamped: 0, lapsed: 0, postsHeld: 0, failed: 0 };
+  const result: PastDueSweepResult = {
+    checked: 0,
+    resynced: 0,
+    stamped: 0,
+    lapsed: 0,
+    postsHeld: 0,
+    pausedNotified: 0,
+    failed: 0,
+  };
   const snapshot = await getAdminDb().collection('users').where('proStatus', '==', 'past_due').get();
   for (const doc of snapshot.docs) {
     result.checked += 1;
@@ -90,13 +143,21 @@ export async function sweepPastDuePlans(
         if (!dryRun) await doc.ref.update({ proPastDueSince: Timestamp.fromMillis(startMs) });
         if (pastDueGraceLapsed('past_due', startMs, nowMs)) {
           result.lapsed += 1;
-          if (!dryRun) result.postsHeld += await endGrace(doc.id, subscription, nowMs);
+          if (!dryRun) {
+            const moved = await endGrace(doc.id, subscription, nowMs);
+            result.postsHeld += moved.postsHeld;
+            if (await notifyPaused(doc, user, moved, nowMs)) result.pausedNotified += 1;
+          }
         }
         continue;
       }
       if (pastDueGraceLapsed('past_due', user.proPastDueSince, nowMs)) {
         result.lapsed += 1;
-        if (!dryRun) result.postsHeld += await endGrace(doc.id, subscription, nowMs);
+        if (!dryRun) {
+          const moved = await endGrace(doc.id, subscription, nowMs);
+          result.postsHeld += moved.postsHeld;
+          if (await notifyPaused(doc, user, moved, nowMs)) result.pausedNotified += 1;
+        }
       }
     } catch (error) {
       result.failed += 1;

@@ -82,12 +82,12 @@ def test_notice_while_past_due_carries_date_and_link():
     [
         _plans_user(proStatus="active"),
         _plans_user(proStatus="canceled"),
-        # The grace has run out: the plan is already on Free's limits.
-        _plans_user(proPastDueSince=NOW - 7 * DAY_MS),
+        # Paid inside the grace: nothing was paused, so nothing to say.
+        _plans_user(proStatus="active", proPastDueSince=None),
         {"billingModel": "plans", "subscriptionStatus": "active", "plan": "free"},
         {},
     ],
-    ids=["active", "canceled", "grace-lapsed", "free", "empty"],
+    ids=["active", "canceled", "recovered-in-grace", "free", "empty"],
 )
 def test_no_notice_unless_past_due_in_grace(user):
     assert _notice(user) is None
@@ -149,3 +149,31 @@ def test_stamp_reads_the_owner_and_never_raises(monkeypatch):
     assert asyncio.run(billing_notice.billing_notice("w1")) is None
     # A workspace the caller is not in: nothing to read.
     assert asyncio.run(billing_notice.billing_notice("w9")) is None
+
+
+def test_grace_over_unpaid_says_the_accounts_are_paused():
+    notice = _notice(_plans_user(proPastDueSince=NOW - 8 * DAY_MS))
+    assert notice["status"] == "accounts_paused"
+    assert "paused" in notice["message"] and "drafts" in notice["message"]
+    assert "updateCardUrl" in notice
+    member = _notice(_plans_user(proPastDueSince=NOW - 8 * DAY_MS), caller="member2")
+    assert member["status"] == "accounts_paused" and "updateCardUrl" not in member
+
+
+def test_paid_after_the_pause_is_said_for_three_days():
+    user = _plans_user(proStatus="active", proPastDueSince=None, pastDueRecoveredAt=NOW - DAY_MS)
+    notice = _notice(user)
+    assert notice["status"] == "payment_recovered"
+    assert "active again" in notice["message"]
+    assert "reschedule" in notice["message"]
+    assert _notice(user, now=NOW + 3 * DAY_MS) is None
+
+
+def test_plan_stripe_ended_is_said_for_a_week():
+    user = _plans_user(proStatus="canceled", proPastDueSince=None, proPlanEndedUnpaidAt=NOW - DAY_MS)
+    notice = _notice(user)
+    assert notice["status"] == "plan_ended"
+    assert "on Free" in notice["message"]
+    assert _notice(user, now=NOW + 7 * DAY_MS) is None
+    # A new plan since: nothing to say.
+    assert _notice({**user, "proStatus": "active"}) is None
