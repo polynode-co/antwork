@@ -21,6 +21,7 @@ import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 import { onCalendar } from '@/lib/posts/draft-proposal';
 import { waitingUntil } from '@/lib/posts/our-side-failure';
 import { TIKTOK_SEND_TO_APP } from '@/lib/platforms/tiktok/post-settings';
+import { isTikTokProcessing, TIKTOK_PROCESSING_NOTE } from '@/lib/platforms/tiktok/post-url';
 import { publishedPostPreview } from '@/lib/media/post-preview';
 
 /**
@@ -185,9 +186,16 @@ function withApproval(post: Doc, data: Doc, names: Map<string, string>): Doc {
 /**
  * A TikTok video sent to the creator's TikTok app (`waiting_in_app`): when,
  * and what the person still has to do, so an AI never reports it as posted.
- * Absent on every other post. Not part of the Python port.
+ * A published TikTok video TikTok is still reviewing (`isTikTokProcessing`):
+ * `processingOnTikTok` and why it has no link yet. Absent on every other post.
+ * Not part of the Python port.
  */
 function withSentToApp(post: Doc, data: Doc): Doc {
+  if (data.status === 'published' && isTikTokProcessing(isDict(data.platformStatus) ? data.platformStatus.tiktok : null)) {
+    // Published with no link yet: TikTok is still reviewing it. Said so an AI
+    // neither calls it a broken publish nor sends it again.
+    return { ...post, processingOnTikTok: true, nextStep: TIKTOK_PROCESSING_NOTE };
+  }
   if (data.status !== 'waiting_in_app') return post;
   return {
     ...post,

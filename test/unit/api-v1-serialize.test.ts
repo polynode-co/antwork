@@ -123,6 +123,7 @@ describe('posts never leak internals', () => {
         'object',
         'platform',
         'platformPostId',
+        'processing',
         'publishedAt',
         'publishedUrl',
         'scheduledFor',

@@ -6,7 +6,7 @@ import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
 import { facebookPublishType, isFacebookStoryPost } from '@/lib/platforms/facebook/story';
-import { isLossyTikTokVideoId, isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
+import { isLossyTikTokVideoId, isTikTokPublishId, TIKTOK_NON_PUBLIC_PRIVACY, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
 import { EARLY_READ_SKIP_IF_READ_WITHIN_MS, LIVE_READ_MIN_AGE_MS, MAX_X_READS_PER_RUN, manualRefreshAllowed, manualRefreshAvailableAt, manualRefreshPostCap, METRICS_MAX_AGE_DAYS, REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, liveReadFloorMs, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
@@ -699,14 +699,6 @@ async function refreshOnePost(
 }
 
 /**
- * TikTok privacy levels whose video id the API never returns: Get Post Status
- * fills `publicaly_available_post_id` "only when the post is public and has
- * passed moderation".
- * https://developers.tiktok.com/doc/content-posting-api-reference-get-video-status
- */
-const TIKTOK_NON_PUBLIC = new Set(['SELF_ONLY', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR']);
-
-/**
  * Whether a TikTok post's stored id has to be fetched from TikTok: it is still
  * the publish id, or it is a video id rounded by `response.json()` before
  * `parseTikTokStatusJson`, with the publish id kept beside it to ask again.
@@ -731,7 +723,7 @@ export function shouldResolveTikTokVideo(
 ): boolean {
   const meta = post.accountId ? post.platformMetadata?.[post.accountId] : undefined;
   const privacy = typeof meta?.privacyLevel === 'string' ? meta.privacyLevel : null;
-  return !privacy || !TIKTOK_NON_PUBLIC.has(privacy);
+  return !privacy || !TIKTOK_NON_PUBLIC_PRIVACY.has(privacy);
 }
 
 /**
@@ -761,6 +753,8 @@ async function resolveTikTokVideo(
       'platformStatus.tiktok.videoIdExact': true,
       // Replaces a link built on a rounded id or on a display name.
       'platformStatus.tiktok.publishedUrl': url ?? FieldValue.delete(),
+      // TikTok has made it public: no longer "processing on TikTok".
+      'platformStatus.tiktok.processing': FieldValue.delete(),
     });
     log.info('tiktok video id resolved', { job: 'metrics_refresh', postId: post.id });
     return result.videoId;

@@ -56,6 +56,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { getPublishedLink } from '@/components/posts/shared/table-utils'
+import { isTikTokProcessing } from '@/lib/platforms/tiktok/post-url'
 import { accountLabel, accountSubtitle } from '@/lib/platforms/display-handle'
 import { translatePlatformError } from '@/lib/error-translations'
 import { firstCommentFor } from '@/lib/platforms/common/first-comment'
@@ -890,7 +891,16 @@ function PostDetails({
     if (firstComment) events.push({ key: 'firstComment', label: t('firstComment'), at: askedNow ? null : railStamp(post.scheduledFor), tone: 'future' })
   }
   if (status === 'published') {
-    events.push({ key: 'published', label: t('timelinePublished'), at: railStamp(post.publishedAt || post.scheduledFor), tone: 'active' })
+    events.push({
+      key: 'published',
+      label: t('timelinePublished'),
+      // TikTok took it but is still reviewing it: why there is no link yet.
+      ...(platform && isTikTokProcessing(post.platformStatus?.[platform as keyof typeof post.platformStatus])
+        ? { sub: t('timelineProcessingOnTikTok') }
+        : {}),
+      at: railStamp(post.publishedAt || post.scheduledFor),
+      tone: 'active',
+    })
     if (firstComment && firstCommentState?.status === 'posted') {
       events.push({ key: 'firstComment', label: tp('timelineFirstCommentPosted'), at: railStamp(firstCommentState.at) })
     } else if (firstComment && firstCommentState && firstCommentState.status !== 'posted') {

@@ -38,6 +38,33 @@ export interface TikTokPublishStatus {
 }
 
 /**
+ * TikTok privacy levels whose video id the API never returns: Get Post Status
+ * fills `publicaly_available_post_id` "only when the post is public and has
+ * passed moderation".
+ */
+export const TIKTOK_NON_PUBLIC_PRIVACY: ReadonlySet<string> = new Set(['SELF_ONLY', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR']);
+
+/**
+ * A public TikTok post that TikTok took (`PUBLISH_COMPLETE`) but has not made
+ * public yet: moderation is still running, so there is no video id, no link,
+ * and List Videos does not return it. The publish writes `processing: true` on
+ * its `platformStatus.tiktok` entry; the metrics refresh (early reads at 15
+ * minutes, 1 and 3 hours, then the 6-hourly schedule and every view) asks
+ * TikTok again and clears it when the video id arrives.
+ */
+export function isTikTokProcessing(entry: unknown): boolean {
+  if (!entry || typeof entry !== 'object') return false;
+  const e = entry as { status?: unknown; processing?: unknown; publishedUrl?: unknown };
+  return e.status === 'success' && e.processing === true && !e.publishedUrl;
+}
+
+/** What a processing TikTok post says, wherever it is reported (`isTikTokProcessing`). */
+export const TIKTOK_PROCESSING_NOTE =
+  'Processing on TikTok: TikTok accepted the video and is still processing or reviewing it, so it has no link yet ' +
+  "and does not appear in the account's TikTok videos. Antwork checks TikTok again and adds the link once the " +
+  'video is public. It is not failed: do not publish it again.';
+
+/**
  * A TikTok publish id, never a video id. Video ids are all digits. Direct
  * Post's start `v_pub_`; an upload to the creator's inbox (`sendToApp`)
  * answers `v_inbox_file~…` / `v_inbox_url~…`.

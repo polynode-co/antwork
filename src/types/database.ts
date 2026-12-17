@@ -86,6 +86,12 @@ export interface PlatformSuccess {
    * Absent on ids stored before that, which the metrics refresh re-resolves.
    */
   videoIdExact?: boolean;
+  /**
+   * TikTok only: a public video TikTok took but has not made public yet, so
+   * `postId` is still the publish id and there is no link. Removed when the
+   * metrics refresh resolves the video id (`isTikTokProcessing`).
+   */
+  processing?: boolean;
 }
 
 /**

@@ -349,7 +349,7 @@ async function publishWithPlatform(
   platform: SupportedPlatform,
   account: SocialAccount,
   post: ScheduledPost,
-): Promise<(PublishResult & { publishId?: string; sentToApp?: boolean }) | undefined> {
+): Promise<(PublishResult & { publishId?: string; sentToApp?: boolean; processing?: boolean }) | undefined> {
   switch (platform) {
     case 'linkedin':  return publishToLinkedIn(account, post);
     case 'x':         return publishToX(account, post);
@@ -939,7 +939,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     // Publish.
-    let result: (PublishResult & { publishId?: string; sentToApp?: boolean }) | undefined;
+    let result: (PublishResult & { publishId?: string; sentToApp?: boolean; processing?: boolean }) | undefined;
     try {
       result = await publishWithPlatform(platform, account, postToPublish);
     } catch (rawErr) {
@@ -1395,6 +1395,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       ...(result?.postId !== undefined && { postId: result.postId }),
       ...(result?.publishedUrl !== undefined && { publishedUrl: result.publishedUrl }),
       ...(result?.publishId !== undefined && { publishId: result.publishId }),
+      // A public TikTok video TikTok has not made public yet (`isTikTokProcessing`).
+      ...(result?.processing === true && { processing: true }),
       // An X thread's replies, and where it stopped if it did. The post is
       // published either way: its first part is live.
       ...(result?.thread !== undefined && { thread: result.thread }),

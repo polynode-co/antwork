@@ -4678,6 +4678,7 @@
       "timelineProposed": "Proposed time (not scheduled)",
       "proposalPassed": "The proposed time has passed and nothing was sent. This post is still a draft: schedule it or pick a new time.",
       "timelinePublished": "Published",
+      "timelineProcessingOnTikTok": "Processing on TikTok: TikTok is still reviewing the video. Its link appears here once TikTok makes it public.",
       "timelineSynced": "Metrics synced",
       "refreshCadence": {
         "sixHourly": "Updates every 6 hours",

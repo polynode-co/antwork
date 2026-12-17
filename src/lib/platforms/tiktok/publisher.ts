@@ -4,7 +4,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshTikTokToken } from './token';
 import { fetchTikTokPublishStatus } from './publish-status';
-import { parseTikTokStatusJson, type StatusBody } from './post-url';
+import { parseTikTokStatusJson, TIKTOK_NON_PUBLIC_PRIVACY, type StatusBody } from './post-url';
 import { planTikTokChunks, TIKTOK_MAX_VIDEO_BYTES } from './chunk-plan';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
@@ -48,7 +48,7 @@ type PollStatusBody = StatusBody & {
 
 /** What a TikTok publish answers: the published video, or one sent to the creator's TikTok app. */
 export type TikTokPublishOutcome =
-  | { postId?: string; publishedUrl?: string; publishId?: string; sentToApp?: undefined }
+  | { postId?: string; publishedUrl?: string; publishId?: string; processing?: true; sentToApp?: undefined }
   | { sentToApp: true; publishId: string };
 
 /** How many 5-second status reads the inbox flow waits for TikTok to confirm the notification went out. */
@@ -654,7 +654,13 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     // 2. TikTok provides it via webhook (if webhooks are configured)
     // `publishId` is stored on its own so the metrics refresh can swap postId
     // for the video id later, if TikTok ever publishes one (public posts only).
-    return { postId: publishId, publishId };
+    // A public one is still being processed or reviewed by TikTok: it says so
+    // (`isTikTokProcessing`) until that refresh finds its video id.
+    return {
+      postId: publishId,
+      publishId,
+      ...(TIKTOK_NON_PUBLIC_PRIVACY.has(privacyLevel) ? {} : { processing: true as const }),
+    };
   }
   
   const publishedUrl = constructPlatformUrl('tiktok', videoId, account);
