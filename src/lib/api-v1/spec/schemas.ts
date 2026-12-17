@@ -92,6 +92,12 @@ export const schemas: { [name: string]: JsonSchema } = {
       publishedAt: isoDate,
       publishedUrl: { type: ['string', 'null'] },
       platformPostId: { type: ['string', 'null'] },
+      processing: {
+        type: 'boolean',
+        description:
+          'True on a published TikTok video that TikTok is still processing or reviewing: `publishedUrl` is null and ' +
+          '`platformPostId` is TikTok\'s publish id until TikTok makes the video public, after which both are filled in. Not failed.',
+      },
       error: {
         type: ['object', 'null'],
         properties: {

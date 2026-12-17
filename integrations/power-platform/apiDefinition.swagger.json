@@ -1321,6 +1321,11 @@
           "type": "string",
           "x-ms-summary": "Platform post ID"
         },
+        "processing": {
+          "type": "boolean",
+          "description": "True on a published TikTok video that TikTok is still processing or reviewing: publishedUrl is null and platformPostId is TikTok's publish id until TikTok makes the video public, after which both are filled in. Not failed.",
+          "x-ms-summary": "Processing"
+        },
         "error": {
           "x-nullable": true,
           "properties": {
@@ -1577,6 +1582,11 @@
           "type": "string",
           "x-ms-summary": "Platform post ID"
         },
+        "processing": {
+          "type": "boolean",
+          "description": "True on a published TikTok video that TikTok is still processing or reviewing: publishedUrl is null and platformPostId is TikTok's publish id until TikTok makes the video public, after which both are filled in. Not failed.",
+          "x-ms-summary": "Processing"
+        },
         "error": {
           "x-nullable": true,
           "properties": {
@@ -1826,6 +1836,11 @@
           "x-nullable": true,
           "type": "string",
           "x-ms-summary": "Platform post ID"
+        },
+        "processing": {
+          "type": "boolean",
+          "description": "True on a published TikTok video that TikTok is still processing or reviewing: publishedUrl is null and platformPostId is TikTok's publish id until TikTok makes the video public, after which both are filled in. Not failed.",
+          "x-ms-summary": "Processing"
         },
         "error": {
           "x-nullable": true,

@@ -4682,6 +4682,15 @@ SENT_TO_APP_MESSAGE = (
     "exactly that; do not report it as published and do not publish it again."
 )
 
+#: A public TikTok video TikTok accepted but has not made public yet
+#: (`processing` on its `platformStatus` entry; `TIKTOK_PROCESSING_NOTE` in
+#: src/lib/platforms/tiktok/post-url.ts says the same).
+TIKTOK_PROCESSING_MESSAGE = (
+    "Processing on TikTok: TikTok accepted the video and is still processing or reviewing it, so it has no "
+    "link yet and does not appear in the account's TikTok videos. Antwork checks TikTok again and adds the "
+    "link once the video is public. It is not failed: do not publish it again."
+)
+
 
 async def _wait_for_publish_completion(
     post_id: str,
@@ -4751,6 +4760,9 @@ def _format_publish_results(
                 out["url"] = top_url
                 if top_url not in all_urls:
                     all_urls.append(top_url)
+            elif entry.get("processing") is True:
+                out["processingOnTikTok"] = True
+                out["message"] = TIKTOK_PROCESSING_MESSAGE
         elif status == "failed":
             if entry.get("errorMessage"):
                 out["error"] = entry["errorMessage"]

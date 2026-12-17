@@ -4678,6 +4678,7 @@
       "timelineProposed": "Hora propuesta (sin programar)",
       "proposalPassed": "La hora propuesta ya pasó y no se envió nada. Esta publicación sigue siendo un borrador: prográmala o elige otra hora.",
       "timelinePublished": "Publicado",
+      "timelineProcessingOnTikTok": "Procesando en TikTok: TikTok aún está revisando el vídeo. Su enlace aparecerá aquí cuando TikTok lo haga público.",
       "timelineSynced": "Métricas sincronizadas",
       "refreshCadence": {
         "sixHourly": "Se actualiza cada 6 horas",

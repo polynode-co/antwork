@@ -5,6 +5,7 @@ import { withTagUrls } from '@/lib/posts/tagged-mentions';
 import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
 import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
 import { waitingUntil } from '@/lib/posts/our-side-failure';
+import { isTikTokProcessing } from '@/lib/platforms/tiktok/post-url';
 
 /**
  * Internal documents to public JSON.
@@ -54,6 +55,12 @@ export interface PublicPost {
   /** The post on the platform, once it exists. */
   publishedUrl: string | null;
   platformPostId: string | null;
+  /**
+   * True on a published TikTok video TikTok is still processing or reviewing:
+   * it has no link yet, and `platformPostId` is TikTok's publish id until the
+   * video id arrives (`isTikTokProcessing`).
+   */
+  processing: boolean;
   /**
    * Populated only on a failure, and only with sentences — never a stack.
    * `advice` is the platform-specific next step ("reconnect this account"),
@@ -146,6 +153,10 @@ export function serializePost(
     publishedAt: toIso(data.publishedAt),
     publishedUrl: outcome.publishedUrl,
     platformPostId: outcome.platformPostId,
+    processing:
+      data.status === 'published' &&
+      !!platform &&
+      isTikTokProcessing((data.platformStatus as Record<string, unknown> | undefined)?.[platform]),
     error: errorMessage
       ? { message: errorMessage, advice: outcome.advice, ...(waiting ? { waitingUntil: waiting.toISOString() } : {}) }
       : null,

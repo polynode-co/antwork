@@ -137,7 +137,8 @@ describe('direct posting is unchanged', () => {
       return { ok: true, status: 201, text: async () => '' }
     })
     const out = await publishToTikTok(ACCOUNT, post({ privacyLevel: 'PUBLIC_TO_EVERYONE', allowComments: true }))
-    expect(out).toEqual({ postId: 'v_pub_file~v2.1', publishId: 'v_pub_file~v2.1' })
+    // Public, and TikTok gave no video id yet: processing on TikTok.
+    expect(out).toEqual({ postId: 'v_pub_file~v2.1', publishId: 'v_pub_file~v2.1', processing: true })
     const [initUrl, init] = fetchMock.mock.calls[0]
     expect(initUrl).toBe('https://open.tiktokapis.com/v2/post/publish/video/init/')
     expect(JSON.parse(init.body).post_info).toMatchObject({ title: 'My caption #tiktok', privacy_level: 'PUBLIC_TO_EVERYONE', disable_comment: false })
