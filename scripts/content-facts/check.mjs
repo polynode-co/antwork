@@ -71,6 +71,7 @@ const files = [
 const URL_RE = /https?:\/\/[^\s)"'<>`\]]+/g
 const cleanUrl = (u) => u.replace(/[.,;:]+$/, '')
 const isOurs = (u) => /^https?:\/\/([a-z0-9-]+\.)?antwork\.io/i.test(u)
+const isRawGitHub = (u) => new URL(u).hostname === 'raw.githubusercontent.com'
 const isPricingUrl = (u) => /\/(pricing|plans|planes|precios)\/?$/i.test(u) && !config.pricing.notPricing.includes(u)
 
 /** Prices quoted on a line: "$5", "$18.75", "€16", "29 $", "18,75 $", "1.250 $" (es thousands). */
@@ -115,8 +116,8 @@ async function fetchPage(url) {
 
 function toText(html) {
   return html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script\b[\s\S]*?<\/script[^>]*>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style[^>]*>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;|&#160;/g, ' ')
     .replace(/&#36;|&dollar;/g, '$')
@@ -221,7 +222,7 @@ async function checkPlatformLimits() {
     const page = await fetchPage(p.source)
     const ours = p.rule.split('.').reduce((o, k) => o?.[k], rules)
     if (page.blocked || page.dead) return noteUnreadable(p.source, page, [`platform-rules.json ${p.rule}`])
-    const raw = p.source.includes('raw.githubusercontent.com') ? page.html : page.text
+    const raw = isRawGitHub(p.source) ? page.html : page.text
     const m = raw.match(new RegExp(p.pattern))
     if (m && Number(m[1].replace(/,/g, '')) === ours) return
     findings.push({
@@ -346,7 +347,7 @@ async function checkQuotes() {
   await pool([...claims.keys()], 8, async (url) => {
     const page = await fetchPage(url)
     if (page.blocked || page.dead) return
-    let hay = norm(url.includes('raw.githubusercontent.com') || /\.(md|json)$/.test(url) ? page.html : page.text)
+    let hay = norm(isRawGitHub(url) || /\.(md|json)$/.test(url) ? page.html : page.text)
     // A repository link is cited for its README; read the Markdown, which keeps the author's exact words.
     const repo = url.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/?$/)
     if (repo) hay += ' ' + norm((await fetchPage(`https://raw.githubusercontent.com/${repo[1]}/HEAD/README.md`)).html)
