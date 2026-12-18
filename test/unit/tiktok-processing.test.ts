@@ -73,7 +73,7 @@ describe('the write and the clear', () => {
 
   it('the publish writes the flag the TikTok publisher returns', () => {
     expect(read('src/app/api/posts/publish/[platform]/route.ts')).toMatch(/result\?\.processing === true && \{ processing: true \}/)
-    expect(read('src/lib/platforms/tiktok/publisher.ts')).toMatch(/TIKTOK_NON_PUBLIC_PRIVACY\.has\(privacyLevel\) \? \{\} : \{ processing: true/)
+    expect(read('src/lib/platforms/tiktok/publisher.ts')).toMatch(/tiktokTookIt && TIKTOK_NON_PUBLIC_PRIVACY\.has\(privacyLevel\) \? \{\} : \{ processing: true/)
   })
 
   it('resolving the video id clears it', () => {

@@ -51,6 +51,10 @@ export const TIKTOK_NON_PUBLIC_PRIVACY: ReadonlySet<string> = new Set(['SELF_ONL
  * its `platformStatus.tiktok` entry; the metrics refresh (early reads at 15
  * minutes, 1 and 3 hours, then the 6-hourly schedule and every view) asks
  * TikTok again and clears it when the video id arrives.
+ *
+ * Also written, for any audience, when the publish worker stopped polling
+ * before TikTok had taken the video at all. The same refresh fails the post if
+ * TikTok then refuses the video or never finishes it: processing-outcome.ts.
  */
 export function isTikTokProcessing(entry: unknown): boolean {
   if (!entry || typeof entry !== 'object') return false;
