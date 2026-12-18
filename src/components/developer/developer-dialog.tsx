@@ -2,6 +2,7 @@
 
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { copyToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 
 /**
@@ -86,9 +87,19 @@ export function DeveloperDialog({
   )
 }
 
-/** Copy to the clipboard, saying so for two seconds. */
-export async function copyText(text: string, setCopied: (v: boolean) => void) {
-  await navigator.clipboard.writeText(text)
-  setCopied(true)
-  setTimeout(() => setCopied(false), 2000)
+/** What a copy button shows: nothing yet, the copy, or that it failed. */
+export type CopyState = 'idle' | 'copied' | 'failed'
+
+/**
+ * Copy to the clipboard and show the outcome. "Copied" lasts two seconds; a
+ * refused copy stays on "failed", so the button keeps saying to select the
+ * value (which stays on screen) and copy it by hand.
+ */
+export async function copyText(text: string, setState: (s: CopyState) => void) {
+  if (await copyToClipboard(text)) {
+    setState('copied')
+    setTimeout(() => setState('idle'), 2000)
+  } else {
+    setState('failed')
+  }
 }

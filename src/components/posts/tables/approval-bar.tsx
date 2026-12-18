@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Check, Hourglass, Link2 } from 'lucide-react'
 import type { ScheduledPost } from '@/types/database'
-import { reportHandledError } from '@/lib/error-reporting'
+import { copyToClipboard } from '@/lib/clipboard'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { intentHasPassed, latestRequest } from '../shared/approval'
 import { useApprovalDecision } from '../shared/approval-panel'
@@ -80,11 +80,11 @@ export function ApprovalBar({
 
   const copyLink = async () => {
     if (!clientLink) return
-    try {
-      await navigator.clipboard.writeText(clientLink.url)
+    if (await copyToClipboard(clientLink.url)) {
       toast.success(t('linkCopied'))
-    } catch (error) {
-      reportHandledError(error, 'approval_bar.copy_link')
+    } else {
+      // The link is not on the page, so the toast carries it to select by hand.
+      toast.error(t('linkCopyFailed'), { description: clientLink.url, duration: 20000 })
     }
   }
 

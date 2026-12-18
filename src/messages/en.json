@@ -5142,6 +5142,7 @@
         "off": "Approvals are off now; these were held before that.",
         "copyLink": "Copy client link",
         "linkCopied": "Client link copied.",
+        "linkCopyFailed": "Your browser blocked the copy. Select the client link below and copy it by hand.",
         "approveAll": "Approve as admin",
         "approvingAll": "Approving…",
         "approvedAll": "{count, plural, one {# post approved.} other {# posts approved.}}",
@@ -14217,6 +14218,7 @@
       "body": "Use it to check the webhook-signature header on requests to {host}. It is shown this once; New secret gives you another.",
       "copy": "Copy",
       "copied": "Copied",
+      "copyFailed": "Your browser blocked the copy. Select the secret above and copy it by hand.",
       "dismiss": "I have copied it",
       "hint": "Check it on your server to know a request really came from Antwork. It was shown once; New secret gives you another.",
       "new": "New secret",
@@ -14254,7 +14256,8 @@
       "pause": "Pause",
       "delete": "Delete",
       "more": "More",
-      "copyUrl": "Copy URL"
+      "copyUrl": "Copy URL",
+      "copyFailed": "Your browser blocked the copy. Select the URL and copy it by hand."
     },
     "alert": {
       "paused": "Paused after {failures} failures in a row. Fix the URL, then turn it on.",
@@ -14875,7 +14878,8 @@
       "footer": "The dialog stays until you confirm.",
       "dismiss": "I have copied it",
       "copy": "Copy",
-      "copied": "Copied"
+      "copied": "Copied",
+      "copyFailed": "Your browser blocked the copy. Select the key above and copy it by hand."
     },
     "revoke": {
       "title": "Revoke {name}?",
