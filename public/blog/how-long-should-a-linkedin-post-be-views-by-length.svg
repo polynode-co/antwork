@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">LinkedIn views by post length: median and top quarter</title>
+  <desc id="d">300 to 999 characters: median 93 views, top quarter from 196 (82 accounts). 1,000 characters or more: median 99 views, top quarter from 273 (55 accounts). 649 LinkedIn posts from 102 Antwork accounts, 90 days to 18 December 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">LinkedIn views per post, by length</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">649 posts from 102 accounts</text>
+
+    <rect x="470" y="42" width="12" height="12" fill="#1A1A1A" fill-opacity="0.78"/>
+    <text x="488" y="52" font-size="12" fill="#555555">Median views</text>
+    <rect x="590" y="42" width="12" height="12" fill="#FF6D1F"/>
+    <text x="608" y="52" font-size="12" fill="#555555">Top quarter starts at (p75)</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="262.5" x2="780" y2="262.5"/>
+      <line x1="70" y1="195" x2="780" y2="195"/>
+      <line x1="70" y1="127.5" x2="780" y2="127.5"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="266.5">75</text>
+      <text x="60" y="199">150</text>
+      <text x="60" y="131.5">225</text>
+      <text x="60" y="64">300</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="165" y="246.3" width="100" height="83.7"/>
+      <rect x="475" y="240.9" width="100" height="89.1"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="275" y="153.6" width="100" height="176.4"/>
+      <rect x="585" y="84.3" width="100" height="245.7"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="16" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="215" y="238">93</text>
+      <text x="325" y="145">196</text>
+      <text x="525" y="233">99</text>
+      <text x="635" y="76">273</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="270" y="352">300–999 characters (82 accounts)</text>
+      <text x="580" y="352" font-weight="700" fill="#1A1A1A">1,000+ characters (55 accounts)</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Antwork anonymised benchmark: 649 LinkedIn posts from 102 accounts, 90 days to 18 Dec 2026. Views are LinkedIn impressions.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Each account counts once, through its own median. Posts under 300 characters had fewer than 30 accounts and are not shown.</text>
+  </g>
+</svg>

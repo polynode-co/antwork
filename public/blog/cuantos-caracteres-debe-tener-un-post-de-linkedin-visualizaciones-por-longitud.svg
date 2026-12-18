@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Visualizaciones en LinkedIn según la longitud: mediana y cuartil superior</title>
+  <desc id="d">De 300 a 999 caracteres: mediana de 93 visualizaciones, cuartil superior desde 196 (82 cuentas). De 1.000 caracteres o más: mediana de 99, cuartil superior desde 273 (55 cuentas). 649 publicaciones de LinkedIn de 102 cuentas de Antwork, 90 días hasta el 18 de diciembre de 2026.</desc>
+  <rect width="800" height="400" fill="#FDFCF9"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#1A1A1A">Visualizaciones por publicación de LinkedIn, según la longitud</text>
+    <text x="776" y="32" font-size="12" fill="#777777" text-anchor="end">649 publicaciones, 102 cuentas</text>
+
+    <rect x="330" y="42" width="12" height="12" fill="#1A1A1A" fill-opacity="0.78"/>
+    <text x="348" y="52" font-size="12" fill="#555555">Visualizaciones medianas</text>
+    <rect x="515" y="42" width="12" height="12" fill="#FF6D1F"/>
+    <text x="533" y="52" font-size="12" fill="#555555">Inicio del cuartil superior (percentil 75)</text>
+
+    <g stroke="#E5E2DC" stroke-width="1">
+      <line x1="70" y1="262.5" x2="780" y2="262.5"/>
+      <line x1="70" y1="195" x2="780" y2="195"/>
+      <line x1="70" y1="127.5" x2="780" y2="127.5"/>
+      <line x1="70" y1="60" x2="780" y2="60"/>
+    </g>
+    <g font-size="11" fill="#999999" text-anchor="end">
+      <text x="60" y="334">0</text>
+      <text x="60" y="266.5">75</text>
+      <text x="60" y="199">150</text>
+      <text x="60" y="131.5">225</text>
+      <text x="60" y="64">300</text>
+    </g>
+
+    <g fill="#1A1A1A" fill-opacity="0.78">
+      <rect x="165" y="246.3" width="100" height="83.7"/>
+      <rect x="475" y="240.9" width="100" height="89.1"/>
+    </g>
+    <g fill="#FF6D1F">
+      <rect x="275" y="153.6" width="100" height="176.4"/>
+      <rect x="585" y="84.3" width="100" height="245.7"/>
+    </g>
+    <line x1="70" y1="330" x2="780" y2="330" stroke="#1A1A1A" stroke-width="1.5"/>
+
+    <g font-size="16" font-weight="700" fill="#1A1A1A" text-anchor="middle">
+      <text x="215" y="238">93</text>
+      <text x="325" y="145">196</text>
+      <text x="525" y="233">99</text>
+      <text x="635" y="76">273</text>
+    </g>
+    <g font-size="13" fill="#555555" text-anchor="middle">
+      <text x="270" y="352">300–999 caracteres (82 cuentas)</text>
+      <text x="580" y="352" font-weight="700" fill="#1A1A1A">1.000+ caracteres (55 cuentas)</text>
+    </g>
+    <text x="24" y="377" font-size="11" fill="#777777">Benchmark anonimizado de Antwork: 649 publicaciones de LinkedIn de 102 cuentas, 90 días hasta el 18 dic 2026. Visualizaciones = impresiones.</text>
+    <text x="24" y="392" font-size="11" fill="#777777">Cada cuenta cuenta una vez, por su propia mediana. Las de menos de 300 caracteres tuvieron menos de 30 cuentas y no se muestran.</text>
+  </g>
+</svg>
