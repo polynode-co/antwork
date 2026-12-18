@@ -25,6 +25,7 @@ const DEMO_POSTS = {
     'how-to-schedule-tweets',
     'how-to-schedule-instagram-posts',
     'how-to-schedule-tiktok-posts',
+    'how-long-should-a-linkedin-post-be',
     'how-often-to-post-on-social-media',
   ],
   es: [
@@ -38,6 +39,7 @@ const DEMO_POSTS = {
     'como-programar-publicaciones-en-linkedin',
     'como-programar-tweets',
     'como-programar-videos-en-tiktok',
+    'cuantos-caracteres-debe-tener-un-post-de-linkedin',
   ],
 }
 
