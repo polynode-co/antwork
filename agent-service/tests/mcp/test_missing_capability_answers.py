@@ -25,7 +25,7 @@ def test_known_asks_name_the_way_by_hand(ask, expected):
 
 
 def test_anything_else_gets_the_plain_fallback():
-    for ask in ("Bulk-delete every draft older than a week", "Change my Antwork subscription plan", None, 42, ""):
+    for ask in ("Bulk-delete every draft older than a week", None, 42, ""):
         assert answer_for(ask).startswith("No Antwork tool does this today")
 
 
@@ -522,3 +522,39 @@ def test_public_instagram_creator_asks_hear_the_account_source(ask):
 )
 def test_own_account_and_connect_asks_do_not_hear_the_public_creator_answer(ask):
     assert PUBLIC_IG_TEXT not in answer_for(ask)
+
+
+# #341: asks to read the plan, the trial's end or the Free plan's limits heard
+# the fallback, though list_workspaces' `account` block holds them.
+PLAN_ASKS = [
+    "Find read-only billing details: end-of-trial scheduled posts affected count, billing preview and current quota.",
+    "Read the current trial tier and end time.",
+    "Find tools or account information that clarify Free-plan limits and automation capabilities.",
+    "Free-plan limits on connected accounts and scheduling.",
+    "How many posts do I have left this month on my plan?",
+    "Change my Antwork subscription plan",
+]
+
+PLAN_TEXT = "The plan, its limits and the trial's end are in list_workspaces' `account` block"
+
+
+@pytest.mark.parametrize("ask", PLAN_ASKS)
+def test_plan_and_trial_asks_name_list_workspaces_and_its_fields(ask):
+    text = answer_for(ask)
+    assert text.startswith(PLAN_TEXT), text
+    for field in ("`quota.posts`", "`trialNotice`", "`billing`", "trialEndsAt", "`free`", "billingUrl"):
+        assert field in text, field
+    assert "No tool returns how many scheduled posts a trial's end affects" in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        TRIAL_REELS_ASK,
+        "Plan a week of LinkedIn posts",
+        "Publish a list on X as a thread or one long post over 280 characters",
+        "Choose which accounts stay active and reactivate a paused one",
+    ],
+)
+def test_other_asks_do_not_hear_the_plan_answer(ask):
+    assert PLAN_TEXT not in answer_for(ask)

@@ -349,6 +349,30 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "a fresh connect link.",
     ),
     (
+        # Asks to read the plan, the trial's end, the post quota or the Free
+        # plan's limits heard "no tool does this"; list_workspaces' `account`
+        # block holds them. Trial Reels are an Instagram format, not this.
+        (
+            r"\b(trials?(?! reels?)|free (plan|tier)|plan'?s limits|(plan|account|posting|post|scheduling|usage) "
+            r"(limits?|allowance|tier)|(current|my|our|their|the user'?s|account|subscription|billing|pricing|paid) "
+            r"(plans?|tiers?)|subscriptions?|billing|quotas?|posts? (left|remaining)|remaining posts|upgrad\w*|"
+            r"downgrad\w*|prueba gratuita|plan gratuito|cuota)\b",
+        ),
+        "The plan, its limits and the trial's end are in list_workspaces' `account` block: `plan` "
+        "(and during a trial `trialPlan` and `trialEndsAt`); `quota.posts` (used, limit, remaining, "
+        "unlimited, cycleEnd: what the plan still allows this cycle) and `quota.workspaces`; and "
+        "`billing`, whose billingUrl is the page where the plan is changed or cancelled, with "
+        "renewsAt, any scheduledChange and any open offer. In a trial's last days and the week "
+        "after, `trialNotice` adds `state`, `endsAt`, `daysLeft`, `free` (what the Free plan "
+        "keeps: accounts, postsPerMonth, analytics) and `accountsPaused` (accounts that pause at "
+        "the end, or are paused now); list_social_accounts lists pausedAccounts. No tool returns "
+        "how many scheduled posts a trial's end affects. At the end, the newest accounts above "
+        "Free's allowance pause, and scheduled posts on them, or past Free's monthly posts (the "
+        "earliest in each month keep their slots), go back to drafts with their text, media and "
+        "time; an upgrade puts those whose time has not passed back on schedule. No tool changes "
+        "the plan: the user does it at billingUrl.",
+    ),
+    (
         (r"\b(paused|stay active|active accounts?|reactivate)\b",),
         "Which accounts stay active on a plan is the owner's choice in the web app: "
         "list_social_accounts returns pausedAccounts and chooseActiveUrl, which opens it.",
