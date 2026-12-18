@@ -66,7 +66,8 @@ export function isTikTokProcessing(entry: unknown): boolean {
 export const TIKTOK_PROCESSING_NOTE =
   'Processing on TikTok: TikTok accepted the video and is still processing or reviewing it, so it has no link yet ' +
   "and does not appear in the account's TikTok videos. Antwork checks TikTok again and adds the link once the " +
-  'video is public. It is not failed: do not publish it again.';
+  'video is public. It is not failed: do not publish it again. If TikTok refuses it, or has not made it public a ' +
+  'day after the publish, the post turns failed with that reason.';
 
 /**
  * A TikTok publish id, never a video id. Video ids are all digits. Direct

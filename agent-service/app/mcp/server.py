@@ -4688,7 +4688,8 @@ SENT_TO_APP_MESSAGE = (
 TIKTOK_PROCESSING_MESSAGE = (
     "Processing on TikTok: TikTok accepted the video and is still processing or reviewing it, so it has no "
     "link yet and does not appear in the account's TikTok videos. Antwork checks TikTok again and adds the "
-    "link once the video is public. It is not failed: do not publish it again."
+    "link once the video is public. It is not failed: do not publish it again. If TikTok refuses it, or has "
+    "not made it public a day after the publish, the post turns failed with that reason."
 )
 
 

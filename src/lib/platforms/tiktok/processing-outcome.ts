@@ -11,9 +11,12 @@ import type { TikTokPublishStatus } from './post-url';
  * What TikTok says afterwards decides the post:
  *
  * - a video id: published, with its link (`resolved`).
- * - `PUBLISH_COMPLETE` and no id: a public video still in moderation keeps
- *   waiting; any other audience never gets an id, so it is simply done
- *   (`settled`).
+ * - `PUBLISH_COMPLETE` and no id: any audience but public never gets an id,
+ *   so it is simply done (`settled`). A public video still in moderation
+ *   keeps waiting, for `TIKTOK_MODERATION_GIVE_UP_MS`. TikTok gives no other
+ *   answer for a public video its moderation kept back or limited to the creator,
+ *   so one with no id after that is not on the public profile, and fails
+ *   saying so instead of reading as processing for good (`failed`).
  * - `FAILED`: TikTok refused the video after the worker stopped looking. The
  *   post is not on TikTok; it fails with TikTok's `fail_reason` (`failed`).
  * - still `PROCESSING_UPLOAD` / `PROCESSING_DOWNLOAD`: TikTok has not taken
@@ -33,10 +36,29 @@ export const TIKTOK_NEVER_PROCESSED_ADVICE =
   'TikTok accepted the upload but never finished processing the video, so it was not published and is not on the ' +
   "TikTok profile. This is on TikTok's side, and your connection is fine: publish it again.";
 
+/**
+ * How long a public video TikTok took (`PUBLISH_COMPLETE`) may wait for its
+ * id. Moderation usually takes minutes; the first refresh past this is a
+ * 6-hourly run, so the owner hears within about a day and a quarter.
+ */
+export const TIKTOK_MODERATION_GIVE_UP_MS = 24 * 60 * 60 * 1000;
+
+export const TIKTOK_NOT_MADE_PUBLIC_MESSAGE = 'TikTok did not make the video public';
+
+export const TIKTOK_NOT_MADE_PUBLIC_ADVICE =
+  'TikTok accepted the video but had not made it public a day later, so it has no link and is not on the public ' +
+  'TikTok profile. TikTok may have kept it back in moderation or shown it only to you: look for it in the TikTok app ' +
+  '(your profile, or a notice in your inbox) before publishing it again, so it does not go out twice.';
+
 export type TikTokProcessingOutcome =
   | { kind: 'resolved'; videoId: string }
   | { kind: 'settled' }
-  | { kind: 'failed'; reason: 'refused' | 'never_processed'; errorMessage: string; actionableAdvice: string }
+  | {
+      kind: 'failed';
+      reason: 'refused' | 'never_processed' | 'not_made_public';
+      errorMessage: string;
+      actionableAdvice: string;
+    }
   | { kind: 'waiting' };
 
 const STILL_UPLOADING: ReadonlySet<string> = new Set(['PROCESSING_UPLOAD', 'PROCESSING_DOWNLOAD']);
@@ -52,7 +74,18 @@ export function tiktokProcessingOutcome(
   },
 ): TikTokProcessingOutcome {
   if (status.videoId) return { kind: 'resolved', videoId: status.videoId };
-  if (status.status === 'PUBLISH_COMPLETE') return opts.isPublic ? { kind: 'waiting' } : { kind: 'settled' };
+  if (status.status === 'PUBLISH_COMPLETE') {
+    if (!opts.isPublic) return { kind: 'settled' };
+    if (opts.publishedAtMs !== null && opts.nowMs - opts.publishedAtMs >= TIKTOK_MODERATION_GIVE_UP_MS) {
+      return {
+        kind: 'failed',
+        reason: 'not_made_public',
+        errorMessage: TIKTOK_NOT_MADE_PUBLIC_MESSAGE,
+        actionableAdvice: TIKTOK_NOT_MADE_PUBLIC_ADVICE,
+      };
+    }
+    return { kind: 'waiting' };
+  }
   if (status.status === 'FAILED') {
     // The publisher's own wording, so the parser's TikTok branches give the
     // same advice as a refusal seen while the worker was still polling.
