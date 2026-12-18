@@ -4,6 +4,7 @@ import matter from 'gray-matter';
 import readingTime from 'reading-time';
 import { BlogPost, formatPostDateShort, parsePostFinding, parsePostType } from './blog-shared';
 import { isRetiredPost } from './blog-retired';
+import { developersApiTokens, fillTokens } from './developers-api-facts';
 
 // Re-exported so server callers keep a single import site. Client components must
 // import these from './blog-shared' directly — reaching them through here drags
@@ -135,7 +136,13 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
     `${slug}.mdx`
   );
   
-  const fileContents = fs.readFileSync(fullPath, 'utf8');
+  // Plan prices and limits are written as `{{proPrice}}`-style tokens, the
+  // same ones the compare pages fill, so a price change in `PLANS` reaches
+  // every post without editing it.
+  const fileContents = fillTokens(
+    fs.readFileSync(fullPath, 'utf8'),
+    developersApiTokens(locale === 'es' ? 'es' : 'en'),
+  );
   const { data, content } = matter(fileContents);
   const stats = readingTime(content);
   

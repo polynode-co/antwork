@@ -33,6 +33,12 @@ export interface CompetitorBilling {
   billing: { en: string; es: string };
   /** The vendor's own pricing page — rendered as the citation on the row. */
   source: string;
+  /**
+   * The day `billing` was last read off `source` (YYYY-MM-DD), shown under the
+   * table. `scripts/content-facts/check.mjs` re-reads `source` every week and
+   * opens a "Content data drift" issue when a price here is gone from it.
+   */
+  checked: string;
 }
 
 export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
@@ -40,10 +46,11 @@ export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
     slug: 'antwork-vs-hootsuite',
     name: 'Hootsuite',
     billing: {
-      en: 'Per seat, $99–399/user/mo, billed annually',
-      es: 'Por asiento, 99–399 $/usuario/mes, facturación anual',
+      en: 'Per seat, $69/mo for 1 user (Essentials), $99–399/user/mo for teams, billed annually',
+      es: 'Por asiento, 69 $/mes para 1 usuario (Essentials), 99–399 $/usuario/mes para equipos, facturación anual',
     },
     source: 'https://www.hootsuite.com/plans',
+    checked: '2026-12-18',
   },
   {
     slug: 'antwork-vs-sprout-social',
@@ -53,6 +60,7 @@ export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
       es: 'Por asiento, desde 79 $/asiento/mes (Essentials, facturación anual)',
     },
     source: 'https://sproutsocial.com/pricing/',
+    checked: '2026-12-18',
   },
   {
     slug: 'antwork-vs-buffer',
@@ -62,6 +70,7 @@ export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
       es: 'Por canal, 5 $/canal/mes (Essentials), 10 $ (Team)',
     },
     source: 'https://buffer.com/pricing',
+    checked: '2026-12-18',
   },
   {
     slug: 'antwork-vs-metricool',
@@ -71,6 +80,7 @@ export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
       es: 'Por número de marcas, 16–29 €/mes (hasta 10), 43–130 € (hasta 50), pago anual',
     },
     source: 'https://metricool.com/pricing/',
+    checked: '2026-12-18',
   },
 ] as const;
 

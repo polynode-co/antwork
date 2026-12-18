@@ -71,9 +71,9 @@ Every upload server calls the same method, `videos.insert`. What its documentati
 
 | Rule | What Google says | Source |
 | :--- | :--- | :--- |
-| Daily uploads | "100 calls per day", 1 unit each "in the Video Uploads quota bucket" | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
-| File size | "Maximum file size: 256GB", any `video/*` type | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
-| Privacy | Defaults to public if you set nothing; "Videos uploaded from unverified API projects are not restricted to private viewing mode" | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Daily uploads | "default limits of 100 uploads per day", 1 unit each in the "dedicated Video Uploads quota bucket" | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| File size | "Maximum file size: 256 GiB", any `video/*` type | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Privacy | "omitted status.privacyStatus defaults to public"; the page no longer mentions a private-only rule for unverified projects | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
 | Permission | One of the `youtube.upload`, `youtube`, `youtubepartner` or `youtube.force-ssl` scopes | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
 | Shorts | A video "up to 3 minutes" long "with a square or vertical aspect ratio" | [YouTube Help](https://support.google.com/youtube/answer/12779649) |
 
