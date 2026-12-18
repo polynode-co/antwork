@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { UsageError, parseToolArgs } from './args.js'
 import { mcpUrl } from './config.js'
-import { formatWhoami, whoamiPayload } from './format.js'
+import { formatToolHelp, formatWhoami, whoamiPayload } from './format.js'
 import { ToolError, callTool } from './mcp.js'
 import { LOGIN_TIMEOUT_MS, challengeFor, pkce } from './oauth.js'
 import * as store from './store.js'
@@ -251,6 +251,44 @@ describe('whoami rendering', () => {
     expect(out).toContain('unknown')
     expect(out).not.toContain('Workspace')
     expect(out).not.toContain('Posts')
+  })
+})
+
+describe('tool help', () => {
+  // A small hand-written schema with the shapes the server actually sends:
+  // required and optional arguments, an enum and an array.
+  const tool = {
+    name: 'create_post',
+    description: 'Create a post.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'The post text.' },
+        platform: { type: 'string', enum: ['linkedin', 'x'], description: 'Where to post.' },
+        tags: { type: 'array', items: { type: 'string' }, description: 'Tags to add.' },
+        draft: { type: 'boolean' },
+      },
+      required: ['text', 'platform'],
+    },
+  }
+
+  it('prints the description and each argument with its type, requirement and description', () => {
+    const out = formatToolHelp(tool)
+    expect(out).toContain('create_post')
+    expect(out).toContain('Create a post.')
+    expect(out).toMatch(/text\s+string\s+required\s+The post text\./)
+    expect(out).toMatch(/platform\s+string\s+required\s+One of: linkedin, x\. Where to post\./)
+    expect(out).toMatch(/tags\s+array<string>\s+optional\s+Tags to add\./)
+    expect(out).toMatch(/draft\s+boolean\s+optional/)
+  })
+
+  it('says so when a tool takes no arguments', () => {
+    expect(formatToolHelp({ name: 'ping', description: 'Ping.' })).toContain('Arguments: none')
+  })
+
+  it('treats arguments as optional when the schema has no required list', () => {
+    const out = formatToolHelp({ name: 'search', inputSchema: { properties: { q: { type: 'string' } } } })
+    expect(out).toMatch(/q\s+string\s+optional/)
   })
 })
 

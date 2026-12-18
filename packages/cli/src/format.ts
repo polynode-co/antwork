@@ -76,6 +76,83 @@ export function whoamiPayload(listed: Record<string, unknown>): Record<string, u
   }
 }
 
+/**
+ * `antwork tool <name> --help`: the tool's description and each argument from
+ * its `inputSchema`.
+ *
+ * `listTools` is the only source of this text, so a schema the server sends in
+ * an unexpected shape should degrade to a plain listing rather than throw. Every
+ * field is read defensively for that reason: an absent `type` prints as `any`,
+ * and an absent `required` list means nothing is required.
+ */
+export function formatToolHelp(tool: { name: string; description?: string; inputSchema?: Record<string, unknown> }): string {
+  const schema = tool.inputSchema ?? {}
+  const properties =
+    schema.properties && typeof schema.properties === 'object'
+      ? (schema.properties as Record<string, JsonSchema>)
+      : {}
+  const required = new Set(
+    Array.isArray(schema.required) ? schema.required.filter((name): name is string => typeof name === 'string') : []
+  )
+
+  const lines = [tool.name]
+  if (tool.description) lines.push(tool.description)
+
+  const entries = Object.entries(properties)
+  if (entries.length === 0) {
+    lines.push('', 'Arguments: none')
+    return lines.join('\n')
+  }
+
+  const rows = entries.map(([name, property]) => {
+    const arg = property && typeof property === 'object' ? property : {}
+    return {
+      name,
+      type: schemaType(arg),
+      need: required.has(name) ? 'required' : 'optional',
+      description: schemaDescription(arg),
+    }
+  })
+  const nameWidth = Math.max(...rows.map((row) => row.name.length))
+  const typeWidth = Math.max(...rows.map((row) => row.type.length))
+  const needWidth = Math.max(...rows.map((row) => row.need.length))
+
+  lines.push('', 'Arguments:')
+  for (const row of rows) {
+    lines.push(
+      `  ${row.name.padEnd(nameWidth)}  ${row.type.padEnd(typeWidth)}  ${row.need.padEnd(needWidth)}  ${row.description}`.trimEnd()
+    )
+  }
+  return lines.join('\n')
+}
+
+interface JsonSchema {
+  type?: unknown
+  description?: unknown
+  enum?: unknown
+  items?: unknown
+}
+
+function schemaType(schema: JsonSchema): string {
+  const type =
+    typeof schema.type === 'string'
+      ? schema.type
+      : Array.isArray(schema.type)
+        ? schema.type.filter((item) => typeof item === 'string').join(' | ')
+        : 'any'
+  // An array's item type is the part a caller needs to write the value by hand.
+  if (type === 'array' && schema.items && typeof schema.items === 'object') {
+    return `array<${schemaType(schema.items as JsonSchema)}>`
+  }
+  return type || 'any'
+}
+
+function schemaDescription(schema: JsonSchema): string {
+  const enumLine = Array.isArray(schema.enum) ? `One of: ${schema.enum.map(String).join(', ')}.` : ''
+  const description = typeof schema.description === 'string' && schema.description !== '' ? schema.description : ''
+  return [enumLine, description].filter(Boolean).join(' ')
+}
+
 export function formatWhoami(me: Record<string, unknown>): string {
   const lines = [
     label('Signed in as', present(me.email) ?? present(me.userId) ?? 'unknown'),
