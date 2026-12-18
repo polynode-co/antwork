@@ -294,6 +294,7 @@ export type GitHubLinkLocation =
   | 'landing_guide_link'
   | 'landing_copy_command'
   | 'pricing_note'
+  | 'compare_hub_card'
 
 export const openSourceAnalytics = {
   githubLinkClicked: (location: GitHubLinkLocation, target: 'repo' | 'guide') => {
@@ -310,6 +311,8 @@ export type StartCtaPlacement =
   | 'setup_page_prompt'
   | 'compare_inline'
   | 'compare_end'
+  | 'compare_hub_hero'
+  | 'compare_hub_end'
   | 'tool_result'
   | 'blog_inline'
   | 'blog_end'

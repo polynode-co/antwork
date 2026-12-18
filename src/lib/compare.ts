@@ -22,15 +22,23 @@ import { developersApiTokens, fillTokens } from '@/lib/developers-api-facts';
  * page is the one thing this table must never become, and vendor pricing moves
  * often enough that an invented one would be wrong within a quarter.
  *
- * `billing` describes the SHAPE of the bill rather than a headline price,
- * because the shape is what actually decides the comparison: per seat, per
- * channel and per brand-count scale very differently from per workspace.
+ * `per` leads the row because the SHAPE of the bill is what actually decides
+ * the comparison: per seat, per channel and per brand-count scale very
+ * differently from per plan. `price` and `unit` are the vendor's own figure,
+ * split so the table can set the number apart from what it is per.
  */
 export interface CompetitorBilling {
   /** Matches the MDX slug, so the table row can link to the full comparison. */
   slug: string;
+  /** The tool's alternatives roundup, linked from its row. */
+  alternatives: string;
   name: string;
-  billing: { en: string; es: string };
+  /** What the bill counts: "Seat", "Channel", "Brand count". */
+  per: { en: string; es: string };
+  /** The headline figure, as the vendor page states it: "$99–399". */
+  price: { en: string; es: string };
+  /** What the figure is per, and how it is billed: "/user/mo, yearly". */
+  unit: { en: string; es: string };
   /** The vendor's own pricing page — rendered as the citation on the row. */
   source: string;
 }
@@ -38,38 +46,38 @@ export interface CompetitorBilling {
 export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
   {
     slug: 'antwork-vs-hootsuite',
+    alternatives: 'hootsuite-alternatives',
     name: 'Hootsuite',
-    billing: {
-      en: 'Per seat, $99–399/user/mo, billed annually',
-      es: 'Por asiento, 99–399 $/usuario/mes, facturación anual',
-    },
+    per: { en: 'Seat', es: 'Asiento' },
+    price: { en: '$99–399', es: '99–399 $' },
+    unit: { en: '/user/mo, yearly', es: '/usuario/mes, anual' },
     source: 'https://www.hootsuite.com/plans',
   },
   {
     slug: 'antwork-vs-sprout-social',
+    alternatives: 'sprout-social-alternatives',
     name: 'Sprout Social',
-    billing: {
-      en: 'Per seat, from $79/seat/mo (Essentials, billed annually)',
-      es: 'Por asiento, desde 79 $/asiento/mes (Essentials, facturación anual)',
-    },
+    per: { en: 'Seat', es: 'Asiento' },
+    price: { en: 'from $79', es: 'desde 79 $' },
+    unit: { en: '/seat/mo, yearly', es: '/asiento/mes, anual' },
     source: 'https://sproutsocial.com/pricing/',
   },
   {
     slug: 'antwork-vs-buffer',
+    alternatives: 'buffer-alternatives',
     name: 'Buffer',
-    billing: {
-      en: 'Per channel, $5/channel/mo (Essentials), $10 (Team)',
-      es: 'Por canal, 5 $/canal/mes (Essentials), 10 $ (Team)',
-    },
+    per: { en: 'Channel', es: 'Canal' },
+    price: { en: '$5–10', es: '5–10 $' },
+    unit: { en: '/channel/mo', es: '/canal/mes' },
     source: 'https://buffer.com/pricing',
   },
   {
     slug: 'antwork-vs-metricool',
+    alternatives: 'metricool-alternatives',
     name: 'Metricool',
-    billing: {
-      en: 'Per brand count, €16–29/mo (to 10 brands), €43–130 (to 50), billed yearly',
-      es: 'Por número de marcas, 16–29 €/mes (hasta 10), 43–130 € (hasta 50), pago anual',
-    },
+    per: { en: 'Brand count', es: 'Número de marcas' },
+    price: { en: '€16–29', es: '16–29 €' },
+    unit: { en: '/mo to 10 brands, yearly', es: '/mes hasta 10 marcas, anual' },
     source: 'https://metricool.com/pricing/',
   },
 ] as const;

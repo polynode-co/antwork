@@ -7,9 +7,11 @@ import { Link, usePathname } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { loginHrefFor } from '@/lib/connections/automate-intent'
+import { marketingAnalytics, type StartCtaPlacement } from '@/lib/analytics'
 
 export type LandingFooterCta = {
-  title: string
+  /** Defaults to the landing's closing line. */
+  title?: string
   description?: string
   /**
    * Replaces the two generic buttons. The /automate pages pass the page's own
@@ -17,6 +19,8 @@ export type LandingFooterCta = {
    * and drop the "connect Claude to Instagram" they came for.
    */
   action?: React.ReactNode
+  /** Names the default start button in `start_cta_clicked`; untracked without it. */
+  placement?: StartCtaPlacement
 }
 
 /**
@@ -55,7 +59,11 @@ export function ClosingAsk({ cta }: { cta?: LandingFooterCta }) {
         <div className="mt-3 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
           {cta?.action ?? (
             <>
-              <Link href={(isAuthed ? '/home' : loginHref) as never} className={raisedButtonClass('primary', 'lg')}>
+              <Link
+                href={(isAuthed ? '/home' : loginHref) as never}
+                onClick={() => cta?.placement && marketingAnalytics.startCtaClicked(cta.placement, isAuthed)}
+                className={raisedButtonClass('primary', 'lg')}
+              >
                 {isAuthed ? tHeader('goToApp') : t('startFree')}
                 <ArrowRight aria-hidden className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               </Link>
