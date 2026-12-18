@@ -3,11 +3,18 @@ import { isSeededAccount } from '@/lib/socials/seeded-accounts';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/lib/metrics/capabilities';
 import type { ReachBasis } from '@/lib/metrics/metric-model';
-import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
+import type { SocialAccount, ScheduledPost, PlatformError, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
 import { facebookPublishType, isFacebookStoryPost } from '@/lib/platforms/facebook/story';
 import { isLossyTikTokVideoId, isTikTokPublishId, TIKTOK_NON_PUBLIC_PRIVACY, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
+import { tiktokProcessingOutcome, type TikTokProcessingOutcome } from '@/lib/platforms/tiktok/processing-outcome';
+import { failureKind } from '@/lib/posts/failure-kind';
+import { retrySurfaceOf } from '@/lib/posts/retry-surface';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
+import { emitPostEvent } from '@/lib/webhooks/emit';
+import { PUBLISH_CLAIMS_FIELD } from '@/lib/posts/publish-claim';
 import { EARLY_READ_SKIP_IF_READ_WITHIN_MS, LIVE_READ_MIN_AGE_MS, MAX_X_READS_PER_RUN, manualRefreshAllowed, manualRefreshAvailableAt, manualRefreshPostCap, METRICS_MAX_AGE_DAYS, REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, liveReadFloorMs, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs';
@@ -715,25 +722,35 @@ export function tiktokVideoIdNeedsResolving(
 
 /**
  * Whether a TikTok post still holding its publish id is worth a status/fetch.
- * Unknown privacy (older posts) is asked; a non-public one never is, since the
- * answer can only be an empty list.
+ * Unknown privacy (older posts) is asked. A non-public one is asked only while
+ * it is flagged `processing`: TikTok had not taken the video when the publish
+ * worker stopped polling, so it may yet fail. Once TikTok has taken it, the
+ * answer for that audience can only be an empty list.
  */
 export function shouldResolveTikTokVideo(
   post: Pick<ScheduledPost, 'accountId' | 'platformMetadata'>,
+  status: Pick<PlatformSuccess, 'processing'> = {},
 ): boolean {
+  return status.processing === true || tiktokAudienceIsPublic(post);
+}
+
+/** Whether TikTok ever gives the post's audience a video id. Unknown privacy counts as public. */
+function tiktokAudienceIsPublic(post: Pick<ScheduledPost, 'accountId' | 'platformMetadata'>): boolean {
   const meta = post.accountId ? post.platformMetadata?.[post.accountId] : undefined;
   const privacy = typeof meta?.privacyLevel === 'string' ? meta.privacyLevel : null;
   return !privacy || !TIKTOK_NON_PUBLIC_PRIVACY.has(privacy);
 }
 
 /**
- * Swap a TikTok post's publish id for its video id once TikTok reveals it, and
- * store the permalink. The publish worker polls for a few minutes; moderation
- * can finish after that, and posts published before this existed only ever
- * stored the publish id — this tick is what backfills both.
+ * Ask TikTok what became of a post still holding its publish id, and write the
+ * answer (`tiktokProcessingOutcome` names each one). The publish worker polls
+ * for a few minutes; moderation, a refusal or nothing at all can come after
+ * that, and posts published before this existed only ever stored the publish
+ * id. This read is what settles them.
  *
- * `postId` becomes the video id (what metrics and the URL need); the publish
- * id moves to `publishId` and is never overwritten.
+ * With a video id, `postId` becomes it (what metrics and the URL need); the
+ * publish id moves to `publishId` and is never overwritten. Returns the video
+ * id, or null while there is none to read metrics with.
  */
 async function resolveTikTokVideo(
   post: PostWithRef,
@@ -741,14 +758,28 @@ async function resolveTikTokVideo(
   storedPostId: string,
   status: PlatformSuccess,
 ): Promise<string | null> {
-  if (!shouldResolveTikTokVideo(post)) return null;
+  if (!shouldResolveTikTokVideo(post, status)) return null;
   const publishId = status.publishId ?? storedPostId;
   try {
     const result = await fetchTikTokPublishStatus(account, publishId);
-    if (!result.videoId) return null;
-    const url = tiktokVideoUrl(result.videoId);
+    const outcome = tiktokProcessingOutcome(result, {
+      isPublic: tiktokAudienceIsPublic(post),
+      publishedAtMs: toDate(post.publishedAt)?.getTime() ?? null,
+      nowMs: Date.now(),
+    });
+    if (outcome.kind === 'failed') {
+      await failProcessingTikTokPost(post, publishId, result.status, outcome);
+      return null;
+    }
+    if (outcome.kind === 'settled') {
+      // TikTok took it, and this audience never gets a video id: done.
+      if (status.processing) await post._ref.update({ 'platformStatus.tiktok.processing': FieldValue.delete() });
+      return null;
+    }
+    if (outcome.kind !== 'resolved') return null;
+    const url = tiktokVideoUrl(outcome.videoId);
     await post._ref.update({
-      'platformStatus.tiktok.postId': result.videoId,
+      'platformStatus.tiktok.postId': outcome.videoId,
       'platformStatus.tiktok.publishId': publishId,
       'platformStatus.tiktok.videoIdExact': true,
       // Replaces a link built on a rounded id or on a display name.
@@ -757,7 +788,7 @@ async function resolveTikTokVideo(
       'platformStatus.tiktok.processing': FieldValue.delete(),
     });
     log.info('tiktok video id resolved', { job: 'metrics_refresh', postId: post.id });
-    return result.videoId;
+    return outcome.videoId;
   } catch (error) {
     // error-reporting: log-only — a status read that fails is retried on the
     // next due tick; the post stays published with its profile link meanwhile
@@ -768,6 +799,84 @@ async function resolveTikTokVideo(
     });
     return null;
   }
+}
+
+/**
+ * A post written as published that TikTok then refused, or never finished
+ * taking: it becomes `failed` with the reason, and the owner hears of it as of
+ * any publish failure (the `publish_completed` line, `post_publish_failed`,
+ * the `post.failed` webhook and Slack).
+ *
+ * In a transaction that re-reads the post: it is written only while the post
+ * is still published on this publish id, so a post deleted, or published
+ * again, between the read and here is left alone, and two reads of one post
+ * report one failure.
+ */
+async function failProcessingTikTokPost(
+  post: PostWithRef,
+  publishId: string,
+  tiktokStatus: string | null,
+  outcome: Extract<TikTokProcessingOutcome, { kind: 'failed' }>,
+): Promise<void> {
+  const now = Timestamp.now();
+  const failure: PlatformError & { publishId: string } = {
+    status: 'failed',
+    errorMessage: outcome.errorMessage,
+    actionableAdvice: outcome.actionableAdvice,
+    failedAt: now,
+    // Kept so the publish TikTok dropped can still be traced.
+    publishId,
+  };
+  const written = await adminDb.runTransaction(async (tx) => {
+    const snap = await tx.get(post._ref);
+    const data = snap.data();
+    const entry = data?.platformStatus?.tiktok as { status?: string; postId?: string; publishId?: string } | undefined;
+    if (!data || data.status !== 'published' || data.deletedAt || entry?.status !== 'success') return false;
+    if ((entry.publishId ?? entry.postId) !== publishId) return false;
+    tx.update(post._ref, {
+      'platformStatus.tiktok': failure,
+      status: 'failed',
+      errorMessage: outcome.errorMessage,
+      // Kept on a publish that succeeded (`publish-claim.ts`); nothing is in
+      // flight, so publishing again must not wait for it to lapse.
+      [`${PUBLISH_CLAIMS_FIELD}.tiktok`]: FieldValue.delete(),
+      updatedAt: now,
+    });
+    return true;
+  });
+  if (!written) return;
+
+  log.warn('publish completed', {
+    event: 'publish_completed',
+    outcome: 'failed',
+    platform: 'tiktok',
+    reason: 'platform_rejected',
+    postId: post.id,
+    workspaceId: post.workspaceId,
+    retryable: false,
+    after_publish: true,
+    tiktok_status: tiktokStatus,
+    tiktok_outcome: outcome.reason,
+  });
+  await captureServer(post.ownerId, EVENTS.POST_PUBLISH_FAILED, {
+    platform: 'tiktok',
+    post_id: post.id,
+    workspace_id: post.workspaceId,
+    reason: 'platform_rejected',
+    created_via: post.createdVia ?? 'unknown',
+    trigger: post.publishTrigger ?? 'scheduled',
+    retry_surface: retrySurfaceOf(post),
+    retryable: false,
+    // TikTok's answer came after the post was written as published.
+    after_publish: true,
+    tiktok_status: tiktokStatus,
+    tiktok_outcome: outcome.reason,
+    platform_error: outcome.errorMessage.slice(0, 160),
+    recognised: true,
+    failure_kind: failureKind('tiktok', failure),
+    auto_retry: false,
+  });
+  await emitPostEvent('post.failed', post.id, post.workspaceId);
 }
 
 const INSTAGRAM_STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;

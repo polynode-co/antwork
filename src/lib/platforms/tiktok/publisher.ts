@@ -655,11 +655,16 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     // `publishId` is stored on its own so the metrics refresh can swap postId
     // for the video id later, if TikTok ever publishes one (public posts only).
     // A public one is still being processed or reviewed by TikTok: it says so
-    // (`isTikTokProcessing`) until that refresh finds its video id.
+    // (`isTikTokProcessing`) until that refresh finds its video id. So does
+    // one of any audience that TikTok had not finished taking
+    // (`PUBLISH_COMPLETE` never came) when the polling above ended: the
+    // refresh asks again, and fails the post if TikTok refuses the video or
+    // never finishes it (`tiktokProcessingOutcome`).
+    const tiktokTookIt = uploadStatus === 'PUBLISH_COMPLETE';
     return {
       postId: publishId,
       publishId,
-      ...(TIKTOK_NON_PUBLIC_PRIVACY.has(privacyLevel) ? {} : { processing: true as const }),
+      ...(tiktokTookIt && TIKTOK_NON_PUBLIC_PRIVACY.has(privacyLevel) ? {} : { processing: true as const }),
     };
   }
   
