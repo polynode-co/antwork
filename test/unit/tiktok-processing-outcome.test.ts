@@ -46,8 +46,11 @@ jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => 
 jest.mock('@/lib/webhooks/emit', () => ({ emitPostEvent: jest.fn(async () => undefined) }))
 
 import {
+  TIKTOK_MODERATION_GIVE_UP_MS,
   TIKTOK_NEVER_PROCESSED_ADVICE,
   TIKTOK_NEVER_PROCESSED_MESSAGE,
+  TIKTOK_NOT_MADE_PUBLIC_ADVICE,
+  TIKTOK_NOT_MADE_PUBLIC_MESSAGE,
   TIKTOK_PROCESSING_GIVE_UP_MS,
   tiktokProcessingOutcome,
 } from '@/lib/platforms/tiktok/processing-outcome'
@@ -82,8 +85,22 @@ describe('tiktokProcessingOutcome', () => {
     })
   })
 
-  it('keeps a public video TikTok took waiting for its id, however long moderation runs', () => {
-    expect(tiktokProcessingOutcome(at('PUBLISH_COMPLETE'), opts(30 * 24 * HOUR)).kind).toBe('waiting')
+  it('keeps a public video TikTok took waiting for its id while moderation may still run', () => {
+    expect(tiktokProcessingOutcome(at('PUBLISH_COMPLETE'), opts(TIKTOK_MODERATION_GIVE_UP_MS - 1)).kind).toBe('waiting')
+    expect(tiktokProcessingOutcome(at('PUBLISH_COMPLETE'), opts(null)).kind).toBe('waiting')
+  })
+
+  it('fails a public video TikTok took but never made public, saying where to look before sending it again', () => {
+    expect(tiktokProcessingOutcome(at('PUBLISH_COMPLETE'), opts(TIKTOK_MODERATION_GIVE_UP_MS))).toEqual({
+      kind: 'failed',
+      reason: 'not_made_public',
+      errorMessage: TIKTOK_NOT_MADE_PUBLIC_MESSAGE,
+      actionableAdvice: TIKTOK_NOT_MADE_PUBLIC_ADVICE,
+    })
+    // A non-public audience never gets an id, so it is done, not failed, however old.
+    expect(tiktokProcessingOutcome(at('PUBLISH_COMPLETE'), opts(30 * 24 * HOUR, false)).kind).toBe('settled')
+    expect(TIKTOK_NOT_MADE_PUBLIC_ADVICE).toMatch(/TikTok app/)
+    expect(failureKind('tiktok', { errorMessage: TIKTOK_NOT_MADE_PUBLIC_MESSAGE, actionableAdvice: TIKTOK_NOT_MADE_PUBLIC_ADVICE })).toBe('retry')
   })
 
   it('is done with a non-public video TikTok took: that audience never gets an id', () => {
@@ -184,6 +201,19 @@ describe('the refresh settles a post still holding its publish id', () => {
       'post_publish_failed',
       expect.objectContaining({ tiktok_status: 'PROCESSING_UPLOAD', tiktok_outcome: 'never_processed', failure_kind: 'retry' }),
     )
+  })
+
+  it('fails a public post TikTok took but has not made public a day later', async () => {
+    store.post = published(25 * HOUR)
+    status.mockResolvedValue(at('PUBLISH_COMPLETE'))
+    await earlyReadNow('p1')
+    expect(store.updates[0]).toMatchObject({ status: 'failed', errorMessage: TIKTOK_NOT_MADE_PUBLIC_MESSAGE })
+    expect(captureServer).toHaveBeenCalledWith(
+      'owner',
+      'post_publish_failed',
+      expect.objectContaining({ tiktok_status: 'PUBLISH_COMPLETE', tiktok_outcome: 'not_made_public', failure_kind: 'retry' }),
+    )
+    expect(emitPostEvent).toHaveBeenCalledWith('post.failed', 'p1', 'ws')
   })
 
   it('leaves it processing while TikTok may still finish the upload', async () => {
