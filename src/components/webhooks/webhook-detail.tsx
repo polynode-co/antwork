@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowUpRight, BookOpen, Check, Copy, Loader, Lock, MoreHoriz
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { DeveloperHeader, devPad, monoMeta } from '@/components/developer/developer-header'
-import { copyText } from '@/components/developer/developer-dialog'
+import { copyText, type CopyState } from '@/components/developer/developer-dialog'
 import { formatDay } from '@/components/developer/developer-time'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PageShell } from '@/components/ui/app-page'
@@ -266,7 +266,11 @@ function DetailHead({
   onChangeEvents: () => void
   t: T
 }) {
-  const [copied, setCopied] = useState(false)
+  const [copy, setCopy] = useState<CopyState>('idle')
+  const onCopyState = (s: CopyState) => {
+    setCopy(s)
+    if (s === 'failed') toast.error(t('detail.copyFailed'))
+  }
   const health = webhookHealth(row)
   const on = row.status === 'active'
   const pill =
@@ -288,15 +292,15 @@ function DetailHead({
         </div>
         <span className="flex items-center gap-2 min-w-0 font-mono text-[11.5px] text-ink-soft">
           <span className="hidden md:inline">POST</span>
-          <span className="truncate">{row.url}</span>
+          <span className="truncate select-all" title={row.url}>{row.url}</span>
           <button
             type="button"
-            onClick={() => void copyText(row.url, setCopied)}
+            onClick={() => void copyText(row.url, onCopyState)}
             aria-label={t('detail.copyUrl')}
             title={t('detail.copyUrl')}
             className="hidden md:inline-flex shrink-0 text-ink-warm hover:text-ink"
           >
-            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {copy === 'copied' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
         </span>
       </div>
