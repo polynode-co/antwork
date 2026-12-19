@@ -19,6 +19,12 @@ import { formatOriginal, toEur, type EurRate } from './exchange-rate';
  * | No tax, reverse charge (EU business)    | not subject by place of supply (RL)       |
  * | No tax, buyer outside the EU            | not subject by place of supply (RL)       |
  *
+ * A proration credit is a line of its own, with a negative amount and the
+ * same tax credited back, and stays one on the invoice. A customer balance
+ * Stripe applied is how part of the invoice was paid, not a discount: the
+ * invoice is what Stripe invoiced (its lines, tax included), and on a
+ * charge not in euros the note names the smaller amount the card paid.
+ *
  * Who the invoice names: a buyer with a tax ID gets a full invoice naming them
  * by NIF, EU VAT number or other tax ID. A buyer without one gets a simplified
  * invoice, which TicketBAI also accepts for a sale not subject by place of
@@ -194,7 +200,9 @@ function grossMinor(line: ChargeLineFact): number {
 }
 
 function classifyLine(line: ChargeLineFact, facts: ChargeFacts): ClassifiedLine | { reason: NeedsAttentionReason; detail: string } {
-  const charged = line.taxes.filter((t) => t.amount > 0);
+  // A credit line (the "Unused time" of a plan change) carries its tax as a
+  // negative amount: VAT credited back at the line's rate, not a line without tax.
+  const charged = line.taxes.filter((t) => t.amount !== 0);
   const description = lineDescription(line);
   const buyerCountry = facts.buyer.address?.country ?? null;
 
