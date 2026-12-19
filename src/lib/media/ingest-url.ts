@@ -57,7 +57,7 @@ import {
   type DriveWithheldReason,
   type ShareProvider,
 } from './share-links';
-import { checkMediaStorage, type StorageRefusal } from './storage-limit';
+import { checkMediaStorage, workspaceOwnerStorage, type MediaStorage, type StorageRefusal } from './storage-limit';
 import { firebaseDownloadUrl } from './storage-origin';
 
 const IMAGE_MAX_BYTES: number = rules.uploadLimits.imageBytes;
@@ -315,7 +315,10 @@ export async function storeBytes(workspaceId: string, data: Buffer, contentType:
   const path = `workspaces/${workspaceId}/media/${prefix}-${Date.now()}-${randomBytes(4).toString('hex')}.${ext}`;
   const bucket = getAdminStorage().bucket();
   const token = randomUUID();
+  // `resumable: false`: the bytes are already whole in memory, so a resumable
+  // session only adds its own round trip before the upload starts.
   await bucket.file(path).save(data, {
+    resumable: false,
     metadata: { contentType, metadata: { firebaseStorageDownloadTokens: token } },
   });
   return firebaseDownloadUrl(bucket.name, path, token);
@@ -387,7 +390,58 @@ export async function ingestUrl(input: {
   workspaceId: string;
   userId: string;
   sourceUrl: string;
-}): Promise<{ ok: true; media: IngestedMedia; reused: boolean } | { ok: false; failure: IngestFailure }> {
+  /** Filled with where the time went, for a caller that answers with it (`serverTiming`). */
+  timings?: IngestTimings;
+}): Promise<IngestOutcome> {
+  const timings = input.timings ?? {};
+  const outcome = await ingestUrlTimed(input, timings);
+  if (timings.fetch !== undefined) {
+    const result = outcome.ok ? `stored ${outcome.media.size} bytes` : `refused (${outcome.failure.code})`;
+    console.info(`[ingest-url] ${hostOf(input.sourceUrl)} ${result}: ${formatTimings(timings)}`);
+  }
+  return outcome;
+}
+
+type IngestOutcome = { ok: true; media: IngestedMedia; reused: boolean } | { ok: false; failure: IngestFailure };
+
+/**
+ * Milliseconds per phase of one ingest, each present once it ran: the 24-hour
+ * reuse `lookup`, the link's `fetch`, the plan `check` (what was left of it
+ * after the fetch), the bucket `store` and the library `register`.
+ */
+export interface IngestTimings {
+  lookup?: number;
+  fetch?: number;
+  check?: number;
+  store?: number;
+  register?: number;
+}
+
+const TIMING_PHASES = ['lookup', 'fetch', 'check', 'store', 'register'] as const;
+
+async function timed<T>(timings: IngestTimings, phase: keyof IngestTimings, run: () => Promise<T>): Promise<T> {
+  const started = performance.now();
+  try {
+    return await run();
+  } finally {
+    timings[phase] = Math.round(performance.now() - started);
+  }
+}
+
+function formatTimings(timings: IngestTimings): string {
+  return TIMING_PHASES.filter((p) => timings[p] !== undefined).map((p) => `${p}=${timings[p]}ms`).join(' ');
+}
+
+/** A `Server-Timing` header value for the phases that ran; null when none did. */
+export function serverTiming(timings: IngestTimings): string | null {
+  const parts = TIMING_PHASES.filter((p) => timings[p] !== undefined).map((p) => `${p};dur=${timings[p]}`);
+  return parts.length ? parts.join(', ') : null;
+}
+
+async function ingestUrlTimed(
+  input: { workspaceId: string; userId: string; sourceUrl: string },
+  timings: IngestTimings,
+): Promise<IngestOutcome> {
   const { workspaceId, userId, sourceUrl } = input;
   const tool = designToolLink(sourceUrl);
   if (tool) {
@@ -401,15 +455,30 @@ export async function ingestUrl(input: {
     console.warn(`[ingest-url] ${share.provider} folder link refused`);
     return { ok: false, failure: { code: share.refusal, provider: share.provider } };
   }
-  const recent = await findRecentIngest(workspaceId, sourceUrl);
+  const recent = await timed(timings, 'lookup', () => findRecentIngest(workspaceId, sourceUrl));
   if (recent) return { ok: true, media: recent, reused: true };
-  const result = await fetchSource(share?.fetchUrl ?? sourceUrl, share?.provider ?? null);
+  // The owner's plan does not depend on the file, so its reads run during the
+  // download instead of after it.
+  const storage = workspaceOwnerStorage(workspaceId, userId, { measure: false });
+  // error-reporting: log-only — awaited (and reported) by `checkMediaStorage`;
+  // this only keeps a refused link, which never checks, from leaving it unhandled.
+  storage.catch(() => undefined);
+  const result = await timed(timings, 'fetch', () => fetchSource(share?.fetchUrl ?? sourceUrl, share?.provider ?? null));
   if (!('body' in result)) return { ok: false, failure: result };
   const fetched = result.body;
   // A share link's path names a page (`…/view`), so the drive's own file name is the hint.
   const nameHint = share ? result.filename : sourceUrl;
 
-  return storeFetchedMedia({ workspaceId, userId, data: fetched, nameHint, sourceKey: sourceUrl, logHost: hostOf(sourceUrl) });
+  return storeFetchedMedia({
+    workspaceId,
+    userId,
+    data: fetched,
+    nameHint,
+    sourceKey: sourceUrl,
+    logHost: hostOf(sourceUrl),
+    storage,
+    timings,
+  });
 }
 
 /**
@@ -426,8 +495,12 @@ export async function storeFetchedMedia(input: {
   sourceKey: string;
   /** For log lines only. */
   logHost: string;
+  /** The owner's storage, already being read (`checkMediaStorage`'s `storage`). */
+  storage?: Promise<MediaStorage>;
+  timings?: IngestTimings;
 }): Promise<{ ok: true; media: IngestedMedia; reused: false } | { ok: false; failure: IngestFailure }> {
   const { workspaceId, userId, data: fetched, nameHint, sourceKey, logHost } = input;
+  const timings = input.timings ?? {};
   const checked = classifyMediaBytes(fetched, URL_FETCH_MAX_BYTES);
   if (typeof checked !== 'string') {
     // error-reporting: log-only — the caller's file is not one we store.
@@ -435,7 +508,9 @@ export async function storeFetchedMedia(input: {
     return { ok: false, failure: checked };
   }
 
-  const storage = await checkMediaStorage({ workspaceId, actorId: userId, incomingBytes: fetched.length });
+  const storage = await timed(timings, 'check', () =>
+    checkMediaStorage({ workspaceId, actorId: userId, incomingBytes: fetched.length, storage: input.storage }),
+  );
   if (!storage.ok) {
     // error-reporting: log-only — the owner's plan, answered with a code.
     console.warn(`[ingest-url] storage limit reached for workspace ${workspaceId}`);
@@ -444,7 +519,7 @@ export async function storeFetchedMedia(input: {
 
   let url: string;
   try {
-    url = await storeBytes(workspaceId, fetched, checked);
+    url = await timed(timings, 'store', () => storeBytes(workspaceId, fetched, checked));
   } catch (error) {
     // The store is ours: reported, and answered `storage_failed`.
     await reportServerError(error, 'media.ingest_url_store', { distinctId: userId, workspaceId });
@@ -455,15 +530,17 @@ export async function storeFetchedMedia(input: {
   // The agent measures only a video it typed as one (`_measure_video_duration`, then
   // the media-register route keeps it for a `video` record).
   const durationSeconds = type === 'video' && checked.startsWith('video/') ? readVideoDurationSeconds(fetched) : null;
-  const mediaId = await registerMedia({
-    workspaceId,
-    userId,
-    url,
-    name: mediaNameFromSource(nameHint, checked),
-    type,
-    size: fetched.length,
-    durationSeconds,
-    source: { urlHash: sourceUrlHash(sourceKey), mimeType: checked },
-  });
+  const mediaId = await timed(timings, 'register', () =>
+    registerMedia({
+      workspaceId,
+      userId,
+      url,
+      name: mediaNameFromSource(nameHint, checked),
+      type,
+      size: fetched.length,
+      durationSeconds,
+      source: { urlHash: sourceUrlHash(sourceKey), mimeType: checked },
+    }),
+  );
   return { ok: true, media: { mediaId, url, type, mimeType: checked, size: fetched.length, durationSeconds }, reused: false };
 }

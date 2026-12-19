@@ -3,7 +3,7 @@ import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { findRecentIngest, ingestUrl } from '@/lib/media/ingest-url';
+import { findRecentIngest, ingestUrl, serverTiming, type IngestTimings } from '@/lib/media/ingest-url';
 import { storageRefusalForAgent } from '@/lib/media/storage-limit';
 import { listPublicDriveFolder } from '@/lib/media/drive-folder';
 import { driveFolderId } from '@/lib/media/share-links';
@@ -66,12 +66,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       }
       // `disabled`: refused as `folder_link` by `ingestUrl`, as before.
     }
-    const outcome = await ingestUrl({ workspaceId, userId: body.actorId, sourceUrl: body.url.trim() });
+    const timings: IngestTimings = {};
+    const outcome = await ingestUrl({ workspaceId, userId: body.actorId, sourceUrl: body.url.trim(), timings });
+    // Where the time went (reuse lookup, download, plan check, store, library
+    // record), for whoever reads the response; the same phases are logged.
+    const timing = serverTiming(timings);
+    const headers = timing ? { 'Server-Timing': timing } : undefined;
     if (!outcome.ok && outcome.failure.code === 'storage_limit_reached' && outcome.failure.refusal) {
-      return NextResponse.json(await withWorkspaceOffer(storageRefusalForAgent(outcome.failure.refusal), workspaceId, outcome.failure.refusal.nextPlan), { status: 402 });
+      return NextResponse.json(await withWorkspaceOffer(storageRefusalForAgent(outcome.failure.refusal), workspaceId, outcome.failure.refusal.nextPlan), { status: 402, headers });
     }
-    if (!outcome.ok) return NextResponse.json({ failure: outcome.failure });
-    return NextResponse.json({ ...outcome.media, reused: outcome.reused });
+    if (!outcome.ok) return NextResponse.json({ failure: outcome.failure }, { headers });
+    return NextResponse.json({ ...outcome.media, reused: outcome.reused }, { headers });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.media_ingest', {
       body: { error: 'Failed to upload media.' },
