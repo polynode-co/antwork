@@ -1,0 +1,82 @@
+{
+  "$comment": "Inventory of the facts on antwork.io that change over time, and how scripts/content-facts/check.mjs re-checks them. Vendor prices, quotes, links and 'checked on' dates are found in the content itself (any line citing a vendor page), so a new comparison page is covered without an entry here. What is listed here is what the scan cannot find on its own: numbers we derive from a vendor's price, official limits behind platform-rules.json, and the facts no script can read (they go to the Orca bot check).",
+
+  "staleAfterDays": 90,
+
+  "scan": {
+    "dirs": ["content/compare", "content/developers", "content/blog"],
+    "files": ["src/lib/compare.ts"],
+    "$comment": "Blog posts are scanned for links only: their prices and quotes are checked where the compare pages state the same fact."
+  },
+
+  "pricing": {
+    "$comment": "A line that links a vendor's pricing or plans page must quote only prices that page still shows. `derived` lists numbers we computed from that page (seats x price, channels x price), which the page itself never prints.",
+    "derived": {
+      "https://buffer.com/pricing": ["25", "50"],
+      "https://www.agorapulse.com/pricing/": ["357"],
+      "https://www.socialpilot.co/plans": [],
+      "https://www.hootsuite.com/plans": ["297"]
+    },
+    "notPricing": ["https://docs.x.com/x-api/getting-started/pricing"]
+  },
+
+  "links": {
+    "$comment": "Endpoints that are not pages (API and MCP URLs answer 401/404/405 to a browser GET by design).",
+    "ignore": [
+      "^https?://(api|backend|mcp|graph)\\.",
+      "/mcp/?$",
+      "/sse/?$",
+      "/v\\d+/",
+      "localhost",
+      "example\\.com",
+      "\\{"
+    ]
+  },
+
+  "quotes": {
+    "$comment": "Pages whose text is rendered in the browser, so a script cannot tell a removed quote from an unrendered one. They are in botCheck instead.",
+    "skip": ["https://later.com/ai"]
+  },
+
+  "platformLimits": [
+    { "platform": "x", "rule": "textLimits.x", "source": "https://docs.x.com/fundamentals/counting-characters", "pattern": "(\\d[\\d,]*)-character limit" },
+    { "platform": "youtube", "rule": "textLimits.youtube", "source": "https://developers.google.com/youtube/v3/docs/videos", "pattern": "description\\. The value has a maximum length of (\\d[\\d,]*) characters" },
+    { "platform": "tiktok", "rule": "textLimits.tiktok", "source": "https://developers.tiktok.com/doc/content-posting-api-reference-direct-post", "pattern": "Maximum: (\\d[\\d,]*) UTF-16 runes" },
+    { "platform": "slack", "rule": "textLimits.slack", "source": "https://docs.slack.dev/reference/methods/chat.postMessage", "pattern": "limit the text field to (\\d[\\d,]*) characters" },
+    { "platform": "discord", "rule": "textLimits.discord", "source": "https://raw.githubusercontent.com/discord/discord-api-docs/main/developers/resources/message.mdx", "pattern": "Message contents \\(up to (\\d+) characters\\)" },
+    { "platform": "telegram", "rule": "textLimits.telegram", "source": "https://core.telegram.org/bots/api", "pattern": "Text of the message to be sent, 1-(\\d+) characters" },
+    { "platform": "telegram", "rule": "captionLimits.telegram", "source": "https://core.telegram.org/bots/api", "pattern": "Photo caption \\(may also be used when resending photos by file_id ?\\), 0-(\\d+) characters" },
+    { "platform": "mastodon", "rule": "textLimits.mastodon", "source": "https://raw.githubusercontent.com/mastodon/mastodon/main/app/validators/status_length_validator.rb", "pattern": "MAX_CHARS = (\\d+)" },
+    { "platform": "bluesky", "rule": "textLimits.bluesky", "source": "https://raw.githubusercontent.com/bluesky-social/atproto/main/packages/api/lexicons/app/bsky/feed/post.json", "pattern": "\"maxGraphemes\": (\\d+)" }
+  ],
+
+  "botCheck": [
+    { "fact": "Instagram caption limit (2,200)", "rule": "textLimits.instagram", "source": "https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media", "why": "developers.facebook.com answers scripts with 400" },
+    { "fact": "Facebook post limit (63,206)", "rule": "textLimits.facebook", "source": "https://developers.facebook.com/docs/graph-api/reference/page/feed/", "why": "developers.facebook.com answers scripts with 400" },
+    { "fact": "Threads post limit (500)", "rule": "textLimits.threads", "source": "https://developers.facebook.com/docs/threads/posts", "why": "developers.facebook.com answers scripts with 400" },
+    { "fact": "Pinterest description limit (800)", "rule": "textLimits.pinterest", "source": "https://developers.pinterest.com/docs/api/v5/pins-create/", "why": "the reference renders in the browser; the HTML has no limits" },
+    { "fact": "LinkedIn post limit (3,000)", "rule": "textLimits.linkedin", "source": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api", "why": "the Posts API page does not print the limit; it shows in LinkedIn's composer" },
+    { "fact": "Google Business Profile post limit (1,500)", "rule": "textLimits.google_business", "source": "https://support.google.com/business/answer/7662907", "why": "the REST reference does not print the limit; the help page needs a browser" },
+    { "fact": "X Premium long post limit (25,000)", "rule": "subscriberTextLimits.x", "source": "https://help.x.com/en/using-x/x-premium", "why": "help.x.com needs a browser" },
+    { "fact": "Which tools are listed in Claude's connector directory", "rule": null, "source": "https://claude.ai/directory", "why": "the directory needs a signed-in browser", "files": ["content/compare/*/claude-connectors-social-media.mdx", "content/compare/*/social-media-mcp-servers.mdx"] },
+    { "fact": "Which tools are listed in ChatGPT's app directory", "rule": null, "source": "https://chatgpt.com/apps", "why": "the directory needs a signed-in browser", "files": ["content/compare/*/chatgpt-plugins-social-media.mdx"] },
+    { "fact": "Later's AI credits ('1 credit generates 3 ideas or 1 caption') and that Later's AI page does not mention MCP", "rule": null, "source": "https://later.com/ai/", "why": "the page renders in the browser", "files": ["content/compare/*/later-alternatives.mdx"] },
+    { "fact": "Quotes in prose paragraphs (outside comparison tables)", "rule": null, "source": "each vendor page the paragraph names", "why": "prose often quotes one page and links another, so a script cannot pair quote and source; tables are checked weekly" },
+    { "fact": "Vendor prices on pages the CI runner cannot read", "rule": null, "source": "the 'Content data drift: sources the checker cannot read' issue", "why": "some vendors block data-center IPs; the weekly run lists them in that issue" }
+  ],
+
+  "ownData": {
+    "$comment": "Our own figures. Plan prices, limits, platform and tool counts come from code through {{tokens}} (src/lib/developers-api-facts.ts) and are held by unit tests (public-claims.test.ts, surface-capabilities.test.ts); they cannot drift. The benchmark figures in data-led blog posts come from the nightly content benchmark in Firestore, which CI cannot read.",
+    "guardedByCode": [
+      "Plan prices, account counts, free plan, trial days ({{proPrice}} etc. in compare pages and, from this change, blog posts)",
+      "Platform count and list ({{platformCount}}, {{platformList}})",
+      "API limits on /developers ({{dailyCalls}}, {{maxTargets}}, ...)",
+      "llms.txt and llms-full.txt plan prices and storage (public-claims.test.ts)",
+      "Character limits and media rules (src/lib/platforms/common/platform-rules.json, mirrored to the agent by generate-platform-rules.mjs)"
+    ],
+    "notCheckedInCi": [
+      "Benchmark figures in data-led blog posts (views, posts and account counts, 'N nightly runs'): source is the nightly content benchmark (src/lib/content-benchmarks), stored in Firestore",
+      "The same figures quoted in public/llms.txt blog lines"
+    ]
+  }
+}

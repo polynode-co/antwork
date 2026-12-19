@@ -166,6 +166,7 @@ export default async function ComparePage({
         read: 'Leer la comparativa',
         glance: 'De un vistazo',
         glanceTitle: 'Cómo cobra cada una',
+        checked: 'Precios comprobados el {date} en la página de cada proveedor.',
         tool: 'Herramienta',
         billing: 'Cómo factura',
         source: 'Fuente',
@@ -194,6 +195,7 @@ export default async function ComparePage({
         read: 'Read the comparison',
         glance: 'At a glance',
         glanceTitle: 'How each one bills',
+        checked: 'Prices checked on {date} against each vendor’s own page.',
         tool: 'Tool',
         billing: 'How it bills',
         source: 'Source',
@@ -220,6 +222,13 @@ export default async function ComparePage({
     })),
     { name: 'Antwork', billing: oursBilling, source: '/pricing', sourceLabel: 'antwork.io', href: null, ours: true },
   ];
+
+  // The oldest check is the honest one to show: the table is only as fresh as its stalest row.
+  const checkedOn = COMPETITOR_BILLING.map((row) => row.checked).sort()[0];
+  const checkedLabel = copy.checked.replace(
+    '{date}',
+    new Date(`${checkedOn}T12:00:00Z`).toLocaleDateString(isEs ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
+  );
 
   const jump = JUMP.filter((j) => has(j.slug));
   const leavingLinks = (['Hootsuite', 'Buffer'] as const)
@@ -428,6 +437,7 @@ export default async function ComparePage({
               </tbody>
             </table>
           </div>
+          <p className="font-sans text-[12px] text-ink-muted">{checkedLabel}</p>
         </section>
       </main>
 
