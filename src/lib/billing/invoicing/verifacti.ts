@@ -125,7 +125,8 @@ const money = (n: number) => n.toFixed(2);
 /** `POST /ticketbai/create`'s body for one document. */
 export function createBody(doc: TicketbaiDocument): Record<string, unknown> {
   const totals = invoiceTotals(doc.lines);
-  const description = (doc.lines[0]?.description ?? 'Antwork').slice(0, 250);
+  // The first line sold, not a credit Stripe lists first (the "Unused time" of a plan change).
+  const description = ((doc.lines.find((l) => l.base > 0) ?? doc.lines[0])?.description ?? 'Antwork').slice(0, 250);
   const buyer: Record<string, unknown> = {};
   if (doc.type === 'full' && doc.buyer.id) {
     buyer.nombre = doc.buyer.name ?? '';

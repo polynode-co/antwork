@@ -243,6 +243,50 @@ describe('the invoice plan', () => {
     expect(rl.lines[0]).toMatchObject({ base: toEur(1901, 'usd', 0.8502), tax: 0, notSubject: true })
   })
 
+  // A plan change paid in part from the customer balance: a credit for the unused time with its VAT
+  // credited back (negative tax), the new plan at 50 % off, and $1.25 of balance applied.
+  const usdVat = (amount: number, taxableAmount: number, percentage = 21, country = 'ES') => [
+    { amount, taxableAmount, percentage, country, taxabilityReason: 'standard_rated' },
+  ]
+  const planChange = (country = 'ES', percentage = 21, taxes = [-18, 1890]) =>
+    facts({
+      currency: 'usd',
+      amount: 10662,
+      rate: { rate: 0.8615, source: 'stripe', date: DAY },
+      buyer: { name: null, email: null, address: { ...spainAddress, country }, taxIds: [] },
+      lines: [
+        { ...line(usdVat(taxes[0], -85, percentage, country), -85), description: 'Unused time on Antwork Pro (with $4.00 off) after 10 Dec 2026' },
+        { ...line(usdVat(taxes[1], 9000, percentage, country), 9000), description: '1 × Antwork Pro (at $180.00 / year)', discount: 9000 },
+      ],
+    })
+
+  it('reads the VAT credited back on an unused-time line as VAT, not as a sale without tax', () => {
+    const plan = planInvoice(planChange())
+    if (plan.kind !== 'issue') throw new Error(plan.detail)
+    expect(plan).toMatchObject({
+      type: 'simplified',
+      lines: [
+        { description: 'Unused time on Antwork Pro (with $4.00 off) after 10 Dec 2026', percentage: 21, notSubject: false },
+        { description: '1 × Antwork Pro (discount applied)', percentage: 21, notSubject: false },
+      ],
+    })
+    expect(plan.lines[0].base).toBeLessThan(0)
+    const totals = invoiceTotals(plan.lines)
+    // What Stripe invoiced, $89.15 + $18.72 VAT = $107.87, in euros: the balance applied is a payment, not a discount.
+    expect(totals.total).toBe(toEur(10787, 'usd', 0.8615))
+    expect(totals.vat).toEqual([{ percentage: 21, base: toEur(8915, 'usd', 0.8615), tax: toEur(1872, 'usd', 0.8615) }])
+    expect(plan.note).toBe('Original charge: 106.62 USD. Exchange rate: 1 USD = 0.861500 EUR (Stripe, 2026-12-01).')
+    expect(createBody({ series: 'S', number: '2026-000001', issueDate: '01-12-2026', operationDate: null, type: plan.type, buyer: plan.buyer, lines: plan.lines })).toMatchObject({
+      descripcion: '1 × Antwork Pro (discount applied)',
+      desglose_iva: [{ base_imponible: '76.80', tipo_impositivo: '21', cuota_impuesto: '16.13' }],
+      importe_total: '92.93',
+    })
+  })
+
+  it('holds a plan change taxed in another EU country as OSS VAT, its credit line included', () => {
+    expect(planInvoice(planChange('AT', 20, [-17, 1800]))).toMatchObject({ kind: 'needs_attention', reason: 'other_eu_vat' })
+  })
+
   it('leaves for an admin what it will not guess, and spends no number on it', () => {
     const de = [{ amount: 361, taxableAmount: 1900, percentage: 19, country: 'DE', taxabilityReason: 'standard_rated' }]
     expect(planInvoice(facts({ lines: [line(de)] }))).toMatchObject({ kind: 'needs_attention', reason: 'other_eu_vat' })
@@ -275,6 +319,7 @@ describe('the invoice plan', () => {
       facts({ currency: 'usd', rate }),
       facts({ currency: 'usd', amount: 2299 * 2 + 1210, rate, lines: [line(vat(399)), line(vat(399)), line(vat(210), 1000)] }),
       facts({ currency: 'jpy', amount: 3630, rate: { rate: 0.005502, source: 'stripe', date: DAY }, lines: [line(vat(630), 3000)] }),
+      planChange(),
     ]) {
       const plan = planInvoice(charge)
       if (plan.kind !== 'issue') throw new Error(plan.detail)
