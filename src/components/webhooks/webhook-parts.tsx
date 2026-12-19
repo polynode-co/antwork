@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Check, CircleCheck, Copy, Info, KeyRound, Loader, Pause, Play, RotateCw, Send, Server, Trash2 } from 'lucide-react'
-import { DeveloperDialog, copyText } from '@/components/developer/developer-dialog'
+import { DeveloperDialog, copyText, type CopyState } from '@/components/developer/developer-dialog'
 import { monoMeta } from '@/components/developer/developer-header'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { reportHandledError } from '@/lib/error-reporting'
@@ -371,7 +371,7 @@ export function SecretDialog({
   children?: React.ReactNode
   t: T
 }) {
-  const [copied, setCopied] = useState(false)
+  const [copy, setCopy] = useState<CopyState>('idle')
   return (
     <DeveloperDialog
       open={open}
@@ -397,12 +397,17 @@ export function SecretDialog({
           <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-flame">{t('secret.eyebrow')}</span>
         </span>
         <div className="flex items-center gap-2">
-          <code className="flex-1 min-w-0 rounded-[6px] border border-rule bg-white px-2.5 py-2 font-mono text-[11.5px] text-ink break-all">{secret}</code>
-          <button type="button" onClick={() => void copyText(secret, setCopied)} className={flatButtonClass('primary', 'sm', 'shrink-0')}>
-            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? t('secret.copied') : t('secret.copy')}
+          <code className="flex-1 min-w-0 rounded-[6px] border border-rule bg-white px-2.5 py-2 font-mono text-[11.5px] text-ink break-all select-all">{secret}</code>
+          <button type="button" onClick={() => void copyText(secret, setCopy)} className={flatButtonClass('primary', 'sm', 'shrink-0')}>
+            {copy === 'copied' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {copy === 'copied' ? t('secret.copied') : t('secret.copy')}
           </button>
         </div>
+        {copy === 'failed' && (
+          <p role="status" className="font-sans text-[12px] leading-[1.5] text-[#9A3412]">
+            {t('secret.copyFailed')}
+          </p>
+        )}
         <p className="font-sans text-[12px] leading-[1.5] text-ink-soft">{t('secret.body', { host: hostOf(url) })}</p>
       </div>
     </DeveloperDialog>

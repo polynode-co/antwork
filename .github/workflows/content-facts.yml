@@ -1,0 +1,57 @@
+name: content-facts
+
+# Re-checks the facts on antwork.io that go stale against their sources, and
+# opens (or updates) one `task` issue per drifted fact, titled
+# "Content data drift: <what>", with old vs new and the files to change. An
+# issue closes itself once a later run finds the fact back in line.
+#
+#   daily  — competitor prices (every line citing a vendor's pricing page),
+#            official character limits behind platform-rules.json, and the
+#            "checked on" dates the compare pages show (stale after 90 days).
+#   weekly — all of the above, plus dead source links, the vendor words quoted
+#            in comparison tables, GitHub star counts, and the list of
+#            sources this runner cannot read (for the Orca bot to check).
+#
+# What is checked lives in scripts/content-facts/facts.json and in the
+# content itself; see scripts/content-facts/check.mjs.
+#
+# Safety: it reads public pages only, needs no secrets, never checks out a pull
+# request, and its token can only write issues.
+
+on:
+  schedule:
+    - cron: '17 6 * * 2-7' # daily, Tuesday to Sunday
+    - cron: '17 6 * * 1' # weekly, Monday
+  workflow_dispatch:
+    inputs:
+      checks:
+        description: 'daily or weekly'
+        default: weekly
+        type: choice
+        options: [daily, weekly]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: content-facts
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'polynode-co/antwork'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Check content facts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKS: ${{ github.event_name == 'workflow_dispatch' && inputs.checks || (github.event.schedule == '17 6 * * 1' && 'weekly' || 'daily') }}
+        run: node scripts/content-facts/check.mjs --checks="$CHECKS" --issues

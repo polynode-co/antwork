@@ -14,13 +14,13 @@ tldr:
   - "Buffer has an official MCP server too, at mcp.buffer.com/mcp, with OAuth and no API key. In Claude you pick Buffer from the connector list; in ChatGPT, Buffer's guide has you turn on Developer mode and add it by URL. Buffer says MCP access is included on every plan, Free too."
   - "Through it your AI can create, schedule, edit and delete posts, save ideas, manage templates and read post metrics, on the 12 networks Buffer supports."
   - "Antwork is an MCP server too, built only for that job: your AI reads each account's recent posts before drafting, sends one campaign to several accounts with a different text per account, and shows each draft in the chat with a link to open it in Antwork."
-  - "Buffer is the better pick for Substack, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: Pro is $19 a month for 5 accounts with unlimited posts, and Free covers {{freeAccounts}} accounts and {{freePosts}} posts a month."
+  - "Buffer is the better pick for Substack, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: Pro is {{proPrice}} a month for {{proAccounts}} accounts with unlimited posts, and Free covers {{freeAccounts}} accounts and {{freePosts}} posts a month."
   - "Every Buffer fact below links to Buffer's own page, last verified on 22 October 2026."
 faqs:
   - question: "Does Buffer have an MCP server?"
     answer: "Yes. Buffer runs an official remote MCP server at https://mcp.buffer.com/mcp. Claude, ChatGPT, Cursor, Perplexity and other assistants connect with a one-click OAuth approval and no API key; Buffer's help center says only n8n and tools it does not list need a Buffer API key. In Claude, Buffer is in the connector list. In ChatGPT, Buffer's guide has you turn on Developer mode and add the server URL. Buffer says MCP access is included on every plan, including Free."
   - question: "Is there a Buffer alternative that works with ChatGPT and Claude?"
-    answer: "Yes. Antwork is an MCP server built for ChatGPT and Claude: you connect it with OAuth and no API key, your AI reads each account's recent posts before drafting, and it schedules or publishes to {{platformList}}. In ChatGPT it is an official app in the directory, so there is no Developer mode to turn on. In Claude you add it as a custom connector by URL, which works on the Free plan too. The Free plan covers 2 accounts and 10 posts a month; Pro is $19 a month for 5 accounts with unlimited posts."
+    answer: "Yes. Antwork is an MCP server built for ChatGPT and Claude: you connect it with OAuth and no API key, your AI reads each account's recent posts before drafting, and it schedules or publishes to {{platformList}}. In ChatGPT it is an official app in the directory, so there is no Developer mode to turn on. In Claude you add it as a custom connector by URL, which works on the Free plan too. The Free plan covers {{freeAccounts}} accounts and {{freePosts}} posts a month; Pro is {{proPrice}} a month for {{proAccounts}} accounts with unlimited posts."
   - question: "What can the Buffer MCP do?"
     answer: "Per Buffer's developer docs: list your channels, create, edit and delete posts (publish now or schedule, one channel per post), list ideas and create new ones, manage post templates, and read post metrics, including totals over a date range of up to 365 days. Metrics refresh once a day. It also exposes Buffer's GraphQL API for advanced queries."
   - question: "What's the difference between the Buffer MCP and Antwork?"
@@ -46,7 +46,7 @@ If you are weighing several MCP servers, see [the social media MCP servers compa
 
 ## Buffer MCP vs Antwork
 
-What Buffer's MCP does comes from Buffer's own pages: the [Buffer MCP page](https://buffer.com/mcp), the [developer guide to the MCP server](https://developers.buffer.com/guides/integrations/mcp.html), the setup guides for [Claude](https://developers.buffer.com/guides/integrations/claude.html) and [ChatGPT](https://developers.buffer.com/guides/integrations/chatgpt.html), the help article on [connecting Buffer to AI assistants](https://support.buffer.com/article/980-connecting-buffer-to-automation-tools-and-ai-assistants) and the [API limits](https://developers.buffer.com/guides/api-limits). Prices are from [Buffer's pricing page](https://buffer.com/pricing).
+What Buffer's MCP does comes from Buffer's own pages: the [Buffer MCP page](https://buffer.com/mcp), the [developer guide to the MCP server](https://developers.buffer.com/guides/integrations/mcp.html), the setup guides for [Claude](https://developers.buffer.com/guides/integrations/claude.html) and [ChatGPT](https://developers.buffer.com/guides/integrations/chatgpt.html), the help article on [connecting Buffer to AI assistants](https://support.buffer.com/article/980-connecting-buffer-to-automation-tools-and-ai-assistants) and the [API limits](https://developers.buffer.com/guides/api-limits.html). Prices are from [Buffer's pricing page](https://buffer.com/pricing).
 
 | | Buffer MCP | Antwork |
 | :--- | :--- | :--- |
@@ -76,7 +76,7 @@ What Buffer's MCP does comes from Buffer's own pages: the [Buffer MCP page](http
 - **ChatGPT without Developer mode.** Antwork is an official app in ChatGPT's directory: open the listing, click Connect, sign in. Buffer's ChatGPT guide goes through Developer mode and a custom app.
 - **Drafts that sound like the account.** Your AI reads each account's recent posts and their engagement before it writes, every time, without you asking for it.
 - **One campaign, many accounts.** A launch goes to LinkedIn, X and Threads in one step with a different text per account, and one dead token fails only that account.
-- **Volume on a few accounts.** Antwork Business is $29 a month for 10 accounts with no monthly post cap and up to 1,000 scheduled posts per account; ten channels on Buffer Essentials are $50 a month, and its Free plan stops at 10 scheduled posts per channel.
+- **Volume on a few accounts.** Antwork Business is {{businessPrice}} a month for {{businessAccounts}} accounts with no monthly post cap and up to 1,000 scheduled posts per account; ten channels on Buffer Essentials are $50 a month, and its Free plan stops at 10 scheduled posts per channel.
 
 ## Quick overview: the scheduler side
 

@@ -204,6 +204,7 @@ export default async function ComparePage({
         glance: 'De un vistazo',
         glanceTitle: 'Cómo cobra cada una',
         glanceNote: '↗ = página de precios del proveedor',
+        pricesChecked: 'Precios comprobados el {date} en la página de cada proveedor.',
         tool: 'Herramienta',
         billsPer: 'Cobra por',
         perPrefix: 'Por',
@@ -245,6 +246,7 @@ export default async function ComparePage({
         glance: 'At a glance',
         glanceTitle: 'How each one bills',
         glanceNote: '↗ = vendor’s own pricing page',
+        pricesChecked: 'Prices checked on {date} against each vendor’s own page.',
         tool: 'Tool',
         billsPer: 'Bills per',
         perPrefix: 'Per',
@@ -305,6 +307,13 @@ export default async function ComparePage({
       ours: true,
     },
   ];
+
+  // The oldest check is the honest one to show: the table is only as fresh as its stalest row.
+  const checkedOn = COMPETITOR_BILLING.map((row) => row.checked).sort()[0];
+  const checkedLabel = copy.pricesChecked.replace(
+    '{date}',
+    new Date(`${checkedOn}T12:00:00Z`).toLocaleDateString(isEs ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
+  );
 
   const url = `${siteConfig.url}${localizedPath(locale, '/compare')}`;
   const gutter = 'mx-auto w-full max-w-[calc(1200px+2.25rem)] md:max-w-[calc(1200px+5rem)] px-[18px] md:px-10';
@@ -495,6 +504,7 @@ export default async function ComparePage({
               </tbody>
             </table>
           </div>
+          <p className="font-sans text-[12px] text-ink-muted">{checkedLabel}</p>
         </section>
       </main>
 

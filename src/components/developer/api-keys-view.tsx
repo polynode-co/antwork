@@ -15,7 +15,7 @@ import { API_KEY_SCOPES, type ApiKeyScope } from '@/lib/api-keys/types'
 import { agoParts } from '@/lib/webhooks/display'
 import { cn } from '@/lib/utils'
 import { DeveloperHeader, devPad, monoMeta } from './developer-header'
-import { DeveloperDialog, copyText } from './developer-dialog'
+import { DeveloperDialog, copyText, type CopyState } from './developer-dialog'
 import { formatDay, useAgo } from './developer-time'
 import { useAuthedJson } from './use-authed-json'
 
@@ -584,7 +584,7 @@ export function CreateKeyDialog({
 
 /** Step 2 of nL7Wv: the key, once. Stays until "I have copied it". */
 export function RevealKeyDialog({ revealed, onDone, t }: { revealed: { token: string; name: string; scopes: string[] } | null; onDone: () => void; t: T }) {
-  const [copied, setCopied] = useState(false)
+  const [copy, setCopy] = useState<CopyState>('idle')
   return (
     <DeveloperDialog
       open={revealed !== null}
@@ -607,14 +607,19 @@ export function RevealKeyDialog({ revealed, onDone, t }: { revealed: { token: st
       {revealed && (
         <>
           <div className="flex items-center gap-2">
-            <code className="flex-1 min-w-0 rounded-[6px] border border-rule bg-band px-3 py-2.5 font-mono text-[12px] leading-[1.6] text-ink break-all">
+            <code className="flex-1 min-w-0 rounded-[6px] border border-rule bg-band px-3 py-2.5 font-mono text-[12px] leading-[1.6] text-ink break-all select-all">
               {revealed.token}
             </code>
-            <button type="button" onClick={() => void copyText(revealed.token, setCopied)} className={flatButtonClass('primary', 'sm', 'shrink-0')}>
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? t('reveal.copied') : t('reveal.copy')}
+            <button type="button" onClick={() => void copyText(revealed.token, setCopy)} className={flatButtonClass('primary', 'sm', 'shrink-0')}>
+              {copy === 'copied' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copy === 'copied' ? t('reveal.copied') : t('reveal.copy')}
             </button>
           </div>
+          {copy === 'failed' && (
+            <p role="status" className="font-sans text-[12.5px] leading-[1.5] text-[#9A3412]">
+              {t('reveal.copyFailed')}
+            </p>
+          )}
           <p className="flex items-start gap-2 rounded-[6px] bg-[#FDF0EC] px-3 py-2.5 font-sans text-[12.5px] leading-[1.5] text-[#9A3412]">
             <TriangleAlert className="w-3.5 h-3.5 mt-0.5 shrink-0" />
             {t('reveal.warning')}

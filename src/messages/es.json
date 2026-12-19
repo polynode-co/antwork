@@ -5142,6 +5142,7 @@
         "off": "Las aprobaciones ya están desactivadas; estas quedaron retenidas antes.",
         "copyLink": "Copiar enlace de cliente",
         "linkCopied": "Enlace de cliente copiado.",
+        "linkCopyFailed": "Tu navegador ha bloqueado la copia. Selecciona el enlace de cliente de abajo y cópialo a mano.",
         "approveAll": "Aprobar como admin",
         "approvingAll": "Aprobando…",
         "approvedAll": "{count, plural, one {# publicación aprobada.} other {# publicaciones aprobadas.}}",
@@ -14217,6 +14218,7 @@
       "body": "Úsalo para comprobar la cabecera webhook-signature de las peticiones a {host}. Solo se muestra esta vez; Nuevo secreto te da otro.",
       "copy": "Copiar",
       "copied": "Copiado",
+      "copyFailed": "Tu navegador ha bloqueado la copia. Selecciona el secreto de arriba y cópialo a mano.",
       "dismiss": "Ya lo he copiado",
       "hint": "Compruébalo en tu servidor para saber que una petición viene de verdad de Antwork. Se mostró una vez; Nuevo secreto te da otro.",
       "new": "Nuevo secreto",
@@ -14254,7 +14256,8 @@
       "pause": "Pausar",
       "delete": "Borrar",
       "more": "Más",
-      "copyUrl": "Copiar URL"
+      "copyUrl": "Copiar URL",
+      "copyFailed": "Tu navegador ha bloqueado la copia. Selecciona la URL y cópiala a mano."
     },
     "alert": {
       "paused": "En pausa tras {failures} fallos seguidos. Arregla la URL y actívalo.",
@@ -14875,7 +14878,8 @@
       "footer": "El diálogo sigue abierto hasta que lo confirmes.",
       "dismiss": "Ya la he copiado",
       "copy": "Copiar",
-      "copied": "Copiada"
+      "copied": "Copiada",
+      "copyFailed": "Tu navegador ha bloqueado la copia. Selecciona la clave de arriba y cópiala a mano."
     },
     "revoke": {
       "title": "¿Revocar {name}?",
