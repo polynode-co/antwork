@@ -171,11 +171,17 @@ export async function checkMediaStorage(input: {
   workspaceId: string;
   actorId: string;
   incomingBytes: number;
+  /**
+   * `workspaceOwnerStorage(workspaceId, actorId, { measure: false })` started
+   * earlier, so its reads overlap other work (a link's download); its failure
+   * is reported here, as one from this call would be.
+   */
+  storage?: Promise<MediaStorage>;
 }): Promise<StorageCheck> {
   const incomingBytes = Number.isFinite(input.incomingBytes) && input.incomingBytes > 0 ? input.incomingBytes : 0;
   let storage: MediaStorage;
   try {
-    storage = await workspaceOwnerStorage(input.workspaceId, input.actorId, { measure: false });
+    storage = await (input.storage ?? workspaceOwnerStorage(input.workspaceId, input.actorId, { measure: false }));
   } catch (error) {
     await reportServerError(error, 'media.storage_limit_check', {
       distinctId: input.actorId,

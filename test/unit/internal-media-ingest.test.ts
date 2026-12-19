@@ -33,6 +33,7 @@ const WID = fixture.workspaceId
 let added: Doc[]
 let stored: Array<{ id: string; data: Doc }>
 let saved: Array<{ path: string; contentType: string; size: number }>
+let saveOptions: Array<{ resumable?: boolean }>
 let current: Case
 
 jest.mock('crypto', () => ({
@@ -49,6 +50,7 @@ jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(as
 jest.mock('@/lib/media/storage-limit', () => ({
   ...jest.requireActual('@/lib/media/storage-limit'),
   checkMediaStorage: jest.fn(async () => ({ ok: true })),
+  workspaceOwnerStorage: jest.fn(async () => ({ ownerId: 'u1', usedBytes: 0, limitBytes: null, limitGb: null, tier: null, trialPlan: null })),
 }))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async (_e: unknown, _s: string, o: { body?: unknown } = {}) =>
@@ -76,7 +78,8 @@ jest.mock('@/lib/firebase-admin', () => ({
     bucket: () => ({
       name: 'bkt',
       file: (path: string) => ({
-        save: async (data: Buffer, opts: { metadata: { contentType: string } }) => {
+        save: async (data: Buffer, opts: { resumable?: boolean; metadata: { contentType: string } }) => {
+          saveOptions.push({ resumable: opts.resumable })
           saved.push({ path, contentType: opts.metadata.contentType, size: data.length })
         },
       }),
@@ -114,7 +117,7 @@ import {
   sourceUrlHash,
   WIKIMEDIA_FETCH_HEADERS,
 } from '@/lib/media/ingest-url'
-import { checkMediaStorage } from '@/lib/media/storage-limit'
+import { checkMediaStorage, workspaceOwnerStorage } from '@/lib/media/storage-limit'
 
 const call = (workspaceId: string, body: unknown) =>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -126,6 +129,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   added = []
   saved = []
+  saveOptions = []
   stored = []
 })
 
@@ -223,10 +227,62 @@ describe('POST /api/internal/workspace/[workspaceId]/media-ingest', () => {
       userMessage: 'Your Free plan includes 1 GB of media storage across your workspaces.',
       upgradeUrl: 'https://antwork.io/billing?reason=storage_limit&ref=mcp_storage',
     })
-    expect(checkMediaStorage).toHaveBeenCalledWith({ workspaceId: WID, actorId: 'u1', incomingBytes: expect.any(Number) })
+    expect(checkMediaStorage).toHaveBeenCalledWith({ workspaceId: WID, actorId: 'u1', incomingBytes: expect.any(Number), storage: expect.any(Promise) })
     expect((checkMediaStorage as jest.Mock).mock.calls[0][0].incomingBytes).toBeGreaterThan(0)
     expect(saved).toEqual([])
     expect(added).toEqual([])
+  })
+
+  it('writes the bytes in one request, not a resumable session', async () => {
+    current = fixture.cases.find((c) => c.name === 'png_from_a_cdn')!
+    await call(WID, { actorId: 'u1', url: current.url })
+    expect(saveOptions).toEqual([{ resumable: false }])
+  })
+
+  it("reads the owner's plan while the link downloads, and hands that read to the check", async () => {
+    current = fixture.cases.find((c) => c.name === 'png_from_a_cdn')!
+    const order: string[] = []
+    ;(workspaceOwnerStorage as jest.Mock).mockImplementationOnce(async () => {
+      order.push('plan')
+      return { ownerId: 'u1', usedBytes: 0, limitBytes: null, limitGb: null, tier: null, trialPlan: null }
+    })
+    const realFetch = (ssrfSafeFetch as jest.Mock).getMockImplementation()!
+    ;(ssrfSafeFetch as jest.Mock).mockImplementationOnce(async (...args: unknown[]) => {
+      order.push('fetch')
+      return realFetch(...args)
+    })
+    await call(WID, { actorId: 'u1', url: current.url })
+    expect(order).toEqual(['plan', 'fetch'])
+    expect(workspaceOwnerStorage).toHaveBeenCalledWith(WID, 'u1', { measure: false })
+    const passed = (checkMediaStorage as jest.Mock).mock.calls[0][0].storage
+    expect(passed).toBe((workspaceOwnerStorage as jest.Mock).mock.results[0].value)
+  })
+
+  it('answers and logs where the time went, phase by phase', async () => {
+    current = fixture.cases.find((c) => c.name === 'png_from_a_cdn')!
+    const info = jest.spyOn(console, 'info').mockImplementation(() => {})
+    try {
+      const res = await call(WID, { actorId: 'u1', url: current.url })
+      expect(res.headers.get('Server-Timing')).toMatch(
+        /^lookup;dur=\d+, fetch;dur=\d+, check;dur=\d+, store;dur=\d+, register;dur=\d+$/,
+      )
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(/^\[ingest-url\] \S+ stored \d+ bytes: lookup=\d+ms fetch=\d+ms check=\d+ms store=\d+ms register=\d+ms$/),
+      )
+    } finally {
+      info.mockRestore()
+    }
+  })
+
+  it('times a refused link up to its fetch, and keeps the plan read from going unhandled', async () => {
+    current = { name: 'gone', url: 'https://example.com/gone.png', remote: { status: 404 } }
+    ;(workspaceOwnerStorage as jest.Mock).mockImplementationOnce(async () => {
+      throw new Error('firestore down')
+    })
+    const res = await call(WID, { actorId: 'u1', url: current.url })
+    expect(await res.json()).toEqual({ failure: { code: 'remote_http_error', status: 404 } })
+    expect(res.headers.get('Server-Timing')).toMatch(/^lookup;dur=\d+, fetch;dur=\d+$/)
+    expect(checkMediaStorage).not.toHaveBeenCalled()
   })
 
   it('reports a storage failure and answers storage_failed', async () => {

@@ -228,6 +228,17 @@ describe('checkMediaStorage', () => {
     expect(await check(10 * GB)).toEqual({ ok: true })
     expect(reportServerError).toHaveBeenCalledWith(expect.any(Error), 'media.storage_limit_check', expect.anything())
   })
+
+  it('uses a storage read started earlier, and reports its failure the same way', async () => {
+    media.push({ id: '1', workspaceId: 'ws-a', size: 0.9 * GB })
+    const early = workspaceOwnerStorage('ws-a', 'owner', { measure: false })
+    const refused = await checkMediaStorage({ workspaceId: 'ws-a', actorId: 'owner', incomingBytes: 0.2 * GB, storage: early })
+    expect(refused.ok).toBe(false)
+
+    const failed = Promise.reject(new Error('firestore down'))
+    expect(await checkMediaStorage({ workspaceId: 'ws-a', actorId: 'owner', incomingBytes: 1, storage: failed })).toEqual({ ok: true })
+    expect(reportServerError).toHaveBeenCalledWith(expect.any(Error), 'media.storage_limit_check', expect.anything())
+  })
 })
 
 describe('how storage reads', () => {
