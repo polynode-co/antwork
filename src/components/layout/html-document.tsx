@@ -1,4 +1,5 @@
-import { inter, jetbrainsMono, ibmPlexSans } from '@/lib/fonts'
+import { SHELL_FONT_CLASS, SHELL_FONT_CSS, SHELL_PRELOADED_FONTS } from '@/lib/fonts'
+import { FontFaces } from '@/components/layout/font-faces'
 import { DOM_MUTATION_GUARD_SOURCE } from '@/lib/dom-mutation-guard'
 
 /**
@@ -43,15 +44,13 @@ export function HtmlDocument({
             cream and there's no dark/light toggle. Stripping this prevents a
             stale `localStorage.theme = 'dark'` from flashing the page black on
             initial paint. */}
-        {/* No font preconnects: the fonts are self-hosted out of `src/fonts/`
-            and served from our own origin. These pointed at fonts.googleapis.com
-            and fonts.gstatic.com, which the browser never contacted even before
-            that — `next/font` has always served the files itself. */}
+        {/* The fonts' rules inline, so the first paint waits for no stylesheet
+            request (src/lib/font-faces.ts). No font preconnects: the files are
+            self-hosted in `public/fonts/` and served from our own origin. */}
+        <FontFaces id="antwork-fonts" css={SHELL_FONT_CSS} preloads={SHELL_PRELOADED_FONTS} />
         <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
       </head>
-      <body
-        className={`${inter.className} ${jetbrainsMono.variable} ${ibmPlexSans.variable} bg-[#FDFCF9] text-[#1A1A1A]`}
-      >
+      <body className={`${SHELL_FONT_CLASS} bg-[#FDFCF9] text-[#1A1A1A]`}>
         {children}
       </body>
     </html>

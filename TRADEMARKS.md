@@ -20,7 +20,7 @@ Antwork's code is licensed under the [AGPL-3.0](LICENSE). That licence covers th
 
 ## Fonts
 
-The fonts in `src/fonts/` and `public/fonts/` (Inter, JetBrains Mono, IBM Plex Sans, Plus Jakarta Sans) are under the SIL Open Font License 1.1, not the AGPL-3.0. Each one's licence and copyright notice sits next to it as `OFL-<font>.txt`.
+The fonts in `public/fonts/` (Inter, JetBrains Mono, IBM Plex Sans, Plus Jakarta Sans) are under the SIL Open Font License 1.1, not the AGPL-3.0. Each one's licence and copyright notice sits next to it as `OFL-<font>.txt`.
 
 ## Forks and hosted copies
 

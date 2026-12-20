@@ -10,7 +10,8 @@ import { HashScroll } from '@/components/landing/ai-native/hash-scroll';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { LandingV5, landingFooterCta } from '@/components/landing/v5/landing-v5';
 import { IntlScope } from '@/i18n/intl-scope';
-import { landingInter, plusJakartaSans } from '@/lib/fonts-landing';
+import { LANDING_FONT_CLASS, LANDING_FONT_CSS, LANDING_PRELOADED_FONTS } from '@/lib/fonts-landing';
+import { FontFaces } from '@/components/layout/font-faces';
 import { getShownStars } from '@/lib/github-stars';
 
 // Prerendered like the other public pages. It was rendered per request while
@@ -52,9 +53,9 @@ export default async function LandingPage({
   return (
     <IntlScope scope="home" locale={locale}>
       {/* The landing's two faces, preloaded on this route only: Inter for the
-          copy (`className`) and Plus Jakarta for the headlines (`variable`).
-          See src/lib/fonts-landing.ts. */}
-      <div className={`${landingInter.className} ${plusJakartaSans.variable} bg-[#FDFCF9] text-[#1A1A1A] min-h-screen`}>
+          copy and Plus Jakarta for the headlines. See src/lib/fonts-landing.ts. */}
+      <FontFaces id="antwork-fonts-landing" css={LANDING_FONT_CSS} preloads={LANDING_PRELOADED_FONTS} />
+      <div className={`${LANDING_FONT_CLASS} bg-[#FDFCF9] text-[#1A1A1A] min-h-screen`}>
         <HashScroll />
         <LandingHeader />
         <main>
