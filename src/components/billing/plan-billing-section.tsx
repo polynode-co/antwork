@@ -390,6 +390,17 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
   /** The per-month price a plan's button quotes at the period shown, with its currency sign. */
   const perMonth = (plan: PaidPlan) =>
     copy.money(planCardPrice(plan, interval, interval === 'year' ? offerPercent : null, copy.currency).price);
+  /**
+   * The box button's words: the price a month, or with a yearly offer the
+   * whole first year ("Upgrade to Pro · $90 first year"), so the 50% never
+   * reads as a monthly price.
+   */
+  const buttonLabel = (key: 'upgradeTo' | 'keepTo', plan: PaidPlan) => {
+    const first = interval === 'year' ? planCardPrice(plan, interval, offerPercent, copy.currency).firstYear : null;
+    return first
+      ? t(key === 'upgradeTo' ? 'plan.upgradeToFirstYear' : 'plan.keepToFirstYear', { plan: tPage(`tier.${plan}`), price: copy.money(first) })
+      : t(`plan.${key}`, { plan: tPage(`tier.${plan}`), price: perMonth(plan) });
+  };
 
   /**
    * The plan box's one action: a payer changes plan (or keeps it, when it is
@@ -422,7 +433,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
         action: {
           kind: 'checkout',
           tone: 'primary',
-          label: busy === target ? tUpgrade('starting') : t('plan.keepTo', { plan: tPage(`tier.${target}`), price: perMonth(target) }),
+          label: busy === target ? tUpgrade('starting') : buttonLabel('keepTo', target),
           sub: t('change.stripeCheckout'),
           onClick: () => void choose(target),
           disabled: busy !== null || !user,
@@ -438,7 +449,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
         tone: 'primary',
         label:
           action.kind === 'checkout' && busy !== target
-            ? t('plan.upgradeTo', { plan: tPage(`tier.${target}`), price: perMonth(target) })
+            ? buttonLabel('upgradeTo', target)
             : action.label,
       },
     };

@@ -7,7 +7,7 @@ import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
 import { usePlanReader } from './plan-cards';
 import { BlackFridayStamp, usePromoOffer } from '@/components/promo/black-friday';
-import { HolidayCard } from '@/components/promo/holiday';
+import { HolidayCard, Snowfall } from '@/components/promo/holiday';
 import { offerFigures } from '@/lib/billing/black-friday-visibility';
 import type { Interval } from './plan-prices';
 
@@ -21,10 +21,17 @@ export function PricingHeader({
   interval,
   onIntervalChange,
   as: Heading = 'h1',
+  heroSnow = false,
 }: {
   interval: Interval;
   onIntervalChange: (value: Interval) => void;
   as?: 'h1' | 'h2';
+  /**
+   * During the holiday sale, snow across the whole hero, edge to edge: the
+   * canvas fills the nearest positioned ancestor (`/pricing`'s hero section,
+   * which is `relative`), behind the text. Off on the landing's pricing block.
+   */
+  heroSnow?: boolean;
 }) {
   const t = useTranslations('aiNative.pricingPage');
   const locale = useLocale();
@@ -42,6 +49,9 @@ export function PricingHeader({
     : null;
   return (
     <div className="flex flex-col items-center gap-4 text-center">
+      {heroSnow && !promo && yearlyOffer?.kind === 'holiday' ? (
+        <Snowfall className="pointer-events-none absolute inset-0 -z-10 h-full w-full" flakes={70} />
+      ) : null}
       <BracketLabel>{t('eyebrow')}</BracketLabel>
       <Heading className="font-ibm-plex font-light text-ink text-[34px] sm:text-[44px] md:text-[54px] leading-[1.1] max-w-[1040px] text-balance">
         {t('headline')}

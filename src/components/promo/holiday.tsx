@@ -162,7 +162,11 @@ function useHolidayShown(placement: 'pricing' | 'app_strip', endsAt: string | nu
   }, [placement, endsAt, percentOff]);
 }
 
-/** The card on the pricing hero: the ants, the offer in money, and the countdown to the last second. */
+/**
+ * The card on the pricing hero: the ants, the offer in money, and the
+ * countdown to the last second. The snow falls across the whole hero behind
+ * it (`Snowfall` in `PricingHeader`), not inside the card.
+ */
 export function HolidayCard({ offer }: { offer: HolidayOfferShown }) {
   const t = useTranslations('holiday');
   const locale = useLocale();
@@ -177,14 +181,13 @@ export function HolidayCard({ offer }: { offer: HolidayOfferShown }) {
   };
   return (
     <div className="relative mt-2 w-full max-w-[880px] overflow-hidden border-[1.5px] border-ink bg-[#FFFBF5] text-left shadow-[4px_4px_0_#1A1A1A]">
-      <Snowfall className="pointer-events-none absolute inset-0 h-full w-full" />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[44px] bg-repeat-x"
         style={{ backgroundImage: `url(${GARLAND})`, backgroundSize: '176px 54px' }}
       />
       <div className="relative flex flex-col items-center gap-4 px-5 pb-5 pt-[52px] sm:flex-row sm:items-center sm:gap-7 sm:px-8 sm:pb-6">
-        <Image src={ANTS} alt="" width={198} height={113} className="h-[113px] w-[198px] shrink-0" aria-hidden />
+        <Image src={ANTS} alt="" width={198} height={124} className="h-[124px] w-[198px] shrink-0" aria-hidden />
         <div className="flex flex-col gap-2">
           <span className="font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-[#C2410C]">
             {t('card.label', vars)}
@@ -246,7 +249,7 @@ export function HolidayAppStrip() {
         onClick={() => trackEvent(EVENTS.PROMO_OFFER_CLICKED, { offer: HOLIDAY_OFFER_KIND, placement: 'app_strip' })}
         className="flex min-w-0 flex-1 items-center justify-center gap-3"
       >
-        <Image src={ANTS} alt="" width={53} height={30} className="h-[30px] w-[53px] shrink-0" aria-hidden />
+        <Image src={ANTS} alt="" width={48} height={30} className="h-[30px] w-[48px] shrink-0" aria-hidden />
         <span className="min-w-0 font-ibm-plex text-[13px] font-semibold">
           <span className="hidden md:inline">{t('app.message', vars)}</span>
           <span className="md:hidden">{t('app.short', vars)}</span>

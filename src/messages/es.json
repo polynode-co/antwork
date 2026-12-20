@@ -17453,6 +17453,8 @@
         "changePlan": "Cambiar de plan",
         "upgradeTo": "Pasar a {plan} · {price}/mes",
         "keepTo": "Mantener {plan} · {price}/mes",
+        "upgradeToFirstYear": "Mejorar a {plan} · {price} el primer año",
+        "keepToFirstYear": "Mantener {plan} · {price} el primer año",
         "includes": "Lo que incluye {plan}",
         "unlocks": "Lo que desbloquea {plan}",
         "keepOn": "Lo que mantienes en {plan}",
