@@ -71,12 +71,13 @@ const ALTERNATIVES: { slug: string; name: string; mark: string }[] = [
   { slug: 'postiz-alternatives', name: 'Postiz', mark: 'postiz.svg' },
 ];
 
-/** The four head-to-heads, in the design's order. */
+/** The head-to-heads, in the design's order, then Postiz (added after the design). */
 const VERSUS: { slug: string; name: string }[] = [
   { slug: 'antwork-vs-hootsuite', name: 'Hootsuite' },
   { slug: 'antwork-vs-sprout-social', name: 'Sprout Social' },
   { slug: 'antwork-vs-buffer', name: 'Buffer' },
   { slug: 'antwork-vs-metricool', name: 'Metricool' },
+  { slug: 'antwork-vs-postiz', name: 'Postiz' },
 ];
 
 const MCP_GUIDES: { slug: string; mark: string; label: L10n }[] = [
@@ -294,7 +295,10 @@ export default async function ComparePage({
       price: copy.postizPrice,
       unit: copy.postizUnit,
       license: 'AGPL-3.0',
-      links: has('postiz-alternatives') ? [{ href: '/compare/postiz-alternatives', label: copy.alternatives, ariaLabel: copy.alternativesTo('Postiz') }] : [],
+      links: [
+        ...(has('postiz-alternatives') ? [{ href: '/compare/postiz-alternatives', label: copy.alternatives, ariaLabel: copy.alternativesTo('Postiz') }] : []),
+        ...(has('antwork-vs-postiz') ? [{ href: '/compare/antwork-vs-postiz', label: copy.vsAntwork, ariaLabel: copy.vsLabel('Postiz'), accent: true }] : []),
+      ],
     },
     {
       name: 'Antwork',

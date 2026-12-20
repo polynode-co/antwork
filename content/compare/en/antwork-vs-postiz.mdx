@@ -1,0 +1,180 @@
+---
+title: "Antwork vs Postiz (2026): Two Open-Source MCP Schedulers Compared"
+seoTitle: "Antwork vs Postiz 2026: MCP, Pricing, Self-Hosting"
+description: "Antwork vs Postiz in 2026: both are open source under AGPL-3.0 and both run a hosted MCP server. Pricing, free plan vs trial, self-hosting, networks, AI media and how each drafts, with every Postiz fact linked to Postiz's own page."
+date: "2026-12-20"
+updated: "2026-12-20"
+author: "Iker G."
+tags: ["comparison", "postiz", "postiz alternative", "MCP", "social media tools"]
+competitor: "Postiz"
+competitorLogo: "/compare/logos/postiz.png"
+tldr:
+  - "Postiz and Antwork are both open source under AGPL-3.0 and both run a hosted MCP server that signs in with OAuth, so Claude, ChatGPT and other AI clients can schedule and publish through either."
+  - "Postiz is the wider tool: 30+ networks, AI image and video generation, video clipping, RSS auto-posting and a self-hosting guide built around Docker Compose. If you want to run it on your own server, or publish to Reddit, WordPress, Medium or Twitch, Postiz is the better pick."
+  - "Antwork is narrower and built for the chat: before your AI drafts, one call hands it the account's own recent posts with their engagement, so each account keeps its voice, and the AI schedules and publishes from the conversation. It is hosted, with nothing to install."
+  - "Postiz's hosted plans run from $29 a month for 5 channels to $99 for 100, after a 7-day trial; there is no free hosted tier. Antwork is free for {{freeAccounts}} accounts and {{freePosts}} posts a month; Pro is {{proPrice}} a month for {{proAccounts}} accounts, Business {{businessPrice}} for {{businessAccounts}}, Scale {{scalePrice}} for {{scaleAccounts}} and Agency {{agencyPrice}} for {{agencyAccounts}}."
+  - "Every Postiz fact below links to Postiz's own page or repository, last verified on 20 December 2026."
+faqs:
+  - question: "What's the main difference between Antwork and Postiz?"
+    answer: "Breadth against focus. Postiz is a full scheduler with 30+ networks, AI image and video generation, RSS auto-posting and a self-hosting path, and its MCP server is one of several ways in. Antwork is built only for posting from your AI: your assistant reads each account's recent posts before it writes, saves drafts you approve in the chat, and schedules or publishes them there."
+  - question: "Are Antwork and Postiz both open source?"
+    answer: "Yes. Postiz's repository, gitroomhq/postiz-app on GitHub, is licensed AGPL-3.0. Antwork's, polynode-co/antwork, is AGPL-3.0 too (its antwork CLI is MIT). Both can be self-hosted; Postiz documents it in more depth, and both say their hosted versions get features first."
+  - question: "Is Postiz free?"
+    answer: "The code is free to self-host. The hosted platform has no free tier, only a 7-day trial on every plan, then $29 a month for 5 channels ($23 billed yearly). Antwork's hosted version has a free plan for {{freeAccounts}} accounts and {{freePosts}} posts a month with no time limit, and new accounts start with {{trialDays}} days of Pro, no card."
+  - question: "Which is better for self-hosting, Postiz or Antwork?"
+    answer: "Postiz. It has install guides for Docker Compose, Docker and Helm, tested on a 2 GB, 2 vCPU Ubuntu server, a page of provider API key guides per network, and an optional paid service to get your developer apps approved. Antwork's self-hosting is best effort, with no support contract, and a self-hosted copy needs its own developer app on every network."
+  - question: "Do Postiz and Antwork work with Claude and ChatGPT?"
+    answer: "Both do. Postiz has one OAuth link for every client, https://mcp.postiz.com/mcp-oauth-dynamic, plus official connectors in Claude's directory and ChatGPT. Postiz notes its Claude directory connector leaves out image generation, video generation and clipping. Antwork's server is https://api.antwork.io/mcp, also OAuth, added as a custom connector in Claude and connected from its listing in ChatGPT's plugin directory."
+  - question: "Which is cheaper, Antwork or Postiz?"
+    answer: "For a few accounts, Antwork: its free plan covers {{freeAccounts}} accounts and Pro is {{proPrice}} a month for {{proAccounts}}, against Postiz's $29 for 5 channels. For dozens of channels, Postiz's top plans are cheap per channel: $49 a month for 30 and $99 for 100. Antwork Agency is {{agencyPrice}} a month for {{agencyAccounts}} accounts, then {{agencyExtra}} for each account above that. Neither charges per post, and both include teammates on most plans (Postiz's Standard plan has no team support)."
+published: true
+---
+
+**Postiz and Antwork are closer than most tools on this site: both are open source under AGPL-3.0, and both let Claude, ChatGPT or another AI client schedule posts through a hosted MCP server.** The difference is what each is built around. Postiz is a full scheduler with 30+ networks, AI media generation and a self-hosting path. Antwork does one job: your AI drafts in each account's own voice, you approve in the chat, and the AI schedules or publishes it.
+
+<Callout type="info">
+Disclosure: we build Antwork. Every Postiz fact below links to Postiz's own page or repository, **last verified on 20 December 2026**. Where Postiz is the better choice, this page says so.
+</Callout>
+
+Weighing more than two tools? See [the best Postiz alternatives](/compare/postiz-alternatives) and [the social media MCP servers compared](/compare/social-media-mcp-servers).
+
+## Postiz MCP vs Antwork
+
+Postiz's side comes from its [MCP page](https://postiz.com/mcp), its [pricing page](https://postiz.com/pricing), its [MCP docs](https://docs.postiz.com/mcp/setup), its [self-hosting docs](https://docs.postiz.com/self-host/installation/docker-compose) and its [GitHub repository](https://github.com/gitroomhq/postiz-app).
+
+| | Postiz | Antwork |
+| :--- | :--- | :--- |
+| **Server** | Hosted: `https://mcp.postiz.com/mcp-oauth-dynamic`, the same link for every user and client. Self-hosted: `/mcp/<api-key>` on your own host ([docs](https://docs.postiz.com/mcp/setup)) | Hosted: `https://api.antwork.io/mcp` |
+| **Sign-in** | OAuth on the hosted link, "No API key needed". An API key for the CLI skill, self-hosted instances and connectors that send a Bearer header ([MCP page](https://postiz.com/mcp)) | OAuth. You add the URL to your AI app and sign in to Antwork. No API key |
+| **In Claude** | Official connector in Claude's directory, which "leaves out image generation, video generation, and clipping"; the custom link has the full toolset ([MCP page](https://postiz.com/mcp)) | Custom connector with the URL; works on every Claude plan, Free included (Free allows one custom connector) |
+| **In ChatGPT** | Official connector with the full toolset, or the custom link ([MCP page](https://postiz.com/mcp)) | ChatGPT's plugin directory: open [Antwork's listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), click Connect, sign in and approve |
+| **Other clients** | Claude Code, Cursor, Codex, Gemini CLI, Grok Build, Kimi, Manus, Cue and more; OpenClaw and other non-MCP agents through the Postiz CLI skill ([MCP page](https://postiz.com/mcp)) | Claude Code, Codex, Cursor, VS Code, Windsurf, Gemini CLI, OpenClaw |
+| **Before drafting** | Your AI writes from your prompt. The MCP tools list channels, posting, scheduled posts, platform settings, analytics and media ([MCP page](https://postiz.com/mcp)) | One call hands your AI up to 15 of the account's most recent posts with their engagement, and the account's best-performing posts, so drafts start from how that account already writes |
+| **Scheduling** | Schedule or publish with threads, comments and per-platform settings; manage scheduled posts ([MCP page](https://postiz.com/mcp)) | Draft, schedule, publish now, edit, delete. One post goes to several accounts with a different text for each. Each draft comes back in the chat with a link to Antwork's composer |
+| **AI media** | Generate images and videos and clip long videos into shorts, on the custom link and the ChatGPT connector ([MCP page](https://postiz.com/mcp)) | None. Your AI attaches a file you give it, a URL or an item from your media library |
+| **Networks** | 30+ ([MCP page](https://postiz.com/mcp)) | {{platformCount}}: {{platformList}} |
+| **Price for MCP access** | Every plan, from $29 a month after a 7-day trial ([pricing](https://postiz.com/pricing)) | Every plan, Free included |
+
+### Where Postiz is the better choice
+
+- **Self-hosting.** Postiz documents Docker Compose, Docker and Helm installs, tested on a 2 GB, 2 vCPU Ubuntu 24.04 server, and offers an optional paid service to get your own developer apps approved by each network. Antwork can be self-hosted too, but only on a best-effort basis.
+- **Networks Antwork does not have.** Postiz publishes to Reddit, Dribbble, Twitch, Kick, VK, Lemmy, MeWe, Nostr, Warpcast, Whop, Skool, Listmonk, WordPress, Medium, Hashnode and Dev.to, none of which Antwork covers. Every network Antwork supports, Postiz supports too.
+- **AI images and video.** Postiz's plans include AI videos and video clipping minutes every month, and AI images from Team up. Antwork generates no media.
+- **Many channels at once.** Postiz Ultimate is $99 a month for 100 channels, with unlimited posts.
+- **Automation features.** RSS auto-posting, repeated posts, signatures, and "plugs" that repost or comment when a post reaches a threshold.
+
+### Where Antwork is the better choice
+
+- **Drafts in each account's voice.** Your AI reads that account's own recent posts and what performed best before it writes, every time, and the voice never leaks from one account to another.
+- **The chat is the whole workflow.** Drafts come back in the conversation, you approve there, and the AI schedules or publishes on your word. Autopilot routines can draft on a rhythm you set.
+- **A free plan.** {{freeAccounts}} accounts and {{freePosts}} posts a month, any of the {{platformCount}} networks, no time limit and no card. Postiz has a 7-day trial and no free hosted tier.
+- **Nothing to run.** Antwork is hosted; there is no server, Docker or developer app to set up.
+
+## Quick overview
+
+| Feature | Antwork | Postiz |
+| :--- | :--- | :--- |
+| **What it is** | An MCP server: your AI drafts, schedules and publishes | A social media scheduler with an MCP server, a CLI, a public API and webhooks |
+| **Open source** | Yes, AGPL-3.0: [polynode-co/antwork](https://github.com/polynode-co/antwork) | Yes, AGPL-3.0 |
+| **GitHub** | Public repository with the web app, the MCP server and the REST API | [gitroomhq/postiz-app](https://github.com/gitroomhq/postiz-app), 44,193 GitHub stars when we checked on 20 December 2026 |
+| **Self-hosting** | Best effort, no support contract; you bring your own developer app on every network ([docs](/docs/self-hosting)) | Documented, "a secondary option; the hosted platform is where the agent features ship first" ([pricing](https://postiz.com/pricing)) |
+| **Free plan or trial** | Free plan: {{freeAccounts}} accounts, {{freePosts}} posts a month; new accounts start with {{trialDays}} days of Pro, no card | 7-day trial on every plan, no free hosted tier ([pricing](https://postiz.com/pricing)) |
+| **Paid pricing** | Pro {{proPrice}}/mo for {{proAccounts}} accounts; Business {{businessPrice}}/mo for {{businessAccounts}}; Scale {{scalePrice}}/mo for {{scaleAccounts}}; Agency {{agencyPrice}}/mo for {{agencyAccounts}} ([pricing](/pricing)) | $29/mo for 5 channels to $99/mo for 100 ([pricing](https://postiz.com/pricing)) |
+| **AI** | Your own AI, over MCP, reading each account's recent posts | AI copilot, Smart Agent, AI images and videos, video clipping, plus MCP |
+| **Strong at** | Per-account voice, posting from the chat, a free start | Breadth of networks, media generation, self-hosting, automation |
+
+## Pricing in 2026
+
+[Postiz's pricing page](https://postiz.com/pricing) lists four plans, all with unlimited posts and a 7-day free trial:
+
+| Plan | Channels | Billed monthly | Billed yearly (per month) | AI images / AI videos a month |
+| :--- | :--- | :--- | :--- | :--- |
+| **Standard** | 5 | $29 | $23 | None / 3 |
+| **Team** | 10 | $39 | $31 | 100 / 10 |
+| **Pro** | 30 | $49 | $39 | 300 / 30 |
+| **Ultimate** | 100 | $99 | $79 | 500 / 60 |
+
+Standard has no team support; Team and above include unlimited team members. Every plan includes the hosted MCP server, the Postiz CLI, the public API and webhooks.
+
+<Callout type="info">
+Prices as published by Postiz, last verified on 20 December 2026. Vendors change pricing without notice, so open the linked page before you decide.
+</Callout>
+
+Antwork has five plans. Free covers {{freeAccounts}} accounts and {{freePosts}} posts a month. Pro is {{proPrice}} a month or {{proYearlyPrice}} a year for {{proAccounts}} accounts, unlimited posts and analytics. Business is {{businessPrice}} a month or {{businessYearlyPrice}} a year for {{businessAccounts}} accounts. Scale is {{scalePrice}} a month or {{scaleYearlyPrice}} a year for {{scaleAccounts}} accounts. Agency is {{agencyPrice}} a month or {{agencyYearlyPrice}} a year for {{agencyAccounts}} accounts, each account above that is {{agencyExtra}} a month, and it adds client approvals, a private link per client to review posts and connect accounts, and a monthly report per client. Workspaces and teammates are unlimited on every paid plan (Free has one workspace).
+
+Which is cheaper depends on your shape. A handful of accounts, or trying it before paying: Antwork. Dozens of channels on one bill: Postiz's Pro and Ultimate plans. Your own server and the time to run it: Postiz's code costs nothing, and Antwork's does not either, but Postiz's self-hosting is the better-trodden path.
+
+## Feature-by-feature
+
+### AI and agents
+
+Both companies bet on AI agents, and both put MCP at the centre. Postiz says "every Postiz plan includes the hosted MCP server, the Postiz CLI, the public API and webhooks", and lists guides for more than twenty agents, from Claude and ChatGPT to Grok, Kimi and OpenClaw. Inside its own app it has an AI copilot and a Smart Agent, and through MCP your AI can generate images and videos and clip long videos into shorts.
+
+Antwork has no app-side AI and generates no media. It puts its effort into the context your AI gets before it writes: each account's recent posts with their engagement and its best performers, so a LinkedIn company page and a personal X account each keep their own voice. Every draft is saved for your approval, and your AI schedules or publishes it once you say so. Antwork also has a [REST API](/developers) and the `antwork` CLI for scripts.
+
+### Self-hosting
+
+Postiz is the stronger choice here. Its [Docker Compose guide](https://docs.postiz.com/self-host/installation/docker-compose) was tested on an Ubuntu 24.04 machine with 2 GB of RAM and 2 vCPUs, and the docs cover Docker, Helm, storage, reverse proxies and a provider API key guide for each network. Postiz notes that most networks need you to register a developer app first, and sells an optional app-approval service because "getting your own social media apps approved by each network can take weeks".
+
+[Antwork can be self-hosted](/docs/self-hosting) on a best-effort basis: no support contract, features reach the hosted version first, and you also need your own developer app on every network. Most people use the hosted version at antwork.io.
+
+### Platform coverage
+
+Postiz lists 30+ networks on its [MCP page](https://postiz.com/mcp), among them X, LinkedIn, Instagram, Facebook, Threads, TikTok, YouTube, Pinterest, Reddit, Bluesky, Mastodon, Discord, Slack, Telegram, Google Business, WordPress, Medium and Dev.to. Antwork covers {{platformCount}}: {{platformList}}.
+
+### Comments and engagement
+
+Postiz schedules follow-up comments and threads, and its plugs can comment or repost automatically when a post hits a threshold. Antwork posts a first comment at publish, and on paid plans you or your AI can read and reply to the comments on a published post on X, Mastodon, Bluesky and LinkedIn company pages, and read YouTube comments. Neither gathers comments into a shared inbox.
+
+### Teams and agencies
+
+Postiz groups channels by customer and includes unlimited team members from Team up. Antwork's workspaces are unlimited on every paid plan and never billed per person, and the Agency plan adds client approvals, owner, admin and editor roles, and a private link per client to review posts and connect accounts.
+
+## Pros and Cons
+
+### Antwork Pros
+- **Built for the chat**: Claude or ChatGPT drafts, shows you the draft and schedules or publishes it.
+- **Voice from each account's own posts**, read before every draft.
+- **A free plan** for {{freeAccounts}} accounts and {{freePosts}} posts a month, plus {{trialDays}} days of Pro, no card.
+- **Hosted, nothing to install**, and open source under AGPL-3.0.
+
+### Antwork Cons
+- **Fewer networks**: {{platformCount}} against Postiz's 30+.
+- **No AI image or video generation.**
+- **Self-hosting is best effort.**
+
+### Postiz Pros
+- **Open source under AGPL-3.0**, with a documented self-hosting path.
+- **30+ networks**, including Reddit, WordPress, Medium and Twitch.
+- **AI images, videos and clipping**, through the app and its MCP server.
+- **MCP, CLI, API and webhooks on every plan**, with official Claude and ChatGPT connectors.
+- **Low per-channel price** on its larger plans.
+
+### Postiz Cons
+- **No free hosted tier**, only a 7-day trial.
+- **Standard has no team support** and no AI images.
+- **Agent features reach the hosted platform first**, by Postiz's own account, so self-hosting can lag.
+
+## Who should choose which?
+
+**Choose Antwork if:**
+- Your work happens in Claude or ChatGPT and you want posting to happen there too.
+- You want drafts that follow how each account already writes.
+- You want to start free, with nothing to install.
+- Your networks are among Antwork's {{platformCount}}.
+
+**Choose Postiz if:**
+- You want to self-host and keep everything on your own server.
+- You publish to Reddit, WordPress, Medium, Twitch or another network Antwork lacks.
+- You want AI-generated images and video in the same tool.
+- You manage dozens of channels and want a low price per channel.
+
+## Verdict
+
+Postiz is the more complete open-source scheduler: more networks, media generation, automation and a well-documented self-hosting path, with MCP on every plan. If you want to run your own instance or need a network Antwork lacks, it is the right call.
+
+Antwork is the right call if what you want is your AI doing the posting: drafting from each account's own history, saving drafts you approve in the chat, and scheduling or publishing them, on a hosted service you can start for free.
+
+For more context, see [the best Postiz alternatives](/compare/postiz-alternatives), [Buffer MCP vs Antwork](/compare/antwork-vs-buffer) and [Metricool MCP vs Antwork](/compare/antwork-vs-metricool).
+
+Ready to try it? **[Get started free](/)** and connect Antwork to your AI assistant in under five minutes.
