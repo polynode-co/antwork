@@ -18522,10 +18522,11 @@
     }
   },
   "holiday": {
-    "card": {
-      "label": "Holiday sale · until {date}",
-      "title": "{percent}% off your first year, any yearly plan",
-      "sub": "{plan} is {first} for your first year instead of {yearly}. Monthly plans stay at their usual price."
+    "banner": {
+      "lead": "Holiday sale: {plan}",
+      "now": "{now} first year",
+      "rest": "· any yearly plan, until {date}",
+      "until": "Until {date}"
     },
     "app": {
       "message": "Holiday sale: {percent}% off your first year of any yearly plan, until {date}.",

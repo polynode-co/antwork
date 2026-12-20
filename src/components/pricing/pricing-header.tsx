@@ -7,7 +7,7 @@ import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
 import { usePlanReader } from './plan-cards';
 import { BlackFridayStamp, usePromoOffer } from '@/components/promo/black-friday';
-import { HolidayCard, Snowfall } from '@/components/promo/holiday';
+import { HolidayBanner, SnowFloor, Snowfall } from '@/components/promo/holiday';
 import { offerFigures } from '@/lib/billing/black-friday-visibility';
 import type { Interval } from './plan-prices';
 
@@ -41,6 +41,8 @@ export function PricingHeader({
   // During Black Friday the stamp shows for every reader who can take it: a
   // founding-offer holder sees it under that name, everyone else as Black Friday.
   const promo = usePromoOffer();
+  // The holiday sale (`holiday-offer.ts`): snow across the hero and a bank of it along the bottom.
+  const snowing = heroSnow && !promo && yearlyOffer?.kind === 'holiday';
   const offer = yearlyOffer
     ? {
         percent: yearlyOffer.percentOff,
@@ -49,8 +51,11 @@ export function PricingHeader({
     : null;
   return (
     <div className="flex flex-col items-center gap-4 text-center">
-      {heroSnow && !promo && yearlyOffer?.kind === 'holiday' ? (
-        <Snowfall className="pointer-events-none absolute inset-0 -z-10 h-full w-full" flakes={70} />
+      {snowing ? (
+        <>
+          <Snowfall className="pointer-events-none absolute inset-0 -z-10 h-full w-full" floor={FLOOR_PX} />
+          <SnowFloor className="absolute inset-x-0 bottom-0 -z-10 h-[26px] w-full sm:h-[40px]" />
+        </>
       ) : null}
       <BracketLabel>{t('eyebrow')}</BracketLabel>
       <Heading className="font-ibm-plex font-light text-ink text-[34px] sm:text-[44px] md:text-[54px] leading-[1.1] max-w-[1040px] text-balance">
@@ -59,8 +64,6 @@ export function PricingHeader({
       <p className="font-sans text-[15px] md:text-[17px] leading-[26px] text-ink-soft max-w-[560px]">
         {t('description', PLAN_COPY_VARS)}
       </p>
-      {/* The holiday sale (`holiday-offer.ts`): its card sits above the switch, which opens on yearly. */}
-      {!promo && yearlyOffer?.kind === 'holiday' ? <HolidayCard offer={yearlyOffer} /> : null}
       <div className="pt-4">
         <IntervalToggle
           value={interval}
@@ -107,6 +110,22 @@ export function PricingHeader({
           />
         ))}
       </div>
+      {/* Room for the snow bank, so it never sits on the logos or the plans below. */}
+      {snowing ? <div aria-hidden className="h-2 sm:h-4" /> : null}
     </div>
   );
+}
+
+/** The snow bank's height on a wide screen, where flakes land and fade. */
+const FLOOR_PX = 40;
+
+/**
+ * The holiday sale's slim banner across the top of `/pricing`'s hero (Pencil
+ * "Hero alt 4"), for whoever can take it; nothing otherwise, or during Black
+ * Friday.
+ */
+export function PricingHolidayBanner() {
+  const yearlyOffer = usePlanReader().yearlyOffer;
+  const promo = usePromoOffer();
+  return !promo && yearlyOffer?.kind === 'holiday' ? <HolidayBanner offer={yearlyOffer} /> : null;
 }

@@ -18522,10 +18522,11 @@
     }
   },
   "holiday": {
-    "card": {
-      "label": "Rebajas de Navidad · hasta el {date}",
-      "title": "Un {percent}% menos en tu primer año, en cualquier plan anual",
-      "sub": "{plan} cuesta {first} el primer año en lugar de {yearly}. Los planes mensuales mantienen su precio."
+    "banner": {
+      "lead": "Rebajas de Navidad: {plan}",
+      "now": "{now} el primer año",
+      "rest": "· cualquier plan anual, hasta el {date}",
+      "until": "Hasta el {date}"
     },
     "app": {
       "message": "Rebajas de Navidad: un {percent}% menos en tu primer año de cualquier plan anual, hasta el {date}.",

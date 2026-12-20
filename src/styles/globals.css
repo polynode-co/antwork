@@ -1282,3 +1282,6 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
 @keyframes who-twinkle { 50% { opacity: 0.5; transform: scale(0.6); } }
 @keyframes who-bob { 50% { transform: translate(2px, -4px); } }
 @keyframes who-sway { 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
+
+/* The holiday snow bank rising at the foot of the pricing hero (`SnowFloor`). */
+@keyframes snow-floor-rise { from { transform: scaleY(0.55); opacity: 0.6; } to { transform: scaleY(1); opacity: 1; } }

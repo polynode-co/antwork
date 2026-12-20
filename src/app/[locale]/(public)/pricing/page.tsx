@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { PlanGroups } from '@/components/pricing/plan-groups';
 import { PlanCompare } from '@/components/pricing/plan-compare';
 import { PricingFaq } from '@/components/pricing/pricing-faq';
-import { PricingHeader } from '@/components/pricing/pricing-header';
+import { PricingHeader, PricingHolidayBanner } from '@/components/pricing/pricing-header';
 import { SelfHostNote } from '@/components/pricing/self-host-note';
 import type { Interval } from '@/components/pricing/plan-prices';
 import { planMoneyVars } from '@/lib/billing/plan-copy-vars';
@@ -40,7 +40,8 @@ export default function PricingPage() {
       <ProCheckoutStarter />
 
       <main>
-        {/* `relative isolate`: the holiday snow fills this section behind the header (`heroSnow`). */}
+        {/* The holiday sale's banner, then the hero; `relative isolate`: its snow fills the section behind the header (`heroSnow`). */}
+        <PricingHolidayBanner />
         <section className={`${GUTTER} relative isolate overflow-hidden pt-16 md:pt-[72px] pb-8`}>
           <PricingHeader interval={interval} onIntervalChange={setBillingInterval} heroSnow />
         </section>
