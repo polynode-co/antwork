@@ -62,7 +62,8 @@ export function usePlanReader() {
 
 /** A yearly offer as the plan pages show it. */
 export interface YearlyOfferShown {
-  kind: 'founding' | 'black_friday' | 'launch';
+  /** `trial_end`: the trial-end first year off, in a signed-in reader's summary only. */
+  kind: 'founding' | 'black_friday' | 'launch' | 'trial_end';
   percentOff: number;
   endsAt: string;
 }

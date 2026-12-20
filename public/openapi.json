@@ -12526,6 +12526,38 @@
                       }
                     }
                   },
+                  "firstYearOff": {
+                    "type": "object",
+                    "description": "The other choice beside `firstMonthOff`: the first year of a yearly plan at `percentOff` off, in the same window, when that offer is on.",
+                    "properties": {
+                      "percentOff": {
+                        "type": "number"
+                      },
+                      "plan": {
+                        "type": "string"
+                      },
+                      "planName": {
+                        "type": "string"
+                      },
+                      "priceUsd": {
+                        "type": "number",
+                        "description": "The first year with the offer."
+                      },
+                      "fullPriceUsd": {
+                        "type": "number",
+                        "description": "The plan's yearly list price."
+                      },
+                      "endsAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "checkoutUrl": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Opens the yearly Checkout, which applies the discount."
+                      }
+                    }
+                  },
                   "reviewBonus": {
                     "type": "object",
                     "description": "More trial days for an honest review, good or bad, once per account; written by the person in the app.",

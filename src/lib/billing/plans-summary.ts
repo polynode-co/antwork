@@ -6,7 +6,6 @@ import { resolveBillingModel } from './billing-model';
 import {
   PLANS,
   activeFoundingOfferEnd,
-  activeYearlyOffer,
   type YearlyOffer,
   activeGraceEnd,
   isPaidPlan,
@@ -19,7 +18,7 @@ import {
   type PlanTier,
 } from './entitlements';
 import { planCurrencyOf, type PlanCurrency } from './currency';
-import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
+import { resolveTrialEndMonthlyOffer, yearlyOfferNow } from './trial-end-offer-server';
 import { pastDueGraceEnd } from './past-due';
 
 function isoOf(value: unknown): string | null {
@@ -134,7 +133,8 @@ export interface PlansSummary {
    * The yearly offer a checkout takes now, for whoever can still take it:
    * the user's founding offer, else Black Friday (`PLANS.blackFridayOffer`, not
    * paying), else the launch window (`LAUNCH_OFFER`,
-   * `launch-offer.ts`). What the plan pages show the discount from.
+   * `launch-offer.ts`), else the trial-end first year off (`trial_end`,
+   * `trial-end-offer.ts`). What the plan pages show the discount from.
    */
   yearlyOffer: { kind: YearlyOffer['kind']; percentOff: number; endsAt: string } | null;
   /**
@@ -187,13 +187,14 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
         entitlements.tier === 'free' ||
         (isPaidPlan(entitlements.tier) && interval === 'month'));
     const offerEnd = offerOpen ? activeFoundingOfferEnd(data) : null;
-    const offer = offerOpen ? activeYearlyOffer(data) : null;
+    // Any founding, Black Friday or launch offer, else the trial-end first year off.
+    const offer = offerOpen ? await yearlyOfferNow(data, nowMs) : null;
     const grace = entitlements.tier === 'free' ? activeGraceEnd(data) : null;
     // The trial's first month off, from its last 2 days to 48 hours after it,
     // next to any yearly offer: only a trial, or Free after it, can hold it.
     const monthly =
       (entitlements.tier === 'trial' || entitlements.tier === 'free') && !entitlements.comped
-        ? await resolveTrialEndMonthlyOffer(userId, data, nowMs)
+        ? await resolveTrialEndMonthlyOffer(data, nowMs)
         : null;
     return {
       tier: entitlements.tier,

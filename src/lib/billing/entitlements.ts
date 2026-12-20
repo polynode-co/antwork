@@ -414,7 +414,8 @@ export function activePersonalOffer(
 
 /** The yearly offer a checkout takes now, and what the plan pages show. */
 export interface YearlyOffer {
-  kind: 'founding' | 'black_friday' | 'launch';
+  /** `trial_end`: the trial-end first year off (`trial-end-offer.ts`), added by `yearlyOfferNow`, never by `activeYearlyOffer`. */
+  kind: 'founding' | 'black_friday' | 'launch' | 'trial_end';
   couponId: string;
   percentOff: number;
   /** Epoch ms. */

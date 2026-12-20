@@ -1556,19 +1556,19 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'trial_first_month_offer',
     group: 'limits',
-    label: "The trial's first month off a monthly plan, from 2 days before the trial ends to 48 hours after, once per account",
+    label: "The trial-end offers, the first month off a monthly plan or the first year off a yearly one, from 2 days before the trial ends to 48 hours after, once per account",
     web: okNote(
-      'The trial banner and the "you are on Free" banner name it with its deadline and link straight to the monthly Checkout, with the yearly plan beside it; Plan & billing shows it too. Checkout applies the coupon only inside the window, on a monthly Pro or Business plan, for an account that never redeemed it (`billing/trial-end-offer.ts`).',
+      'The trial banner and the "you are on Free" banner name the first month off with its deadline and link straight to the monthly Checkout, with the yearly plan beside it at its first-year offer (`trialEndYearlyOffer`, switched off or changed at runtime by `TRIAL_END_YEARLY_OFFER`); Plan & billing shows both. Checkout applies a coupon only inside the window, the monthly one on a monthly Pro or Business plan and the yearly one on any yearly plan, for an account that never redeemed either (`billing/trial-end-offer.ts`).',
       'GET /api/billing/trial-status',
       'src/components/billing/trial-ending-banner.tsx',
     ),
     mcp: okNote(
-      'Inside the window `trialNotice.offers.firstMonthOff` (list_workspaces, get_post_context) carries the percentage, the first month and list price, the deadline and a monthly checkout link (`?placement=mcp`), with `offers.advice` to relay once (`trial-offers-notice.ts`). The same Checkout applies the coupon by itself.',
+      'Inside the window `trialNotice.offers.firstMonthOff` and `firstYearOff` (list_workspaces, get_post_context) carry the percentage, the discounted and list price, the deadline and a checkout link for that period (`?placement=mcp`), with `offers.advice` to relay once (`trial-offers-notice.ts`). The same Checkout applies the coupon by itself.',
       'list_workspaces',
       'get_post_context',
     ),
     api: okNote(
-      '`trialNotice.offers.firstMonthOff` from the same `trialOffersFor` (`?placement=api`).',
+      '`trialNotice.offers.firstMonthOff` and `firstYearOff` from the same `trialOffersFor` (`?placement=api`).',
       'GET /api/v1/usage',
     ),
   },

@@ -19,11 +19,15 @@ import { launchOffer } from './launch-offer';
 import { stripeCancellationDetails, type CancelAnswer } from './cancel-reason';
 import {
   TRIAL_END_MONTHLY_OFFER_KIND,
+  TRIAL_END_OFFER_INTERVAL,
   TRIAL_END_OFFER_PLANS,
+  TRIAL_END_YEARLY_OFFER_KIND,
   TRIAL_OFFER_REDEEMED_FIELD,
+  isTrialEndOfferKind,
   type TrialEndMonthlyOffer,
+  type TrialEndOfferKind,
 } from './trial-end-offer';
-import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
+import { resolveTrialEndMonthlyOffer, yearlyOfferNow } from './trial-end-offer-server';
 import {
   PAID_PLAN_NAMES,
   PLANS,
@@ -369,10 +373,9 @@ async function redeemablePersonalCoupon(
  */
 async function trialOfferAtCheckout(
   stripe: Stripe,
-  userId: string,
   user: Record<string, unknown> | undefined
 ): Promise<TrialEndMonthlyOffer | null> {
-  const offer = await resolveTrialEndMonthlyOffer(userId, user);
+  const offer = await resolveTrialEndMonthlyOffer(user);
   if (!offer) return null;
   try {
     const coupon = await stripe.coupons.retrieve(offer.couponId);
@@ -385,8 +388,8 @@ async function trialOfferAtCheckout(
 }
 
 /**
- * The founding, Black Friday or launch offer, when Stripe still redeems its
- * coupon. A coupon id the Stripe account does not hold (a configuration
+ * The founding, Black Friday or launch offer, else the trial-end first year
+ * off (`yearlyOfferNow`), when Stripe still redeems its coupon. A coupon id the Stripe account does not hold (a configuration
  * fault) or one Stripe no longer redeems would fail the whole Checkout, so
  * the checkout opens at list price instead.
  */
@@ -394,7 +397,7 @@ async function redeemableYearlyOffer(
   stripe: Stripe,
   user: Record<string, unknown> | undefined
 ): Promise<YearlyOffer | null> {
-  const offer = activeYearlyOffer(user);
+  const offer = await yearlyOfferNow(user);
   if (!offer) return null;
   try {
     const coupon = await stripe.coupons.retrieve(offer.couponId);
@@ -478,7 +481,7 @@ export async function createProCheckoutSession(input: {
     lineItems.push({ price: getExtraAccountPriceId(input.plan, input.interval), quantity: extras });
   }
 
-  // The founding, Black Friday or launch offer goes on by itself: the user never types a
+  // The founding, Black Friday, launch or trial-end yearly offer goes on by itself: the user never types a
   // code. Stripe takes either a discount or the promotion-code field, never
   // both, and the coupon is `duration: once`, so on a yearly price it is the
   // first year.
@@ -491,7 +494,7 @@ export async function createProCheckoutSession(input: {
   // The trial's first month off is asked about on both periods, so a yearly
   // pick from inside its window counts as a click on the offer too; only a
   // monthly Pro or Business checkout takes its coupon.
-  const trialOffer = personal ? null : await trialOfferAtCheckout(stripe, input.userId, user);
+  const trialOffer = personal ? null : await trialOfferAtCheckout(stripe, user);
   let trialEndCoupon =
     trialOffer && !offer && input.interval === 'month' && TRIAL_END_OFFER_PLANS.includes(input.plan)
       ? trialOffer.couponId
@@ -512,13 +515,18 @@ export async function createProCheckoutSession(input: {
   // The partner program's code (#3401), for a customer nobody has yet; read
   // back on `checkout.session.completed` (`attributePartnerAtCheckout`).
   const partnerField = partnerCodeField(user, user?.preferredLocale === 'es' ? 'es' : 'en');
+  // Which trial-end offer went on, if one did: the first month off, or the
+  // first year off (a yearly offer of kind `trial_end`).
+  const trialEndKind = (): TrialEndOfferKind | null =>
+    trialEndCoupon ? TRIAL_END_MONTHLY_OFFER_KIND : offer?.kind === 'trial_end' ? TRIAL_END_YEARLY_OFFER_KIND : null;
   const open = () => {
     // The subscription carries which offer it was bought with, so
     // `pro_subscribed` can say so when Stripe confirms it.
+    const kind = trialEndKind();
     const metadata = {
       firebase_uid: input.userId,
       flow: PRO_PLAN_FLOW,
-      ...(trialEndCoupon ? { offer: TRIAL_END_MONTHLY_OFFER_KIND } : {}),
+      ...(kind ? { offer: kind } : {}),
     };
     return retryStripeCall(() =>
       stripe.checkout.sessions.create({
@@ -564,16 +572,21 @@ export async function createProCheckoutSession(input: {
   }
   if (!session.url) throw new Error('Stripe returned a checkout session without a url');
 
-  if (trialOffer) {
+  const offerTaken = trialEndKind();
+  // Inside the window, either offer open: a checkout on either period counts as a click.
+  const inWindow = trialOffer ?? (offer?.kind === 'trial_end' ? offer : null);
+  if (inWindow) {
     await captureServer(input.userId, EVENTS.TRIAL_OFFER_CLICKED, {
       plan: input.interval === 'month' ? 'monthly' : 'yearly',
       plan_tier: input.plan,
-      discounted: trialEndCoupon !== null,
+      discounted: offerTaken !== null,
+      // Which trial-end offer the checkout took (`trial_end_monthly` or `trial_end_yearly`).
+      ...(offerTaken ? { offer: offerTaken } : {}),
       // A link from an email or an AI says so (`?placement=`); an older email
       // link carries only its campaign; everything else came from the app.
       placement: input.placement ?? (input.campaign ? 'email' : 'app'),
       ...(input.campaign ? { campaign: input.campaign } : {}),
-      hours_to_deadline: Math.max(0, Math.round((trialOffer.endsAt - Date.now()) / 3_600_000)),
+      hours_to_deadline: Math.max(0, Math.round((inWindow.endsAt - Date.now()) / 3_600_000)),
     });
   }
 
@@ -584,8 +597,8 @@ export async function createProCheckoutSession(input: {
     founding_offer: offer?.kind === 'founding',
     black_friday_offer: offer?.kind === 'black_friday',
     launch_offer: offer?.kind === 'launch',
-    // The trial-end first month off went on.
-    ...(trialEndCoupon ? { offer: TRIAL_END_MONTHLY_OFFER_KIND } : {}),
+    // A trial-end offer went on: the first month off, or the first year off.
+    ...(offerTaken ? { offer: offerTaken } : {}),
     // The currency the plan pages showed them, the one Checkout presents for
     // where they are (#3411). What they paid in is `pro_subscribed`'s.
     currency: input.currency ?? 'usd',
@@ -1268,9 +1281,9 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     ...(subscription.status === 'active' && trialEnd(user) !== null && trialEnd(user)! > Date.now()
       ? { proTrialEndsAt: Timestamp.now() }
       : {}),
-    // Bought with the trial's first month off: the account's one redemption,
-    // so the offer never shows or applies again.
-    ...(live && subscription.metadata?.offer === TRIAL_END_MONTHLY_OFFER_KIND && !user?.[TRIAL_OFFER_REDEEMED_FIELD]
+    // Bought with a trial-end offer (first month or first year off): the
+    // account's one redemption, so neither shows or applies again.
+    ...(live && isTrialEndOfferKind(subscription.metadata?.offer) && !user?.[TRIAL_OFFER_REDEEMED_FIELD]
       ? { [TRIAL_OFFER_REDEEMED_FIELD]: Timestamp.now() }
       : {}),
     // A live yearly plan has had its first year, with the founding offer or
@@ -1300,16 +1313,18 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
         // currency (gbp, jpy, …) when Checkout converted the USD price, else
         // the same as `currency`.
         charged_currency: chargedCurrency(subscription),
-        // Bought with the trial-end first month off (set at checkout).
-        ...(subscription.metadata?.offer === TRIAL_END_MONTHLY_OFFER_KIND ? { offer: TRIAL_END_MONTHLY_OFFER_KIND } : {}),
+        // Bought with a trial-end offer (set at checkout).
+        ...(isTrialEndOfferKind(subscription.metadata?.offer) ? { offer: subscription.metadata.offer } : {}),
         ...partnerProps(user),
       },
       { set: { billing_model: 'plans', plan_tier: plan ?? 'business', is_paying: true } }
     );
   }
-  if (live && !wasLive && subscription.metadata?.offer === TRIAL_END_MONTHLY_OFFER_KIND && !user?.[TRIAL_OFFER_REDEEMED_FIELD]) {
+  const redeemedKind = subscription.metadata?.offer;
+  if (live && !wasLive && isTrialEndOfferKind(redeemedKind) && !user?.[TRIAL_OFFER_REDEEMED_FIELD]) {
     await captureServer(userId, EVENTS.TRIAL_OFFER_REDEEMED, {
-      plan: 'monthly',
+      offer: redeemedKind,
+      plan: TRIAL_END_OFFER_INTERVAL[redeemedKind] === 'month' ? 'monthly' : 'yearly',
       plan_tier: plan,
       currency: subscription.currency,
     });

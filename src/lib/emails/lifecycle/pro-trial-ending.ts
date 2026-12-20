@@ -239,15 +239,19 @@ function render(locale: Locale): LocalizedEmail {
       emailText(c.used),
       planFitLine(locale, P, 'notice', (s) => emailText(s), false),
       consequences((s) => emailText(s)),
-      // With the offer, every plan's price above the button. Without it, what
-      // the paid plan adds leads, and the button carries its monthly price
-      // with the yearly one beside it.
-      offerBranch(
-        addsList + emailSmall(c.prices) + emailButtonWith(emailButton(url, c.cta), `${c.alt} ${keepsLine}`),
-        addsList +
-          emailButtonWith(emailButton(url, `${c.cta}${c.perMonth}`), emailArrowLink(yearlyUrl, c.yearly)) +
-          emailSmall(`${c.alt} ${keepsLine}`)
-      ),
+      // The trial-end offers' block above is the email's one button, and its
+      // prices win: here only what the plan adds and what Free keeps. With a
+      // yearly offer, every plan's price above the button. Without either,
+      // what the paid plan adds leads, and the button carries its monthly
+      // price with the yearly one beside it.
+      `{% if ${MONTHLY_OFFER} %}${addsList}${emailSmall(`${c.alt} ${keepsLine}`)}{% else %}` +
+        offerBranch(
+          addsList + emailSmall(c.prices) + emailButtonWith(emailButton(url, c.cta), `${c.alt} ${keepsLine}`),
+          addsList +
+            emailButtonWith(emailButton(url, `${c.cta}${c.perMonth}`), emailArrowLink(yearlyUrl, c.yearly)) +
+            emailSmall(`${c.alt} ${keepsLine}`)
+        ) +
+        `{% endif %}`,
       // The review bonus is a second offer, so it is a line with a link, not a second button.
       `{% if ${REVIEW} %}<div style="height:16px;line-height:16px;font-size:0;">&nbsp;</div>${emailText(`${c.review} ${textLink(reviewUrl, `${c.reviewCta} &rarr;`)}`)}${sitesHtml}{% endif %}`,
     ].join('\n'),
@@ -256,10 +260,12 @@ function render(locale: Locale): LocalizedEmail {
         c.title, '',
         `{% if ${MONTHLY_OFFER} %}${offerBlock.text}{% elsif ${OFFER} %}${c.offer}\n\n{% endif %}${c.used}`, '',
         `${planFitLine(locale, P, 'notice', (s) => `${s}\n\n`, false)}${consequences((s) => `${s}\n\n`)}` +
+          `{% if ${MONTHLY_OFFER} %}${addsText}\n\n${c.alt} ${keepsLine}{% else %}` +
           offerBranch(
             `${addsText}\n\n${c.prices}\n\n${c.cta}: ${url}\n\n${c.alt} ${keepsLine}`,
             `${addsText}\n\n${c.cta}${c.perMonth}: ${url}\n${c.yearly}: ${yearlyUrl}\n\n${c.alt} ${keepsLine}`
           ) +
+          `{% endif %}` +
           `{% if ${REVIEW} %}\n\n${c.review}\n${c.reviewCta}: ${reviewUrl}${sitesText}{% endif %}`,
       ].join('\n')
     ),

@@ -4,13 +4,21 @@ import { EVENTS } from '@/lib/events';
 import { PAID_PLAN_NAMES, publicPlanId } from './entitlements';
 import { OFFER_PLACEMENT_PARAM, type LinkPlacement } from './offer-placement';
 import { reviewOfferFor, type ReviewOffer } from './review-bonus-server';
-import { trialEndOfferPrices, trialOfferPlan, type TrialEndMonthlyOffer } from './trial-end-offer';
-import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
+import {
+  TRIAL_END_MONTHLY_OFFER_KIND,
+  TRIAL_END_YEARLY_OFFER_KIND,
+  trialEndOfferPrices,
+  trialEndYearlyOfferPrices,
+  trialOfferPlan,
+  type TrialEndMonthlyOffer,
+  type TrialEndYearlyOffer,
+} from './trial-end-offer';
+import { resolveTrialEndOffers } from './trial-end-offer-server';
 
 /**
  * The trial-end offers an AI or API caller relays, beside the trial notice
- * (`trial-notice.ts`): the first month off (`trial-end-offer.ts`) with its
- * checkout link, and the review bonus (`review-bonus.ts`) with the
+ * (`trial-notice.ts`): the first month off and the first year off
+ * (`trial-end-offer.ts`), each with its checkout link, and the review bonus (`review-bonus.ts`) with the
  * testimonial page that grants it. Someone who works only from Claude or
  * ChatGPT never sees the banner or the card, so this is where they hear of
  * them. Each offer only while this person can take it; nothing otherwise.
@@ -32,6 +40,18 @@ export interface TrialOffers {
     fullPriceUsd: number;
     endsAt: string;
     /** Opens Stripe Checkout for the monthly plan; the discount is applied there. */
+    checkoutUrl: string;
+  };
+  /** The first year of a yearly plan at `percentOff` off, until `endsAt`: the other choice beside `firstMonthOff`. */
+  firstYearOff?: {
+    percentOff: number;
+    plan: string;
+    planName: string;
+    /** The first year with the offer, and the plan's yearly list price, in USD. */
+    priceUsd: number;
+    fullPriceUsd: number;
+    endsAt: string;
+    /** Opens Stripe Checkout for the yearly plan; the discount is applied there. */
     checkoutUrl: string;
   };
   /** `days` more trial days for an honest review, good or bad, once per account. */
@@ -65,18 +85,37 @@ export function buildTrialOffers(
   monthly: TrialEndMonthlyOffer | null,
   review: ReviewOffer | null,
   placement: LinkPlacement,
-  nowMs: number
+  nowMs: number,
+  yearly: TrialEndYearlyOffer | null = null
 ): TrialOffers | null {
-  if (!monthly && !review) return null;
+  if (!monthly && !yearly && !review) return null;
   const base = appBase();
   const out: Omit<TrialOffers, 'advice'> = {};
   const sentences: string[] = [];
+  const plan = trialOfferPlan(user);
+  const checkoutUrlFor = (interval: 'month' | 'year') =>
+    `${base}/pricing?start=${publicPlanId(plan)}&interval=${interval}` +
+    `&ref=${placement}_trial_offer&${OFFER_PLACEMENT_PARAM}=${placement}`;
+  if (yearly) {
+    const { priceUsd, fullUsd } = trialEndYearlyOfferPrices(yearly.percentOff, plan);
+    out.firstYearOff = {
+      percentOff: yearly.percentOff,
+      plan: publicPlanId(plan),
+      planName: PAID_PLAN_NAMES[plan],
+      priceUsd,
+      fullPriceUsd: fullUsd,
+      endsAt: new Date(yearly.endsAt).toISOString(),
+      checkoutUrl: checkoutUrlFor('year'),
+    };
+  }
+  const year = out.firstYearOff;
+  /** "50% off your first year, $90 instead of $180". */
+  const yearTerms = year
+    ? `${year.percentOff}% off your first year, ${usd(year.priceUsd)} instead of ${usd(year.fullPriceUsd)}`
+    : null;
   if (monthly) {
-    const plan = trialOfferPlan(user);
     const { priceUsd, fullUsd } = trialEndOfferPrices(monthly.percentOff, plan);
-    const checkoutUrl =
-      `${base}/pricing?start=${publicPlanId(plan)}&interval=month` +
-      `&ref=${placement}_trial_offer&${OFFER_PLACEMENT_PARAM}=${placement}`;
+    const checkoutUrl = checkoutUrlFor('month');
     out.firstMonthOff = {
       percentOff: monthly.percentOff,
       plan: publicPlanId(plan),
@@ -89,7 +128,14 @@ export function buildTrialOffers(
     const lead = nowMs < monthly.trialEndsAt ? 'Upgrade before your trial ends' : 'Still time';
     sentences.push(
       `${lead}: ${monthly.percentOff}% off your first month of ${PAID_PLAN_NAMES[plan]}, ${usd(priceUsd)} instead of ${usd(fullUsd)}, ` +
-        `until ${deadlineLabel(monthly.endsAt)}, applied at checkout with no code: ${checkoutUrl}`
+        `until ${deadlineLabel(monthly.endsAt)}, applied at checkout with no code: ${checkoutUrl}` +
+        (year ? `; or yearly, ${yearTerms}: ${year.checkoutUrl}` : '')
+    );
+  } else if (yearly && year) {
+    const lead = nowMs < yearly.trialEndsAt ? 'Upgrade before your trial ends' : 'Still time';
+    sentences.push(
+      `${lead}: ${PAID_PLAN_NAMES[plan]} yearly, ${yearTerms}, ` +
+        `until ${deadlineLabel(yearly.endsAt)}, applied at checkout with no code: ${year.checkoutUrl}`
     );
   }
   if (review) {
@@ -136,15 +182,20 @@ async function recordShown(
   const trialKey = shownKey('trial', placement);
   const reviewKey = shownKey('review', placement);
   const first = offers.firstMonthOff;
+  const year = offers.firstYearOff;
+  const deadline = first?.endsAt ?? year?.endsAt;
   const review = offers.reviewBonus;
   await Promise.all([
-    first && !alreadyShown(user, trialKey)
+    deadline && !alreadyShown(user, trialKey)
       ? claimShown(userId, trialKey, nowMs).then((claimed) =>
           claimed
             ? captureServer(userId, EVENTS.TRIAL_OFFER_SHOWN, {
                 placement,
-                percent_off: first.percentOff,
-                hours_to_deadline: Math.max(0, Math.round((Date.parse(first.endsAt) - nowMs) / 3_600_000)),
+                // The options the result carried.
+                offers: [...(first ? [TRIAL_END_MONTHLY_OFFER_KIND] : []), ...(year ? [TRIAL_END_YEARLY_OFFER_KIND] : [])],
+                ...(first ? { percent_off: first.percentOff } : {}),
+                ...(year ? { yearly_percent_off: year.percentOff } : {}),
+                hours_to_deadline: Math.max(0, Math.round((Date.parse(deadline) - nowMs) / 3_600_000)),
               })
             : undefined
         )
@@ -168,18 +219,18 @@ export async function trialOffersFor(
   placement: LinkPlacement
 ): Promise<TrialOffers | null> {
   let monthly: TrialEndMonthlyOffer | null;
+  let yearly: TrialEndYearlyOffer | null;
   let review: ReviewOffer | null;
   try {
-    [monthly, review] = await Promise.all([
-      resolveTrialEndMonthlyOffer(userId, user, nowMs),
-      reviewOfferFor(userId, user, nowMs),
-    ]);
+    let offers: { monthly: TrialEndMonthlyOffer | null; yearly: TrialEndYearlyOffer | null };
+    [offers, review] = await Promise.all([resolveTrialEndOffers(user, nowMs), reviewOfferFor(userId, user, nowMs)]);
+    ({ monthly, yearly } = offers);
   } catch (error) {
     // error-reporting: log-only — advisory, as the notice it rides on; the emails and the app still offer them.
     console.warn('[trial-offers] offers unavailable:', error instanceof Error ? error.message : error);
     return null;
   }
-  const offers = buildTrialOffers(user, monthly, review, placement, nowMs);
+  const offers = buildTrialOffers(user, monthly, review, placement, nowMs, yearly);
   if (!offers) return null;
   try {
     await recordShown(userId, user, offers, placement, nowMs);

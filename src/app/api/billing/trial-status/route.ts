@@ -6,7 +6,6 @@ import {
   PAID_PLAN_NAMES,
   PLANS,
   activeTrialEnd,
-  activeYearlyOffer,
   isComped,
   isPaidPlan,
   millis,
@@ -17,8 +16,9 @@ import {
 } from '@/lib/billing/entitlements';
 import { accountIdsPausedOnFree } from '@/lib/billing/pro-subscription';
 import { planFreePostHold } from '@/lib/billing/trial-end-posts';
-import { resolveTrialEndMonthlyOffer } from '@/lib/billing/trial-end-offer-server';
+import { resolveTrialEndMonthlyOffer, yearlyOfferNow } from '@/lib/billing/trial-end-offer-server';
 import { trialOfferPlan, type TrialEndMonthlyOffer } from '@/lib/billing/trial-end-offer';
+import type { YearlyOffer } from '@/lib/billing/entitlements';
 import { isValidTimeZone } from '@/lib/billing/trial-deadline';
 import { reviewOfferFor } from '@/lib/billing/review-bonus-server';
 import { countBillableAccounts, countPausedAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
@@ -27,17 +27,25 @@ export const dynamic = 'force-dynamic';
 
 /**
  * The trial's first month off as the banners show it: its percentage, its
- * deadline, the plan quoted, and the yearly offer that runs alongside (its own percentage, or
- * `null` for the yearly list price).
+ * deadline, the plan quoted, and the yearly offer that runs alongside (the
+ * trial-end first year off, or any founding, Black Friday or launch offer:
+ * its own percentage and kind, or `null` for the yearly list price).
  */
-function offerFacts(offer: TrialEndMonthlyOffer | null, user: Record<string, unknown>, nowMs: number) {
+function offerFacts(offer: TrialEndMonthlyOffer | null, user: Record<string, unknown>, yearly: YearlyOffer | null) {
   if (!offer) return null;
   return {
     percentOff: offer.percentOff,
     endsAt: new Date(offer.endsAt).toISOString(),
     planId: publicPlanId(trialOfferPlan(user)),
-    yearlyPercentOff: activeYearlyOffer(user, nowMs)?.percentOff ?? null,
+    yearlyPercentOff: yearly?.percentOff ?? null,
+    yearlyKind: yearly?.kind ?? null,
   };
+}
+
+/** The first month off and the yearly offer beside it, read together. */
+async function trialEndOffers(user: Record<string, unknown>, nowMs: number) {
+  const [monthly, yearly] = await Promise.all([resolveTrialEndMonthlyOffer(user, nowMs), yearlyOfferNow(user, nowMs)]);
+  return offerFacts(monthly, user, yearly);
 }
 
 /** The banner shows in the trial's last days only; before that nothing is computed. */
@@ -65,7 +73,7 @@ async function endedFacts(userId: string, user: Record<string, unknown>, nowMs: 
     getPostQuotaSnapshot(userId),
     // The first month off a monthly plan, up to 48 hours after the trial:
     // the banner names it and its deadline.
-    kind === 'trial' ? resolveTrialEndMonthlyOffer(userId, user, nowMs) : null,
+    kind === 'trial' ? trialEndOffers(user, nowMs) : null,
   ]);
   return {
     kind,
@@ -77,7 +85,7 @@ async function endedFacts(userId: string, user: Record<string, unknown>, nowMs: 
     postsUsed: posts.used,
     postsLimit: posts.limit,
     postsResetAt: posts.cycle ? posts.cycle.end.toISOString() : null,
-    monthlyOffer: offerFacts(monthlyOffer, user, nowMs),
+    monthlyOffer,
   };
 }
 
@@ -147,7 +155,7 @@ export async function GET(request: NextRequest) {
       status === 'active' ? reviewOfferFor(userId, user, nowMs) : null,
       banner ? dropFacts(userId, user, endMs) : null,
       // The first month off, from the trial's last 2 days (`trial-end-offer.ts`).
-      banner && status === 'active' ? resolveTrialEndMonthlyOffer(userId, user, nowMs) : null,
+      banner && status === 'active' ? trialEndOffers(user, nowMs) : null,
     ]);
     const base = {
       kind: status === 'active' ? 'trial' : 'plan',
@@ -163,7 +171,7 @@ export async function GET(request: NextRequest) {
         ...base,
         showBanner: true,
         ...drop,
-        ...(status === 'active' ? { monthlyOffer: offerFacts(monthlyOffer, user, nowMs) } : {}),
+        ...(status === 'active' ? { monthlyOffer } : {}),
       },
     });
   } catch (error) {

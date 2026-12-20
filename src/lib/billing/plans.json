@@ -152,6 +152,9 @@
     "couponId": "founding-50-first-year",
     "percentOff": 50
   },
+  "trialEndYearlyOffer": {
+    "couponId": "founding-50-first-year"
+  },
   "blackFridayOffer": {
     "enabled": true,
     "couponId": "founding-50-first-year",

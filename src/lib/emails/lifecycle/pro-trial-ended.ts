@@ -15,7 +15,7 @@ import {
   stoppedOnFreeItems,
   yearlyLinkLabel,
 } from './trial-copy'
-import { trialOfferBlock } from './trial-offer-block'
+import { trialOfferBlock, trialOfferOn } from './trial-offer-block'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'pro-trial-ended'
@@ -32,6 +32,8 @@ const PAUSED = `${P}.accounts_paused`
 /** This month already used Free's posts, so new ones wait. */
 const AT_CAP = `${P}.posts_this_month >= ${P}.free_posts_per_month`
 const MOVED = `${P}.posts_moved_to_drafts`
+/** The trial-end offers' block is on: it is the email's one button, and its prices win over the list prices below. */
+const MONTHLY_OFFER = trialOfferOn(P)
 const ACCOUNTS = `${P}.accounts`
 
 /** Undo the drop: the paused accounts, the moved posts, or both, named as they apply. */
@@ -129,8 +131,10 @@ function render(locale: Locale): LocalizedEmail {
   const yearlyUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'upgrade-yearly' }, pitchedPlan(P, 'id'), 'year')
   const yearlyLink = emailArrowLink(yearlyUrl, c.yearly)
   const stopped = stoppedOnFreeItems(locale)
-  const pitch = emailPanel(emailSectionLabel(c.stopped) + stopped.map((s) => emailItem(s)).join('')) + emailText(c.price)
-  const pitchText = `${c.stopped}\n${stopped.map((s) => `- ${s}\n`).join('')}\n${c.price}\n\n`
+  const stoppedPanel = emailPanel(emailSectionLabel(c.stopped) + stopped.map((s) => emailItem(s)).join(''))
+  const stoppedText = `${c.stopped}\n${stopped.map((s) => `- ${s}\n`).join('')}`
+  const pitch = stoppedPanel + emailText(c.price)
+  const pitchText = `${stoppedText}\n${c.price}\n\n`
   return {
     subject: c.subject,
     preheader: c.preheader,
@@ -168,7 +172,10 @@ function render(locale: Locale): LocalizedEmail {
       // One button and the yearly price under it. Choosing which accounts
       // publish is a link in its own line above ("To change which 2 publish"),
       // not a third action beside the button.
-      `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}${pitch}` +
+      // With the trial-end offers open, their block above is the one button.
+      `{% if ${MONTHLY_OFFER} %}{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}{% endif %}` +
+        `{% if ${P}.accounts == blank or ${P}.accounts != 0 %}${stoppedPanel}{% endif %}` +
+        `{% elsif ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}${pitch}` +
         `${emailButtonWith(emailButton(reactivateUrl, c.reactivate), yearlyLink)}` +
         `{% elsif ${P}.accounts != blank and ${empty} %}${emailButtonWith(emailButton(connect, c.connect), emailArrowLink(compare, c.orPlan))}` +
         `{% else %}${pitch}${emailButtonWith(emailButton(upgrade, c.cta), yearlyLink)}{% endif %}`,
@@ -178,7 +185,9 @@ function render(locale: Locale): LocalizedEmail {
         c.title, '', c.lead, '',
         `${offerBlock.text}${isEmpty}${c.none}\n\n{% endif %}{% if ${PAUSED} > 0 %}${c.paused}\n\n{% endif %}` +
           `{% if ${MOVED} > 0 %}${c.drafts}\n\n{% endif %}{% if ${AT_CAP} %}${c.posts}\n\n{% endif %}${onFreeText}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}` +
-          `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n${pitchText}${c.reactivate}: ${reactivateUrl}\n${c.yearly}: ${yearlyUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
+          `{% if ${MONTHLY_OFFER} %}{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n{% endif %}` +
+          `{% if ${P}.accounts == blank or ${P}.accounts != 0 %}${stoppedText}{% endif %}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
+          `{% elsif ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n${pitchText}${c.reactivate}: ${reactivateUrl}\n${c.yearly}: ${yearlyUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
           `{% elsif ${P}.accounts != blank and ${empty} %}${c.connect}: ${connect}\n${c.orPlan}: ${compare}` +
           `{% else %}${pitchText}${c.cta}: ${upgrade}\n${c.yearly}: ${yearlyUrl}{% endif %}`,
       ].join('\n')
