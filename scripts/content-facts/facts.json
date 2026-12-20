@@ -50,6 +50,17 @@
     { "platform": "bluesky", "rule": "textLimits.bluesky", "source": "https://raw.githubusercontent.com/bluesky-social/atproto/main/packages/api/lexicons/app/bsky/feed/post.json", "pattern": "\"maxGraphemes\": (\\d+)" }
   ],
 
+  "vendorFacts": {
+    "$comment": "Competitor facts a page states in prose, or in a table row without a price and a link on the same line, so the price, quote and star scans cannot see them. Checked weekly: a `license` entry against the GitHub API's SPDX id, a `contains` entry by requiring each phrase (case-insensitive) on the source page. Prices on a line that links the vendor's pricing page, and star counts next to a repo link, are already found by the scan.",
+    "items": [
+      { "fact": "Postiz license (AGPL-3.0)", "repo": "gitroomhq/postiz-app", "license": "AGPL-3.0", "files": ["content/compare/*/antwork-vs-postiz.mdx", "content/compare/*/postiz-alternatives.mdx"] },
+      { "fact": "Postiz plan prices, monthly and yearly, the 7-day trial and Standard's lack of team support (the pricing table rows carry no link)", "source": "https://postiz.com/pricing", "contains": ["Standard at $29 per month, Team at $39, Pro at $49 and Ultimate at $99", "$23, $31, $39 and $79", "7-day free trial", "No team support"], "files": ["content/compare/*/antwork-vs-postiz.mdx"] },
+      { "fact": "Postiz AI image and video quotas per plan", "source": "https://postiz.com/pricing", "contains": ["3 AI videos per month", "10 AI videos per month", "30 AI videos per month", "60 AI videos per month", "100 AI images per month", "300 AI images per month", "500 AI images per month"], "files": ["content/compare/*/antwork-vs-postiz.mdx"] },
+      { "fact": "Postiz platform count, and the networks we list as ones Antwork lacks", "source": "https://postiz.com/mcp", "contains": ["30+ platforms", "Reddit", "Dribbble", "Twitch", "Kick", "VK", "Lemmy", "MeWe", "Nostr", "Warpcast", "Whop", "Skool", "Listmonk", "WordPress", "Medium", "Hashnode", "Dev.to"], "files": ["content/compare/*/antwork-vs-postiz.mdx", "content/compare/*/postiz-alternatives.mdx"] },
+      { "fact": "Postiz self-hosting test machine (Ubuntu 24.04, 2 GB RAM, 2 vCPUs)", "source": "https://docs.postiz.com/self-host/installation/docker-compose", "contains": ["Ubuntu 24.04", "2Gb RAM", "2 vCPUs"], "files": ["content/compare/*/antwork-vs-postiz.mdx"] }
+    ]
+  },
+
   "botCheck": [
     { "fact": "Instagram caption limit (2,200)", "rule": "textLimits.instagram", "source": "https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media", "why": "developers.facebook.com answers scripts with 400" },
     { "fact": "Facebook post limit (63,206)", "rule": "textLimits.facebook", "source": "https://developers.facebook.com/docs/graph-api/reference/page/feed/", "why": "developers.facebook.com answers scripts with 400" },

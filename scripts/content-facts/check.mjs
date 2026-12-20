@@ -3,7 +3,8 @@
  * Re-check the facts on antwork.io that go stale: competitor prices, the
  * vendor text the compare pages quote, the links they cite, GitHub star
  * counts, the official character limits behind platform-rules.json, and the
- * "checked on" dates the pages show.
+ * "checked on" dates the pages show, plus the prose facts listed in
+ * `vendorFacts` (a competitor's license, plan quotas, platform list).
  *
  * Nothing is listed by hand that the content already says. A compare page
  * that links `https://buffer.com/pricing` and quotes "$5" on the same line is
@@ -401,6 +402,44 @@ async function checkStars() {
   }
 }
 
+async function checkVendorFacts() {
+  await pool(config.vendorFacts?.items ?? [], 4, async (v) => {
+    const where = v.files ?? []
+    // Issue keys are matched by `\S+` in syncIssues, so no spaces.
+    const id = (v.repo ?? v.fact).toLowerCase().replace(/[^a-z0-9/.-]+/g, '-').replace(/^-|-$/g, '')
+    if (v.repo) {
+      const res = await fetch(`https://api.github.com/repos/${v.repo}`, {
+        headers: { accept: 'application/vnd.github+json', ...(process.env.GH_TOKEN ? { authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) },
+      }).catch(() => null)
+      if (!res?.ok) return
+      const now = (await res.json()).license?.spdx_id ?? 'none'
+      if (now === v.license) return
+      findings.push({
+        key: `vendor:${id}:license`,
+        title: `Content data drift: ${v.fact}`,
+        body: `Our pages say [${v.repo}](https://github.com/${v.repo}) is licensed ${v.license}; GitHub reports **${now}** today. Check the repository's LICENSE file and update ${where.map((w) => `\`${w}\``).join(', ')} (en and es).`,
+      })
+      return
+    }
+    const page = await fetchPage(v.source)
+    if (page.blocked || page.dead) return noteUnreadable(v.source, page, where)
+    const hay = page.text.toLowerCase()
+    const gone = v.contains.filter((c) => !hay.includes(c.toLowerCase()))
+    if (!gone.length) return
+    findings.push({
+      key: `vendor:${id}`,
+      title: `Content data drift: ${v.fact}`,
+      body: [
+        `[${v.source}](${v.source}) no longer contains these phrases, which back a fact our pages state:`,
+        '',
+        ...gone.map((g) => `- "${g}"`),
+        '',
+        `Read the page, fix the fact in ${where.map((w) => `\`${w}\``).join(', ')} (en and es), and update \`vendorFacts\` in \`scripts/content-facts/facts.json\` to the page's new wording.`,
+      ].join('\n'),
+    })
+  })
+}
+
 function reportUnreadable() {
   const listed = config.botCheck
     .map((b) => `| ${b.fact} | ${b.source} | ${b.why} |`)
@@ -451,7 +490,7 @@ function syncIssues() {
   }
   // A drift issue whose fact is back in line closes itself, so the list of open ones stays true.
   const keys = new Set(findings.map((f) => f.key))
-  const ran = new Set(['pricing', 'limit', 'stale', 'unreadable', ...(mode === 'weekly' ? ['links', 'quotes', 'stars'] : [])])
+  const ran = new Set(['pricing', 'limit', 'stale', 'unreadable', ...(mode === 'weekly' ? ['links', 'quotes', 'stars', 'vendor'] : [])])
   for (const i of open) {
     const key = i.body?.match(/<!-- content-facts:(\S+) -->/)?.[1]
     if (!key || keys.has(key) || !ran.has(key.split(':')[0])) continue
@@ -470,6 +509,7 @@ if (mode === 'weekly') {
   await checkLinks()
   await checkQuotes()
   await checkStars()
+  await checkVendorFacts()
   reportUnreadable()
 }
 
