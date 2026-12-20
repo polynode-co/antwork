@@ -8,7 +8,7 @@ integrations/ are under the MIT License, each with its own LICENSE file.
 
 Third-party material in this repository:
 
-- Fonts in src/fonts/ are under the SIL Open Font License 1.1; each font's
+- Fonts in public/fonts/ are under the SIL Open Font License 1.1; each font's
   licence text sits beside it.
 - ICLA.md and CCLA.md are adapted from the Fiduciary License Agreement 2.1
   template of the Free Software Foundation Europe e.V. and

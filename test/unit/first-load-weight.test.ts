@@ -21,6 +21,7 @@
 import fs from 'fs'
 import path from 'path'
 import { REPO_ROOT, rel, resolveImport } from '../utils/intl-import-graph'
+import { SHELL_PRELOADED_FONTS } from '@/lib/fonts'
 
 const SHARED_LAYOUTS = [
   'src/app/[locale]/layout.tsx',
@@ -120,7 +121,9 @@ describe('what every page loads before its first paint (#3332)', () => {
     // and load the full sheet once shown. A static `globals.css` import
     // anywhere under the root, locale or public layouts brings its <link> back,
     // and one in the root 404 or global error boundary a preload of it: Next
-    // ships those boundaries' CSS with every page.
+    // ships those boundaries' CSS with every page. A `next/font` import does
+    // the same: its font-face rules arrive as their own stylesheet link,
+    // which is why the fonts are declared inline (src/lib/font-faces.ts).
     const publicGraph = staticGraph([
       path.join(REPO_ROOT, 'src/app/layout.tsx'),
       path.join(REPO_ROOT, 'src/app/not-found.tsx'),
@@ -129,16 +132,14 @@ describe('what every page loads before its first paint (#3332)', () => {
       ...walk(path.join(REPO_ROOT, 'src/app/[locale]/(public)')),
     ])
     const offenders = [...publicGraph.keys()]
-      .filter((file) => staticSpecifiers(file).some((spec) => /globals\.css$/.test(spec)))
+      .filter((file) => staticSpecifiers(file).some((spec) => /globals\.css$|^next\/font(\/|$)/.test(spec)))
       .map((file) => chain(publicGraph, file))
     expect(offenders).toEqual([])
   })
 
   it('preloads only IBM Plex and JetBrains Mono from the shared font module', () => {
-    const src = fs.readFileSync(path.join(REPO_ROOT, 'src/lib/fonts.ts'), 'utf8')
-    const preloaded = [...src.matchAll(/export const (\w+) = localFont\(\{[^}]*?preload:\s*true/g)].map((m) => m[1])
-    // A third preload is ~40 KB more competing with the stylesheet on every
-    // page. Add one only for a face most routes set above the fold.
-    expect(preloaded.sort()).toEqual(['ibmPlexSans', 'jetbrainsMono'])
+    // A third preload is ~40 KB more competing with the HTML on every page.
+    // Add one only for a face most routes set above the fold.
+    expect(SHELL_PRELOADED_FONTS.map((face) => face.family).sort()).toEqual(['ibmPlexSans', 'jetbrainsMono'])
   })
 })

@@ -63,7 +63,7 @@ const loadHeroCopy = async (locale: Locale) => {
 }
 
 // Static instances cut from the same variable fonts the site serves
-// (src/fonts/*.woff2). Satori reads TTF, not WOFF2, and renders a variable
+// (public/fonts/*.woff2). Satori reads TTF, not WOFF2, and renders a variable
 // font at its default weight only, so the weights are baked in. `public/` is
 // copied into the Cloud Run image (Dockerfile), so process.cwd()/public
 // resolves in `next dev` and in production. Read lazily and cached, and a

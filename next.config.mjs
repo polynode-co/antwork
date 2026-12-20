@@ -293,7 +293,9 @@ const nextConfig = {
         ],
       },
       {
-        source: '/:all*(svg|jpg|jpeg|png|webp|gif|ico)',
+        // woff2: the fonts in public/fonts/, whose names carry a hash of
+        // their content (src/lib/font-faces.ts).
+        source: '/:all*(svg|jpg|jpeg|png|webp|gif|ico|woff2)',
         headers: [
           {
             key: 'Cache-Control',
