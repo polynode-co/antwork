@@ -10,6 +10,7 @@ import {
   resolvePlanEntitlements,
 } from './entitlements';
 import { activeLaunchOfferEnd, launchOffer as configuredLaunchOffer } from './launch-offer';
+import { activeHolidayOfferEnd, holidayOffer as configuredHolidayOffer } from './holiday-offer';
 import { billingUrl } from './limit-reply';
 import { buildOfferFacts, type OfferFacts } from './offer-facts';
 
@@ -51,13 +52,20 @@ export interface BillingContext {
    */
   blackFridayOffer?: { percentOff: number; endsAt: string };
   /**
+   * The holiday sale (`holiday-offer.ts`, until 31 December): the same
+   * discount on the first year of any yearly plan for anyone not paying (Free
+   * or a trial). Monthly plans keep their price. Absent while the user holds
+   * the founding offer, which a checkout takes first.
+   */
+  holidayOffer?: { percentOff: number; endsAt: string };
+  /**
    * Users moved from the old model keep unlimited posts until then, when
    * Free's monthly limit (`postsPerMonthAfter`) starts.
    */
   unlimitedPostsUntil?: string;
   postsPerMonthAfter?: number;
   /**
-   * Whichever of the three offers above applies, priced for Pro with a yearly
+   * Whichever of the offers above applies, priced for Pro with a yearly
    * checkout link (`offer-facts.ts`), so an AI can answer "how much is Pro?"
    * with the price the user would actually pay. Absent for payers and comps.
    */
@@ -112,7 +120,15 @@ export function billingContext(
       endsAt: new Date(blackFridayEnd).toISOString(),
     };
   }
-  const launch = offerOpen && offerEnd === null && blackFridayEnd === null ? configuredLaunchOffer() : null;
+  // Not paying (a monthly payer included) and not comped, as Black Friday.
+  const holiday =
+    offerOpen && offerEnd === null && blackFridayEnd === null && canTakeBlackFridayOffer(user) ? configuredHolidayOffer() : null;
+  const holidayEnd = activeHolidayOfferEnd(nowMs, holiday);
+  if (holiday && holidayEnd !== null) {
+    context.holidayOffer = { percentOff: holiday.percentOff, endsAt: new Date(holidayEnd).toISOString() };
+  }
+  const launch =
+    offerOpen && offerEnd === null && blackFridayEnd === null && !context.holidayOffer ? configuredLaunchOffer() : null;
   const launchEnd = activeLaunchOfferEnd(nowMs, launch);
   if (launch && launchEnd !== null) {
     context.launchOffer = { percentOff: launch.percentOff, endsAt: new Date(launchEnd).toISOString() };
@@ -122,7 +138,9 @@ export function billingContext(
     ? { kind: 'founding' as const, ...context.foundingOffer }
     : context.blackFridayOffer
       ? { kind: 'black_friday' as const, ...context.blackFridayOffer }
-      : context.launchOffer
+      : context.holidayOffer
+        ? { kind: 'holiday' as const, ...context.holidayOffer }
+        : context.launchOffer
         ? { kind: 'launch' as const, ...context.launchOffer }
         : null;
   if (offer) context.activeOffer = buildOfferFacts(offer, 'builder', 'mcp_account');

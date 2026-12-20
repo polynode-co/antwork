@@ -50,7 +50,7 @@ export interface TrialOfferData {
   endsAt: string
   planId: string
   yearlyPercentOff: number | null
-  yearlyKind?: 'founding' | 'black_friday' | 'launch' | 'trial_end' | null
+  yearlyKind?: 'founding' | 'black_friday' | 'holiday' | 'launch' | 'trial_end' | null
 }
 
 /** After the trial (#3234) or a cancelled plan (#3399): what Free keeps, from `/api/billing/trial-status`'s `ended`. */

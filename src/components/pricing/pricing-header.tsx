@@ -7,6 +7,7 @@ import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
 import { usePlanReader } from './plan-cards';
 import { BlackFridayStamp, usePromoOffer } from '@/components/promo/black-friday';
+import { HolidayCard } from '@/components/promo/holiday';
 import { offerFigures } from '@/lib/billing/black-friday-visibility';
 import type { Interval } from './plan-prices';
 
@@ -48,6 +49,8 @@ export function PricingHeader({
       <p className="font-sans text-[15px] md:text-[17px] leading-[26px] text-ink-soft max-w-[560px]">
         {t('description', PLAN_COPY_VARS)}
       </p>
+      {/* The holiday sale (`holiday-offer.ts`): its card sits above the switch, which opens on yearly. */}
+      {!promo && yearlyOffer?.kind === 'holiday' ? <HolidayCard offer={yearlyOffer} /> : null}
       <div className="pt-4">
         <IntervalToggle
           value={interval}
@@ -64,7 +67,7 @@ export function PricingHeader({
         // Black Friday: Option B's tilted stamp, for every reader who is not
         // paying (visitors, Free, trials, founding-offer holders).
         <BlackFridayStamp offer={promo} />
-      ) : offer ? (
+      ) : offer && yearlyOffer?.kind !== 'holiday' ? (
         <p className="max-w-[560px] font-sans text-[14px] font-medium text-flame">
           {t(
             yearlyOffer?.kind === 'launch'

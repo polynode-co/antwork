@@ -49,21 +49,26 @@ export function usePlanReader() {
   // The launch window is server configuration, asked once a page
   // (`/api/billing/launch-offer`).
   const blackFridayEnd = useSyncExternalStore(noSubscribe, readBlackFridayOfferEnd, noOffer);
-  const launch = useVisitorLaunchOffer(plans === null);
+  const visitor = useVisitorOffers(plans === null);
+  const launch = visitor?.launchOffer ?? null;
+  // The holiday sale (`holiday-offer.ts`) is open to every visitor too.
+  const holiday = visitor?.holidayOffer ?? null;
   const yearlyOffer: YearlyOfferShown | null = plans
     ? (plans.yearlyOffer ?? null)
     : blackFridayEnd !== null
       ? { kind: 'black_friday', percentOff: PLANS.blackFridayOffer.percentOff, endsAt: new Date(blackFridayEnd).toISOString() }
-      : launch !== null && Date.parse(launch.endsAt) > Date.now()
-        ? { kind: 'launch', percentOff: launch.percentOff, endsAt: launch.endsAt }
-        : null;
+      : holiday !== null && Date.parse(holiday.endsAt) > Date.now()
+        ? { kind: 'holiday', percentOff: holiday.percentOff, endsAt: holiday.endsAt }
+        : launch !== null && Date.parse(launch.endsAt) > Date.now()
+          ? { kind: 'launch', percentOff: launch.percentOff, endsAt: launch.endsAt }
+          : null;
   return { resolving, signedIn: !authLoading && user !== null, plans, tier, paidTier, trialPlan, currentCard, canTrial, yearlyOffer };
 }
 
 /** A yearly offer as the plan pages show it. */
 export interface YearlyOfferShown {
-  /** `trial_end`: the trial-end first year off, in a signed-in reader's summary only. */
-  kind: 'founding' | 'black_friday' | 'launch' | 'trial_end';
+  /** `trial_end`: the trial-end first year off, in a signed-in reader's summary only. `holiday`: the holiday sale. */
+  kind: 'founding' | 'black_friday' | 'holiday' | 'launch' | 'trial_end';
   percentOff: number;
   endsAt: string;
 }
@@ -72,26 +77,29 @@ const noSubscribe = () => () => {};
 const readBlackFridayOfferEnd = () => activeBlackFridayOfferEnd();
 const noOffer = () => null;
 
-type LaunchOfferShown = { percentOff: number; endsAt: string };
-let launchOfferRequest: Promise<LaunchOfferShown | null> | null = null;
+type OfferShown = { percentOff: number; endsAt: string };
+type VisitorOffers = { launchOffer: OfferShown | null; holidayOffer: OfferShown | null };
+let visitorOffersRequest: Promise<VisitorOffers | null> | null = null;
 
-/** The open launch offer for a reader with no plans summary, fetched once a page. */
-function useVisitorLaunchOffer(wanted: boolean): LaunchOfferShown | null {
-  const [offer, setOffer] = useState<LaunchOfferShown | null>(null);
+const asOffer = (o: unknown): OfferShown | null => {
+  const v = o as Partial<OfferShown> | null | undefined;
+  return v && typeof v.percentOff === 'number' && typeof v.endsAt === 'string' ? { percentOff: v.percentOff, endsAt: v.endsAt } : null;
+};
+
+/** The open launch offer and holiday sale for a reader with no plans summary, fetched once a page. */
+function useVisitorOffers(wanted: boolean): VisitorOffers | null {
+  const [offer, setOffer] = useState<VisitorOffers | null>(null);
   useEffect(() => {
     if (!wanted) return;
     let live = true;
-    launchOfferRequest ??= fetch('/api/billing/launch-offer')
-      .then((r) => (r.ok ? (r.json() as Promise<{ launchOffer?: LaunchOfferShown | null }>) : null))
-      .then((body) => {
-        const o = body?.launchOffer;
-        return o && typeof o.percentOff === 'number' && typeof o.endsAt === 'string' ? o : null;
-      })
+    visitorOffersRequest ??= fetch('/api/billing/launch-offer')
+      .then((r) => (r.ok ? (r.json() as Promise<{ launchOffer?: unknown; holidayOffer?: unknown }>) : null))
+      .then((body) => (body ? { launchOffer: asOffer(body.launchOffer), holidayOffer: asOffer(body.holidayOffer) } : null))
       .catch(() => {
-        // error-reporting: log-only — without an answer the page shows no launch offer, the safe side.
+        // error-reporting: log-only — without an answer the page shows no visitor offer, the safe side.
         return null;
       });
-    void launchOfferRequest.then((o) => {
+    void visitorOffersRequest.then((o) => {
       if (live) setOffer(o);
     });
     return () => {
@@ -248,6 +256,18 @@ export function PlanActionButton({
 export function variantFor(plan: CardPlan, featured: CardPlan | null): 'dark' | 'outline' | 'currentDark' {
   if (plan === featured) return 'currentDark';
   return plan === 'free' ? 'outline' : 'dark';
+}
+
+/**
+ * During the holiday sale the plans open on yearly, where the discount is,
+ * once the reader's offer is known; a later pick on the switch stays.
+ */
+export function useOpenOnHolidayYearly(reader: Reader, setBillingInterval: (value: Interval) => void) {
+  const holiday = reader.yearlyOffer?.kind === 'holiday';
+  useEffect(() => {
+    if (holiday) setBillingInterval('year');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once the sale is known
+  }, [holiday]);
 }
 
 /** A monthly payer opens on monthly prices, once the subscription has loaded. */

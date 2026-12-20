@@ -5,6 +5,12 @@
 process.env.NODE_ENV = 'test'
 process.env.NEXT_PUBLIC_ENV = 'dev'
 
+// The holiday sale (src/lib/billing/holiday-offer.ts) is a dated window in
+// plans.json, so every suite that opens a yearly checkout or reads a plans
+// summary would change its answer with the calendar. Off by default here; the
+// tests of the sale turn it on with their own window.
+process.env.HOLIDAY_OFFER = '{"enabled":false}'
+
 // The access lists (internal and tester accounts) come from env in the app
 // (src/lib/access-lists.ts). Tests read fake ones, never the real lists.
 process.env.ACCESS_LISTS = Buffer.from(

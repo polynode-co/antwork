@@ -711,6 +711,8 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
                       ? 'offer.launchLabel'
                       : offer.kind === 'black_friday'
                         ? 'offer.blackFridayLabel'
+                        : offer.kind === 'holiday'
+                          ? 'offer.holidayLabel'
                         : offer.kind === 'trial_end'
                           ? 'offer.monthlyLabel'
                           : 'offer.label'

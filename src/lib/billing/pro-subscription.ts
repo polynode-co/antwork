@@ -16,6 +16,7 @@ import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { partnerCodeField, partnerProps } from '@/lib/partners/partner-code';
 import { getBillingModel } from './billing-model';
 import { launchOffer } from './launch-offer';
+import { HOLIDAY_OFFER_KIND, holidayOffer } from './holiday-offer';
 import { stripeCancellationDetails, type CancelAnswer } from './cancel-reason';
 import {
   TRIAL_END_MONTHLY_OFFER_KIND,
@@ -522,7 +523,8 @@ export async function createProCheckoutSession(input: {
   const open = () => {
     // The subscription carries which offer it was bought with, so
     // `pro_subscribed` can say so when Stripe confirms it.
-    const kind = trialEndKind();
+    // The holiday sale's coupon is tagged too (`holiday_yearly`), so it is measured apart.
+    const kind = trialEndKind() ?? (offer?.kind === 'holiday' ? HOLIDAY_OFFER_KIND : null);
     const metadata = {
       firebase_uid: input.userId,
       flow: PRO_PLAN_FLOW,
@@ -590,6 +592,17 @@ export async function createProCheckoutSession(input: {
     });
   }
 
+  // The holiday sale's coupon went on this yearly checkout: its click.
+  if (offer?.kind === 'holiday') {
+    await captureServer(input.userId, EVENTS.PROMO_OFFER_CLICKED, {
+      offer: HOLIDAY_OFFER_KIND,
+      plan_tier: input.plan,
+      placement: input.placement ?? (input.campaign ? 'email' : 'app'),
+      ...(input.campaign ? { campaign: input.campaign } : {}),
+      hours_to_deadline: Math.max(0, Math.round((offer.endsAt - Date.now()) / 3_600_000)),
+    });
+  }
+
   await captureServer(input.userId, EVENTS.PRO_CHECKOUT_STARTED, {
     plan: input.plan,
     interval: input.interval,
@@ -597,8 +610,10 @@ export async function createProCheckoutSession(input: {
     founding_offer: offer?.kind === 'founding',
     black_friday_offer: offer?.kind === 'black_friday',
     launch_offer: offer?.kind === 'launch',
-    // A trial-end offer went on: the first month off, or the first year off.
-    ...(offerTaken ? { offer: offerTaken } : {}),
+    holiday_offer: offer?.kind === 'holiday',
+    // A trial-end offer went on (the first month off, or the first year off),
+    // or the holiday sale's first year off (`holiday_yearly`).
+    ...(offerTaken ? { offer: offerTaken } : offer?.kind === 'holiday' ? { offer: HOLIDAY_OFFER_KIND } : {}),
     // The currency the plan pages showed them, the one Checkout presents for
     // where they are (#3411). What they paid in is `pro_subscribed`'s.
     currency: input.currency ?? 'usd',
@@ -900,6 +915,7 @@ export async function changePaidPlan(
     interval,
     founding_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === PLANS.foundingOffer.couponId),
     launch_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === launchOffer()?.couponId),
+    holiday_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === holidayOffer()?.couponId),
     at_period_end: false,
     // Always the subscription's: a plan change never moves it (#3411).
     currency: updated.currency,
@@ -1313,8 +1329,10 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
         // currency (gbp, jpy, …) when Checkout converted the USD price, else
         // the same as `currency`.
         charged_currency: chargedCurrency(subscription),
-        // Bought with a trial-end offer (set at checkout).
-        ...(isTrialEndOfferKind(subscription.metadata?.offer) ? { offer: subscription.metadata.offer } : {}),
+        // Bought with a trial-end offer or the holiday sale (set at checkout).
+        ...(isTrialEndOfferKind(subscription.metadata?.offer) || subscription.metadata?.offer === HOLIDAY_OFFER_KIND
+          ? { offer: subscription.metadata.offer }
+          : {}),
         ...partnerProps(user),
       },
       { set: { billing_model: 'plans', plan_tier: plan ?? 'business', is_paying: true } }

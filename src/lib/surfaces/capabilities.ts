@@ -1573,6 +1573,21 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
   },
   {
+    id: 'holiday_sale',
+    group: 'limits',
+    label: 'The holiday sale: 50% off the first year of any yearly plan until 31 December, for anyone not paying',
+    web: okNote(
+      'The pricing page shows a card with the countdown above the switch, which opens on yearly with the first-year prices struck through; signed-in Free and trial readers get a strip in the app, and Plan & billing names it beside any trial-end first month off. Checkout applies the coupon by itself on a yearly plan (`billing/holiday-offer.ts`, `holidayOffer` in plans.json, `HOLIDAY_OFFER` to switch it off or move its end).',
+      'src/components/promo/holiday.tsx',
+      'src/lib/billing/holiday-offer.ts',
+    ),
+    mcp: okNote(
+      '`account.billing.holidayOffer` and `activeOffer` (kind `holiday`, Pro priced with a yearly checkout link) from `billingContext` (list_workspaces), and the same line on a plan-limit refusal (`refusal-offer.ts`).',
+      'list_workspaces',
+    ),
+    api: okNote('`billing.holidayOffer` and `billing.activeOffer` from the same `billingContext`.', 'GET /api/v1/usage'),
+  },
+  {
     id: 'partner_earnings',
     group: 'limits',
     label: "See a partner's link, code, clicks, sign-ups, paying customers and earnings",

@@ -7796,7 +7796,8 @@
       "firstPost": {
         "title": "Tu primer post",
         "sub": "Pega esto en {ai}. Redacta el post con tu voz, tú lo apruebas y queda programado. Esta página se pone en verde cuando lo esté.",
-        "prompt": "Usa Antwork para escribir mi primer post de {network}. Imita la voz de mis posts recientes, enséñame el borrador y, cuando lo apruebe, prográmalo para mañana a las {time} ({timezone}).",        "anyNetwork": "redes",
+        "prompt": "Usa Antwork para escribir mi primer post de {network}. Imita la voz de mis posts recientes, enséñame el borrador y, cuando lo apruebe, prográmalo para mañana a las {time} ({timezone}).",
+        "anyNetwork": "redes",
         "copy": "Copiar prompt",
         "copied": "Copiado",
         "waiting": "Esperando a que tu primer post quede programado…",
@@ -17467,6 +17468,7 @@
         "switchToYearly": "Pasar a anual",
         "seeYearly": "Ver precios anuales",
         "blackFridayLabel": "Black Friday",
+        "holidayLabel": "Rebajas de Navidad",
         "endsIn": "· termina en {days} d {hours} h {minutes} min {seconds} s",
         "monthlyLabel": "Oferta de fin de prueba",
         "monthlyText": "Tu primer mes de {plan} tiene un {percent}% de descuento: {price}, y después {full} al mes. Elige un plan mensual antes del {date}.",
@@ -18515,6 +18517,19 @@
       "h": "h",
       "m": "m",
       "s": "s"
+    }
+  },
+  "holiday": {
+    "card": {
+      "label": "Rebajas de Navidad · hasta el {date}",
+      "title": "Un {percent}% menos en tu primer año, en cualquier plan anual",
+      "sub": "{plan} cuesta {first} el primer año en lugar de {yearly}. Los planes mensuales mantienen su precio."
+    },
+    "app": {
+      "message": "Rebajas de Navidad: un {percent}% menos en tu primer año de cualquier plan anual, hasta el {date}.",
+      "short": "Rebajas de Navidad: {percent}% menos en planes anuales, hasta el {date}",
+      "cta": "Ver planes anuales",
+      "dismiss": "Ocultar esta oferta"
     }
   },
   "docsNav": {
