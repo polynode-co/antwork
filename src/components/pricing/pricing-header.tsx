@@ -7,6 +7,7 @@ import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
 import { usePlanReader } from './plan-cards';
 import { BlackFridayStamp, usePromoOffer } from '@/components/promo/black-friday';
+import { SnowFloor, Snowfall } from '@/components/promo/holiday';
 import { offerFigures } from '@/lib/billing/black-friday-visibility';
 import type { Interval } from './plan-prices';
 
@@ -20,10 +21,17 @@ export function PricingHeader({
   interval,
   onIntervalChange,
   as: Heading = 'h1',
+  heroSnow = false,
 }: {
   interval: Interval;
   onIntervalChange: (value: Interval) => void;
   as?: 'h1' | 'h2';
+  /**
+   * During the holiday sale, snow across the whole hero, edge to edge: the
+   * canvas fills the nearest positioned ancestor (`/pricing`'s hero section,
+   * which is `relative`), behind the text. Off on the landing's pricing block.
+   */
+  heroSnow?: boolean;
 }) {
   const t = useTranslations('aiNative.pricingPage');
   const locale = useLocale();
@@ -33,6 +41,8 @@ export function PricingHeader({
   // During Black Friday the stamp shows for every reader who can take it: a
   // founding-offer holder sees it under that name, everyone else as Black Friday.
   const promo = usePromoOffer();
+  // The holiday sale (`holiday-offer.ts`): snow across the hero and a bank of it along the bottom.
+  const snowing = heroSnow && !promo && yearlyOffer?.kind === 'holiday';
   const offer = yearlyOffer
     ? {
         percent: yearlyOffer.percentOff,
@@ -41,6 +51,12 @@ export function PricingHeader({
     : null;
   return (
     <div className="flex flex-col items-center gap-4 text-center">
+      {snowing ? (
+        <>
+          <Snowfall className="pointer-events-none absolute inset-0 -z-10 h-full w-full" floor={FLOOR_PX} />
+          <SnowFloor className="absolute inset-x-0 bottom-0 -z-10 h-[26px] w-full sm:h-[40px]" />
+        </>
+      ) : null}
       <BracketLabel>{t('eyebrow')}</BracketLabel>
       <Heading className="font-ibm-plex font-light text-ink text-[34px] sm:text-[44px] md:text-[54px] leading-[1.1] max-w-[1040px] text-balance">
         {t('headline')}
@@ -64,7 +80,7 @@ export function PricingHeader({
         // Black Friday: Option B's tilted stamp, for every reader who is not
         // paying (visitors, Free, trials, founding-offer holders).
         <BlackFridayStamp offer={promo} />
-      ) : offer ? (
+      ) : offer && yearlyOffer?.kind !== 'holiday' ? (
         <p className="max-w-[560px] font-sans text-[14px] font-medium text-flame">
           {t(
             yearlyOffer?.kind === 'launch'
@@ -94,6 +110,11 @@ export function PricingHeader({
           />
         ))}
       </div>
+      {/* Room for the snow bank, so it never sits on the logos or the plans below. */}
+      {snowing ? <div aria-hidden className="h-2 sm:h-4" /> : null}
     </div>
   );
 }
+
+/** The snow bank's height on a wide screen, where flakes land and fade. */
+const FLOOR_PX = 40;

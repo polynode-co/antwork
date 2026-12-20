@@ -40,8 +40,9 @@ export default function PricingPage() {
       <ProCheckoutStarter />
 
       <main>
-        <section className={`${GUTTER} pt-16 md:pt-[72px] pb-8`}>
-          <PricingHeader interval={interval} onIntervalChange={setBillingInterval} />
+        {/* `relative isolate`: the holiday snow fills this section behind the header (`heroSnow`). */}
+        <section className={`${GUTTER} relative isolate overflow-hidden pt-16 md:pt-[72px] pb-8`}>
+          <PricingHeader interval={interval} onIntervalChange={setBillingInterval} heroSnow />
         </section>
 
         {/* Wider than the text sections so each of the four cards keeps a readable width. */}

@@ -165,6 +165,7 @@ export const HERO_VERSIONS = {
   'grace-ended': 'd50b027e',
   'grace-ending-today': '53ecd639',
   'grace-ending': '08700619',
+  'holiday-sale': 'e81042a8',
   'media-upload-missed': 'edc144f1',
   'post-approved': 'dd7a6c19',
   'publish-failed': 'ffcf6c9f',

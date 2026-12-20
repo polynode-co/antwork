@@ -8,6 +8,7 @@ import {
   featuredButtonExtra,
   planAction,
   usePlanReader,
+  useOpenOnHolidayYearly,
   useOpenOnPayerInterval,
   variantFor,
   type Reader,
@@ -38,6 +39,7 @@ export function PlanGroups({
   const copy = usePlanCopy();
   const reader = usePlanReader();
   useOpenOnPayerInterval(reader, onIntervalChange);
+  useOpenOnHolidayYearly(reader, onIntervalChange);
   return (
     <PlanGroupsGrid
       interval={interval}

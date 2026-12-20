@@ -525,6 +525,16 @@ export const EVENTS = {
   TRIAL_OFFER_SHOWN: 'trial_offer_shown',
   TRIAL_OFFER_CLICKED: 'trial_offer_clicked',
   TRIAL_OFFER_REDEEMED: 'trial_offer_redeemed',
+  // The holiday sale (`billing/holiday-offer.ts`): 50% off the first year of
+  // any yearly plan until 31 December, `offer: 'holiday_yearly'` on all of
+  // them, measured apart from the trial-end offers. `promo_offer_shown` from
+  // the browser once per deadline (`placement: 'top_bar'`, the bar above every
+  // page's header); `promo_offer_clicked` from the server when a yearly
+  // checkout opens with its coupon (`placement` as on `trial_offer_clicked`),
+  // and from the browser on the top bar's link (`placement: 'top_bar'`).
+  // `pro_checkout_started` and `pro_subscribed` carry the same `offer`.
+  PROMO_OFFER_SHOWN: 'promo_offer_shown',
+  PROMO_OFFER_CLICKED: 'promo_offer_clicked',
   REVIEW_OFFER_SHOWN: 'review_offer_shown',
   REVIEW_OFFER_CLICKED: 'review_offer_clicked',
   REVIEW_BONUS_GRANTED: 'review_bonus_granted',

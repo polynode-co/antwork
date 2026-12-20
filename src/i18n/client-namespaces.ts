@@ -28,7 +28,7 @@ export const INTL_SCOPES = {
 
   // ── (public) ──────────────────────────────────────────────────────────────
   /** Marketing chrome: landing header + footer, One Tap, the error page. */
-  public: ['aiNative.header', 'aiNative.footer', 'navigation', 'login.magicLink', 'publicError', 'blackFriday'],
+  public: ['aiNative.header', 'aiNative.footer', 'navigation', 'login.magicLink', 'publicError', 'blackFriday', 'holiday'],
   home: [
     'aiNative.firstPrompt',
     'aiNative.installInstructions',
@@ -127,6 +127,7 @@ export const INTL_SCOPES = {
     'workspaceSupport',
     'requestFeaturePage',
     'blackFriday',
+    'holiday',
   ],
 } as const satisfies Record<string, readonly string[]>
 

@@ -23,6 +23,7 @@ import { paymentFailedLastCall, paymentFailedReminder } from './payment-failed-r
 import { paymentFailedBack, paymentFailedEnded, paymentFailedPaused } from './payment-failed-pause'
 import { postLimitReached } from './post-limit-reached'
 import { pricingChangeNotice } from './pricing-change-notice'
+import { holidaySale } from './holiday-sale'
 import { routineMissed } from './routine-missed'
 import { routineStarter } from './routine-starter'
 import { proTrialEnded } from './pro-trial-ended'
@@ -84,6 +85,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   paymentAlert,
   postLimitReached,
   pricingChangeNotice,
+  holidaySale,
   postApproved,
   postChangesRequested,
   issueReportFixed,

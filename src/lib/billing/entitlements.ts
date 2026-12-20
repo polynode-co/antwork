@@ -1,6 +1,7 @@
 import plans from './plans.json';
 import { normalizeAccountAllowance, type AccountAllowance } from './account-allowance';
 import { activeLaunchOfferEnd, launchOffer } from './launch-offer';
+import { activeHolidayOfferEnd, holidayOffer } from './holiday-offer';
 import { isBillingOff } from './billing-off';
 import { pastDueGraceLapsed } from './past-due';
 
@@ -414,8 +415,11 @@ export function activePersonalOffer(
 
 /** The yearly offer a checkout takes now, and what the plan pages show. */
 export interface YearlyOffer {
-  /** `trial_end`: the trial-end first year off (`trial-end-offer.ts`), added by `yearlyOfferNow`, never by `activeYearlyOffer`. */
-  kind: 'founding' | 'black_friday' | 'launch' | 'trial_end';
+  /**
+   * `trial_end`: the trial-end first year off (`trial-end-offer.ts`), added by `yearlyOfferNow`, never by `activeYearlyOffer`.
+   * `holiday`: the holiday sale (`holiday-offer.ts`).
+   */
+  kind: 'founding' | 'black_friday' | 'holiday' | 'launch' | 'trial_end';
   couponId: string;
   percentOff: number;
   /** Epoch ms. */
@@ -425,6 +429,7 @@ export interface YearlyOffer {
 /**
  * The offer a yearly checkout takes for this user now: their own founding
  * offer first, else Black Friday (not paying, 2026-11-23 to 11-30), else the
+ * holiday sale (not paying, until 31 December, `holiday-offer.ts`), else the
  * launch window.
  */
 export function activeYearlyOffer(
@@ -443,6 +448,12 @@ export function activeYearlyOffer(
       percentOff: PLANS.blackFridayOffer.percentOff,
       endsAt: blackFriday,
     };
+  }
+  // Not paying and not comped, as Black Friday: a payer never gets a second discount.
+  const holiday = canTakeBlackFridayOffer(user) ? holidayOffer() : null;
+  const holidayEnd = activeHolidayOfferEnd(nowMs, holiday);
+  if (holiday && holidayEnd !== null) {
+    return { kind: 'holiday', couponId: holiday.couponId, percentOff: holiday.percentOff, endsAt: holidayEnd };
   }
   const launch = launchOffer();
   const launchEnd = activeLaunchOfferEnd(nowMs, launch);

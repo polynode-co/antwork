@@ -1300,11 +1300,16 @@ export const schemas: { [name: string]: JsonSchema } = {
             description: 'The Black Friday offer, for accounts not paying: `percentOff` off the first year of any yearly plan, bought before `endsAt`.',
             properties: { percentOff: { type: 'integer' }, endsAt: { type: 'string', format: 'date-time' } },
           },
+          holidayOffer: {
+            type: 'object',
+            description: 'The holiday sale, for accounts not paying: `percentOff` off the first year of any yearly plan, bought before `endsAt`. Monthly plans keep their price.',
+            properties: { percentOff: { type: 'integer' }, endsAt: { type: 'string', format: 'date-time' } },
+          },
           activeOffer: {
             type: 'object',
             description: 'Whichever of the offers above applies, priced for Pro: the first-year price and a yearly checkout link. Absent for paying and comped accounts.',
             properties: {
-              kind: { type: 'string', enum: ['founding', 'black_friday', 'launch'] },
+              kind: { type: 'string', enum: ['founding', 'black_friday', 'holiday', 'launch'] },
               percentOff: { type: 'integer' },
               endsAt: { type: 'string', format: 'date-time' },
               plan: { type: 'string' },

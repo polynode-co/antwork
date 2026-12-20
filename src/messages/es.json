@@ -7796,7 +7796,8 @@
       "firstPost": {
         "title": "Tu primer post",
         "sub": "Pega esto en {ai}. Redacta el post con tu voz, tú lo apruebas y queda programado. Esta página se pone en verde cuando lo esté.",
-        "prompt": "Usa Antwork para escribir mi primer post de {network}. Imita la voz de mis posts recientes, enséñame el borrador y, cuando lo apruebe, prográmalo para mañana a las {time} ({timezone}).",        "anyNetwork": "redes",
+        "prompt": "Usa Antwork para escribir mi primer post de {network}. Imita la voz de mis posts recientes, enséñame el borrador y, cuando lo apruebe, prográmalo para mañana a las {time} ({timezone}).",
+        "anyNetwork": "redes",
         "copy": "Copiar prompt",
         "copied": "Copiado",
         "waiting": "Esperando a que tu primer post quede programado…",
@@ -17452,6 +17453,8 @@
         "changePlan": "Cambiar de plan",
         "upgradeTo": "Pasar a {plan} · {price}/mes",
         "keepTo": "Mantener {plan} · {price}/mes",
+        "upgradeToFirstYear": "Mejorar a {plan} · {price} el primer año",
+        "keepToFirstYear": "Mantener {plan} · {price} el primer año",
         "includes": "Lo que incluye {plan}",
         "unlocks": "Lo que desbloquea {plan}",
         "keepOn": "Lo que mantienes en {plan}",
@@ -17467,6 +17470,7 @@
         "switchToYearly": "Pasar a anual",
         "seeYearly": "Ver precios anuales",
         "blackFridayLabel": "Black Friday",
+        "holidayLabel": "Rebajas de Navidad",
         "endsIn": "· termina en {days} d {hours} h {minutes} min {seconds} s",
         "monthlyLabel": "Oferta de fin de prueba",
         "monthlyText": "Tu primer mes de {plan} tiene un {percent}% de descuento: {price}, y después {full} al mes. Elige un plan mensual antes del {date}.",
@@ -18515,6 +18519,16 @@
       "h": "h",
       "m": "m",
       "s": "s"
+    }
+  },
+  "holiday": {
+    "banner": {
+      "lead": "Rebajas de Navidad: {plan}",
+      "now": "{now} el primer año",
+      "rest": "· cualquier plan anual, hasta el {date}",
+      "until": "Hasta el {date}",
+      "dismiss": "Ocultar esta oferta",
+      "wasLabel": "antes"
     }
   },
   "docsNav": {

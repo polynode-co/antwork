@@ -2,7 +2,7 @@ import { PAID_PLAN_NAMES, PLANS, publicPlanId, type PaidPlan } from './entitleme
 
 /**
  * The yearly offer a reader can take right now, worded for an AI to pass on:
- * the founding offer, Black Friday or the launch window, whichever
+ * the founding offer, Black Friday, the holiday sale or the launch window, whichever
  * `billingContext` grants (so whoever sees a banner gets it here, and a payer
  * or a comp gets nothing). `checkoutUrl` opens a yearly checkout for `plan`
  * (`/pricing?start=<plan>&interval=year`, `ProCheckoutStarter`); the coupon is
@@ -12,7 +12,7 @@ import { PAID_PLAN_NAMES, PLANS, publicPlanId, type PaidPlan } from './entitleme
  * `limit-reply` and `billing-context` can both use it.
  */
 export interface OfferFacts {
-  kind: 'founding' | 'black_friday' | 'launch';
+  kind: 'founding' | 'black_friday' | 'holiday' | 'launch';
   percentOff: number;
   /** ISO time the offer ends. */
   endsAt: string;
@@ -48,6 +48,7 @@ export function buildOfferFacts(
 const OFFER_NAME: Record<OfferFacts['kind'], string> = {
   founding: 'Your founding offer',
   black_friday: 'Black Friday',
+  holiday: 'Holiday sale',
   launch: 'Launch offer',
 };
 

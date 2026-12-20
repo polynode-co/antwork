@@ -1296,7 +1296,7 @@ async def list_workspaces() -> dict[str, Any]:
     plan still allows this cycle.
 
     `account.billing.billingUrl` is the page where the plan is changed or
-    cancelled. `foundingOffer` (or a time-limited `blackFridayOffer` / `launchOffer`) is a
+    cancelled. `foundingOffer` (or a time-limited `blackFridayOffer` / `holidayOffer` / `launchOffer`) is a
     discount (`percentOff` off the first year of a yearly plan) that ends at
     `endsAt`; `activeOffer` is that same discount for the Pro plan, with the
     first-year price and a yearly `checkoutUrl`; `unlimitedPostsUntil` is the

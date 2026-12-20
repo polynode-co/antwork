@@ -7796,7 +7796,8 @@
       "firstPost": {
         "title": "Your first post",
         "sub": "Paste this into {ai}. It drafts the post in your voice, you approve it, and it's scheduled. This page turns green when it is.",
-        "prompt": "Use Antwork to write my first {network} post. Match the voice of my recent posts, show me the draft, and once I approve it, schedule it for tomorrow at {time} ({timezone}).",        "anyNetwork": "social",
+        "prompt": "Use Antwork to write my first {network} post. Match the voice of my recent posts, show me the draft, and once I approve it, schedule it for tomorrow at {time} ({timezone}).",
+        "anyNetwork": "social",
         "copy": "Copy prompt",
         "copied": "Copied",
         "waiting": "Waiting for your first post to be scheduled…",
@@ -17452,6 +17453,8 @@
         "changePlan": "Change plan",
         "upgradeTo": "Upgrade to {plan} · {price}/mo",
         "keepTo": "Keep {plan} · {price}/mo",
+        "upgradeToFirstYear": "Upgrade to {plan} · {price} first year",
+        "keepToFirstYear": "Keep {plan} · {price} first year",
         "includes": "What {plan} includes",
         "unlocks": "What {plan} unlocks",
         "keepOn": "What you keep on {plan}",
@@ -17467,6 +17470,7 @@
         "switchToYearly": "Switch to yearly",
         "seeYearly": "See yearly prices",
         "blackFridayLabel": "Black Friday",
+        "holidayLabel": "Holiday sale",
         "endsIn": "· ends in {days}d {hours}h {minutes}m {seconds}s",
         "monthlyLabel": "Trial offer",
         "monthlyText": "Your first month of {plan} is {percent}% off: {price}, then {full} a month. Pick a monthly plan by {date}.",
@@ -18515,6 +18519,16 @@
       "h": "h",
       "m": "m",
       "s": "s"
+    }
+  },
+  "holiday": {
+    "banner": {
+      "lead": "Holiday sale: {plan}",
+      "now": "{now} first year",
+      "rest": "· any yearly plan, until {date}",
+      "until": "Until {date}",
+      "dismiss": "Hide this offer",
+      "wasLabel": "was"
     }
   },
   "docsNav": {

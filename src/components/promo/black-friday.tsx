@@ -59,7 +59,7 @@ const UNITS = ['days', 'hours', 'minutes', 'seconds'] as const;
 const UNIT_KEY = { days: 'd', hours: 'h', minutes: 'm', seconds: 's' } as const;
 
 /** The countdown as cream chips with an ink border and a 2px hard shadow. */
-export function CountdownChips({ left, compact = false }: { left: TimeLeft; compact?: boolean }) {
+export function CountdownChips({ left, compact = false, tone = 'light' }: { left: TimeLeft; compact?: boolean; tone?: 'light' | 'dark' }) {
   const t = useTranslations('blackFriday');
   // Always to the second (Iker, 2026-11-19); compact only tightens the chips.
   // `compact` stays a prop so the bar and the strip can sit in less room.
@@ -68,7 +68,11 @@ export function CountdownChips({ left, compact = false }: { left: TimeLeft; comp
       {UNITS.map((unit) => (
         <span
           key={unit}
-          className={`inline-flex items-end gap-[2px] border-[1.5px] border-ink bg-paper py-[3px] font-mono font-semibold text-ink shadow-[2px_2px_0_#1A1A1A] ${compact ? 'px-[5px]' : 'px-[7px]'}`}
+          className={`inline-flex items-end gap-[2px] py-[3px] font-mono font-semibold ${
+            tone === 'dark'
+              ? 'border border-[#4A4A4A] bg-[#2A2A2A] text-white'
+              : 'border-[1.5px] border-ink bg-paper text-ink shadow-[2px_2px_0_#1A1A1A]'
+          } ${compact ? 'px-[5px]' : 'px-[7px]'}`}
         >
           <span className="text-[14px] leading-[18px] tabular-nums">{String(left[unit]).padStart(2, '0')}</span>
           <span className="text-[11px] leading-[16px]">{t(`units.${UNIT_KEY[unit]}`)}</span>
