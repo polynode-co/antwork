@@ -18527,7 +18527,8 @@
       "now": "{now} el primer año",
       "rest": "· cualquier plan anual, hasta el {date}",
       "until": "Hasta el {date}",
-      "dismiss": "Ocultar esta oferta"
+      "dismiss": "Ocultar esta oferta",
+      "wasLabel": "antes"
     }
   },
   "docsNav": {

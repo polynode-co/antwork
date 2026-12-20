@@ -18527,7 +18527,8 @@
       "now": "{now} first year",
       "rest": "· any yearly plan, until {date}",
       "until": "Until {date}",
-      "dismiss": "Hide this offer"
+      "dismiss": "Hide this offer",
+      "wasLabel": "was"
     }
   },
   "docsNav": {

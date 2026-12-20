@@ -27,7 +27,6 @@ import { CountdownChips } from '@/components/promo/black-friday';
  * without a deploy, and a payer never sees it.
  */
 
-const GARLAND = '/brand/holiday/garland-pine.svg';
 
 /** The offer as the plan pages hold it (`YearlyOfferShown` of kind `holiday`). */
 export interface HolidayOfferShown {
@@ -293,51 +292,37 @@ function useHolidayShown(placement: 'top_bar', endsAt: string | null, percentOff
   }, [placement, endsAt, percentOff]);
 }
 
-/** The bulbs' colours, in the order they repeat along the wire: warm red, green, gold, blue, orange. */
-const BULB_COLORS = ['#E5484D', '#30A46C', '#F5B83D', '#3E8BEA', '#FF6D1F'] as const;
-/** One swag of the garland's wire, px, and how many bulbs hang from it. */
-const SWAG_W = 104;
-const BULBS_PER_SWAG = 4;
-/** Enough bulbs for a 2560px-wide screen; the bar clips the rest. */
-const BULB_COUNT = Math.ceil(2560 / (SWAG_W / BULBS_PER_SWAG));
-
-/** Where the wire is at `x`, px from the top (the garland's curve, at the bar's scale). */
-function wireY(x: number): number {
-  const t = (x % SWAG_W) / SWAG_W;
-  return 2.4 + 26 * t * (1 - t);
-}
+/** The bulbs' colours: warm red, green, gold, blue. */
+const BULB_COLORS = ['#E5484D', '#30A46C', '#F5B83D', '#3E8BEA'] as const;
 
 /**
- * Christmas lights along the garland: small bulbs in five colours, each with
- * a soft glow, fading gently up and down out of step (`holiday-twinkle`, one
- * slow cycle of 2.4 to 4 s per bulb, never a flash). With
- * `prefers-reduced-motion` they stay lit and still. Plain spans with a CSS
- * animation on opacity only, so they cost next to nothing.
+ * A small string of Christmas lights at the bar's left: four coloured bulbs
+ * with a soft glow on a short wire, each fading slowly and out of step
+ * (`holiday-twinkle`, 2.4 to 3.6 s a cycle, never a flash). Lit and still
+ * with `prefers-reduced-motion`. Spans with a CSS opacity animation only.
  */
-export function HolidayLights() {
+export function HolidayLights({ className }: { className?: string }) {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[30px] overflow-hidden">
-      {Array.from({ length: BULB_COUNT }, (_, i) => {
-        const x = (i + 0.5) * (SWAG_W / BULBS_PER_SWAG);
-        const color = BULB_COLORS[i % BULB_COLORS.length];
-        return (
-          <span key={i} className="absolute" style={{ left: x - 3.5, top: wireY(x) }}>
-            <span className="block h-[3px] w-[4px] translate-x-[1px] rounded-[1px] bg-[#3A3A3A]" />
-            <span
-              className="block h-[10px] w-[7px] rounded-full motion-safe:animate-[holiday-twinkle_var(--d)_ease-in-out_infinite]"
-              style={
-                {
-                  backgroundColor: color,
-                  boxShadow: `0 0 6px 2px ${color}88`,
-                  animationDelay: `${-((i * 0.73) % 3.2)}s`,
-                  '--d': `${2.4 + ((i * 0.37) % 1.6)}s`,
-                } as CSSProperties
-              }
-            />
-          </span>
-        );
-      })}
-    </div>
+    <span aria-hidden className={`${className?.includes('absolute') ? '' : 'relative '}inline-block h-[18px] w-[58px] shrink-0 ${className ?? ''}`}>
+      <svg viewBox="0 0 58 18" className="absolute inset-0 h-full w-full">
+        <path d="M0 3 Q14 12 29 3 Q43 12 58 3" fill="none" stroke="#6B6B6B" strokeWidth="1.5" />
+      </svg>
+      {BULB_COLORS.map((color, i) => (
+        <span
+          key={color}
+          className="absolute top-[7px] block h-[9px] w-[6px] rounded-full motion-safe:animate-[holiday-twinkle_var(--d)_ease-in-out_infinite]"
+          style={
+            {
+              left: [4, 18, 33, 47][i],
+              backgroundColor: color,
+              boxShadow: `0 0 6px 2px ${color}99`,
+              animationDelay: `${-i * 0.9}s`,
+              '--d': `${2.4 + i * 0.4}s`,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </span>
   );
 }
 
@@ -348,7 +333,7 @@ export interface HolidayServerOffer {
 }
 
 /** The bar's fixed heights: one line on a wide screen, two on a phone. The space is reserved before anything loads. */
-const TOP_BAR_HEIGHT = 'h-[88px] sm:h-[62px]';
+const TOP_BAR_HEIGHT = 'h-[64px] sm:h-[42px]';
 
 const DISMISS_KEY = 'antwork:holiday-bar-hidden';
 const DISMISS_EVENT = 'antwork:holiday-bar-hidden';
@@ -445,34 +430,35 @@ export function HolidayTopBar({ serverOffer, placement }: { serverOffer?: Holida
     window.dispatchEvent(new Event(DISMISS_EVENT));
   };
   return (
-    <div className={`relative shrink-0 overflow-hidden border-b border-[#F3D2BC] bg-flame-tint ${TOP_BAR_HEIGHT}`}>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[28px] bg-repeat-x"
-        style={{ backgroundImage: `url(${GARLAND})`, backgroundSize: '104px 32px' }}
-      />
-      <HolidayLights />
+    <div className={`relative shrink-0 overflow-hidden bg-ink text-white ${TOP_BAR_HEIGHT}`}>
       <Link
         href={'/pricing?interval=year' as never}
         onClick={() => trackEvent(EVENTS.PROMO_OFFER_CLICKED, { offer: HOLIDAY_OFFER_KIND, placement: 'top_bar' })}
-        className="relative flex h-full flex-col items-center justify-start gap-1 px-10 pt-[30px] text-[13px] sm:flex-row sm:justify-center sm:gap-3 sm:text-[14px]"
+        className="flex h-full flex-col items-center justify-center gap-1 pl-11 pr-7 text-[13px] sm:flex-row sm:gap-3 sm:px-10"
       >
-        <span className="flex flex-wrap items-baseline justify-center gap-x-1.5 font-sans text-ink">
+        <span className="flex flex-wrap items-center justify-center gap-x-1.5">
+          <HolidayLights className="mr-1 hidden sm:inline-block" />
           <span className="font-semibold">{t('banner.lead', vars)}</span>
-          <s className="text-[#9A948C]">{vars.was}</s>
-          <span className="font-bold text-[#C2410C]">{t('banner.now', vars)}</span>
-          <span className="hidden text-ink-soft md:inline">{t('banner.rest', vars)}</span>
+          {/* A line you can see on black, and words for a screen reader. */}
+          <s className="text-[#BDBDBD] decoration-white decoration-[1.5px]">
+            <span className="sr-only">{t('banner.wasLabel')} </span>
+            {vars.was}
+          </s>
+          <span className="font-bold text-[#FF8A4C]">{t('banner.now', vars)}</span>
+          <span className="hidden text-[#CFCFCF] md:inline">{t('banner.rest', vars)}</span>
         </span>
-        <span className="flex h-[24px] items-center gap-2">
-          <span className="font-sans text-[12px] text-ink-soft md:hidden">{t('banner.until', vars)}</span>
-          {left ? <CountdownChips left={left} compact /> : null}
+        <span className="flex h-[22px] items-center gap-2">
+          <span className="whitespace-nowrap font-sans text-[11px] text-[#CFCFCF] md:hidden">{t('banner.until', vars)}</span>
+          {left ? <CountdownChips left={left} compact tone="dark" /> : null}
         </span>
       </Link>
+      {/* On a phone the lights sit at the left edge, beside both lines. */}
+      <HolidayLights className="absolute left-1 top-1/2 origin-left -translate-y-1/2 scale-[0.65] sm:hidden" />
       <button
         type="button"
         onClick={dismiss}
         aria-label={t('banner.dismiss')}
-        className="absolute right-2 top-[30px] p-1 text-ink hover:opacity-70 sm:right-3 sm:top-[33px]"
+        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-white hover:opacity-70 sm:right-3"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
       </button>

@@ -241,7 +241,8 @@ export function LandingV5({
     <>
 
       <div className="relative bg-[#FFFEF9] pb-24 md:pb-[120px]">
-        <HeroGrid />
+        {/* While the holiday sale is open the snow is the hero's backdrop, so its squared paper steps aside. */}
+        {snow ? null : <HeroGrid />}
         <PageGrid />
 
         {/* Hero */}
