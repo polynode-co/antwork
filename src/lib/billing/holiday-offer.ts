@@ -88,3 +88,10 @@ export function activeHolidayOfferEnd(nowMs: number = Date.now(), offer: Holiday
   if (!offer) return null;
   return nowMs >= offer.startsAt && nowMs < offer.endsAt ? offer.endsAt : null;
 }
+
+/** The open sale as a page shows it (percentage and ISO end), or `null`: what the public layout renders the top bar from. */
+export function holidaySaleNow(nowMs: number = Date.now()): { percentOff: number; endsAt: string } | null {
+  const offer = holidayOffer();
+  const end = activeHolidayOfferEnd(nowMs, offer);
+  return offer && end !== null ? { percentOff: offer.percentOff, endsAt: new Date(end).toISOString() } : null;
+}

@@ -4,7 +4,7 @@
  * comped), where it ranks among the yearly offers, what an AI and the API are
  * told, and the email that announces it. Windows and coupons here are invented.
  */
-import { DEFAULT_HOLIDAY_OFFER, HOLIDAY_OFFER_KIND, activeHolidayOfferEnd, holidayOffer } from '@/lib/billing/holiday-offer'
+import { DEFAULT_HOLIDAY_OFFER, HOLIDAY_OFFER_KIND, activeHolidayOfferEnd, holidayOffer, holidaySaleNow } from '@/lib/billing/holiday-offer'
 import { PLANS, activeYearlyOffer } from '@/lib/billing/entitlements'
 import { billingContext } from '@/lib/billing/billing-context'
 import { holidaySale } from '@/lib/emails/lifecycle/holiday-sale'
@@ -60,6 +60,17 @@ describe('holidayOffer', () => {
     expect(activeHolidayOfferEnd(Date.parse('2031-12-19T22:59:59Z'), offer)).toBeNull()
     expect(activeHolidayOfferEnd(INSIDE, offer)).toBe(END)
     expect(activeHolidayOfferEnd(END, offer)).toBeNull()
+  })
+})
+
+describe('holidaySaleNow (what the top bar is rendered from)', () => {
+  it('gives the percentage and the ISO end while open, and nothing before, after or switched off', () => {
+    process.env.HOLIDAY_OFFER = JSON.stringify(BASE)
+    expect(holidaySaleNow(INSIDE)).toEqual({ percentOff: 50, endsAt: new Date(END).toISOString() })
+    expect(holidaySaleNow(END)).toBeNull()
+    expect(holidaySaleNow(Date.parse('2031-12-01T00:00:00Z'))).toBeNull()
+    process.env.HOLIDAY_OFFER = JSON.stringify({ ...BASE, enabled: false })
+    expect(holidaySaleNow(INSIDE)).toBeNull()
   })
 })
 

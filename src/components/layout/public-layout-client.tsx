@@ -6,6 +6,7 @@ import { ErrorBoundary } from '@/components/common/error-boundary';
 import { GoogleOneTap } from '@/components/auth/google-one-tap';
 import { Toaster } from '@/components/ui/sonner';
 import { BlackFridayBar } from '@/components/promo/black-friday';
+import { HolidayTopBar, type HolidayServerOffer } from '@/components/promo/holiday';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useRouteStyled } from '@/components/layout/critical-styles';
 
@@ -24,7 +25,14 @@ const NO_PROMO = /\/(oauth|client|connect|auth|login|reset-password|verify-email
 // a cream page, and force components to carry defensive `dark:` light-locks to
 // undo it. Removing it is what lets the app and the marketing site share one
 // ground.
-export function PublicLayoutClient({ children }: { children: React.ReactNode }) {
+export function PublicLayoutClient({
+  children,
+  holidayOffer = null,
+}: {
+  children: React.ReactNode;
+  /** The holiday sale as the server saw it at render (`holiday-offer.ts`), so the top bar's room is in the HTML. */
+  holidayOffer?: HolidayServerOffer | null;
+}) {
   const pathname = useSafePathname();
   const promo = !NO_PROMO.test(pathname ?? '');
   // Hidden only for the moment after a client-side navigation from an
@@ -38,6 +46,7 @@ export function PublicLayoutClient({ children }: { children: React.ReactNode }) 
         <GoogleOneTap />
         <div className="min-h-screen bg-paper" style={styled ? undefined : { visibility: 'hidden' }}>
           {promo && <BlackFridayBar />}
+          {promo && <HolidayTopBar placement="public" serverOffer={holidayOffer} />}
           {children}
         </div>
         <Toaster 

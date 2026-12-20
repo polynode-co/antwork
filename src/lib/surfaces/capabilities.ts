@@ -1577,7 +1577,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'limits',
     label: 'The holiday sale: 50% off the first year of any yearly plan until 31 December, for anyone not paying',
     web: okNote(
-      'The pricing page shows a card with the countdown above the switch, which opens on yearly with the first-year prices struck through; signed-in Free and trial readers get a strip in the app, and Plan & billing names it beside any trial-end first month off. Checkout applies the coupon by itself on a yearly plan (`billing/holiday-offer.ts`, `holidayOffer` in plans.json, `HOLIDAY_OFFER` to switch it off or move its end).',
+      'A slim bar above the header of every public page and the app shows Pro\'s yearly price struck through next to its first year, the last day and the countdown, linking to the pricing page, which opens on yearly with the first-year prices struck through under falling snow; Plan & billing names it beside any trial-end first month off. Checkout applies the coupon by itself on a yearly plan (`billing/holiday-offer.ts`, `holidayOffer` in plans.json, `HOLIDAY_OFFER` to switch it off or move its end).',
       'src/components/promo/holiday.tsx',
       'src/lib/billing/holiday-offer.ts',
     ),

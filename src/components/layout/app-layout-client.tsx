@@ -8,7 +8,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { BlackFridayAppStrip } from '@/components/promo/black-friday'
-import { HolidayAppStrip } from '@/components/promo/holiday'
+import { HolidayTopBar } from '@/components/promo/holiday'
 
 export function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const { currentWorkspace } = useWorkspace()
@@ -38,7 +38,7 @@ export function AppLayoutInner({ children }: { children: React.ReactNode }) {
       <div className={showChrome ? 'flex flex-row h-svh w-full overflow-hidden bg-shell' : 'contents'}>
         <div className={showChrome ? 'flex-1 min-w-0 flex flex-col overflow-hidden' : 'contents'}>
           {showChrome ? <BlackFridayAppStrip /> : null}
-          {showChrome ? <HolidayAppStrip /> : null}
+          {showChrome ? <HolidayTopBar placement="app" /> : null}
           {children}
         </div>
       </div>

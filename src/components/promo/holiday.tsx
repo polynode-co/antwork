@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
+import { useAuth } from '@/components/auth/auth-context';
 import { offerFigures } from '@/lib/billing/black-friday-visibility';
 import { PAID_PLAN_NAMES } from '@/lib/billing/entitlements';
 import { HOLIDAY_OFFER_KIND } from '@/lib/billing/holiday-offer';
@@ -18,17 +18,15 @@ import { CountdownChips } from '@/components/promo/black-friday';
 /**
  * The holiday sale (`billing/holiday-offer.ts`), from the Pencil board
  * "Holiday sale · pricing, in-app, email (2026-12-20)" in antwork.pen ("Hero
- * alt 4"): a slim banner with a pine-and-orange-bauble garland across the top
- * of the pricing hero, snow falling over the whole hero and piling up along
- * its bottom edge, and a slim strip in the app with Antwork's own line-drawn
- * ants carrying a gift (`public/brand/holiday/ants-gift.svg`, drawn in
- * Pencil, not generated). The offer itself always comes from
+ * alt 4"): a slim bar with a pine-and-orange-bauble garland at the very top
+ * of every page, public and in the app, above the site header
+ * (`HolidayTopBar`), and on `/pricing` snow falling over the whole hero and
+ * piling up along its bottom edge. The offer itself always comes from
  * the server (a visitor's `/api/billing/launch-offer`, a signed-in reader's
  * plans summary), so `HOLIDAY_OFFER` can switch it off or move its end
  * without a deploy, and a payer never sees it.
  */
 
-const ANTS = '/brand/holiday/ants-gift.svg';
 const GARLAND = '/brand/holiday/garland.svg';
 
 /** The offer as the plan pages hold it (`YearlyOfferShown` of kind `holiday`). */
@@ -273,7 +271,7 @@ export function SnowFloor({ className }: { className?: string }) {
 }
 
 /** `promo_offer_shown` once per deadline per placement per browser. */
-function useHolidayShown(placement: 'pricing' | 'app_strip', endsAt: string | null, percentOff: number | null) {
+function useHolidayShown(placement: 'top_bar', endsAt: string | null, percentOff: number | null) {
   useEffect(() => {
     if (!endsAt) return;
     const key = `antwork:holiday-shown:${placement}:${endsAt}`;
@@ -294,106 +292,139 @@ function useHolidayShown(placement: 'pricing' | 'app_strip', endsAt: string | nu
   }, [placement, endsAt, percentOff]);
 }
 
-/**
- * The slim festive banner across the top of the pricing hero (Pencil "Hero
- * alt 4"): a garland along its top edge, Pro's yearly price struck through
- * next to its first year with the sale, the last day and the countdown. On a
- * phone the price and the countdown take a line each.
- */
-export function HolidayBanner({ offer }: { offer: HolidayOfferShown }) {
-  const t = useTranslations('holiday');
-  const locale = useLocale();
-  const left = useTimeLeft(offer.endsAt);
-  useHolidayShown('pricing', left ? offer.endsAt : null, offer.percentOff);
-  if (!left) return null;
-  const { first, yearly } = offerFigures(offer.percentOff, locale);
-  const vars = { plan: PAID_PLAN_NAMES.builder, was: yearly, now: first, date: lastDay(offer.endsAt, locale) };
-  return (
-    <div className="relative overflow-hidden border-b border-[#F3D2BC] bg-flame-tint">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[44px] bg-repeat-x"
-        style={{ backgroundImage: `url(${GARLAND})`, backgroundSize: '176px 54px' }}
-      />
-      <div className="relative flex flex-col items-center gap-1.5 px-4 pb-3 pt-[42px] text-[14px] sm:flex-row sm:justify-center sm:gap-3 sm:pb-3.5">
-        <p className="flex flex-wrap items-baseline justify-center gap-x-1.5 font-sans text-ink">
-          <span className="font-semibold">{t('banner.lead', vars)}</span>
-          <s className="text-[#9A948C]">{vars.was}</s>
-          <span className="font-bold text-[#C2410C]">{t('banner.now', vars)}</span>
-          <span className="hidden text-ink-soft sm:inline">{t('banner.rest', vars)}</span>
-        </p>
-        <span className="flex items-center gap-2">
-          <span className="font-sans text-[13px] text-ink-soft sm:hidden">{t('banner.until', vars)}</span>
-          <CountdownChips left={left} compact />
-        </span>
-      </div>
-    </div>
-  );
+/** The sale as the server knows it at render time, so the top bar's room is reserved in the HTML. */
+export interface HolidayServerOffer {
+  percentOff: number;
+  endsAt: string;
 }
 
-const DISMISS_KEY = 'antwork:holiday-strip-hidden';
-const noSubscribe = () => () => {};
+/** The bar's fixed heights: one line on a wide screen, two on a phone. The space is reserved before anything loads. */
+const TOP_BAR_HEIGHT = 'h-[88px] sm:h-[62px]';
+
+const DISMISS_KEY = 'antwork:holiday-bar-hidden';
+const DISMISS_EVENT = 'antwork:holiday-bar-hidden';
+const subscribeDismiss = (onChange: () => void) => {
+  window.addEventListener(DISMISS_EVENT, onChange);
+  return () => window.removeEventListener(DISMISS_EVENT, onChange);
+};
 const readDismissed = () => {
   try {
-    return window.localStorage.getItem(DISMISS_KEY);
+    return window.sessionStorage.getItem(DISMISS_KEY);
   } catch {
-    // error-reporting: log-only — storage blocked (private mode); the strip just shows
+    // error-reporting: log-only — storage blocked (private mode); the bar just shows
     return null;
   }
 };
 const noDismissed = () => null;
+const noSubscribeHydrated = () => () => {};
+const isClient = () => true;
+const isServer = () => false;
+
+let visitorOfferRequest: Promise<HolidayServerOffer | null> | null = null;
+
+/** The sale as `/api/billing/launch-offer` answers it now: catches `HOLIDAY_OFFER` switched off after a page was rendered. */
+function useLiveVisitorOffer(wanted: boolean): HolidayServerOffer | null | undefined {
+  const [offer, setOffer] = useState<HolidayServerOffer | null | undefined>(undefined);
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    visitorOfferRequest ??= fetch('/api/billing/launch-offer')
+      .then((r) => (r.ok ? (r.json() as Promise<{ holidayOffer?: HolidayServerOffer | null }>) : null))
+      .then((body) => (body?.holidayOffer && typeof body.holidayOffer.endsAt === 'string' ? body.holidayOffer : null))
+      .catch(() => {
+        // error-reporting: log-only — without an answer the bar keeps what the page was rendered with.
+        return undefined as unknown as null;
+      });
+    void visitorOfferRequest.then((o) => {
+      if (live) setOffer(o);
+    });
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+  return offer;
+}
 
 /**
- * A slim strip at the top of the app for a signed-in reader whose plans
- * summary carries the sale (not paying, not comped). Dismissed until the
- * deadline moves.
+ * The holiday sale's bar at the very top of every page, above the site
+ * header (Pencil "Hero alt 4"): a garland along its top edge, Pro's yearly
+ * price struck through next to its first year with the sale, the last day and
+ * the countdown, linking to `/pricing` (which opens on yearly). One line on a
+ * wide screen, two on a phone, at a fixed height.
+ *
+ * Who sees it: on the public site, `serverOffer` is what the server rendered
+ * (so the room is in the HTML and nothing shifts); a visitor keeps it, a
+ * signed-in reader keeps it only once their plans summary says they can take
+ * the sale (a payer or a comp loses it). In the app (`serverOffer` absent) it
+ * shows from the summary alone. Dismissed with its x for the session.
  */
-export function HolidayAppStrip() {
+export function HolidayTopBar({ serverOffer, placement }: { serverOffer?: HolidayServerOffer | null; placement: 'public' | 'app' }) {
   const t = useTranslations('holiday');
   const locale = useLocale();
   const { subscription } = useSubscriptionContext();
+  const { user, loading: authLoading } = useAuth();
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
-  const offer = plans?.yearlyOffer?.kind === 'holiday' ? plans.yearlyOffer : null;
-  const endsAt = offer?.endsAt ?? null;
-  const left = useTimeLeft(endsAt ?? '');
-  const stored = useSyncExternalStore(noSubscribe, readDismissed, noDismissed);
-  const [hidden, setHidden] = useState(false);
-  const showing = Boolean(offer && endsAt && left && !hidden && stored !== endsAt);
-  useHolidayShown('app_strip', showing ? endsAt : null, offer?.percentOff ?? null);
-  if (!offer || !endsAt || !left || !showing) return null;
-  const vars = { percent: offer.percentOff, date: lastDay(endsAt, locale) };
+  const summaryOffer = plans ? (plans.yearlyOffer?.kind === 'holiday' ? plans.yearlyOffer : null) : undefined;
+  const visitor = placement === 'public' && !authLoading && user === null;
+  const live = useLiveVisitorOffer(visitor && Boolean(serverOffer));
+  // undefined: not known yet (keep what the server rendered); null: not theirs.
+  const offer: HolidayServerOffer | null | undefined =
+    placement === 'app'
+      ? (summaryOffer ?? null)
+      : user !== null && summaryOffer !== undefined
+        ? summaryOffer
+        : visitor && live !== undefined
+          ? live
+          : serverOffer;
+  const endsAt = offer?.endsAt ?? '';
+  const left = useTimeLeft(endsAt);
+  const dismissed = useSyncExternalStore(subscribeDismiss, readDismissed, noDismissed);
+  // In the browser, no time left means the deadline passed; in the server HTML it is only not counted yet.
+  const hydrated = useSyncExternalStore(noSubscribeHydrated, isClient, isServer);
+  const ended = Boolean(endsAt) && hydrated && left === null;
+  const showing = Boolean(offer) && !ended && dismissed !== endsAt;
+  useHolidayShown('top_bar', showing && left ? endsAt : null, offer?.percentOff ?? null);
+  if (!offer || !showing) return null;
+  const { first, yearly } = offerFigures(offer.percentOff, locale);
+  const vars = { plan: PAID_PLAN_NAMES.builder, was: yearly, now: first, date: lastDay(endsAt, locale) };
   const dismiss = () => {
-    setHidden(true);
     try {
-      window.localStorage.setItem(DISMISS_KEY, endsAt);
+      window.sessionStorage.setItem(DISMISS_KEY, endsAt);
     } catch {
-      // error-reporting: log-only — storage blocked; hidden for this visit only
+      // error-reporting: log-only — storage blocked; hidden until the next page
     }
+    window.dispatchEvent(new Event(DISMISS_EVENT));
   };
   return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-[#F3D2BC] bg-flame-tint px-3 py-1.5 text-ink sm:px-4">
+    <div className={`relative shrink-0 overflow-hidden border-b border-[#F3D2BC] bg-flame-tint ${TOP_BAR_HEIGHT}`}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[28px] bg-repeat-x"
+        style={{ backgroundImage: `url(${GARLAND})`, backgroundSize: '104px 32px' }}
+      />
       <Link
-        href={'/billing?interval=year' as never}
-        onClick={() => trackEvent(EVENTS.PROMO_OFFER_CLICKED, { offer: HOLIDAY_OFFER_KIND, placement: 'app_strip' })}
-        className="flex min-w-0 flex-1 items-center justify-center gap-3"
+        href={'/pricing?interval=year' as never}
+        onClick={() => trackEvent(EVENTS.PROMO_OFFER_CLICKED, { offer: HOLIDAY_OFFER_KIND, placement: 'top_bar' })}
+        className="relative flex h-full flex-col items-center justify-start gap-1 px-10 pt-[30px] text-[13px] sm:flex-row sm:justify-center sm:gap-3 sm:text-[14px]"
       >
-        <Image src={ANTS} alt="" width={48} height={30} className="h-[30px] w-[48px] shrink-0" aria-hidden />
-        <span className="min-w-0 font-ibm-plex text-[13px] font-semibold">
-          <span className="hidden md:inline">{t('app.message', vars)}</span>
-          <span className="md:hidden">{t('app.short', vars)}</span>
+        <span className="flex flex-wrap items-baseline justify-center gap-x-1.5 font-sans text-ink">
+          <span className="font-semibold">{t('banner.lead', vars)}</span>
+          <s className="text-[#9A948C]">{vars.was}</s>
+          <span className="font-bold text-[#C2410C]">{t('banner.now', vars)}</span>
+          <span className="hidden text-ink-soft md:inline">{t('banner.rest', vars)}</span>
         </span>
-        <span className="hidden lg:inline">
-          <CountdownChips left={left} compact />
-        </span>
-        <span className="hidden shrink-0 bg-ink px-2.5 py-1 font-sans text-[12px] font-semibold text-paper md:inline">
-          {t('app.cta')} →
-        </span>
-        <span className="font-sans text-[15px] font-semibold md:hidden" aria-hidden>
-          →
+        <span className="flex h-[24px] items-center gap-2">
+          <span className="font-sans text-[12px] text-ink-soft md:hidden">{t('banner.until', vars)}</span>
+          {left ? <CountdownChips left={left} compact /> : null}
         </span>
       </Link>
-      <button type="button" onClick={dismiss} aria-label={t('app.dismiss')} className="shrink-0 p-1 text-ink hover:opacity-70">
-        <X className="h-4 w-4" aria-hidden />
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label={t('banner.dismiss')}
+        className="absolute right-2 top-[30px] p-1 text-ink hover:opacity-70 sm:right-3 sm:top-[33px]"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden />
       </button>
     </div>
   );

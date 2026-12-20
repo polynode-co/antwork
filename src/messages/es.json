@@ -18526,12 +18526,7 @@
       "lead": "Rebajas de Navidad: {plan}",
       "now": "{now} el primer año",
       "rest": "· cualquier plan anual, hasta el {date}",
-      "until": "Hasta el {date}"
-    },
-    "app": {
-      "message": "Rebajas de Navidad: un {percent}% menos en tu primer año de cualquier plan anual, hasta el {date}.",
-      "short": "Rebajas de Navidad: {percent}% menos en planes anuales, hasta el {date}",
-      "cta": "Ver planes anuales",
+      "until": "Hasta el {date}",
       "dismiss": "Ocultar esta oferta"
     }
   },

@@ -7,7 +7,7 @@ import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
 import { usePlanReader } from './plan-cards';
 import { BlackFridayStamp, usePromoOffer } from '@/components/promo/black-friday';
-import { HolidayBanner, SnowFloor, Snowfall } from '@/components/promo/holiday';
+import { SnowFloor, Snowfall } from '@/components/promo/holiday';
 import { offerFigures } from '@/lib/billing/black-friday-visibility';
 import type { Interval } from './plan-prices';
 
@@ -118,14 +118,3 @@ export function PricingHeader({
 
 /** The snow bank's height on a wide screen, where flakes land and fade. */
 const FLOOR_PX = 40;
-
-/**
- * The holiday sale's slim banner across the top of `/pricing`'s hero (Pencil
- * "Hero alt 4"), for whoever can take it; nothing otherwise, or during Black
- * Friday.
- */
-export function PricingHolidayBanner() {
-  const yearlyOffer = usePlanReader().yearlyOffer;
-  const promo = usePromoOffer();
-  return !promo && yearlyOffer?.kind === 'holiday' ? <HolidayBanner offer={yearlyOffer} /> : null;
-}

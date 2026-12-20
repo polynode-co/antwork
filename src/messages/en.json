@@ -18526,12 +18526,7 @@
       "lead": "Holiday sale: {plan}",
       "now": "{now} first year",
       "rest": "· any yearly plan, until {date}",
-      "until": "Until {date}"
-    },
-    "app": {
-      "message": "Holiday sale: {percent}% off your first year of any yearly plan, until {date}.",
-      "short": "Holiday sale: {percent}% off yearly plans, until {date}",
-      "cta": "See yearly plans",
+      "until": "Until {date}",
       "dismiss": "Hide this offer"
     }
   },

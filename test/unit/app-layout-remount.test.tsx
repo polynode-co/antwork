@@ -17,7 +17,7 @@ jest.mock('@/contexts/background-jobs-context', () => ({ BackgroundJobsProvider:
 jest.mock('@/components/ui/background-jobs-tracker', () => ({ BackgroundJobsTracker: () => null }))
 jest.mock('@/components/ui/tooltip', () => ({ TooltipProvider: () => null }))
 jest.mock('@/components/promo/black-friday', () => ({ BlackFridayAppStrip: () => null }))
-jest.mock('@/components/promo/holiday', () => ({ HolidayAppStrip: () => null }))
+jest.mock('@/components/promo/holiday', () => ({ HolidayTopBar: () => null }))
 
 import React from 'react'
 import { readFileSync } from 'node:fs'
