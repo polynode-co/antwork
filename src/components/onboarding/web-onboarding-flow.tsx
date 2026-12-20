@@ -333,7 +333,11 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
     [complete, step]
   )
 
-  const primary: { label: string; icon: 'arrow' | 'check'; disabled: boolean; run: () => void } = (() => {
+  const plan = aiConnectPlan(answers.ai)
+  const aiName = plan.kind === 'prompt' ? t('yourAi') : plan.client.name
+
+  // `unlocks` says what enables a Continue that waits on the outside world (shown beside it while disabled).
+  const primary: { label: string; icon: 'arrow' | 'check'; disabled: boolean; run: () => void; unlocks?: string } = (() => {
     switch (step) {
       case 'found_via':
         return {
@@ -375,7 +379,13 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
           run: () => void withSave(saveCadence, { value: answers.postsPerWeek ?? null }),
         }
       case 'connect_ai':
-        return { label: t('continue'), icon: 'arrow', disabled: !aiConnected, run: () => complete({ client: activeClient?.clientName }) }
+        return {
+          label: t('continue'),
+          icon: 'arrow',
+          disabled: !aiConnected,
+          unlocks: t('connectAi.unlocks', { ai: aiName }),
+          run: () => complete({ client: activeClient?.clientName }),
+        }
       case 'connect_socials':
         return {
           label: t('continue'),
@@ -384,7 +394,13 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
           run: () => complete({ connected: connectedPlatforms }),
         }
       case 'first_post':
-        return { label: t('continue'), icon: 'arrow', disabled: !firstPost, run: () => complete({ status: firstPost?.status }) }
+        return {
+          label: t('continue'),
+          icon: 'arrow',
+          disabled: !firstPost,
+          unlocks: t('firstPost.unlocks'),
+          run: () => complete({ status: firstPost?.status }),
+        }
       case 'done':
         return { label: t('done.cta'), icon: 'check', disabled: busy, run: () => void finish('completed') }
     }
@@ -439,9 +455,6 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
 
   // ---- Pages -------------------------------------------------------------------------------------------------------
 
-  const plan = aiConnectPlan(answers.ai)
-  const aiName =
-    plan.kind === 'prompt' ? t('yourAi') : plan.client.name
   const networkFor = firstPostNetwork(answers.networks, connectedPlatforms)
 
   let page: ReactNode
@@ -624,7 +637,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
         <Question n={index + 1} total={counted} title={t('connectAi.title', { ai: aiName })} sub={t(`connectAi.sub.${plan.kind}`, { ai: aiName })} headingRef={headingRef}>
           <LiveStatus
             done={aiConnected}
-            waiting={t('connectAi.waiting', { ai: aiName })}
+            waiting={t('connectAi.unlocks', { ai: aiName })}
             doneText={t('connectAi.connected', {
               ai: activeClient ? (matchMcpClient(activeClient.clientName)?.name ?? activeClient.clientName) : aiName,
             })}
@@ -659,7 +672,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
         <Question n={index + 1} total={counted} title={t('firstPost.title')} sub={t('firstPost.sub', { ai: aiName })} headingRef={headingRef}>
           <LiveStatus
             done={Boolean(firstPost)}
-            waiting={t('firstPost.waiting')}
+            waiting={t('firstPost.unlocks')}
             doneText={
               firstPost?.status === 'published'
                 ? t('firstPost.published')
@@ -759,7 +772,12 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3.5 px-4 pb-7 pt-5 sm:px-12">
+      {primary.disabled && primary.unlocks && (
+        <p id="onboarding-continue-unlocks" className="shrink-0 px-4 pt-4 text-right font-sans text-[13px] text-ink-soft sm:px-12">
+          {primary.unlocks}
+        </p>
+      )}
+      <div className={cn('flex shrink-0 items-center gap-3.5 px-4 pb-7 sm:px-12', primary.disabled && primary.unlocks ? 'pt-2' : 'pt-5')}>
         {index > 0 && step !== 'done' && (
           <button
             type="button"
@@ -789,6 +807,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
           type="button"
           onClick={primary.run}
           disabled={primary.disabled}
+          aria-describedby={primary.disabled && primary.unlocks ? 'onboarding-continue-unlocks' : undefined}
           className="inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-ink bg-flame px-[22px] py-3 font-sans text-[15px] font-semibold text-ink shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)] transition-[transform,box-shadow] duration-100 hover:-translate-y-[1px] hover:shadow-[0_4px_0_0_theme(colors.ink.DEFAULT)] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)]"
         >
           {primary.label}

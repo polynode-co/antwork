@@ -7782,7 +7782,7 @@
           "steps": "Follow these steps in {ai}. This page turns green as soon as {ai} calls Antwork for the first time.",
           "prompt": "Paste this prompt into your AI and it sets Antwork up itself. This page turns green on its first call."
         },
-        "waiting": "Waiting for {ai}'s first call…",
+        "unlocks": "Continue unlocks when {ai} makes its first call",
         "connected": "{ai} is connected",
         "another": "I use a different AI"
       },
@@ -7800,7 +7800,7 @@
         "anyNetwork": "social",
         "copy": "Copy prompt",
         "copied": "Copied",
-        "waiting": "Waiting for your first post to be scheduled…",
+        "unlocks": "Continue unlocks when your first post is scheduled",
         "scheduled": "Your first post is scheduled",
         "published": "Your first post is published",
         "pendingApproval": "Your first post is waiting for approval"
