@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAdminToken } from '@/lib/admin-auth';
 import { stripeSecretKey } from '@/lib/billing/billing-off';
+import { invoiceHeldChargeAsSpanishVat } from '@/lib/billing/invoicing/foreign-vat-as-spanish';
 import { backfillTicketbaiInvoices } from '@/lib/billing/invoicing/ticketbai-backfill';
 import {
   cancelChargeInvoice,
@@ -27,6 +28,16 @@ import {
  *      number, each document Batuz rejected (fix its cause in Stripe first).
  *      `{ chargeId, cancel: true }` → cancels (anulación) an accepted invoice
  *      issued in error. Never for a refund: that is a corrective.
+ *      `{ chargeId, asSpanishVat: true }` → invoices a charge held as
+ *      `other_eu_vat` (Stripe charged another EU country's VAT) with Spanish
+ *      VAT on the same total (`foreign-vat-as-spanish.ts`): each taxed line's
+ *      base and VAT are worked back from its amount with tax, so the invoice
+ *      is what was charged, in euros, to the cent. The buyer is never emailed
+ *      it. With `dryRun: true` it answers the invoice it would issue (`type`,
+ *      `series`, `lines`, `total`, `note`) and writes nothing. Any other
+ *      charge is refused with a 400: `not_on_admin_list`, `not_other_eu_vat`,
+ *      or `still_needs_attention` with the `reason`. Safe to repeat: a second
+ *      run issues nothing again. Without `asSpanishVat` such a charge stays held.
  *      `{ all: true }` → runs every failed or waiting charge.
  *      `{ backfill: { from, to?, dryRun?, limit? } }` → the paid charges made
  *      from `from` to `to` (`YYYY-MM-DD` UTC days, both included, or ISO
@@ -104,6 +115,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(result, { status: 'error' in result ? 503 : 200 });
     } catch (error) {
       return serverErrorResponse(error, 'api.admin.ticketbai_invoices.backfill', { body: { error: 'backfill_failed' } });
+    }
+  }
+
+  if (body?.asSpanishVat === true) {
+    if (typeof body.chargeId !== 'string' || !CHARGE_ID.test(body.chargeId)) {
+      return NextResponse.json({ error: 'chargeId_required' }, { status: 400 });
+    }
+    try {
+      const result = await invoiceHeldChargeAsSpanishVat(stripe, body.chargeId, { dryRun: body.dryRun === true });
+      if ('error' in result) return NextResponse.json(result, { status: 503 });
+      if ('refused' in result) {
+        const { refused, ...why } = result;
+        return NextResponse.json({ error: refused, ...why }, { status: 400 });
+      }
+      return NextResponse.json(result);
+    } catch (error) {
+      return serverErrorResponse(error, 'api.admin.ticketbai_invoices.as_spanish_vat', {
+        body: { error: 'as_spanish_vat_failed', message: (error instanceof Error ? error.message : String(error)).slice(0, 500) },
+      });
     }
   }
 

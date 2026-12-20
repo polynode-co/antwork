@@ -88,7 +88,7 @@ jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: () => db }))
 jest.mock('@/lib/log', () => ({ log: { warn: jest.fn(), info: jest.fn(), error: jest.fn() } }))
 
 import { eurRateForCharge, ecbEurPer, parseEcbXml, toEur, formatOriginal } from '@/lib/billing/invoicing/exchange-rate'
-import { invoiceTotals, planCorrective, planInvoice, type ChargeFacts, type InvoiceLine } from '@/lib/billing/invoicing/invoice-plan'
+import { FOREIGN_VAT_AS_SPANISH_NOTE, invoiceTotals, planCorrective, planInvoice, type ChargeFacts, type InvoiceLine } from '@/lib/billing/invoicing/invoice-plan'
 import {
   createBody,
   parseWebhookBody,
@@ -104,6 +104,7 @@ import {
   applyProviderStatuses,
   cancelChargeInvoice,
   chargeOutcome,
+  customerTaxDocument,
   reconcileSince,
   reconcileTicketbaiInvoices,
   syncChargeInvoices,
@@ -112,6 +113,7 @@ import {
   type ChargeInvoiceRecord,
 } from '@/lib/billing/invoicing/ticketbai-invoicing'
 import { backfillTicketbaiInvoices, type BackfillResult } from '@/lib/billing/invoicing/ticketbai-backfill'
+import { invoiceHeldChargeAsSpanishVat } from '@/lib/billing/invoicing/foreign-vat-as-spanish'
 import { renderInvoicePdf } from '@/lib/billing/invoicing/invoice-pdf'
 import { renderTaxDocumentEmail } from '@/lib/billing/invoicing/tax-document-email'
 import { log } from '@/lib/log'
@@ -285,6 +287,78 @@ describe('the invoice plan', () => {
 
   it('holds a plan change taxed in another EU country as OSS VAT, its credit line included', () => {
     expect(planInvoice(planChange('AT', 20, [-17, 1800]))).toMatchObject({ kind: 'needs_attention', reason: 'other_eu_vat' })
+  })
+
+  describe("with another EU country's VAT invoiced as Spanish VAT (an admin's option)", () => {
+    const asSpanish = { foreignEuVatAsSpanish: true }
+    const cents = (n: number) => Math.round(n * 100)
+
+    it('splits each line at 21 % from its amount with tax, so the total is the charge to the cent (DE 19 %)', () => {
+      const de = [{ amount: 361, taxableAmount: 1900, percentage: 19, country: 'DE', taxabilityReason: 'standard_rated' }]
+      const charge = facts({ amount: 2261, buyer: { name: null, email: 'a@example.com', address: { ...spainAddress, country: 'DE' }, taxIds: [] }, lines: [line(de)] })
+      const plan = planInvoice(charge, asSpanish)
+      if (plan.kind !== 'issue') throw new Error(plan.detail)
+      expect(plan.type).toBe('simplified')
+      // 22.61 / 1.21 = 18.686: the base to the cent, and the VAT the rest.
+      expect(plan.lines).toEqual([{ description: '1 × Pro', base: 18.69, percentage: 21, notSubject: false, tax: 3.92 }])
+      expect(invoiceTotals(plan.lines).total).toBe(22.61)
+      expect(plan.note).toBe(FOREIGN_VAT_AS_SPANISH_NOTE)
+      expect(plan.note).toBe('Charged with the VAT of another EU Member State; invoiced with Spanish VAT (21%) on the same total.')
+      expect(createBody({ series: 'S', number: '2026-000001', issueDate: '01-12-2026', operationDate: null, type: plan.type, buyer: plan.buyer, lines: plan.lines })).toMatchObject({
+        simplificada: true,
+        desglose_iva: [{ base_imponible: '18.69', tipo_impositivo: '21', cuota_impuesto: '3.92' }],
+        importe_total: '22.61',
+      })
+      expect(createBody({ series: 'S', number: '2026-000001', issueDate: '01-12-2026', operationDate: null, type: plan.type, buyer: plan.buyer, lines: plan.lines })).not.toHaveProperty('no_sujeta')
+    })
+
+    it('handles a credit line the same way, in another currency, with the exchange-rate note (AT 20 %)', () => {
+      const charge = planChange('AT', 20, [-17, 1800])
+      const plan = planInvoice(charge, asSpanish)
+      if (plan.kind !== 'issue') throw new Error(plan.detail)
+      expect(plan.lines.map((l) => [l.percentage, l.notSubject])).toEqual([[21, false], [21, false]])
+      // The credit: -$0.85 - $0.17 = -$1.02; the plan: $90.00 + $18.00 = $108.00. Together $106.98, in euros.
+      const [credit, sold] = plan.lines
+      expect(credit.base).toBeLessThan(0)
+      expect(credit.tax!).toBeLessThan(0)
+      expect(cents(credit.base + credit.tax!)).toBe(cents(toEur(-102, 'usd', 0.8615)))
+      expect(cents(credit.base)).toBe(-Math.round(cents(toEur(102, 'usd', 0.8615)) / 1.21))
+      const totals = invoiceTotals(plan.lines)
+      expect(totals.total).toBe(toEur(10698, 'usd', 0.8615))
+      expect(cents(sold.base + sold.tax!) + cents(credit.base + credit.tax!)).toBe(cents(totals.total))
+      expect(totals.vat).toHaveLength(1)
+      expect(cents(totals.vat[0].base + totals.vat[0].tax)).toBe(cents(totals.total))
+      expect(plan.note).toBe(`${FOREIGN_VAT_AS_SPANISH_NOTE} Original charge: 106.62 USD. Exchange rate: 1 USD = 0.861500 EUR (Stripe, 2026-12-01).`)
+    })
+
+    it('totals what was charged whatever the amount, line by line', () => {
+      for (const [percentage, country] of [[19, 'DE'], [20, 'AT'], [25, 'SE'], [27, 'HU']] as const) {
+        for (const net of [99, 1900, 1901, 2999, 18000]) {
+          const tax = Math.round((net * percentage) / 100)
+          const taxes = (n: number) => [{ amount: n, taxableAmount: null, percentage, country, taxabilityReason: 'standard_rated' }]
+          const lines = [line(taxes(-Math.round(tax / 3)), -Math.round(net / 3)), line(taxes(tax), net)]
+          const gross = lines.reduce((sum, l) => sum + l.amount + l.taxes[0].amount, 0)
+          const plan = planInvoice(facts({ amount: gross, lines }), asSpanish)
+          if (plan.kind !== 'issue') throw new Error(plan.detail)
+          expect(cents(invoiceTotals(plan.lines).total)).toBe(gross)
+          expect(plan.lines.map((l) => cents(l.base) + cents(l.tax!))).toEqual(lines.map((l) => l.amount + l.taxes[0].amount))
+        }
+      }
+    })
+
+    it('names a buyer with a VAT number on a full invoice, as for any other charge', () => {
+      const de = [{ amount: 361, taxableAmount: 1900, percentage: 19, country: 'DE', taxabilityReason: 'standard_rated' }]
+      const buyer = { name: 'Beispiel GmbH', email: null, address: { ...spainAddress, country: 'DE' }, taxIds: [{ type: 'eu_vat', value: 'DE123456789' }] }
+      expect(planInvoice(facts({ buyer, lines: [line(de)] }), asSpanish)).toMatchObject({ kind: 'issue', type: 'full', buyer: { id: { kind: 'eu_vat', country: 'DE' } }, lines: [{ percentage: 21 }] })
+    })
+
+    it('changes nothing for a charge planned any other way, and still holds what it would not guess', () => {
+      expect(planInvoice(facts(), asSpanish)).toEqual(planInvoice(facts()))
+      expect(planInvoice(planChange(), asSpanish)).toEqual(planInvoice(planChange()))
+      expect(planInvoice(facts({ lines: [line(NONE('ES'))] }), asSpanish)).toMatchObject({ kind: 'needs_attention', reason: 'spanish_sale_without_tax' })
+      const de = [{ amount: 9500, taxableAmount: 50000, percentage: 19, country: 'DE', taxabilityReason: 'standard_rated' }]
+      expect(planInvoice(facts({ lines: [line(de, 50000)] }), asSpanish)).toMatchObject({ kind: 'needs_attention', reason: 'simplified_over_limit' })
+    })
   })
 
   it('leaves for an admin what it will not guess, and spends no number on it', () => {
@@ -775,6 +849,168 @@ describe('issuing through Verifacti', () => {
     expect(reconcileSince(env(' 2027-01-01 ')).toISOString()).toBe('2027-01-01T00:00:00.000Z')
     expect(reconcileSince(env('last month')).toISOString()).toBe('2026-10-16T00:00:00.000Z')
     expect(reconcileSince(env('2027-13-45')).toISOString()).toBe('2026-10-16T00:00:00.000Z')
+  })
+
+  describe("a charge held for another EU country's VAT, invoiced with Spanish VAT", () => {
+    const ES_RATE = { id: 'txr_1', percentage: 21, effective_percentage: 21, country: 'ES' }
+    const asSpanishVat = (dryRun: boolean, d: Json = deps()) => invoiceHeldChargeAsSpanishVat(stripe, 'ch_1', { dryRun }, d)
+    const snapshot = () => JSON.stringify([...db.docs.entries()])
+
+    // A consumer in Germany charged 10.00 + 1.90 of German VAT.
+    beforeEach(() => {
+      buyer = { customer_name: null, customer_email: 'buyer@example.com', customer_tax_ids: [], customer_address: { line1: null, line2: null, postal_code: '10115', city: 'Berlin', state: null, country: 'DE' } }
+      taxes = { ...taxes, amount: 190, tax_rate_details: { tax_rate: 'txr_de' } }
+      chargeAmount = 1190
+      ;(stripe.taxRates.retrieve as jest.Mock).mockImplementation(async () => ({ id: 'txr_de', percentage: 19, country: 'DE' }))
+    })
+    afterEach(() => {
+      ;(stripe.taxRates.retrieve as jest.Mock).mockImplementation(async () => ES_RATE)
+    })
+
+    it('stays held without the option, however often it is run', async () => {
+      expect(await syncChargeInvoices(stripe, 'ch_1', deps())).toEqual({ outcome: 'needs_attention', sent: 0 })
+      expect(await syncChargeInvoices(stripe, 'ch_1', deps())).toEqual({ outcome: 'needs_attention', sent: 0 })
+      expect(record()).toMatchObject({ needsAttention: { reason: 'other_eu_vat' }, invoice: null })
+      expect(record().foreignVatAsSpanish).toBeUndefined()
+      expect(creates()).toHaveLength(0)
+    })
+
+    it('dry run: answers the invoice it would issue, writes nothing and spends no number', async () => {
+      await syncChargeInvoices(stripe, 'ch_1', deps())
+      const before = snapshot()
+      expect(await asSpanishVat(true)).toEqual({
+        chargeId: 'ch_1',
+        dryRun: true,
+        invoice: {
+          type: 'simplified',
+          series: 'S',
+          number: null,
+          lines: [{ description: 'Antwork Pro', base: 9.83, tax: 2.07, percentage: 21, total: 11.9 }],
+          total: 11.9,
+          note: FOREIGN_VAT_AS_SPANISH_NOTE,
+          status: null,
+          emailSkipped: false,
+        },
+      })
+      expect(snapshot()).toBe(before)
+      expect(calls).toEqual([])
+      expect([...db.docs.keys()].filter((k) => k.startsWith('ticketbai_counters/'))).toEqual([])
+      expect(email).not.toHaveBeenCalled()
+    })
+
+    it('issues it for the total charged, and never emails the buyer, with customer documents on', async () => {
+      await syncChargeInvoices(stripe, 'ch_1', deps())
+      const result = await asSpanishVat(false)
+      expect(result).toMatchObject({ chargeId: 'ch_1', dryRun: false, outcome: 'done', sent: 1, invoice: { series: 'S', number: '2026-000001', total: 11.9, status: 'accepted', emailSkipped: true } })
+      expect(creates()).toHaveLength(1)
+      expect(creates()[0]).toMatchObject({
+        key: 'antwork-ch_1-10-12-2026',
+        body: {
+          serie: 'S',
+          numero: '2026-000001',
+          simplificada: true,
+          fecha_operacion: '01-12-2026',
+          lineas: [{ importe_unitario: '9.83', importe_total: '11.90' }],
+          desglose_iva: [{ base_imponible: '9.83', tipo_impositivo: '21', cuota_impuesto: '2.07' }],
+          importe_total: '11.90',
+        },
+      })
+      expect(creates()[0].body).not.toHaveProperty('no_sujeta')
+      expect(record()).toMatchObject({
+        outcome: 'done',
+        needsAttention: null,
+        foreignVatAsSpanish: true,
+        invoice: { status: 'accepted', total: 11.9, note: FOREIGN_VAT_AS_SPANISH_NOTE, emailSkipped: true, emailedAt: null, emailClaimedAt: null, emailError: null },
+      })
+      // `deps()` has customer documents on and an email sender: nothing was sent.
+      expect(email).not.toHaveBeenCalled()
+    })
+
+    it('issues nothing twice and spends no number twice', async () => {
+      await syncChargeInvoices(stripe, 'ch_1', deps())
+      await asSpanishVat(false)
+      const again = await asSpanishVat(false)
+      expect(again).toMatchObject({ outcome: 'done', sent: 0, invoice: { number: '2026-000001' } })
+      expect(await asSpanishVat(true)).toMatchObject({ dryRun: true, invoice: { number: '2026-000001', status: 'accepted', emailSkipped: true } })
+      expect(creates()).toHaveLength(1)
+      expect(db.docs.get('ticketbai_counters/S-2026')).toMatchObject({ next: 2 })
+      expect(email).not.toHaveBeenCalled()
+    })
+
+    it('keeps the number of a failed call, and the retry of any later run is still not emailed', async () => {
+      await syncChargeInvoices(stripe, 'ch_1', deps())
+      failNext = new VerifactiError(503, 'down')
+      await expect(asSpanishVat(false)).rejects.toThrow('down')
+      expect(record()).toMatchObject({ foreignVatAsSpanish: true, invoice: { status: 'reserved', number: '2026-000001', lastError: 'down' } })
+      // The reconcile's own run, with no option: the same invoice under the same number and key.
+      expect(await syncChargeInvoices(stripe, 'ch_1', deps())).toEqual({ outcome: 'done', sent: 1 })
+      expect(creates().map((c) => [c.body!.numero, c.key, c.body!.importe_total])).toEqual([
+        ['2026-000001', 'antwork-ch_1-10-12-2026', '11.90'],
+        ['2026-000001', 'antwork-ch_1-10-12-2026', '11.90'],
+      ])
+      expect(record().invoice).toMatchObject({ status: 'accepted', emailSkipped: true })
+      expect(email).not.toHaveBeenCalled()
+    })
+
+    it('emails nothing when Batuz answers later by webhook, nor for a refund’s corrective, and shows the buyer no document', async () => {
+      await syncChargeInvoices(stripe, 'ch_1', deps())
+      states.set('p1', 'Pendiente')
+      const pending = { ...provider, create: jest.fn(async () => ({ uuid: 'p1', tbai: null, url: null, qr: null, state: 'pending' as const })) }
+      expect(await asSpanishVat(false, { ...deps(), provider: pending })).toMatchObject({ outcome: 'waiting', invoice: { status: 'pending', emailSkipped: false } })
+      await applyProviderStatuses(stripe, [{ uuid: 'p1', state: 'accepted', tbai: 'TBAI-x', url: null, error: null }], deps())
+      expect(record()).toMatchObject({ outcome: 'done', invoice: { status: 'accepted', emailSkipped: true, emailedAt: null } })
+
+      refunds = [{ id: 're_1', status: 'succeeded', amount: 1190, created: CREATED + 10 }]
+      expect(await syncChargeInvoices(stripe, 'ch_1', deps())).toEqual({ outcome: 'done', sent: 1 })
+      expect(creates().at(-1)!.body).toMatchObject({ serie: 'RS', rectificativa: { codigo: 'R5', tipo: 'I' }, importe_total: '-11.90' })
+      expect(record().correctives.re_1).toMatchObject({ status: 'accepted', emailSkipped: true, emailedAt: null })
+      expect(email).not.toHaveBeenCalled()
+      expect((await taxDocumentsForCustomer('cus_1')).size).toBe(0)
+      expect(await customerTaxDocument('cus_1', 'ch_1', 'invoice')).toBeNull()
+    })
+
+    it('refuses a charge that is not on the admin list, or not held for that reason, and writes nothing', async () => {
+      expect(await asSpanishVat(false)).toMatchObject({ refused: 'not_on_admin_list' })
+      expect(db.docs.size).toBe(0)
+
+      // Held for another reason: a buyer in Spain charged no VAT.
+      buyer = { customer_name: null, customer_email: 'a@example.com', customer_tax_ids: [] }
+      taxes = { ...taxes, amount: 0, taxability_reason: 'not_collecting' }
+      ;(stripe.taxRates.retrieve as jest.Mock).mockImplementation(async () => ({ ...ES_RATE, percentage: 0, effective_percentage: 0 }))
+      await syncChargeInvoices(stripe, 'ch_1', deps())
+      expect(record().needsAttention).toMatchObject({ reason: 'spanish_sale_without_tax' })
+      let before = snapshot()
+      for (const dryRun of [true, false]) expect(await asSpanishVat(dryRun)).toMatchObject({ refused: 'not_other_eu_vat', detail: 'The charge is held as spanish_sale_without_tax' })
+      expect(snapshot()).toBe(before)
+
+      // Invoiced already, with Spanish VAT of its own.
+      db.docs.clear()
+      taxes = { ...taxes, amount: 210, taxability_reason: 'standard_rated' }
+      chargeAmount = 1210
+      ;(stripe.taxRates.retrieve as jest.Mock).mockImplementation(async () => ES_RATE)
+      await syncChargeInvoices(stripe, 'ch_1', deps(), { foreignEuVatAsSpanish: true })
+      expect(record().foreignVatAsSpanish).toBeUndefined()
+      expect(email).toHaveBeenCalledTimes(1)
+      before = snapshot()
+      for (const dryRun of [true, false]) expect(await asSpanishVat(dryRun)).toMatchObject({ refused: 'not_other_eu_vat', detail: 'The charge is invoiced already' })
+      expect(snapshot()).toBe(before)
+      expect(creates()).toHaveLength(1)
+    })
+
+    it('refuses a charge Stripe no longer shows as taxed by another EU country, though the record still says so', async () => {
+      await syncChargeInvoices(stripe, 'ch_1', deps())
+      taxes = { ...taxes, amount: 210 }
+      chargeAmount = 1210
+      ;(stripe.taxRates.retrieve as jest.Mock).mockImplementation(async () => ES_RATE)
+      const before = snapshot()
+      expect(await asSpanishVat(false)).toMatchObject({ refused: 'not_other_eu_vat' })
+      expect(snapshot()).toBe(before)
+      expect(creates()).toHaveLength(0)
+    })
+
+    it('says so where invoicing is off', async () => {
+      expect(await invoiceHeldChargeAsSpanishVat(stripe, 'ch_1', { dryRun: false }, { now: () => now })).toEqual({ error: 'not_configured' })
+    })
   })
 
   describe('the backfill', () => {
