@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { Link } from '@/i18n/routing';
@@ -27,7 +27,7 @@ import { CountdownChips } from '@/components/promo/black-friday';
  * without a deploy, and a payer never sees it.
  */
 
-const GARLAND = '/brand/holiday/garland.svg';
+const GARLAND = '/brand/holiday/garland-pine.svg';
 
 /** The offer as the plan pages hold it (`YearlyOfferShown` of kind `holiday`). */
 export interface HolidayOfferShown {
@@ -247,7 +247,8 @@ const CREST_FRONT = bankCrest(1440, 48, 0.2);
  * (none with `prefers-reduced-motion`), then staying. Decorative, under the
  * hero's own padding, so it never covers the plans below.
  */
-export function SnowFloor({ className }: { className?: string }) {
+export function SnowFloor({ className, ground = '#FDFCF9' }: { className?: string; ground?: string }) {
+  const gradient = useId();
   return (
     <svg
       aria-hidden
@@ -257,14 +258,14 @@ export function SnowFloor({ className }: { className?: string }) {
     >
       <defs>
         {/* White at the crest, the page's own colour at the foot, so the bank meets the plans below without an edge. */}
-        <linearGradient id="snow-bank" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFFFFF" />
           <stop offset="0.6" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#FDFCF9" />
+          <stop offset="1" stopColor={ground} />
         </linearGradient>
       </defs>
       <path d={bankShape(CREST_BACK, 1440, 48)} fill="#E8E3DA" transform="translate(0 -4)" />
-      <path d={bankShape(CREST_FRONT, 1440, 48)} fill="url(#snow-bank)" />
+      <path d={bankShape(CREST_FRONT, 1440, 48)} fill={`url(#${gradient})`} />
       <path d={CREST_FRONT} fill="none" stroke="#E2DBCF" strokeWidth="1" vectorEffect="non-scaling-stroke" />
     </svg>
   );
@@ -290,6 +291,54 @@ function useHolidayShown(placement: 'top_bar', endsAt: string | null, percentOff
       });
     });
   }, [placement, endsAt, percentOff]);
+}
+
+/** The bulbs' colours, in the order they repeat along the wire: warm red, green, gold, blue, orange. */
+const BULB_COLORS = ['#E5484D', '#30A46C', '#F5B83D', '#3E8BEA', '#FF6D1F'] as const;
+/** One swag of the garland's wire, px, and how many bulbs hang from it. */
+const SWAG_W = 104;
+const BULBS_PER_SWAG = 4;
+/** Enough bulbs for a 2560px-wide screen; the bar clips the rest. */
+const BULB_COUNT = Math.ceil(2560 / (SWAG_W / BULBS_PER_SWAG));
+
+/** Where the wire is at `x`, px from the top (the garland's curve, at the bar's scale). */
+function wireY(x: number): number {
+  const t = (x % SWAG_W) / SWAG_W;
+  return 2.4 + 26 * t * (1 - t);
+}
+
+/**
+ * Christmas lights along the garland: small bulbs in five colours, each with
+ * a soft glow, fading gently up and down out of step (`holiday-twinkle`, one
+ * slow cycle of 2.4 to 4 s per bulb, never a flash). With
+ * `prefers-reduced-motion` they stay lit and still. Plain spans with a CSS
+ * animation on opacity only, so they cost next to nothing.
+ */
+export function HolidayLights() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[30px] overflow-hidden">
+      {Array.from({ length: BULB_COUNT }, (_, i) => {
+        const x = (i + 0.5) * (SWAG_W / BULBS_PER_SWAG);
+        const color = BULB_COLORS[i % BULB_COLORS.length];
+        return (
+          <span key={i} className="absolute" style={{ left: x - 3.5, top: wireY(x) }}>
+            <span className="block h-[3px] w-[4px] translate-x-[1px] rounded-[1px] bg-[#3A3A3A]" />
+            <span
+              className="block h-[10px] w-[7px] rounded-full motion-safe:animate-[holiday-twinkle_var(--d)_ease-in-out_infinite]"
+              style={
+                {
+                  backgroundColor: color,
+                  boxShadow: `0 0 6px 2px ${color}88`,
+                  animationDelay: `${-((i * 0.73) % 3.2)}s`,
+                  '--d': `${2.4 + ((i * 0.37) % 1.6)}s`,
+                } as CSSProperties
+              }
+            />
+          </span>
+        );
+      })}
+    </div>
+  );
 }
 
 /** The sale as the server knows it at render time, so the top bar's room is reserved in the HTML. */
@@ -402,6 +451,7 @@ export function HolidayTopBar({ serverOffer, placement }: { serverOffer?: Holida
         className="pointer-events-none absolute inset-x-0 top-0 h-[28px] bg-repeat-x"
         style={{ backgroundImage: `url(${GARLAND})`, backgroundSize: '104px 32px' }}
       />
+      <HolidayLights />
       <Link
         href={'/pricing?interval=year' as never}
         onClick={() => trackEvent(EVENTS.PROMO_OFFER_CLICKED, { offer: HOLIDAY_OFFER_KIND, placement: 'top_bar' })}
@@ -426,6 +476,21 @@ export function HolidayTopBar({ serverOffer, placement }: { serverOffer?: Holida
       >
         <X className="h-3.5 w-3.5" aria-hidden />
       </button>
+    </div>
+  );
+}
+
+/**
+ * The home hero's snow during the holiday sale: the same layered snowfall and
+ * bank as `/pricing`, filling the hero's copy and prompt box edge to edge,
+ * behind them (`-z-10` inside an isolated parent, pointer-events none). The
+ * landing renders it only while the sale is open (`holidaySaleNow`).
+ */
+export function HeroSnow() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2">
+      <Snowfall className="absolute inset-0 h-full w-full" floor={40} />
+      <SnowFloor ground="#FFFEF9" className="absolute inset-x-0 bottom-0 h-[26px] w-full sm:h-[40px]" />
     </div>
   );
 }

@@ -19,6 +19,8 @@ import { faqStructuredData } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { LANDING_V5 } from './landing-v5-content'
 import { PromptHero } from './prompt-hero'
+import { HeroSnow } from '@/components/promo/holiday'
+import { holidaySaleNow } from '@/lib/billing/holiday-offer'
 import { WhereYouWork } from './where-you-work'
 import { CopyMcpUrl } from './copy-mcp-url'
 import { raisedButtonClass } from '@/components/ui/raised-button'
@@ -220,6 +222,8 @@ export function LandingV5({
   github: { star: string; starOnGitHub: string; aria: string }
 }) {
   const es = locale === 'es'
+  // Snow on the hero while the holiday sale is open (`holiday-offer.ts`); the page revalidates hourly.
+  const snow = holidaySaleNow() !== null
   const vars = {
     // The Free/Pro/Business figures (`{free}`, `{builderPrice}`, …).
     ...PLAN_COPY_VARS,
@@ -243,6 +247,9 @@ export function LandingV5({
         {/* Hero */}
         <section className={cn('relative pt-16 md:pt-24', PAD)}>
           <div className="mx-auto flex max-w-[1120px] flex-col items-center text-center">
+            {/* The hero's copy and prompt box, with the holiday snow behind them while the sale is open. */}
+            <div className="relative isolate flex w-full flex-col items-center pb-14 md:pb-16">
+            {snow ? <HeroSnow /> : null}
             <span className={cn(LABEL, 'text-flame')}>[{t(C.kicker)}]</span>
             <h1 className="mt-[18px] font-[family-name:var(--font-plus-jakarta-sans)] font-bold text-[42px] md:text-[72px] leading-[1.04] tracking-[-0.035em] text-[#141311]">
               <AccentedTitle text={t(C.h1)} accent={t(C.h1Accent)} />
@@ -303,9 +310,10 @@ export function LandingV5({
                 {t(C.anyClient)}
               </Link>
             </div>
+            </div>
 
             {/* The product: one session, from the request to a scheduled week. */}
-            <div className="mt-16 md:mt-[72px] w-full" data-hero-grid-anchor>
+            <div className="mt-2 md:mt-2 w-full" data-hero-grid-anchor>
               <ProductShot
                 copy={{
                   chatTitle: t(S.chatTitle),

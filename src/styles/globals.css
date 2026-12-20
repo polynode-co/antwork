@@ -1285,3 +1285,6 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
 
 /* The holiday snow bank rising at the foot of the pricing hero (`SnowFloor`). */
 @keyframes snow-floor-rise { from { transform: scaleY(0.55); opacity: 0.6; } to { transform: scaleY(1); opacity: 1; } }
+
+/* The holiday bar's Christmas lights: a slow fade, out of step bulb to bulb (`HolidayLights`). */
+@keyframes holiday-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
