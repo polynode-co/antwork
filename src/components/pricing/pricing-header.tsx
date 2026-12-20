@@ -66,11 +66,18 @@ export function PricingHeader({
         <BlackFridayStamp offer={promo} />
       ) : offer ? (
         <p className="max-w-[560px] font-sans text-[14px] font-medium text-flame">
-          {t(yearlyOffer?.kind === 'launch' ? 'plans.launchOfferLine' : 'plans.offerLine', {
-            ...PLAN_COPY_VARS,
-            ...offer,
-            ...offerFigures(offer.percent, locale),
-          })}
+          {t(
+            yearlyOffer?.kind === 'launch'
+              ? 'plans.launchOfferLine'
+              : yearlyOffer?.kind === 'trial_end'
+                ? 'plans.trialEndOfferLine'
+                : 'plans.offerLine',
+            {
+              ...PLAN_COPY_VARS,
+              ...offer,
+              ...offerFigures(offer.percent, locale),
+            },
+          )}
         </p>
       ) : null}
       {/* Every network, said with logos instead of a sentence. Decorative: the

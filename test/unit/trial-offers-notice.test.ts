@@ -29,12 +29,15 @@ jest.mock('@/lib/server-analytics', () => ({
     events.push({ id, event, props })
   },
 }))
-// The real eligibility rules, with the coupon and a published post given.
+// The real eligibility rules, with the coupons given (`yearlyCoupon` null: the yearly offer is off).
+let yearlyCoupon: { couponId: string; percentOff: number } | null = null
 jest.mock('@/lib/billing/trial-end-offer-server', () => {
-  const { trialEndMonthlyOfferFor } = jest.requireActual('@/lib/billing/trial-end-offer')
+  const { trialEndMonthlyOfferFor, trialEndYearlyOfferFor } = jest.requireActual('@/lib/billing/trial-end-offer')
   return {
-    resolveTrialEndMonthlyOffer: async (_id: string, user: Record<string, unknown>, nowMs: number) =>
-      trialEndMonthlyOfferFor(user, nowMs, { couponId: 'test-coupon', percentOff: 25 }, true),
+    resolveTrialEndOffers: async (user: Record<string, unknown>, nowMs: number) => ({
+      monthly: trialEndMonthlyOfferFor(user, nowMs, { couponId: 'test-coupon', percentOff: 25 }),
+      yearly: trialEndYearlyOfferFor(user, nowMs, yearlyCoupon),
+    }),
   }
 })
 jest.mock('@/lib/billing/review-bonus-server', () => {
@@ -66,6 +69,7 @@ const trialUser = (endMs: number, extra: Record<string, unknown> = {}) => ({
 })
 
 beforeEach(() => {
+  yearlyCoupon = null
   events.length = 0
   for (const id of Object.keys(stored)) delete stored[id]
 })
@@ -101,7 +105,11 @@ describe('trialNotice.offers', () => {
     // The next call reads the user document with the latch set.
     await trialNotice('u1', trialUser(NOW + DAY, stored.u1), NOW + HOUR)
     expect(events).toEqual([
-      { id: 'u1', event: 'trial_offer_shown', props: { placement: 'mcp', percent_off: 25, hours_to_deadline: 72 } },
+      {
+        id: 'u1',
+        event: 'trial_offer_shown',
+        props: { placement: 'mcp', offers: ['trial_end_monthly'], percent_off: 25, hours_to_deadline: 72 },
+      },
       { id: 'u1', event: 'review_offer_shown', props: { placement: 'mcp', days: 3 } },
     ])
     // The REST API is its own placement, with its own links.
@@ -109,6 +117,31 @@ describe('trialNotice.offers', () => {
     expect(api?.offers?.firstMonthOff?.checkoutUrl).toContain('placement=api')
     expect(events.filter((e) => e.props.placement === 'api')).toHaveLength(2)
     expect(Object.keys(stored.u1[OFFER_SHOWN_FIELD] as object).sort()).toEqual(['review_api', 'review_mcp', 'trial_api', 'trial_mcp'])
+  })
+
+  it('with the yearly offer on, carries the first year off beside the first month, as one choice', async () => {
+    yearlyCoupon = { couponId: 'test-yearly-coupon', percentOff: 50 }
+    const n = await trialNotice('u1', trialUser(NOW + DAY), NOW)
+    const year = PLANS.builder.yearlyUsd
+    expect(n?.offers?.firstYearOff).toEqual({
+      percentOff: 50,
+      plan: 'pro',
+      planName: 'Pro',
+      priceUsd: Math.round(year * 50) / 100,
+      fullPriceUsd: year,
+      endsAt: new Date(NOW + DAY + 48 * HOUR).toISOString(),
+      checkoutUrl: expect.stringMatching(/\/pricing\?start=pro&interval=year&ref=mcp_trial_offer&placement=mcp$/),
+    })
+    expect(n?.offers?.advice).toContain('25% off your first month of Pro')
+    expect(n?.offers?.advice).toContain(`or yearly, 50% off your first year`)
+    expect(n?.offers?.advice).toContain(n!.offers!.firstYearOff!.checkoutUrl)
+    expect(events.find((e) => e.event === 'trial_offer_shown')?.props).toEqual({
+      placement: 'mcp',
+      offers: ['trial_end_monthly', 'trial_end_yearly'],
+      percent_off: 25,
+      yearly_percent_off: 50,
+      hours_to_deadline: 72,
+    })
   })
 
   it('leaves the review bonus out once it was granted', async () => {

@@ -465,7 +465,8 @@ export const EVENTS = {
   // `trial_plan_switched` a trial moved to another plan, same end date
   // (`from`, `to`). `plan_accounts_paused` counts accounts paused above a
   // tier's limit. `pro_checkout_started` and `pro_subscribed` carry
-  // `offer: 'trial_end_monthly'` when the trial's first month off went on
+  // `offer: 'trial_end_monthly'` when the trial's first month off went on,
+  // `offer: 'trial_end_yearly'` when its first year off did
   // (`billing/trial-end-offer.ts`).
   // X link credits (`x-link-credits.ts`): a pack's checkout opened, and the
   // credits added once Stripe confirmed the payment (`packs`, `credits`).
@@ -506,16 +507,21 @@ export const EVENTS = {
   // that opened the testimonial page); `review_bonus_granted` with `site`, `has_link`,
   // `days`, from the server when the trial end moved. `testimonial_submitted`
   // is any in-app testimonial (`rating`, `review_bonus`: it granted the bonus).
-  // The trial's first month off (`billing/trial-end-offer.ts`), from 2 days
-  // before the trial ends to 48 hours after. `trial_offer_shown` with
-  // `placement` (`banner` once per deadline per browser, `email` when the
-  // trial ending or ended email carries it, `mcp` / `api` the first time a
-  // tool or API result carries it; not `surface`, which every event already
-  // carries as app, mcp or api); `trial_offer_clicked` from the server when a
-  // checkout opens inside the window, with `plan` (`monthly` or `yearly`) and
-  // `placement` (the link's `?placement=`: `email`, `mcp`, `api`; else
-  // `email` for an email's campaign, `app` otherwise); `trial_offer_redeemed` when
-  // the discounted subscription went live (the account's one redemption).
+  // The trial-end offers (`billing/trial-end-offer.ts`): the first month off
+  // (`trial_end_monthly`) and, when its setting is on, the first year off
+  // (`trial_end_yearly`), from 2 days before the trial ends to 48 hours
+  // after. `trial_offer_shown` with `placement` (`banner` once per deadline
+  // per browser, `email` when the trial ending or ended email carries it,
+  // `mcp` / `api` the first time a tool or API result carries it; not
+  // `surface`, which every event already carries as app, mcp or api),
+  // `offers` (the options shown) and `percent_off` / `yearly_percent_off`;
+  // `trial_offer_clicked` from the server when a checkout opens inside the
+  // window, with `plan` (`monthly` or `yearly`), `offer` (the one the
+  // checkout took, absent at list price) and `placement` (the link's
+  // `?placement=`: `email`, `mcp`, `api`; else `email` for an email's
+  // campaign, `app` otherwise); `trial_offer_redeemed` with `offer` and
+  // `plan` when the discounted subscription went live (the account's one
+  // redemption, either offer).
   TRIAL_OFFER_SHOWN: 'trial_offer_shown',
   TRIAL_OFFER_CLICKED: 'trial_offer_clicked',
   TRIAL_OFFER_REDEEMED: 'trial_offer_redeemed',

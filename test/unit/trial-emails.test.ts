@@ -436,6 +436,41 @@ describe('the trial first-month offer in the trial emails', () => {
     expect(renderLiquid(proTrialEnding.text, props, 'es')).toContain('o un 40% menos el primer año')
   })
 
+  it('with the trial-end first year off, both emails offer it beside the first month, and nothing else changes', () => {
+    const props = { ...base, ...offer, monthly_offer_yearly_percent: 50, monthly_offer_yearly_kind: 'trial_end' }
+    for (const email of [proTrialEnding, proTrialEnded]) {
+      const en = renderLiquid(email.text, props, 'en')
+      expect(en).toContain('25% off your first month of Pro')
+      expect(en).toMatch(/or 50% off your first year: https:\/\/antwork\.io\/pricing\?start=pro&interval=year&/)
+      expect(en).not.toContain(yearlyList)
+      // One button (the monthly Checkout), the yearly choice as the link beside it.
+      const html = renderLiquid(email.html, props, 'en')
+      expect(html).toContain('Get 25% off monthly')
+      expect(html).toContain('or 50% off your first year')
+      expect(renderLiquid(email.text, props, 'es')).toMatch(/o un 50% menos el primer año: https:\/\/antwork\.io\/es\/pricing\?start=pro&interval=year/)
+    }
+    // No founding, Black Friday or launch lead line: that stays for those offers.
+    expect(renderLiquid(proTrialEnding.text, props, 'en')).not.toContain('Last call')
+  })
+
+  it("while the offers are open, their block is the email's one button and its prices win over the list prices", () => {
+    for (const yearly of [null, 50]) {
+      const props = { ...base, ...offer, monthly_offer_yearly_percent: yearly, accounts: 3, accounts_paused: 1 }
+      const ending = renderLiquid(proTrialEnding.text, props, 'en')
+      expect(ending).not.toMatch(/Keep Pro · \$/)
+      // The yearly list price is only the offer block's own link, when no yearly offer is open.
+      expect(ending.split(yearlyList).length - 1).toBe(yearly === null ? 1 : 0)
+      expect(ending).toContain('Happy on Free? Do nothing.')
+      const ended = renderLiquid(proTrialEnded.text, props, 'en')
+      expect(ended).not.toContain('Continue with Pro')
+      expect(ended).not.toContain('a year (save')
+      expect(ended).toContain('Get 25% off monthly')
+    }
+    // Without them, the plain buttons are back.
+    expect(renderLiquid(proTrialEnding.text, base, 'en')).toMatch(/Keep Pro · \$/)
+    expect(renderLiquid(proTrialEnded.text, base, 'en')).toContain('Continue with Pro')
+  })
+
   it('the move to Free says there is still time, with the same deadline, en and es', () => {
     const props = { ...base, ...offer }
     const en = renderLiquid(proTrialEnded.text, props, 'en')

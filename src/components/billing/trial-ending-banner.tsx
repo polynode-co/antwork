@@ -42,13 +42,15 @@ export interface TrialBannerData {
 /**
  * The trial's first month off (`billing/trial-end-offer.ts`), from 2 days
  * before the trial ends to 48 hours after: its percentage, deadline, the
- * plan quoted, and the yearly offer alongside (`null`: the yearly list price).
+ * plan quoted, and the yearly offer alongside (`null`: the yearly list price;
+ * `yearlyKind: 'trial_end'` when it is the trial-end first year off).
  */
 export interface TrialOfferData {
   percentOff: number
   endsAt: string
   planId: string
   yearlyPercentOff: number | null
+  yearlyKind?: 'founding' | 'black_friday' | 'launch' | 'trial_end' | null
 }
 
 /** After the trial (#3234) or a cancelled plan (#3399): what Free keeps, from `/api/billing/trial-status`'s `ended`. */
@@ -302,6 +304,7 @@ const offerShownKey = (uid: string, endsAt: string) => `antwork:trial-offer-show
 function useTrialOfferShown(uid: string | undefined, offer: TrialOfferData | null, visible: boolean) {
   const endsAt = offer?.endsAt
   const percent = offer?.percentOff
+  const yearlyPercent = offer?.yearlyKind === 'trial_end' ? offer.yearlyPercentOff : null
   useEffect(() => {
     if (!uid || !endsAt || !visible) return
     const key = offerShownKey(uid, endsAt)
@@ -314,11 +317,14 @@ function useTrialOfferShown(uid: string | undefined, offer: TrialOfferData | nul
     return whenPostHogReady((posthog) => {
       posthog.capture(EVENTS.TRIAL_OFFER_SHOWN, {
         placement: 'banner',
+        // The options the banner showed: the first month off, and the first year off when it is on.
+        offers: yearlyPercent !== null ? ['trial_end_monthly', 'trial_end_yearly'] : ['trial_end_monthly'],
         percent_off: percent,
+        ...(yearlyPercent !== null ? { yearly_percent_off: yearlyPercent } : {}),
         hours_to_deadline: Math.max(0, Math.round((Date.parse(endsAt) - Date.now()) / 3_600_000)),
       })
     })
-  }, [uid, endsAt, percent, visible])
+  }, [uid, endsAt, percent, yearlyPercent, visible])
 }
 
 /**

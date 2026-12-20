@@ -28,8 +28,8 @@ import {
 } from './pro-subscription';
 import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
 import { localDayFacts, localMomentFacts, userTimeZone } from './trial-deadline';
-import { trialEndOfferPrices, trialOfferPlan } from './trial-end-offer';
-import { resolveTrialEndMonthlyOffer } from './trial-end-offer-server';
+import { TRIAL_END_MONTHLY_OFFER_KIND, TRIAL_END_YEARLY_OFFER_KIND, trialEndOfferPrices, trialOfferPlan } from './trial-end-offer';
+import { resolveTrialEndMonthlyOffer, yearlyOfferNow } from './trial-end-offer-server';
 import { REVIEW_BONUS_DAYS, reviewBonusSites } from './review-bonus';
 import { reviewBonusEligibilityFor } from './review-bonus-server';
 import { money } from '@/lib/emails/lifecycle/trial-copy';
@@ -50,7 +50,7 @@ export async function trialEndOfferFacts(
   nowMs: number,
   timeZone: string
 ): Promise<Record<string, unknown>> {
-  const offer = await resolveTrialEndMonthlyOffer(userId, user, nowMs);
+  const [offer, yearly] = await Promise.all([resolveTrialEndMonthlyOffer(user, nowMs), yearlyOfferNow(user, nowMs)]);
   if (!offer) return {};
   const plan = trialOfferPlan(user);
   const { priceUsd, fullUsd } = trialEndOfferPrices(offer.percentOff, plan);
@@ -65,7 +65,10 @@ export async function trialEndOfferFacts(
     monthly_offer_full_es: money('es', fullUsd),
     monthly_offer_ends_at: new Date(offer.endsAt).toISOString(),
     ...localMomentFacts('monthly_offer_deadline', offer.endsAt, timeZone, nowMs),
-    monthly_offer_yearly_percent: activeYearlyOffer(user, nowMs)?.percentOff ?? null,
+    // The yearly path beside it: the trial-end first year off, or any
+    // founding, Black Friday or launch offer; `null` for the list price.
+    monthly_offer_yearly_percent: yearly?.percentOff ?? null,
+    monthly_offer_yearly_kind: yearly?.kind ?? null,
   };
 }
 
@@ -86,10 +89,14 @@ export function reviewBonusFacts(available: boolean): Record<string, unknown> {
 /** `trial_offer_shown` for an email that carries the offer. */
 async function captureOfferEmail(userId: string, email: 'trial_ending' | 'trial_ended', facts: Record<string, unknown>, nowMs: number) {
   if (facts.monthly_offer_active !== true) return;
+  const yearly = facts.monthly_offer_yearly_kind === 'trial_end';
   await captureServer(userId, EVENTS.TRIAL_OFFER_SHOWN, {
     placement: 'email',
     email,
+    // The options the email showed: the first month off, and the first year off when it is on.
+    offers: yearly ? [TRIAL_END_MONTHLY_OFFER_KIND, TRIAL_END_YEARLY_OFFER_KIND] : [TRIAL_END_MONTHLY_OFFER_KIND],
     percent_off: facts.monthly_offer_percent,
+    ...(yearly ? { yearly_percent_off: facts.monthly_offer_yearly_percent } : {}),
     hours_to_deadline: Math.max(0, Math.round((Date.parse(String(facts.monthly_offer_ends_at)) - nowMs) / 3_600_000)),
   });
 }

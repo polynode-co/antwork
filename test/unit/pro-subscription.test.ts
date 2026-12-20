@@ -104,12 +104,6 @@ jest.mock('@/lib/billing/restore-held-posts', () => ({
     return { restored: 0, past: 0, stillPaused: 0, refused: 0 }
   },
 }))
-/** Whether the user has published a post, which the trial's first-month offer needs. */
-let hasPublished = true
-jest.mock('@/lib/billing/review-bonus-server', () => ({
-  ...jest.requireActual('@/lib/billing/review-bonus-server'),
-  hasPublishedPost: async () => hasPublished,
-}))
 const stripeCalls: string[] = []
 let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
 let subscriptionUpdates: Array<Record<string, unknown>> = []
@@ -125,6 +119,7 @@ const coupons: Record<string, Record<string, unknown>> = {
   'half-first-month': { id: 'half-first-month', percent_off: 50, valid: true },
   spent: { id: 'spent', percent_off: 50, valid: false },
   'test-trial-end-coupon': { id: 'test-trial-end-coupon', percent_off: 25, valid: true },
+  'test-trial-yearly-coupon': { id: 'test-trial-yearly-coupon', percent_off: 50, valid: true },
 }
 let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
 const previewCalls: Array<Record<string, unknown>> = []
@@ -1416,7 +1411,6 @@ describe('createProCheckoutSession: the trial first-month offer', () => {
     jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
     PLANS.blackFridayOffer.enabled = false
     resetTrialOfferCouponCache()
-    hasPublished = true
     existingCustomer = null
     userDoc = { proTrialEndsAt: at(trialEndsAt) }
   })
@@ -1436,9 +1430,15 @@ describe('createProCheckoutSession: the trial first-month offer', () => {
     expect(started.map((p) => p.offer)).toEqual(['trial_end_monthly', 'trial_end_monthly'])
   })
 
-  it('monthly vs yearly: a yearly checkout never takes the coupon, and both count as a click on the offer', async () => {
-    await start('month', 'builder', 'pro-trial-ending')
-    await start('year')
+  it('monthly vs yearly: a yearly checkout never takes the monthly coupon, and both count as a click on the offer', async () => {
+    // The first year off switched off, so the yearly checkout is at list price.
+    process.env.TRIAL_END_YEARLY_OFFER = JSON.stringify({ enabled: false })
+    try {
+      await start('month', 'builder', 'pro-trial-ending')
+      await start('year')
+    } finally {
+      delete process.env.TRIAL_END_YEARLY_OFFER
+    }
     expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'test-trial-end-coupon' }])
     expect(checkoutCalls[1].discounts).toBeUndefined()
     expect((checkoutCalls[1].subscription_data as { metadata: Record<string, string> }).metadata.offer).toBeUndefined()
@@ -1502,10 +1502,13 @@ describe('createProCheckoutSession: the trial first-month offer', () => {
     ])
   })
 
-  it('without a published post, or with the coupon gone in Stripe, nothing changes', async () => {
-    hasPublished = false
+  it('applies whether or not the trial published anything (no post count is read)', async () => {
+    publishedPosts = {}
     await start('month')
-    hasPublished = true
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'test-trial-end-coupon' }])
+  })
+
+  it('with the coupon gone in Stripe, nothing changes', async () => {
     const coupon = coupons['test-trial-end-coupon']
     delete coupons['test-trial-end-coupon']
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
@@ -1557,6 +1560,122 @@ describe('createProCheckoutSession: the trial first-month offer', () => {
     await syncProSubscription(subscription as never)
     expect(userUpdates.filter((u) => 'trialOfferRedeemedAt' in u).length).toBe(recorded)
     expect(eventProps.filter((p) => p.event === 'trial_offer_redeemed')).toHaveLength(1)
+  })
+})
+
+describe('createProCheckoutSession: the trial-end first year off (TRIAL_END_YEARLY_OFFER)', () => {
+  // Invented coupon: the real one is runtime configuration.
+  const trialEndsAt = Date.parse('2031-03-01T12:00:00Z')
+  const HOUR = 3_600_000
+  const inside = trialEndsAt - DAY
+  const start = (interval: 'month' | 'year', plan: 'builder' | 'business' | 'scale' = 'builder') =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan, interval })
+  const blackFriday = PLANS.blackFridayOffer.enabled
+  beforeEach(() => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    PLANS.blackFridayOffer.enabled = false
+    process.env.TRIAL_END_YEARLY_OFFER = JSON.stringify({ couponId: 'test-trial-yearly-coupon' })
+    resetTrialOfferCouponCache()
+    existingCustomer = null
+    publishedPosts = {}
+    userDoc = { proTrialEndsAt: at(trialEndsAt) }
+  })
+  afterEach(() => {
+    PLANS.blackFridayOffer.enabled = blackFriday
+    delete process.env.TRIAL_END_YEARLY_OFFER
+    jest.useRealTimers()
+  })
+
+  it('monthly takes the first month off, yearly the first year off: each its own coupon, tag and event', async () => {
+    await start('month')
+    await start('year')
+    await start('year', 'scale')
+    expect(checkoutCalls.map((c) => c.discounts)).toEqual([
+      [{ coupon: 'test-trial-end-coupon' }],
+      [{ coupon: 'test-trial-yearly-coupon' }],
+      [{ coupon: 'test-trial-yearly-coupon' }],
+    ])
+    expect(checkoutCalls.map((c) => (c.line_items as Array<{ price: string }>)[0].price)).toEqual([
+      'price_builder_m',
+      'price_builder_y',
+      'price_scale_y',
+    ])
+    const tags = checkoutCalls.map((c) => (c.subscription_data as { metadata: Record<string, string> }).metadata.offer)
+    expect(tags).toEqual(['trial_end_monthly', 'trial_end_yearly', 'trial_end_yearly'])
+    expect(eventProps.filter((p) => p.event === 'pro_checkout_started').map((p) => p.offer)).toEqual([
+      'trial_end_monthly',
+      'trial_end_yearly',
+      'trial_end_yearly',
+    ])
+    expect(eventProps.filter((p) => p.event === 'trial_offer_clicked')).toEqual([
+      expect.objectContaining({ plan: 'monthly', discounted: true, offer: 'trial_end_monthly' }),
+      expect.objectContaining({ plan: 'yearly', discounted: true, offer: 'trial_end_yearly' }),
+      expect.objectContaining({ plan: 'yearly', discounted: true, offer: 'trial_end_yearly', plan_tier: 'scale' }),
+    ])
+  })
+
+  it("without the setting, a yearly checkout takes the config's coupon (the launch offer's terms)", async () => {
+    delete process.env.TRIAL_END_YEARLY_OFFER
+    await start('year')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: PLANS.trialEndYearlyOffer.couponId }])
+    expect((checkoutCalls[0].subscription_data as { metadata: Record<string, string> }).metadata.offer).toBe('trial_end_yearly')
+  })
+
+  it('switched off, or outside the window, a yearly checkout is at list price', async () => {
+    process.env.TRIAL_END_YEARLY_OFFER = JSON.stringify({ couponId: 'test-trial-yearly-coupon', enabled: false })
+    await start('year')
+    process.env.TRIAL_END_YEARLY_OFFER = JSON.stringify({ couponId: 'test-trial-yearly-coupon' })
+    jest.setSystemTime(trialEndsAt + 48 * HOUR)
+    await start('year')
+    expect(checkoutCalls.map((c) => c.discounts)).toEqual([undefined, undefined])
+    const clicks = eventProps.filter((p) => p.event === 'trial_offer_clicked')
+    expect(clicks).toEqual([expect.objectContaining({ plan: 'yearly', discounted: false })])
+    expect(clicks[0].offer).toBeUndefined()
+  })
+
+  it('a launch offer or a personal yearly offer wins over it', async () => {
+    process.env.LAUNCH_OFFER = JSON.stringify({
+      couponId: 'test-launch-coupon',
+      percentOff: 35,
+      startsAt: new Date(inside - DAY).toISOString(),
+      endsAt: new Date(inside + DAY).toISOString(),
+    })
+    try {
+      await start('year')
+    } finally {
+      delete process.env.LAUNCH_OFFER
+    }
+    userDoc = {
+      proTrialEndsAt: at(trialEndsAt),
+      personalOffer: { couponId: 'half-first-month', endsAt: at(inside + DAY), interval: 'year' },
+    }
+    await start('year')
+    expect(checkoutCalls.map((c) => c.discounts)).toEqual([[{ coupon: 'test-launch-coupon' }], [{ coupon: 'half-first-month' }]])
+    expect(eventProps.filter((p) => p.event === 'pro_checkout_started').map((p) => p.offer)).toEqual([undefined, undefined])
+  })
+
+  it('once either offer was redeemed, neither applies', async () => {
+    userDoc = { proTrialEndsAt: at(trialEndsAt), trialOfferRedeemedAt: at(inside - HOUR) }
+    await start('year')
+    await start('month')
+    expect(checkoutCalls.map((c) => c.discounts)).toEqual([undefined, undefined])
+  })
+
+  it('the yearly subscription going live records the one redemption, with its offer', async () => {
+    jest.useRealTimers()
+    const subscription = {
+      id: 'sub_1',
+      status: 'active',
+      currency: 'usd',
+      metadata: { flow: 'pro_plan', firebase_uid: 'u1', offer: 'trial_end_yearly' },
+      items: { data: [{ price: { id: 'price_builder_y' }, current_period_end: 1_900_000_000 }] },
+    }
+    await syncProSubscription(subscription as never)
+    expect(eventProps.find((p) => p.event === 'pro_subscribed')?.offer).toBe('trial_end_yearly')
+    expect(eventProps.filter((p) => p.event === 'trial_offer_redeemed')).toEqual([
+      expect.objectContaining({ offer: 'trial_end_yearly', plan: 'yearly', plan_tier: 'builder' }),
+    ])
+    expect(userUpdates.filter((u) => 'trialOfferRedeemedAt' in u)).toHaveLength(1)
   })
 })
 

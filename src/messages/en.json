@@ -12010,6 +12010,7 @@
         "yearlyOffer": "−{percent}% until {date}",
         "offerLine": "Founding offer: {first} for your first year of Pro. {percent}% off the first year of any yearly plan, only until {date}.",
         "launchOfferLine": "Launch offer: {first} for your first year of Pro. {percent}% off the first year of any yearly plan, for a limited time, until {date}.",
+        "trialEndOfferLine": "Trial offer: {first} for your first year of Pro. {percent}% off the first year of any yearly plan, until {date}.",
         "perMonth": "/mo",
         "accountsUnit": "{count, plural, one {social account} other {social accounts}}",
         "groups": {
