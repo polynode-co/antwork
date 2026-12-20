@@ -24,6 +24,8 @@ import {
   websiteUrl,
   type FlowProgress,
 } from '@/lib/web-onboarding'
+import en from '@/messages/en.json'
+import es from '@/messages/es.json'
 
 const at = (step: FlowProgress['step'], ms: number, answers = {}): FlowProgress => ({
   step,
@@ -184,5 +186,17 @@ describe('web onboarding v2: what the answers set up', () => {
       value: ['business', 'personal'],
       has_website: false,
     })
+  })
+})
+
+describe('web onboarding v2: a Continue that waits says when it unlocks', () => {
+  it.each([
+    ['en', en],
+    ['es', es],
+  ] as const)('names the Continue button in both waiting lines (%s)', (_locale, messages) => {
+    const flow = messages.onboarding.flow
+    expect(flow.connectAi.unlocks).toContain(flow.continue)
+    expect(flow.connectAi.unlocks).toContain('{ai}')
+    expect(flow.firstPost.unlocks).toContain(flow.continue)
   })
 })

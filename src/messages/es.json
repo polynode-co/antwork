@@ -7782,7 +7782,7 @@
           "steps": "Sigue estos pasos en {ai}. Esta página se pone en verde en cuanto {ai} llame a Antwork por primera vez.",
           "prompt": "Pega este prompt en tu IA y ella misma configura Antwork. Esta página se pone en verde con su primera llamada."
         },
-        "waiting": "Esperando la primera llamada de {ai}…",
+        "unlocks": "Continuar se activa cuando {ai} haga su primera llamada",
         "connected": "{ai} está conectada",
         "another": "Uso otra IA"
       },
@@ -7800,7 +7800,7 @@
         "anyNetwork": "redes",
         "copy": "Copiar prompt",
         "copied": "Copiado",
-        "waiting": "Esperando a que tu primer post quede programado…",
+        "unlocks": "Continuar se activa cuando tu primer post quede programado",
         "scheduled": "Tu primer post está programado",
         "published": "Tu primer post está publicado",
         "pendingApproval": "Tu primer post espera aprobación"
