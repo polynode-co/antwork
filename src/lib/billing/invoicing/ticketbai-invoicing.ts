@@ -62,6 +62,12 @@ import {
  *    accepted. Elsewhere the document is marked `emailSkipped`, and the
  *    customer sees only Stripe's own invoices and receipts.
  *
+ * A charge held for another EU country's VAT stays held, unless an admin has it
+ * invoiced with Spanish VAT on the same total (`foreign-vat-as-spanish.ts`,
+ * `foreignEuVatAsSpanish` here). The record then carries
+ * `foreignVatAsSpanish`, and none of its documents ever reaches the buyer:
+ * not by email, not in Settings · Invoices, not as a PDF.
+ *
  * The record `ticketbai_invoices/{chargeId}` holds it all, with an `outcome`
  * the admin list and the reconcile cron query by.
  *
@@ -107,7 +113,11 @@ export interface TaxDocument {
   emailedAt: string | null;
   emailClaimedAt: string | null;
   emailError: string | null;
-  /** Not emailed because customer documents were off when it was accepted; final, never sent later. */
+  /**
+   * Not emailed, because customer documents were off when it was accepted or
+   * the charge is invoiced with Spanish VAT in place of another EU country's
+   * (`foreignVatAsSpanish`); final, never sent later.
+   */
   emailSkipped?: boolean;
   /** A corrective's refund, minor units of the charge currency. */
   refundId?: string;
@@ -148,6 +158,11 @@ export interface ChargeInvoiceRecord {
   outcome: ChargeOutcome;
   /** ISO time the charge stopped being done, for "not accepted within a day". */
   waitingSince: string | null;
+  /**
+   * An admin had this charge, held for another EU country's VAT, invoiced with
+   * Spanish VAT on the same total. Its documents are kept from the buyer.
+   */
+  foreignVatAsSpanish?: boolean;
 }
 
 export interface SyncDeps {
@@ -169,6 +184,11 @@ export type SyncOutcome =
 export interface SyncOptions {
   /** An admin's: send again each document Batuz rejected, under the same number. */
   resendRejected?: boolean;
+  /**
+   * An admin's: invoice a charge held for another EU country's VAT with Spanish
+   * VAT on the same total. Changes nothing for a charge planned any other way.
+   */
+  foreignEuVatAsSpanish?: boolean;
 }
 
 const SENT_STATES: ReadonlySet<DocumentStatus> = new Set(['accepted', 'accepted_with_errors']);
@@ -498,7 +518,7 @@ class Runner {
   async emailAccepted(record: ChargeInvoiceRecord, refundId: string | null): Promise<void> {
     const doc = docOf(record, refundId);
     if (!doc || !SENT_STATES.has(doc.status) || doc.emailedAt || doc.emailClaimedAt || doc.emailSkipped) return;
-    if (!(this.deps.customerDocuments ?? ticketbaiCustomerDocuments())) {
+    if (record.foreignVatAsSpanish || !(this.deps.customerDocuments ?? ticketbaiCustomerDocuments())) {
       await patchDocument(this.ref, refundId, { emailSkipped: true, emailError: null });
       return;
     }
@@ -550,7 +570,11 @@ export async function syncChargeInvoices(stripe: Stripe, chargeId: string, deps:
     const facts = await readChargeFacts(stripe, charge, stripeInvoiceId, deps.ecb);
     // A rate fixed on the first attempt stays: a retry days later invoices at the charge's rate, not that day's.
     if (record?.rate) facts.rate = record.rate;
-    const plan = planInvoice(facts);
+    const held = planInvoice(facts);
+    // Only a charge the plan holds for another EU country's VAT, and only on an admin's word (kept on the record for a retry).
+    const asSpanish =
+      (options.foreignEuVatAsSpanish === true || record?.foreignVatAsSpanish === true) && held.kind === 'needs_attention' && held.reason === 'other_eu_vat';
+    const plan = asSpanish ? planInvoice(facts, { foreignEuVatAsSpanish: true }) : held;
     const base: ChargeInvoiceRecord = {
       chargeId,
       stripeInvoiceId,
@@ -569,6 +593,7 @@ export async function syncChargeInvoices(stripe: Stripe, chargeId: string, deps:
       providerIds: record?.providerIds ?? [],
       outcome: plan.kind === 'needs_attention' ? 'needs_attention' : 'waiting',
       waitingSince: record?.waitingSince ?? iso(runner.now()),
+      ...(asSpanish && plan.kind === 'issue' ? { foreignVatAsSpanish: true } : {}),
     };
     await ref.set({ ...base, updatedAt: FieldValue.serverTimestamp() });
     if (plan.kind === 'needs_attention') return { outcome: 'needs_attention', sent: 0 };
@@ -895,6 +920,7 @@ export async function taxDocumentsForCustomer(customerId: string): Promise<Map<s
   const byInvoice = new Map<string, CustomerTaxDocument[]>();
   for (const d of snap.docs) {
     const record = d.data() as ChargeInvoiceRecord;
+    if (record.foreignVatAsSpanish) continue;
     const docs: CustomerTaxDocument[] = [];
     const add = (doc: TaxDocument | null, key: string) => {
       if (!doc || !SENT_STATES.has(doc.status)) return;
@@ -914,7 +940,7 @@ export async function customerTaxDocument(
   docKey: string
 ): Promise<{ record: ChargeInvoiceRecord; doc: TaxDocument } | null> {
   const record = await readRecord(getAdminDb().collection(TICKETBAI_INVOICES).doc(chargeId));
-  if (!record || record.customerId !== customerId) return null;
+  if (!record || record.customerId !== customerId || record.foreignVatAsSpanish) return null;
   const doc = docKey === 'invoice' ? record.invoice : record.correctives?.[docKey];
   if (!doc || !SENT_STATES.has(doc.status)) return null;
   return { record, doc };

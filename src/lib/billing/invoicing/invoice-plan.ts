@@ -32,6 +32,13 @@ import { formatOriginal, toEur, type EurRate } from './exchange-rate';
  * VAT, a full invoice without the buyer's name) is not guessed: it comes back
  * as `needs_attention` with the reason, for an admin to settle, and no
  * invoice number is spent on it.
+ *
+ * One of those an admin can settle here: a charge held for another EU
+ * country's VAT is invoiced, with `foreignEuVatAsSpanish`, as a sale with
+ * Spanish VAT (the treatment below the EU distance-sales threshold, without
+ * the one-stop shop). Each such line keeps its gross, the amount with the
+ * other country's tax in it, and that gross is split at `SPANISH_VAT_RATE`,
+ * so the invoice total is still what was charged. A note says so.
  */
 
 export interface StripeTaxFact {
@@ -143,6 +150,21 @@ export const EU_COUNTRIES = new Set([
 /** A simplified invoice above this needs an art. 4.2 activity; a SaaS subscription has none. */
 export const SIMPLIFIED_LIMIT_EUR = 400;
 
+/** The Spanish general VAT rate, for a line invoiced with Spanish VAT in place of another EU country's. */
+export const SPANISH_VAT_RATE = 21;
+
+export interface PlanOptions {
+  /**
+   * An admin's decision, never the default: a line Stripe charged another EU
+   * country's VAT on becomes a line with Spanish VAT on the same gross, where
+   * the plan otherwise holds the charge as `other_eu_vat`.
+   */
+  foreignEuVatAsSpanish?: boolean;
+}
+
+/** The note of an invoice planned with `foreignEuVatAsSpanish`. */
+export const FOREIGN_VAT_AS_SPANISH_NOTE = `Charged with the VAT of another EU Member State; invoiced with Spanish VAT (${SPANISH_VAT_RATE}%) on the same total.`;
+
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const VAT_PREFIX_TO_COUNTRY: Record<string, string> = { EL: 'GR' };
@@ -177,6 +199,8 @@ interface ClassifiedLine {
   percentage: number;
   notSubject: boolean;
   reverseCharge: boolean;
+  /** Charged another EU country's VAT, and invoiced with Spanish VAT on the same gross. */
+  foreignVat?: boolean;
 }
 
 /** Rounds half away from zero, so a negative amount rounds as its positive does. */
@@ -199,7 +223,7 @@ function grossMinor(line: ChargeLineFact): number {
   return line.taxInclusive ? line.amount : line.amount + taxMinor;
 }
 
-function classifyLine(line: ChargeLineFact, facts: ChargeFacts): ClassifiedLine | { reason: NeedsAttentionReason; detail: string } {
+function classifyLine(line: ChargeLineFact, facts: ChargeFacts, options: PlanOptions): ClassifiedLine | { reason: NeedsAttentionReason; detail: string } {
   // A credit line (the "Unused time" of a plan change) carries its tax as a
   // negative amount: VAT credited back at the line's rate, not a line without tax.
   const charged = line.taxes.filter((t) => t.amount !== 0);
@@ -214,6 +238,7 @@ function classifyLine(line: ChargeLineFact, facts: ChargeFacts): ClassifiedLine 
     const country = tax.country ?? buyerCountry;
     if (country === 'ES') return { description, percentage: tax.percentage, notSubject: false, reverseCharge: false };
     if (country && EU_COUNTRIES.has(country)) {
+      if (options.foreignEuVatAsSpanish) return { description, percentage: SPANISH_VAT_RATE, notSubject: false, reverseCharge: false, foreignVat: true };
       // OSS: TicketBAI files it as not subject with foreign VAT (cause IE), a shape not yet proven in the sandbox.
       return { reason: 'other_eu_vat', detail: `VAT of ${country} charged at ${tax.percentage}% (OSS)` };
     }
@@ -270,11 +295,11 @@ function eurLines(sources: Array<{ line: ChargeLineFact; classified: ClassifiedL
   });
 }
 
-export function planInvoice(facts: ChargeFacts): InvoicePlan {
+export function planInvoice(facts: ChargeFacts, options: PlanOptions = {}): InvoicePlan {
   const sources: Array<{ line: ChargeLineFact; classified: ClassifiedLine }> = [];
   for (const line of facts.lines) {
     if (line.amount === 0) continue;
-    const result = classifyLine(line, facts);
+    const result = classifyLine(line, facts, options);
     if ('reason' in result) return { kind: 'needs_attention', ...result };
     sources.push({ line, classified: result });
   }
@@ -288,7 +313,8 @@ export function planInvoice(facts: ChargeFacts): InvoicePlan {
   const id = buyerIdentifier(facts.buyer);
   const name = facts.buyer.name?.trim() || null;
   const lines = eurLines(sources, facts);
-  const note = originalChargeNote(facts);
+  const note =
+    [classified.some((l) => l.foreignVat) ? FOREIGN_VAT_AS_SPANISH_NOTE : null, originalChargeNote(facts)].filter(Boolean).join(' ') || null;
   const common = { email: facts.buyer.email || null, address: facts.buyer.address };
 
   if (id) {
