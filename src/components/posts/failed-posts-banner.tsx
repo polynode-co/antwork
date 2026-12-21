@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { TriangleAlert, X } from 'lucide-react'
 import { Link } from '@/i18n/routing'
@@ -11,6 +11,17 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 const RECENT_MS = 7 * 24 * 60 * 60 * 1000
 
 const dismissKey = (workspaceId: string) => `antwork:failed-banner:${workspaceId}`
+
+/** The newest failure the user dismissed the banner at, 0 for none. */
+function readDismissedAt(workspaceId: string): number {
+  try {
+    const stored = window.localStorage.getItem(dismissKey(workspaceId))
+    return stored ? Number(stored) : 0
+  } catch {
+    // error-reporting: log-only — storage blocked; the banner just cannot be dismissed for good.
+    return 0
+  }
+}
 
 function toMillis(value: unknown): number {
   if (value instanceof Date) return value.getTime()
@@ -35,7 +46,12 @@ export function FailedPostsBanner({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations('posts.failedBanner')
   const { scheduledPosts } = useWorkspace()
   const pathname = useSafePathname()
-  const [dismissedAt, setDismissedAt] = useState<number | null>(null)
+  // Read in the first render, not an effect after it: an effect let the banner
+  // in one frame late, pushing the page down under someone already reading it.
+  // The workspace layout renders this only in the browser.
+  const [dismissed, setDismissed] = useState(() => ({ workspaceId, at: readDismissedAt(workspaceId) }))
+  const dismissedAt = dismissed.workspaceId === workspaceId ? dismissed.at : readDismissedAt(workspaceId)
+  const setDismissedAt = (at: number) => setDismissed({ workspaceId, at })
 
   const { count, newest } = useMemo(() => {
     const since = Date.now() - RECENT_MS
@@ -51,17 +67,7 @@ export function FailedPostsBanner({ workspaceId }: { workspaceId: string }) {
     return { count: n, newest: latest }
   }, [scheduledPosts])
 
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(dismissKey(workspaceId))
-      setDismissedAt(stored ? Number(stored) : 0)
-    } catch {
-      // error-reporting: log-only — storage blocked; the banner just cannot be dismissed for good.
-      setDismissedAt(0)
-    }
-  }, [workspaceId])
-
-  if (dismissedAt === null || count === 0 || newest <= dismissedAt) return null
+  if (count === 0 || newest <= dismissedAt) return null
   // The posts page has the attention panel; compose is mid-task.
   if (pathname?.includes('/posts') || pathname?.includes('/compose')) return null
 

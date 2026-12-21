@@ -6,10 +6,27 @@ import { Info, X } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
 import { markConnectStarted } from '@/lib/connections/pending-connect'
-import { fetchWorkspaceAccounts, onAccountsChanged } from '@/lib/socials/workspace-accounts-client'
+import { fetchWorkspaceAccounts, onAccountsChanged, peekWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client'
+import type { SocialAccount } from '@/types/database'
 import { fetchConnectTicket, reauthConnectUrl } from '@/lib/socials/connect-ticket-client'
 
 const dismissKey = (workspaceId: string, accountId: string) => `antwork:creator-reads-notice:${workspaceId}:${accountId}`
+
+/** The account the notice names, if any, and whether it was dismissed in this browser. */
+function noticeOf(
+  { accounts, creatorReadsReconnectAccountId: id }: { accounts: SocialAccount[]; creatorReadsReconnectAccountId: string | null },
+  workspaceId: string
+): { target: { id: string; name: string } | null; dismissed: boolean } {
+  const account = id ? accounts.find((a) => a.id === id) : undefined
+  if (!account) return { target: null, dismissed: true }
+  let dismissed = false
+  try {
+    dismissed = window.localStorage.getItem(dismissKey(workspaceId, account.id)) !== null
+  } catch {
+    // error-reporting: log-only — storage blocked; the notice shows and is dismissed per visit.
+  }
+  return { target: { id: account.id, name: account.accountName }, dismissed }
+}
 
 /**
  * "Reconnect Instagram to read other creators", once (#2765).
@@ -25,8 +42,15 @@ const dismissKey = (workspaceId: string, accountId: string) => `antwork:creator-
 export function CreatorReadsNotice({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations('socials.creatorReadsNotice')
   const { user } = useAuth()
-  const [target, setTarget] = useState<{ id: string; name: string } | null>(null)
-  const [dismissed, setDismissed] = useState(true)
+  // From an answer already in (the workspace layout starts the read early), so
+  // the notice is in the first frame rather than pushing the page down after
+  // it. The layout renders this only in the browser, so storage is readable.
+  const [initial] = useState(() => {
+    const answer = peekWorkspaceAccounts(user?.uid, workspaceId)
+    return answer ? noticeOf(answer, workspaceId) : null
+  })
+  const [target, setTarget] = useState<{ id: string; name: string } | null>(initial?.target ?? null)
+  const [dismissed, setDismissed] = useState(initial?.dismissed ?? true)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -34,17 +58,11 @@ export function CreatorReadsNotice({ workspaceId }: { workspaceId: string }) {
     let cancelled = false
     const load = () => {
       void fetchWorkspaceAccounts(user, workspaceId)
-        .then(({ accounts, creatorReadsReconnectAccountId: id }) => {
+        .then((answer) => {
           if (cancelled) return
-          const account = id ? accounts.find((a) => a.id === id) : undefined
-          setTarget(account ? { id: account.id, name: account.accountName } : null)
-          if (!account) return
-          try {
-            setDismissed(window.localStorage.getItem(dismissKey(workspaceId, account.id)) !== null)
-          } catch {
-            // error-reporting: log-only — storage blocked; the notice shows and is dismissed per visit.
-            setDismissed(false)
-          }
+          const next = noticeOf(answer, workspaceId)
+          setTarget(next.target)
+          if (next.target) setDismissed(next.dismissed)
         })
         .catch(() => {
           // error-reporting: log-only — an advisory notice; the Connections page reports its own read.

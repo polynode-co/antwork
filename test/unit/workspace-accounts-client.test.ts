@@ -8,6 +8,8 @@ import {
   fetchOwnedAccounts,
   fetchWorkspaceAccounts,
   onAccountsChanged,
+  peekWorkspaceAccounts,
+  prefetchWorkspaceAccounts,
 } from '@/lib/socials/workspace-accounts-client'
 
 const fetchMock = jest.fn()
@@ -66,4 +68,34 @@ it('shares one cache across copies of the module, as Next.js chunks make them', 
   })
   await copy!.fetchWorkspaceAccounts(user, id)
   expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
+// A page's first frame starts from an answer already in, so it is drawn at its
+// final height instead of an empty state the accounts then push aside (#358).
+describe('peekWorkspaceAccounts', () => {
+  it('is null until an answer arrives, then the answer, until it is too old to reuse', async () => {
+    const id = ws()
+    expect(peekWorkspaceAccounts('u1', id)).toBeNull()
+    prefetchWorkspaceAccounts(user, id)
+    expect(peekWorkspaceAccounts('u1', id)).toBeNull()
+    await fetchWorkspaceAccounts(user, id)
+    expect(peekWorkspaceAccounts('u1', id)?.accounts.map((a) => a.id)).toEqual(['a'])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    jest.advanceTimersByTime(11_000)
+    expect(peekWorkspaceAccounts('u1', id)).toBeNull()
+  })
+
+  it('has nothing for a read that failed, and the prefetch swallows the failure', async () => {
+    const id = ws()
+    fetchMock.mockImplementationOnce(async () => ({ ok: false, status: 404, json: async () => ({}) }))
+    prefetchWorkspaceAccounts(user, id)
+    await new Promise((r) => setImmediate(r))
+    expect(peekWorkspaceAccounts('u1', id)).toBeNull()
+  })
+
+  it('is null without a user or a workspace', () => {
+    expect(peekWorkspaceAccounts(undefined, 'w')).toBeNull()
+    expect(peekWorkspaceAccounts('u1', undefined)).toBeNull()
+  })
 })

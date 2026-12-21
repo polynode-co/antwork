@@ -67,7 +67,7 @@ export default function ConnectionsPage() {
   const { currentWorkspace, loading, scheduledPosts } = useWorkspace()
   const { user, userProfile } = useAuth()
   const onboardingDoneHere = useOnboardingDone(user?.uid)
-  const { socialAccounts, allAccounts } = useSocialAccounts()
+  const { socialAccounts, allAccounts, loading: accountsLoading } = useSocialAccounts()
   const t = useTranslations('connections')
   const router = useRouter()
   const pathname = usePathname()
@@ -255,14 +255,15 @@ export default function ConnectionsPage() {
   const addAccountParam = searchParams.get('addAccount')
   useEffect(() => {
     if (addAccountHandledRef.current || addAccountParam !== '1') return
-    if (loading || !currentWorkspace || !document.getElementById('add-account')) return
+    // `accountsLoading`: the sections are hidden until the accounts are in.
+    if (loading || accountsLoading || !currentWorkspace || !document.getElementById('add-account')) return
     addAccountHandledRef.current = true
     goToPicker('sidebar')
     const params = new URLSearchParams(window.location.search)
     params.delete('addAccount')
     const search = params.toString()
     window.history.replaceState({}, '', window.location.pathname + (search ? `?${search}` : ''))
-  }, [addAccountParam, loading, currentWorkspace])
+  }, [addAccountParam, loading, accountsLoading, currentWorkspace])
 
   /**
    * A connect in a finish flow comes back here, because every OAuth callback
@@ -485,11 +486,20 @@ export default function ConnectionsPage() {
               AI, so say what to ask it, above the sections that are finished. */}
           <SetupCompletePrompt accounts={socialAccounts} />
 
-          {!accountsFirst && aiSection}
+          {/* The order depends on the account count, so neither section shows
+              until it is known: drawn first as "0 accounts" under the AI
+              section, the accounts then swapped above it and moved the whole
+              page. SocialsTab stays mounted (hidden), since it handles the
+              connect round trip's return. */}
+          {accountsLoading && <BrandedLoading variant="inline" className="py-12" />}
 
-          <SocialsTab workspaceId={workspaceId} openRequest={openRequest} />
+          {!accountsLoading && !accountsFirst && aiSection}
 
-          {accountsFirst && aiSection}
+          <div className={accountsLoading ? 'hidden' : 'contents'}>
+            <SocialsTab workspaceId={workspaceId} openRequest={openRequest} />
+          </div>
+
+          {!accountsLoading && accountsFirst && aiSection}
         </div>
       </div>
 

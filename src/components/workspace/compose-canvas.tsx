@@ -28,7 +28,7 @@ import { useEdgeResize } from '@/hooks/use-edge-resize'
 import { ComposeActions } from './compose/compose-actions'
 import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewRow, MobilePreviewSheet, MobileScheduleSheet, blockedTargets, useMobileSendBlock } from '@/components/workspace/compose/mobile-compose'
 import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
-import { ComposeAccountPicker, ComposeCopyTabs } from './compose/compose-account-picker'
+import { ComposeAccountPicker, ComposeAccountPickerPlaceholder, ComposeCopyTabs } from './compose/compose-account-picker'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -95,6 +95,8 @@ interface ComposeCanvasProps {
   reviewPosts: ScheduledPost[]
   scheduledPosts: ScheduledPost[]
   socialAccounts: SocialAccount[]
+  /** The first read of the accounts is still out: `socialAccounts` is empty for that reason, not because there are none. */
+  accountsLoading?: boolean
   currentView: 'summary' | 'calendar' | 'post'
   selectedPostId: string | null
   onPostSelect: (postId: string | null) => void
@@ -304,6 +306,7 @@ export function ComposeCanvas({
   reviewPosts,
   scheduledPosts,
   socialAccounts,
+  accountsLoading = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   currentView: _currentView,
   selectedPostId,
@@ -1702,7 +1705,14 @@ export function ComposeCanvas({
           {/* No accounts connected: ComposeActions owns that empty state and
               its "go to socials" action. With accounts, the choice is the
               first thing above the editor instead (ComposeAccountPicker). */}
-          {mode === 'compose' && socialAccounts.length === 0 && (
+          {/* Accounts still loading: room the height of the chips row, so
+              neither the tall "no accounts" card nor nothing stands in for
+              it and the editor below stays where it is when they land. */}
+          {mode === 'compose' && socialAccounts.length === 0 && accountsLoading && (
+            <ComposeAccountPickerPlaceholder compact={isMobileDevice} />
+          )}
+
+          {mode === 'compose' && socialAccounts.length === 0 && !accountsLoading && (
             <ComposeActions
               destinationOnly
               mode={mode}

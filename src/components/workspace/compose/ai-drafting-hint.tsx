@@ -21,7 +21,7 @@ import { resolveMcpClient } from '@/lib/mcp-install'
  *   - no client yet: the AI has to be connected first, and here is where
  *   - a client is listening: name it, and say drafts made there land here
  *
- * Silent while the first poll is in flight (a flash of "connect your AI" at
+ * Wordless while the first poll is in flight (a flash of "connect your AI" at
  * someone who already did is worse than a beat of nothing), and silent for a
  * user who has opted out of using an AI. They were never the confused one.
  */
@@ -41,14 +41,19 @@ export function AiDraftingHint({ workspaceId }: { workspaceId: string }) {
     return resolveMcpClient(latest)?.name ?? latest.clientName
   }, [clients])
 
-  if (clients === null) return null
+  // The band holds its room while the poll is out, empty, so the editor under
+  // it does not move down when the text arrives. The minimum is the band's
+  // usual height: two lines on a phone, one from `sm` up.
+  const band = 'flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 min-h-[57px] sm:min-h-[39px] bg-band border-b border-[#D8D3C9]'
+
+  if (clients === null) return <div aria-hidden className={band} />
 
   const connected = clientName !== null
 
   return (
     <div
       data-testid="compose-ai-hint"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 bg-band border-b border-[#D8D3C9]"
+      className={band}
     >
       <Bot className="w-3.5 h-3.5 shrink-0 text-flame" strokeWidth={2} />
       <p className="flex-1 min-w-[200px] font-sans text-[12px] leading-[18px] text-ink-soft">

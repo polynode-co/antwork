@@ -1,7 +1,12 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { AuthGuard } from '@/components/auth/auth-guard'
-import { WorkspaceProvider } from '@/contexts/workspace-context'
+import { useAuth } from '@/components/auth/auth-context'
+import { WorkspaceProvider, startWorkspaceReads } from '@/contexts/workspace-context'
+import { prefetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client'
+import { workspaceIdInPath } from '@/lib/workspaces/workspace-id-in-path'
+import { prefetchTrialStatus } from '@/lib/billing/trial-status-client'
 import { BackgroundJobsProvider } from '@/contexts/background-jobs-context'
 import { BackgroundJobsTracker } from '@/components/ui/background-jobs-tracker'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -46,8 +51,36 @@ export function AppLayoutInner({ children }: { children: React.ReactNode }) {
   )
 }
 
+/**
+ * Starts the reads a workspace page waits on as soon as the user is known,
+ * once per page load: the workspace list, the posts, the connected accounts
+ * and the trial status. Outside the auth guard on purpose, since nothing
+ * under the guard mounts until the subscription has answered, and these used
+ * to start only then, one after another. The providers and pages take the
+ * answers when they ask (`startWorkspaceReads`, `prefetchWorkspaceAccounts`,
+ * `prefetchTrialStatus`).
+ */
+function WorkspaceReadsHeadStart() {
+  const { user } = useAuth()
+  const pathname = useSafePathname()
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current || !user || pathname === null) return
+    started.current = true
+    const workspaceId = workspaceIdInPath(pathname)
+    startWorkspaceReads(user.uid, workspaceId)
+    if (workspaceId) {
+      prefetchWorkspaceAccounts(user, workspaceId)
+      prefetchTrialStatus(user)
+    }
+  }, [user, pathname])
+  return null
+}
+
 export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   return (
+    <>
+    <WorkspaceReadsHeadStart />
     <AuthGuard>
       <WorkspaceProvider>
         <BackgroundJobsProvider>
@@ -56,5 +89,6 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
         </BackgroundJobsProvider>
       </WorkspaceProvider>
     </AuthGuard>
+    </>
   )
 }

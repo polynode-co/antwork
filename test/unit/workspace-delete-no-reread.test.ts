@@ -44,6 +44,7 @@ jest.mock('@/lib/socials/workspace-accounts-client', () => ({
     return { accounts: [], pending: [], creatorReadsReconnectAccountId: null }
   },
   onAccountsChanged: () => () => {},
+  peekWorkspaceAccounts: () => null,
 }))
 jest.mock('@/lib/client-failure', () => ({ reportClientFailure: jest.fn() }))
 jest.mock('@/lib/error-reporting', () => ({ reportHandledError: jest.fn() }))

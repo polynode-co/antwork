@@ -20,6 +20,16 @@ import { useDisplayCurrency } from '@/components/pricing/use-display-currency'
 import { whenPostHogReady } from '@/lib/posthog-ready'
 import { EVENTS } from '@/lib/events'
 import { ReviewBonusCard, type ReviewOfferData } from '@/components/billing/review-bonus-card'
+import {
+  CONNECTED_KEY,
+  connectedAt,
+  fetchTrialStatus,
+  firstTrialStatus,
+  headStartTrialStatus,
+  readCachedTrialStatus,
+  trialCacheKey,
+  type TrialStatusData,
+} from '@/lib/billing/trial-status-client'
 
 export interface TrialBannerData {
   /** A trial's end, or a paid plan the user cancelled (#3399): both drop to Free the same way. */
@@ -68,16 +78,7 @@ export interface TrialEndedData {
   monthlyOffer?: TrialOfferData | null
 }
 
-interface TrialStatusData {
-  trial: TrialBannerData | null
-  ended: TrialEndedData | null
-}
-
-/** One read per ten minutes per tab: the counts move only when the user schedules. */
-const CACHE_MS = 10 * 60_000
-const cacheKey = (uid: string) => `antwork:trial-banner:${uid}`
 const dismissKey = (uid: string, endsAt: string) => `antwork:trial-banner-dismissed:${uid}:${endsAt}`
-const CONNECTED_KEY = 'antwork:account-connected-at'
 const CONNECTED_EVENT = 'antwork:account-connected'
 /** The announcing reader found a connect the end will pause: bring a dismissed banner back. */
 const UNDISMISS_EVENT = 'antwork:trial-banner-undismiss'
@@ -103,19 +104,20 @@ export function noteAccountConnected(): void {
  */
 export function clearTrialStatusCache(uid: string): void {
   try {
-    window.sessionStorage.removeItem(cacheKey(uid))
+    window.sessionStorage.removeItem(trialCacheKey(uid))
   } catch {
     // error-reporting: log-only — storage blocked; the cache expires in ten minutes.
   }
   window.dispatchEvent(new Event(CONNECTED_EVENT))
 }
 
-function connectedAt(): number {
+/** Whether the countdown ending at `endsAt` was dismissed in this tab; `null` when storage is blocked. */
+function readDismissed(uid: string, endsAt: string): boolean | null {
   try {
-    return Number(window.sessionStorage.getItem(CONNECTED_KEY) ?? 0)
+    return window.sessionStorage.getItem(dismissKey(uid, endsAt)) === '1'
   } catch {
-    // error-reporting: log-only — storage blocked; no connect is known.
-    return 0
+    // error-reporting: log-only — storage blocked; the banner shows.
+    return null
   }
 }
 
@@ -146,43 +148,34 @@ function useTrialStatus({ announce }: { announce: boolean }): TrialStatusData {
   const t = useTranslations('plans.trialBanner')
   const locale = useLocale()
   const { user } = useAuth()
-  const [data, setData] = useState<TrialStatusData>({ trial: null, ended: null })
+  // The first render starts from what is already known (this tab's cache, or
+  // the read started early, `prefetchTrialStatus`), so the banner and the
+  // review card are in the page's first frame instead of pushing it down after.
+  // Only rendered in the browser (the workspace layout waits for `mounted`).
+  const [data, setData] = useState<TrialStatusData>(() => {
+    if (!user || typeof window === 'undefined') return { trial: null, ended: null }
+    return readCachedTrialStatus(user.uid)?.data ?? headStartTrialStatus(user.uid) ?? { trial: null, ended: null }
+  })
 
   useEffect(() => {
     if (!user) return
     let cancelled = false
-    const load = async () => {
+    const load = async (event?: Event) => {
       let previous: TrialBannerData | null = null
-      let fresh = false
-      try {
-        const cached = window.sessionStorage.getItem(cacheKey(user.uid))
-        if (cached) {
-          const { at, trial, ended } = JSON.parse(cached) as {
-            at: number
-            trial: TrialBannerData | null
-            ended?: TrialEndedData | null
-          }
-          previous = trial
-          // A connect after the cache was written makes it stale.
-          fresh = Date.now() - at < CACHE_MS && connectedAt() <= at
-          if (fresh) {
-            if (!cancelled) setData({ trial, ended: ended ?? null })
-            return
-          }
+      const cached = readCachedTrialStatus(user.uid)
+      if (cached) {
+        previous = cached.data.trial
+        if (cached.fresh) {
+          if (!cancelled) setData(cached.data)
+          return
         }
-      } catch {
-        // error-reporting: log-only — storage blocked or a stale shape; fetch below.
       }
       try {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
-        const res = await fetch(`/api/billing/trial-status?tz=${encodeURIComponent(tz)}`, {
-          headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-        })
-        if (!res.ok) return
-        const { trial, ended = null } = (await res.json()) as {
-          trial: TrialBannerData | null
-          ended?: TrialEndedData | null
-        }
+        // The read started early answers the first load; a reload after a
+        // connect (`event`) always asks again.
+        const answer = event ? await fetchTrialStatus(user) : await firstTrialStatus(user)
+        if (!answer) return
+        const { trial, ended } = answer
         if (cancelled) return
         setData({ trial, ended })
         // Connected an account the trial's end will pause: say it now, at the
@@ -196,7 +189,7 @@ function useTrialStatus({ announce }: { announce: boolean }): TrialStatusData {
           )
         }
         try {
-          window.sessionStorage.setItem(cacheKey(user.uid), JSON.stringify({ at: Date.now(), trial, ended }))
+          window.sessionStorage.setItem(trialCacheKey(user.uid), JSON.stringify({ at: Date.now(), trial, ended }))
           if (announce) window.sessionStorage.removeItem(CONNECTED_KEY)
         } catch {
           // error-reporting: log-only — storage blocked; the banner refetches next page.
@@ -403,7 +396,9 @@ export function TrialEndingBanner() {
   const { trial: data, ended } = useTrialStatus({ announce: true })
   const consequenceOf = useTrialConsequence()
   const titleOf = useTrialTitle()
-  const [dismissed, setDismissed] = useState(false)
+  // Read in the first render too, now that the status can be known then: a
+  // dismissed banner drawn for one frame and taken away moved the page up.
+  const [dismissed, setDismissed] = useState(() => (user && data ? (readDismissed(user.uid, data.endsAt) ?? false) : false))
 
   useEffect(() => {
     const undismiss = () => setDismissed(false)
@@ -413,11 +408,8 @@ export function TrialEndingBanner() {
 
   useEffect(() => {
     if (!user || !data) return
-    try {
-      setDismissed(window.sessionStorage.getItem(dismissKey(user.uid, data.endsAt)) === '1')
-    } catch {
-      // error-reporting: log-only — storage blocked; the banner shows.
-    }
+    const stored = readDismissed(user.uid, data.endsAt)
+    if (stored !== null) setDismissed(stored)
   }, [user, data])
 
   const priceCopy = useTrialPriceCopy()
