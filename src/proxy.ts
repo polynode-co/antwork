@@ -5,6 +5,7 @@ import { reportServerError } from '@/lib/server-error-reporting'
 import { CLIENT_CONNECT_COOKIE, clientConnectReturnPath } from '@/lib/client-links/connect-return'
 import { isSelfHosted, selfHostedRedirect } from '@/lib/self-hosted'
 import { englishOnlyBlogRewrite } from '@/lib/blog-locale'
+import { englishOnlyPageRewrite } from '@/lib/english-only-pages'
 import { consentCsp, isConsentPath, newCspNonce } from '@/lib/consent-csp'
 import { PAGE_CACHE_CONTROL, isPageRequest } from '@/lib/page-cache-control'
 import {
@@ -166,7 +167,8 @@ async function handleRequest(request: NextRequest) {
   // An English-only blog post has no `/es/blog/<slug>`, so a Spanish cookie or
   // browser must not redirect there (#3260). Served in English the way
   // next-intl serves an unprefixed path, without touching the locale cookie.
-  const enOnlyPost = englishOnlyBlogRewrite(pathname)
+  // An English-only page (`english-only-pages.ts`) is served the same way.
+  const enOnlyPost = englishOnlyBlogRewrite(pathname) ?? englishOnlyPageRewrite(pathname)
   if (enOnlyPost) {
     const url = request.nextUrl.clone()
     url.pathname = enOnlyPost

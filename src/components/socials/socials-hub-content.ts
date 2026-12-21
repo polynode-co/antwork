@@ -160,6 +160,8 @@ export const HUB = {
       { en: 'Each account is scheduled on its own', es: 'Cada cuenta se programa por separado' },
       { en: 'One calendar for every account', es: 'Un calendario para todas las cuentas' },
     ] as L[],
+    // The link to /socials/all-at-once, which is English only.
+    howTo: 'How to post on all social media at once',
     // A made-up founder and her studio, so the card reads like a real
     // workspace: one person and one company, on different platforms, picked
     // per account. The names are fiction; the platforms and account kinds are

@@ -70,11 +70,20 @@ export function ConnectCta({
   size = 'md',
   block = false,
   hero = false,
+  page,
+  look = 'button',
 }: {
   client: ConnectCtaClient
   label: string
   copiedLabel: string
   surface: string
+  /**
+   * The page's path, sent as `page` in `ai_connect_attempted`, for a button
+   * outside the /automate pages, where `surface` alone does not say which page.
+   */
+  page?: string
+  /** `link`: an underlined text link beside another button, same handoff and event. */
+  look?: 'button' | 'link'
   size?: 'sm' | 'md' | 'lg'
   /** Full width, centred: the phone's sticky bar. */
   block?: boolean
@@ -109,11 +118,12 @@ export function ConnectCta({
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     // Taps repeated while nothing happens are one attempt, not thirty.
     const counts = onTap(e)
+    const where = page ? { surface, page } : { surface }
     if (!copies) {
-      if (counts) trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink', surface })
+      if (counts) trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink', ...where })
       return
     }
-    if (counts) trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink-copy', surface })
+    if (counts) trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink-copy', ...where })
     // Synchronous, before the navigation: the leaf's setup card reads it when
     // the tab becomes visible again and turns into the step tracker.
     markSetupStarted(client, false)
@@ -142,11 +152,15 @@ export function ConnectCta({
         {...(sameTab ? {} : { target: '_blank' })}
         rel="noopener noreferrer"
         onClick={onClick}
-        className={raisedButtonClass(
-          'primary',
-          hero ? 'lg' : size,
-          block ? 'w-full justify-center' : hero ? HERO_BUTTON_EXTRA : 'self-start'
-        )}
+        className={
+          look === 'link'
+            ? 'inline-flex items-center gap-1.5 text-[15px] font-semibold underline underline-offset-4 decoration-flame hover:text-flame'
+            : raisedButtonClass(
+                'primary',
+                hero ? 'lg' : size,
+                block ? 'w-full justify-center' : hero ? HERO_BUTTON_EXTRA : 'self-start'
+              )
+        }
       >
         {copied ? copiedLabel : opening ?? label}
         {copied ? (

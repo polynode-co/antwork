@@ -160,6 +160,11 @@ export const generatePageMetadata = (options: {
   keywords?: string[]
   noIndex?: boolean
   /**
+   * A page written in English only (`ENGLISH_ONLY_PAGES`): no hreflang set and
+   * no Spanish Open Graph alternate, since `/es/<page>` only redirects.
+   */
+  englishOnly?: boolean
+  /**
    * A video to advertise in Open Graph, for the one page that has one.
    *
    * Facebook and LinkedIn read `og:video` and can play the file in the post
@@ -178,6 +183,7 @@ export const generatePageMetadata = (options: {
     path = "",
     keywords,
     noIndex = false,
+    englishOnly = false,
     video
   } = options
 
@@ -199,17 +205,19 @@ export const generatePageMetadata = (options: {
   const url = `${siteConfig.url}${localePath}${path}`
 
   // Generate hreflang alternates. Every page routed through here exists in
-  // both locales by construction, so the set is always complete.
+  // both locales by construction, so the set is always complete, except an
+  // English-only page, which has no set to describe.
   const markdown = markdownAlternate(`${localePath}${path}`, noIndex)
   const alternates = {
     canonical: url,
-    languages: localeAlternates(path),
+    // Empty renders no hreflang links.
+    languages: englishOnly ? ({} as Record<string, string>) : localeAlternates(path),
     ...(markdown ? { types: markdown } : {}),
   }
 
   // Determine Open Graph locale
   const ogLocale = locale === 'es' ? 'es_ES' : 'en_US'
-  const ogLocaleAlternate = locale === 'es' ? 'en_US' : 'es_ES'
+  const ogLocaleAlternate = englishOnly ? undefined : locale === 'es' ? 'en_US' : 'es_ES'
 
   return {
     title: finalTitle,
