@@ -98,6 +98,18 @@ def _call(url: str, payload: dict[str, Any], *, timeout: float = 30) -> dict[str
     try:
         data = resp.json()
     except Exception:
+        if resp.status_code >= 400:
+            # An error status with a body that is not JSON: the platform in
+            # front of the app (a 502 or 503 page while a revision starts), not
+            # the route. The status is the answer, as on the timeout path, so
+            # callers keep telling it from a bug; no `exc_info`, since the
+            # parse error is not the failure.
+            logger.warning(
+                "[nextjs_client] Non-JSON %s response: %s",
+                resp.status_code,
+                resp.text[:200],
+            )
+            raise InternalServerError(f"Status {resp.status_code} (non-JSON body)", resp.status_code) from None
         logger.error(
             "[nextjs_client] Non-JSON response (%s): %s",
             resp.status_code,

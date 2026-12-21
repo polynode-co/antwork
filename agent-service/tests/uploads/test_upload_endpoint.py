@@ -572,3 +572,17 @@ class TestStorageLimit:
         assert res.json()["error"] == "storage_limit_reached"
         assert deleted == [STORED_URL]
         assert env["appended"] == []
+
+
+def test_a_gateway_error_at_register_is_a_log_line_not_an_exception(env, monkeypatch, caplog):
+    def register(wid, **kw):
+        raise upload_router.nextjs_client.InternalServerError("Status 502 (non-JSON body)", 502)
+
+    monkeypatch.setattr(upload_router.nextjs_client, "register_media", register)
+    with caplog.at_level("INFO", logger=upload_router.__name__):
+        res = _put(_url(), PNG)
+    assert res.status_code == 500
+    assert res.json()["error"] == "register_failed"
+    assert env["appended"] == []
+    failures = [r for r in caplog.records if "registering the media item failed" in r.getMessage()]
+    assert failures and all(r.exc_info is None for r in failures)
