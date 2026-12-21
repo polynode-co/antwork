@@ -16,10 +16,11 @@ import { FailedPostsBanner } from '@/components/posts/failed-posts-banner'
 import { CreatorReadsNotice } from '@/components/socials/creator-reads-notice'
 import { TrialEndingBanner } from '@/components/billing/trial-ending-banner'
 import { PastDueBanner } from '@/components/billing/past-due-banner'
+import { whenTrialStatusReady } from '@/components/billing/trial-ending-banner'
 import { WorkspaceNotFound } from '@/components/workspace/workspace-not-found'
 
-/** The longest the first page of a load waits for the workspace's posts. */
-const POSTS_WAIT_MS = 1500
+/** The longest the first page of a load waits for what its banners read. */
+const FIRST_WAIT_MS = 1500
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -100,21 +101,33 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, authLoading, user, router])
 
-  // The page opens once the workspace's posts have answered the first time,
-  // or after POSTS_WAIT_MS, whichever comes first. The banners above every
-  // page (a failed post, from these posts) used to arrive after the page had
-  // drawn and push all of it down. The read starts with the workspace list
-  // (`startWorkspaceReads`), so the wait is usually nothing; the cap keeps a
-  // very large workspace from holding the page. Latched: a later refresh of
-  // the posts never takes the page away again.
+  // The page opens once what the banners above every page read has answered
+  // the first time (the workspace's posts, for a failed post; the trial
+  // status, for the countdown and the review card), or after FIRST_WAIT_MS,
+  // whichever comes first. Those banners used to arrive after the page had
+  // drawn and push all of it down. Both reads start with the workspace list
+  // (`WorkspaceReadsHeadStart`), so the wait is usually nothing; the cap keeps
+  // a very large workspace or a slow answer from holding the page. Latched: a
+  // later refresh of the posts never takes the page away again.
   const isCurrent = currentWorkspace?.id === workspaceId
-  const postsSettled = isCurrent && !postsLoading
+  const [trialReadyFor, setTrialReadyFor] = useState<string | null>(null)
+  useEffect(() => {
+    if (!user) return
+    let live = true
+    void whenTrialStatusReady(user.uid).then(() => {
+      if (live) setTrialReadyFor(user.uid)
+    })
+    return () => {
+      live = false
+    }
+  }, [user])
+  const bannersSettled = isCurrent && !postsLoading && trialReadyFor === user?.uid
   const [opened, setOpened] = useState(false)
   // Latched during render, React's pattern for state that follows a prop.
-  if (postsSettled && !opened) setOpened(true)
+  if (bannersSettled && !opened) setOpened(true)
   useEffect(() => {
     if (opened || !isCurrent) return
-    const timer = setTimeout(() => setOpened(true), POSTS_WAIT_MS)
+    const timer = setTimeout(() => setOpened(true), FIRST_WAIT_MS)
     return () => clearTimeout(timer)
   }, [opened, isCurrent])
 
@@ -122,7 +135,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     return <BrandedLoading />
   }
 
-  if (workspace && !opened && !postsSettled) {
+  if (workspace && !opened && !bannersSettled) {
     return <BrandedLoading />
   }
 
