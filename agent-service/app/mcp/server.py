@@ -1852,9 +1852,10 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
 # `source` is advertised as its three values, so a model picks one instead of
 # inventing "platform" or "connected". The argument stays a plain string: a
 # value outside the list still reaches `_discovery_args_error`, whose refusal
-# names the way on, rather than a pydantic `literal_error` dump.
+# names the way on, rather than a pydantic `literal_error` dump. Omitted
+# (None), it follows the call's `handle` or `query` (`_resolve_source`).
 _SourceArg = Annotated[
-    str,
+    str | None,
     WithJsonSchema({"type": "string", "enum": ["own", "search", "account"]}),
 ]
 
@@ -1866,7 +1867,7 @@ async def fetch_platform_posts(
     account_id: str | None = None,
     max_posts: int | None = None,
     workspace_id: str | None = None,
-    source: _SourceArg = "own",
+    source: _SourceArg = None,
     query: str | None = None,
     handle: str | None = None,
     since_days: int | None = None,
@@ -1881,9 +1882,11 @@ async def fetch_platform_posts(
       never needed);
     - `source="search"` with `query`;
     - `source="account"` with `handle`, another creator's public posts.
-    `handle` without `source="account"`, `query` without `source="search"`, a
-    `source` outside "own", "search" and "account", and a `cursor` other than
-    an entry's `nextCursor` as given are refused with `invalid_arguments`.
+    With `source` omitted, a `handle` alone reads as `source="account"` and a
+    `query` alone as `source="search"` (the answer's `note` says so). Both
+    together, a `handle` or `query` with `source="own"`, a `source` outside
+    "own", "search" and "account", and a `cursor` other than an entry's
+    `nextCursor` as given are refused with `invalid_arguments`.
 
     `source="own"` (default): the connected accounts' own posts, Antwork's or
     not, one entry per account in `accounts`, so two LinkedIn accounts come
@@ -1944,10 +1947,10 @@ async def fetch_platform_posts(
         account_id: One connected account; with search/account, whose sign-in makes the read.
         max_posts: Own posts per account (1-25, default 10); with search/account, the same as `limit`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        source: "own" (default; the connected accounts' own posts, also when omitted), "search" (with query) or "account" (with handle). No other value.
-        query: Keywords or a #hashtag; needs source="search" in the same call (own posts take none).
-        handle: A creator's handle (on Mastodon user@server); needs source="account" in the same call (own posts take none).
-        since_days: How far back with search/account, 1-30 (default 7 for search, 30 for account; X search reaches 7).
+        source: "own" (the connected accounts' own posts; what an omitted source reads when there is no query or handle), "search" (with query) or "account" (with handle). No other value.
+        query: Keywords or a #hashtag, at most 200 characters; goes with source="search", which an omitted source becomes (own posts take none).
+        handle: A creator's handle (on Mastodon user@server); goes with source="account", which an omitted source becomes (own posts take none).
+        since_days: How far back with search/account, 1-30 (default 7 for search, 30 for account; X search reaches 7). A value outside 1-30 is read as the nearer end, said in `note`.
         limit: Posts returned with search/account (1-25, default 10); with own, the same as `max_posts`.
         cursor: An entry's `nextCursor`, unchanged, for that account's next older page (own only; it names the account). None on a newest-posts read.
     """
@@ -1961,6 +1964,14 @@ async def fetch_platform_posts(
         if err:
             return {"error": err}
 
+    # An omitted `source` follows the one term sent: models kept sending a
+    # handle or a query alone and repeating the same call after the refusal
+    # that named the missing `source` (#362).
+    notes: list[str] = []
+    source, inferred = _resolve_source(source, query, handle)
+    if inferred:
+        notes.append(inferred)
+
     # `max_posts` and `limit` are one count under two names: each source takes
     # the other's (Cursor sent `max_posts` with a search, 2026-11).
     count = max_posts if source == "own" else limit
@@ -1970,10 +1981,15 @@ async def fetch_platform_posts(
     # Own posts come newest first and have no window: a `since_days` on them
     # is ignored, said in `note`, rather than refused (Cursor checking that
     # today's posts went live, 7 calls, 2026-11).
-    note = None
     if source == "own" and since_days is not None and query is None and handle is None:
         since_days = None
-        note = "since_days applies to search/account; own posts come newest first, max_posts per account."
+        notes.append("since_days applies to search/account; own posts come newest first, max_posts per account.")
+    # A window outside 1-30 reads as its nearer end, said in `note` (#362).
+    if source in ("search", "account") and since_days is not None and not 1 <= since_days <= 30:
+        clamped = min(max(1, since_days), 30)
+        notes.append(f"since_days is 1-30; read as {clamped}, not {since_days}.")
+        since_days = clamped
+    note = " ".join(notes) or None
 
     invalid = _discovery_args_error(source, platform, query, handle, since_days)
     if not invalid and cursor is not None and source != "own":
@@ -1981,7 +1997,7 @@ async def fetch_platform_posts(
     if invalid:
         return {"error": "invalid_arguments", "message": invalid}
     if source != "own":
-        return await _discover_platform_posts(
+        found = await _discover_platform_posts(
             wid,
             platform=platform or "",
             source=source,
@@ -1991,6 +2007,7 @@ async def fetch_platform_posts(
             since_days=since_days,
             limit=min(max(1, count), 25),
         )
+        return {**found, "note": note} if note else found
 
     max_posts = min(max(1, count), 25)
 
@@ -2043,6 +2060,22 @@ _DISCOVERY_SOURCES = ("own", "search", "account")
 _DISCOVERY_TERM_MAX = 200
 
 
+def _resolve_source(source: str | None, query: str | None, handle: str | None) -> tuple[str, str | None]:
+    """The `source` a call reads, and the note when it was inferred from an omitted one.
+
+    Omitted, it is "account" with a handle alone, "search" with a query alone
+    and "own" otherwise; a handle and a query together stay "own", whose
+    refusal names the two reads. An explicit value is kept as given.
+    """
+    if source is not None:
+        return source, None
+    if handle is not None and query is None:
+        return "account", 'read as source="account" (a handle with no source).'
+    if query is not None and handle is None:
+        return "search", 'read as source="search" (a query with no source).'
+    return "own", None
+
+
 def _discovery_args_error(
     source: str,
     platform: str | None,
@@ -2067,8 +2100,6 @@ def _discovery_args_error(
         return f'{name} is required with source="{source}".'
     if len(term or "") > _DISCOVERY_TERM_MAX:
         return f"{name} is at most {_DISCOVERY_TERM_MAX} characters."
-    if since_days is not None and not 1 <= since_days <= 30:
-        return "since_days is between 1 and 30."
     return None
 
 

@@ -80,16 +80,23 @@ def test_discovery_needs_a_platform():
     assert calls["discovery"] == []
 
 
-def test_unknown_source_and_out_of_range_days_are_refused():
+def test_an_unknown_source_is_refused():
     assert _call(platform="x", source="viral", query="ai")[0]["error"] == "invalid_arguments"
-    assert _call(platform="x", source="search", query="ai", since_days=90)[0]["error"] == "invalid_arguments"
+
+
+def test_out_of_range_days_read_as_the_nearer_end_with_a_note():
+    result, calls = _call(platform="x", source="search", query="ai", since_days=90)
+    assert calls["discovery"][0]["sinceDays"] == 30
+    assert result["note"] == "since_days is 1-30; read as 30, not 90."
+    _, calls = _call(platform="x", source="account", handle="someone", since_days=0)
+    assert calls["discovery"][0]["sinceDays"] == 1
 
 
 def test_source_is_advertised_as_its_three_values():
     by_name = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
     schema = by_name["fetch_platform_posts"].input_schema["properties"]["source"]
     assert schema["enum"] == list(server._DISCOVERY_SOURCES)
-    assert schema["default"] == "own"
+    assert schema.get("default") is None
 
 
 def test_the_description_states_the_source_pairing_before_anything_else():
@@ -118,29 +125,36 @@ def test_an_invented_source_passes_argument_validation():
     assert tool.fn_metadata.arg_model.model_validate({"source": "platform"}).source == "platform"
 
 
-def test_discovery_arguments_on_own_are_refused():
-    result, calls = _call(platform="x", query="ai")
+def test_discovery_arguments_on_an_explicit_own_are_refused():
+    result, calls = _call(platform="x", query="ai", source="own")
     assert result["error"] == "invalid_arguments"
-    assert calls["own"] == []
-
-
-def test_a_handle_without_source_names_the_retry():
-    # Sent without `source`, then retried with source="account" and no handle (2026-11).
-    result, calls = _call(platform="instagram", handle="example_geo", since_days=30, max_posts=10)
-    assert result == {
-        "error": "invalid_arguments",
-        "message": 'handle needs source="account" in the same call: add source="account" and keep handle'
-        " and since_days. Own posts (the default source) take no handle.",
-    }
+    assert 'query needs source="search"' in result["message"]
     assert calls["own"] == [] and calls["discovery"] == []
 
 
-def test_a_query_without_source_names_the_retry_and_the_missing_platform():
-    result, calls = _call(account_id="acc-1", query="day 1 reel", max_posts=10)
-    assert result["message"] == (
-        'query needs source="search" in the same call: add source="search" and keep query,'
-        " plus platform (x, youtube, bluesky, mastodon or instagram). Own posts (the default source) take no query."
-    )
+def test_a_handle_without_source_reads_that_creator():
+    # Models sent a handle alone and repeated it after the refusal (#362).
+    result, calls = _call(platform="instagram", handle="example_geo", since_days=30, max_posts=10)
+    assert calls["own"] == []
+    assert calls["discovery"] == [
+        {"actor_id": "user-1", "platform": "instagram", "source": "account", "handle": "example_geo", "sinceDays": 30, "limit": 10}
+    ]
+    assert result["note"] == 'read as source="account" (a handle with no source).'
+
+
+def test_a_query_without_source_reads_as_a_search():
+    result, calls = _call(platform="x", query="day 1 reel", max_posts=5)
+    assert calls["discovery"][0]["source"] == "search"
+    assert calls["discovery"][0]["limit"] == 5
+    assert result["note"] == 'read as source="search" (a query with no source).'
+
+
+def test_an_inferred_search_still_needs_a_platform():
+    result, calls = _call(account_id="acc-1", query="day 1 reel")
+    assert result == {
+        "error": "invalid_arguments",
+        "message": 'platform is required with source="search" (x, youtube, bluesky, mastodon or instagram).',
+    }
     assert calls["own"] == [] and calls["discovery"] == []
 
 
