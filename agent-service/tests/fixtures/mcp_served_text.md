@@ -492,8 +492,8 @@ fetch_platform_posts gave it, or its permalink. The answer is its
 comments only, as include_comments gives them (`platformPostId`,
 `comments`, `commentReply`). It must be one of the account's 25 newest
 posts (100 on Instagram and TikTok); any other, another person's
-included, answers `not_own_post`. It reads one post per call:
-`post_ids` does not combine with `account_id`.
+included, answers `not_own_post`. It reads one post per call: with
+`post_ids`, `account_id` is not used and the read is of Antwork posts.
 
 A published post (15 minutes or older) whose numbers are more than 15
 minutes old (LinkedIn: an hour) is read from its network before
@@ -529,10 +529,11 @@ Args:
         `commentsNote` says the list misses older replies
         (X: 7 days).
     post_ids: Several Antwork posts to read at once, instead of post_id.
-        Not with account_id.
-    account_id: The connected account whose own post `post_id` is, for
-        its comments. One post_id per call. Without it the read is of Antwork
-        posts, by post_id or post_ids.
+        Any account is fine: account_id plays no part here.
+    account_id: Only for the comments on one of this connected account's
+        own network posts, given as post_id; one post_id per call. It does
+        not pick the account of Antwork posts. Without it the read is of
+        Antwork posts, by post_id or post_ids.
 
 
 inputSchema descriptions:
