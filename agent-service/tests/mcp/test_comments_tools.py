@@ -278,25 +278,40 @@ async def test_get_post_with_account_id_answers_a_refusal_as_the_answer(monkeypa
 
     monkeypatch.setattr(nextjs_client, "post_comments", route)
     assert await server.get_post("999", account_id="acc1") == refusal
-    assert (await server.get_post(post_ids=["a", "b"], account_id="acc1"))["error"] == "invalid_arguments"
 
 
-def test_get_post_says_account_id_takes_one_post_id_and_no_post_ids():
-    # An AI sent account_id with post_ids, was refused, then made one call per post (#3447).
-    desc = _description("get_post")
-    assert "`post_ids` does not combine with `account_id`" in desc
-    assert "Not with account_id." in desc
-    assert "One post_id per call." in desc
-
-
-async def test_get_post_account_id_with_post_ids_names_both_ways_out(monkeypatch):
-    # AIs reading Antwork posts by post_ids added account_id; their next good call dropped it.
-    monkeypatch.setattr(server, "_get_posts_via_next", lambda *a, **k: pytest.fail("refused before any read"))
-    out = await server.get_post(post_ids=["a", "b"], account_id="acc1")
+async def test_get_post_account_id_without_a_post_id_is_refused(monkeypatch):
+    monkeypatch.setattr(nextjs_client, "post_comments", lambda *a, **k: pytest.fail("refused before any read"))
+    out = await server.get_post(account_id="acc1")
     assert out["error"] == "invalid_arguments"
-    assert "without account_id" in out["message"]
-    assert "one post_id per call" in out["message"]
-    assert "Without it the read is of Antwork posts, by post_id or post_ids." in _description("get_post")
+    assert "post_id" in out["message"]
+
+
+def test_get_post_says_account_id_is_only_for_one_network_post():
+    # AIs reading Antwork posts by post_ids added account_id as if it picked the account (#3447, #371).
+    desc = _description("get_post")
+    assert "with `post_ids`, `account_id` is not used" in desc
+    assert "account_id plays no part here." in desc
+    assert "It does not pick the account of Antwork posts." in desc
+    assert "Without it the read is of Antwork posts, by post_id or post_ids." in desc
+
+
+async def test_get_post_account_id_with_post_ids_reads_the_posts_and_says_it_was_not_used(monkeypatch):
+    # A refusal telling them to drop account_id did not stop the retries: the read goes ahead.
+    calls = []
+
+    async def read(ids, workspace_id):
+        calls.append(ids)
+        return {"posts": [{"id": i, "status": "draft"} for i in ids]}
+
+    monkeypatch.setattr(server, "_get_posts_via_next", read)
+    monkeypatch.setattr(nextjs_client, "post_comments", lambda *a, **k: pytest.fail("no network comments read"))
+    out = await server.get_post(post_ids=["a", "b"], account_id="acc1")
+    assert "error" not in out
+    assert calls == [["a", "b"]]
+    assert [p["id"] for p in out["posts"]] == ["a", "b"]
+    assert "account_id was not used" in out["note"]
+    assert "note" not in await server.get_post(post_ids=["a"])
 
 
 async def test_reply_with_account_id_answers_an_outside_post(monkeypatch):

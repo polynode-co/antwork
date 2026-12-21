@@ -2436,8 +2436,8 @@ async def get_post(
     comments only, as include_comments gives them (`platformPostId`,
     `comments`, `commentReply`). It must be one of the account's 25 newest
     posts (100 on Instagram and TikTok); any other, another person's
-    included, answers `not_own_post`. It reads one post per call:
-    `post_ids` does not combine with `account_id`.
+    included, answers `not_own_post`. It reads one post per call: with
+    `post_ids`, `account_id` is not used and the read is of Antwork posts.
 
     A published post (15 minutes or older) whose numbers are more than 15
     minutes old (LinkedIn: an hour) is read from its network before
@@ -2473,34 +2473,40 @@ async def get_post(
             `commentsNote` says the list misses older replies
             (X: 7 days).
         post_ids: Several Antwork posts to read at once, instead of post_id.
-            Not with account_id.
-        account_id: The connected account whose own post `post_id` is, for
-            its comments. One post_id per call. Without it the read is of Antwork
-            posts, by post_id or post_ids.
+            Any account is fine: account_id plays no part here.
+        account_id: Only for the comments on one of this connected account's
+            own network posts, given as post_id; one post_id per call. It does
+            not pick the account of Antwork posts. Without it the read is of
+            Antwork posts, by post_id or post_ids.
     """
-    if account_id:
-        if post_ids is not None or not post_id:
-            # AIs reading Antwork posts by post_ids added account_id as well, and
-            # the refusal only told them to read one post per call (#3447).
-            return {"error": "invalid_arguments", "message": "account_id is only for comments on one of the account's own network posts, and post_ids does not combine with it. To read Antwork posts by post_ids, call get_post again without account_id. For an account's own post's comments, pass one post_id per call: the id fetch_platform_posts gave it, or its link."}
+    if account_id and post_ids is None:
+        if not post_id:
+            return {"error": "invalid_arguments", "message": "account_id reads the comments on one of the account's own network posts: its post_id (the id fetch_platform_posts gave it, or its link) is required."}
         return await _account_post_comments(account_id, post_id, workspace_id)
     if post_ids is not None:
+        # AIs reading Antwork posts by post_ids added account_id as if it chose
+        # the account, and a refusal saying so did not stop the retries (#3447,
+        # #371): the read goes ahead without it, and the answer says so.
+        ignored = (
+            {"note": "account_id was not used: post_ids reads Antwork posts. account_id is only for the comments on one of the account's own network posts, one post_id per call."}
+            if account_id else {}
+        )
         # Agents checked a queue or verified approved drafts one get_post per post: one call
         # reads them.
         ids = _dispatch_ids(post_ids, post_id)
         if not include_comments:
-            return await _get_posts_via_next(ids, workspace_id)
+            return {**await _get_posts_via_next(ids, workspace_id), **ignored}
         # Daily "anything to answer?" routines opened recent posts one get_post
         # at a time. Each comment read is a
         # live network call, so the batch is small.
         if len(ids) > _COMMENTS_MAX_POSTS:
-            return _too_many_posts(ids, _COMMENTS_MAX_POSTS, "post_ids", ids=True, note="That bound is for include_comments; without it, one call reads 25.")
+            return {**_too_many_posts(ids, _COMMENTS_MAX_POSTS, "post_ids", ids=True, note="That bound is for include_comments; without it, one call reads 25."), **ignored}
         batch = await _get_posts_via_next(ids, workspace_id)
         rows = [r for r in batch.get("posts") or [] if "error" not in r and r.get("status") == "published"]
         reads = await asyncio.gather(*(_post_comments(r.get("id"), workspace_id) for r in rows))
         for row, read in zip(rows, reads):
             row.update(read)
-        return batch
+        return {**batch, **ignored}
     if not post_id:
         return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
     post = await _get_post_via_next(post_id, workspace_id)
