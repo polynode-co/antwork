@@ -2,6 +2,8 @@ import { getAdminDb, getAdminAuth } from '@/lib/firebase-admin';
 import { Timestamp, FieldValue, DocumentReference } from 'firebase-admin/firestore';
 import Stripe from 'stripe';
 import { ACTIVE_PLAN, getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids';
+import { plansPriceKind } from '@/lib/billing/plans-price-ids';
+import { isAccountPriceId } from '@/lib/usage-price-ids';
 import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
 import { resolveEntitledPlan } from '@/lib/plan-limits';
@@ -705,10 +707,10 @@ export class SubscriptionService {
         // existing plan rather than downgrading on an unknown price.
         //
         // Reported, because a price we cannot map IS a line of our code someone
-        // would change: it belongs in `config/stripe/price-ids.*.json`.
+        // would change: it belongs in one of `config/stripe/*price-ids.*.json`.
         plan = ACTIVE_PLAN;
         await reportServerError(
-          new Error(`Unknown price ID: ${priceId}. Add it to config/stripe/price-ids.*.json.`),
+          new Error(`Unknown price ID: ${priceId}. Add it to config/stripe/*price-ids.*.json.`),
           'subscription.unknown_price_id',
           {
             distinctId: userId,
@@ -748,11 +750,20 @@ export class SubscriptionService {
    */
   static mapStripePriceToPlan(priceId: string): UserSubscription['plan'] | null {
 
-    // Use centralized price ID lookup
+    // The legacy `pro` prices (`price-ids.<env>.json`).
     const plan = getPlanFromPriceId(priceId);
 
     if (plan) {
       return plan;
+    }
+
+    // The plans prices (Builder / Business / Scale / Agency and Agency's extra
+    // account, current or retired, `plans-price-ids.<env>.json`) and the
+    // per-account price (`usage-price-ids.<env>.json`) live in their own files.
+    // Each is a paid subscription, which this record calls `pro`; the tier
+    // itself is read from the price by `billing/pro-subscription.ts`.
+    if (plansPriceKind(priceId) || isAccountPriceId(priceId)) {
+      return ACTIVE_PLAN;
     }
 
     // Log warning when price ID doesn't match - this could indicate:
@@ -760,7 +771,7 @@ export class SubscriptionService {
     // 2. New price ID not added to config
     // 3. Subscription created with an old/legacy price ID
     console.warn(`⚠️ [SubscriptionService] Unknown price ID: ${priceId}`);
-    console.warn(`⚠️ [SubscriptionService] Check if this price ID exists in config/stripe/price-ids.*.json`);
+    console.warn(`⚠️ [SubscriptionService] Check if this price ID exists in config/stripe/*price-ids.*.json`);
 
     return null; // Return null instead of defaulting - let caller decide what to do
   }
