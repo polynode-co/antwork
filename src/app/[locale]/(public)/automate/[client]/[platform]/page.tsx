@@ -26,6 +26,7 @@ import {
   Bot,
   Check,
   Images,
+  Layers,
   LayoutGrid,
   Ruler,
   ShieldCheck,
@@ -75,6 +76,7 @@ import type { Platform } from '@/lib/platforms/common/text-validations'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
 import { socialsPath } from '@/components/socials/socials-content'
+import { ALL_AT_ONCE_LINK_LABEL, ALL_AT_ONCE_PATH, HERO_NETWORKS } from '@/components/socials/all-at-once-content'
 
 export const revalidate = 3600
 
@@ -619,6 +621,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             { href: `/automate/${slug}`, label: t.linkHub(c.name), Icon: LayoutGrid },
             { href: '/docs/mcp', label: t.linkClientDocs, Icon: BookOpen },
             { href: socialsPath(platform), label: t.linkPlatform(p.displayName), Icon: Ruler },
+            // The one-clip-to-every-network how-to, from the four networks it
+            // names; English only, like the page.
+            ...(!isEs && (HERO_NETWORKS as readonly string[]).includes(platform)
+              ? [{ href: ALL_AT_ONCE_PATH, label: ALL_AT_ONCE_LINK_LABEL, Icon: Layers }]
+              : []),
           ].map(({ href, label, Icon }) => (
             <li key={href}>
               <Link

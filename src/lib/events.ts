@@ -186,6 +186,9 @@ export const EVENTS = {
   // `ai_connect_attempted` marks the handoff. `ai_connect_stalled` fires when
   // the poll has not seen a client STALL_AFTER_MS after that handoff, which is
   // the actual drop-off this funnel was missing.
+  //
+  // A connect button outside the /automate pages also sends `page`, the path
+  // it sits on (`/socials/all-at-once`, surface `socials_all_at_once`).
   AI_CONNECT_ATTEMPTED: 'ai_connect_attempted',
   AI_CONNECT_STALLED: 'ai_connect_stalled',
   // The /automate leaf's Claude setup card after the handoff: the tab became

@@ -10,6 +10,7 @@ import { CARD, PEACH, Spotlight, StartButton } from './social-page-template'
 import { SOCIAL_COMMON, fill, socialsPath, type L } from './socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from './socials-hub-content'
 import { PostTo } from './post-to'
+import { ALL_AT_ONCE_PATH } from './all-at-once-content'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { AgentLinksCard, type AgentLink } from './agent-links-card'
 import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
@@ -165,6 +166,8 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
             title={t(HUB.fanout.title)}
             body={t(HUB.fanout.body)}
             bullets={HUB.fanout.bullets.map(t)}
+            // The how-to page is English only (`ENGLISH_ONLY_PAGES`).
+            link={es ? undefined : { href: ALL_AT_ONCE_PATH, label: HUB.fanout.howTo }}
             visual={<PostTo t={t} />}
           />
         </div>

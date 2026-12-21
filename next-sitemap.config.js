@@ -82,6 +82,28 @@ function appRouteExcludes() {
   return [...routes].flatMap((route) => [route, `/en${route}`, `/es${route}`]);
 }
 
+/**
+ * The pages written in English only (`src/lib/english-only-pages.ts`), read
+ * out of that file's text like the automate arrays below. Their `/es/` URL
+ * only redirects to the Spanish hub, so it is never listed: excluded here for
+ * the build manifest and skipped in additionalPaths, where `exclude` does not
+ * apply.
+ */
+function englishOnlyPages() {
+  const fs = require('fs');
+  const path = require('path');
+  const src = fs.readFileSync(path.join(process.cwd(), 'src', 'lib', 'english-only-pages.ts'), 'utf8');
+  const block = src.slice(src.indexOf('export const ENGLISH_ONLY_PAGES'), src.indexOf('const PAGES'));
+  const pages = Array.from(block.matchAll(/'(\/[a-z0-9/-]+)'/g)).map((m) => m[1]);
+  if (pages.length === 0) {
+    throw new Error(
+      'next-sitemap: parsed zero pages from ENGLISH_ONLY_PAGES in ' +
+      'src/lib/english-only-pages.ts — their /es/ redirects would be listed.'
+    );
+  }
+  return pages;
+}
+
 /** @type {import('next-sitemap').IConfig} */
 module.exports = {
   siteUrl: process.env.SITE_URL || 'https://antwork.io',
@@ -173,6 +195,7 @@ module.exports = {
     // lists it like one, so it is excluded by name (#3503).
     '/manifest.webmanifest',
     ...appRouteExcludes(),
+    ...englishOnlyPages().flatMap((page) => [`/es${page}`, `/en${page}`]),
   ],
   robotsTxtOptions: {
     policies: [
@@ -356,13 +379,17 @@ module.exports = {
         // asking Google to crawl a page whose only instruction is to go away.
         const excludedPrefixes = ['/auth/', '/oauth/', '/client/'];
 
+        // Pages written in English only: their `/es/` URL only redirects.
+        const englishOnly = englishOnlyPages();
+
         // Add all public routes for each locale
         for (const locale of locales) {
           for (const route of publicRoutes) {
             // Skip excluded routes
             if (
               excludedRoutes.includes(route) ||
-              excludedPrefixes.some((prefix) => route.startsWith(prefix))
+              excludedPrefixes.some((prefix) => route.startsWith(prefix)) ||
+              (locale !== 'en' && englishOnly.includes(route))
             ) {
               continue;
             }

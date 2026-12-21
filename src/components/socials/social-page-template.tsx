@@ -561,6 +561,7 @@ export function Spotlight({
   bullets,
   visual,
   reverse,
+  link,
 }: {
   kicker: string
   title: string
@@ -568,6 +569,8 @@ export function Spotlight({
   bullets: string[]
   visual: React.ReactNode
   reverse?: boolean
+  /** A page that takes the spotlight further, under the bullets. */
+  link?: { href: string; label: string }
 }) {
   return (
     <div className={`flex flex-col gap-12 lg:gap-24 lg:items-center ${reverse ? 'lg:flex-row-reverse' : 'lg:flex-row'}`}>
@@ -583,6 +586,15 @@ export function Spotlight({
             </li>
           ))}
         </ul>
+        {link && (
+          <Link
+            href={link.href as never}
+            className="inline-flex w-fit items-center gap-1.5 pt-2 text-[15px] font-semibold underline underline-offset-4 decoration-flame hover:text-flame"
+          >
+            {link.label}
+            <ArrowRight className="h-4 w-4 text-flame" aria-hidden />
+          </Link>
+        )}
       </div>
       <div className="w-full lg:w-[540px] shrink-0" aria-hidden>{visual}</div>
     </div>
