@@ -20,7 +20,16 @@ import { useDisplayCurrency } from '@/components/pricing/use-display-currency'
 import { whenPostHogReady } from '@/lib/posthog-ready'
 import { EVENTS } from '@/lib/events'
 import { ReviewBonusCard, type ReviewOfferData } from '@/components/billing/review-bonus-card'
-import type { User } from 'firebase/auth'
+import {
+  CONNECTED_KEY,
+  connectedAt,
+  fetchTrialStatus,
+  firstTrialStatus,
+  headStartTrialStatus,
+  readCachedTrialStatus,
+  trialCacheKey,
+  type TrialStatusData,
+} from '@/lib/billing/trial-status-client'
 
 export interface TrialBannerData {
   /** A trial's end, or a paid plan the user cancelled (#3399): both drop to Free the same way. */
@@ -69,16 +78,7 @@ export interface TrialEndedData {
   monthlyOffer?: TrialOfferData | null
 }
 
-interface TrialStatusData {
-  trial: TrialBannerData | null
-  ended: TrialEndedData | null
-}
-
-/** One read per ten minutes per tab: the counts move only when the user schedules. */
-const CACHE_MS = 10 * 60_000
-const cacheKey = (uid: string) => `antwork:trial-banner:${uid}`
 const dismissKey = (uid: string, endsAt: string) => `antwork:trial-banner-dismissed:${uid}:${endsAt}`
-const CONNECTED_KEY = 'antwork:account-connected-at'
 const CONNECTED_EVENT = 'antwork:account-connected'
 /** The announcing reader found a connect the end will pause: bring a dismissed banner back. */
 const UNDISMISS_EVENT = 'antwork:trial-banner-undismiss'
@@ -104,20 +104,11 @@ export function noteAccountConnected(): void {
  */
 export function clearTrialStatusCache(uid: string): void {
   try {
-    window.sessionStorage.removeItem(cacheKey(uid))
+    window.sessionStorage.removeItem(trialCacheKey(uid))
   } catch {
     // error-reporting: log-only — storage blocked; the cache expires in ten minutes.
   }
   window.dispatchEvent(new Event(CONNECTED_EVENT))
-}
-
-function connectedAt(): number {
-  try {
-    return Number(window.sessionStorage.getItem(CONNECTED_KEY) ?? 0)
-  } catch {
-    // error-reporting: log-only — storage blocked; no connect is known.
-    return 0
-  }
 }
 
 /** Whether the countdown ending at `endsAt` was dismissed in this tab; `null` when storage is blocked. */
@@ -128,88 +119,6 @@ function readDismissed(uid: string, endsAt: string): boolean | null {
     // error-reporting: log-only — storage blocked; the banner shows.
     return null
   }
-}
-
-/** This tab's cached read, and whether it is still fresh (ten minutes, and no connect since). */
-function readCachedTrialStatus(uid: string): { data: TrialStatusData; fresh: boolean } | null {
-  try {
-    const cached = window.sessionStorage.getItem(cacheKey(uid))
-    if (!cached) return null
-    const { at, trial, ended } = JSON.parse(cached) as {
-      at: number
-      trial: TrialBannerData | null
-      ended?: TrialEndedData | null
-    }
-    // A connect after the cache was written makes it stale.
-    return { data: { trial, ended: ended ?? null }, fresh: Date.now() - at < CACHE_MS && connectedAt() <= at }
-  } catch {
-    // error-reporting: log-only — storage blocked or a stale shape; the caller fetches.
-    return null
-  }
-}
-
-/** `/api/billing/trial-status`, or `null` when it did not answer 2xx. */
-async function fetchTrialStatus(user: User): Promise<TrialStatusData | null> {
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const res = await fetch(`/api/billing/trial-status?tz=${encodeURIComponent(tz)}`, {
-    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-  })
-  if (!res.ok) return null
-  const { trial, ended = null } = (await res.json()) as {
-    trial: TrialBannerData | null
-    ended?: TrialEndedData | null
-  }
-  return { trial, ended }
-}
-
-/**
- * The read started as soon as the user is known (`prefetchTrialStatus`, from
- * the signed-in app's shell), before the workspace layout and its banner
- * mount. Kept in memory, not in the tab's cache, so the banner's first load
- * treats it as its own fetch: the "connected an account the end will pause"
- * comparison against the cache is unchanged. Used for the first load within
- * `HEAD_START_MS`; a reload after a connect asks again.
- */
-const HEAD_START_MS = 10_000
-let headStart: { uid: string; at: number; promise: Promise<void>; value?: TrialStatusData | null } | null = null
-
-function liveHeadStart(uid: string) {
-  return headStart && headStart.uid === uid && Date.now() - headStart.at < HEAD_START_MS ? headStart : null
-}
-
-export function prefetchTrialStatus(user: User): void {
-  if (liveHeadStart(user.uid) || readCachedTrialStatus(user.uid)?.fresh) return
-  const entry: NonNullable<typeof headStart> = { uid: user.uid, at: Date.now(), promise: Promise.resolve() }
-  entry.promise = fetchTrialStatus(user).then(
-    (value) => {
-      entry.value = value
-    },
-    () => {
-      // error-reporting: log-only — a head start only; the banner fetches on its own and is a reminder either way.
-      entry.value = null
-    }
-  )
-  headStart = entry
-}
-
-/** The early read's answer, if it has arrived. */
-function headStartValue(uid: string): TrialStatusData | null {
-  return liveHeadStart(uid)?.value ?? null
-}
-
-/** The early read's answer for a first load, or the banner's own read when there is none or it failed. */
-async function firstTrialStatus(user: User): Promise<TrialStatusData | null> {
-  const live = liveHeadStart(user.uid)
-  if (live) {
-    await live.promise
-    if (live.value) return live.value
-  }
-  return fetchTrialStatus(user)
-}
-
-/** Settles once the early read has answered (at once when there is none): what the workspace layout waits on. */
-export function whenTrialStatusReady(uid: string): Promise<void> {
-  return liveHeadStart(uid)?.promise ?? Promise.resolve()
 }
 
 /** The end to the minute, on this browser's clock. */
@@ -245,7 +154,7 @@ function useTrialStatus({ announce }: { announce: boolean }): TrialStatusData {
   // Only rendered in the browser (the workspace layout waits for `mounted`).
   const [data, setData] = useState<TrialStatusData>(() => {
     if (!user || typeof window === 'undefined') return { trial: null, ended: null }
-    return readCachedTrialStatus(user.uid)?.data ?? headStartValue(user.uid) ?? { trial: null, ended: null }
+    return readCachedTrialStatus(user.uid)?.data ?? headStartTrialStatus(user.uid) ?? { trial: null, ended: null }
   })
 
   useEffect(() => {
@@ -280,7 +189,7 @@ function useTrialStatus({ announce }: { announce: boolean }): TrialStatusData {
           )
         }
         try {
-          window.sessionStorage.setItem(cacheKey(user.uid), JSON.stringify({ at: Date.now(), trial, ended }))
+          window.sessionStorage.setItem(trialCacheKey(user.uid), JSON.stringify({ at: Date.now(), trial, ended }))
           if (announce) window.sessionStorage.removeItem(CONNECTED_KEY)
         } catch {
           // error-reporting: log-only — storage blocked; the banner refetches next page.

@@ -255,14 +255,15 @@ export default function ConnectionsPage() {
   const addAccountParam = searchParams.get('addAccount')
   useEffect(() => {
     if (addAccountHandledRef.current || addAccountParam !== '1') return
-    if (loading || !currentWorkspace || !document.getElementById('add-account')) return
+    // `accountsLoading`: the sections are hidden until the accounts are in.
+    if (loading || accountsLoading || !currentWorkspace || !document.getElementById('add-account')) return
     addAccountHandledRef.current = true
     goToPicker('sidebar')
     const params = new URLSearchParams(window.location.search)
     params.delete('addAccount')
     const search = params.toString()
     window.history.replaceState({}, '', window.location.pathname + (search ? `?${search}` : ''))
-  }, [addAccountParam, loading, currentWorkspace])
+  }, [addAccountParam, loading, accountsLoading, currentWorkspace])
 
   /**
    * A connect in a finish flow comes back here, because every OAuth callback

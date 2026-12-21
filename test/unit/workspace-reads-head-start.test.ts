@@ -62,7 +62,9 @@ let seen: ReturnType<typeof useWorkspace> | null = null
 /** Opens the workspace once the list is in, as the workspace layout does. */
 function Consumer() {
   const ctx = useWorkspace()
-  seen = ctx
+  React.useEffect(() => {
+    seen = ctx
+  })
   const { workspaces, currentWorkspace, setCurrentWorkspace } = ctx
   React.useEffect(() => {
     const found = workspaces.find((w) => w.id === 'w1')

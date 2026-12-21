@@ -16,7 +16,7 @@ import { FailedPostsBanner } from '@/components/posts/failed-posts-banner'
 import { CreatorReadsNotice } from '@/components/socials/creator-reads-notice'
 import { TrialEndingBanner } from '@/components/billing/trial-ending-banner'
 import { PastDueBanner } from '@/components/billing/past-due-banner'
-import { whenTrialStatusReady } from '@/components/billing/trial-ending-banner'
+import { whenTrialStatusReady } from '@/lib/billing/trial-status-client'
 import { WorkspaceNotFound } from '@/components/workspace/workspace-not-found'
 
 /** The longest the first page of a load waits for what its banners read. */
