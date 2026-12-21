@@ -396,6 +396,12 @@ async def _register_and_attach(
         logger.info("[uploads] storage limit reached at register workspace=%s", ticket.wid)
         await asyncio.to_thread(delete_stored_media, url)
         return _storage_limit_response(refusal.payload)
+    except nextjs_client.InternalServerError as exc:
+        # error-reporting: log-only — an error status from the app (its route
+        # filed its own failure) or from the platform in front of it (a 502
+        # or a timeout); the user is told to try again.
+        logger.error("[uploads] registering the media item failed (status %s)", exc.status_code)
+        return _refuse(500, "register_failed", "The file was stored but could not be added to the library. Try again.")
     except Exception:
         logger.exception("[uploads] registering the media item failed")
         return _refuse(500, "register_failed", "The file was stored but could not be added to the library. Try again.")
