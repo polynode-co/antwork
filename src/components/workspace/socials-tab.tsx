@@ -96,7 +96,7 @@ import {
   rememberDisconnect,
   switchAccountHint,
 } from '@/lib/socials/switch-account';
-import { fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client';
+import { fetchWorkspaceAccounts, peekWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client';
 import { TROUBLESHOOTING_PAGES, connectHelpPath } from '@/lib/troubleshooting-links';
 
 /**
@@ -160,14 +160,18 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const locale = useLocale();
   const searchParams = useSearchParams();
 
-  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  // An answer already in (the workspace layout starts the read early) is the
+  // first render's: the table draws at its height instead of a loader that
+  // the rows then push everything below out of the way of.
+  const [initialAccounts] = useState(() => peekWorkspaceAccounts(user?.uid, currentWorkspace?.id));
+  const [accounts, setAccounts] = useState<SocialAccount[]>(() => initialAccounts?.accounts ?? []);
   const hasInstagram = accounts.some((a) => a.platform === 'instagram');
   // The post quota and each account's daily cap, refetched when the account
   // list changes (a connect or a disconnect adds or drops a row).
   const limits = useWorkspaceLimits(workspaceId, accounts.length);
   const quota = monthlyQuotaView(limits?.posts);
   const tLimits = useTranslations('socials.limits');
-  const [accountsLoading, setAccountsLoading] = useState(true);
+  const [accountsLoading, setAccountsLoading] = useState(initialAccounts === null);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
     accountId: string;
@@ -253,7 +257,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // The abandoned-connect check runs once per mount, not per param change.
   const abandonCheckedRef = useRef(false);
 
-  const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>([]);
+  const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>(() => initialAccounts?.pending ?? []);
   // The network open in "Add a network". Until the user picks one, the first
   // the workspace has not connected yet (see `selectedPlatform` below).
   const [pickedPlatform, setPickedPlatform] = useState<SocialPlatform | null>(null);
@@ -299,7 +303,9 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     if (!user?.uid || !currentWorkspace?.id) return;
 
     try {
-      setAccountsLoading(true);
+      // A first read whose answer is already in (`initialAccounts`) keeps the
+      // table on screen rather than flashing the loader over it.
+      if (fresh || !peekWorkspaceAccounts(user.uid, currentWorkspace.id)) setAccountsLoading(true);
       // Through the server, which leaves the OAuth tokens out: a member reads
       // these too, and the documents hold the credentials for every account.
       // `pending` are the accounts waiting on a checkout (`isActive: false`),

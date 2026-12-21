@@ -18,6 +18,9 @@ import { TrialEndingBanner } from '@/components/billing/trial-ending-banner'
 import { PastDueBanner } from '@/components/billing/past-due-banner'
 import { WorkspaceNotFound } from '@/components/workspace/workspace-not-found'
 
+/** The longest the first page of a load waits for the workspace's posts. */
+const POSTS_WAIT_MS = 1500
+
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
   const { user, loading: authLoading } = useAuth()
@@ -28,6 +31,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     setCurrentWorkspace,
     refreshData,
     goneWorkspaceIds,
+    postsLoading,
   } = useWorkspace()
   const params = useParams()
   const router = useRouter()
@@ -96,7 +100,29 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, authLoading, user, router])
 
+  // The page opens once the workspace's posts have answered the first time,
+  // or after POSTS_WAIT_MS, whichever comes first. The banners above every
+  // page (a failed post, from these posts) used to arrive after the page had
+  // drawn and push all of it down. The read starts with the workspace list
+  // (`startWorkspaceReads`), so the wait is usually nothing; the cap keeps a
+  // very large workspace from holding the page. Latched: a later refresh of
+  // the posts never takes the page away again.
+  const isCurrent = currentWorkspace?.id === workspaceId
+  const postsSettled = isCurrent && !postsLoading
+  const [opened, setOpened] = useState(false)
+  // Latched during render, React's pattern for state that follows a prop.
+  if (postsSettled && !opened) setOpened(true)
+  useEffect(() => {
+    if (opened || !isCurrent) return
+    const timer = setTimeout(() => setOpened(true), POSTS_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [opened, isCurrent])
+
   if (!mounted || authLoading || workspaceLoading) {
+    return <BrandedLoading />
+  }
+
+  if (workspace && !opened && !postsSettled) {
     return <BrandedLoading />
   }
 

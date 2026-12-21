@@ -37,8 +37,8 @@ export function BrandedLoading({
           50%      { transform: scale(1);    opacity: 1;   }
         }
         @keyframes antwork-slide {
-          0%   { left: -45%; }
-          100% { left: 100%; }
+          0%   { transform: translateX(-100%); }
+          100% { transform: translateX(223%); }
         }
         @keyframes antwork-ellipsis {
           0%, 20% { opacity: 0.15; }
@@ -71,7 +71,9 @@ export function BrandedLoading({
         aria-label={message || 'Loading'}
       >
         <span
-          className="absolute inset-y-0 rounded-full"
+          className="absolute inset-y-0 left-0 rounded-full"
+          // Moved by `transform`, not `left`: a `left` animation lays the
+          // page out again on every frame of every loading screen.
           style={{
             width: '45%',
             backgroundColor: '#FF6D1F',

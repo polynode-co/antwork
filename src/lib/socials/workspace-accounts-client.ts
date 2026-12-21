@@ -16,7 +16,11 @@ import { apiResponseError } from '@/lib/client-failure'
  */
 const REUSE_MS = 10_000
 
-type Entry<T> = { at: number; promise: Promise<T> }
+// `settled`: the answer, once it has arrived, so a component mounting after it
+// can start from it in its first render (`peekWorkspaceAccounts`) instead of
+// drawing an empty state and swapping the list in a frame later, which moved
+// everything under it.
+type Entry<T> = { at: number; promise: Promise<T>; settled?: { value: T } }
 
 // On `globalThis`, not module scope. Next.js can put a copy of this module in
 // several client chunks, and module-scoped state is then one cache per copy:
@@ -35,7 +39,16 @@ function shared<T>(key: string, fresh: boolean, load: () => Promise<T>): Promise
   const hit = entries.get(key) as Entry<T> | undefined
   if (hit && !fresh && Date.now() - hit.at < REUSE_MS) return hit.promise
   const promise = load()
-  entries.set(key, { at: Date.now(), promise })
+  const entry: Entry<T> = { at: Date.now(), promise }
+  entries.set(key, entry)
+  void promise.then(
+    (value) => {
+      entry.settled = { value }
+    },
+    () => {
+      // error-reporting: log-only — handled by the `catch` below and by the caller that awaited it
+    }
+  )
   // A failure is not reused: the next caller asks again.
   promise.catch(() => {
     // error-reporting: log-only — the caller that awaited it reports; this only drops the cache entry
@@ -103,6 +116,32 @@ export async function fetchWorkspaceAccounts(
       pending: (body.pending ?? []).map(toAccount),
       creatorReadsReconnectAccountId: body.creatorReadsReconnectAccountId ?? null,
     }
+  })
+}
+
+type WorkspaceAccounts = Awaited<ReturnType<typeof fetchWorkspaceAccounts>>
+
+/**
+ * The workspace's accounts if a read has already answered within `REUSE_MS`,
+ * synchronously; `null` otherwise. For a component's initial state: the
+ * workspace layout starts the read as soon as it knows the workspace id
+ * (`prefetchWorkspaceAccounts`), so by the time a page mounts the answer is
+ * usually in, and the page's first frame is already the right height.
+ */
+export function peekWorkspaceAccounts(uid: string | undefined, workspaceId: string | undefined): WorkspaceAccounts | null {
+  if (!uid || !workspaceId) return null
+  const hit = entries.get(`ws:${uid}:${workspaceId}`) as Entry<WorkspaceAccounts> | undefined
+  if (!hit?.settled || Date.now() - hit.at >= REUSE_MS) return null
+  return hit.settled.value
+}
+
+/**
+ * Start the read early, alongside the workspace list rather than after it.
+ * The answer is shared, so the pages' own reads reuse it.
+ */
+export function prefetchWorkspaceAccounts(user: User, workspaceId: string): void {
+  fetchWorkspaceAccounts(user, workspaceId).catch(() => {
+    // error-reporting: log-only — a head start only; the page's own read reports a failure
   })
 }
 

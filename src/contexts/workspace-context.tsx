@@ -32,6 +32,56 @@ interface WorkspaceContextType {
 
 const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefined);
 
+/**
+ * Reads started before this provider mounts. It sits inside the auth guard,
+ * which renders nothing under it until the subscription has answered, so the
+ * workspace list, and the posts after it, used to wait for that round trip
+ * and then for each other. `WorkspaceReadsHeadStart` (app-layout-client)
+ * starts both as soon as the user is known, the posts from the workspace id in
+ * the address. Each is taken once, by the first read it stands in for, and
+ * only while fresh; a failed head start falls back to the ordinary read, which
+ * reports its own failure.
+ */
+const HEAD_START_MS = 10_000;
+type HeadStart<T> = { key: string; at: number; promise: Promise<T> };
+let listHeadStart: HeadStart<Workspace[]> | null = null;
+let postsHeadStart: HeadStart<ScheduledPost[]> | null = null;
+
+function startRead<T>(key: string, read: () => Promise<T>): HeadStart<T> {
+  const promise = read();
+  promise.catch(() => {
+    // error-reporting: log-only — a head start only; the ordinary read runs again on a failure and reports that.
+  });
+  return { key, at: Date.now(), promise };
+}
+
+function takeRead<T>(hit: HeadStart<T> | null, key: string, read: () => Promise<T>): Promise<T> | null {
+  if (!hit || hit.key !== key || Date.now() - hit.at >= HEAD_START_MS) return null;
+  return hit.promise.catch(() => {
+    // error-reporting: log-only — the ordinary read below reports its own failure.
+    return read();
+  });
+}
+
+export function startWorkspaceReads(uid: string, workspaceId: string | null): void {
+  listHeadStart = startRead(uid, () => DatabaseService.getWorkspacesByUser(uid));
+  if (workspaceId) {
+    postsHeadStart = startRead(workspaceId, () => DatabaseService.getScheduledPostsByWorkspace(workspaceId));
+  }
+}
+
+function takeWorkspaceList(uid: string): Promise<Workspace[]> | null {
+  const hit = listHeadStart;
+  listHeadStart = null;
+  return takeRead(hit, uid, () => DatabaseService.getWorkspacesByUser(uid));
+}
+
+function takeWorkspacePosts(workspaceId: string): Promise<ScheduledPost[]> | null {
+  const hit = postsHeadStart;
+  postsHeadStart = null;
+  return takeRead(hit, workspaceId, () => DatabaseService.getScheduledPostsByWorkspace(workspaceId));
+}
+
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { user, updateUserProfile } = useAuth();
   const [currentWorkspace, setCurrentWorkspaceState] = useState<Workspace | null>(null);
@@ -57,12 +107,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      if (loadedForUid.current !== user.uid) setLoading(true);
+      const first = loadedForUid.current !== user.uid;
+      if (first) setLoading(true);
 
-      // Fetch all workspaces for the user
+      // Fetch all workspaces for the user (the first time, the read started
+      // early if there is one: `startWorkspaceReads`).
       // Less any this tab already left: a read that started before a delete
       // answered would put the deleted one back.
-      const userWorkspaces = (await DatabaseService.getWorkspacesByUser(user.uid)).filter(
+      const read = (first && takeWorkspaceList(user.uid)) || DatabaseService.getWorkspacesByUser(user.uid);
+      const userWorkspaces = (await read).filter(
         (ws) => !goneRef.current.has(ws.id)
       );
       setWorkspaces(userWorkspaces);
@@ -155,8 +208,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         console.error('Error updating last workspace ID:', profileError);
       });
       try {
-        // Fetch all posts for this workspace
-        const allPosts = await DatabaseService.getScheduledPostsByWorkspace(workspace.id);
+        // Fetch all posts for this workspace, or take the read started
+        // early (`startWorkspaceReads`).
+        const allPosts = await (takeWorkspacePosts(workspace.id) ?? DatabaseService.getScheduledPostsByWorkspace(workspace.id));
         setScheduledPosts(allPosts);
       } catch (error) {
         reportClientFailure(error, 'workspace_context.fetch_posts');

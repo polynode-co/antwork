@@ -67,7 +67,7 @@ export default function ConnectionsPage() {
   const { currentWorkspace, loading, scheduledPosts } = useWorkspace()
   const { user, userProfile } = useAuth()
   const onboardingDoneHere = useOnboardingDone(user?.uid)
-  const { socialAccounts, allAccounts } = useSocialAccounts()
+  const { socialAccounts, allAccounts, loading: accountsLoading } = useSocialAccounts()
   const t = useTranslations('connections')
   const router = useRouter()
   const pathname = usePathname()
@@ -485,11 +485,20 @@ export default function ConnectionsPage() {
               AI, so say what to ask it, above the sections that are finished. */}
           <SetupCompletePrompt accounts={socialAccounts} />
 
-          {!accountsFirst && aiSection}
+          {/* The order depends on the account count, so neither section shows
+              until it is known: drawn first as "0 accounts" under the AI
+              section, the accounts then swapped above it and moved the whole
+              page. SocialsTab stays mounted (hidden), since it handles the
+              connect round trip's return. */}
+          {accountsLoading && <BrandedLoading variant="inline" className="py-12" />}
 
-          <SocialsTab workspaceId={workspaceId} openRequest={openRequest} />
+          {!accountsLoading && !accountsFirst && aiSection}
 
-          {accountsFirst && aiSection}
+          <div className={accountsLoading ? 'hidden' : 'contents'}>
+            <SocialsTab workspaceId={workspaceId} openRequest={openRequest} />
+          </div>
+
+          {!accountsLoading && accountsFirst && aiSection}
         </div>
       </div>
 

@@ -220,7 +220,7 @@ export default function ComposePage() {
   }, [])
 
   const { currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
-  const { socialAccounts } = useSocialAccounts()
+  const { socialAccounts, loading: accountsLoading } = useSocialAccounts()
   // Sidebar removed - always use expanded layout
   const [showPostsSidebar, setShowPostsSidebar] = useState(false)
 
@@ -3337,6 +3337,7 @@ export default function ComposePage() {
               reviewPosts={workspacePostsForCanvas}
               scheduledPosts={workspacePostsForCanvas}
               socialAccounts={socialAccounts}
+              accountsLoading={accountsLoading}
               currentView="post"
               selectedPostId={draftPostForCanvas.id}
               onPostSelect={() => {}}

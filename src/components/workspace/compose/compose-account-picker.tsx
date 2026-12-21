@@ -32,6 +32,40 @@ function chipLabel(account: SocialAccount, all: SocialAccount[]): string {
 }
 
 /**
+ * The picker's room while the accounts are still loading: the same rows at
+ * the same heights (the label row and one row of 32px chips; on the phone the
+ * one "TO" row), with quiet bars for chips. What stood here before was the
+ * tall "no accounts connected" card, swapped for the short picker a moment
+ * later, which moved the editor up by its height.
+ */
+export function ComposeAccountPickerPlaceholder({ compact }: { compact: boolean }) {
+  const t = useTranslations('compose.picker')
+  const chips = (
+    <div className="flex items-center gap-1.5 overflow-hidden">
+      {[76, 92, 84].map((w) => (
+        <span key={w} className="h-8 shrink-0 rounded-[6px] bg-band" style={{ width: w }} />
+      ))}
+    </div>
+  )
+  if (compact) {
+    return (
+      <div className="flex items-center gap-2 min-w-0 -mx-4 px-4" aria-hidden>
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted shrink-0">{t('to')}</span>
+        {chips}
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-2.5 min-w-0" aria-hidden>
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="font-sans text-[13px] text-ink shrink-0">{t('label')}</span>
+      </div>
+      {chips}
+    </div>
+  )
+}
+
+/**
  * "Post to": every connected account as a chip with a checkbox (bWrAL). A
  * chosen account that cannot take the post as it stands says why on the chip
  * ("needs a video"). On the phone the same chips run in one scrolling row,
