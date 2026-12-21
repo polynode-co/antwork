@@ -53,6 +53,11 @@ export function getAccountPriceId(): string {
   return raw.account.monthly as string;
 }
 
+/** Whether `priceId` is this environment's per-account price. */
+export function isAccountPriceId(priceId: string): boolean {
+  return isAccountPriceConfigured() && raw.account.monthly === priceId;
+}
+
 export function getAccountProductId(): string | null {
   return raw.account?.productId ?? null;
 }
