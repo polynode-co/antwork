@@ -1231,6 +1231,41 @@ async def server_icon(size: str) -> FileResponse:
     )
 
 
+# The same logo at the paths a favicon fetcher asks for. A connector directory
+# takes a listing's icon from the favicon of the server URL's host, and this
+# host serves no HTML to carry a `<link rel="icon">`, so the well-known paths
+# are the only way to answer: without them the listing falls back to a letter.
+# `favicon.ico` and `apple-touch-icon.png` are the files antwork.io serves.
+_FAVICON_FILES = {
+    "/favicon.ico": ("favicon.ico", "image/x-icon"),
+    "/icon.png": ("icon-512.png", "image/png"),
+    "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
+    "/apple-touch-icon-precomposed.png": ("apple-touch-icon.png", "image/png"),
+}
+
+
+def _favicon_route(filename: str, media_type: str):
+    async def serve() -> FileResponse:
+        return FileResponse(
+            _ICON_DIR / filename,
+            media_type=media_type,
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
+    return serve
+
+
+# HEAD as well as GET: some fetchers probe before they download, and a 405
+# there reads as "no icon".
+for _favicon_path, (_favicon_file, _favicon_type) in _FAVICON_FILES.items():
+    app.add_api_route(
+        _favicon_path,
+        _favicon_route(_favicon_file, _favicon_type),
+        methods=["GET", "HEAD"],
+        include_in_schema=False,
+    )
+
+
 # OpenAI checks this to prove we control the MCP hostname before listing the
 # app in the ChatGPT plugin directory. The value is public by design (it is
 # served unauthenticated at a well-known path), so keeping it in source is
