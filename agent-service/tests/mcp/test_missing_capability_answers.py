@@ -351,7 +351,6 @@ OTHERS_X_POST_ASKS = [
     "Reply to someone else's X post, vote in its poll and repost it; the existing tools only cover "
     "our own posts.",
     "Post a public reply on X to another person's post and search X posts from the last hour.",
-    "Quote someone else’s tweet",
 ]
 
 TEAMMATE_TEXT = "Each person connects their own account"
@@ -366,8 +365,49 @@ def test_asks_about_someone_elses_x_post_do_not_hear_the_teammate_answer(ask):
 
 def test_repost_and_poll_asks_hear_they_are_done_in_x():
     text = answer_for(OTHERS_X_POST_ASKS[0])
-    assert "voting in its poll are not in Antwork" in text
+    assert X_QUOTE_TEXT in text
+    assert "Voting in its poll is not in Antwork" in text
     assert "drafted for the user" in text
+
+
+# #396: native quote posts and reposts on X, whoever wrote the source post.
+X_QUOTE_ASKS = [
+    "Create a native X quote post with a given post ID, repost an X post, or reply to a public "
+    "post owned by another account",
+    "Find support for native X quote posts with an exact public source post URL or ID",
+    "Quote someone else’s tweet",
+    "Quote this post on X with a comment",
+    "Quote-tweet an announcement",
+    "Repost a post on X",
+    "Retweet our latest announcement",
+]
+
+X_QUOTE_TEXT = "native quote posts and reposts are not in it"
+
+
+@pytest.mark.parametrize("ask", X_QUOTE_ASKS)
+def test_x_quote_and_repost_asks_hear_the_next_step(ask):
+    text = answer_for(ask)
+    assert X_QUOTE_TEXT in text, text
+    assert "tap Repost, then Repost or Quote" in text
+    assert "x_link_requires_paid" in text
+    assert TEAMMATE_TEXT not in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Read reposts and quote counts for my X posts",
+        "Read the quote post count of my tweets",
+        "Post a quote of the day on X",
+        "Schedule quote of the day posts on X",
+        "Repost my Instagram reel on X",
+        "Repost a LinkedIn post",
+        "Reply to someone else's X post",
+    ],
+)
+def test_other_asks_do_not_hear_the_x_quote_answer(ask):
+    assert X_QUOTE_TEXT not in answer_for(ask)
 
 
 def test_search_ask_about_another_persons_post_still_hears_x_search():
