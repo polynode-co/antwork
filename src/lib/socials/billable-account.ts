@@ -37,3 +37,8 @@ export function isPausedAccount(data: { billingState?: unknown } | undefined | n
 export function isGivenBackAccount(data: { billingState?: unknown } | undefined | null): boolean {
   return data?.billingState === 'released' || data?.billingState === 'abandoned';
 }
+
+/** Whether the account is parked on a checkout that has not completed (`pendingAccountBillingFields`). */
+export function isPendingPaymentAccount(data: { billingState?: unknown } | undefined | null): boolean {
+  return data?.billingState === 'pending_payment';
+}

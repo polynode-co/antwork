@@ -1,4 +1,4 @@
-import { Timestamp } from 'firebase-admin/firestore'
+import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 
 /**
  * A small in-memory stand-in for the Admin SDK's Firestore: collections of
@@ -66,7 +66,13 @@ export class MemoryFirestore {
         async update(patch: Json) {
           const prev = db.col(name).get(id)
           if (!prev) throw new Error(`memory-firestore: no document ${name}/${id}`)
-          db.col(name).set(id, { ...prev, ...patch })
+          const next: Json = { ...prev }
+          for (const [key, value] of Object.entries(patch)) {
+            // `FieldValue.delete()` removes the field, as the real store does.
+            if (value instanceof FieldValue && value.isEqual(FieldValue.delete())) delete next[key]
+            else next[key] = value
+          }
+          db.col(name).set(id, next)
         },
         async delete() {
           db.col(name).delete(id)

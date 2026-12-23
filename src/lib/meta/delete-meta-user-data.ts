@@ -11,18 +11,9 @@ import { emitAccountEvent } from '@/lib/webhooks/emit';
 import { syncAccountQuantity } from '@/lib/billing/account-subscription';
 import { enforcePlanAccountLimit } from '@/lib/billing/pro-subscription';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { META_PLATFORMS, findMetaUserAccounts, type MetaPlatform } from '@/lib/meta/find-meta-user-accounts';
 import { generateDeletionConfirmationCode } from '@/lib/deletion-confirmation-code';
 
-const META_PLATFORMS = ['facebook', 'instagram', 'threads'] as const;
-type MetaPlatform = (typeof META_PLATFORMS)[number];
-
-/**
- * How a connection is tied to a Meta user: `appScopedUserId` is the person who
- * connected (one Facebook user can be behind many Pages), `accountId` the
- * Page / Instagram / Threads id on connections saved before that field, and
- * `facebookPageId` an Instagram account connected through a Page.
- */
-const MATCH_FIELDS = ['appScopedUserId', 'accountId', 'facebookPageId'] as const;
 const BATCH = 400;
 
 export interface MetaDeletionResult {
@@ -67,17 +58,11 @@ export async function deleteMetaUserData(platformUserId: string): Promise<MetaDe
   });
 
   try {
-    const accounts = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
-    for (const field of MATCH_FIELDS) {
-      const snap = await db.collection('social_accounts').where(field, '==', platformUserId).get();
-      for (const doc of snap.docs) {
-        if ((META_PLATFORMS as readonly string[]).includes(doc.get('platform'))) accounts.set(doc.id, doc);
-      }
-    }
+    const accounts = await findMetaUserAccounts(platformUserId);
 
     const owners = new Set<string>();
     const workspaces = new Set<string>();
-    for (const doc of accounts.values()) {
+    for (const doc of accounts) {
       const data = doc.data();
       const ownerId = typeof data.ownerId === 'string' ? data.ownerId : '';
       const workspaceId = typeof data.workspaceId === 'string' ? data.workspaceId : '';
@@ -133,15 +118,15 @@ export async function deleteMetaUserData(platformUserId: string): Promise<MetaDe
       }
     }
 
-    const deletedPlatforms = [...new Set([...accounts.values()].map((d) => d.get('platform') as MetaPlatform))];
+    const deletedPlatforms = [...new Set(accounts.map((d) => d.get('platform') as MetaPlatform))];
     await requestRef.update({
       status: 'completed',
       completedAt: Timestamp.now(),
-      deletedAccountsCount: accounts.size,
+      deletedAccountsCount: accounts.length,
       deletedPlatforms,
       ...(deletedPlatforms.length === 1 ? { platform: deletedPlatforms[0] } : {}),
     });
-    return { confirmationCode, deletedAccounts: accounts.size, deletedPlatforms };
+    return { confirmationCode, deletedAccounts: accounts.length, deletedPlatforms };
   } catch (error) {
     try {
       await requestRef.update({ status: 'failed' });
