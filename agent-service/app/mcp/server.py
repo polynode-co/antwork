@@ -27,9 +27,9 @@ from urllib.parse import quote, unquote, urlparse
 import httpx
 from mcp import MCPError
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.types import Icon, ToolAnnotations
-from pydantic import BaseModel, BeforeValidator, WithJsonSchema
+from pydantic import BaseModel, BeforeValidator, ValidationError, WithJsonSchema
 
 from app import analytics
 from app.analytics import errors, events, mcp_results, mcp_sdk
@@ -9785,10 +9785,80 @@ def _normalize_registered_tool_arguments(server) -> int:
         if known and isinstance(arguments, dict):
             arguments = _normalize_tool_arguments(_apply_argument_aliases(name, arguments), known)
             arguments = _coerce_list_arguments(arguments, list_params_by_tool.get(name, {}))
-        return await original_call_tool(name, arguments, *args, **kwargs)
+        try:
+            return await original_call_tool(name, arguments, *args, **kwargs)
+        except ToolError as exc:
+            invalid = _schema_validation_error(exc) if name in known_by_tool else None
+            if invalid is None:
+                raise
+            return _invalid_arguments_answer(
+                manager, name, arguments, invalid, convert=bool(kwargs.get("convert_result"))
+            )
 
     manager.call_tool = call_tool
     return len(known_by_tool)
+
+
+def _schema_validation_error(exc: ToolError) -> ValidationError | None:
+    """The argument-schema error behind *exc*, when that is what it is.
+
+    `Tool.run` raises `ToolError(...) from ValidationError` when the arguments
+    do not match the input schema, before the tool body runs. A crash comes as
+    `UnexpectedToolError` and stays one.
+    """
+    if isinstance(exc, UnexpectedToolError):
+        return None
+    cause = exc.__cause__
+    return cause if isinstance(cause, ValidationError) else None
+
+
+#: Per tool, the values and one example call that make a refused call
+#: retryable. Facts only (AGENTS.md): what an argument takes, never an order.
+_INVALID_ARGUMENT_HINTS: dict[str, str] = {
+    "manage_routine": (
+        f"action is one of {', '.join(_ROUTINE_ACTIONS)}; "
+        'e.g. {"action": "list"} lists the workspace\'s routines.'
+    ),
+}
+
+
+def _invalid_arguments_message(name: str, exc: ValidationError) -> str:
+    """One sentence per rejected argument, in place of pydantic's dump."""
+    missing: list[str] = []
+    wrong: list[str] = []
+    for err in exc.errors(include_url=False, include_input=False):
+        field = ".".join(str(part) for part in err.get("loc", ())) or "arguments"
+        if err.get("type") == "missing":
+            if field not in missing:
+                missing.append(field)
+        else:
+            wrong.append(f"`{field}`: {err.get('msg', 'invalid value')}")
+    parts: list[str] = []
+    if missing:
+        names = ", ".join(f"`{m}`" for m in missing)
+        parts.append(f"{names} {'is' if len(missing) == 1 else 'are'} required by {name}.")
+    if wrong:
+        parts.append(f"Invalid {'argument' if len(wrong) == 1 else 'arguments'} for {name}: {'; '.join(wrong)}.")
+    hint = _INVALID_ARGUMENT_HINTS.get(name)
+    if hint:
+        parts.append(hint)
+    return " ".join(parts) or f"Invalid arguments for {name}."
+
+
+def _invalid_arguments_answer(manager, name: str, arguments: Any, exc: ValidationError, *, convert: bool) -> Any:
+    """A schema-rejected call answered like any other refusal.
+
+    The SDK's own answer is pydantic's raw text as `isError`, which reads as
+    a crash to the model and scores `unexpected` in `$mcp_tool_call`. The tool
+    body never ran, so `_reporting_wrapper` did not record it: this does.
+    """
+    answer = {"error": "invalid_arguments", "message": _invalid_arguments_message(name, exc)}
+    mcp_sdk.record_tool_result(answer)
+    _note_call(name, arguments if isinstance(arguments, dict) else {}, result=answer)
+    if not convert:
+        return answer
+    tool = manager.get_tool(name)
+    return tool.fn_metadata.convert_result(answer) if tool is not None else answer
 
 
 _NORMALIZED_TOOL_COUNT = _normalize_registered_tool_arguments(mcp)
