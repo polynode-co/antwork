@@ -6,6 +6,7 @@ import { CopyConfirmationCode } from '@/components/data-deletion/copy-confirmati
 import { setRequestLocale } from 'next-intl/server';
 import { getMessages, createTranslator } from '@/lib/translations';
 import type { Metadata } from 'next';
+import { SUPPORT_EMAIL } from '@/lib/support/contact';
 import { generatePageMetadata } from '@/lib/seo';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
@@ -183,6 +184,17 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
       title: String(t('status.failed.title')),
       description: String(t('status.failed.description')),
     },
+    no_match: {
+      eyebrowColor: '#A16207',
+      panelBg: '#FFFBEB',
+      panelBorder: '#FDE68A',
+      icon: AlertCircle,
+      iconColor: '#A16207',
+      spin: false,
+      label: String(t('status.no_match.label')),
+      title: String(t('status.no_match.title')),
+      description: String(t('status.no_match.description')),
+    },
   };
 
   const config = statusConfig[deletionStatus.status];
@@ -333,6 +345,22 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
             </div>
           )}
 
+          {/* Nothing matched: how to ask by email */}
+          {deletionStatus.status === 'no_match' && (
+            <div className="bg-[#FFFBEB] border border-[#FDE68A] p-5 flex items-start gap-3">
+              <AlertCircle className="w-4 h-4 text-[#A16207] mt-0.5 shrink-0" />
+              <div className="flex flex-col gap-1">
+                <p className="font-sans text-[13px] font-semibold text-[#A16207]">{String(t('noMatch'))}</p>
+                <p className="font-sans text-[13px] text-[#1A1A1A] leading-[1.6]">
+                  {String(t('noMatchContent'))}{' '}
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold underline break-all">
+                    {SUPPORT_EMAIL}
+                  </a>
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Pending message */}
           {deletionStatus.status === 'pending' && (
             <div className="bg-[#FFFBEB] border border-[#FDE68A] p-5 flex items-start gap-3">
@@ -349,11 +377,13 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
           )}
 
           {/* Important note */}
-          <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 flex flex-col gap-2">
-            <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
-              {String(t('importantNoteContent'))}
-            </p>
-          </div>
+          {deletionStatus.status !== 'no_match' && (
+            <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 flex flex-col gap-2">
+              <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
+                {String(t('importantNoteContent'))}
+              </p>
+            </div>
+          )}
 
           {/* Return */}
           <Link

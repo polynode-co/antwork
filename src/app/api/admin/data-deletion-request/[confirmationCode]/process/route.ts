@@ -107,6 +107,15 @@ export async function POST(
 
     const deletionRequest = deletionRequestDoc.data()!;
 
+    // Meta's callback deletes by itself and stores no Antwork user. Processing
+    // one here would delete nothing and mark it completed.
+    if (deletionRequest.source === 'meta-callback') {
+      return NextResponse.json(
+        { error: 'This request came from Meta and names no Antwork user; it cannot be processed here.' },
+        { status: 400 }
+      );
+    }
+
     // Check if already processed
     if (deletionRequest.status === 'completed') {
       return NextResponse.json(

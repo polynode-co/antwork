@@ -6,7 +6,8 @@ export interface DataDeletionRequest {
   userId: string;
   confirmationCode: string;
   requestedAt: Date;
-  status: 'pending' | 'completed' | 'failed';
+  /** `no_match`: Meta's callback named a user no connection could be tied to; nothing was deleted. */
+  status: 'pending' | 'completed' | 'failed' | 'no_match';
   platformUserId?: string;
   platform?: 'facebook' | 'threads' | 'instagram';
 }

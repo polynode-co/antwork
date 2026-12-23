@@ -3,7 +3,7 @@ import { EVENTS } from '@/lib/events';
 
 /**
  * A heads-up to Iker: a new signup, a held signup, a data deletion request, a
- * testimonial waiting for approval, an AI client's report of a defect.
+ * Meta notice that matched no connection, a testimonial waiting for approval, an AI client's report of a defect.
  *
  * These went out through Resend. They are now one `admin_notice` event, which
  * the PostHog workflow "Admin notices" turns into an email to
@@ -26,6 +26,7 @@ export type AdminNoticeKind =
   | 'new_user'
   | 'signup_held'
   | 'data_deletion_requested'
+  | 'meta_notice_unmatched'
   | 'testimonial_submitted'
   | 'mcp_issue_reported'
   | 'partner_application';

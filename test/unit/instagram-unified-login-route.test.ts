@@ -316,6 +316,7 @@ describe('GET /api/socials/instagram/unified/callback', () => {
       accountHandle: '@user111',
       isActive: true,
       loginType: 'instagram_business_login',
+      appScopedUserId: 'person-on-the-instagram-app',
       tokenHealthStatus: 'needs_reconnection',
     })
     const res = await callbackWith('good')
@@ -325,6 +326,8 @@ describe('GET /api/socials/instagram/unified/callback', () => {
     const [id, written] = updates[0]
     expect(id).toBe('docA')
     expect(written).toMatchObject({ accessToken: 'sys-token', loginType: 'unified_login', tokenHealthStatus: 'healthy', isActive: true })
+    // The Instagram app's id for the person goes with the switch.
+    expect(written.appScopedUserId).toBeNull()
     expect(gateReconnect).toHaveBeenCalledWith(expect.objectContaining({ existingAccountId: 'docA' }))
     expect(added.map((d) => d.accountId)).toEqual(['222'])
   })

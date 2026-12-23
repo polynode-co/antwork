@@ -20,6 +20,14 @@ export function generateDeletionConfirmationCode(identifier: string): string {
 }
 
 /**
+ * The code for a request Meta's callback made: letters and digits only, which
+ * is the form Meta documents. The random part is what protects the record, as above.
+ */
+export function generateMetaConfirmationCode(): string {
+  return `meta${Date.now()}${crypto.randomBytes(8).toString('hex')}`;
+}
+
+/**
  * Whether `code` could name a stored deletion request at all.
  *
  * `/data-deletion-status?id=` is public, so scanners fill it with XSS payloads
