@@ -18,6 +18,7 @@ import {
 } from '@/components/automate/automate-chrome'
 import { cn } from '@/lib/utils'
 import { resolveClientAngle } from '@/lib/client-angle-server'
+import { CLAUDE_PLUGIN_LISTING_URL } from '@/lib/official-listings'
 import { Link } from '@/i18n/routing'
 import {
   ArrowRight,
@@ -30,7 +31,6 @@ import {
   LayoutGrid,
   Ruler,
   ShieldCheck,
-  Smartphone,
   UserCheck,
   X,
 } from 'lucide-react'
@@ -182,7 +182,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     leaf,
     client === 'chatgpt',
     platform,
-    hasFreePlanFaq(client, platform, l)
+    hasFreePlanFaq(client, platform, l),
+    client === 'claude-desktop'
   )
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
 
@@ -206,10 +207,12 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   // walkthrough video beside them where there is one.
   const videoOnly = false
   const setupInHeroOnly = false
-  // Official app listing instead of a pasted server URL.
+  // Official listing instead of a pasted server URL: ChatGPT's app directory,
+  // Claude's plugin directory.
   const viaAppDirectory = client === 'chatgpt'
-  // The one action: Claude and ChatGPT open the app, Claude Code copies its
-  // install command.
+  const viaPluginDirectory = client === 'claude-desktop'
+  // The one action: Claude and ChatGPT open Antwork's official listing in
+  // their directory, Claude Code copies its install command.
   const heroAction = (block: boolean) =>
     isHeroConnectClient(client) ? (
       <ConnectCta
@@ -217,6 +220,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         label={t.dotFieldButton(client)}
         copiedLabel={t.urlCopied(c.name)}
         surface="automate_leaf"
+        listing
         {...(block ? { block: true } : { hero: true })}
       />
     ) : (
@@ -265,7 +269,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           { label: c.name, href: `/automate/${slug}` },
           { label: p.displayName },
         ]}
-        note={t.contextNote(client, formatUpdated(leaf.updated, l))}
+        note={t.contextNote(formatUpdated(leaf.updated, l))}
       />
 
       <PhoneStickyBar revealAfter={DOT_FIELD_HERO_ID}>{heroAction(true)}</PhoneStickyBar>
@@ -299,14 +303,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 for "schedule Instagram posts with ChatGPT" the top AI citation
                 was a competitor's own ChatGPT directory page, and a crawler
                 only finds ours by following a link to it. */}
-            {client === 'chatgpt' ? (
+            {viaAppDirectory || viaPluginDirectory ? (
               <a
-                href={CHATGPT_APP_URL}
+                href={viaPluginDirectory ? CLAUDE_PLUGIN_LISTING_URL : CHATGPT_APP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
               >
-                {t.chatgptListing}
+                {viaPluginDirectory ? t.claudeListing : t.chatgptListing}
               </a>
             ) : null}
             {platformAngle.compareLink ? (
@@ -395,12 +399,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           ))}
         </ol>
         )}
-        {t.mobileTip(client) && !isHeroConnectClient(client) ? (
-          <div className="flex items-start gap-3 px-[18px] py-3.5 bg-flame-tint border border-[#F2C9A8] rounded-[6px]">
-            <Smartphone aria-hidden="true" className="w-[18px] h-[18px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
-            <p className="font-sans text-[14px] leading-[21px] text-ink">{t.mobileTip(client)}</p>
-          </div>
-        ) : null}
         {guide ? (
           <div className="flex flex-col md:flex-row md:items-center gap-6 pt-2">
             {/* Several screens below the fold: the poster waits for the scroll
@@ -473,7 +471,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 {col}
               </span>
               <dl className="flex flex-col">
-                {t.optionsRows(c.name, platform, viaAppDirectory).map((row) => (
+                {t.optionsRows(c.name, platform, viaAppDirectory, viaPluginDirectory).map((row) => (
                   <div key={row[0]} className="flex flex-col gap-0.5 px-4 py-2.5 border-t border-rule first:border-t-0">
                     <dt className="font-mono text-[10.5px] font-semibold tracking-[0.04em] text-[#8C857D]">{row[0]}</dt>
                     <dd className={cn('flex items-center gap-2 font-sans text-[14px] leading-[20px] text-ink', ci === 0 && 'font-semibold')}>
@@ -503,7 +501,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               </tr>
             </thead>
             <tbody>
-              {t.optionsRows(c.name, platform, viaAppDirectory).map((row) => (
+              {t.optionsRows(c.name, platform, viaAppDirectory, viaPluginDirectory).map((row) => (
                 <tr key={row[0]}>
                   <th scope="row" className="px-[18px] py-[13px] bg-band border-t border-rule font-mono text-[11.5px] font-semibold tracking-[0.03em] text-[#8C857D] align-middle">
                     {row[0]}
@@ -653,6 +651,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               label={t.ctaButton(c.name, p.displayName)}
               copiedLabel={t.urlCopied(c.name)}
               surface="automate_leaf_footer"
+              listing
               size="lg"
             />
           ) : (
@@ -936,18 +935,16 @@ function relatedLeaves(client: string, platform: string, l: AutomationLocale) {
 
 const LABELS = {
   en: {
-    contextNote: (client: string, date: string) =>
-      client === 'claude-desktop'
-        ? `Updated ${date} · works in claude.ai, desktop and mobile`
-        : `Updated ${date}`,
+    contextNote: (date: string) => `Updated ${date}`,
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     yesLine: (client: string) => (client === 'chatgpt' ? 'Yes, through an app.' : 'Yes, through a connector.'),
     chatgptListing: 'Antwork in the ChatGPT app directory',
+    claudeListing: 'Antwork in Claude’s plugin directory',
     setupEyebrow: 'Set it up',
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
         client === 'claude-desktop'
-          ? 'About two minutes, on a computer or in the Claude app on your phone.'
+          ? 'About two minutes.'
           : `A few minutes, in ${c} on the web or the desktop app.`,
         prerequisite,
       ]
@@ -1023,10 +1020,6 @@ const LABELS = {
       body: 'Drafting and publishing are separate steps. A post goes out when you ask, or on a schedule you set up.',
     },
     setupTitle: (c: string, p: string, n: number) => `Connect ${c} to ${p} in ${n} steps`,
-    mobileTip: (client: string): string | null =>
-      client === 'claude-desktop'
-        ? 'On your phone? Add it in the Claude app: Settings, Connectors, Add custom connector. Once added, it is in claude.ai and the desktop app too.'
-        : null,
     copy: 'Copy',
     copied: 'Copied',
     urlCopied: (c: string) => `URL copied, paste it in ${c}`,
@@ -1045,9 +1038,9 @@ const LABELS = {
     plainNote: 'Hashtags and links count toward the limit.',
     optionsTitle: (c: string, p: string) => `Three ways to get ${c} posting to ${p}`,
     optionsCols: ['Antwork connector', 'An automation tool', 'Build your own'],
-    optionsRows: (c: string, platform: string, viaAppDirectory = false) => [
+    optionsRows: (c: string, platform: string, viaAppDirectory = false, viaPluginDirectory = false) => [
       ['Where you ask', `In the ${c} chat`, 'In a workflow you build', 'In your own code'],
-      ['Setup', viaAppDirectory ? `Connect it from ${c}'s app directory, sign in` : 'Paste one URL, sign in', 'Design a scenario per task', 'Developer app, API access, hosting'],
+      ['Setup', viaAppDirectory ? `Connect it from ${c}'s app directory, sign in` : viaPluginDirectory ? `Add it from ${c}'s plugin directory, sign in` : 'Paste one URL, sign in', 'Design a scenario per task', 'Developer app, API access, hosting'],
       [
         'Writes in your voice',
         readBack(platform) === 'none'
@@ -1127,18 +1120,16 @@ const LABELS = {
     linkSkills: 'Open-source agent skills',
   },
   es: {
-    contextNote: (client: string, date: string) =>
-      client === 'claude-desktop'
-        ? `Actualizado el ${date} · funciona en claude.ai, escritorio y móvil`
-        : `Actualizado el ${date}`,
+    contextNote: (date: string) => `Actualizado el ${date}`,
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     yesLine: (client: string) => (client === 'chatgpt' ? 'Sí, mediante una app.' : 'Sí, mediante un conector.'),
     chatgptListing: 'Antwork en el directorio de apps de ChatGPT',
+    claudeListing: 'Antwork en el directorio de plugins de Claude',
     setupEyebrow: 'Configúralo',
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
         client === 'claude-desktop'
-          ? 'Unos dos minutos, en el ordenador o en la app de Claude del móvil.'
+          ? 'Unos dos minutos.'
           : `Unos minutos, en ${c} en la web o en la app de escritorio.`,
         prerequisite,
       ]
@@ -1213,10 +1204,6 @@ const LABELS = {
       body: 'Redactar y publicar son pasos separados. Una publicación sale cuando tú lo pides, o según lo que dejes programado.',
     },
     setupTitle: (c: string, p: string, n: number) => `Conecta ${c} con ${p} en ${n} pasos`,
-    mobileTip: (client: string): string | null =>
-      client === 'claude-desktop'
-        ? '¿Desde el móvil? Añádelo en la app de Claude: Ajustes, Conectores, Añadir conector personalizado. Una vez añadido, también está en claude.ai y en la app de escritorio.'
-        : null,
     copy: 'Copiar',
     copied: 'Copiado',
     urlCopied: (c: string) => `URL copiada, pégala en ${c}`,
@@ -1235,9 +1222,9 @@ const LABELS = {
     plainNote: 'Los hashtags y enlaces cuentan para el límite.',
     optionsTitle: (c: string, p: string) => `Tres formas de que ${c} publique en ${p}`,
     optionsCols: ['Conector de Antwork', 'Una herramienta de automatización', 'Hacerlo tú'],
-    optionsRows: (c: string, platform: string, viaAppDirectory = false) => [
+    optionsRows: (c: string, platform: string, viaAppDirectory = false, viaPluginDirectory = false) => [
       ['Dónde lo pides', `En el chat de ${c}`, 'En un flujo que construyes', 'En tu propio código'],
-      ['Configuración', viaAppDirectory ? `Conectarlo desde el directorio de apps de ${c} e iniciar sesión` : 'Pegar una URL e iniciar sesión', 'Diseñar un escenario por tarea', 'App de desarrollador, acceso a la API, hosting'],
+      ['Configuración', viaAppDirectory ? `Conectarlo desde el directorio de apps de ${c} e iniciar sesión` : viaPluginDirectory ? `Añadirlo desde el directorio de plugins de ${c} e iniciar sesión` : 'Pegar una URL e iniciar sesión', 'Diseñar un escenario por tarea', 'App de desarrollador, acceso a la API, hosting'],
       [
         'Escribe con tu voz',
         readBack(platform) === 'none'
@@ -1364,9 +1351,10 @@ function buildFaq(
   leaf: LeafAngle,
   viaAppDirectory = false,
   platform = '',
-  freeFaq = false
+  freeFaq = false,
+  viaPluginDirectory = false
 ): FaqItem[] {
-  const base = baseFaq(l, clientName, platformName, textLimit, leaf.native, viaAppDirectory, platform)
+  const base = baseFaq(l, clientName, platformName, textLimit, leaf.native, viaAppDirectory, platform, viaPluginDirectory)
   if (!freeFaq) return [...base.slice(0, 2), ...leaf.faq, ...base.slice(2)]
   const rest = base.slice(2).filter((item) => item.question !== PAID_ACCOUNT_QUESTION[l])
   return [...base.slice(0, 2), freeFaqItem(l, clientName), ...leaf.faq, ...rest]
@@ -1385,7 +1373,8 @@ function baseFaq(
   textLimit: number,
   native: string,
   viaAppDirectory = false,
-  platform = ''
+  platform = '',
+  viaPluginDirectory = false
 ): FaqItem[] {
   const history = readBack(platform)
   if (l === 'es') {
@@ -1395,7 +1384,7 @@ function baseFaq(
       // ninguna parte: empezaba por las claves de API.
       {
         question: `¿Puede ${clientName} conectarse a ${platformName}?`,
-        answer: `Sí. Antwork es el conector: ${viaAppDirectory ? `conectas la app oficial de Antwork desde el directorio de apps de ${clientName}` : `añades una URL a ${clientName}`}, apruebas ${platformName} una vez por OAuth y a partir de ahí ${clientName} redacta, programa y publica en tu cuenta desde el propio chat. No hay clave de API, ni extensión de navegador, ni copiar y pegar entre pestañas.`,
+        answer: `Sí. Antwork es el conector: ${viaAppDirectory ? `conectas la app oficial de Antwork desde el directorio de apps de ${clientName}` : viaPluginDirectory ? `añades Antwork desde su ficha en el directorio de plugins de ${clientName}` : `añades una URL a ${clientName}`}, apruebas ${platformName} una vez por OAuth y a partir de ahí ${clientName} redacta, programa y publica en tu cuenta desde el propio chat. No hay clave de API, ni extensión de navegador, ni copiar y pegar entre pestañas.`,
       },
       // Segunda porque es la objeción, no la pregunta. Quien busca "conector
       // de X para Y" se encuentra resultados que afirman que no existe uno
@@ -1438,7 +1427,7 @@ function baseFaq(
     // LinkedIn", and it used to answer that nowhere — it opened on API keys.
     {
       question: `Can ${clientName} connect to ${platformName}?`,
-      answer: `Yes. Antwork is the connector: ${viaAppDirectory ? `you connect Antwork's official app from ${clientName}'s app directory` : `you add one URL to ${clientName}`}, approve ${platformName} once over OAuth, and from then on ${clientName} drafts, schedules and publishes to your account from the chat itself. No API key, no browser extension, no copying between tabs.`,
+      answer: `Yes. Antwork is the connector: ${viaAppDirectory ? `you connect Antwork's official app from ${clientName}'s app directory` : viaPluginDirectory ? `you add Antwork from its listing in ${clientName}'s plugin directory` : `you add one URL to ${clientName}`}, approve ${platformName} once over OAuth, and from then on ${clientName} drafts, schedules and publishes to your account from the chat itself. No API key, no browser extension, no copying between tabs.`,
     },
     // Second because it is the objection rather than the question. Someone
     // searching "<client> <platform> connector" lands on results asserting

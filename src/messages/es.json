@@ -11802,6 +11802,14 @@
         "prereqLabel": "Se requiere Claude Pro, Max, Team o clave de API",
         "prereqDetail": "Claude Code se autentica contra una suscripción de Anthropic o una clave de API."
       },
+      "claudeListing": {
+        "step1Title": "Abre Antwork en el directorio de Claude",
+        "step1": "Pulsa Conectar y abriremos la ficha de Antwork en el directorio de plugins de Claude. O búscala tú: busca Antwork entre los plugins de Claude.",
+        "step2Title": "Pulsa Add to Claude",
+        "step2": "En la ficha de Antwork, pulsa Add to Claude. Añade el conector de Antwork y sus skills de flujo de trabajo, así que no hay nada que nombrar ni que pegar.",
+        "step3Title": "Inicia sesión y aprueba",
+        "step3": "Inicia sesión en Antwork y aprueba los permisos. No hay ninguna clave de API que copiar. Luego pide a Claude que conecte tu LinkedIn."
+      },
       "claudeDesktop": {
         "step1": "Pulsa Conectar y abriremos el diálogo Add custom connector de Claude con el nombre y la URL MCP ya rellenados. En claude.ai también puedes llegar tú: Customize, luego Connectors, luego Add y Add custom connector.",
         "step2": "Comprueba el nombre y la MCP server URL y pulsa Continue. Si el diálogo se abrió vacío, como puede pasar en la app móvil de Claude, escribe el nombre y pega la URL, que está en tu portapapeles. En la siguiente pantalla deja las opciones que Claude detecta, Sign in now y Register automatically, y pulsa Add.",

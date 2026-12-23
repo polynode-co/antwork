@@ -40,7 +40,7 @@
  */
 
 import { getPlatformSpecs, type MediaSpec, type MediaType } from '@/lib/platforms/common/media-specs'
-import type { WalkthroughChapter, WalkthroughVideo } from '@/components/video/walkthrough-video'
+import type { WalkthroughVideo } from '@/components/video/walkthrough-video'
 import {
   PLATFORM_TEXT_LIMITS,
   CAPTION_LIMITS,
@@ -51,7 +51,6 @@ import rules from '@/lib/platforms/common/platform-rules.json'
 import {
   ANTWORK_MCP_NAME,
   ANTWORK_MCP_URL,
-  CLAUDE_WALKTHROUGH,
   MCP_CLIENTS,
   type McpClientId,
   type SourceKind,
@@ -889,24 +888,6 @@ export interface ClientAngle {
   seeAlso?: { before: string; label: string; client: string; after: string }
 }
 
-const CLAUDE_VIDEO_BASE = {
-  ...CLAUDE_WALKTHROUGH,
-  uploadDate: '2026-09-26',
-  // Each step starts where the narration says it, taken from the English cues
-  // in claude-setup.en.vtt (test/unit/walkthrough-sync.test.ts checks them).
-  // The plan requirement is not narrated, so it stays out of the guide.
-  //   7.18   "In claude.ai, open Customize, then Connectors,"
-  //   10.618 "and add a custom connector with Antwork's server URL."
-  //   20.56  "Claude sends you to Antwork. Check the permissions and authorize."
-  //   33.71  "Now just ask. Claude reads your recent LinkedIn posts first,"
-  chapters: [
-    { start: 7.18, step: 1 },
-    { start: 10.618, step: 2, copyUrl: true },
-    { start: 20.56, step: 3 },
-    { start: 33.71, step: 4 },
-  ] satisfies WalkthroughChapter[],
-}
-
 /**
  * Perplexity's page before the plugin (#3562): the custom connector only.
  * `resolveClientAngle` serves it while `perplexityPluginEnabled()` is false
@@ -1025,37 +1006,33 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
   },
+  // Claude adds Antwork from its listing in Claude's plugin directory
+  // (`official-listings.ts`): the plugin carries the connector and the
+  // workflow skills. Nothing here says which Claude plans or apps take a
+  // plugin: the listing does not state it, so neither does the page. The
+  // steps are the `claudeListing` messages; the in-app install panel keeps
+  // the custom connector dialog (`claudeDesktop`).
   'claude-desktop': {
     en: {
-      lede: 'Claude connects to Antwork as a custom connector: one URL in the Add custom connector dialog, then a sign-in on Antwork\'s own consent page. Add it once in claude.ai and the same connector is there in the Claude desktop app and on your phone.',
-      setupMessages: 'aiNative.mcpInstall.claudeDesktop',
+      lede: 'Claude reaches Antwork through its listing in Claude\'s plugin directory. Open Antwork there, click Add to Claude, and sign in on Antwork\'s own consent page. There is no URL to paste and no API key at any point.',
+      setupMessages: 'aiNative.mcpInstall.claudeListing',
       steps: [],
-      video: {
-        ...CLAUDE_VIDEO_BASE,
-        title: 'Connect Antwork to Claude, then draft a post',
-        description: 'Add Antwork as a custom connector in claude.ai, authorize in Antwork, then ask Claude for a LinkedIn post: it reads your recent posts, drafts in chat, and saves the draft to Antwork after you approve it.',
-        note: 'Every screen is a real recording of claude.ai and Antwork, made on 26 September 2026. The chat list in the sidebar is blurred for privacy; only the cursor, zooms and captions are added.',
-      },
       faq: [
         {
-          question: 'Where are connectors in claude.ai now?',
-          answer: 'Under Customize, then Connectors. Settings still has a Connectors entry, but it only points you to Customize. Add a custom connector from the Add button there.',
+          question: 'Where do I find Antwork in Claude?',
+          answer: 'In Claude\'s plugin directory, where Antwork has its own listing. Open it, click Add to Claude, and sign in to Antwork. There is nothing to paste and no connector to name.',
         },
         {
-          question: 'What should I pick for Authentication and OAuth client?',
-          answer: 'Keep what Claude detects: Sign in now, and Register automatically. Antwork signs you in with OAuth on its own consent page, so there are no credentials or headers to enter.',
+          question: 'What does the Antwork plugin add to Claude?',
+          answer: 'The Antwork connector, which drafts, schedules and publishes to your social accounts, and Antwork\'s workflow skills for content calendars, repurposing, campaigns, post ideas, analytics and audits.',
         },
         {
           question: 'Will Claude post anything without asking me?',
           answer: 'No. Antwork\'s tools are set to ask for approval, and Claude shows you exactly what it will create before it does, with Allow once, Always allow or Decline. Drafts are saved as drafts; scheduling or publishing is a separate step you ask for.',
         },
         {
-          question: 'Does it work in the Claude desktop and mobile apps?',
-          answer: 'Yes. A connector you add in claude.ai is available in the Claude desktop app and in Claude on iOS and Android when you are signed in with the same account. You can add it from any of them, including the phone app under Settings, Connectors; after that, ask from whichever app you have open.',
-        },
-        {
           question: 'Is this the same setup as Claude Code?',
-          answer: 'No. Claude Code adds Antwork with one terminal command instead of the connector dialog, and has its own guide under Claude Code. Everything on this page is for claude.ai and the Claude apps.',
+          answer: 'No. Claude Code adds Antwork with one terminal command, and has its own guide under Claude Code. Everything on this page is for Claude\'s own apps.',
         },
         {
           question: 'Do I need an API key?',
@@ -1064,35 +1041,25 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
     es: {
-      lede: 'Claude se conecta a Antwork como conector personalizado: una URL en el diálogo Add custom connector y un inicio de sesión en la página de consentimiento de Antwork. Lo añades una vez en claude.ai y el mismo conector está en la app de escritorio de Claude y en tu móvil.',
-      setupMessages: 'aiNative.mcpInstall.claudeDesktop',
+      lede: 'Claude llega a Antwork mediante su ficha en el directorio de plugins de Claude. Abres Antwork allí, pulsas Add to Claude e inicias sesión en la propia página de consentimiento de Antwork. No hay ninguna URL que pegar ni, en ningún momento, una clave de API.',
+      setupMessages: 'aiNative.mcpInstall.claudeListing',
       steps: [],
-      video: {
-        ...CLAUDE_VIDEO_BASE,
-        title: 'Conecta Antwork a Claude y redacta un post',
-        description: 'Añade Antwork como conector personalizado en claude.ai, autoriza en Antwork y pide a Claude un post de LinkedIn: lee tus posts recientes, redacta en el chat y guarda el borrador en Antwork cuando lo apruebas.',
-        note: 'Todas las pantallas son una grabación real de claude.ai y Antwork, hecha el 26 de septiembre de 2026. La lista de chats de la barra lateral está difuminada por privacidad; solo se añaden el cursor, los zooms y los rótulos. La narración es en inglés, con subtítulos en español.',
-      },
       faq: [
         {
-          question: '¿Dónde están ahora los conectores en claude.ai?',
-          answer: 'En Customize, luego Connectors. Ajustes todavía tiene una entrada de Connectors, pero solo te envía a Customize. Añade un conector personalizado desde el botón Add.',
+          question: '¿Dónde encuentro Antwork en Claude?',
+          answer: 'En el directorio de plugins de Claude, donde Antwork tiene su propia ficha. Ábrela, pulsa Add to Claude e inicia sesión en Antwork. No hay nada que pegar ni conector al que poner nombre.',
         },
         {
-          question: '¿Qué elijo en Authentication y OAuth client?',
-          answer: 'Deja lo que Claude detecta: Sign in now y Register automatically. Antwork te hace iniciar sesión con OAuth en su propia página de consentimiento, así que no hay credenciales ni cabeceras que introducir.',
+          question: '¿Qué añade el plugin de Antwork a Claude?',
+          answer: 'El conector de Antwork, que redacta, programa y publica en tus cuentas sociales, y las skills de flujo de trabajo de Antwork para calendarios de contenido, reutilización, campañas, ideas de publicaciones, analítica y auditorías.',
         },
         {
           question: '¿Publicará Claude algo sin preguntarme?',
           answer: 'No. Las herramientas de Antwork están configuradas para pedir aprobación, y Claude te enseña exactamente lo que va a crear antes de hacerlo, con Allow once, Always allow o Decline. Los borradores se guardan como borradores; programar o publicar es un paso aparte que tú pides.',
         },
         {
-          question: '¿Funciona en las apps de escritorio y móvil de Claude?',
-          answer: 'Sí. Un conector que añades en claude.ai está disponible en la app de escritorio de Claude y en Claude para iOS y Android cuando inicias sesión con la misma cuenta. Puedes añadirlo desde cualquiera, también desde la app del móvil en Ajustes, Conectores; después, pide lo que quieras desde la app que tengas abierta.',
-        },
-        {
           question: '¿Es la misma configuración que Claude Code?',
-          answer: 'No. Claude Code añade Antwork con un comando en la terminal en vez del diálogo de conectores, y tiene su propia guía en Claude Code. Todo lo de esta página es para claude.ai y las apps de Claude.',
+          answer: 'No. Claude Code añade Antwork con un comando en la terminal y tiene su propia guía en Claude Code. Todo lo de esta página es para las apps de Claude.',
         },
         {
           question: '¿Necesito una clave de API?',
@@ -3733,12 +3700,6 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
  */
 const LEAF_NOV4_UPDATED = '2026-11-04'
 /**
- * Titles, descriptions and openers aimed at the searched words (#3146, DataForSEO
- * 2026-11-20): `claude linkedin connector` 320/mo US, `claude instagram` and `chatgpt
- * instagram` 210/mo each.
- */
-const LEAF_NOV20_UPDATED = '2026-11-20'
-/**
  * ChatGPT x Facebook retitled to the connect query (#3243), and the es Claude x
  * Facebook and Claude x Instagram leaves (#3246).
  */
@@ -3756,6 +3717,8 @@ const LEAF_DEC2_UPDATED = '2026-12-02'
  * Facebook leaves, instead of a translation of the en page.
  */
 const LEAF_DEC9_UPDATED = '2026-12-09'
+// Claude leaves: setup moved to Antwork's listing in Claude's plugin directory.
+const LEAF_DEC23_UPDATED = '2026-12-23'
 /** "Pro", as the plan is sold. */
 const PRO = PAID_PLAN_NAMES.builder
 /** Every network a public page may name, in the rules file's order. */
@@ -3899,7 +3862,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         `Claude has no official LinkedIn connector, but it can post to LinkedIn through Antwork, a ` +
         `third-party Claude LinkedIn connector built on the Model Context Protocol (MCP). Setup takes three ` +
-        `steps: paste one URL into Claude's Add custom connector dialog, approve LinkedIn once on LinkedIn's own ` +
+        `steps: add Antwork from its listing in Claude's plugin directory, approve LinkedIn once on LinkedIn's own ` +
         `OAuth screen, and ask Claude for a post. From then on Claude drafts, schedules and publishes posts to your personal LinkedIn ` +
         `profile or to a Company Page you manage, from inside the conversation. Antwork calls LinkedIn's ` +
         `official API with the scopes you granted (w_member_social for your profile, w_organization_social ` +
@@ -3915,22 +3878,22 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `Neither Anthropic nor LinkedIn publishes a LinkedIn connector or MCP server for Claude, so every option is ` +
         `third-party. Most LinkedIn MCP servers on GitHub either drive your logged-in browser session, which ` +
         `LinkedIn's User Agreement prohibits, or need you to register your own LinkedIn developer app and paste ` +
-        `its token. Antwork is hosted on LinkedIn's official API instead: you add it from Claude's connector ` +
-        `settings, approve LinkedIn on its own consent screen, and its tools appear like any other.`,
+        `its token. Antwork is hosted on LinkedIn's official API instead: you add it from its listing in ` +
+        `Claude's plugin directory, approve LinkedIn on its own consent screen, and its tools appear like any other.`,
       faq: [
         {
           question: 'Is there an official Claude LinkedIn connector?',
           answer:
             `Not an official one. Neither Anthropic nor LinkedIn ships a LinkedIn connector for Claude. Claude ` +
-            `supports custom connectors over the Model Context Protocol (MCP), and Antwork is a third-party ` +
-            `LinkedIn connector built on it: you add Antwork's server URL in Claude's connector settings, approve ` +
+            `supports connectors over the Model Context Protocol (MCP), and Antwork is a third-party ` +
+            `LinkedIn connector built on it: you add Antwork from its listing in Claude's plugin directory, approve ` +
             `LinkedIn once on LinkedIn's own consent screen, and Claude can then draft, schedule and publish posts ` +
             `to your profile or Company Page through LinkedIn's official API.`,
         },
         {
           question: 'How do I give Claude access to my LinkedIn profile?',
           answer:
-            'Through a connector, never a password. Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add, then Add custom connector, and paste the server URL), then ask Claude to connect LinkedIn. LinkedIn\'s own consent screen opens; once you approve it, Claude can publish to your profile or to a Page you manage. What it gets is permission to post and to read the engagement on your own posts, not your inbox or anyone else\'s profile.',
+            'Through a connector, never a password. Open Antwork in Claude\'s plugin directory and click Add to Claude, then ask Claude to connect LinkedIn. LinkedIn\'s own consent screen opens; once you approve it, Claude can publish to your profile or to a Page you manage. What it gets is permission to post and to read the engagement on your own posts, not your inbox or anyone else\'s profile.',
         },
         {
           question: 'Will connecting Claude get my LinkedIn account restricted?',
@@ -3946,20 +3909,17 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I connect Claude to LinkedIn for free?',
           answer:
-            `Both halves have a free tier. The free Claude plan allows one custom connector, which is enough for ` +
-            `Antwork, and Antwork's Free plan covers ${PLANS.free.accounts} connected social accounts and ` +
-            `${PLANS.free.postsPerMonth} posts a month, with no card. Add ` +
-            `Antwork's server URL under Customize, then Connectors, then Add, then Add custom connector, sign in, and ask ` +
+            `Antwork's Free plan covers ${PLANS.free.accounts} connected social accounts and ` +
+            `${PLANS.free.postsPerMonth} posts a month, with no card. Open Antwork in Claude's plugin ` +
+            `directory, click Add to Claude, sign in, and ask ` +
             `Claude to connect LinkedIn. You approve LinkedIn once on its own consent screen; there is no LinkedIn ` +
             `developer app to register and no API key to pay for.`,
         },
         {
           question: 'Why is the connector not found in Claude?',
           answer:
-            `On the free Claude plan you can add one custom connector, so if another one already uses that ` +
-            `slot, the new one cannot be added until you remove it. Pro, Max, Team and Enterprise have no such ` +
-            `limit. The option sits under Customize, then Connectors, then Add, then Add custom connector. If the dialog is ` +
-            `there but Antwork's ` +
+            `Antwork has its own listing in Claude's plugin directory: open it and click Add to Claude. ` +
+            `If Antwork's ` +
             `tools never appear after you add it, the OAuth approval did not finish: open the connector again ` +
             `and complete the browser consent screen.`,
         },
@@ -4015,7 +3975,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `Comments come with ${PRO} and its ${PLANS.trialDays}-day trial, not the Free plan.`,
         },
       ],
-      updated: LEAF_NOV20_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
     es: {
       title: 'Conectar Claude con LinkedIn: conector gratis | Antwork',
@@ -4026,7 +3986,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         'Claude redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o tu Página de empresa cuando la apruebas. Sin copiar borradores entre pestañas.',
       answer:
         `Sí. Claude puede publicar en LinkedIn a través de Antwork, un conector sobre Model Context Protocol ` +
-        `(MCP). Pegas una URL en el diálogo Add custom connector de Claude, apruebas LinkedIn una vez en la ` +
+        `(MCP). Añades Antwork desde su ficha en el directorio de plugins de Claude, apruebas LinkedIn una vez en la ` +
         `propia pantalla de OAuth de LinkedIn, y a partir de ahí Claude redacta, programa y publica en tu ` +
         `perfil personal de LinkedIn o en una Página de empresa que gestiones, desde la conversación. Antwork ` +
         `llama a la API oficial de LinkedIn con los permisos que concediste (w_member_social para tu perfil, ` +
@@ -4043,15 +4003,15 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `opciones son de terceros. La mayoría de servidores MCP de LinkedIn en GitHub manejan tu sesión abierta ` +
         `del navegador, algo que prohíbe el Acuerdo de Usuario de LinkedIn, o te piden registrar tu propia app de ` +
         `desarrollador de LinkedIn y pegar su token. Antwork, en cambio, está alojado sobre la API oficial de ` +
-        `LinkedIn: lo añades desde los ajustes de conectores de Claude, apruebas LinkedIn en su propia pantalla ` +
+        `LinkedIn: lo añades desde su ficha en el directorio de plugins de Claude, apruebas LinkedIn en su propia pantalla ` +
         `de consentimiento y sus herramientas aparecen como las demás.`,
       faq: [
         {
           question: '¿Existe un conector de LinkedIn para Claude?',
           answer:
             `No uno oficial. Ni Anthropic ni LinkedIn ofrecen un conector de LinkedIn para Claude. Claude admite ` +
-            `conectores personalizados sobre Model Context Protocol (MCP), y Antwork es un conector de LinkedIn ` +
-            `de terceros construido sobre él: añades la URL del servidor de Antwork en los ajustes de conectores ` +
+            `conectores sobre Model Context Protocol (MCP), y Antwork es un conector de LinkedIn ` +
+            `de terceros construido sobre él: añades Antwork desde su ficha en el directorio de plugins ` +
             `de Claude, apruebas LinkedIn una vez en su propia pantalla de consentimiento, y Claude ya puede ` +
             `redactar, programar y publicar en tu perfil o tu Página de empresa a través de la API oficial de ` +
             `LinkedIn.`,
@@ -4059,7 +4019,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo le doy a Claude acceso a mi perfil de LinkedIn?',
           answer:
-            'Con un conector, nunca con una contraseña. Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add, luego Add custom connector, y pega la URL del servidor) y pídele a Claude que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn; cuando la apruebas, Claude puede publicar en tu perfil o en una Página que gestiones. Lo que obtiene es permiso para publicar y para leer el engagement de tus propias publicaciones, no tu bandeja de entrada ni el perfil de nadie más.',
+            'Con un conector, nunca con una contraseña. Abre Antwork en el directorio de plugins de Claude y pulsa Add to Claude y pídele a Claude que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn; cuando la apruebas, Claude puede publicar en tu perfil o en una Página que gestiones. Lo que obtiene es permiso para publicar y para leer el engagement de tus propias publicaciones, no tu bandeja de entrada ni el perfil de nadie más.',
         },
         {
           question: '¿Conectar Claude puede hacer que LinkedIn restrinja mi cuenta?',
@@ -4075,20 +4035,17 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto Claude con LinkedIn gratis?',
           answer:
-            `Las dos partes tienen un plan gratuito. El plan gratuito de Claude permite un conector personalizado, ` +
-            `que basta para Antwork, y el plan Free de Antwork incluye ${PLANS.free.accounts} cuentas sociales ` +
-            `conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. Añade la URL del servidor ` +
-            `de Antwork en Customize, luego Connectors, luego Add, luego Add custom ` +
-            `connector, inicia sesión y pídele a Claude que conecte LinkedIn. Apruebas LinkedIn una vez en su propia ` +
+            `El plan Free de Antwork incluye ${PLANS.free.accounts} cuentas sociales ` +
+            `conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. Abre Antwork en el ` +
+            `directorio de plugins de Claude, pulsa Add to Claude, ` +
+            `inicia sesión y pídele a Claude que conecte LinkedIn. Apruebas LinkedIn una vez en su propia ` +
             `pantalla de consentimiento; no hay app de desarrollador de LinkedIn que registrar ni clave de API que pagar.`,
         },
         {
           question: '¿Por qué no aparece el conector en Claude?',
           answer:
-            `En el plan gratuito de Claude puedes añadir un conector personalizado, así que si ya lo ocupa ` +
-            `otro, no podrás añadir el nuevo hasta quitarlo. Pro, Max, Team y Enterprise no tienen ese límite. ` +
-            `La opción está en Customize, luego Connectors, luego Add, luego Add custom connector. Si el diálogo ` +
-            `sí está pero las herramientas de Antwork no aparecen tras añadirlo, la autorización de OAuth no ` +
+            `Antwork tiene su propia ficha en el directorio de plugins de Claude: ábrela y pulsa Add to Claude. Si ` +
+            `las herramientas de Antwork no aparecen tras añadirlo, la autorización de OAuth no ` +
             `llegó a completarse: abre el conector otra vez y termina la pantalla de consentimiento.`,
         },
         {
@@ -4146,7 +4103,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `${PLANS.trialDays} días, no con el plan Free.`,
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
   },
   'claude-desktop/instagram': {
@@ -4158,11 +4115,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'Claude writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve, without leaving the chat.',
       answer:
-        'Yes. Claude can post to Instagram through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen, and from then on Claude writes captions, schedules and publishes posts, carousels, Reels and Stories from inside the conversation. Every post is saved as a draft first and goes out only when you approve it. Antwork uses Instagram\'s official publishing API with the permissions you granted, so there is no password to share, no API key to paste, no Facebook Page to link and no browser extension driving your logged-in Instagram.',
+        'Yes. Claude can post to Instagram through Antwork, a Model Context Protocol (MCP) connector. You add Antwork to Claude from its listing in Claude\'s plugin directory, connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen, and from then on Claude writes captions, schedules and publishes posts, carousels, Reels and Stories from inside the conversation. Every post is saved as a draft first and goes out only when you approve it. Antwork uses Instagram\'s official publishing API with the permissions you granted, so there is no password to share, no API key to paste, no Facebook Page to link and no browser extension driving your logged-in Instagram.',
       boundary:
         `Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts (${METRICS_PLAN.en}). It does not browse or scrape other accounts, send or read direct messages, follow or like on your behalf, delete a live post, or read and reply to comments.`,
       native:
-        'Claude does not post to Instagram on its own, and Anthropic does not ship an Instagram connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other, with no browser extension and no API key.',
+        'Claude does not post to Instagram on its own, and Anthropic does not ship an Instagram connector. Claude supports connectors over MCP, and Antwork is one built for publishing: you add it from its listing in Claude\'s plugin directory and its tools appear like any other, with no browser extension and no API key.',
       faq: [
         {
           question: 'Can Claude AI access Instagram?',
@@ -4172,7 +4129,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I set up Claude for Instagram?',
           answer:
-            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect Instagram. Instagram\'s own login screen opens; approve it with your Business or Creator account and Claude can draft and post from then on. The free Claude plan allows one custom connector.',
+            'Open Antwork in Claude\'s plugin directory and click Add to Claude, sign in to Antwork, then ask Claude to connect Instagram. Instagram\'s own login screen opens; approve it with your Business or Creator account and Claude can draft and post from then on.',
         },
         {
           question: 'Can Claude post to social media?',
@@ -4200,7 +4157,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Not once it is live: Instagram does not let apps connected through Instagram\'s login delete posts, so a published post is removed in the Instagram app. A draft or a scheduled post that has not gone out yet can be deleted from the chat.',
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
     es: {
       // 2026-11-23 (#3246): the old 78-character title was cut in the SERP. Same shape
@@ -4213,11 +4170,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'Claude escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas, sin salir del chat.',
       answer:
-        'Sí. Para conectar Claude con Instagram usas Antwork, un conector sobre Model Context Protocol (MCP) con el que Claude publica directamente en tu cuenta. Son tres pasos: añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram y le pides a Claude una publicación. A partir de ahí Claude escribe pies de foto, programa y publica posts, carruseles, Reels e historias desde la conversación. Cada publicación se guarda antes como borrador y solo sale cuando la apruebas. Antwork usa la API oficial de publicación de Instagram con los permisos que concediste, así que no hay contraseña que compartir, ni clave de API que pegar, ni Página de Facebook que vincular, ni una extensión de navegador manejando tu sesión de Instagram.',
+        'Sí. Para conectar Claude con Instagram usas Antwork, un conector sobre Model Context Protocol (MCP) con el que Claude publica directamente en tu cuenta. Son tres pasos: añades Antwork a Claude desde su ficha en el directorio de plugins de Claude, conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram y le pides a Claude una publicación. A partir de ahí Claude escribe pies de foto, programa y publica posts, carruseles, Reels e historias desde la conversación. Cada publicación se guarda antes como borrador y solo sale cuando la apruebas. Antwork usa la API oficial de publicación de Instagram con los permisos que concediste, así que no hay contraseña que compartir, ni clave de API que pegar, ni Página de Facebook que vincular, ni una extensión de navegador manejando tu sesión de Instagram.',
       boundary:
         `Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}). No navega ni extrae datos de otras cuentas, no lee ni envía mensajes directos, no sigue ni da me gusta en tu nombre, no borra una publicación ya publicada y no lee ni responde comentarios.`,
       native:
-        'Claude no publica en Instagram por sí solo, y Anthropic no ofrece un conector de Instagram. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás, sin extensión de navegador ni clave de API.',
+        'Claude no publica en Instagram por sí solo, y Anthropic no ofrece un conector de Instagram. Claude admite conectores sobre MCP, y Antwork es uno pensado para publicar: lo añades desde su ficha en el directorio de plugins de Claude y sus herramientas aparecen como las demás, sin extensión de navegador ni clave de API.',
       faq: [
         {
           question: '¿Puede Claude acceder a Instagram?',
@@ -4227,7 +4184,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto Claude con Instagram?',
           answer:
-            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Instagram. Se abre la propia pantalla de inicio de sesión de Instagram; apruébala con tu cuenta de Empresa o Creador y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
+            'Abre Antwork en el directorio de plugins de Claude y pulsa Add to Claude, inicia sesión en Antwork y pídele a Claude que conecte Instagram. Se abre la propia pantalla de inicio de sesión de Instagram; apruébala con tu cuenta de Empresa o Creador y Claude podrá redactar y publicar desde entonces.',
         },
         {
           question: '¿Puede Claude publicar en redes sociales?',
@@ -4255,7 +4212,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Una vez publicada, no: Instagram no deja que las apps conectadas con su inicio de sesión borren publicaciones, así que una publicación ya publicada se borra desde la app de Instagram. Un borrador o una publicación programada que aún no ha salido sí se puede borrar desde el chat.',
         },
       ],
-      updated: LEAF_NOV23_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
   },
   'claude-desktop/facebook': {
@@ -4267,11 +4224,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'Claude drafts Page posts in the voice of your recent ones, attaches your images or video, and schedules or publishes them to the Pages you manage once you approve.',
       answer:
-        'Yes. Claude can post to a Facebook Page through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage, and from then on Claude writes, schedules and publishes Page posts with images or a video from inside the conversation. Antwork uses Meta\'s official Pages API with the permission you granted to post as those Pages, so there is no password to share, no API key to paste and no browser extension driving your logged-in Facebook.',
+        'Yes. Claude can post to a Facebook Page through Antwork, a Model Context Protocol (MCP) connector. You add Antwork to Claude from its listing in Claude\'s plugin directory, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage, and from then on Claude writes, schedules and publishes Page posts with images or a video from inside the conversation. Antwork uses Meta\'s official Pages API with the permission you granted to post as those Pages, so there is no password to share, no API key to paste and no browser extension driving your logged-in Facebook.',
       boundary:
         `Antwork publishes and schedules to Facebook Pages you manage and reads the engagement on those Pages' posts (${METRICS_PLAN.en}). It does not post to personal profiles or Groups, does not use Messenger or Marketplace, and does not browse or scrape other Pages or people.`,
       native:
-        'Claude does not post to Facebook on its own, and neither Anthropic nor Meta ships a Facebook connector for Claude. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other, with no browser extension, no API key and no automation workflow to maintain.',
+        'Claude does not post to Facebook on its own, and neither Anthropic nor Meta ships a Facebook connector for Claude. Claude supports connectors over MCP, and Antwork is one built for publishing: you add it from its listing in Claude\'s plugin directory and its tools appear like any other, with no browser extension, no API key and no automation workflow to maintain.',
       faq: [
         {
           question: 'Can Claude post to Facebook?',
@@ -4286,7 +4243,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I connect Claude to Facebook?',
           answer:
-            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect Facebook. Facebook\'s own login opens; approve it and choose the Pages Claude may post to. The free Claude plan allows one custom connector.',
+            'Open Antwork in Claude\'s plugin directory and click Add to Claude, sign in to Antwork, then ask Claude to connect Facebook. Facebook\'s own login opens; approve it and choose the Pages Claude may post to.',
         },
         {
           question: 'Can Claude post the same idea to Facebook and Instagram?',
@@ -4294,7 +4251,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Yes. Connect both accounts, and Claude can draft one post per account from the same idea, each written for its platform, and schedule them together. Instagram is connected separately, with a Business or Creator account.',
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
     es: {
       // 2026-11-23 (#3246): the old 89-character title was cut in the SERP. It gets the
@@ -4307,11 +4264,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'Claude redacta posts para tu Página con la voz de los recientes, adjunta tus imágenes o tu vídeo y los programa o publica en las Páginas que gestionas cuando los apruebas.',
       answer:
-        'Sí. Para conectar Claude con Facebook usas Antwork, un conector sobre Model Context Protocol (MCP) con el que Claude publica directamente en tu Página de Facebook. Son tres pasos: añades la URL del servidor de Antwork como conector personalizado en Claude, conectas Facebook una vez en su propia pantalla de inicio de sesión y eliges las Páginas que gestionas. A partir de ahí Claude escribe, programa y publica posts de Página con imágenes o un vídeo desde la conversación. Antwork usa la API oficial de Páginas de Meta con el permiso que concediste para publicar como esas Páginas, así que no hay contraseña que compartir, ni clave de API que pegar, ni una extensión de navegador manejando tu sesión de Facebook.',
+        'Sí. Para conectar Claude con Facebook usas Antwork, un conector sobre Model Context Protocol (MCP) con el que Claude publica directamente en tu Página de Facebook. Son tres pasos: añades Antwork a Claude desde su ficha en el directorio de plugins de Claude, conectas Facebook una vez en su propia pantalla de inicio de sesión y eliges las Páginas que gestionas. A partir de ahí Claude escribe, programa y publica posts de Página con imágenes o un vídeo desde la conversación. Antwork usa la API oficial de Páginas de Meta con el permiso que concediste para publicar como esas Páginas, así que no hay contraseña que compartir, ni clave de API que pegar, ni una extensión de navegador manejando tu sesión de Facebook.',
       boundary:
         `Antwork publica y programa en las Páginas de Facebook que gestionas y lee el engagement de sus publicaciones (${METRICS_PLAN.es}). No publica en perfiles personales ni en Grupos, no usa Messenger ni Marketplace, y no navega ni extrae datos de otras Páginas o personas.`,
       native:
-        'Claude no publica en Facebook por sí solo, y ni Anthropic ni Meta ofrecen un conector de Facebook para Claude. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás, sin extensión de navegador, sin clave de API y sin un flujo de automatización que mantener.',
+        'Claude no publica en Facebook por sí solo, y ni Anthropic ni Meta ofrecen un conector de Facebook para Claude. Claude admite conectores sobre MCP, y Antwork es uno pensado para publicar: lo añades desde su ficha en el directorio de plugins de Claude y sus herramientas aparecen como las demás, sin extensión de navegador, sin clave de API y sin un flujo de automatización que mantener.',
       faq: [
         {
           question: '¿Puede Claude publicar en Facebook?',
@@ -4326,7 +4283,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto Claude con Facebook?',
           answer:
-            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Facebook. Se abre el propio inicio de sesión de Facebook; apruébalo y elige las Páginas en las que Claude puede publicar. El plan gratuito de Claude permite un conector personalizado.',
+            'Abre Antwork en el directorio de plugins de Claude y pulsa Add to Claude, inicia sesión en Antwork y pídele a Claude que conecte Facebook. Se abre el propio inicio de sesión de Facebook; apruébalo y elige las Páginas en las que Claude puede publicar.',
         },
         {
           question: '¿Puede Claude publicar la misma idea en Facebook e Instagram?',
@@ -4334,7 +4291,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Sí. Conecta las dos cuentas y Claude puede redactar un post por cuenta a partir de la misma idea, cada uno escrito para su plataforma, y programarlos juntos. Instagram se conecta aparte, con una cuenta de Empresa o Creador.',
         },
       ],
-      updated: LEAF_NOV23_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
   },
   'claude-desktop/tiktok': {
@@ -4348,11 +4305,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'Claude writes the caption and the hook for your video, you choose who can see it, and it goes out now or on schedule from the chat, publicly, through TikTok\'s Direct Post API.',
       answer:
-        'Yes. Claude can post to TikTok through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect TikTok once on TikTok\'s own login screen, and from then on Claude writes the caption and hook, schedules and publishes your videos from inside the conversation. Antwork posts through its own TikTok app on TikTok\'s Direct Post API, and that matters here: TikTok limits unaudited apps to private posts, so a do-it-yourself TikTok MCP server on your own developer app can only post videos that nobody else can see.',
+        'Yes. Claude can post to TikTok through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork to Claude from its listing in Claude\'s plugin directory, connect TikTok once on TikTok\'s own login screen, and from then on Claude writes the caption and hook, schedules and publishes your videos from inside the conversation. Antwork posts through its own TikTok app on TikTok\'s Direct Post API, and that matters here: TikTok limits unaudited apps to private posts, so a do-it-yourself TikTok MCP server on your own developer app can only post videos that nobody else can see.',
       boundary:
         'Antwork publishes and schedules videos to your own TikTok account. It does not make or edit the video, post photo carousels, send drafts to your TikTok inbox, delete a video once it is live, browse the For You feed, follow, like or comment on other accounts, or send direct messages. It reads the views, likes, comments and shares on your public videos.',
       native:
-        'Claude does not post to TikTok on its own, and Anthropic does not ship a TikTok connector. TikTok\'s own MCP server, from TikTok for Business, runs ads rather than organic posts. The open-source TikTok MCP servers on GitHub run on your own TikTok developer app, and TikTok limits an unaudited app to private posts. Antwork is hosted on its own TikTok app instead: you add it from Claude\'s connector settings, sign in with TikTok, and the audience options TikTok offers your account include public.',
+        'Claude does not post to TikTok on its own, and Anthropic does not ship a TikTok connector. TikTok\'s own MCP server, from TikTok for Business, runs ads rather than organic posts. The open-source TikTok MCP servers on GitHub run on your own TikTok developer app, and TikTok limits an unaudited app to private posts. Antwork is hosted on its own TikTok app instead: you add it from its listing in Claude\'s plugin directory, sign in with TikTok, and the audience options TikTok offers your account include public.',
       faq: [
         {
           question: 'Can Claude post to TikTok?',
@@ -4400,10 +4357,10 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I set up Claude for TikTok?',
           answer:
-            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect TikTok. TikTok\'s own login opens; approve it and Claude can draft and post from then on. The free Claude plan allows one custom connector.',
+            'Open Antwork in Claude\'s plugin directory and click Add to Claude, sign in to Antwork, then ask Claude to connect TikTok. TikTok\'s own login opens; approve it and Claude can draft and post from then on.',
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
     es: {
       title: 'MCP de TikTok para Claude: en público y gratis | Antwork',
@@ -4413,11 +4370,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'Claude escribe el texto y el gancho de tu vídeo, tú eliges quién puede verlo y sale ahora o programado desde el chat, en público, a través de la API Direct Post de TikTok.',
       answer:
-        'Sí. Claude puede publicar en TikTok a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok, y a partir de ahí Claude escribe el texto y el gancho, programa y publica tus vídeos desde la conversación. Antwork publica con su propia app de TikTok sobre la API Direct Post de TikTok, y eso importa: TikTok limita a publicaciones privadas a las apps sin auditar, así que un servidor MCP de TikTok casero, con tu propia app de desarrollador, solo puede publicar vídeos que no ve nadie más.',
+        'Sí. Claude puede publicar en TikTok a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades Antwork a Claude desde su ficha en el directorio de plugins de Claude, conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok, y a partir de ahí Claude escribe el texto y el gancho, programa y publica tus vídeos desde la conversación. Antwork publica con su propia app de TikTok sobre la API Direct Post de TikTok, y eso importa: TikTok limita a publicaciones privadas a las apps sin auditar, así que un servidor MCP de TikTok casero, con tu propia app de desarrollador, solo puede publicar vídeos que no ve nadie más.',
       boundary:
         'Antwork publica y programa vídeos en tu propia cuenta de TikTok. No crea ni edita el vídeo, no publica carruseles de fotos, no envía borradores a tu bandeja de TikTok, no borra un vídeo ya publicado, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos. Lee las visualizaciones, los me gusta, los comentarios y las veces compartidas de tus vídeos públicos.',
       native:
-        'Claude no publica en TikTok por sí solo, y Anthropic no ofrece un conector de TikTok. El servidor MCP propio de TikTok, de TikTok for Business, gestiona anuncios, no publicaciones orgánicas. Los servidores MCP de TikTok de código abierto en GitHub funcionan con tu propia app de desarrollador de TikTok, y TikTok limita a publicaciones privadas a una app sin auditar. Antwork, en cambio, está alojado sobre su propia app de TikTok: lo añades desde los ajustes de conectores de Claude, inicias sesión con TikTok y las opciones de audiencia que TikTok ofrece a tu cuenta incluyen la pública.',
+        'Claude no publica en TikTok por sí solo, y Anthropic no ofrece un conector de TikTok. El servidor MCP propio de TikTok, de TikTok for Business, gestiona anuncios, no publicaciones orgánicas. Los servidores MCP de TikTok de código abierto en GitHub funcionan con tu propia app de desarrollador de TikTok, y TikTok limita a publicaciones privadas a una app sin auditar. Antwork, en cambio, está alojado sobre su propia app de TikTok: lo añades desde su ficha en el directorio de plugins de Claude, inicias sesión con TikTok y las opciones de audiencia que TikTok ofrece a tu cuenta incluyen la pública.',
       faq: [
         {
           question: '¿Puede Claude publicar en TikTok?',
@@ -4465,10 +4422,10 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo configuro Claude para TikTok?',
           answer:
-            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte TikTok. Se abre el propio inicio de sesión de TikTok; apruébalo y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
+            'Abre Antwork en el directorio de plugins de Claude y pulsa Add to Claude, inicia sesión en Antwork y pídele a Claude que conecte TikTok. Se abre el propio inicio de sesión de TikTok; apruébalo y Claude podrá redactar y publicar desde entonces.',
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
   },
   'claude-desktop/youtube': {
@@ -4489,11 +4446,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'Claude writes the title and description for your video, you pick public, unlisted or private, and it uploads to your channel now or on schedule once you approve.',
       answer:
-        'Yes. Claude can upload videos to YouTube through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your YouTube channel once on Google\'s own sign-in screen, and from then on Claude writes the title and description, then publishes or schedules your video from inside the conversation, as public, unlisted or private. There is no Google Cloud project to create, no YouTube Data API to enable and no OAuth client to configure, because Antwork runs the server.',
+        'Yes. Claude can upload videos to YouTube through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork to Claude from its listing in Claude\'s plugin directory, connect your YouTube channel once on Google\'s own sign-in screen, and from then on Claude writes the title and description, then publishes or schedules your video from inside the conversation, as public, unlisted or private. There is no Google Cloud project to create, no YouTube Data API to enable and no OAuth client to configure, because Antwork runs the server.',
       boundary:
         'Antwork uploads and schedules videos to your own YouTube channel, sets a custom thumbnail you provide, and reads the views, likes, comments, shares and watch time on them. It does not make or edit the video, manage playlists, reply to comments, or browse and scrape other channels.',
       native:
-        'Claude does not upload to YouTube on its own. The YouTube MCP servers on GitHub are self-hosted: you run the server, create a Google Cloud project, enable the YouTube Data API and set up your own OAuth client. Antwork is hosted instead: you add it from Claude\'s connector settings, sign in with Google, and its tools appear like any other.',
+        'Claude does not upload to YouTube on its own. The YouTube MCP servers on GitHub are self-hosted: you run the server, create a Google Cloud project, enable the YouTube Data API and set up your own OAuth client. Antwork is hosted instead: you add it from its listing in Claude\'s plugin directory, sign in with Google, and its tools appear like any other.',
       faq: [
         {
           question: 'Can Claude upload videos to YouTube?',
@@ -4523,7 +4480,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I connect YouTube to Claude?',
           answer:
-            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL) and sign in to Antwork. Then ask Claude to connect YouTube: Google\'s own sign-in opens, you pick the account that owns your channel and approve the upload permission, and Claude can upload to that channel from then on. The free Claude plan allows one custom connector.',
+            'Open Antwork in Claude\'s plugin directory and click Add to Claude and sign in to Antwork. Then ask Claude to connect YouTube: Google\'s own sign-in opens, you pick the account that owns your channel and approve the upload permission, and Claude can upload to that channel from then on.',
         },
         {
           question: 'How do I upload a video through Claude?',
@@ -4546,7 +4503,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `Yes, it is the same server. In a terminal, run ${getClientFacts('claude-code').install}, then /mcp to sign in, and connect YouTube the same way.`,
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
     es: {
       title: 'Conectar YouTube con Claude: sube vídeos gratis | Antwork',
@@ -4556,11 +4513,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'Claude escribe el título y la descripción de tu vídeo, tú eliges si es público, oculto o privado, y se sube a tu canal ahora o programado cuando lo apruebas.',
       answer:
-        'Sí. Claude puede subir vídeos a YouTube a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu canal de YouTube una vez en la propia pantalla de inicio de sesión de Google, y a partir de ahí Claude escribe el título y la descripción y publica o programa tu vídeo desde la conversación, como público, oculto o privado. No hay que crear un proyecto de Google Cloud, ni activar la API de datos de YouTube, ni configurar un cliente OAuth, porque el servidor lo pone Antwork.',
+        'Sí. Claude puede subir vídeos a YouTube a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades Antwork a Claude desde su ficha en el directorio de plugins de Claude, conectas tu canal de YouTube una vez en la propia pantalla de inicio de sesión de Google, y a partir de ahí Claude escribe el título y la descripción y publica o programa tu vídeo desde la conversación, como público, oculto o privado. No hay que crear un proyecto de Google Cloud, ni activar la API de datos de YouTube, ni configurar un cliente OAuth, porque el servidor lo pone Antwork.',
       boundary:
         'Antwork sube y programa vídeos en tu propio canal de YouTube, pone la miniatura personalizada que le das y lee sus visualizaciones, me gusta, comentarios, veces compartidas y tiempo de visualización. No crea ni edita el vídeo, no gestiona listas de reproducción, no responde comentarios y no navega ni extrae datos de otros canales.',
       native:
-        'Claude no sube vídeos a YouTube por sí solo. Los servidores MCP de YouTube que hay en GitHub son para alojar tú: ejecutas el servidor, creas un proyecto de Google Cloud, activas la API de datos de YouTube y configuras tu propio cliente OAuth. Antwork, en cambio, está alojado: lo añades desde los ajustes de conectores de Claude, inicias sesión con Google y sus herramientas aparecen como las demás.',
+        'Claude no sube vídeos a YouTube por sí solo. Los servidores MCP de YouTube que hay en GitHub son para alojar tú: ejecutas el servidor, creas un proyecto de Google Cloud, activas la API de datos de YouTube y configuras tu propio cliente OAuth. Antwork, en cambio, está alojado: lo añades desde su ficha en el directorio de plugins de Claude, inicias sesión con Google y sus herramientas aparecen como las demás.',
       faq: [
         {
           question: '¿Puede Claude subir vídeos a YouTube?',
@@ -4595,7 +4552,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto Claude con YouTube?',
           answer:
-            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor) e inicia sesión en Antwork. Después pídele a Claude que conecte YouTube: se abre el propio inicio de sesión de Google, eliges la cuenta de tu canal y apruebas el permiso de subida, y desde entonces Claude puede subir vídeos a ese canal. El plan gratuito de Claude permite un conector personalizado.',
+            'Abre Antwork en el directorio de plugins de Claude y pulsa Add to Claude e inicia sesión en Antwork. Después pídele a Claude que conecte YouTube: se abre el propio inicio de sesión de Google, eliges la cuenta de tu canal y apruebas el permiso de subida, y desde entonces Claude puede subir vídeos a ese canal.',
         },
         {
           question: '¿Cómo subo un vídeo a través de Claude?',
@@ -4613,7 +4570,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `Sí, es el mismo servidor. En una terminal, ejecuta ${getClientFacts('claude-code').install}, luego /mcp para iniciar sesión, y conecta YouTube del mismo modo.`,
         },
       ],
-      updated: LEAF_NOV4_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
   },
   'claude-desktop/x': {
@@ -4625,11 +4582,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         `Claude drafts posts in the voice of your recent ones, fits them to X's limit, and schedules or publishes them to your account once you approve, then, ${METRICS_PLAN.en}, shows you how they did.`,
       answer:
-        'Yes. Claude can post to X (formerly Twitter) through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on Claude reads your recent posts on X, drafts new ones in that voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. There is no X developer account to apply for, no API key to paste and no browser extension driving your logged-in x.com.',
+        'Yes. Claude can post to X (formerly Twitter) through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork to Claude from its listing in Claude\'s plugin directory, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on Claude reads your recent posts on X, drafts new ones in that voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. There is no X developer account to apply for, no API key to paste and no browser extension driving your logged-in x.com.',
       boundary:
         `Antwork publishes and schedules posts and threads to your own X account, reads the engagement on your own posts (${METRICS_PLAN.en}), and replies to comments on them once you approve the reply. It does not follow, like or repost on your behalf, read your direct messages, or search and scrape other accounts.`,
       native:
-        'Claude does not post to X on its own, and Anthropic does not ship an X connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other, with no developer account, no API key and no browser extension.',
+        'Claude does not post to X on its own, and Anthropic does not ship an X connector. Claude supports connectors over MCP, and Antwork is one built for publishing: you add it from its listing in Claude\'s plugin directory and its tools appear like any other, with no developer account, no API key and no browser extension.',
       faq: [
         {
           question: 'Can Claude post to X (Twitter)?',
@@ -4652,10 +4609,10 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is this an official Anthropic or X product?',
           answer:
-            'No. Antwork is an independent product. It connects to Claude as a custom connector, the way Anthropic supports, and to X through X\'s official API with a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
+            'No. Antwork is an independent product. It connects to Claude through its listing in Claude\'s plugin directory, and to X through X\'s official API with a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
         },
       ],
-      updated: LEAF_DEC2_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
     es: {
       title: 'MCP de Twitter para Claude: publica en X (Twitter) desde Claude | Antwork',
@@ -4665,11 +4622,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         `Claude redacta posts con la voz de los recientes, los ajusta al límite de X y los programa o publica en tu cuenta cuando los apruebas, y luego, ${METRICS_PLAN.es}, te enseña cómo han ido.`,
       answer:
-        'Sí. Claude puede publicar en X (antes Twitter) a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí Claude lee tus publicaciones recientes en X, redacta nuevas con esa voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. No hay que pedir una cuenta de desarrollador de X, ni pegar una clave de API, ni dejar que una extensión de navegador maneje tu sesión de x.com.',
+        'Sí. Claude puede publicar en X (antes Twitter) a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades Antwork a Claude desde su ficha en el directorio de plugins de Claude, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí Claude lee tus publicaciones recientes en X, redacta nuevas con esa voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. No hay que pedir una cuenta de desarrollador de X, ni pegar una clave de API, ni dejar que una extensión de navegador maneje tu sesión de x.com.',
       boundary:
         `Antwork publica y programa posts e hilos en tu propia cuenta de X, lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}) y responde a los comentarios en ellas cuando apruebas la respuesta. No sigue, no da me gusta ni republica en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.`,
       native:
-        'Claude no publica en X por sí solo, y Anthropic no ofrece un conector de X. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás, sin cuenta de desarrollador, sin clave de API y sin extensión de navegador.',
+        'Claude no publica en X por sí solo, y Anthropic no ofrece un conector de X. Claude admite conectores sobre MCP, y Antwork es uno pensado para publicar: lo añades desde su ficha en el directorio de plugins de Claude y sus herramientas aparecen como las demás, sin cuenta de desarrollador, sin clave de API y sin extensión de navegador.',
       faq: [
         {
           question: '¿Puede Claude publicar en X (Twitter)?',
@@ -4692,10 +4649,10 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Es un producto oficial de Anthropic o de X?',
           answer:
-            'No. Antwork es un producto independiente. Se conecta a Claude como conector personalizado, de la forma que admite Anthropic, y a X mediante la API oficial de X con un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
+            'No. Antwork es un producto independiente. Se conecta a Claude mediante su ficha en el directorio de plugins de Claude, y a X mediante la API oficial de X con un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
         },
       ],
-      updated: LEAF_DEC2_UPDATED,
+      updated: LEAF_DEC23_UPDATED,
     },
   },
   'chatgpt/linkedin': {

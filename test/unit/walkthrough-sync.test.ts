@@ -1,10 +1,14 @@
 import { readFileSync } from 'fs'
 import path from 'path'
 import { activeStepIndex, formatTimestamp, vttCueStarts } from '@/lib/walkthrough-sync'
-import { CLIENT_ANGLE } from '@/lib/automation-pages'
+import { CLAUDE_WALKTHROUGH } from '@/lib/mcp-install'
 
-const claude = CLIENT_ANGLE['claude-desktop'].en.video!
-const chapters = claude.chapters!.map((c) => c.start)
+// Step starts as a hub with a walkthrough declares them (`video.chapters`).
+// No hub shows one now: Claude's recording walks through the custom connector
+// dialog, and its hub sends the reader to the plugin listing instead. The
+// recording still plays in the in-app install panel.
+const claude = CLAUDE_WALKTHROUGH
+const chapters = [7.18, 10.618, 20.56, 33.71]
 
 describe('activeStepIndex', () => {
   it('holds the first step through the intro', () => {
@@ -38,51 +42,14 @@ describe('formatTimestamp', () => {
   })
 })
 
-// The narration each step starts on. A re-recorded video that moves a line
-// fails here instead of silently seeking to the wrong moment.
-const WALKTHROUGHS = [
-  {
-    client: 'claude-desktop',
-    vtt: 'claude-setup.en.vtt',
-    expected: [
-      'open Customize, then Connectors',
-      "add a custom connector with Antwork's server URL",
-      'Check the permissions and authorize',
-      'Now just ask',
-    ],
-  },
-] as const
+describe('vttCueStarts', () => {
+  const cues = vttCueStarts(readFileSync(path.join(process.cwd(), 'public/automate', 'claude-setup.en.vtt'), 'utf8'))
 
-describe.each(WALKTHROUGHS)('$client walkthrough chapters', ({ client, vtt, expected }) => {
-  const video = CLIENT_ANGLE[client].en.video!
-  const starts = video.chapters!.map((c) => c.start)
-  const cues = vttCueStarts(readFileSync(path.join(process.cwd(), 'public/automate', vtt), 'utf8'))
-
-  it('has one chapter per written step, in order', () => {
-    expect(starts).toHaveLength(expected.length)
-    expect([...starts].sort((a, b) => a - b)).toEqual(starts)
-  })
-
-  it.each(expected.map((phrase, i) => [i, phrase] as const))(
-    'step %i starts on the cue that says "%s"',
-    (i, phrase) => {
-      const cue = cues.find((c) => c.start === starts[i])
-      expect(cue).toBeDefined()
-      expect(cue!.text).toContain(phrase)
-    }
-  )
-
-  it('marks exactly one step as the one that asks for the URL, on the URL cue', () => {
-    const urlSteps = video.chapters!.filter((c) => c.copyUrl)
-    expect(urlSteps).toHaveLength(1)
-    expect(cues.find((c) => c.start === urlSteps[0].start)!.text).toContain('server URL')
-  })
-
-  it('uses the same chapters in every locale', () => {
-    expect(CLIENT_ANGLE[client].es.video!.chapters).toEqual(video.chapters)
-  })
-
-  it('ends before the video does', () => {
-    expect(starts[starts.length - 1]).toBeLessThan(video.duration)
+  it('reads every cue of the recording, in order, inside its length', () => {
+    expect(cues.length).toBeGreaterThan(4)
+    const starts = cues.map((c) => c.start)
+    expect([...starts].sort((x, y) => x - y)).toEqual(starts)
+    expect(starts[starts.length - 1]).toBeLessThan(claude.duration)
+    expect(cues.some((c) => c.text.includes('Now just ask'))).toBe(true)
   })
 })

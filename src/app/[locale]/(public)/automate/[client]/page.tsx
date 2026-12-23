@@ -11,7 +11,6 @@ import {
   Files,
   LayoutGrid,
   ShieldCheck,
-  Smartphone,
 } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
@@ -46,6 +45,7 @@ import {
 } from '@/lib/automation-pages'
 import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
+import { CLAUDE_PLUGIN_LISTING_URL, officialListingUrl } from '@/lib/official-listings'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
 import { LazyPosterVideo } from '@/components/video/lazy-poster-video'
 import { FaqAccordion } from '@/components/marketing/faq-section'
@@ -162,8 +162,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const setupInHeroOnly = false
   const install = MCP_CLIENTS.find((m) => m.id === client)?.install
   // The page's one action, from how the client installs: a link opens it
-  // (and copies the server URL where there is one to paste), a command or a
-  // URL is copied, and Make opens its own app listing.
+  // (Antwork's official listing where the client has one, else its dialog,
+  // with the server URL copied to paste there), a command or a URL is copied,
+  // and Make opens its own app listing.
   const pluginDownload = clientAngle.pluginDownload
   const heroAction = (block: boolean) => {
     if (pluginDownload) {
@@ -178,6 +179,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           label={t.dotFieldButton(client, c.name, install.kind)}
           copiedLabel={t.urlCopied(c.name)}
           surface="automate_hub"
+          listing
           {...(block ? { block: true } : { hero: true })}
         />
       )
@@ -312,14 +314,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 for "schedule Instagram posts with ChatGPT" the top AI citation
                 was a competitor's own ChatGPT directory page, and a crawler
                 only finds ours by following a link to it. */}
-            {usesChatgptPlugin(client) ? (
+            {usesChatgptPlugin(client) || client === 'claude-desktop' ? (
               <a
-                href={CHATGPT_APP_URL}
+                href={client === 'claude-desktop' ? CLAUDE_PLUGIN_LISTING_URL : CHATGPT_APP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
               >
-                {t.chatgptListing}
+                {client === 'claude-desktop' ? t.claudeListing : t.chatgptListing}
               </a>
             ) : null}
           </div>
@@ -390,8 +392,12 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         sub={videoOnly ? undefined : t.setupSub(client, c.name, clientAngle.prerequisite)}
         alt
       >
-        {/* A plugin download needs no server URL; its fallback card has one. */}
-        {!guide && !pluginDownload ? <InstallBlock facts={c} labels={t} /> : null}
+        {/* A plugin download needs no server URL; its fallback card has one.
+            Nor does a client added from its official listing: ChatGPT's block
+            is a link to it, and Claude's would be a URL to paste. */}
+        {!guide && !pluginDownload && (c.installKind === 'deeplink' || !officialListingUrl(client)) ? (
+          <InstallBlock facts={c} labels={t} />
+        ) : null}
         {/* The hero card carries Claude's and ChatGPT's steps; here they would
             be a second copy, so only the video stays. */}
         {videoOnly ? null : (
@@ -468,12 +474,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             </Link>
             {clientAngle.seeAlso.after}
           </p>
-        ) : null}
-        {t.mobileTip(client) && !videoOnly ? (
-          <div className="flex items-start gap-3 px-[18px] py-3.5 bg-flame-tint border border-[#F2C9A8] rounded-[6px]">
-            <Smartphone aria-hidden="true" className="w-[18px] h-[18px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
-            <p className="font-sans text-[14px] leading-[21px] text-ink">{t.mobileTip(client)}</p>
-          </div>
         ) : null}
         {WORKFLOW_TEMPLATES[client] ? (
           <a
@@ -675,6 +675,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               label={t.connect(c.name)}
               copiedLabel={t.urlCopied(c.name)}
               surface="automate_hub_footer"
+              listing
               size="lg"
             />
           ) : (
@@ -734,9 +735,10 @@ function catalogAppUrl(client: string): string | null {
   return entry?.status === 'live' ? entry.profileUrl : null
 }
 
-/** Chat apps that take Antwork as a custom connector URL, named as a
- *  connector rather than an MCP server. ChatGPT is a chat app too, but goes
- *  through its official app. */
+/** Chat apps where Antwork is named a connector rather than an MCP server:
+ *  Claude, which adds it from its plugin listing, and the ones that take it
+ *  as a custom connector URL. ChatGPT is a chat app too, but goes through
+ *  its official app. */
 function isConnectorChatApp(client: string): boolean {
   return (
     client === 'claude-desktop' ||
@@ -838,12 +840,13 @@ type InstallKind = 'command' | 'paste' | 'deeplink'
 /**
  * When a hub's copy last changed, as its context bar says. Every hub shares
  * this template and lists `PUBLIC_PLATFORMS`, which last grew on 2026-10-31
- * (Google Business Profile public); the Claude and ChatGPT hubs were
- * re-checked against the product on 2026-11-04.
+ * (Google Business Profile public); the ChatGPT hub was re-checked against
+ * the product on 2026-11-04.
  */
 const HUB_TEMPLATE_UPDATED = '2026-10-31'
 const HUB_UPDATED: Partial<Record<string, string>> = {
-  'claude-desktop': '2026-11-04',
+  // Setup moved to Antwork's listing in Claude's plugin directory.
+  'claude-desktop': '2026-12-23',
   chatgpt: '2026-11-04',
   perplexity: '2026-11-28',
 }
@@ -889,9 +892,7 @@ const LABELS = {
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) => {
       const updated = `Updated ${hubUpdated(client, 'en-GB')}`
-      return client === 'claude-desktop'
-        ? `${updated} · works in claude.ai, desktop and mobile`
-        : client === 'claude-duet'
+      return client === 'claude-duet'
           ? `${updated} · Duet is a research preview`
           : updated
     },
@@ -919,6 +920,7 @@ const LABELS = {
     yesLine: (client: string) =>
       usesChatgptPlugin(client) ? 'Yes, through an app.' : isConnectorChatApp(client) ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
     chatgptListing: 'Antwork in the ChatGPT app directory',
+    claudeListing: 'Antwork in Claude’s plugin directory',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
         usesChatgptPlugin(client) ? 'app' : isConnectorChatApp(client) ? 'connector' : 'server'
@@ -928,7 +930,7 @@ const LABELS = {
           : client === 'make'
             ? 'as an MCP Client connection with an Antwork API key'
           : client === 'claude-desktop'
-          ? "in Claude's connector settings"
+          ? "from its listing in Claude's plugin directory"
           : client === 'grok'
             ? 'as a custom connector at grok.com'
             : client === 'muse'
@@ -972,7 +974,7 @@ const LABELS = {
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
         client === 'claude-desktop'
-          ? 'About two minutes, on a computer or in the Claude app on your phone.'
+          ? 'About two minutes.'
           : usesChatgptPlugin(client)
             ? `A few minutes, in ChatGPT on the web or the desktop app.`
             : `A couple of minutes, in ${c}.`,
@@ -1013,10 +1015,6 @@ const LABELS = {
     copy: 'Copy',
     copied: 'Copied',
     urlCopied: (c: string) => `URL copied, paste it in ${c}`,
-    mobileTip: (client: string): string | null =>
-      client === 'claude-desktop'
-        ? 'On your phone? Add it in the Claude app: Settings, Connectors, Add custom connector. Once added, it is in claude.ai and the desktop app too.'
-        : null,
     videoTitle: (s: number) => `Prefer to watch? The whole setup in ${s} seconds.`,
     promptsEyebrow: 'What you can ask',
     promptsTitle: (c: string) => `Run every account from ${c}`,
@@ -1129,9 +1127,7 @@ const LABELS = {
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) => {
       const updated = `Actualizado el ${hubUpdated(client, 'es-ES')}`
-      return client === 'claude-desktop'
-        ? `${updated} · funciona en claude.ai, escritorio y móvil`
-        : client === 'claude-duet'
+      return client === 'claude-duet'
           ? `${updated} · Duet es una versión preliminar`
           : updated
     },
@@ -1159,6 +1155,7 @@ const LABELS = {
     yesLine: (client: string) =>
       usesChatgptPlugin(client) ? 'Sí, mediante una app.' : isConnectorChatApp(client) ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
     chatgptListing: 'Antwork en el directorio de apps de ChatGPT',
+    claudeListing: 'Antwork en el directorio de plugins de Claude',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} no publica en redes sociales por sí solo. Antwork es ${
         usesChatgptPlugin(client) ? 'una app' : isConnectorChatApp(client) ? 'un conector' : 'un servidor'
@@ -1168,7 +1165,7 @@ const LABELS = {
           : client === 'make'
             ? 'como conexión de MCP Client con una clave de API de Antwork'
           : client === 'claude-desktop'
-          ? 'en los ajustes de conectores de Claude'
+          ? 'desde su ficha en el directorio de plugins de Claude'
           : client === 'grok'
             ? 'como conector personalizado en grok.com'
             : client === 'muse'
@@ -1212,7 +1209,7 @@ const LABELS = {
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
         client === 'claude-desktop'
-          ? 'Unos dos minutos, en el ordenador o en la app de Claude del móvil.'
+          ? 'Unos dos minutos.'
           : usesChatgptPlugin(client)
             ? `Unos minutos, en ChatGPT en la web o en la app de escritorio.`
             : `Un par de minutos, en ${c}.`,
@@ -1253,10 +1250,6 @@ const LABELS = {
     copy: 'Copiar',
     copied: 'Copiado',
     urlCopied: (c: string) => `URL copiada, pégala en ${c}`,
-    mobileTip: (client: string): string | null =>
-      client === 'claude-desktop'
-        ? '¿Desde el móvil? Añádelo en la app de Claude: Ajustes, Conectores, Añadir conector personalizado. Una vez añadido, también está en claude.ai y en la app de escritorio.'
-        : null,
     videoTitle: (s: number) => `¿Prefieres verlo? Toda la configuración en ${s} segundos.`,
     promptsEyebrow: 'Qué puedes pedir',
     promptsTitle: (c: string) => `Gestiona todas tus cuentas desde ${c}`,
