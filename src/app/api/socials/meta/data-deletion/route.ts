@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid signed_request' }, { status: 400 });
     }
 
-    const { confirmationCode } = await deleteMetaUserData(parsed.userId);
+    const { confirmationCode } = await deleteMetaUserData(parsed);
     const appUrl = process.env.APP_URL || 'https://antwork.io';
     return NextResponse.json({
       url: `${appUrl}/data-deletion-status?id=${confirmationCode}`,

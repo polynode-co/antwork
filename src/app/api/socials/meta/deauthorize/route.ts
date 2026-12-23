@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid signed_request' }, { status: 400 });
     }
 
-    await releaseMetaUserConnections(parsed.userId);
+    await releaseMetaUserConnections(parsed);
     return NextResponse.json({ success: true });
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.meta.deauthorize', {

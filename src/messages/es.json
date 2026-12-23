@@ -6505,6 +6505,11 @@
           "label": "Fallida",
           "title": "Solicitud de Eliminación Fallida",
           "description": "Hubo un error al procesar tu solicitud"
+        },
+        "no_match": {
+          "label": "Sin coincidencias",
+          "title": "No Se Encontró Ninguna Cuenta",
+          "description": "No encontramos ninguna cuenta conectada que coincida con esta solicitud, así que no se eliminó nada"
         }
       },
       "requested": "Solicitado:",
@@ -6521,7 +6526,9 @@
       "processingContent": "Tu solicitud de eliminación de datos está siendo procesada. Esta página se actualizará automáticamente cuando la eliminación esté completa.",
       "importantNote": "Nota Importante",
       "importantNoteContent": "La eliminación de datos es permanente y no se puede deshacer. Si deseas usar nuestro servicio nuevamente, necesitarás reconectar tu cuenta.",
-      "saveCodeForRecords": "Guarda este código para tus registros"
+      "saveCodeForRecords": "Guarda este código para tus registros",
+      "noMatch": "Escríbenos por correo",
+      "noMatchContent": "Si conectaste una página o cuenta a Antwork, envíanos su nombre y tu código de confirmación por correo, y la buscaremos y eliminaremos sus datos:"
     }
   },
   "mediaSelection": {

@@ -21,6 +21,7 @@ jest.mock('@/lib/socials/draft-stranded-posts', () => ({ draftScheduledPostsForA
 jest.mock('@/lib/webhooks/emit', () => ({ emitAccountEvent: jest.fn(async () => undefined) }))
 jest.mock('@/lib/billing/account-subscription', () => ({ syncAccountQuantity: jest.fn(async () => ({ changed: false })) }))
 jest.mock('@/lib/billing/pro-subscription', () => ({ enforcePlanAccountLimit: jest.fn(async () => undefined) }))
+jest.mock('@/lib/admin-notice', () => ({ sendAdminNotice: jest.fn(async () => undefined) }))
 jest.mock('@/lib/social-connect-analytics', () => ({ captureSocialAccountDisconnected: jest.fn(async () => undefined) }))
 
 import { POST } from '@/app/api/socials/meta/deauthorize/route'
@@ -28,6 +29,9 @@ import { draftScheduledPostsForAccount } from '@/lib/socials/draft-stranded-post
 import { emitAccountEvent } from '@/lib/webhooks/emit'
 import { syncAccountQuantity } from '@/lib/billing/account-subscription'
 import { captureSocialAccountDisconnected } from '@/lib/social-connect-analytics'
+import { Timestamp } from 'firebase-admin/firestore'
+import { hashMetaUserId } from '@/lib/meta/unmatched-notice'
+import { sendAdminNotice } from '@/lib/admin-notice'
 import { reportServerError } from '@/lib/server-error-reporting'
 
 const db = (jest.requireMock('@/lib/firebase-admin') as { getAdminDb: () => MemoryFirestore }).getAdminDb()
@@ -116,7 +120,8 @@ describe('POST deauthorize callback', () => {
     expect(db.read('social_accounts', 'someone-else')).toMatchObject({ accessToken: 'theirs', isActive: true })
     expect(db.data.get('dataDeletionRequests')?.size ?? 0).toBe(0)
 
-    expect(draftScheduledPostsForAccount).toHaveBeenCalledTimes(2)
+    // The one already given back too: its cleanup may have been cut short.
+    expect(draftScheduledPostsForAccount).toHaveBeenCalledTimes(3)
     expect(draftScheduledPostsForAccount).toHaveBeenCalledWith('threads-one', 'owner-1')
     expect(emitAccountEvent).toHaveBeenCalledTimes(2)
     expect(syncAccountQuantity).toHaveBeenCalledWith('owner-1')
@@ -146,6 +151,7 @@ describe('POST deauthorize callback', () => {
     expect(db.read('social_accounts', 'threads-one')).toMatchObject({ isActive: true, accessToken: 'token' })
     expect(emitAccountEvent).not.toHaveBeenCalled()
     expect(syncAccountQuantity).not.toHaveBeenCalled()
+    expect(sendAdminNotice).toHaveBeenCalledWith(expect.objectContaining({ kind: 'meta_notice_unmatched' }))
   })
 
   it('answers 500 and reports when no app secret is configured', async () => {
@@ -153,5 +159,43 @@ describe('POST deauthorize callback', () => {
     const response = await POST(callback(sign({ algorithm: 'HMAC-SHA256', user_id: META_USER }, THREADS_SECRET)))
     expect(response.status).toBe(500)
     expect(reportServerError).toHaveBeenCalledTimes(1)
+  })
+
+  const notice = (extra: Record<string, unknown> = {}) =>
+    POST(callback(sign({ algorithm: 'HMAC-SHA256', user_id: META_USER, ...extra }, THREADS_SECRET)))
+
+  it('finishes on a repeat what an interrupted notice left, without a second event', async () => {
+    seed()
+    ;(draftScheduledPostsForAccount as jest.Mock).mockRejectedValueOnce(new Error('unavailable'))
+    await notice()
+    ;(draftScheduledPostsForAccount as jest.Mock).mockClear()
+    await notice()
+    expect(draftScheduledPostsForAccount).toHaveBeenCalledWith('threads-one', 'owner-1')
+    expect(syncAccountQuantity).toHaveBeenLastCalledWith('owner-1')
+    expect(emitAccountEvent).toHaveBeenCalledTimes(2)
+    expect(captureSocialAccountDisconnected).toHaveBeenCalledTimes(2)
+  })
+
+  it('disconnects the others when one connection fails, and answers 500', async () => {
+    seed()
+    ;(emitAccountEvent as jest.Mock).mockRejectedValueOnce(new Error('unavailable'))
+    expect((await notice()).status).toBe(500)
+    expect(db.read('social_accounts', 'threads-parked')).toMatchObject({ billingState: 'abandoned' })
+  })
+
+  it('leaves a connection made after the notice, and says nothing of it', async () => {
+    db.seed('social_accounts', 'again', {
+      platform: 'threads', accountId: '3001', appScopedUserId: META_USER, ownerId: 'owner-1', workspaceId: 'ws-1',
+      accessToken: 'new', billingState: 'billable', isActive: true, connectedAt: Timestamp.fromMillis(2_000_000),
+    })
+    expect((await notice({ issued_at: 1_000 })).status).toBe(200)
+    expect(db.read('social_accounts', 'again')).toMatchObject({ isActive: true, accessToken: 'new' })
+    expect(sendAdminNotice).not.toHaveBeenCalled()
+  })
+
+  it('does not alert when a deletion request already covered the user', async () => {
+    db.seed('dataDeletionRequests', 'earlier', { platformUserIdSha256: hashMetaUserId(META_USER), status: 'completed' })
+    expect((await notice()).status).toBe(200)
+    expect(sendAdminNotice).not.toHaveBeenCalled()
   })
 })

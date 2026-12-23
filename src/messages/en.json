@@ -6505,6 +6505,11 @@
           "label": "Failed",
           "title": "Deletion Request Failed",
           "description": "There was an error processing your request"
+        },
+        "no_match": {
+          "label": "Not found",
+          "title": "No Matching Account Found",
+          "description": "We found no connected account that matches this request, so nothing was deleted"
         }
       },
       "requested": "Requested:",
@@ -6521,7 +6526,9 @@
       "processingContent": "Your data deletion request is being processed. This page will update automatically when the deletion is complete.",
       "importantNote": "Important Note",
       "importantNoteContent": "Data deletion is permanent and cannot be undone. If you wish to use our service again, you will need to reconnect your account.",
-      "saveCodeForRecords": "Save this code for your records"
+      "saveCodeForRecords": "Save this code for your records",
+      "noMatch": "Ask us by email",
+      "noMatchContent": "If you connected a Page or account to Antwork, email us its name and your confirmation code, and we will look for it and delete its data:"
     }
   },
   "mediaSelection": {

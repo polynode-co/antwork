@@ -10,6 +10,7 @@ import { isClientActor } from '@/lib/client-links/actor';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
 import { FACEBOOK_UNIFIED_LOGIN_TYPE } from '@/lib/socials/facebook-login-variant';
 import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
+import { deleteUnusedPickerPictures } from '@/lib/socials/picker-pictures';
 import {
   isBillableAccount,
   newAccountBillingFields,
@@ -345,6 +346,18 @@ export async function POST(request: NextRequest) {
 
     // Clean up session data
     await adminDb.collection('oauth_sessions').doc(sessionId).delete();
+
+    // The picker stored a picture for every Page it offered.
+    try {
+      await deleteUnusedPickerPictures(
+        workspaceId,
+        'facebook',
+        [...sessionAccountIds].filter((id) => !selectedAccountIds.includes(id)),
+      );
+    } catch (error) {
+      // error-reporting: log-only — tidying after a connect that already succeeded.
+      console.warn('[facebook select] could not delete unused pictures:', error);
+    }
 
     await captureSocialConnected({
       // A client has no person of their own: the owner's, like the callbacks.

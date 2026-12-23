@@ -240,6 +240,10 @@ export function unifiedAccountFields(input: {
     loginType: 'unified_login',
     facebookPageId: '',
     facebookPageName: '',
+    // Meta answers no id for the person here (`/me` is the system user). Null,
+    // so an account moved from Instagram Login drops the id that app gave it:
+    // removing that app says nothing about this connection.
+    appScopedUserId: null,
     ...(input.grant.scopes ? { grantedPermissions: input.grant.scopes } : {}),
   };
 }
