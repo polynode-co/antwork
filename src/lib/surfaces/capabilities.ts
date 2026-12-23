@@ -297,8 +297,8 @@ export const CAPABILITIES: readonly Capability[] = [
       "The web app's comments live in an Antwork post's details; Home's recent posts link out to the network, where the user answers.",
       'option (a), chosen by Iker 2026-11-25',
     ),
-    mcp: okNote('`get_post(post_id, account_id)` and `reply_to_comment(account_id=…)`, `post_id` being the `id` (or permalink) fetch_platform_posts gave. The same engine, plan and network rules as Antwork posts, after `findOwnPlatformPost` (src/lib/platforms/common/fetch-platform-posts.ts) finds it among the account\'s newest own posts (the X kept read first, then 25; 100 on Instagram and TikTok, which page back); anything else answers `not_own_post`. No hiding there (#3367).', 'get_post', 'reply_to_comment'),
-    api: okNote('`?platformPostId=` on GET, `{ platformPostId, text, commentId? }` on POST (`Idempotency-Key` honoured); 404 `not_own_post` as on MCP.', 'GET /api/v1/accounts/[accountId]/comments', 'POST /api/v1/accounts/[accountId]/comments'),
+    mcp: okNote('`get_post(post_id, account_id)` and `reply_to_comment(account_id=…)`, `post_id` being the `id` (or permalink) fetch_platform_posts gave. The same engine, plan and network rules as Antwork posts, after `findOwnPlatformPost` (src/lib/platforms/common/fetch-platform-posts.ts) finds it among the account\'s newest own posts (the X kept read first, then 25; 100 on Instagram and TikTok, which page back); anything else answers `not_own_post`, and an account that is not the workspace\'s `account_not_found` (#383). No hiding there (#3367).', 'get_post', 'reply_to_comment'),
+    api: okNote('`?platformPostId=` on GET, `{ platformPostId, text, commentId? }` on POST (`Idempotency-Key` honoured); 404 `not_own_post` and `account_not_found` as on MCP.', 'GET /api/v1/accounts/[accountId]/comments', 'POST /api/v1/accounts/[accountId]/comments'),
   },
   {
     id: 'first_comment',

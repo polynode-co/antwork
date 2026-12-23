@@ -7,6 +7,9 @@ function planMessage(r: CommentsRefusal): string {
   return `Comments are part of every paid plan, and this workspace's owner is on Free. Upgrade: ${r.upgradeUrl ?? ''}`.trim();
 }
 
+/** The engine's `account_not_found` in API words: the MCP one names an MCP tool in `nextStep`. */
+const UNKNOWN_ACCOUNT_MESSAGE = 'No such social account on your account. GET /accounts lists them.';
+
 /**
  * A comments refusal (`src/lib/comments/service.ts`) in the `/api/v1`
  * envelope. One literal `apiError` per code, so `api-docs-sync.test.ts` reads
@@ -16,6 +19,8 @@ export function commentsRefusal(r: CommentsRefusal, headers: Record<string, stri
   switch (r.code) {
     case 'post_not_found':
       return apiError(404, 'invalid_request_error', 'post_not_found', r.message, undefined, headers);
+    case 'account_not_found':
+      return apiError(404, 'invalid_request_error', 'account_not_found', UNKNOWN_ACCOUNT_MESSAGE, undefined, headers);
     case 'not_own_post':
       return apiError(404, 'invalid_request_error', 'not_own_post', r.message, 'platformPostId', headers);
     case 'comments_requires_upgrade':
@@ -54,7 +59,7 @@ export function commentsRefusalBody(r: CommentsRefusal): { status: number; body:
       error: {
         type,
         code: r.code,
-        message: r.code === 'comments_requires_upgrade' ? planMessage(r) : r.message,
+        message: r.code === 'comments_requires_upgrade' ? planMessage(r) : r.code === 'account_not_found' ? UNKNOWN_ACCOUNT_MESSAGE : r.message,
         ...(r.code === 'invalid_text' ? { param: 'text' } : r.code === 'not_own_post' ? { param: 'platformPostId' } : {}),
       },
     },

@@ -376,7 +376,7 @@
       "get": {
         "operationId": "listAccountPostComments",
         "summary": "Read the comments on one of the account's own posts, published through Antwork or not.",
-        "description": "The post is addressed by the `id` POST /accounts/{accountId}/platform-posts:fetch gave it, or its `permalink`. It must be one of the account's 25 newest posts on the network (100 on Instagram and TikTok, which page back): any other, another person's included, answers 404 `not_own_post`. Otherwise the same read as GET /posts/{postId}/comments: the same networks, plan, X limits and cache. `post_not_found` here means the account is not one of yours.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/platform-posts",
+        "description": "The post is addressed by the `id` POST /accounts/{accountId}/platform-posts:fetch gave it, or its `permalink`. It must be one of the account's 25 newest posts on the network (100 on Instagram and TikTok, which page back): any other, another person's included, answers 404 `not_own_post`. Otherwise the same read as GET /posts/{postId}/comments: the same networks, plan, X limits and cache. An account that is not one of yours answers 404 `account_not_found`.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/platform-posts",
         "x-antwork-scope": "read",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/platform-posts"
@@ -491,9 +491,9 @@
             }
           },
           "404": {
-            "description": "Not found on this account. Codes: `post_not_found`, `not_own_post`.",
+            "description": "Not found on this account. Codes: `account_not_found`, `not_own_post`.",
             "x-error-codes": [
-              "post_not_found",
+              "account_not_found",
               "not_own_post"
             ],
             "content": {
@@ -668,9 +668,9 @@
             }
           },
           "404": {
-            "description": "Not found on this account. Codes: `post_not_found`, `not_own_post`.",
+            "description": "Not found on this account. Codes: `account_not_found`, `not_own_post`.",
             "x-error-codes": [
-              "post_not_found",
+              "account_not_found",
               "not_own_post"
             ],
             "content": {

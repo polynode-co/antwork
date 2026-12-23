@@ -31,6 +31,21 @@ def test_get_post_not_own_post_result_is_expected():
     assert outcome.expected
 
 
+def test_get_post_unknown_account_result_is_expected():
+    # `get_post(account_id=...)` with an id that is not one of the workspace's accounts (#383).
+    result = {
+        "structuredContent": {
+            "error": "account_not_found",
+            "message": "No connected account with this id in this workspace.",
+            "nextStep": "list_social_accounts returns the ids of the workspace's accounts.",
+        }
+    }
+    outcome = _reported_error(result)
+    assert outcome is not None
+    assert outcome.code == "account_not_found"
+    assert outcome.expected
+
+
 def test_comment_platform_error_stays_unexpected():
     # The network refusing or failing the call may be ours to fix.
     outcome = ToolOutcome(ok=False, kind="tool_reported", code="platform_error", message="LinkedIn returned 500")

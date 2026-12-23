@@ -161,12 +161,18 @@ describe('reading the comments on an outside post', () => {
     expect(await listPostComments({ accountId: 'accMasto', platformPostId: 'https://mastodon.social/@someone/111' }, actor)).toMatchObject({ code: 'not_own_post' })
   })
 
-  it('answers post_not_found for an account in another workspace, or for a non-member', async () => {
-    expect(await listPostComments({ accountId: 'accOther', platformPostId: '111' }, actor)).toMatchObject({ code: 'post_not_found' })
+  it('answers account_not_found for an unknown account, one in another workspace, or for a non-member', async () => {
+    const other = await listPostComments({ accountId: 'accOther', platformPostId: '111' }, actor)
+    expect(other).toMatchObject({ ok: false, code: 'account_not_found', status: 404 })
+    // The id that is wrong is the account's, and the refusal says where the right ones are.
+    expect(other).toMatchObject({ nextStep: expect.stringContaining('list_social_accounts') })
+    expect(await listPostComments({ accountId: 'accMissing', platformPostId: '111' }, actor)).toMatchObject({ code: 'account_not_found' })
     members.clear()
-    expect(await listPostComments({ accountId: 'accMasto', platformPostId: '111' }, actor)).toMatchObject({ code: 'post_not_found' })
-    expect(await listPostComments({ accountId: 'not/an/id', platformPostId: '111' }, actor)).toMatchObject({ code: 'post_not_found' })
+    expect(await listPostComments({ accountId: 'accMasto', platformPostId: '111' }, actor)).toMatchObject({ code: 'account_not_found' })
+    expect(await listPostComments({ accountId: 'not/an/id', platformPostId: '111' }, actor)).toMatchObject({ code: 'account_not_found' })
     expect(fetchHistoricalPosts).not.toHaveBeenCalled()
+    // A wrong id is not someone the feature turned away.
+    expect(captured.filter((c) => c.event === 'comments_refused')).toEqual([])
   })
 
   it('keeps the plan rule: a Free owner is offered the upgrade, and nothing is read', async () => {

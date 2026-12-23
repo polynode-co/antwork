@@ -120,6 +120,10 @@ _EXPECTED_CODES = frozenset(
         # service.ts`). `not_own_post` scored `unexpected` on 2026-11-25.
         "not_own_post",
         "not_published",
+        # `get_post` / `reply_to_comment` with an `account_id` that is not a
+        # connected account of the workspace: a wrong id the model corrects
+        # from list_social_accounts (#383; it answered `post_not_found`).
+        "account_not_found",
         # `update_profile`: a network or field whose API does not let Antwork
         # change it (the user edits it in the network's app), a workspace that
         # holds every send for approval, a channel without the permission, a
