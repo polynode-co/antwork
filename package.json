@@ -96,7 +96,7 @@
     "pdf-lib": "^1.17.1",
     "pdf-to-png-converter": "^4.3.0",
     "pdfjs-dist": "^6.5.438",
-    "posthog-js": "^1.457.12",
+    "posthog-js": "^1.467.8",
     "posthog-node": "^6.5.2",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.2",
