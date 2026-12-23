@@ -9,8 +9,9 @@ import { HandoffFallback, useHandoff } from '@/components/ui/handoff'
 import { cn } from '@/lib/utils'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
-import { ANTWORK_MCP_URL, CHATGPT_APP_URL, CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
-import { markSetupStarted } from '@/lib/automate-setup'
+import { ANTWORK_MCP_URL, MCP_CLIENTS } from '@/lib/mcp-install'
+import { officialListingUrl } from '@/lib/official-listings'
+import { connectTarget, markSetupStarted } from '@/lib/automate-setup'
 import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
 
 /**
@@ -21,21 +22,19 @@ import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
  */
 export type ConnectCtaClient = string
 
-/** Each app's connect target, from the same entry the in-app install panel uses. */
-function dialogFor(client: ConnectCtaClient): string {
-  const install = MCP_CLIENTS.find((c) => c.id === client)?.install
-  if (install?.kind === 'deeplink-copy') return install.deeplinkUrl
-  if (install?.kind === 'deeplink') return install.url
-  return client === 'chatgpt' ? CHATGPT_APP_URL : CLAUDE_AI_ADD_CONNECTOR_URL
-}
-
 /**
- * The hero action on the Claude and ChatGPT pages. For Claude it opens
- * claude.ai's "Add custom connector" dialog with Antwork's name and server URL
- * filled in (#3185) and the URL on the clipboard for where it opens empty,
- * the same handoff the in-app install panel does. For ChatGPT it
- * opens the official app's directory listing, which has its own Connect
- * button, so there is nothing to copy.
+ * The connect action on a page for a link-installed client.
+ *
+ * With `listing`, as on the /automate pages, Claude and ChatGPT open
+ * Antwork's official listing in the client's own directory
+ * (`official-listings.ts`) in a new tab: the listing has its own button to
+ * add Antwork, so there is nothing to copy, and the click is counted as
+ * `official_listing_clicked`. ChatGPT's install entry is that listing anyway.
+ *
+ * Without it (`/socials/all-at-once`), Claude opens claude.ai's "Add custom
+ * connector" dialog with Antwork's name and server URL filled in (#3185) and
+ * the URL on the clipboard for where it opens empty, the same handoff the
+ * in-app install panel does. The notes on phones below are about that link.
  *
  * It sent people to /login, and the login route only lands them in the app, where they still
  * have to
@@ -72,6 +71,7 @@ export function ConnectCta({
   hero = false,
   page,
   look = 'button',
+  listing = false,
 }: {
   client: ConnectCtaClient
   label: string
@@ -82,6 +82,12 @@ export function ConnectCta({
    * outside the /automate pages, where `surface` alone does not say which page.
    */
   page?: string
+  /**
+   * Open the client's official listing (`official-listings.ts`) in a new tab
+   * where it has one: Claude's install entry would open the custom connector
+   * dialog and copy the server URL. The /automate pages set it.
+   */
+  listing?: boolean
   /** `link`: an underlined text link beside another button, same handoff and event. */
   look?: 'button' | 'link'
   size?: 'sm' | 'md' | 'lg'
@@ -98,8 +104,11 @@ export function ConnectCta({
   const es = useLocale() === 'es'
   const meta = MCP_CLIENTS.find((c) => c.id === client)
   const app = client === 'chatgpt' ? 'ChatGPT' : client === 'claude-desktop' ? 'Claude' : meta?.name ?? 'Claude'
+  const target = connectTarget(client, listing)
+  // The official listing has its own button to add Antwork: nothing to paste.
+  const toListing = target === officialListingUrl(client)
   // Only a deeplink-copy client has a URL to paste on the other side.
-  const copies = client === 'claude-desktop' || meta?.install.kind === 'deeplink-copy'
+  const copies = !toListing && (client === 'claude-desktop' || meta?.install.kind === 'deeplink-copy')
   // On a phone ChatGPT's listing opens in this tab (#3034): there is nothing
   // on this page to come back and paste, and a same-tab link is the one
   // navigation no new-tab rule can swallow. Still a real anchor tap, so iOS
@@ -110,7 +119,6 @@ export function ConnectCta({
   useEffect(() => {
     setPhone(typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
   }, [])
-  const target = dialogFor(client)
   // An app scheme (cursor://, vscode:) hands off to the desktop app, which a
   // new tab would only leave behind empty.
   const sameTab = (client === 'chatgpt' && phone) || !/^https?:/.test(target)
@@ -119,6 +127,7 @@ export function ConnectCta({
     // Taps repeated while nothing happens are one attempt, not thirty.
     const counts = onTap(e)
     const where = page ? { surface, page } : { surface }
+    if (counts && toListing) trackEvent(EVENTS.OFFICIAL_LISTING_CLICKED, { client, location: surface, ...(page ? { page } : {}) })
     if (!copies) {
       if (counts) trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink', ...where })
       return

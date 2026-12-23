@@ -11,6 +11,8 @@
  * follow the same install flow.
  */
 
+import { CHATGPT_APP_LISTING_URL } from '@/lib/official-listings'
+
 export const ANTWORK_MCP_URL =
   process.env.NEXT_PUBLIC_MCP_URL || 'https://api.antwork.io/mcp'
 
@@ -178,9 +180,10 @@ export function claudeAddConnectorUrl(name: string, mcpUrl: string): string {
 /** Every "Add to Claude" link in the app and on the site. Built once, here. */
 export const CLAUDE_AI_ADD_CONNECTOR_URL = claudeAddConnectorUrl(CLAUDE_CONNECTOR_NAME, ANTWORK_MCP_URL)
 
-// Antwork's official app in ChatGPT's app directory. Its Connect button replaces the Developer-mode "Create app" form,
-// so there is no URL to paste and no prerequisite.
-export const CHATGPT_APP_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80'
+// Antwork's official app in ChatGPT's app directory, under the name this
+// module's readers already import. The URL itself lives with the other
+// listings in `official-listings.ts`.
+export const CHATGPT_APP_URL = CHATGPT_APP_LISTING_URL
 
 const fullJsonConfig = JSON.stringify(
   {

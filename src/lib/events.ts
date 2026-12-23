@@ -191,6 +191,14 @@ export const EVENTS = {
   // it sits on (`/socials/all-at-once`, surface `socials_all_at_once`).
   AI_CONNECT_ATTEMPTED: 'ai_connect_attempted',
   AI_CONNECT_STALLED: 'ai_connect_stalled',
+  // A connect button that opens Antwork's official listing in the client's own
+  // directory (`src/lib/official-listings.ts`: Claude's plugin directory,
+  // ChatGPT's app directory) was clicked. `client` is the client id and
+  // `location` the button's place (`automate_hub`, `automate_hub_footer`,
+  // `automate_leaf`, `automate_leaf_footer`, `socials_all_at_once`). Sent next
+  // to `ai_connect_attempted`, which also counts the buttons that open a
+  // dialog or copy a URL.
+  OFFICIAL_LISTING_CLICKED: 'official_listing_clicked',
   // The /automate leaf's Claude setup card after the handoff: the tab became
   // visible again after Connect and the card turned into the step tracker
   // (once per session), and which "Stuck?" answer the reader opened (`item`:

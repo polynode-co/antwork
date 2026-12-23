@@ -1,4 +1,19 @@
-import { CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
+import { CHATGPT_APP_URL, CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
+import { officialListingUrl } from '@/lib/official-listings'
+
+/**
+ * Where a page's connect button (`ConnectCta`) sends its reader: the client's
+ * official listing when the page asks for it (`listing`, from
+ * `showsOfficialListing`), else the same entry the in-app install panel uses.
+ */
+export function connectTarget(client: string, listing = false): string {
+  const listed = listing ? officialListingUrl(client) : null
+  if (listed) return listed
+  const install = MCP_CLIENTS.find((c) => c.id === client)?.install
+  if (install?.kind === 'deeplink-copy') return install.deeplinkUrl
+  if (install?.kind === 'deeplink') return install.url
+  return client === 'chatgpt' ? CHATGPT_APP_URL : CLAUDE_AI_ADD_CONNECTOR_URL
+}
 
 /**
  * The setup card on an /automate leaf, before and after the handoff to Claude
