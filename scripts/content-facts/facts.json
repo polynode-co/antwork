@@ -35,7 +35,7 @@
 
   "quotes": {
     "$comment": "Pages whose text is rendered in the browser, so a script cannot tell a removed quote from an unrendered one. They are in botCheck instead.",
-    "skip": ["https://later.com/ai"]
+    "skip": []
   },
 
   "platformLimits": [
@@ -57,7 +57,8 @@
       { "fact": "Postiz plan prices, monthly and yearly, the 7-day trial and Standard's lack of team support (the pricing table rows carry no link)", "source": "https://postiz.com/pricing", "contains": ["Standard at $29 per month, Team at $39, Pro at $49 and Ultimate at $99", "$23, $31, $39 and $79", "7-day free trial", "No team support"], "files": ["content/compare/*/antwork-vs-postiz.mdx"] },
       { "fact": "Postiz AI image and video quotas per plan", "source": "https://postiz.com/pricing", "contains": ["3 AI videos per month", "10 AI videos per month", "30 AI videos per month", "60 AI videos per month", "100 AI images per month", "300 AI images per month", "500 AI images per month"], "files": ["content/compare/*/antwork-vs-postiz.mdx"] },
       { "fact": "Postiz platform count, and the networks we list as ones Antwork lacks", "source": "https://postiz.com/mcp", "contains": ["30+ platforms", "Reddit", "Dribbble", "Twitch", "Kick", "VK", "Lemmy", "MeWe", "Nostr", "Warpcast", "Whop", "Skool", "Listmonk", "WordPress", "Medium", "Hashnode", "Dev.to"], "files": ["content/compare/*/antwork-vs-postiz.mdx", "content/compare/*/postiz-alternatives.mdx"] },
-      { "fact": "Postiz self-hosting test machine (Ubuntu 24.04, 2 GB RAM, 2 vCPUs)", "source": "https://docs.postiz.com/self-host/installation/docker-compose", "contains": ["Ubuntu 24.04", "2Gb RAM", "2 vCPUs"], "files": ["content/compare/*/antwork-vs-postiz.mdx"] }
+      { "fact": "Postiz self-hosting test machine (Ubuntu 24.04, 2 GB RAM, 2 vCPUs)", "source": "https://docs.postiz.com/self-host/installation/docker-compose", "contains": ["Ubuntu 24.04", "2Gb RAM", "2 vCPUs"], "files": ["content/compare/*/antwork-vs-postiz.mdx"] },
+      { "fact": "Later's AI credit rule (quoted in prose, which the quote scan skips)", "source": "https://later.com/pricing/", "contains": ["1 credit generates 3 ideas or 1 caption"], "files": ["content/compare/*/later-alternatives.mdx"] }
     ]
   },
 
@@ -71,7 +72,6 @@
     { "fact": "X Premium long post limit (25,000)", "rule": "subscriberTextLimits.x", "source": "https://help.x.com/en/using-x/x-premium", "why": "help.x.com needs a browser" },
     { "fact": "Which tools are listed in Claude's connector directory", "rule": null, "source": "https://claude.ai/directory", "why": "the directory needs a signed-in browser", "files": ["content/compare/*/claude-connectors-social-media.mdx", "content/compare/*/social-media-mcp-servers.mdx"] },
     { "fact": "Which tools are listed in ChatGPT's app directory", "rule": null, "source": "https://chatgpt.com/apps", "why": "the directory needs a signed-in browser", "files": ["content/compare/*/chatgpt-plugins-social-media.mdx"] },
-    { "fact": "Later's AI credits ('1 credit generates 3 ideas or 1 caption') and that Later's AI page does not mention MCP", "rule": null, "source": "https://later.com/ai/", "why": "the page renders in the browser", "files": ["content/compare/*/later-alternatives.mdx"] },
     { "fact": "Quotes in prose paragraphs (outside comparison tables)", "rule": null, "source": "each vendor page the paragraph names", "why": "prose often quotes one page and links another, so a script cannot pair quote and source; tables are checked weekly" },
     { "fact": "Vendor prices on pages the CI runner cannot read", "rule": null, "source": "the 'Content data drift: sources the checker cannot read' issue", "why": "some vendors block data-center IPs; the weekly run lists them in that issue" }
   ],
