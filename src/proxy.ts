@@ -8,6 +8,7 @@ import { englishOnlyBlogRewrite } from '@/lib/blog-locale'
 import { englishOnlyPageRewrite } from '@/lib/english-only-pages'
 import { consentCsp, isConsentPath, newCspNonce } from '@/lib/consent-csp'
 import { PAGE_CACHE_CONTROL, isPageRequest } from '@/lib/page-cache-control'
+import { META_DELETION_CALLBACK_ROUTE, isMetaDeletionCallback } from '@/lib/meta/deletion-callback-path'
 import {
   PAGE_MARKDOWN_FETCH_HEADER,
   PAGE_MARKDOWN_PATH_HEADER,
@@ -51,6 +52,16 @@ export async function proxy(request: NextRequest) {
 
 async function handleRequest(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // Meta POSTs its data deletion callback to the public data-deletion page's
+  // address. A page has no POST, so that one goes to the route that answers
+  // it; a GET still renders the page.
+  if (isMetaDeletionCallback(request.method, pathname)) {
+    const url = request.nextUrl.clone()
+    url.pathname = META_DELETION_CALLBACK_ROUTE
+    url.search = ''
+    return NextResponse.rewrite(url)
+  }
 
   // The API's OpenAPI description, regenerated from the endpoint specs on
   // every API change. Served as the file it is: the locale rewrite below would

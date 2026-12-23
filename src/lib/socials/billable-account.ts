@@ -32,3 +32,8 @@ export function isBillableAccount(
 export function isPausedAccount(data: { billingState?: unknown } | undefined | null): boolean {
   return data?.billingState === 'paused';
 }
+
+/** Whether the account was already given back: disconnected by its user, or parked on a checkout never completed. */
+export function isGivenBackAccount(data: { billingState?: unknown } | undefined | null): boolean {
+  return data?.billingState === 'released' || data?.billingState === 'abandoned';
+}

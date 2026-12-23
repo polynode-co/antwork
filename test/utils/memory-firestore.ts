@@ -3,7 +3,8 @@ import { Timestamp } from 'firebase-admin/firestore'
 /**
  * A small in-memory stand-in for the Admin SDK's Firestore: collections of
  * documents with get / set (merge) / update / delete, and queries with
- * `where` (==, <, <=, >, >=), `orderBy` and `limit`. Enough for unit tests of
+ * `where` (==, in, <, <=, >, >=), `orderBy`, `limit` and `select`, and a
+ * delete-only `batch`. Enough for unit tests of
  * code that reads and writes a few collections; not a full emulator.
  */
 
@@ -17,6 +18,8 @@ function matches(value: unknown, op: string, target: unknown): boolean {
   switch (op) {
     case '==':
       return a === b
+    case 'in':
+      return (target as unknown[]).includes(value)
     case '<':
       return a !== undefined && a !== null && a < b
     case '<=':
@@ -75,6 +78,8 @@ export class MemoryFirestore {
       where: (field: string, op: string, value: unknown) => query([...filters, [field, op, value]], order, max),
       orderBy: (field: string, dir: 'asc' | 'desc' = 'asc') => query(filters, [field, dir], max),
       limit: (n: number) => query(filters, order, n),
+      /** Field masks only trim the payload; the documents returned are the same. */
+      select: () => query(filters, order, max),
       async get() {
         let rows = [...db.col(name).entries()].filter(([, d]) => filters.every(([f, op, v]) => matches(d[f], op, v)))
         if (order) {
@@ -86,10 +91,22 @@ export class MemoryFirestore {
           })
         }
         if (max !== null) rows = rows.slice(0, max)
-        const docs = rows.map(([id, d]) => ({ id, ref: docRef(id), data: () => ({ ...d }) }))
+        const docs = rows.map(([id, d]) => ({ id, ref: docRef(id), data: () => ({ ...d }), get: (k: string) => d[k] }))
         return { docs, size: docs.length, empty: docs.length === 0 }
       },
     })
     return { doc: docRef, ...query([], null, null) }
+  }
+
+  batch() {
+    const pending: Array<() => Promise<void>> = []
+    return {
+      delete: (ref: { delete: () => Promise<void> }) => {
+        pending.push(() => ref.delete())
+      },
+      commit: async () => {
+        for (const run of pending) await run()
+      },
+    }
   }
 }
