@@ -292,19 +292,39 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "does those on linkedin.com.",
     ),
     (
+        # #396: a native quote post or a repost on X. The action, not the metric
+        # ("reposts", "quote counts"), a quotation as the post's text, or a post
+        # brought over from another network.
+        (
+            r"\b(x|twitter|tweets?|retweet\w*)\b",
+            r"\b(quot(e|es|ed|ing)[- ]?(re)?(posts?|posting|tweet\w*)(?! (counts?|metrics|numbers))|"
+            r"quot(e|ing) (?!of |(posts? |tweets? )?(counts?|metrics|numbers)\b)(\S+ ){1,5}(posts?|tweets?)|"
+            r"(repost|retweet)(ed|ing)?(?! (counts?|metrics|numbers|rates?)))\b",
+            r"^(?![\s\S]*\b(instagram|ig|facebook|linkedin|threads app|tiktok|youtube|bluesky|mastodon|pinterest)\b)",
+        ),
+        "Antwork publishes new X posts and threads; native quote posts and reposts are not in "
+        "it. The user does them in the X app or on x.com: open the source post, tap Repost, "
+        "then Repost or Quote. What Antwork can save is a draft of a new X post with the "
+        "user's own comment and the source post's URL in its text (create_post). It is sent "
+        "as a post with a link, so X's link limits apply: refused on Free "
+        "(x_link_requires_paid), and counted against the plan's link posts on paid plans "
+        "(`xUsage` in get_post_context). A comment written here can also be pasted by the "
+        "user into X's own quote box.",
+    ),
+    (
         # Another person's X post: reply drafted for the user, the rest by hand
         # on X. Asks about someone else's tweet heard the teammate answer below.
         (
             r"\b(x|twitter|tweets?)\b",
-            r"\b(repl(y|ies|ying)|repost\w*|retweet\w*|quot\w*|polls?|vot\w*)\b",
+            r"\b(repl(y|ies|ying)|polls?|vot\w*)\b",
             r"\b(someone else|another (person|user|account|creator|brand)|other (people|users|accounts|creators|brands)"
             r"|third-party|not (our|my) own)\b",
         ),
         "Antwork acts on the connected account's own X posts. A reply to another account's "
         "X post is drafted for the user here and sent from X itself "
         "(fetch_platform_posts(source=\"search\", query=...) or source=\"account\", "
-        "handle=... finds the post on paid plans). Reposting it, quoting it and voting in "
-        "its poll are not in Antwork: the user does them in the X app.",
+        "handle=... finds the post on paid plans). Voting in its poll is not in Antwork: "
+        "the user does it in the X app.",
     ),
     (
         # Connecting or using another person's account, not their posts.
