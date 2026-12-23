@@ -303,7 +303,7 @@ async def test_no_targets_makes_no_call(switched_on, route):
 
 async def test_an_unresolved_workspace_is_post_not_found_without_a_call(switched_on, route, monkeypatch):
     monkeypatch.setattr(server, "resolve_workspace_id", _async(None))
-    assert await server.attach_media(post_id="p_x", media_urls=[]) == {"error": "Post not found."}
+    assert await server.attach_media(post_id="p_x", media_urls=[]) == server._NOT_FOUND
     assert route == []
 
 

@@ -2635,10 +2635,17 @@ _NETWORK_POST_NUMBERS = (
     "the id list_posts gives."
 )
 
+#: A miss is often a post that never was an Antwork post: one made or
+#: scheduled in the network's own app (#384). The lead says so, and names
+#: where such a post is read and how a new Antwork post is made.
 _NOT_FOUND_LEAD = (
-    "Deleted or never existed: a deleted unpublished post leaves no "
-    "record. A post id comes from create_post or list_posts, which finds "
-    "a post made in Antwork; a campaignId is not one."
+    "No post with this id is in this workspace. Deleted or never existed "
+    "here: a deleted unpublished post leaves no record. A post id comes from "
+    "create_post or list_posts, which lists the posts made in Antwork; a "
+    "campaignId is not one. A post made or scheduled directly on a network "
+    "(in its own app or site) is not an Antwork post, and Antwork does not "
+    "edit, reschedule or delete it: fetch_platform_posts reads an account's "
+    "own posts on its network, and create_post makes a new Antwork post."
 )
 
 _NOT_FOUND: dict[str, Any] = {
@@ -6054,7 +6061,7 @@ async def reply_to_comment(
     """
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
-        return {"error": "Post not found."}
+        return dict(_NOT_FOUND)
     if hide is not None:
         if account_id:
             return {
@@ -7188,7 +7195,7 @@ async def _attach_each(updates: Any, workspace_id: str | None) -> dict[str, Any]
         return _too_many_posts(updates, _MAX_ATTACH_UPDATES, "updates")
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
-        return {"error": "Post not found."}
+        return dict(_NOT_FOUND)
     rows: list[dict[str, Any]] = []
     seen: set[str] = set()
     for entry in updates:
@@ -7247,7 +7254,7 @@ async def _attach_media_via_next(
     """
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid:
-        return {"error": "Post not found."}
+        return dict(_NOT_FOUND)
     failed = {"error": f"Failed to attach media to post {post_id}."}
     try:
         answer = await asyncio.to_thread(
