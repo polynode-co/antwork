@@ -19,7 +19,8 @@ import { listPostComments, replyToPostComment, MAX_COMMENTS_LIMIT, DEFAULT_COMME
  * the engine `GET/POST /posts/{id}/comments` share (`src/lib/comments/service.ts`):
  * the same plan, network and reply rules, after a check that the post is one
  * of the account's own newest posts (`findOwnPlatformPost`); anything else is
- * 404 `not_own_post` (#3367).
+ * 404 `not_own_post` (#3367). An account that is not one of the caller's is
+ * 404 `account_not_found`, as on every `/accounts/{id}` route (#383).
  */
 async function handleGet(request: NextRequest, { params }: { params: Promise<{ accountId: string }> }) {
   let ownerId: string | undefined;

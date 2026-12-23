@@ -40,8 +40,9 @@ import {
  * routes answer it with:
  *
  * - `post_not_found` (404): missing, deleted, or in a workspace the actor is
- *   not a member of (one answer for both, as every post read); for an
- *   account's own post, the account is not found;
+ *   not a member of (one answer for both, as every post read);
+ * - `account_not_found` (404): for an account's own post, the account is
+ *   missing, in another workspace, or one the actor cannot use (#383);
  * - `not_own_post` (404): an account's post that is not one of its own
  *   newest posts on the network (`findOwnPlatformPost`), someone else's
  *   included;
@@ -64,6 +65,7 @@ import {
 
 export type CommentsRefusalCode =
   | 'post_not_found'
+  | 'account_not_found'
   | 'not_own_post'
   | 'comments_requires_upgrade'
   | 'not_published'
@@ -175,7 +177,7 @@ interface Target {
 
 function refuse(code: CommentsRefusalCode, message: string, extra: Partial<CommentsRefusal> = {}): CommentsRefusal {
   const status =
-    code === 'post_not_found' || code === 'not_own_post' ? 404
+    code === 'post_not_found' || code === 'account_not_found' || code === 'not_own_post' ? 404
       : code === 'invalid_text' ? 400
         : code === 'platform_error' ? 502
           : code === 'comments_requires_upgrade' ? 402
@@ -221,6 +223,14 @@ export const SKIP_ACCOUNT_NEXT_STEP =
  */
 export const COMING_SOON_NEXT_STEP =
   "Don't check again until Antwork announces it; it won't change today.";
+
+/**
+ * With an `account_not_found`: the id is the account's, not the post's, and
+ * the same id answers the same on every call (#383).
+ */
+export const UNKNOWN_ACCOUNT_NEXT_STEP =
+  "account_id is not one of this workspace's connected accounts, so every call with it answers the same. " +
+  "list_social_accounts returns the ids of the workspace's accounts.";
 
 /** `platformStatus[platform].postId` once the network accepted the post. */
 function platformPostIdOf(post: Record<string, unknown>, platform: string): string | null {
@@ -310,7 +320,9 @@ async function loadAccountPostTarget(
   ctx: RefusalContext,
 ): Promise<Target | CommentsRefusal> {
   ctx.accountPost = true;
-  const notFound = refuse('post_not_found', 'No connected account with this id in this workspace.');
+  const notFound = refuse('account_not_found', 'No connected account with this id in this workspace.', {
+    nextStep: UNKNOWN_ACCOUNT_NEXT_STEP,
+  });
   const accountId = typeof ref.accountId === 'string' ? ref.accountId : '';
   const wanted = typeof ref.platformPostId === 'string' ? ref.platformPostId.trim() : '';
   if (!isDocumentId(accountId)) return notFound;
@@ -514,8 +526,9 @@ function countAll(comments: Comment[]): number {
  * only successful reads and the network's own refusals were counted, so the
  * people who tried and were turned away were invisible. A network's refusal
  * also keeps its `comments_platform_refused` (kind, HTTP status); here it is
- * `code: platform_error`. `post_not_found` and `invalid_text` are not counted:
- * they are a wrong id or an empty reply, not someone the feature turned away.
+ * `code: platform_error`. `post_not_found`, `account_not_found` and
+ * `invalid_text` are not counted: they are a wrong id or an empty reply, not
+ * someone the feature turned away.
  */
 function countRefusal(
   result: CommentsRefusal,
@@ -523,7 +536,7 @@ function countRefusal(
   ctx: RefusalContext,
   actor: CommentsActor,
 ): void {
-  if (result.code === 'post_not_found' || result.code === 'invalid_text') return;
+  if (result.code === 'post_not_found' || result.code === 'account_not_found' || result.code === 'invalid_text') return;
   void captureServer(
     actor.actorId,
     EVENTS.COMMENTS_REFUSED,

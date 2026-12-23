@@ -701,7 +701,7 @@ def post_comments(
     `listPostComments` in `src/lib/comments/service.ts`: `{comments,
     nextCursor, reply, platform, accountId}`. A post with nothing to read
     raises `InternalRefusal` with its code (`not_published`, `not_own_post`,
-    `comments_unsupported`, `reconnect_for_comments`, `platform_error`, ...).
+    `account_not_found`, `comments_unsupported`, `reconnect_for_comments`, `platform_error`, ...).
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-comments"
     return _call(url, {"actorId": actor_id, **_comments_post(post_id, account_id), "limit": limit}, timeout=40)
@@ -721,7 +721,7 @@ def reply_comment(
 
     `replyToPostComment` in `src/lib/comments/service.ts`: `{postId,
     platform, comment}`. A refusal raises `InternalRefusal` with its code
-    (`invalid_text`, `not_own_post`, `comments_unsupported`, `reconnect_for_comments`,
+    (`invalid_text`, `not_own_post`, `account_not_found`, `comments_unsupported`, `reconnect_for_comments`,
     `youtube_consent_needed`, ...). *youtube_consent*: the user's yes to this
     YouTube reply, ``{userConsented: true, client}``.
     """

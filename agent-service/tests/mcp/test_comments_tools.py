@@ -280,6 +280,26 @@ async def test_get_post_with_account_id_answers_a_refusal_as_the_answer(monkeypa
     assert await server.get_post("999", account_id="acc1") == refusal
 
 
+async def test_get_post_with_an_unknown_account_id_answers_account_not_found(monkeypatch):
+    # #383: the wrong id is the account's, and the answer is scored an expected refusal.
+    from app.analytics.mcp_results import _reported_error
+
+    refusal = {
+        "error": "account_not_found",
+        "message": "No connected account with this id in this workspace.",
+        "nextStep": "list_social_accounts returns the ids of the workspace's accounts.",
+    }
+
+    def route(*_a, **_k):
+        raise nextjs_client.InternalRefusal(refusal)
+
+    monkeypatch.setattr(nextjs_client, "post_comments", route)
+    out = await server.get_post("999", account_id="not-an-account")
+    assert out == refusal
+    outcome = _reported_error({"structuredContent": out})
+    assert outcome is not None and outcome.code == "account_not_found" and outcome.expected
+
+
 async def test_get_post_account_id_without_a_post_id_is_refused(monkeypatch):
     monkeypatch.setattr(nextjs_client, "post_comments", lambda *a, **k: pytest.fail("refused before any read"))
     out = await server.get_post(account_id="acc1")

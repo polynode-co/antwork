@@ -93,7 +93,7 @@ export const setPostCommentHidden: EndpointSpec = {
 /** `src/app/api/v1/accounts/[accountId]/comments/route.ts` (#3367). */
 const accountIdParam = { name: 'accountId', in: 'path', required: true, description: 'An account id from GET /accounts.', schema: { type: 'string' } } as const
 
-const ACCOUNT_POST_REFUSALS = ['post_not_found', 'not_own_post', 'comments_requires_upgrade', 'comments_unsupported', 'reconnect_for_comments', 'platform_error', 'youtube_not_available_via_api'] as const
+const ACCOUNT_POST_REFUSALS = ['account_not_found', 'not_own_post', 'comments_requires_upgrade', 'comments_unsupported', 'reconnect_for_comments', 'platform_error', 'youtube_not_available_via_api'] as const
 const ACCOUNT_POST_STATUSES = {
   youtube_not_available_via_api: 403,
   not_own_post: 404,
@@ -108,7 +108,7 @@ export const listAccountPostComments: EndpointSpec = {
   path: '/accounts/{accountId}/comments',
   summary: "Read the comments on one of the account's own posts, published through Antwork or not.",
   description:
-    "The post is addressed by the `id` POST /accounts/{accountId}/platform-posts:fetch gave it, or its `permalink`. It must be one of the account's 25 newest posts on the network (100 on Instagram and TikTok, which page back): any other, another person's included, answers 404 `not_own_post`. Otherwise the same read as GET /posts/{postId}/comments: the same networks, plan, X limits and cache. `post_not_found` here means the account is not one of yours.",
+    "The post is addressed by the `id` POST /accounts/{accountId}/platform-posts:fetch gave it, or its `permalink`. It must be one of the account's 25 newest posts on the network (100 on Instagram and TikTok, which page back): any other, another person's included, answers 404 `not_own_post`. Otherwise the same read as GET /posts/{postId}/comments: the same networks, plan, X limits and cache. An account that is not one of yours answers 404 `account_not_found`.",
   scope: 'read',
   docs: '/docs/api/platform-posts',
   params: [

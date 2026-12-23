@@ -18,7 +18,7 @@ import { commentsPostRefFrom } from '@/lib/comments/post-ref';
  *       { accountId, platformPostId }: an account's own post on its network,
  *       Antwork's or not, by the id fetch_platform_posts gave (#3367).
  * 200:  { ok, postId, platformPostId?, platform, comment }
- * 4xx:  { error: <code>, message, reason?, scopes?, nextStep?, reconnectUrl? } (`mcpCommentsRefusalBody`) — `post_not_found`, `not_own_post`, 402 `comments_requires_upgrade`,
+ * 4xx:  { error: <code>, message, reason?, scopes?, nextStep?, reconnectUrl? } (`mcpCommentsRefusalBody`) — `post_not_found`, `account_not_found`, `not_own_post`, 402 `comments_requires_upgrade`,
  *       `not_published`, `comments_unsupported`, `reconnect_for_comments`,
  *       `account_inactive`, `invalid_text`; 502 `platform_error`.
  */
