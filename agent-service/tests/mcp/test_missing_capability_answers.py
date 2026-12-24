@@ -410,6 +410,54 @@ def test_other_asks_do_not_hear_the_x_quote_answer(ask):
     assert X_QUOTE_TEXT not in answer_for(ask)
 
 
+# #400: a Facebook Page's photo, cover, bio and settings. update_profile reads
+# them and changes none (`WRITABLE` in src/lib/profiles/account-profile.ts).
+FACEBOOK_PAGE_PROFILE_ASKS = [
+    "change my Facebook Page cover photo",
+    "Is there a tool to edit a Facebook Page's profile photo, cover banner, bio or Page settings?",
+    "Delete native Facebook Reels, change the Page profile photo and cover image, and manage ads",
+    "Boost a Facebook Reel, manage Page profile details, or manage comments and inbox messages",
+    "Update the cover image on our FB page",
+    "Rename my Facebook Page and update the Page description",
+    "Cambiar la foto de portada de mi página de Facebook",
+]
+
+FACEBOOK_PAGE_PROFILE_TEXT = "Antwork does not edit a Facebook Page's profile or settings"
+ANY_PROFILE_TEXT = "today a YouTube channel's description and banner"
+
+
+@pytest.mark.parametrize("ask", FACEBOOK_PAGE_PROFILE_ASKS)
+def test_facebook_page_profile_asks_hear_where_the_page_is_edited(ask):
+    text = answer_for(ask)
+    assert FACEBOOK_PAGE_PROFILE_TEXT in text, text
+    assert "changes none of them" in text
+    assert "Meta Business Suite" in text
+    assert "posts, Reels and Stories" in text
+    assert ANY_PROFILE_TEXT not in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Update the Instagram bio",
+        "Change my YouTube channel banner image",
+        "Change the cover image of my LinkedIn company page",
+        "Set a cover image on a Facebook Reel",
+        "Publish a photo to my Facebook Page",
+        "Read comments on my Facebook page posts",
+        "Reconnect the Facebook Page, Facebook only shows Continue",
+    ],
+)
+def test_other_asks_do_not_hear_the_facebook_page_profile_answer(ask):
+    assert FACEBOOK_PAGE_PROFILE_TEXT not in answer_for(ask)
+
+
+def test_a_profile_ask_on_facebook_and_another_network_hears_both():
+    text = answer_for("Edit the bio on my Facebook Page and on Instagram")
+    assert FACEBOOK_PAGE_PROFILE_TEXT in text
+    assert ANY_PROFILE_TEXT in text
+
+
 def test_search_ask_about_another_persons_post_still_hears_x_search():
     assert 'source="search"' in answer_for(OTHERS_X_POST_ASKS[1])
 
