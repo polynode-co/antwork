@@ -38,6 +38,9 @@ _STORY_READ = (
     r"pull\w*|monitor\w*|download\w*|export\w*|access\w*)\b[^.]{0,40}\bstor(y|ies)\b"
 )
 
+# An account's own profile, on any network.
+_PROFILE_WORDS = r"\b(bio|biography|profile (picture|photo|name|text)|edit (the )?profile|greeting)\b"
+
 # (patterns that must all match, answer). First match wins per topic; at most
 # three topics are answered, in this order.
 _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
@@ -118,7 +121,32 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "a group.",
     ),
     (
-        (r"\b(bio|biography|profile (picture|photo|name|text)|edit (the )?profile|greeting)\b",),
+        # #400: a Facebook Page's photo, cover, bio or settings. Not a cover for
+        # a Reel, a video or an event, unless the words say it is the Page's.
+        (
+            r"\b(facebook|fb)\b",
+            rf"{_PROFILE_WORDS}"
+            r"|\bprofile (image|details?|info\w*|settings)\b|\bfoto de (perfil|portada)\b|\bbiograf[ií]a\b"
+            r"|\b(page|facebook|fb)(['’]s)? (cover|banner)\b"
+            r"|\b(cover|banner)( (photo|image|picture))? (of|on|for) (my |our |the |a )?((facebook|fb) )?page\b"
+            r"|^(?![\s\S]*\b(reels?|videos?|stor(y|ies)|posts?|events?|albums?)\b)"
+            r"[\s\S]*\b(cover|banner) (photo|image|picture)\b"
+            r"|\b(edit|chang|updat|manag|renam)\w*\b[^.]{0,60}\bpage(['’]s)? "
+            r"(settings|info(rmation)?|details|about|description|name|username|category|profile)\b",
+        ),
+        "Antwork does not edit a Facebook Page's profile or settings: update_profile reads a "
+        "connected Page's name, bio, website, picture and cover, and changes none of them. The "
+        "user changes them on Facebook, in the Page's own settings: switched into the Page, Edit "
+        "profile, or Meta Business Suite. For a Page, Antwork covers its posts, Reels and "
+        "Stories (drafting, scheduling, publishing) and reading the comments on its posts.",
+    ),
+    (
+        # An ask only about Facebook hears the Page answer above instead.
+        (
+            _PROFILE_WORDS,
+            r"^(?![\s\S]*\b(facebook|fb)\b)|\b(instagram|ig|x|twitter|linkedin|youtube|tiktok|threads|"
+            r"pinterest|bluesky|mastodon|google)\b",
+        ),
         "update_profile reads a connected X, Facebook Page or YouTube profile and changes what "
         "the network lets Antwork change there: today a YouTube channel's description and "
         "banner, listed in its `editable`. No network's API lets Antwork edit a profile beyond "
