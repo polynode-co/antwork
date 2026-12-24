@@ -129,8 +129,12 @@ export async function GET(request: NextRequest) {
     const ref = getAdminDb().collection('users').doc(userId);
     const snap = await ref.get();
     const user = snap.data();
+    // No document (sign-up has not written it, or the account was deleted): no
+    // trial to count down, and nothing to stamp. Creating one here would leave
+    // a user made of a time zone alone.
+    if (!user) return NextResponse.json({ trial: null });
     const tz = request.nextUrl.searchParams.get('tz');
-    if (isValidTimeZone(tz) && user?.timeZone !== tz) {
+    if (isValidTimeZone(tz) && user.timeZone !== tz) {
       await ref.update({ timeZone: tz });
     }
 
@@ -138,15 +142,15 @@ export async function GET(request: NextRequest) {
     const createdAtMs = snap.createTime?.toMillis() ?? null;
     // Paying or comped has no trial to end, whatever date is stored.
     const status = trialStatus(user, nowMs, createdAtMs);
-    if (user && (status === 'used' || status === 'available')) {
+    if (status === 'used' || status === 'available') {
       return NextResponse.json({ trial: null, ended: await endedFacts(userId, user, nowMs) });
     }
     // Paying, with the plan set to end at its period end (a comp never drops to Free).
-    const paid = user?.proCancelAtPeriodEnd === true && !isComped(user) ? paidPlanOf(user) : null;
-    const planEndMs = paid ? millis(user?.proCurrentPeriodEnd) : null;
+    const paid = user.proCancelAtPeriodEnd === true && !isComped(user) ? paidPlanOf(user) : null;
+    const planEndMs = paid ? millis(user.proCurrentPeriodEnd) : null;
     const endMs =
       status === 'active' ? activeTrialEnd(user, nowMs, createdAtMs) : planEndMs !== null && planEndMs > nowMs ? planEndMs : null;
-    if (!user || endMs === null) return NextResponse.json({ trial: null });
+    if (endMs === null) return NextResponse.json({ trial: null });
 
     const plan = status === 'active' ? trialPlanOf(user) : paid!;
     const banner = endMs - nowMs <= BANNER_DAYS * DAY;
