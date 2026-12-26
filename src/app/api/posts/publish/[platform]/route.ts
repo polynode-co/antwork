@@ -64,6 +64,7 @@ import { FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE, isFacebookPageTokenMismatch } from
 import { isRepeatedFacebookPageTokenRefusal } from '@/lib/platforms/facebook/page-token-refusal';
 import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts/publish-claim';
+import { isPostGoneError, savedUnlessDeleted } from '@/lib/posts/post-gone';
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
 import { googleErrorEventFields } from '@/lib/platforms/common/google-error';
@@ -316,6 +317,58 @@ function captureUnattributableFailure(
   });
 }
 
+/**
+ * The answer for a post its owner deleted before anything of it went out.
+ *
+ * Nothing failed: the user removed the post, or the composer replaced it with a
+ * fresh document, and the replacement carries its own task. Answered 200 so
+ * Cloud Tasks stops here; a 404 is retried, and each retry would count as a
+ * publish failure, enough for the publish-failure metric to alert on one
+ * deleted post. Logged as `skipped`, which that metric ignores, because this
+ * line is the only record there can be.
+ */
+function skipDeletedPost(platform: string, postId: string, retryCount: number): NextResponse {
+  log.info('publish completed', {
+    event: 'publish_completed',
+    outcome: 'skipped',
+    platform,
+    reason: 'post_not_found',
+    postId,
+    attempt: retryCount + 1,
+  });
+  return NextResponse.json({ skipped: true, reason: 'post_not_found' });
+}
+
+/**
+ * The answer for a post deleted while the platform was accepting it: it went
+ * out, and there is no document left to record that on. 200, so no other
+ * delivery is made. The log line is the only trace of the live copy, so it
+ * carries what finds it.
+ */
+function publishedDeletedPost(
+  platform: string,
+  postId: string,
+  retryCount: number,
+  result: (PublishResult & { publishId?: string }) | undefined,
+): NextResponse {
+  log.warn('publish completed', {
+    event: 'publish_completed',
+    outcome: 'published',
+    platform,
+    reason: 'post_deleted_during_publish',
+    postId,
+    attempt: retryCount + 1,
+    platformPostId: result?.postId ?? result?.publishId ?? null,
+    publishedUrl: result?.publishedUrl ?? null,
+  });
+  return NextResponse.json({
+    message: `Published to ${platform}, but the post was deleted while it was going out`,
+    postId, platform, status: 'success', reason: 'post_deleted_during_publish',
+    publishedPostId: result?.postId,
+    publishedUrl: result?.publishedUrl,
+  });
+}
+
 const SUPPORTED_PLATFORMS = [
   'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business', 'slack',
 ] as const;
@@ -433,22 +486,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     const postRef = adminDb.collection('posts').doc(postId);
     const postSnap = await postRef.get();
     if (!postSnap.exists) {
-      // A deleted post whose task outlived it. Nothing failed: the user removed
-      // the post, or the composer replaced it with a fresh document, and the
-      // replacement carries its own task. Answered 200 so Cloud Tasks stops
-      // here; a 404 is retried, and each retry would count as a publish
-      // failure, enough for the publish-failure metric to alert on one deleted
-      // post. Logged as `skipped`, which that metric ignores,
-      // because this line is the only record there can be.
-      log.info('publish completed', {
-        event: 'publish_completed',
-        outcome: 'skipped',
-        platform,
-        reason: 'post_not_found',
-        postId,
-        attempt: taskRetryCount(request) + 1,
-      });
-      return NextResponse.json({ skipped: true, reason: 'post_not_found' });
+      // A deleted post whose task outlived it.
+      return skipDeletedPost(platform, postId, taskRetryCount(request));
     }
     // `data()` carries no document id, and a publisher may key on it: Mastodon's
     // Idempotency-Key was `antwork-undefined` for every post, so Mastodon
@@ -903,7 +942,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
     // One delivery at a time on the platform (`publish-claim.ts`): another
     // one is already posting this, so this one stops without calling it.
-    const claim = await claimPublish(postId, platform, taskRetryCount(request));
+    const claim = await claimPublish(postId, platform, taskRetryCount(request)).catch(async (error: unknown) => {
+      // Deleted since it was read: nothing is sent, so its upload slot goes back.
+      if (isPostGoneError(error, postId)) await returnYouTubeUploadSlot(adminDb, youtubeSlotDay);
+      throw error;
+    });
     if (!claim) {
       // This delivery sends nothing, so its upload slot goes back.
       await returnYouTubeUploadSlot(adminDb, youtubeSlotDay);
@@ -1111,7 +1154,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         cleaned.actionableAdvice = LINKEDIN_SHARE_LIMIT_RETRIED_ADVICE;
       }
 
-      await postRef.update({
+      // False when the post was deleted during the call. What the refusal says
+      // about the account is still recorded below; the post has nothing left
+      // to report or retry.
+      const recorded = await savedUnlessDeleted(postId, postRef.update({
         // `failedAt`: when, for the retry hold on a YouTube channel's upload
         // limit (`youtubeUploadLimitHold`), which counts 24 hours from it.
         [`platformStatus.${platform}`]: { ...cleaned, failedAt: Timestamp.now() },
@@ -1146,7 +1192,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
             }
           : {}),
         updatedAt: Timestamp.now(),
-      });
+      }));
 
       const reconnectRequired = (isInvalidToken && !isXContent && !isXRestricted) || isAuthError || isSandboxTokenMismatch || isFacebookPermission;
 
@@ -1301,6 +1347,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         });
       }
 
+      if (!recorded) return skipDeletedPost(platform, postId, attempt);
+
       // `retryable` separates "this post is dead" from "this attempt failed",
       // and it keys off giveUp rather than the status code: the final attempt
       // still answers 500 (the task really did fail) but nothing will try
@@ -1364,13 +1412,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // counts published posts or `success` counts it.
     if (result?.sentToApp && result.publishId) {
       const sent: PlatformSentToApp = { status: 'sent_to_app', publishId: result.publishId };
-      await postRef.update({
+      const recorded = await savedUnlessDeleted(postId, postRef.update({
         [`platformStatus.${platform}`]: sent,
         status: 'waiting_in_app',
         sentToAppAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
         ...(post.ourSideFailure ? { ourSideFailure: FieldValue.delete() } : {}),
-      });
+      }));
+      if (!recorded) return publishedDeletedPost(platform, postId, taskRetryCount(request), result);
       const scheduledAtMs = toMillis(post.scheduledFor);
       await captureServer(post.ownerId, EVENTS.TIKTOK_SENT_TO_APP, {
         platform,
@@ -1402,7 +1451,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       ...(result?.thread !== undefined && { thread: result.thread }),
     };
 
-    await postRef.update({
+    // False when the post was deleted during the call: it is live all the same.
+    const recorded = await savedUnlessDeleted(postId, postRef.update({
       [`platformStatus.${platform}`]: success,
       status: 'published',
       publishedAt: Timestamp.now(),
@@ -1411,7 +1461,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // retry's oldest-first batch for days, so a day of uploads held for the
       // YouTube reserve could crowd out the ones still waiting (#3493).
       ...(post.ourSideFailure ? { ourSideFailure: FieldValue.delete() } : {}),
-    });
+    }));
 
     // It published, so whatever held the account is over.
     if (
@@ -1441,6 +1491,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // The account's kept drafting read (X, a week) predates this post: drop it,
     // so the next fetch_platform_posts / get_post_context includes it.
     if (post.accountId) await dropDraftPostsCache(post.accountId, platform);
+
+    // Everything below adds to a post its owner has removed: a first comment,
+    // metrics reads, the published email.
+    if (!recorded) return publishedDeletedPost(platform, postId, taskRetryCount(request), result);
 
     // The first comment. After the status write on purpose: the post is
     // published whatever happens here, and a re-fired task stops at
@@ -1555,6 +1609,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       publishedUrl: result?.publishedUrl,
     });
   } catch (outerError) {
+    // The post was deleted between the read above and a write that came before
+    // the platform call (a refusal, a consent hold). The writes after the call
+    // answer for themselves, so nothing went out here.
+    if (failedPostId && isPostGoneError(outerError, failedPostId)) {
+      return skipDeletedPost(params.platform, failedPostId, taskRetryCount(request));
+    }
     // Includes the worst case in this route: a publish that SUCCEEDED and then
     // failed its status write. The post is live on the platform and nothing
     // here records it, so the only trace is this report.

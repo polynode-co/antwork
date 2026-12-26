@@ -336,7 +336,7 @@ describe('the publish route', () => {
     expect(holdAt).toBeLessThan(claimAt)
     expect(holdAt).toBeLessThan(PUBLISH.indexOf('result = await publishWithPlatform('))
     // A delivery that finds the claim taken sends nothing, so its slot goes back.
-    expect(PUBLISH.slice(claimAt, claimAt + 300)).toMatch(/if \(!claim\) \{[\s\S]*returnYouTubeUploadSlot\(adminDb, youtubeSlotDay\)/)
+    expect(PUBLISH.slice(claimAt, claimAt + 600)).toMatch(/if \(!claim\) \{[\s\S]*returnYouTubeUploadSlot\(adminDb, youtubeSlotDay\)/)
   })
 
   it('treats an unreadable plan as paid, so the upload is sent', () => {
