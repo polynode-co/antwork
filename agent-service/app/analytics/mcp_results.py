@@ -345,6 +345,10 @@ _EXPECTED_CODES = frozenset(
         "approval_required",
         "account_unavailable",
         "invalid_text",
+        # The same live edit on a YouTube video given a caption track, title,
+        # tags or thumbnail that cannot go up (`edit-published-youtube.ts`):
+        # refused with what is wrong; the model fixes it and resends.
+        "invalid_change",
         "post_not_published",
         # Pinterest refusing Antwork's app access on a live edit (401 code 3,
         # #3231): on our side, not the user's token.

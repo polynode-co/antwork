@@ -175,7 +175,23 @@ describe('caption checks', () => {
     const out = normalizePlatformOptions('youtube', { playlist: 'Lessons', captions: [{ language: 'ar', srt: SRT }] }, { caller: 'mcp' })
     expect(out).toEqual({ patch: { playlist: 'Lessons', captions: [{ language: 'ar', srt: SRT }] } })
     const bad = normalizePlatformOptions('youtube', { captions: [{ language: 'ar' }] }, { caller: 'mcp' })
-    expect('error' in bad && bad.error).toMatch(/srt/)
+    expect(bad).toEqual({
+      error: "captions: each caption needs `srt`, the SRT or WebVTT file's text.",
+      code: 'invalid_arguments',
+    })
+  })
+
+  it.each([
+    ['not a list', 'text'],
+    ['no language', [{ srt: SRT }]],
+    ['text without timings', [{ language: 'en', srt: 'just text' }]],
+    ['too many tracks', Array.from({ length: 6 }, () => ({ language: 'en', srt: SRT }))],
+  ])('refuses captions with a code for the agent, and invalid_option for the API: %s', (_name, captions) => {
+    expect(normalizePlatformOptions('youtube', { captions }, { caller: 'mcp' })).toEqual({
+      error: expect.stringMatching(/^captions/),
+      code: 'invalid_arguments',
+    })
+    expect(normalizePlatformOptions('youtube', { captions }, { caller: 'api' })).toMatchObject({ error: 'invalid_option' })
   })
 
   it('takes the spoken language as an upload setting, and refuses what is not a language code (#2947)', () => {

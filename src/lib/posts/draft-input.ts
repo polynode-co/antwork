@@ -202,14 +202,14 @@ function normalizeThreadParts(value: unknown): string[] | null {
 }
 
 /**
- * A setting's refusal: the sentence, and for a length or thread refusal the
- * machine code the agent's answer carries beside it, so the MCP analytics
+ * A setting's refusal: the sentence, and for a length, thread or caption
+ * refusal the machine code the agent's answer carries beside it, so the MCP analytics
  * (`agent-service/app/analytics/mcp_results.py`) score it as the product
  * working rather than as a defect (#3326). The API keeps `invalid_option`.
  */
 interface SettingProblem {
   message: string;
-  code?: 'over_character_limit' | 'invalid_thread';
+  code?: 'over_character_limit' | 'invalid_thread' | 'invalid_arguments';
 }
 
 const overLimit = (message: string): SettingProblem => ({ message, code: 'over_character_limit' });
@@ -230,7 +230,8 @@ function checkSettingProblem(field: SettingField, value: unknown, platform: stri
     case 'captions': {
       // YouTube caption tracks: [{language, name?, srt}], the file's text inline.
       const result = normalizeCaptions(value);
-      return 'problem' in result ? result.problem.replace(/^captions/, key) : null;
+      if (!('problem' in result)) return null;
+      return { message: result.problem.replace(/^captions/, key), code: 'invalid_arguments' };
     }
     case 'thread': {
       const parts = normalizeThreadParts(value);
