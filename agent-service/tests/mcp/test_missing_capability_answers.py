@@ -646,3 +646,65 @@ def test_plan_and_trial_asks_name_list_workspaces_and_its_fields(ask):
 )
 def test_other_asks_do_not_hear_the_plan_answer(ask):
     assert PLAN_TEXT not in answer_for(ask)
+
+
+# #405: asks to edit the text of a post already out heard that Antwork cannot
+# mark posts as published.
+EDIT_LIVE_ASKS = [
+    "Edit the caption of an already published Instagram post, or of a post natively scheduled in Meta Business Suite.",
+    "Edit the captions of several posts, including an already published Instagram post, keeping the media.",
+    "Edit already-published Instagram captions in place and append a clickable link to the profile.",
+    "Edit the caption and hashtags in place for posts natively scheduled in Meta Business Suite, without duplicating them.",
+    "Fix a typo in a live LinkedIn post",
+    "Change the text of a post scheduled in Meta Business Suite",
+    "Editar el texto de una publicación ya publicada en Instagram",
+]
+
+EDIT_LIVE_TEXT = "The text of a post published through Antwork can be changed in place on LinkedIn"
+MARK_PUBLISHED_TEXT = "cannot mark posts as already published"
+
+
+@pytest.mark.parametrize("ask", EDIT_LIVE_ASKS)
+def test_edit_a_live_caption_asks_hear_where_it_can_change(ask):
+    text = answer_for(ask)
+    assert text.startswith(EDIT_LIVE_TEXT), text
+    assert "update_post(post_id=..., text=...)" in text
+    assert "Instagram does not let apps edit a published caption" in text
+    assert "fetch_platform_posts reads its text and link" in text
+    assert "Planner" in text
+    assert MARK_PUBLISHED_TEXT not in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Mark imported drafts as already published",
+        "Import historical posts as published",
+        "Update the status of posts and their text as already published",
+    ],
+)
+def test_import_history_asks_keep_the_mark_as_published_answer(ask):
+    text = answer_for(ask)
+    assert MARK_PUBLISHED_TEXT in text
+    assert EDIT_LIVE_TEXT not in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Edit the description of an already published YouTube video",
+        "Edit the caption of a scheduled Instagram post in Antwork",
+        "Add alt-text to the images on my scheduled Instagram post",
+        "Read comments on my published Instagram posts",
+    ],
+)
+def test_other_edit_asks_do_not_hear_the_live_caption_answer(ask):
+    text = answer_for(ask)
+    assert EDIT_LIVE_TEXT not in text
+    assert MARK_PUBLISHED_TEXT not in text
+
+
+def test_the_networks_named_are_the_ones_antwork_edits():
+    from app.mcp.server import _LIVE_EDIT_PLATFORMS
+
+    assert _LIVE_EDIT_PLATFORMS in answer_for(EDIT_LIVE_ASKS[0])
