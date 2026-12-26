@@ -271,6 +271,71 @@ def test_link_sticker_asks_still_hear_the_link_sticker_answer():
         text = answer_for(ask)
         assert "link sticker cannot be added" in text, ask
         assert '"publishType": "story"' not in text, ask
+        assert POLL_TEXT not in text, ask
+
+
+# #412: asks to create a poll hear whose limit it is, network by network.
+POLL_TEXT = "Antwork does not add a poll to a post on any network"
+STICKER_TEXT = "Instagram's API publishes stories without stickers"
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Create a native poll on a Facebook Page post or a poll sticker on a Facebook or TikTok post",
+        "Attach a native poll to an Instagram feed post or Reel caption",
+        "Create LinkedIn polls on a company page",
+        "Create a poll for my LinkedIn page",
+        "Post an X poll with four options",
+        "Is there a tool that supports polls?",
+        "Crear una encuesta en LinkedIn",
+    ],
+)
+def test_poll_asks_hear_whose_limit_it_is_and_where_to_make_one(ask):
+    text = answer_for(ask)
+    assert POLL_TEXT in text
+    assert (
+        "On LinkedIn, X, Threads, Telegram, Discord, Mastodon and Instagram (feed posts, carousels "
+        "and Reels) that is Antwork's limit, not the network's"
+    ) in text
+    assert "Facebook Pages and TikTok document no poll" in text
+    assert "in the network's own app or site" in text
+    assert '{"sendToApp": true}' in text
+    assert "invites answers in the comments" in text
+    assert STICKER_TEXT not in text
+
+
+def test_story_sticker_asks_hear_stickers_are_added_in_the_app():
+    for ask in [
+        "Add interactive stickers (poll, question box, countdown, link) to scheduled Instagram stories",
+        "Add a countdown to my Instagram story",
+        "Add a poll to my Instagram story",
+    ]:
+        text = answer_for(ask)
+        assert STICKER_TEXT in text, ask
+        assert "while making the story there" in text, ask
+        assert '"publishType": "story"' not in text, ask
+    both = answer_for(
+        "Add interactive stickers (poll, question box, countdown, link) to scheduled Instagram "
+        "stories, and create LinkedIn polls on a company page"
+    )
+    assert POLL_TEXT in both
+    assert STICKER_TEXT in both
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Poll the publish status of a post until it is live",
+        "A tool that polls for new posts every minute",
+        "Avoid polling get_post while a video processes",
+        "Read the poll results of a published post",
+        "Vote in a poll on X",
+        "Reply to someone else's X post and vote in its poll",
+    ],
+)
+def test_other_uses_of_poll_do_not_hear_the_poll_answer(ask):
+    assert POLL_TEXT not in answer_for(ask)
 
 
 # A plain ask to read comments on the account's own posts hears get_post and
