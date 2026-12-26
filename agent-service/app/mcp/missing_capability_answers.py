@@ -92,6 +92,20 @@ _DELETE_ACCOUNT = (
     r"|\baccount (and data )?deletion\b"
 )
 
+# A poll people vote in, as a noun: not "poll the status", "polls for updates"
+# or a poll's results.
+_POLL = (
+    r"\b(a|an|the|native|interactive|new|create|add|attach|publish|schedule|post|linkedin|instagram|ig|facebook|fb|"
+    r"page|x|twitter|tiktok|threads|telegram|discord|mastodon|story|feed) polls?\b"
+    r"(?! (the|until|every|results?|votes?|interval|status|loop)\b)"
+    r"|\bpolls\b(?! (the|for|until|every|results?|votes?|status|get_\w+)\b)"
+    r"|\bpoll[- ](stickers?|posts?|questions?|options?|creation|attachments?)\b"
+    r"|\bencuestas?\b"
+)
+
+# What a story carries only as a sticker added in the network's app.
+_STORY_STICKER = r"\b(links?|stickers?|polls?|encuestas?|question box(es)?|countdowns?|quiz(zes)?)\b"
+
 # (patterns that must all match, answer). First match wins per topic; at most
 # three topics are answered, in this order.
 _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
@@ -115,10 +129,29 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "such videos waiting per account in 24 hours.",
     ),
     (
-        (r"\bstor(y|ies)\b", r"\b(link|sticker)s?\b"),
-        "Instagram's API publishes stories without stickers, so a link sticker cannot be "
-        "added through Antwork. The user adds it in the Instagram app (open the story, "
-        "Stickers, Link), or the link goes in the bio.",
+        # #412: creating a poll. Which APIs take one was read in each network's
+        # docs on 2026-12-26 (LinkedIn Poll API, X POST /2/tweets `poll`,
+        # Threads and Instagram `poll_attachment`, Telegram sendPoll, Discord
+        # webhook `poll`, Mastodon `poll[options]`), so the limit is Antwork's
+        # there. Voting in a poll has its own answer below.
+        (_POLL, r"^(?![\s\S]*\b(vot(e|es|ing) (in|on)|votar en)\b)"),
+        "Antwork does not add a poll to a post on any network. On LinkedIn, X, Threads, "
+        "Telegram, Discord, Mastodon and Instagram (feed posts, carousels and Reels) that is "
+        "Antwork's limit, not the network's: their APIs accept polls. The posting APIs of "
+        "Facebook Pages and TikTok document no poll, and Instagram's takes no poll sticker on "
+        "a story. The user makes the poll in the network's own app or site, where their "
+        "account offers one, and posts it from there. A TikTok video can be handed over to "
+        "finish in the TikTok app: publish_post or schedule_post with "
+        "tiktok_settings={\"sendToApp\": true}. What Antwork can publish instead is a plain "
+        "post that asks the question, lists the options in its text and invites answers in "
+        "the comments (create_post); it counts no votes.",
+    ),
+    (
+        (r"\bstor(y|ies)\b", _STORY_STICKER),
+        "Instagram's API publishes stories without stickers, so a poll, question, countdown, "
+        "location or link sticker cannot be added through Antwork, and Antwork adds none to "
+        "Facebook stories either. The user adds stickers in the network's app while making "
+        "the story there; a link can also go in the Instagram bio.",
     ),
     (
         # An ask to read Stories heard how to publish one. Instagram's media
@@ -137,7 +170,7 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         # An ask about a link or sticker hears the rule above instead, and an
         # ask only to read Stories the one before.
         (
-            r"^(?![\s\S]*\b(link|sticker)s?\b)[\s\S]*\bstor(y|ies)\b",
+            rf"^(?![\s\S]*{_STORY_STICKER})[\s\S]*\bstor(y|ies)\b",
             r"\b(instagram|ig|facebook|fb)\b",
             rf"^(?![\s\S]*(?:{_STORY_READ}))|\b(publish\w*|post|posting|creat\w*|schedul\w*|"
             r"shar\w*|upload\w*|mak\w*|send\w*|repost\w*)\b",
