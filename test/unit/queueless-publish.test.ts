@@ -21,12 +21,19 @@ jest.mock('@/lib/log', () => ({ log: { info: jest.fn(), warn: jest.fn() } }))
 
 type Doc = Record<string, unknown>
 const docs = new Map<string, Doc>()
+const deletedSinceQuery = new Set<string>()
 let lastQuery: unknown[] = []
 
 function ref(id: string) {
   return {
     id,
     update: async (patch: Doc) => {
+      if (deletedSinceQuery.has(id)) {
+        throw Object.assign(
+          new Error(`5 NOT_FOUND: No document to update: projects/t/databases/(default)/documents/posts/${id}`),
+          { code: 5 },
+        )
+      }
       docs.set(id, { ...docs.get(id), ...patch })
     },
   }
@@ -76,6 +83,7 @@ const realFetch = global.fetch
 
 beforeEach(() => {
   docs.clear()
+  deletedSinceQuery.clear()
   lastQuery = []
   fetchMock.mockClear()
   mockScheduler.mockClear()
@@ -191,6 +199,18 @@ describe('publishDuePosts', () => {
     expect(post.status).toBe('failed')
     expect(post.deadLetteredAt).toBeDefined()
     expect((post['platformStatus.linkedin'] as { status: string }).status).toBe('failed')
+  })
+
+  it('a post deleted since the query does not end the run for the posts after it', async () => {
+    docs.set('dead', {
+      status: 'scheduled',
+      platform: 'linkedin',
+      scheduledFor: due,
+      queuelessDispatch: { for: due, attempt: QUEUELESS_MAX_ATTEMPTS - 1, at: Timestamp.fromMillis(now.getTime() - 60 * MIN) },
+    })
+    docs.set('fresh', { status: 'scheduled', platform: 'x', scheduledFor: due })
+    deletedSinceQuery.add('dead')
+    expect(await publishDuePosts(now)).toEqual({ due: 2, sent: 1, waiting: 0, gaveUp: 0 })
   })
 
   it('skips deleted posts and posts with no platform', async () => {

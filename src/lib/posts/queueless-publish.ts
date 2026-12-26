@@ -2,6 +2,7 @@ import { Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { cronSecret } from '@/lib/cron-secret';
 import { PUBLISH_CLAIM_TTL_MS } from '@/lib/posts/publish-claim';
+import { savedUnlessDeleted } from '@/lib/posts/post-gone';
 import type { PlatformError } from '@/types/database';
 
 /**
@@ -172,14 +173,15 @@ export async function publishDuePosts(now: Date = new Date()): Promise<PublishDu
     if (step === 'wait') {
       run.waiting++;
     } else if (step === 'give_up') {
-      await doc.ref.update({
+      // A post deleted since the query must not end the run for the others.
+      const recorded = await savedUnlessDeleted(doc.id, doc.ref.update({
         [`platformStatus.${data.platform}`]: { ...GAVE_UP, failedAt: Timestamp.now() },
         status: 'failed',
         errorMessage: GAVE_UP.errorMessage,
         deadLetteredAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
-      });
-      run.gaveUp++;
+      }));
+      if (recorded) run.gaveUp++;
     } else if (await claimAndSend(doc.ref, data.platform, scheduledFor, step.send, last, now)) {
       run.sent++;
     }
