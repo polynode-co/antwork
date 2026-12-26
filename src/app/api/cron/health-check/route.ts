@@ -11,8 +11,16 @@ import { refreshTokenDeadline } from '@/lib/socials/refresh-token-ceiling';
 import { deadConnectionFacts, shouldWarnAboutDeadConnection } from '@/lib/socials/reconnect-warning';
 import { EVENTS } from '@/lib/events';
 import { isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
+import { claimCronLease, type CronLease } from '@/lib/cron-lease';
+import { forEachAccount } from '@/lib/socials/for-each-account';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * Longer than any run takes, short of the next night's run: a run that dies
+ * without releasing the lease blocks only a re-run within this window.
+ */
+const HEALTH_CHECK_LEASE_MS = 60 * 60 * 1000;
 
 /**
  * How long before an immovable deadline the owner is warned.
@@ -203,6 +211,7 @@ const REFRESHABLE_PLATFORMS = [
  *    PostHog owns the delivery.
  */
 export async function GET() {
+  let lease: CronLease | null = null;
   try {
     // Verify request is from Cloud Scheduler
     if (!(await verifyCloudSchedulerRequest())) {
@@ -212,6 +221,21 @@ export async function GET() {
       );
     }
     
+    // One run at a time. A second call while a run is in progress (a scheduler
+    // retry, a duplicate delivery, a manual run) would refresh the same
+    // accounts again, emit their reconnect events again and count a second
+    // unrecoverable sweep for the same night, so the week of warnings in
+    // `reconnect-warning` would end early. It does nothing and says so.
+    lease = await claimCronLease('health_check', HEALTH_CHECK_LEASE_MS);
+    if (!lease) {
+      log.info('health check skipped: a run is already in progress', {
+        event: 'cron_run_skipped',
+        job: 'health_check',
+        reason: 'already_running',
+      });
+      return NextResponse.json({ success: true, skipped: 'already_running' });
+    }
+
     log.info('health check starting', { job: 'health_check' });
 
     const result = await checkAllAccountsHealth();
@@ -270,7 +294,9 @@ export async function GET() {
         flaggedForReconnect: 0,
       };
       
-      for (const healthResult of unhealthyAccounts) {
+      // A few at a time, like the checks above: one by one, the refreshes and
+      // their waits took as long again as checking every account.
+      await forEachAccount(unhealthyAccounts, async (healthResult) => {
         try {
           // Fetch full account details
           const accountDoc = await adminDb
@@ -280,7 +306,7 @@ export async function GET() {
           
           if (!accountDoc.exists) {
             console.warn(`Account ${healthResult.accountId} not found, skipping`);
-            continue;
+            return;
           }
           
           const accountData = accountDoc.data();
@@ -519,7 +545,7 @@ export async function GET() {
           });
           // Continue with other accounts even if one fails
         }
-      }
+      });
       
       emitRunLine(refreshResults.refreshed, refreshResults.failed, refreshResults.flaggedForReconnect);
 
@@ -552,5 +578,17 @@ export async function GET() {
       },
       { status: 500 }
     );
+  } finally {
+    try {
+      await lease?.release();
+    } catch (releaseError) {
+      // error-reporting: log-only — the lease expires on its own within
+      // HEALTH_CHECK_LEASE_MS, so a failed release only delays a manual re-run;
+      // the run's own outcome is what this route reports.
+      log.warn('health check lease release failed', {
+        job: 'health_check',
+        error: releaseError instanceof Error ? releaseError.message : String(releaseError),
+      });
+    }
   }
 }
