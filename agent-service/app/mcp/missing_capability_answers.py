@@ -61,6 +61,37 @@ _LIVE_POST = (
     rf"|{_NATIVELY_SCHEDULED}"
 )
 
+# A social network or an account connected to a workspace, as opposed to the
+# user's own Antwork account or this AI's connection to it.
+_SOCIAL = (
+    r"\b(instagram|ig|facebook|fb|linkedin|threads|x|twitter|tiktok|pinterest|youtube|bluesky|mastodon|"
+    r"telegram|discord|slack|google business|social|pages?|p[aá]ginas?|channels?)\b"
+)
+_AI_APP = r"(ai|mcp|claude|cowork|chatgpt|codex|cursor|copilot|gemini|perplexity|assistant|connector|conector)"
+_ITS = r"((the|my|this|their|your|our|its|an?|user['’]?s?|el|la|mi|su|este|esta|de|del) ){0,3}"
+
+# Logging out of Antwork, or ending this AI app's connection to it.
+_LEAVE_AI = (
+    r"\b(log(ging)?|sign(ing)?)[ -]?out\b(?! (of|from) " + _ITS + _SOCIAL + r")|\blogout\b"
+    r"|\bcerrar (la )?sesi[oó]n\b"
+    # Disconnect Antwork; revoke the AI's access.
+    r"|\b(disconnect\w*|unlink\w*|revok\w*|uninstall\w*|desconect\w*|desvincul\w*|revocar) (from )?"
+    rf"{_ITS}(antwork\b(?!['’]?s? {_ITS}({_SOCIAL}|access))|{_AI_APP}\b)"
+    # Disconnect the account from the AI app.
+    rf"|\b(disconnect\w*|unlink\w*|desconect\w*)\b[^.]{{0,40}}\b(from|de) {_ITS}{_AI_APP}\b"
+    # Remove the connector.
+    rf"|\b(remov\w*|delet\w*|quitar|eliminar) {_ITS}(antwork(['’]s)? )?(mcp|connector|conector|integration|ai connection)\b"
+)
+
+# Deleting the user's own Antwork account, or all of its data.
+_DELETE = r"\b(delet\w*|clos(e|ing)|eras(e|ing)|terminat\w*|cancel(l?ing)?|eliminar|borrar|cerrar)"
+_DELETE_ACCOUNT = (
+    rf"{_DELETE} {_ITS}(antwork )?(user )?(account|cuenta)\b(?! (from|in|on) )"
+    r"|\bremov(e|ing) ((my|their|your|the) )?antwork account\b"
+    rf"|{_DELETE} (all|every|todos) (of )?{_ITS}((mis|sus|los|personal|account|user|antwork) )?(data|datos)\b"
+    r"|\baccount (and data )?deletion\b"
+)
+
 # (patterns that must all match, answer). First match wins per topic; at most
 # three topics are answered, in this order.
 _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
@@ -388,7 +419,43 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "connect for the signed-in user only, so they are not links to share.",
     ),
     (
-        (r"\b(disconnect\w*|desconect\w*|unlink\w*|wrong (facebook )?page|replace (it|the page|.{0,30}page)|reemplaz\w*|remove .{0,30}(social )?account|move .{0,40}workspaces?|cross-workspace)\b",),
+        # #409: where the web app ends an AI's connection
+        # (`connected-apps-section.tsx`, `security-section.tsx`).
+        (_LEAVE_AI,),
+        "No tool logs the user out of Antwork or ends this AI's connection: the user does it in "
+        "the web app. Settings, Connected apps "
+        "(https://antwork.io/workspace/<workspace id>/settings?section=apps) lists each AI app "
+        "signed in to their account, and Revoke ends that app's access at once. Settings, "
+        "Security, Sign out everywhere ends every browser session and every AI connection "
+        "together; API keys keep working until they are deleted on the API keys page. The "
+        "connector itself is removed in the AI app's own connector settings. Ending a connection "
+        "deletes nothing and does not change the plan: posts, schedule and connected social "
+        "accounts stay.",
+    ),
+    (
+        # #409: `DeleteAccountSection` and `/api/user/delete-account`. An ask
+        # that names a network is about a connected account unless it says the
+        # Antwork account or all the data.
+        (
+            _DELETE_ACCOUNT,
+            rf"^(?![\s\S]*{_SOCIAL})|\bantwork account\b|\bcuenta de antwork\b|\b(all|todos)\b[^.]{{0,30}}\b(data|datos)\b",
+        ),
+        "No tool deletes an Antwork account or its data: the user does it in the web app, signed "
+        "in, at the end of their own Settings page "
+        "(https://antwork.io/workspace/<workspace id>/settings), Delete account, and confirms "
+        "there. It deletes the account and the workspaces they own, with their posts, media and "
+        "connected social accounts, cancels the subscription, and ends every AI connection. It "
+        "cannot be undone. Scheduled posts do not go out; posts already published stay on the "
+        "networks, where the user deletes them. How long deleted data is kept is in "
+        "https://antwork.io/privacy.",
+    ),
+    (
+        (
+            r"\b(disconnect\w*|desconect\w*|unlink\w*|wrong (facebook )?page|replace (it|the page|.{0,30}page)|reemplaz\w*|remove .{0,30}(social )?account|move .{0,40}workspaces?|cross-workspace)\b",
+            # Not an ask about the AI's connection or the Antwork account
+            # (above), unless it also names a network or a social account.
+            rf"^(?![\s\S]*(?:{_LEAVE_AI}|{_DELETE_ACCOUNT}|\bantwork account\b))|{_SOCIAL}",
+        ),
         "No tool disconnects an account, by design: it can change the bill. The workspace "
         "owner does it in the web app at the connectionsUrl list_social_accounts returns "
         "(Connections, the account, Disconnect), then connects the right one there (on "
