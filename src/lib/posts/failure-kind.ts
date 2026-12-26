@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isTikTokPostingBlocked,isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isTikTokPostingBlocked, isTikTokPendingShareLimit, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -45,6 +45,10 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   // TikTok holding the account back from posting (`isTikTokPostingBlocked`):
   // nothing in the post or the connection to fix, and sending again now gets the same answer.
   if (platform === 'tiktok' && isTikTokPostingBlocked(error.errorMessage || '')) return 'wait';
+  // TikTok's cap on videos waiting in the creator's app (`isTikTokPendingShareLimit`):
+  // cleared in the TikTok app, then sent again. Nothing in the post to edit, and
+  // not `wait`, which hides Retry: once cleared, a retry goes through.
+  if (platform === 'tiktok' && isTikTokPendingShareLimit(error.errorMessage || '')) return 'retry';
   // Pinterest refusing our app's access (`isPinterestAppAccessRefused`): a 401/403
   // a reconnect cannot fix, and not a limit, so before the quota and auth lines.
   if (platform === 'pinterest' && isPinterestAppAccessRefused(error.errorMessage || '')) return 'access';

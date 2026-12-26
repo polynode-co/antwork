@@ -88,6 +88,8 @@ jest.mock('@/lib/platforms/common/fetch-platform-posts', () => ({
 import { NextRequest } from 'next/server'
 import { POST } from '@/app/api/posts/publish/[platform]/route'
 import { isPostGoneError } from '@/lib/posts/post-gone'
+import { PreflightRejectionError } from '@/lib/platforms/common/error-parser'
+import { TIKTOK_PENDING_SHARE_LIMIT_MESSAGE } from '@/lib/platforms/tiktok/publisher'
 
 const POST_PATH = 'posts/p1'
 const deletePost = () => void mockStore.delete(POST_PATH)
@@ -215,6 +217,30 @@ describe('a post deleted during the platform call', () => {
 })
 
 describe('everything else is unchanged', () => {
+  // The per-minute limit is worth another attempt; the cap on videos waiting in
+  // the TikTok app is not, whichever attempt meets it first.
+  it('TikTok\'s pending-video cap, met on the retry of a 429, ends the task there', async () => {
+    seed('tiktok')
+    mockPublish.mockRejectedValueOnce(new Error('TikTok API error (429): {"error":{"code":"rate_limit_exceeded"}}'))
+    expect((await deliver('tiktok', 0)).status).toBe(500)
+    expect(mockStore.get(POST_PATH)).toMatchObject({ status: 'scheduled' })
+
+    mockPublish.mockRejectedValue(new PreflightRejectionError(TIKTOK_PENDING_SHARE_LIMIT_MESSAGE))
+    expect((await deliver('tiktok', 1)).status).toBe(200)
+    expect(mockStore.get(POST_PATH)).toMatchObject({
+      status: 'failed',
+      'platformStatus.tiktok': { actionableAdvice: TIKTOK_PENDING_SHARE_LIMIT_MESSAGE },
+    })
+
+    // Delivered again, it is neither sent nor counted a second time.
+    await deliver('tiktok', 2)
+    expect(mockPublish).toHaveBeenCalledTimes(2)
+    expect(mockCapture.mock.calls.map(([, event, props]) => [event, (props as Doc).reason, (props as Doc).retryable])).toEqual([
+      ['post_publish_failed', 'transient', true],
+      ['post_publish_failed', 'platform_rejected', false],
+    ])
+  })
+
   it('a post still there is published and recorded', async () => {
     const res = await deliver()
     expect(res.body).toMatchObject({ status: 'success', publishedPostId: 'live1' })
