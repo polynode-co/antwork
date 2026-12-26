@@ -708,3 +708,96 @@ def test_the_networks_named_are_the_ones_antwork_edits():
     from app.mcp.server import _LIVE_EDIT_PLATFORMS
 
     assert _LIVE_EDIT_PLATFORMS in answer_for(EDIT_LIVE_ASKS[0])
+
+
+# #409: asks to log out, end the AI's connection, or delete the Antwork
+# account heard the fallback, or how to disconnect a social account.
+LEAVE_AI_TEXT = "No tool logs the user out of Antwork or ends this AI's connection"
+DELETE_ACCOUNT_TEXT = "No tool deletes an Antwork account or its data"
+SOCIAL_DISCONNECT_TEXT = "No tool disconnects an account, by design"
+
+LEAVE_AI_ASKS = [
+    "Log out of Antwork and disconnect it from the AI app.",
+    "Log out of the current Antwork session",
+    "Disconnect Antwork from Claude",
+    "Disconnect my account from ChatGPT",
+    "Revoke this AI's access to my account",
+    "Sign out and unlink the Antwork connector",
+    "Remove the Antwork connector",
+    "Cerrar sesión y desconectar Antwork de Claude",
+]
+
+DELETE_ACCOUNT_ASKS = [
+    "Delete the user's Antwork account",
+    "Delete my account and all my data",
+    "Delete all of the user's data",
+    "Close my account permanently",
+    "Remove my Antwork account",
+    "Delete my Antwork account, including the connected Instagram account",
+    "Eliminar mi cuenta de Antwork y todos mis datos",
+]
+
+
+@pytest.mark.parametrize("ask", LEAVE_AI_ASKS)
+def test_log_out_asks_hear_where_the_ai_connection_is_revoked(ask):
+    text = answer_for(ask)
+    assert text.startswith(LEAVE_AI_TEXT), text
+    assert "Settings, Connected apps" in text
+    assert "settings?section=apps" in text
+    assert "Sign out everywhere" in text
+    assert DELETE_ACCOUNT_TEXT not in text
+    assert SOCIAL_DISCONNECT_TEXT not in text
+
+
+@pytest.mark.parametrize("ask", DELETE_ACCOUNT_ASKS)
+def test_delete_account_asks_hear_where_the_account_is_deleted(ask):
+    text = answer_for(ask)
+    assert text.startswith(DELETE_ACCOUNT_TEXT), text
+    assert "Settings page" in text
+    assert "cannot be undone" in text
+    assert LEAVE_AI_TEXT not in text
+    assert SOCIAL_DISCONNECT_TEXT not in text
+
+
+def test_an_ask_for_both_hears_both():
+    text = answer_for("Remove the Antwork connector, delete all their data and delete their Antwork account.")
+    assert LEAVE_AI_TEXT in text
+    assert DELETE_ACCOUNT_TEXT in text
+    assert SOCIAL_DISCONNECT_TEXT not in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Disconnect the TikTok account",
+        "Disconnect the TikTok account from Antwork",
+        "Disconnect Antwork's Instagram account",
+        "Disconnect a Facebook Page and keep the other accounts",
+        "Remove the connected TikTok account",
+        "Remove a social account from the workspace",
+        "Log out of Instagram and disconnect the page",
+    ],
+)
+def test_social_account_asks_keep_the_disconnect_answer(ask):
+    text = answer_for(ask)
+    assert SOCIAL_DISCONNECT_TEXT in text
+    assert LEAVE_AI_TEXT not in text
+    assert DELETE_ACCOUNT_TEXT not in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Delete the Instagram account from this workspace",
+        "Delete a post from the account",
+        "Delete every draft on my LinkedIn account",
+        "Bulk-delete every draft older than a week",
+        "Remove a photo from the Antwork library",
+        "Get all the account data for last month's posts",
+        "Cancel a scheduled post",
+    ],
+)
+def test_other_delete_asks_do_not_hear_the_account_answers(ask):
+    text = answer_for(ask)
+    assert LEAVE_AI_TEXT not in text
+    assert DELETE_ACCOUNT_TEXT not in text
