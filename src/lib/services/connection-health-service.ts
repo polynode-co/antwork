@@ -1,4 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { forEachAccount } from '@/lib/socials/for-each-account';
 import { isSeededAccount } from '@/lib/socials/seeded-accounts';
 import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -640,7 +642,7 @@ export async function checkAllAccountsHealth(): Promise<{
   let healthy = 0;
   let unhealthy = 0;
   
-  for (const account of accounts) {
+  const errors = await forEachAccount(accounts, async (account) => {
     const healthCheck = await checkAccountHealth(account);
     results.push(healthCheck);
     
@@ -680,8 +682,15 @@ export async function checkAllAccountsHealth(): Promise<{
     } else {
       unhealthy++;
     }
+  });
+
+  // One account whose check threw does not cost the others theirs. Reported
+  // once per run, not per account; a run that checked nobody is a failed run.
+  if (errors.length > 0) {
+    if (healthy + unhealthy === 0) throw errors[0];
+    await reportServerError(errors[0], 'cron.health_check.check', { failed: errors.length });
   }
-  
+
   return {
     total: accounts.length,
     healthy,

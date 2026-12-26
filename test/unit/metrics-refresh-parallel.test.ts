@@ -60,7 +60,8 @@ jest.mock('@/lib/firebase-admin', () => ({
   }),
 }))
 
-import { createSemaphore, fetchAllPostMetrics } from '@/lib/services/metrics-refresh-service'
+import { createSemaphore } from '@/lib/semaphore'
+import { fetchAllPostMetrics } from '@/lib/services/metrics-refresh-service'
 
 describe('fetchAllPostMetrics refreshes due posts concurrently', () => {
   beforeAll(() => {

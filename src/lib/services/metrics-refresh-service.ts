@@ -22,6 +22,7 @@ import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs';
 // Re-exported: the refresh's own tests read it from here.
 export { hasUnmeasuredField };
 import { log } from '@/lib/log';
+import { createSemaphore } from '@/lib/semaphore';
 import {
   CUMULATIVE_METRIC_FIELDS,
   type CumulativeMetricField,
@@ -69,26 +70,6 @@ const REFRESH_CONCURRENCY = 8;
  */
 const PLATFORM_CONCURRENCY: Record<string, number> = { linkedin: 2, x: 2 };
 const DEFAULT_PLATFORM_CONCURRENCY = 3;
-
-/** A counting semaphore that hands a released slot straight to the next waiter. */
-export function createSemaphore(limit: number) {
-  let active = 0;
-  const waiting: Array<() => void> = [];
-  return {
-    async acquire(): Promise<void> {
-      if (active < limit) {
-        active++;
-        return;
-      }
-      await new Promise<void>(resolve => waiting.push(resolve));
-    },
-    release(): void {
-      const next = waiting.shift();
-      if (next) next();
-      else active--;
-    },
-  };
-}
 
 interface MetricsRefreshResult {
   total: number;
