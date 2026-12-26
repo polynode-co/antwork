@@ -41,6 +41,26 @@ _STORY_READ = (
 # An account's own profile, on any network.
 _PROFILE_WORDS = r"\b(bio|biography|profile (picture|photo|name|text)|edit (the )?profile|greeting)\b"
 
+# Changing a post's words, and a post that is already out: published on its
+# network, or scheduled there without Antwork. "As (already) published" is a
+# status to set, not a post that is out.
+_EDIT_TEXT = (
+    r"\b(edit\w*|chang\w*|updat\w*|modif\w*|correct\w*|fix\w*|rewrit\w*|replac\w*|append\w*|add\w*|remov\w*|cambi\w*|corregir)\b"
+    r"[^.]{0,80}\b(captions?|(?<!alt )(?<!alt-)text|copy|wording|typos?|hashtags?|descriptions?|descripci[oó]n|texto)\b"
+    r"|\b(edit\w*|modif\w*)\b[^.]{0,40}\b(published|live|publicad[oa]s?)\b"
+)
+_NATIVELY_SCHEDULED = (
+    r"\bnative(ly)?[- ]scheduled\b|\bscheduled (posts? )?(natively|(in|on|with|through|via|from) (the )?"
+    r"(meta|facebook|instagram|business suite|creator studio))\b"
+)
+_LIVE_POST = (
+    r"(?<!\bas )(?<!\bas already )\b(already[- ](published|posted|live)"
+    r"|(published|live) (\w+ ){0,3}(posts?|captions?|reels?|carousels?|tweets?|pins?|videos?)"
+    r"|posts? (that )?((is|are|was|were) )?(already )?(published|live)|after (publishing|publication)"
+    r"|ya publicad[oa]s?|(post|posts|publicaci[oó]n|publicaciones) publicad[oa]s?)\b"
+    rf"|{_NATIVELY_SCHEDULED}"
+)
+
 # (patterns that must all match, answer). First match wins per topic; at most
 # three topics are answered, in this order.
 _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
@@ -534,7 +554,32 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "and schedules posts on a rhythm, not replies.",
     ),
     (
-        (r"\b(already published|as published|historical|archive\w*)\b",),
+        # #405: an ask to edit the caption of a post already out heard the
+        # "mark as published" answer below. An ask only about YouTube has its own above.
+        (
+            _EDIT_TEXT,
+            _LIVE_POST,
+            r"^(?![\s\S]*\b(youtube|yt)\b)|\b(instagram|ig|facebook|fb|linkedin|threads|x|twitter|tiktok|"
+            r"pinterest|bluesky|mastodon|telegram|discord|slack|google business)\b",
+        ),
+        "The text of a post published through Antwork can be changed in place on LinkedIn, "
+        "Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack: "
+        "update_post(post_id=..., text=...), text alone, with new text the user has approved; the "
+        "media stays. Instagram does not let apps edit a published caption: the user does it in "
+        "the Instagram app (the post, ..., Edit), where the photo or video stays too. X, Threads, "
+        "TikTok and Bluesky give apps no edit either; where the network itself allows one, it is "
+        "in its app. A post published outside Antwork is edited in the network's app: "
+        "fetch_platform_posts reads its text and link, and changes nothing. A post scheduled in "
+        "Meta Business Suite is not visible to Antwork, and the user edits it there, in the "
+        "Planner. Creating any of these again in Antwork makes a second post, not an edit.",
+    ),
+    (
+        (
+            r"\b(already published|as published|historical|archive\w*)\b",
+            # Not an ask to edit a post that is out, unless it also marks or imports.
+            rf"^(?!(?=[\s\S]*(?:{_EDIT_TEXT}))[\s\S]*(?:{_LIVE_POST}))"
+            r"|\b(mark\w*|import\w*|as (already )?published|historical|archive\w*)\b",
+        ),
         "Antwork cannot mark posts as already published or import history as published "
         "posts. fetch_platform_posts reads an account's latest published posts (with "
         "links), and ideas (create_post(idea=true)) keep archived material for reuse.",
