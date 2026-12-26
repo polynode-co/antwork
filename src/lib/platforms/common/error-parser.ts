@@ -545,6 +545,16 @@ export function isTikTokPostingBlocked(message: string): boolean {
 export const TIKTOK_POSTING_BLOCKED_ADVICE =
   "TikTok is not letting this account post right now, so nothing was posted. It is a hold TikTok put on the account; your connection and the post are fine. Open TikTok to check the account for a notice, then publish it again later, or post it directly on TikTok.";
 
+/**
+ * TikTok's cap on videos waiting in the creator's app (`sendToApp`), as the
+ * publisher words it (`TIKTOK_PENDING_SHARE_LIMIT_MESSAGE`). Matched on its
+ * first words: the stored message is clipped at 200 characters. Our own
+ * preflight, so the route never retries it; the owner clears it in TikTok.
+ */
+export function isTikTokPendingShareLimit(message: string): boolean {
+  return /^TikTok holds at most \d+ videos waiting in your TikTok app/.test(message)
+}
+
 export function isTikTokApiRateLimit(message: string): boolean {
   const lower = message.toLowerCase()
   if (lower.includes('spam_risk') || lower.includes('too_many_posts') || lower.includes('too many posts')) return false

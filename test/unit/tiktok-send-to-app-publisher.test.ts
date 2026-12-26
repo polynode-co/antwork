@@ -11,7 +11,8 @@ import { publishToTikTok, TIKTOK_PENDING_SHARE_LIMIT_MESSAGE } from '@/lib/platf
 import { fetchTikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
 import { rememberTikTokSettings } from '@/lib/platforms/tiktok/last-settings'
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status'
-import { isPreflightRejection } from '@/lib/platforms/common/error-parser'
+import { isPreflightRejection, parsePlatformError, PreflightRejectionError } from '@/lib/platforms/common/error-parser'
+import { failureKind } from '@/lib/posts/failure-kind'
 
 const file = {
   exists: async () => [true],
@@ -113,6 +114,17 @@ describe('a post set to finish in the TikTok app', () => {
     expect(isPreflightRejection(error)).toBe(true)
     expect((error as Error).message).toBe(TIKTOK_PENDING_SHARE_LIMIT_MESSAGE)
     expect(TIKTOK_PENDING_SHARE_LIMIT_MESSAGE).toContain('Open the TikTok app')
+
+    // Shown whole as the advice, and a Retry: the post needs no edit, and once
+    // the app is cleared the same post goes through.
+    const parsed = parsePlatformError(error as Error, 'tiktok')
+    expect(parsed.actionableAdvice).toBe(TIKTOK_PENDING_SHARE_LIMIT_MESSAGE)
+    expect(failureKind('tiktok', parsed)).toBe('retry')
+  })
+
+  it('leaves the publisher\'s other refusals as something to fix in the post', () => {
+    const parsed = parsePlatformError(new PreflightRejectionError('TikTok accepts videos up to 4 GB. Use a smaller file.'), 'tiktok')
+    expect(failureKind('tiktok', parsed)).toBe('fix')
   })
 })
 
