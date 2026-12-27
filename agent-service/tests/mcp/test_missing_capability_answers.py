@@ -866,3 +866,62 @@ def test_other_delete_asks_do_not_hear_the_account_answers(ask):
     text = answer_for(ask)
     assert LEAVE_AI_TEXT not in text
     assert DELETE_ACCOUNT_TEXT not in text
+
+
+# #420: asks for recurring posts heard the fallback, though manage_routine
+# (Autopilot) does them.
+RECURRING_TEXT = "Recurring posts are built in, as Autopilot routines"
+
+RECURRING_ASKS = [
+    "Set up a daily recurring Facebook photo post with a meaningful quotation. Need to know whether Antwork "
+    "supports recurring/autopilot routines and the required workflow.",
+    "Need recurring weekly Facebook Page content creation and scheduling, every Monday, Wednesday and Friday at "
+    "09:00. Need an automation/autopilot routine that can create and schedule new posts automatically.",
+    "Set up a recurring LinkedIn post",
+    "Publish a post on X every weekday at 9",
+    "Every Monday, write two posts and schedule them",
+    "Schedule weekly posts for my page",
+    "A daily Threads post about coffee",
+    "Automatically create and schedule new posts",
+    "Turn on Autopilot for my workspace",
+    "Crear publicaciones recurrentes en Facebook",
+    "Publicar cada lunes en LinkedIn",
+]
+
+
+@pytest.mark.parametrize("ask", RECURRING_ASKS)
+def test_recurring_post_asks_name_manage_routine(ask):
+    text = answer_for(ask)
+    assert text.startswith(RECURRING_TEXT), text
+    assert 'manage_routine(action="create"' in text
+    assert "own_scheduler" in text
+    assert "setup.prompt" in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Subscribe to routine.due events for an Autopilot routine",
+        "Auto-reply to comments on my posts every day without approval",
+        "Send me a weekly report of how my published posts did",
+        "Get daily follower counts for my posts",
+        "How many posts can I publish daily on the Free plan limits",
+        "Find the best posting times for each weekday",
+        "Schedule this post for Monday at 9",
+        "Cancel my recurring subscription payment",
+        "Automatically create a thumbnail for posts",
+        "Bulk-delete every draft older than a week",
+    ],
+)
+def test_other_asks_do_not_hear_the_recurring_answer(ask):
+    assert RECURRING_TEXT not in answer_for(ask)
+
+
+async def test_the_recurring_answer_names_arguments_manage_routine_takes():
+    import inspect
+
+    from app.mcp import server
+
+    taken = inspect.signature(server.manage_routine).parameters
+    assert {"action", "name", "brief", "account_ids", "cadence", "mode", "trigger"} <= set(taken)
+    assert "create" in server._ROUTINE_ACTIONS
