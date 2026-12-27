@@ -776,6 +776,45 @@ describe('issuing through Verifacti', () => {
     expect(record().correctives).toEqual({})
   })
 
+  describe("from Stripe's webhook, which does not wait for Batuz", () => {
+    // The real settle wait stays on: a run that slept through it would time out below.
+    const webhook = () => ({ ...deps(), settleMs: 60_000, awaitAnswer: false })
+
+    it('sends the invoice and leaves the answer to the reconcile, which reads it without waiting', async () => {
+      listed = []
+      expect(await syncChargeInvoices(stripe, 'ch_1', webhook())).toEqual({ outcome: 'waiting', sent: 1 })
+      expect(calls.map((c) => c.op)).toEqual(['create'])
+      expect(record()).toMatchObject({ outcome: 'waiting', invoice: { status: 'pending', providerId: 'u1' } })
+
+      await reconcileTicketbaiInvoices(stripe, { ...deps(), settleMs: 60_000 })
+      expect(record()).toMatchObject({ outcome: 'done', invoice: { status: 'accepted' } })
+      expect(creates()).toHaveLength(1)
+    })
+
+    it('sends nothing twice when Stripe delivers the event again', async () => {
+      await syncChargeInvoices(stripe, 'ch_1', webhook())
+      expect(await syncChargeInvoices(stripe, 'ch_1', webhook())).toEqual({ outcome: 'done', sent: 0 })
+      expect(creates()).toHaveLength(1)
+    })
+
+    it('corrects a refund of an invoice sent earlier and still pending here', async () => {
+      await syncChargeInvoices(stripe, 'ch_1', webhook())
+      refunds = [{ id: 're_1', status: 'succeeded', amount: 1210, created: CREATED + 10 }]
+      expect(await syncChargeInvoices(stripe, 'ch_1', webhook())).toEqual({ outcome: 'waiting', sent: 1 })
+      expect(record()).toMatchObject({ invoice: { status: 'accepted' }, correctives: { re_1: { status: 'pending' } } })
+      listed = []
+      await reconcileTicketbaiInvoices(stripe, deps())
+      expect(record()).toMatchObject({ outcome: 'done', correctives: { re_1: { status: 'accepted' } } })
+      expect(creates()).toHaveLength(2)
+    })
+
+    it('still throws when Verifacti fails, for Stripe to retry', async () => {
+      failNext = new VerifactiError(503, 'down')
+      await expect(syncChargeInvoices(stripe, 'ch_1', webhook())).rejects.toThrow('down')
+      expect(record().invoice).toMatchObject({ status: 'reserved', lastError: 'down' })
+    })
+  })
+
   it('lists a rejected invoice as failed, and sends it again under the same number when an admin asks', async () => {
     const rejecting = { ...provider, status: jest.fn(async () => ({ state: 'rejected' as const, tbai: null, url: null, qr: null, error: 'Registro duplicado.' })) }
     const created = jest.fn(async () => ({ uuid: `x${++n}`, tbai: null, url: null, qr: null, state: 'pending' as const }))

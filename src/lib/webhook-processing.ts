@@ -49,18 +49,41 @@ import { EVENTS } from '@/lib/events';
 import { log } from '@/lib/log';
 
 /**
+ * Stripe gives up on a delivery after 10 s, so its webhook sends a TicketBAI
+ * document and leaves Batuz's answer to Verifacti's webhook or the reconcile
+ * cron.
+ */
+const TICKETBAI_WEBHOOK_DEPS = { awaitAnswer: false } as const;
+
+/**
  * Process a webhook event. The lines a delivery must leave in Cloud Logging
- * (the event received and finished, the TicketBAI outcome) go through `log`:
- * production builds strip `console.log` (next.config.mjs `removeConsole`).
+ * (the event received, then finished or failed with its `durationMs`, and the
+ * TicketBAI outcome) go through `log`: production builds strip `console.log`
+ * (next.config.mjs `removeConsole`).
  */
 export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): Promise<void> {
   const eventFields = { scope: 'stripe.webhook', eventType: event.type, eventId: event.id };
+  const startedAt = Date.now();
   log.info('[Webhook] Processing event', {
     ...eventFields,
     event: 'stripe_webhook_received',
     eventCreated: new Date(event.created * 1000).toISOString(),
   });
-  
+  try {
+    await handleWebhookEvent(event, stripe, eventFields);
+  } catch (error) {
+    // error-reporting: log-only — rethrown to the route, which reports it.
+    log.warn('[Webhook] Event failed', { ...eventFields, event: 'stripe_webhook_failed', durationMs: Date.now() - startedAt });
+    throw error;
+  }
+  log.info('[Webhook] Finished processing event', {
+    ...eventFields,
+    event: 'stripe_webhook_processed',
+    durationMs: Date.now() - startedAt,
+  });
+}
+
+async function handleWebhookEvent(event: Stripe.Event, stripe: Stripe, eventFields: Record<string, unknown>): Promise<void> {
   // Free/Pro plan subscriptions have one handler for their whole lifecycle and
   // never reach the legacy plan handlers below, which would rewrite `plan`
   // from a price they do not know.
@@ -131,7 +154,7 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
       await handlePaymentSucceeded(stripe, paymentSucceeded);
       await creditReferrer(stripe, paymentSucceeded);
       await creditPartner(stripe, paymentSucceeded);
-      await issueTicketbaiInvoice(() => syncStripeInvoice(stripe, paymentSucceeded), { invoiceId: paymentSucceeded.id });
+      await issueTicketbaiInvoice(() => syncStripeInvoice(stripe, paymentSucceeded, TICKETBAI_WEBHOOK_DEPS), { invoiceId: paymentSucceeded.id });
       break;
 
     // The partner ledger's reversals (#3401). Only the partner program reads
@@ -142,7 +165,7 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
       const refunded = event.data.object as Stripe.Charge;
       await reversePartnerEarningForRefund(stripe, refunded);
       // The TicketBAI corrective for the refund, at the charge's own rate.
-      await issueTicketbaiInvoice(() => syncChargeInvoices(stripe, refunded.id), { chargeId: refunded.id });
+      await issueTicketbaiInvoice(() => syncChargeInvoices(stripe, refunded.id, TICKETBAI_WEBHOOK_DEPS), { chargeId: refunded.id });
       break;
     }
 
@@ -178,8 +201,6 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
     default:
       log.info('[Webhook] Unhandled event type', { ...eventFields, event: 'stripe_webhook_unhandled' });
   }
-
-  log.info('[Webhook] Finished processing event', { ...eventFields, event: 'stripe_webhook_processed' });
 }
 
 // Helper functions to handle subscription events
@@ -945,6 +966,7 @@ async function creditPartner(stripe: Stripe, invoice: Stripe.Invoice) {
  * once and waits for an admin instead.
  */
 async function issueTicketbaiInvoice(run: () => Promise<unknown>, context: Record<string, unknown>) {
+  const startedAt = Date.now();
   try {
     const outcome = await run();
     log.info('[Webhook] TicketBAI invoice', {
@@ -952,6 +974,7 @@ async function issueTicketbaiInvoice(run: () => Promise<unknown>, context: Recor
       scope: 'stripe.ticketbai_invoice',
       event: 'ticketbai_invoice_synced',
       outcome,
+      durationMs: Date.now() - startedAt,
     });
   } catch (error) {
     const status = error instanceof VerifactiError ? error.status : null;

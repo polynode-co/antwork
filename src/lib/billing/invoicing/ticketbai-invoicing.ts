@@ -51,7 +51,8 @@ import {
  *    for the invoice by series, number and date (keys last 24 hours), and is
  *    issued today otherwise, with the charge's day as the operation date.
  * 4. Read Batuz's answer (Verifacti's webhook, or `GET /ticketbai/status`
- *    here and in the reconcile cron): pending, accepted, accepted with errors,
+ *    here and in the reconcile cron; Stripe's webhook sends and does not wait
+ *    for it, `awaitAnswer`): pending, accepted, accepted with errors,
  *    rejected or cancelled.
  * 5. Each refund, once the invoice is accepted: a corrective by differences
  *    (R1 for a full invoice, R5 for a simplified one) for what was refunded,
@@ -175,6 +176,12 @@ export interface SyncDeps {
   customerDocuments?: boolean;
   /** How long to wait after a send before reading Batuz's answer once; 0 skips the read. */
   settleMs?: number;
+  /**
+   * `false` leaves a document sent in this run pending, for Verifacti's webhook
+   * or the reconcile cron to read Batuz's answer: for a caller that must
+   * answer fast (Stripe gives up on a webhook after 10 s). Defaults to true.
+   */
+  awaitAnswer?: boolean;
 }
 
 export type SyncOutcome =
@@ -301,18 +308,23 @@ export async function readChargeFacts(
   stripeInvoiceId: string,
   ecb?: EcbRates
 ): Promise<ChargeFacts & { locale: 'en' | 'es' }> {
-  const invoice = await stripe.invoices.retrieve(stripeInvoiceId);
+  const customerId = typeof charge.customer === 'string' ? charge.customer : (charge.customer?.id ?? null);
+  // Independent reads, together: this runs inside Stripe's webhook, which has 10 s.
+  const [invoice, customer, rate, lines] = await Promise.all([
+    stripe.invoices.retrieve(stripeInvoiceId),
+    customerId
+      ? stripe.customers.retrieve(customerId).catch(
+          // error-reporting: log-only — the language falls back to the buyer's country.
+          () => null
+        )
+      : null,
+    eurRateForCharge(charge, stripe, ecb),
+    lineFacts(stripe, stripeInvoiceId),
+  ]);
   const address = invoice.customer_address;
   const country = address?.country?.toUpperCase() ?? null;
-  const customerId = typeof charge.customer === 'string' ? charge.customer : (charge.customer?.id ?? null);
   let preferred: string | null = null;
-  if (customerId) {
-    const customer = await stripe.customers.retrieve(customerId).catch(
-      // error-reporting: log-only — the language falls back to the buyer's country.
-      () => null
-    );
-    if (customer && !('deleted' in customer && customer.deleted)) preferred = (customer as Stripe.Customer).preferred_locales?.[0] ?? null;
-  }
+  if (customer && !('deleted' in customer && customer.deleted)) preferred = (customer as Stripe.Customer).preferred_locales?.[0] ?? null;
   const locale: 'en' | 'es' = preferred ? (preferred.toLowerCase().startsWith('es') ? 'es' : 'en') : country === 'ES' ? 'es' : 'en';
   return {
     chargeId: charge.id,
@@ -320,7 +332,7 @@ export async function readChargeFacts(
     currency: charge.currency,
     amount: charge.amount,
     created: charge.created,
-    rate: await eurRateForCharge(charge, stripe, ecb),
+    rate,
     locale,
     buyer: {
       name: invoice.customer_name ?? charge.billing_details?.name ?? null,
@@ -337,7 +349,7 @@ export async function readChargeFacts(
         : null,
       taxIds: (invoice.customer_tax_ids ?? []).map((t) => ({ type: t.type, value: t.value ?? '' })),
     },
-    lines: await lineFacts(stripe, stripeInvoiceId),
+    lines,
   };
 }
 
@@ -421,7 +433,8 @@ async function readRecord(ref: FirebaseFirestore.DocumentReference): Promise<Cha
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 class Runner {
-  sent = 0;
+  /** The documents sent in this run, by refund id (null: the invoice). */
+  readonly sentNow = new Set<string | null>();
   constructor(
     readonly stripe: Stripe,
     readonly ref: FirebaseFirestore.DocumentReference,
@@ -487,7 +500,7 @@ class Runner {
         },
         { providerIds: FieldValue.arrayUnion(created.uuid) }
       );
-      this.sent++;
+      this.sentNow.add(refundId);
     } catch (error) {
       await patchDocument(this.ref, refundId, { issueDate, attempts: doc.attempts + 1, lastError: errorText(error) });
       throw error;
@@ -498,6 +511,7 @@ class Runner {
   async refresh(record: ChargeInvoiceRecord, refundId: string | null): Promise<void> {
     const doc = docOf(record, refundId);
     if (!doc) return;
+    if (this.deps.awaitAnswer === false && this.sentNow.has(refundId)) return;
     try {
       if (doc.status === 'pending' && doc.providerId) await this.applyStatus(refundId, await this.provider.status(doc.providerId));
       if (doc.cancellation?.status === 'pending') {
@@ -665,15 +679,22 @@ export async function syncChargeInvoices(stripe: Stripe, chargeId: string, deps:
     await runner.emailAccepted(record, refundId);
   }
   record = (await readRecord(ref))!;
-  return { outcome: await writeOutcome(ref, record, runner.now()), sent: runner.sent };
+  return { outcome: await writeOutcome(ref, record, runner.now()), sent: runner.sentNow.size };
 }
 
-/** After a send, Batuz answers within seconds: wait once (`settleMs`, 0 reads at once) and read it, so most documents settle in the same run. */
+/**
+ * After a send, Batuz answers within seconds: wait once (`settleMs`, 0 reads at
+ * once) and read it, so most documents settle in the same run. A document sent
+ * by an earlier run has had its seconds and is read at once; with
+ * `awaitAnswer: false` one sent in this run is not read at all.
+ */
 async function settleThenRefresh(runner: Runner, ref: FirebaseFirestore.DocumentReference, refundId: string | null) {
+  const sentNow = runner.sentNow.has(refundId);
+  if (sentNow && runner.deps.awaitAnswer === false) return;
   const record = (await readRecord(ref))!;
   const doc = docOf(record, refundId);
   if (doc?.status !== 'pending') return;
-  const ms = runner.deps.settleMs ?? DEFAULT_SETTLE_MS;
+  const ms = sentNow ? (runner.deps.settleMs ?? DEFAULT_SETTLE_MS) : 0;
   if (ms > 0) await sleep(ms);
   await runner.refresh(record, refundId);
 }
