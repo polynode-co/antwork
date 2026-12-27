@@ -2578,7 +2578,7 @@ async def _post_comments(post_id: str, workspace_id: str | None, *, account_id: 
     """
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
-        return {"commentsUnavailable": {"error": "post_not_found", "message": "Post not found."}}
+        return {"commentsUnavailable": dict(_NOT_FOUND)}
     try:
         read = await asyncio.to_thread(
             nextjs_client.post_comments,
@@ -2591,7 +2591,7 @@ async def _post_comments(post_id: str, workspace_id: str | None, *, account_id: 
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — the network or the account says no
         # (`comments_unsupported`, `reconnect_for_comments`, ...); the code is the answer.
-        return {"commentsUnavailable": refusal.payload}
+        return {"commentsUnavailable": await _relayed_refusal(refusal.payload, post_id, wid)}
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
         logger.error("[MCP get_post comments] route failed: %s", e)
@@ -2773,6 +2773,19 @@ async def _post_not_found(
                 "replacedBy": replacements,
             }
     return await _plain_not_found(post_id, network_step)
+
+
+async def _relayed_refusal(payload: dict[str, Any], post_id: str, wid: str) -> dict[str, Any]:
+    """A Next.js route's refusal as the tool's answer, never a bare "Post not found." (#418).
+
+    The routes word a missing post as `post_not_found` or as the sentence, with
+    no next step. Either reads as `_post_not_found` does in every other post
+    tool; any other refusal is relayed as it came.
+    """
+    error = payload.get("error")
+    if error == "post_not_found" or (isinstance(error, str) and error.rstrip(".") == "Post not found"):
+        return await _post_not_found(post_id, wid)
+    return dict(payload)
 
 
 # Antwork's app timing out on an internal call (`nextjs_client`'s 504): a
@@ -3012,7 +3025,15 @@ async def _version_comparison(campaign_id: str, workspace_id: str | None = None)
         # or no post with that campaign_id in this workspace.
         if refusal.payload.get("error") == "analytics_requires_upgrade":
             return _analytics_refusal_payload(refusal.payload, wid)
-        return {"error": "Post not found.", "message": "No post with that campaign_id in this workspace."}
+        return {
+            "error": _NOT_FOUND["error"],
+            "message": "No post with that campaign_id in this workspace.",
+            "hint": (
+                "A campaign_id is the `campaignId` on posts made together in Antwork, which "
+                "list_posts shows. One post's numbers are read with get_performance(post_id=...), "
+                "and an account's own posts on its network with fetch_platform_posts."
+            ),
+        }
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
         logger.error("[MCP get_performance campaign_id] route failed: %s", e)
@@ -3973,7 +3994,7 @@ async def _update_post_via_next(
         return failed
 
     if "refused" in answer:
-        refused = answer["refused"]
+        refused = await _relayed_refusal(answer["refused"], post_id, wid)
         return await _stamp_connections(refused, wid) if answer.get("guard") else refused
 
     try:
@@ -4388,7 +4409,7 @@ async def _set_recurrence(
         )
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — a refused repeat (plan, platform, rule), relayed with its code.
-        return dict(refusal.payload)
+        return await _relayed_refusal(refusal.payload, post_id, wid)
     except Exception:
         logger.exception("[MCP update_post] recurrence write failed")
         return {"error": "Failed to save the repeat."}
@@ -5834,7 +5855,7 @@ async def _schedule_single(
             # 4xx with no code); relaying it beats a generic failure the model
             # can only answer by retrying.
             logger.warning("[MCP schedule_post] route refused (%s): %s", e.status_code, e)
-            return {"error": str(e), "postId": post_id}
+            return {**await _relayed_refusal({"error": str(e)}, post_id, wid), "postId": post_id}
         if _write_timed_out(e):
             # error-reporting: log-only — the app did not answer in time; the
             # schedule may have landed, which the answer tells the model to check.
@@ -6091,7 +6112,7 @@ async def reply_to_comment(
         # error-reporting: log-only — a product refusal (`invalid_text`,
         # `comments_unsupported`, `reconnect_for_comments`, `platform_error`);
         # the payload carries the code and the message.
-        return refusal.payload
+        return await _relayed_refusal(refusal.payload, post_id, wid)
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
         logger.error("[MCP reply_to_comment] route failed: %s", e)
@@ -6213,7 +6234,7 @@ async def _set_comment_hidden(wid: str, post_id: str, comment_id: str | None, hi
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — a product refusal (`comments_unsupported`,
         # `reconnect_for_comments`, `platform_error`); the payload carries the code.
-        return refusal.payload
+        return await _relayed_refusal(refusal.payload, post_id, wid)
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the hide-comment route already filed the $exception for its own throw.
         logger.error("[MCP reply_to_comment hide] route failed: %s", e)
