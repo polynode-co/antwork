@@ -3283,6 +3283,33 @@ async def _library_media_urls(wid: str, urls: list[str] | None) -> list[str] | d
     return out
 
 
+def _with_import_step(payload: dict[str, Any], wid: str, then: str) -> dict[str, Any]:
+    """A `media_not_in_library` refusal with the add_media call that fixes it.
+
+    `create_post` fetches a public link itself, so the links it refuses are
+    storage links of another workspace: a file added in one workspace and used
+    in the next. add_media copies such a file into *wid*, and only the URL it
+    returns is accepted, so *then* says where that URL goes. A link to a file
+    of this workspace that is gone cannot be imported; the message covers it.
+    """
+    if payload.get("error") != "media_not_in_library":
+        return payload
+    links = [u for u in payload.get("notInLibrary") or [] if not _is_workspace_storage_url(u, wid)]
+    if not links:
+        return payload
+    calls = [
+        f"add_media(urls={json.dumps(links[i:i + _MAX_URLS])}, workspace_id={json.dumps(wid)})"
+        for i in range(0, len(links), _MAX_URLS)
+    ]
+    return {
+        **payload,
+        "nextStep": (
+            f"Call {', then '.join(calls)}: the files are copied into this workspace and `mediaUrls` in "
+            f"the result holds their library URLs. {then} The same call with the old links is refused again."
+        ),
+    }
+
+
 # A refusal code, as `analytics/mcp_results.py` reads one (`over_character_limit`).
 _MACHINE_CODE_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 
@@ -3375,7 +3402,7 @@ async def _draft_posts_via_next(
         # error-reporting: log-only — refusal tier. `media_not_in_library` and
         # `too_many_posts` are the product refusing the request; the payload
         # is the answer.
-        return refusal.payload
+        return _with_import_step(refusal.payload, wid, "create_post takes those as `media_urls`.")
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route already filed the $exception
         # (`api.internal.create_drafts`); exc_info here would file a second one.
@@ -3467,7 +3494,7 @@ async def create_post(
         platform_options: The settings the user asked for; the rest keep the platform's defaults. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, a JPEG or PNG at https, never the video itself), collaborators (up to 3 Instagram usernames invited as co-authors of a feed post, Reel or carousel, never a story; each invited account has to accept on Instagram), aiGenerated (true labels it made or edited with AI, so Instagram shows its AI info label; off by default). Facebook: publishType ("timeline" | "story" | "reel"; a story is one photo or one video, its text is not shown; a reel is one vertical 9:16 video of 3-90s with the text as its caption), coverUrl (a Reel's cover image, https). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel), tags (list of video tags viewers do not see, ≤500 chars in all; used instead of hashtags). Google Business Profile: callToAction, a button on the post ("learn_more" | "book" | "order" | "shop" | "sign_up" | "call"), and callToActionUrl, the https page it opens (required except for "call", which dials the profile's phone; a link alone is "learn_more"). X: threadParts, the replies after the post as a list (each ≤280, at most 24, a link in one post at most), published as a thread; each counts as an X post. Threads: topicTag, the post's one topic, shown on it (≤50, spaces allowed, no . or &; instead of hashtags), and replyControl (who can reply). LinkedIn, Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon: firstComment, a comment Antwork posts on the post right after it goes live (not on a story; links in YouTube Shorts comments are not clickable; paid plans only: on Free it is saved but not posted, and the result says so in `firstCommentNote`). TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
+        media_urls: Media for the draft (every draft, with `posts`): this workspace's library URLs (another workspace's are refused until add_media(url=...) copies the file here), or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
         posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body. Sending them is 10 per schedule_post or publish_post call.
         allow_duplicate: Saves a second copy of a post the account already has unsent, for a user who asks for one.
         routine_id: The Autopilot routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
@@ -7201,7 +7228,7 @@ async def attach_media(
 
     Args:
         post_id: The post ID to set media on.
-        media_urls: Media URLs from list_media (or this workspace's storage).
+        media_urls: This workspace's library URLs (list_media). Any other link, another workspace's file included, is refused until add_media(url=...) stores it here.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         updates: Instead: [{post_id, media_urls | media_ids}], each that post's exact list.
     """
@@ -7303,7 +7330,9 @@ async def _attach_media_via_next(
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — refusal tier. `media_not_in_library` is
         # the product refusing an outside file; the payload is the answer.
-        return refusal.payload
+        return _with_import_step(
+            refusal.payload, user_wid, "attach_media takes those in the post's full `media_urls` list, in order."
+        )
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route already filed the $exception
         # (`api.internal.post_media`); exc_info here would file a second one.
