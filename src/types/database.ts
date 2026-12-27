@@ -650,6 +650,12 @@ export interface SocialAccount {
    * succeeds. See `platform-hold.ts`.
    */
   instagramActionBlockedAt?: Date;
+  /**
+   * When TikTok last refused a video for this account's app because too many
+   * wait there. Posts sent to the app stop for a minute after it without
+   * calling TikTok (`platforms/tiktok/pending-share-hold.ts`).
+   */
+  tiktokPendingShareLimitAt?: Date;
   webhookUrl?: string; // Webhook URL for platforms that support webhooks
   /**
    * Instagram only: how it was connected, which decides the Graph host

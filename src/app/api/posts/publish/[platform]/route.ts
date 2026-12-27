@@ -22,6 +22,7 @@ import { foldHashtags, HASHTAG_FIELD_PLATFORMS } from '@/lib/posts/fold-hashtags
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { verifyCronSecretRequest } from '@/lib/cron-secret';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSentToApp, PlatformSuccess } from '@/types/database';
+import { isTikTokPendingShareHold } from '@/lib/platforms/tiktok/pending-share-hold';
 import { TIKTOK_SEND_TO_APP } from '@/lib/platforms/tiktok/post-settings';
 import { hasValidYouTubeConsent, holdForYouTubeConsent } from '@/lib/platforms/youtube/consent';
 import {
@@ -200,6 +201,8 @@ type PublishFailureReason =
   | 'daily_cap'
   // Instagram blocked the account's actions within the last day
   // (`platform-hold.ts`): held without calling Instagram, which could extend it.
+  // Also a video for the creator's TikTok app, stopped because TikTok had just
+  // refused another one for too many waiting there (`pending-share-hold.ts`).
   | 'platform_hold'
   // A YouTube upload kept back for the paid reserve of our project's daily
   // allowance (`takeYouTubeUploadSlot`, #3493): not sent, it waits for the reset.
@@ -1354,12 +1357,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // still answers 500 (the task really did fail) but nothing will try
       // again, so reporting it as retryable would be a lie. `attempt` makes a
       // run of attempts visible as one post rather than separate failures.
+      // Stopped by us, TikTok not asked: `platform_rejected` counts its refusals.
+      const isPendingShareHold = isTikTokPendingShareHold(publishError);
       await capturePublishFailure(
         post,
         platform,
         postId,
+        isPendingShareHold ? 'platform_hold' :
         statusCode === 500 ? 'transient' : reconnectRequired ? 'token_invalid' : 'platform_rejected',
         {
+          ...(isPendingShareHold ? { hold_kind: 'tiktok_pending_videos' } : {}),
           retryable: !giveUp,
           attempt: attempt + 1,
           max_attempts: MAX_TASK_ATTEMPTS,
