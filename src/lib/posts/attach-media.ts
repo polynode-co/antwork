@@ -103,8 +103,8 @@ export type AttachMediaOutcome =
 
 const NOT_IN_LIBRARY_MESSAGE =
   "attach_media takes files already in this workspace's media library. " +
-  'Import an outside URL with add_media(url=..., attach_to_post_ids=[post_id]) ' +
-  'first; list_media lists what is there.';
+  "Any other link, another workspace's library file included, goes in with " +
+  'add_media(url=...) first; list_media lists what is there.';
 
 const ORIGINALITY_MESSAGE =
   'This media already went out on this Instagram account. ' +

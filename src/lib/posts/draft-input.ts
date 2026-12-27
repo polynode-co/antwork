@@ -852,8 +852,8 @@ export async function assertLibraryMedia(
     error: 'media_not_in_library',
     message: notInLibraryMessage(
       "media_urls takes files already in this workspace's media library. " +
-        'Import an outside URL with add_media(url=...) first; list_media ' +
-        'lists what is there.',
+        "Any other link, another workspace's library file included, goes in with " +
+        'add_media(url=...) first; list_media lists what is there.',
       foreign,
       workspaceId
     ),

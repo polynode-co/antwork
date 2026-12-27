@@ -510,7 +510,8 @@ describe('assertLibraryMedia', () => {
     await expect(assertLibraryMedia('ws-1', [STORAGE, 'https://elsewhere.example/a.jpg'])).resolves.toEqual({
       error: 'media_not_in_library',
       message:
-        "media_urls takes files already in this workspace's media library. Import an outside URL with " +
+        "media_urls takes files already in this workspace's media library. Any other link, " +
+        "another workspace's library file included, goes in with " +
         'add_media(url=...) first; list_media lists what is there.',
       notInLibrary: ['https://elsewhere.example/a.jpg'],
     })
