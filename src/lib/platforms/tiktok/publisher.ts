@@ -20,7 +20,8 @@ import {
   type TikTokPostConfig,
 } from './creator-info';
 import { rememberTikTokSettings } from './last-settings';
-import { isTikTokSendToApp, TIKTOK_SEND_TO_APP, tiktokConfigProblems } from './post-settings';
+import { isTikTokSendToApp, tiktokConfigProblems } from './post-settings';
+import { assertNoPendingShareHold, markPendingShareLimit, TIKTOK_PENDING_SHARE_LIMIT_MESSAGE } from './pending-share-hold';
 import { uploadWithFreshUrlOn404, type TikTokChunkUploadResult, type TikTokUploadTarget } from './upload-retry';
 
 const adminDb = getAdminDb();
@@ -53,11 +54,6 @@ export type TikTokPublishOutcome =
 
 /** How many 5-second status reads the inbox flow waits for TikTok to confirm the notification went out. */
 const SEND_TO_APP_MAX_POLLS = 12;
-
-export const TIKTOK_PENDING_SHARE_LIMIT_MESSAGE =
-  `TikTok holds at most ${TIKTOK_SEND_TO_APP.pendingLimit} videos waiting in your TikTok app in any 24 hours, and this ` +
-  'account has reached that. Open the TikTok app and post or delete the videos waiting there, then send this one again ' +
-  'later, or post it directly from Antwork instead.';
 
 /**
  * After an inbox upload: wait for TikTok to say the notification went out
@@ -327,6 +323,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     total_chunk_count: chunkPlan.totalChunkCount,
   };
   const initUpload = async (): Promise<TikTokUploadTarget> => {
+    // Last thing before the call, so a refusal another post of the same batch
+    // met while this one was being prepared still counts.
+    if (sendToApp) await assertNoPendingShareHold(account.id);
     const initUploadResponse = await fetch(
       // The inbox endpoint (`video.upload`) takes the video alone: no
       // `post_info`, so no caption or choices.
@@ -376,8 +375,10 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
 
       // TikTok holds at most 5 videos waiting in a creator's app per 24 hours.
       // Nothing was uploaded, and a retry before they post or delete one
-      // meets the same answer.
+      // meets the same answer. Marked here, before anything else is written, so
+      // the account's other posts stop as soon as possible.
       if (sendToApp && errorText.includes('spam_risk_too_many_pending_share')) {
+        await markPendingShareLimit(account.id);
         throw new PreflightRejectionError(TIKTOK_PENDING_SHARE_LIMIT_MESSAGE);
       }
 

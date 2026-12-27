@@ -89,7 +89,7 @@ import { NextRequest } from 'next/server'
 import { POST } from '@/app/api/posts/publish/[platform]/route'
 import { isPostGoneError } from '@/lib/posts/post-gone'
 import { PreflightRejectionError } from '@/lib/platforms/common/error-parser'
-import { TIKTOK_PENDING_SHARE_LIMIT_MESSAGE } from '@/lib/platforms/tiktok/publisher'
+import { TIKTOK_PENDING_SHARE_LIMIT_MESSAGE, TikTokPendingShareHoldError } from '@/lib/platforms/tiktok/pending-share-hold'
 
 const POST_PATH = 'posts/p1'
 const deletePost = () => void mockStore.delete(POST_PATH)
@@ -239,6 +239,23 @@ describe('everything else is unchanged', () => {
       ['post_publish_failed', 'transient', true],
       ['post_publish_failed', 'platform_rejected', false],
     ])
+  })
+
+  // Stopped because TikTok had just refused another post of the account: failed
+  // and shown like the refusal, but not counted as one.
+  it('a post held for TikTok\'s pending-video cap is failed with the advice, as a hold', async () => {
+    seed('tiktok')
+    mockPublish.mockRejectedValue(new TikTokPendingShareHoldError())
+    expect((await deliver('tiktok', 1)).status).toBe(200)
+    expect(mockStore.get(POST_PATH)).toMatchObject({
+      status: 'failed',
+      'platformStatus.tiktok': { actionableAdvice: TIKTOK_PENDING_SHARE_LIMIT_MESSAGE },
+    })
+    expect(mockReport).not.toHaveBeenCalled()
+    expect(mockCapture).toHaveBeenCalledTimes(1)
+    expect(mockCapture).toHaveBeenCalledWith('u1', 'post_publish_failed', expect.objectContaining({
+      reason: 'platform_hold', hold_kind: 'tiktok_pending_videos', retryable: false, failure_kind: 'retry',
+    }))
   })
 
   it('a post still there is published and recorded', async () => {

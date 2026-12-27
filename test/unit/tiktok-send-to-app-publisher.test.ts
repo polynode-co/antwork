@@ -7,7 +7,8 @@
  * https://developers.tiktok.com/doc/content-posting-api-reference-upload-video
  */
 import type { ScheduledPost, SocialAccount } from '@/types/database'
-import { publishToTikTok, TIKTOK_PENDING_SHARE_LIMIT_MESSAGE } from '@/lib/platforms/tiktok/publisher'
+import { publishToTikTok } from '@/lib/platforms/tiktok/publisher'
+import { isTikTokPendingShareHold, PENDING_SHARE_HOLD_MS, TIKTOK_PENDING_SHARE_LIMIT_MESSAGE } from '@/lib/platforms/tiktok/pending-share-hold'
 import { fetchTikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
 import { rememberTikTokSettings } from '@/lib/platforms/tiktok/last-settings'
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status'
@@ -18,8 +19,17 @@ const file = {
   exists: async () => [true],
   getMetadata: async () => [{ contentType: 'video/mp4', size: 1000 }],
 }
+const mockAccounts = new Map<string, Record<string, unknown>>()
+const mockAccountRead = jest.fn(async (id: string) => ({ data: () => mockAccounts.get(id) }))
 jest.mock('@/lib/firebase-admin', () => ({
-  getAdminDb: () => ({ collection: () => ({ doc: () => ({ update: jest.fn() }) }) }),
+  getAdminDb: () => ({
+    collection: () => ({
+      doc: (id: string) => ({
+        get: () => mockAccountRead(id),
+        update: async (patch: Record<string, unknown>) => void mockAccounts.set(id, { ...mockAccounts.get(id), ...patch }),
+      }),
+    }),
+  }),
   getAdminStorage: () => ({ bucket: () => ({ file: () => file }) }),
 }))
 jest.mock('@/lib/platforms/common/storage-stream', () => ({
@@ -56,6 +66,7 @@ let fetchMock: jest.Mock
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockAccounts.clear()
   jest.spyOn(console, 'log').mockImplementation(() => {})
   jest.spyOn(console, 'warn').mockImplementation(() => {})
   jest.spyOn(console, 'error').mockImplementation(() => {})
@@ -128,6 +139,85 @@ describe('a post set to finish in the TikTok app', () => {
   })
 })
 
+describe('after TikTok refused the account for too many videos waiting', () => {
+  const START = Date.now()
+  let now = START
+  const inits = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/init/')).length
+  const send = (account = ACCOUNT) =>
+    publishToTikTok(account, post({ sendToApp: true })).then(() => 'sent', (e: unknown) => e as Error)
+  const refuseOnce = () =>
+    fetchMock.mockImplementationOnce(async () => ({
+      ok: false,
+      status: 403,
+      statusText: 'Forbidden',
+      text: async () => JSON.stringify({ error: { code: 'spam_risk_too_many_pending_share' } }),
+    }))
+
+  beforeEach(() => {
+    now = START
+    jest.spyOn(Date, 'now').mockImplementation(() => now)
+  })
+
+  it('the rest of the batch stops without calling TikTok, with the same advice', async () => {
+    refuseOnce()
+    const refused = await send()
+    expect(isTikTokPendingShareHold(refused)).toBe(false)
+
+    for (let i = 0; i < 5; i++) {
+      now += 1000
+      const held = await send()
+      expect(isTikTokPendingShareHold(held)).toBe(true)
+      expect(isPreflightRejection(held)).toBe(true)
+      expect(failureKind('tiktok', parsePlatformError(held as Error, 'tiktok'))).toBe('retry')
+      expect((held as Error).message).toBe(TIKTOK_PENDING_SHARE_LIMIT_MESSAGE)
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('a post held does not lengthen the hold; a minute after the refusal TikTok is asked again', async () => {
+    refuseOnce()
+    await send()
+    now = START + PENDING_SHARE_HOLD_MS - 1
+    expect(isTikTokPendingShareHold(await send())).toBe(true)
+    // What a Retry pressed right after the refusal meets: it is dispatched a minute later.
+    now = START + PENDING_SHARE_HOLD_MS
+    expect(await send()).toBe('sent')
+    expect(await send()).toBe('sent')
+  })
+
+  it('still full a minute later: refused once more, and held again from there', async () => {
+    refuseOnce()
+    await send()
+    now += PENDING_SHARE_HOLD_MS
+    refuseOnce()
+    expect(isTikTokPendingShareHold(await send())).toBe(false)
+    now += 1000
+    expect(isTikTokPendingShareHold(await send())).toBe(true)
+    expect(inits()).toBe(2)
+  })
+
+  it('stops a post that was being prepared when the refusal came', async () => {
+    // The account as the route loaded it carries no mark; the stored one does.
+    mockAccounts.set('acc_tt', { tiktokPendingShareLimitAt: { toMillis: () => now } })
+    expect(isTikTokPendingShareHold(await send())).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('leaves other accounts alone, and an unreadable mark sends the post', async () => {
+    refuseOnce()
+    await send()
+    expect(await send({ ...ACCOUNT, id: 'acc_other' })).toEqual('sent')
+    mockAccountRead.mockRejectedValueOnce(new Error('UNAVAILABLE'))
+    expect(await send()).toBe('sent')
+  })
+
+  it('another refusal does not hold the account', async () => {
+    fetchMock.mockImplementationOnce(async () => ({ ok: false, status: 429, statusText: '', text: async () => '{"error":{"code":"rate_limit_exceeded"}}' }))
+    expect(String(await send())).toContain('429')
+    expect(await send()).toBe('sent')
+  })
+})
+
 describe('direct posting is unchanged', () => {
   it('posts through Direct Post with the caption and choices, after creator info', async () => {
     ;(fetchTikTokCreatorInfo as jest.Mock).mockResolvedValue({
@@ -148,6 +238,8 @@ describe('direct posting is unchanged', () => {
       }
       return { ok: true, status: 201, text: async () => '' }
     })
+    // The cap on videos waiting in the app is not one on direct posts.
+    mockAccounts.set('acc_tt', { tiktokPendingShareLimitAt: { toMillis: () => Date.now() } })
     const out = await publishToTikTok(ACCOUNT, post({ privacyLevel: 'PUBLIC_TO_EVERYONE', allowComments: true }))
     // Public, and TikTok gave no video id yet: processing on TikTok.
     expect(out).toEqual({ postId: 'v_pub_file~v2.1', publishId: 'v_pub_file~v2.1', processing: true })
