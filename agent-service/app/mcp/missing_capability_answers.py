@@ -106,6 +106,33 @@ _POLL = (
 # What a story carries only as a sticker added in the network's app.
 _STORY_STICKER = r"\b(links?|stickers?|polls?|encuestas?|question box(es)?|countdowns?|quiz(zes)?)\b"
 
+# Posts made again and again on a rhythm, or by an AI on its own: what an
+# Autopilot routine does. A rhythm counts only next to making posts, so a daily
+# report, a weekly metric or a posting limit is not one.
+_POSTS = r"(posts?|posting|content|tweets?|threads|reels?|stor(y|ies)|publicaci[oó]n(es)?|contenidos?)"
+_MAKE = (
+    r"(post|posting|creat(e|es|ing|ion)|publish(es|ing)?|schedul(e|es|ing)|draft(s|ing)?|writ(e|es|ing)|"
+    r"generat(e|es|ing)|publi(car|que)|program(ar|e)|crear?)"
+)
+_DAY = r"(mon|tues|wednes|thurs|fri|satur|sun)days?|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?"
+_RHYTHM = (
+    r"(daily|weekly|monthly|diari[oa]s?|diariamente|semanal(es|mente)?|"
+    rf"(every|each|cada) (single |other |\d+ )?(days?|weekdays?|weeks?|months?|mornings?|d[ií]as?|semanas?|mes(es)?|{_DAY})|"
+    r"todos los d[ií]as)"
+)
+_NOT_POSTING = (
+    r"\b(insights?|metrics?|analytics|stats|statistics|performance|reports?|followers?|engagement|limits?|quotas?|"
+    r"allowance|(best|optimal|preferred) (posting )?(times?|hours?|slots?)|posting (times?|hours?|slots?))\b"
+)
+_RECURRING = (
+    r"\bautopilot\b"
+    rf"|\b(recurring|recurrent(es?)?|repeating)\b[^.]{{0,60}}\b{_POSTS}\b"
+    rf"|\b{_POSTS}\b[^.]{{0,60}}\b(recurring|recurrent(es?)?|repeating|on repeat)\b"
+    rf"|^(?![\s\S]*{_NOT_POSTING})[\s\S]*(\b{_MAKE}\b[^.]{{0,80}}\b{_RHYTHM}\b|\b{_RHYTHM}\b[^.]{{0,60}}\b({_MAKE}|{_POSTS})\b)"
+    r"|\bautomatically (create|generate|write|draft)\b( (?!(for|to|from|on|in|of)\b)\w+){0,5} (posts|content)\b"
+    r"|\b(create|generate|write|draft)\b( (?!(for|to|from|on|in|of)\b)\w+){0,5} (posts|content) automatically\b"
+)
+
 # (patterns that must all match, answer). First match wins per topic; at most
 # three topics are answered, in this order.
 _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
@@ -265,6 +292,26 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "client cannot. Switch the routine to run from this AI's own scheduled task: "
         "manage_routine(action=\"update\", routine_id=..., trigger={\"kind\": \"own_scheduler\"}), then "
         "schedule the `setup.prompt` it returns in this client, or tell the user how to.",
+    ),
+    (
+        # #420: recurring posts are Autopilot. Asks to subscribe to a routine's
+        # event hear the rule above; asks about replies, the auto-reply one.
+        (
+            _RECURRING,
+            r"^(?!(?=[\s\S]*\b(subscribe|subscription|routine\.due)\b)[\s\S]*\b(routine|autopilot)\b)"
+            r"(?![\s\S]*\b(repl(y|ies|ying)|auto-?repl\w*)\b)",
+        ),
+        "Recurring posts are built in, as Autopilot routines: manage_routine(action=\"create\", "
+        "name=..., brief=<what each run posts>, account_ids=[...], cadence={\"kind\": \"weekly\", "
+        "\"days\": [1, 3, 5], \"time\": \"09:00\", \"timezone\": \"Europe/Madrid\"}) saves one (1 is "
+        "Monday, all seven days is daily; {\"kind\": \"every_n_days\", \"every_days\": 2, ...} is the "
+        "other cadence). `mode` is the user's choice: \"draft\" (the default) leaves drafts for "
+        "their approval, \"schedule\" and \"publish\" send posts without asking each time. An AI "
+        "writes the posts at each run; Antwork does not. By default (trigger \"own_scheduler\") "
+        "the runs come from this AI's own scheduled task: the answer's `setup.prompt` is that "
+        "task's text and `setup.steps` says where it goes, and until the task exists nothing "
+        "runs. manage_routine also lists, changes, pauses and deletes routines. The user can do "
+        "the same on the Autopilot page (`autopilotUrl`). Guide: https://antwork.io/docs/autopilot.",
     ),
     (
         (r"\byoutube\b", r"\b(caption|subtitle|srt|playlist|end screen|edit (the )?(title|description)|change (the )?(title|description)|update (the )?(title|description))s?\b"),
