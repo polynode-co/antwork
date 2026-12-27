@@ -1851,9 +1851,9 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
 
 # `source` is advertised as its three values, so a model picks one instead of
 # inventing "platform" or "connected". The argument stays a plain string: a
-# value outside the list still reaches `_discovery_args_error`, whose refusal
-# names the way on, rather than a pydantic `literal_error` dump. Omitted
-# (None), it follows the call's `handle` or `query` (`_resolve_source`).
+# value outside the list still reaches the tool, which reads it as an omitted
+# one, rather than a pydantic `literal_error` dump. Omitted (None), it follows
+# the call's `handle` or `query` (`_resolve_source`).
 _SourceArg = Annotated[
     str | None,
     WithJsonSchema({"type": "string", "enum": ["own", "search", "account"]}),
@@ -1883,10 +1883,11 @@ async def fetch_platform_posts(
     - `source="search"` with `query`;
     - `source="account"` with `handle`, another creator's public posts.
     With `source` omitted, a `handle` alone reads as `source="account"` and a
-    `query` alone as `source="search"` (the answer's `note` says so). Both
-    together, a `handle` or `query` with `source="own"`, a `source` outside
-    "own", "search" and "account", and a `cursor` other than an entry's
-    `nextCursor` as given are refused with `invalid_arguments`.
+    `query` alone as `source="search"` (the answer's `note` says so). Any
+    other `source` value reads as an omitted one, also said in `note`. A
+    `handle` and `query` together, either with `source="own"`, and a `cursor`
+    other than an entry's `nextCursor` as given are refused with
+    `invalid_arguments`.
 
     `source="own"` (default): the connected accounts' own posts, Antwork's or
     not, one entry per account in `accounts`, so two LinkedIn accounts come
@@ -1947,7 +1948,7 @@ async def fetch_platform_posts(
         account_id: One connected account; with search/account, whose sign-in makes the read.
         max_posts: Own posts per account (1-25, default 10); with search/account, the same as `limit`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        source: "own" (the connected accounts' own posts; what an omitted source reads when there is no query or handle), "search" (with query) or "account" (with handle). No other value.
+        source: "own" (the connected accounts' own posts; what an omitted source reads when there is no query or handle), "search" (with query) or "account" (with handle).
         query: Keywords or a #hashtag, at most 200 characters; goes with source="search", which an omitted source becomes (own posts take none).
         handle: A creator's handle (on Mastodon user@server); goes with source="account", which an omitted source becomes (own posts take none).
         since_days: How far back with search/account, 1-30 (default 7 for search, 30 for account; X search reaches 7). A value outside 1-30 is read as the nearer end, said in `note`.
@@ -1968,6 +1969,10 @@ async def fetch_platform_posts(
     # handle or a query alone and repeating the same call after the refusal
     # that named the missing `source` (#362).
     notes: list[str] = []
+    # A network's name as `source` picks that network when nothing else does.
+    named = _norm_platform(source)
+    if platform is None and account_id is None and named in VALID_PLATFORMS:
+        platform = named
     source, inferred = _resolve_source(source, query, handle)
     if inferred:
         notes.append(inferred)
@@ -2061,19 +2066,33 @@ _DISCOVERY_TERM_MAX = 200
 
 
 def _resolve_source(source: str | None, query: str | None, handle: str | None) -> tuple[str, str | None]:
-    """The `source` a call reads, and the note when it was inferred from an omitted one.
+    """The `source` a call reads, and the note when it was inferred.
 
-    Omitted, it is "account" with a handle alone, "search" with a query alone
-    and "own" otherwise; a handle and a query together stay "own", whose
-    refusal names the two reads. An explicit value is kept as given.
+    One of the three values is kept, whatever its case or quoting. Omitted, it
+    is "account" with a handle alone, "search" with a query alone and "own"
+    otherwise; a handle and a query together stay "own", whose refusal names
+    the two reads. Any other value reads as omitted: refused, models repeated
+    the same call (#424). Its note names the value and the other reads, so own
+    posts are never taken for the "trending" ones asked for.
     """
-    if source is not None:
-        return source, None
+    sent = (source or "").strip().strip("\"'`").strip()
+    if sent.lower() in _DISCOVERY_SOURCES:
+        return sent.lower(), None
     if handle is not None and query is None:
-        return "account", 'read as source="account" (a handle with no source).'
-    if query is not None and handle is None:
-        return "search", 'read as source="search" (a query with no source).'
-    return "own", None
+        read, why = "account", "a handle with no source"
+    elif query is not None and handle is None:
+        read, why = "search", "a query with no source"
+    else:
+        read, why = "own", ""
+    if sent:
+        note = f'source "{sent[:40]}" is not "own", "search" or "account"; read as source="{read}"'
+        if read == "own":
+            note += (
+                ", the connected accounts' own posts. Other people's posts are"
+                ' source="search" with query, or source="account" with handle'
+            )
+        return read, f"{note}."
+    return read, f'read as source="{read}" ({why}).' if why else None
 
 
 def _discovery_args_error(
@@ -2084,11 +2103,6 @@ def _discovery_args_error(
     since_days: int | None,
 ) -> str | None:
     """Why a `fetch_platform_posts` call's discovery arguments cannot run, or None."""
-    if source not in _DISCOVERY_SOURCES:
-        return (
-            'source is "own", "search" or "account". For the connected accounts\' own posts, leave source out'
-            ' (it defaults to "own"), with account_id or platform to pick them.'
-        )
     if source == "own":
         if query is None and handle is None:
             return 'since_days goes with source="search" or "account".' if since_days is not None else None

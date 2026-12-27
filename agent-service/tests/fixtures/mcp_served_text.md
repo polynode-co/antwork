@@ -269,10 +269,11 @@ Three reads, each with its own arguments:
 - `source="search"` with `query`;
 - `source="account"` with `handle`, another creator's public posts.
 With `source` omitted, a `handle` alone reads as `source="account"` and a
-`query` alone as `source="search"` (the answer's `note` says so). Both
-together, a `handle` or `query` with `source="own"`, a `source` outside
-"own", "search" and "account", and a `cursor` other than an entry's
-`nextCursor` as given are refused with `invalid_arguments`.
+`query` alone as `source="search"` (the answer's `note` says so). Any
+other `source` value reads as an omitted one, also said in `note`. A
+`handle` and `query` together, either with `source="own"`, and a `cursor`
+other than an entry's `nextCursor` as given are refused with
+`invalid_arguments`.
 
 `source="own"` (default): the connected accounts' own posts, Antwork's or
 not, one entry per account in `accounts`, so two LinkedIn accounts come
@@ -333,7 +334,7 @@ Args:
     account_id: One connected account; with search/account, whose sign-in makes the read.
     max_posts: Own posts per account (1-25, default 10); with search/account, the same as `limit`.
     workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    source: "own" (the connected accounts' own posts; what an omitted source reads when there is no query or handle), "search" (with query) or "account" (with handle). No other value.
+    source: "own" (the connected accounts' own posts; what an omitted source reads when there is no query or handle), "search" (with query) or "account" (with handle).
     query: Keywords or a #hashtag, at most 200 characters; goes with source="search", which an omitted source becomes (own posts take none).
     handle: A creator's handle (on Mastodon user@server); goes with source="account", which an omitted source becomes (own posts take none).
     since_days: How far back with search/account, 1-30 (default 7 for search, 30 for account; X search reaches 7). A value outside 1-30 is read as the nearer end, said in `note`.

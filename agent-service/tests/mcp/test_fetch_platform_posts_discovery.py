@@ -80,8 +80,39 @@ def test_discovery_needs_a_platform():
     assert calls["discovery"] == []
 
 
-def test_an_unknown_source_is_refused():
-    assert _call(platform="x", source="viral", query="ai")[0]["error"] == "invalid_arguments"
+def test_an_unknown_source_follows_the_term_sent_with_it():
+    result, calls = _call(platform="x", source="viral", query="ai")
+    assert calls["discovery"][0]["source"] == "search"
+    assert result["note"] == 'source "viral" is not "own", "search" or "account"; read as source="search".'
+    _, calls = _call(platform="x", source="creator", handle="someone")
+    assert calls["discovery"][0]["source"] == "account"
+
+
+def test_an_unknown_source_with_both_terms_is_still_two_reads():
+    result, calls = _call(platform="x", source="viral", query="ai", handle="someone")
+    assert result["error"] == "invalid_arguments"
+    assert "two reads" in result["message"]
+    assert calls["own"] == [] and calls["discovery"] == []
+
+
+def test_a_listed_source_is_read_whatever_its_case_or_quoting():
+    for sent in ("Own", ' "own" ', ""):
+        result, calls = _call(platform="x", source=sent)
+        assert len(calls["own"]) == 1
+        assert "note" not in result
+    _, calls = _call(platform="x", source="SEARCH", query="ai")
+    assert calls["discovery"][0]["source"] == "search"
+
+
+def test_a_network_name_as_source_picks_that_network():
+    result, calls = _call(source="LinkedIn")
+    assert calls["own"] == [{"actor_id": "user-1", "platform": "linkedin", "maxPosts": 10}]
+    assert 'source "LinkedIn"' in result["note"]
+    # A platform or an account already named wins.
+    _, calls = _call(source="linkedin", platform="x")
+    assert calls["own"][0]["platform"] == "x"
+    _, calls = _call(source="linkedin", account_id="acc-1")
+    assert "platform" not in calls["own"][0]
 
 
 def test_out_of_range_days_read_as_the_nearer_end_with_a_note():
@@ -110,17 +141,19 @@ def test_the_description_states_the_source_pairing_before_anything_else():
     assert "`nextCursor` as given" in lead
 
 
-def test_an_invented_source_reaches_the_refusal_that_names_the_default():
-    # "connected" with an own account_id meant the account's own posts.
+def test_an_invented_source_reads_own_posts_and_names_the_other_reads():
+    # "connected" with an own account_id meant the account's own posts; refused,
+    # the same call came back (#424).
     result, calls = _call(account_id="acc-1", source="connected", since_days=7)
-    assert result["error"] == "invalid_arguments"
-    assert 'source is "own", "search" or "account"' in result["message"]
-    assert "leave source out" in result["message"]
-    assert calls["own"] == [] and calls["discovery"] == []
+    assert calls["own"] == [{"actor_id": "user-1", "accountId": "acc-1", "maxPosts": 10}]
+    assert calls["discovery"] == []
+    assert 'source "connected" is not "own", "search" or "account"; read as source="own"' in result["note"]
+    assert 'source="search" with query' in result["note"]
+    assert "since_days applies" in result["note"]
 
 
 def test_an_invented_source_passes_argument_validation():
-    # The enum is advertised, not enforced, so the tool's own refusal answers.
+    # The enum is advertised, not enforced, so the tool reads the value itself.
     tool = next(t for t in server.mcp._tool_manager.list_tools() if t.name == "fetch_platform_posts")
     assert tool.fn_metadata.arg_model.model_validate({"source": "platform"}).source == "platform"
 
