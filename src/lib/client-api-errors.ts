@@ -41,7 +41,17 @@ function apiPath(input: RequestInfo | URL): string | null {
   }
 }
 
-type Capture = (properties: Record<string, unknown>) => void
+/**
+ * Workspace routes whose only `404` is their membership check. They answer it
+ * without a `code` (and say no more than "not found", on purpose), so the
+ * event names it here: a link opened signed in to another account, which
+ * `WorkspaceNotFound` explains on screen, is then counted apart from failures.
+ * Other workspace routes answer 404 for a missing workspace, post or account,
+ * so they are not listed.
+ */
+const MEMBERS_ONLY_404 = /^\/api\/workspace\/[^/]+\/(?:social-accounts|recurrences)$/
+
+type Capture =(properties: Record<string, unknown>) => void
 
 let installed = false
 
@@ -71,6 +81,7 @@ async function report(path: string, response: Response, method: string, capture:
     if ((response.headers.get('content-type') ?? '').includes('application/json')) {
       const body = (await response.clone().json()) as { code?: unknown; error?: unknown } | null
       if (typeof body?.code === 'string') code = body.code
+      else if (response.status === 404 && MEMBERS_ONLY_404.test(path)) code = 'not_workspace_member'
     }
   } catch {
     // error-reporting: log-only — a body we cannot read still counts, without its code.
