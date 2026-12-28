@@ -55,6 +55,6 @@ def test_post_failure_help_by_cause():
     assert help_links.post_failure_help("bluesky", "", "too large") == f"{TS}/post-failed#other-networks"
 
 
-def test_get_more_tools_answers_link_the_page():
+def test_find_other_options_answers_link_the_page():
     assert help_links.DOCS + "/mcp/troubleshooting#no-tool-for-that" in answer_for("something nobody has asked")
     assert "#no-tool-for-that" in answer_for("Read my Instagram DMs")

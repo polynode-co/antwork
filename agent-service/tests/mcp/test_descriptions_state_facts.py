@@ -128,12 +128,12 @@ async def surface() -> ServedSurface:
 async def test_the_scan_reads_everything_the_route_serves(surface):
     names = {tool.name for tool in surface.tools}
     # The registered tools, plus the one the analytics layer lists.
-    assert "create_post" in names and "get_more_tools" in names
+    assert "create_post" in names and "find_other_options" in names
     assert surface.instructions.startswith("Antwork drafts, schedules and publishes")
     wheres = {where for where, _ in surface.texts()}
     # Arguments the analytics layer adds are scanned too.
     assert "create_post: context" in wheres
-    assert "get_more_tools: context" in wheres
+    assert "find_other_options: context" in wheres
     for tool in surface.tools:
         assert tool.description.strip(), tool.name
 

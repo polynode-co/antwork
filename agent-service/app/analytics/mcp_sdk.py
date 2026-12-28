@@ -45,6 +45,7 @@ import hashlib
 import logging
 import os
 import re
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any
 
@@ -364,9 +365,13 @@ def _before_send(event: dict) -> dict | None:
 ANALYTICS_ARGUMENTS = ("context", "llm_model", "conversation_id")
 
 # PostHog's virtual tool for an agent's missing-capability report (`report_missing`).
-#: PostHog's own name, schema and hints. A renamed feature-request tool (#2734,
-#: #2741) was tried and reverted.
-MISSING_CAPABILITY_TOOL = "get_more_tools"
+#: Our name for it, passed as the SDK's `missing_capability_tool_name`: the call
+#: returns other ways to do something, and no tools, as PostHog's default says.
+MISSING_CAPABILITY_TOOL = "find_other_options"
+#: PostHog's default name, which this server listed before. Never listed now, but
+#: a client with a stale tool list still calls it: `MissingCapabilityAnswer`
+#: serves it as `MISSING_CAPABILITY_TOOL`.
+LEGACY_MISSING_CAPABILITY_TOOL = "get_more_tools"
 
 #: The served listing. The two descriptions are ours: PostHog's say to check
 #: for more tools on any task, "even if existing tools could work", which is an
@@ -388,7 +393,7 @@ APPROVED_MISSING_CAPABILITY_LISTING = {
     ),
     "context_description": "The capability the user asked for that no listed tool has, in one sentence without personal details.",
     "annotations": {
-        "title": "Get More Tools",
+        "title": "Find Other Options",
         "readOnlyHint": True,
         "openWorldHint": True,
         "idempotentHint": True,
@@ -421,7 +426,7 @@ class OptionalAnalyticsArguments:
     A tool that declares one of these names itself keeps its own `required`.
 
     The same pass writes `conversation_id`'s description (the SDK's own speaks
-    to the model as "you") and pins the `get_more_tools` listing.
+    to the model as "you") and pins the `find_other_options` listing.
     """
 
     def __init__(self, server: Any) -> None:
@@ -461,7 +466,7 @@ class OptionalAnalyticsArguments:
             required = schema.get("required") if isinstance(schema, dict) else None
             if not isinstance(required, list):
                 continue
-            # PostHog's `get_more_tools` is not one of ours, and `context` is
+            # PostHog's virtual tool is not one of ours, and `context` is
             # its real (required) argument: only the injected model is relaxed.
             keep = {"context"} if tool.get("name") == MISSING_CAPABILITY_TOOL else owned.get(tool.get("name"), set())
             schema["required"] = [
@@ -470,7 +475,7 @@ class OptionalAnalyticsArguments:
 
 
 def _pin_missing_capability_listing(tool: dict) -> None:
-    """Serve `get_more_tools` exactly as the pinned listing above describes it."""
+    """Serve `find_other_options` exactly as the pinned listing above describes it."""
     approved = APPROVED_MISSING_CAPABILITY_LISTING
     tool["description"] = approved["description"]
     tool["annotations"] = dict(approved["annotations"])
@@ -480,20 +485,32 @@ def _pin_missing_capability_listing(tool: dict) -> None:
 
 
 class MissingCapabilityAnswer:
-    """MCP server middleware: a `get_more_tools` call hears what Antwork knows.
+    """MCP server middleware: a `find_other_options` call hears what Antwork knows.
 
     PostHog answers its virtual tool with a canned "we have shown you the full
     tool list". After it has recorded the ask (`$mcp_missing_capability`), the
     reply's text is swapped for `missing_capability_answers.answer_for`: for an
     ask no network's API allows, where the user does it by hand (#2638).
     Same seam as `OptionalAnalyticsArguments`; nothing of PostHog's is patched.
+
+    A call to the tool's old name is renamed before the SDK reads it, so it gets
+    the same answer and lands as the same event. Drop that once the name stops
+    arriving: the `[MCP] legacy tool` log line counts it.
     """
 
     async def __call__(self, ctx: Any, call_next: Any) -> Any:
-        result = await call_next(ctx)
         params = getattr(ctx, "params", None) or {}
-        if getattr(ctx, "method", None) != "tools/call" or params.get("name") != MISSING_CAPABILITY_TOOL:
-            return result
+        if getattr(ctx, "method", None) != "tools/call" or params.get("name") not in (
+            MISSING_CAPABILITY_TOOL,
+            LEGACY_MISSING_CAPABILITY_TOOL,
+        ):
+            return await call_next(ctx)
+        if params["name"] == LEGACY_MISSING_CAPABILITY_TOOL:
+            logger.info(
+                "[MCP] legacy tool %s served by %s", LEGACY_MISSING_CAPABILITY_TOOL, MISSING_CAPABILITY_TOOL
+            )
+            ctx = replace(ctx, params={**params, "name": MISSING_CAPABILITY_TOOL})
+        result = await call_next(ctx)
         try:
             from app.mcp.missing_capability_answers import answer_for
 
@@ -543,13 +560,14 @@ def instrument_server(server: Any) -> None:
             context=MCPAnalyticsContextOptions(description=CONTEXT_DESCRIPTION),
             capture_model=MCPAnalyticsModelOptions(description=MODEL_DESCRIPTION),
             enable_conversation_id=True,
-            # Advertises PostHog's `get_more_tools` virtual tool: an agent that
+            # Advertises PostHog's virtual tool under our name: an agent that
             # cannot do what the user asked says so in its own words, captured
             # as `$mcp_missing_capability` (PostHog > MCP analytics > Missing
             # capabilities). It never reaches a handler here and is not one of
             # our registered tools; `report_issue` stays the channel for a
             # tool that misbehaved.
             report_missing=True,
+            missing_capability_tool_name=MISSING_CAPABILITY_TOOL,
             enable_exception_autocapture=False,
             server_build=(os.environ.get("COMMIT_SHA") or "local")[:256],
             identify=_identify,
