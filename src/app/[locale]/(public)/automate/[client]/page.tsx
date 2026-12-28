@@ -40,7 +40,9 @@ import {
   getClientFacts,
   getClientMark,
   getPlatformMark,
+  freePlanFaq,
   hasAutomationClient,
+  hasAutomationLeafPage,
   type AutomationLocale,
 } from '@/lib/automation-pages'
 import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
@@ -78,6 +80,10 @@ export const dynamicParams = false
  * band; terminal and IDE apps get a terminal. Antwork draws nothing inside any
  * of them since #1843: the result is text everywhere, with links into the web
  * app.
+ *
+ * Claude's hub (`leadsWithGuides`) differs in three places: the hero names the
+ * step that follows the button, its network guides come straight after the
+ * hero, each linked by the job it covers, and the FAQ opens with "Is it free?".
  */
 
 const LOCALES: AutomationLocale[] = ['en', 'es']
@@ -144,7 +150,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     ...p,
     mark: getPlatformMark(p.platform),
     card: PLATFORM_ANGLE[p.platform][l].card,
+    hasGuide: hasAutomationLeafPage(client, p.platform),
   }))
+  const guidesFirst = leadsWithGuides(client)
   const platformList = t.list(platforms.map((p) => p.displayName))
 
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
@@ -213,15 +221,48 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       ? `$ ${c.install}`
       : install?.kind === 'paste-url' && !catalogUrl
         ? c.install
-        : t.fine
+        : client === 'claude-desktop'
+          ? (
+              <>
+                <span className="block">{t.claudeNextStep}</span>
+                <span className="block">{t.fine}</span>
+              </>
+            )
+          : t.fine
   // The hero's primary, pinned to the bottom of a phone's viewport.
   const phoneBar = phoneBarFor(client, 'hub')
 
   // The client's own questions. "Can <client> post to social media?" is the
   // short-answer band above, so it is not asked again here; it still leads
   // the FAQ data, where the band's question and answer are the visible text.
-  const faq = clientAngle.faq ?? []
-  const faqData = [{ question: t.shortQuestion(c.name), answer: t.answer(client, c.name, c.installKind, platformList, chatApp) }, ...faq]
+  const clientFaq = clientAngle.faq ?? []
+  // The same answer the leaves give, first so it is the one shown open.
+  const free = guidesFirst ? freePlanFaq(l, c.name) : null
+  const faq = free
+    ? [
+        {
+          question: free.question,
+          answer: (
+            <>
+              {free.lead}
+              <Link
+                href="/pricing"
+                className="text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+              >
+                {free.linkText}
+              </Link>
+              {free.tail}
+            </>
+          ),
+        },
+        ...clientFaq,
+      ]
+    : clientFaq
+  const faqData = [
+    { question: t.shortQuestion(c.name), answer: t.answer(client, c.name, c.installKind, platformList, chatApp) },
+    ...(free ? [{ question: free.question, answer: free.answer }] : []),
+    ...clientFaq,
+  ]
 
   const otherApps = automationClients()
     .filter((id) => id !== client)
@@ -234,6 +275,61 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         how: t.installHow(id, facts.installKind),
       }
     })
+
+  // One row per network, all alike (antwork.pen, "Automate · platforms
+  // grid — D"): the logo, the name and which account it posts as.
+  const platformGrid = (items: typeof platforms, label: (name: string) => string = (name) => name) => (
+    <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {items.map((p) => (
+        <li key={p.platform}>
+          <Link
+            href={p.href as never}
+            className="group flex h-full min-h-[84px] items-center gap-3.5 px-[18px] py-3 bg-white border border-[#D8D3C9] rounded-[8px] hover:border-ink transition-colors"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] bg-band">
+              {p.mark ? (
+                <Image
+                  src={p.mark.src}
+                  alt=""
+                  aria-hidden
+                  width={24}
+                  height={24}
+                  unoptimized
+                  className={cn('h-6 w-6 object-contain', p.mark.invert && 'brightness-0')}
+                />
+              ) : null}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+              <span className="font-ibm-plex text-[16px] font-bold leading-tight text-ink">{label(p.displayName)}</span>
+              <span className="font-sans text-[13px] leading-[18px] text-ink-soft">{p.card.who}</span>
+            </span>
+            <ArrowRight
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-[#8C857D] transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+              strokeWidth={2}
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+
+  // Routing is the hub's real job: each card goes to the pair's guide where
+  // one exists, otherwise to the platform's rules page. A hub that leads with
+  // its guides names the job in each guide's link and lists the rest apart.
+  const platformsBand = (
+    <Band id="platforms" eyebrow={t.platformsEyebrow} title={t.platformsTitle(c.name)} sub={t.platformsSub} alt={guidesFirst}>
+      {guidesFirst ? (
+        <>
+          {platformGrid(platforms.filter((p) => p.hasGuide), (name) => t.guideLink(name, c.name))}
+          <h3 className="font-ibm-plex text-[20px] font-bold text-ink">{t.morePlatforms(c.name)}</h3>
+          {platformGrid(platforms.filter((p) => !p.hasGuide))}
+        </>
+      ) : (
+        platformGrid(platforms)
+      )}
+    </Band>
+  )
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -275,6 +371,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           )}
         </PhoneStickyBar>
       ) : null}
+
+      {guidesFirst ? platformsBand : null}
 
       {/* What it looks like once connected: a request, Antwork's steps and the
           result, in the client's own window. Not for a workflow tool, which
@@ -342,45 +440,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </div>
       </Band>
 
-      {/* Routing is the hub's real job: each card goes to the pair's guide
-          where one exists, otherwise to the platform's rules page. */}
-      <Band id="platforms" eyebrow={t.platformsEyebrow} title={t.platformsTitle(c.name)} sub={t.platformsSub}>
-        {/* One row per network, all alike (antwork.pen, "Automate · platforms
-            grid — D"): the logo, the name and which account it posts as. */}
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {platforms.map((p) => (
-            <li key={p.platform}>
-              <Link
-                href={p.href as never}
-                className="group flex h-full min-h-[84px] items-center gap-3.5 px-[18px] py-3 bg-white border border-[#D8D3C9] rounded-[8px] hover:border-ink transition-colors"
-              >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] bg-band">
-                  {p.mark ? (
-                    <Image
-                      src={p.mark.src}
-                      alt=""
-                      aria-hidden
-                      width={24}
-                      height={24}
-                      unoptimized
-                      className={cn('h-6 w-6 object-contain', p.mark.invert && 'brightness-0')}
-                    />
-                  ) : null}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                  <span className="font-ibm-plex text-[16px] font-bold leading-tight text-ink">{p.displayName}</span>
-                  <span className="font-sans text-[13px] leading-[18px] text-ink-soft">{p.card.who}</span>
-                </span>
-                <ArrowRight
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0 text-[#8C857D] transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
-                  strokeWidth={2}
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Band>
+      {guidesFirst ? null : platformsBand}
 
       {setupInHeroOnly ? null : (
         <>
@@ -390,7 +450,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         eyebrow={t.setupEyebrow}
         title={videoOnly ? t.videoBandTitle(c.name) : t.setupTitle(c.name, steps.length)}
         sub={videoOnly ? undefined : t.setupSub(client, c.name, clientAngle.prerequisite)}
-        alt
+        // The bands alternate: with the platforms moved up, this one flips.
+        alt={!guidesFirst}
       >
         {/* A plugin download needs no server URL; its fallback card has one.
             Nor does a client added from its official listing: ChatGPT's block
@@ -717,6 +778,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
 type Labels = (typeof LABELS)['en'] | (typeof LABELS)['es']
 
+/** Claude's hub: network guides straight after the hero, "Is it free?" first in the FAQ. */
+function leadsWithGuides(client: string): boolean {
+  return client === 'claude-desktop'
+}
+
 /** n8n and Make: automation tools that call Antwork from a workflow, unattended. */
 function isWorkflowTool(client: string): boolean {
   return client === 'n8n' || client === 'make'
@@ -845,8 +911,8 @@ type InstallKind = 'command' | 'paste' | 'deeplink'
  */
 const HUB_TEMPLATE_UPDATED = '2026-10-31'
 const HUB_UPDATED: Partial<Record<string, string>> = {
-  // Setup moved to Antwork's listing in Claude's plugin directory.
-  'claude-desktop': '2026-12-23',
+  // Network guides moved up, "Is it free?" added.
+  'claude-desktop': '2026-12-28',
   chatgpt: '2026-11-04',
   perplexity: '2026-11-28',
 }
@@ -874,9 +940,7 @@ const LABELS = {
     dotFieldPrefix: 'Antwork for',
     dotFieldLede: (c: string) => `Draft, schedule and publish to every network you use, without leaving ${c}.`,
     dotFieldButton: (client: string, c: string, kind: string) =>
-      client === 'claude-desktop'
-        ? 'Open Claude with Antwork'
-        : client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
+      client === 'claude-desktop' || client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
           ? `Open Antwork in ${c}`
           : `Add Antwork to ${c}`,
     dotFieldChips: (n: number) => [`${n} networks`, 'Drafts in your voice', 'You decide what goes out'],
@@ -902,6 +966,8 @@ const LABELS = {
         : isChatApp(client)
         ? `Connect ${list} once, then ask ${c} to draft, schedule and publish to all of them from one chat. Each post is written for its platform, and a post goes out when you ask, or on a schedule you set up.`
         : `Add Antwork to ${c}, then draft, schedule and publish to ${list} without leaving it: launch posts from a changelog, the same idea written for each account.`,
+    // Under Claude's hero button: what to do on the listing it opens.
+    claudeNextStep: 'Then click Add to Claude and sign in.',
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     fineWithKey: `Free for ${PLANS.free.accounts} social accounts. No card.`,
     templateLink: (c: string) => `Download the blog-to-social workflow for ${c}, with Slack approval`,
@@ -969,6 +1035,8 @@ const LABELS = {
     platformsEyebrow: 'Pick your platform',
     platformsTitle: (c: string) => `Where ${c} can post`,
     platformsSub: 'Each platform has its own rules. The guides cover the setup, what that platform accepts, and what to ask.',
+    guideLink: (p: string, c: string) => `Post to ${p} from ${c}`,
+    morePlatforms: (c: string) => `More networks ${c} can post to`,
     setupEyebrow: 'Set it up',
     setupTitle: (c: string, n: number) => `Connect ${c} in ${n} steps`,
     setupSub: (client: string, c: string, prerequisite?: string) =>
@@ -1109,9 +1177,7 @@ const LABELS = {
     dotFieldPrefix: 'Antwork para',
     dotFieldLede: (c: string) => `Redacta, programa y publica en todas tus redes sin salir de ${c}.`,
     dotFieldButton: (client: string, c: string, kind: string) =>
-      client === 'claude-desktop'
-        ? 'Abre Claude con Antwork'
-        : client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
+      client === 'claude-desktop' || client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
           ? `Abre Antwork en ${c}`
           : `Añade Antwork a ${c}`,
     dotFieldChips: (n: number) => [`${n} redes`, 'Borradores con tu voz', 'Tú decides qué sale'],
@@ -1137,6 +1203,7 @@ const LABELS = {
         : isChatApp(client)
         ? `Conecta ${list} una vez y pídele a ${c} que redacte, programe y publique en todas desde un solo chat. Cada publicación se escribe para su plataforma, y una publicación sale cuando tú lo pides, o según lo que dejes programado.`
         : `Añade Antwork a ${c} y redacta, programa y publica en ${list} sin salir de él: lanzamientos a partir de un changelog, la misma idea escrita para cada cuenta.`,
+    claudeNextStep: 'Después pulsa Add to Claude e inicia sesión.',
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     fineWithKey: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta.`,
     templateLink: (c: string) => `Descarga el flujo de blog a redes para ${c}, con aprobación en Slack`,
@@ -1204,6 +1271,8 @@ const LABELS = {
     platformsEyebrow: 'Elige tu plataforma',
     platformsTitle: (c: string) => `Dónde puede publicar ${c}`,
     platformsSub: 'Cada plataforma tiene sus reglas. Las guías cubren la configuración, qué acepta esa plataforma y qué pedir.',
+    guideLink: (p: string, c: string) => `Publica en ${p} desde ${c}`,
+    morePlatforms: (c: string) => `Más redes donde puede publicar ${c}`,
     setupEyebrow: 'Configúralo',
     setupTitle: (c: string, n: number) => `Conecta ${c} en ${n} pasos`,
     setupSub: (client: string, c: string, prerequisite?: string) =>
