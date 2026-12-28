@@ -34,7 +34,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const JSON_PATH = join(repoRoot, 'src/lib/automate-data-block.json')
 
 /** The platforms of `DATA_BLOCK_PAGES` in `src/lib/automate-data-block.ts` (a test keeps them equal). */
-export const PLATFORMS = ['facebook', 'linkedin', 'youtube']
+export const PLATFORMS = ['facebook', 'linkedin', 'x', 'youtube']
 export const MIN_POSTS = 50
 export const WEEKS = 7
 

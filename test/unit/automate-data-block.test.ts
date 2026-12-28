@@ -24,10 +24,15 @@ function runScript(expression: string): unknown {
 }
 
 describe('automate data block', () => {
-  it('is on the three test pages only', () => {
+  it('is on its six pages only', () => {
     expect(dataBlockFor('claude', 'youtube')).not.toBeNull()
     expect(dataBlockFor('claude', 'linkedin')).not.toBeNull()
+    expect(dataBlockFor('claude', 'x')).not.toBeNull()
     expect(dataBlockFor('chatgpt', 'facebook')).not.toBeNull()
+    expect(dataBlockFor('chatgpt', 'linkedin')).not.toBeNull()
+    expect(dataBlockFor('chatgpt', 'x')).not.toBeNull()
+    expect(DATA_BLOCK_PAGES).toHaveLength(6)
+    expect(dataBlockFor('claude', 'facebook')).toBeNull()
     expect(dataBlockFor('claude', 'tiktok')).toBeNull()
     expect(dataBlockFor('chatgpt', 'youtube')).toBeNull()
     expect(dataBlockFor('claude', 'instagram')).toBeNull()
@@ -71,7 +76,7 @@ describe('automate data block', () => {
       '2026-10-19', '2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30',
     ])
     const out = runScript(
-      "m.toDataFile([['youtube','last30',70],['youtube','2026-11-30',12],['linkedin','last30',10],['facebook','last30',60]], '2026-12-12')"
+      "m.toDataFile([['youtube','last30',70],['youtube','2026-11-30',12],['linkedin','last30',10],['x','last30',50],['facebook','last30',60]], '2026-12-12')"
     ) as { file: { last30: { from: string; to: string }; platforms: Record<string, { weeks: { posts: number }[] }> }; tooFew: string[] }
     expect(out.file.last30).toEqual({ from: '2026-11-12', to: '2026-12-11' })
     expect(out.file.platforms.youtube.weeks.at(-1)?.posts).toBe(12)
