@@ -256,6 +256,23 @@ describe('/automate link graph', () => {
       expect(src).toContain('href={p.href')
     })
 
+    // Claude's hub links its own guides by the job, ahead of every other band,
+    // and answers "Is it free?" from the plan table, on the page and in the
+    // FAQPage data alike.
+    it('the Claude hub leads with its guides and answers "Is it free?"', () => {
+      const src = read(HUB_ROUTE)
+      expect(src).toContain("return client === 'claude-desktop'\n}")
+      expect(src.indexOf('{guidesFirst ? platformsBand : null}')).toBeGreaterThan(src.indexOf('<DotFieldHero'))
+      expect(src.indexOf('{guidesFirst ? platformsBand : null}')).toBeLessThan(src.indexOf('id="prompts"'))
+      expect(src).toContain('guideLink: (p: string, c: string) => `Post to ${p} from ${c}`')
+      expect(src).toContain('guideLink: (p: string, c: string) => `Publica en ${p} desde ${c}`')
+      expect(src).toContain('freePlanFaq(l, c.name)')
+      expect(src).toContain('{ question: free.question, answer: free.answer }')
+      expect(automationPlatformsForClient('claude-desktop').filter((p) => p.href.startsWith('/automate/claude/'))).toHaveLength(
+        AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'claude-desktop').length
+      )
+    })
+
     // The point of the edge: every agent that drives a platform must be
     // reachable from the platform page, which is where the platform-first
     // reader lands. It used to land on the pair's own page; for 62 of the 64
