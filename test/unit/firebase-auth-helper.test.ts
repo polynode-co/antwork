@@ -96,7 +96,7 @@ describe('serveFirebaseAuthHelper', () => {
 describe('the page shown when the helper cannot be reached', () => {
   /** Runs the page's script with a fake `location`, `fetch` and timers. */
   async function run(answers: Array<{ ok: boolean } | Error>) {
-    const script = /<script>([^]*)<\/script>/.exec(helperUnavailablePage('en'))![1]
+    const script = helperUnavailablePage('en').split('<script>')[1].split('</script>')[0]
     const reload = jest.fn()
     const pageFetch = jest.fn(async () => {
       const next = answers.shift() ?? { ok: false }
