@@ -221,10 +221,12 @@ const nextConfig = {
   // `authDomain` (`SAME_ORIGIN_AUTH_HOSTS` in src/lib/config.ts), so the Google
   // sign-in popup opens `/__/auth/handler` here instead of on firebaseapp.com,
   // and the state the handler keeps while Google is open stays first-party in
-  // browsers that partition storage (every iOS browser). This proxies those
-  // paths to the project's own handler, as Firebase's guide on redirect
-  // sign-in in storage-partitioned browsers describes. `beforeFiles`, so no
-  // page route can shadow them; `src/proxy.ts` leaves `/__/` alone.
+  // browsers that partition storage (every iOS browser). `/api/firebase-auth`
+  // proxies those paths to the project's own handler, as Firebase's guide on
+  // redirect sign-in in storage-partitioned browsers describes. A route rather
+  // than an external rewrite, which answers a bare 500 the first time the
+  // connection fails (#437; `src/lib/firebase-auth-helper.ts`). `beforeFiles`,
+  // so no page route can shadow them; `src/proxy.ts` leaves `/__/` alone.
   async rewrites() {
     const firebaseProject =
       process.env.NEXT_PUBLIC_PROJECT_ID ||
@@ -232,7 +234,7 @@ const nextConfig = {
     const firebaseHandler = `https://${firebaseProject}.firebaseapp.com`
     return {
       beforeFiles: [
-        { source: '/__/auth/:path*', destination: `${firebaseHandler}/__/auth/:path*` },
+        { source: '/__/auth/:path*', destination: '/api/firebase-auth/:path*' },
         { source: '/__/firebase/init.json', destination: `${firebaseHandler}/__/firebase/init.json` },
       ],
     }
