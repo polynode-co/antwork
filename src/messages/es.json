@@ -15294,8 +15294,8 @@
     "pick": {
       "eyebrow": "{client} está conectado · último paso",
       "title": "¿Dónde debe publicar {client}?",
-      "body": "Conecta una cuenta ahora para que lo primero que le pidas a {client} funcione. Tus {free} primeras cuentas son gratis.",
-      "bodyIncluded": "Conecta una cuenta ahora para que lo primero que le pidas a {client} funcione.",
+      "body": "Conecta una cuenta ahora para que lo primero que le pidas a {client} funcione.",
+      "bodyFree": "Tus {free} primeras cuentas son gratis.",
       "later": "Puedes añadir más cuando quieras en Conexiones.",
       "skip": "Ahora no",
       "tip": "Cada plataforma abre su propio inicio de sesión y luego te trae de vuelta aquí.",
@@ -15303,7 +15303,7 @@
       "abandonedTiktok": "TikTok no te devolvió a Antwork, así que no se añadió nada. Inicia sesión primero en tiktok.com en este navegador (en un ordenador, el inicio de sesión con código QR de TikTok funciona con la app de TikTok de tu móvil) y elige TikTok otra vez. Si TikTok muestra un error, prueba a conectarla desde el móvil.",
       "checkoutCancelled": "Pago cancelado: esa cuenta no se ha añadido y no se ha cobrado nada. Elige otra o vuelve a ella más tarde.",
       "comingSoon": "Próximamente",
-      "bodyPlans": "Conecta una cuenta ahora para que lo primero que le pidas a {client} funcione. Tu plan incluye {limit, plural, one {# cuenta} other {# cuentas}}."
+      "bodyPlans": "Tu plan incluye {limit, plural, one {# cuenta} other {# cuentas}}."
     },
     "connected": {
       "meta": "{platform} · conectada",

@@ -1,13 +1,13 @@
 'use client';
 
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import { AuthProviderLite } from '@/components/auth/auth-context-lite';
 import { ErrorBoundary } from '@/components/common/error-boundary';
 import { GoogleOneTap } from '@/components/auth/google-one-tap';
 import { Toaster } from '@/components/ui/sonner';
 import { BlackFridayBar } from '@/components/promo/black-friday';
 import { HolidayTopBar, type HolidayServerOffer } from '@/components/promo/holiday';
-import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useRouteStyled } from '@/components/layout/critical-styles';
 
 // Flows a visitor is in the middle of (connecting an AI or an account, signing
@@ -33,7 +33,10 @@ export function PublicLayoutClient({
   /** The holiday sale as the server saw it at render (`holiday-offer.ts`), so the top bar's room is in the HTML. */
   holidayOffer?: HolidayServerOffer | null;
 }) {
-  const pathname = useSafePathname();
+  // Next's own hook, known on the server too: `useSafePathname` is null until
+  // an effect has run, so the promo bar was in the HTML of the pages that never
+  // carry it, and its removal moved the whole page up.
+  const pathname = usePathname();
   const promo = !NO_PROMO.test(pathname ?? '');
   // Hidden only for the moment after a client-side navigation from an
   // /automate page, whose inline CSS is its own, to a page that needs the

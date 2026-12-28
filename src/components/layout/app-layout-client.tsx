@@ -7,6 +7,7 @@ import { WorkspaceProvider, startWorkspaceReads } from '@/contexts/workspace-con
 import { prefetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client'
 import { workspaceIdInPath } from '@/lib/workspaces/workspace-id-in-path'
 import { prefetchTrialStatus } from '@/lib/billing/trial-status-client'
+import { prefetchConnectedClients } from '@/lib/connected-clients-head-start'
 import { BackgroundJobsProvider } from '@/contexts/background-jobs-context'
 import { BackgroundJobsTracker } from '@/components/ui/background-jobs-tracker'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -14,6 +15,15 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { BlackFridayAppStrip } from '@/components/promo/black-friday'
 import { HolidayTopBar } from '@/components/promo/holiday'
+
+// The auth provider reads the profile through this chunk, loaded on first use
+// so public pages go without it. Every page under this layout needs it, so it
+// starts with the layout's own code rather than after the auth check.
+if (typeof window !== 'undefined') {
+  import('@/lib/profile-store').catch(() => {
+    // error-reporting: log-only — a head start; the provider imports it again and reports a failure.
+  })
+}
 
 export function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const { currentWorkspace } = useWorkspace()
@@ -68,7 +78,9 @@ function WorkspaceReadsHeadStart() {
     if (started.current || !user || pathname === null) return
     started.current = true
     const workspaceId = workspaceIdInPath(pathname)
-    startWorkspaceReads(user.uid, workspaceId)
+    const onConnections = pathname.endsWith('/connections')
+    startWorkspaceReads(user.uid, workspaceId, { glanceFirst: onConnections })
+    if (onConnections) prefetchConnectedClients(user)
     if (workspaceId) {
       prefetchWorkspaceAccounts(user, workspaceId)
       prefetchTrialStatus(user)

@@ -11,5 +11,5 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
  * loader on the click itself, and Next can prefetch the fallback ahead of time.
  */
 export default function WorkspaceLoading() {
-  return <BrandedLoading variant="inline" className="min-h-[60vh]" />
+  return <BrandedLoading variant="inline" className="flex-1 min-h-[60vh]" />
 }

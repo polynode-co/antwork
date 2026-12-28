@@ -7,7 +7,8 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { Button } from '@/components/ui/button';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useSubscription } from '@/hooks/use-subscription';
-import { isExemptFromPaymentGuard } from '@/lib/auth-utils';
+import { isExemptFromPaymentGuard, stripLocalePrefix } from '@/lib/auth-utils';
+import { FIRST_ACCOUNT_PATH } from '@/lib/connections/first-account-setup';
 import { resolveRedirect, withReturnUrl } from '@/lib/auth-redirect';
 import { requiresEmailVerification } from '@/lib/email-verification';
 import { useTranslations } from 'next-intl';
@@ -95,6 +96,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
   // Auth-only routes require auth + email verification but skip payment checks
   const isPaymentExempt = isExemptFromPaymentGuard(pathname);
+
+  // This page draws itself while the check runs, inert, instead of the loader
+  // below (#358). Every other answer (sign in, verify, pay) is as elsewhere.
+  const paintsWhileChecking = stripLocalePrefix(pathname) === FIRST_ACCOUNT_PATH;
 
   // Compute the current authentication state
   const authState = useMemo((): AuthState => {
@@ -206,6 +211,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const renderContent = useMemo(() => {
     switch (authState.status) {
       case 'loading':
+        if (paintsWhileChecking) return <>{children}</>;
         return <BrandedLoading message={t('verifyingAccess')} size="sm" />;
 
       case 'authorized':
@@ -245,7 +251,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
       default:
         return <>{children}</>;
     }
-  }, [authState.status, children, t, retryProfileLoad]);
+  }, [authState.status, paintsWhileChecking, children, t, retryProfileLoad]);
 
   return renderContent;
 }

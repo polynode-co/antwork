@@ -135,7 +135,7 @@ describe('the consent history', () => {
 // The page is a client component and jsdom is not installed here, so these
 // read the source, like the other consent-page guards.
 describe('consent page wiring', () => {
-  const page = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/page.tsx'), 'utf8')
+  const page = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/consent-screen.tsx'), 'utf8')
 
   it('shows the note only on the repeat condition, and records decisions', () => {
     expect(page).toContain('const showRepeatNote = showsRepeatNote(expiredRepeats)')

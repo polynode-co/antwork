@@ -102,3 +102,24 @@ export async function fetchConsentRequest(
   const info = parseConsentRequest(body)
   return info ? { status: 'ok', info } : { status: 'error', error: new Error('consent-request: malformed body') }
 }
+
+/** The longest the server holds the card for the request; past it the browser's own read draws it. */
+const SERVER_READ_MS = 1500
+
+/**
+ * The same read from our server, so the first HTML can name the app that is
+ * asking. `null` for anything but a live request: an expired one, a failure or
+ * a slow answer are the browser's to read, show and report, as before.
+ */
+export async function readConsentRequestOnServer(
+  host: string | null,
+  requestId: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<ConsentRequestInfo | null> {
+  // Only the host matters, and only as a choice between the fixed origins in
+  // `agentServiceUrl`: a forged Host header cannot point this read elsewhere.
+  const load = await fetchConsentRequest(agentServiceUrl(`https://${host ?? ''}`), requestId, (input, init) =>
+    fetchImpl(input, { ...init, signal: AbortSignal.timeout(SERVER_READ_MS) })
+  )
+  return load.status === 'ok' ? load.info : null
+}

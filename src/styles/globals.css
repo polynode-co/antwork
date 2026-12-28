@@ -1288,3 +1288,14 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
 
 /* The holiday bar's Christmas lights: a slow fade, out of step bulb to bulb (`HolidayLights`). */
 @keyframes holiday-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* What the server's HTML shows to whom before the page knows who is asking:
+   `src/lib/first-paint-hint.ts` marks <html>, these pick the wrapper. No box
+   of their own, so the content lays out as it will without them. */
+[data-paint-for] { display: contents; }
+[data-paint-for='signed-in'],
+[data-paint-for='touch'],
+html[data-signed-in] [data-paint-for='signed-out'],
+html[data-touch] [data-paint-for='tabs'] { display: none; }
+html[data-signed-in] [data-paint-for='signed-in'],
+html[data-touch] [data-paint-for='touch'] { display: contents; }

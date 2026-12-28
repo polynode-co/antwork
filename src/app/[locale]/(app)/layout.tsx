@@ -3,6 +3,7 @@
 // components/layout/critical-styles.tsx).
 import '@/styles/globals.css'
 import type { Metadata } from 'next'
+import { preconnect } from 'react-dom'
 import { AppLayoutClient } from '@/components/layout/app-layout-client'
 import { IntlScope } from '@/i18n/intl-scope'
 
@@ -23,6 +24,10 @@ export default async function AppLayout({
   params: Promise<{ locale: string }>
 }) {
   const { locale } = await params
+  // The two services every signed-in page asks first: who is this, and what is
+  // theirs. Connected while the bundle loads.
+  preconnect('https://identitytoolkit.googleapis.com', { crossOrigin: 'anonymous' })
+  preconnect('https://firestore.googleapis.com', { crossOrigin: 'anonymous' })
   return (
     <IntlScope scope="app" locale={locale}>
       <AppLayoutClient>{children}</AppLayoutClient>

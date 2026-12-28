@@ -119,7 +119,7 @@ describe('googleStallsHere', () => {
 
 describe.each([
   ['login', 'src/app/[locale]/(public)/login/page.tsx'],
-  ['consent', 'src/app/[locale]/(public)/oauth/consent/page.tsx'],
+  ['consent', 'src/app/[locale]/(public)/oauth/consent/consent-screen.tsx'],
 ])('the %s page', (_name, file) => {
   const page = read(file)
 

@@ -72,13 +72,13 @@ describe('the first-account step waits for the workspace', () => {
   const step = readFileSync(join(process.cwd(), 'src/app/[locale]/(app)/setup/first-account/page.tsx'), 'utf8')
 
   it('reads the pending connect only once the step is on screen', () => {
-    expect(step).toContain('const hasWorkspace = !!currentWorkspace')
-    expect(step).toMatch(/if \(!hasWorkspace \|\| abandonCheckedRef\.current\) return\s+abandonCheckedRef\.current = true/)
-    expect(step).toContain('}, [hasWorkspace, connected, selectParam, searchParams])')
+    expect(step).toContain('const ready = settled && !!currentWorkspace')
+    expect(step).toMatch(/if \(!ready \|\| abandonCheckedRef\.current\) return\s+abandonCheckedRef\.current = true/)
+    expect(step).toContain('}, [ready, connected, selectParam, searchParams])')
   })
 
   it('counts a view only once the step is on screen', () => {
-    expect(step).toMatch(/useEffect\(\(\) => \{\s+if \(!hasWorkspace\) return\s+const key = connected \?\? 'pick'/)
-    expect(step).toContain('}, [hasWorkspace, client, connected])')
+    expect(step).toMatch(/useEffect\(\(\) => \{\s+if \(!ready\) return\s+const key = connected \?\? 'pick'/)
+    expect(step).toContain('}, [ready, client, connected])')
   })
 })

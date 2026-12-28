@@ -3,7 +3,7 @@ import { join } from 'path'
 
 // The consent page is a client component and jsdom is not installed here, so
 // these read the source, like the other consent-page guards.
-const consent = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/page.tsx'), 'utf8')
+const consent = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/consent-screen.tsx'), 'utf8')
 const between = (from: string, to: string) => consent.slice(consent.indexOf(from), consent.indexOf(to, consent.indexOf(from)))
 
 describe('consent page: the hand-back after Allow', () => {

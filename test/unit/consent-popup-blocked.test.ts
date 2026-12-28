@@ -39,7 +39,7 @@ describe('googleFailureNotice', () => {
 })
 
 describe('the consent page uses it', () => {
-  const page = read('src/app/[locale]/(public)/oauth/consent/page.tsx')
+  const page = read('src/app/[locale]/(public)/oauth/consent/consent-screen.tsx')
 
   it('classifies the failure instead of showing the raw message', () => {
     expect(page).toContain('googleFailureNotice(reason)')

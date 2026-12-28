@@ -5,8 +5,9 @@
 import { createHash } from 'crypto'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { DOM_GUARD_SCRIPT_HASH, consentCsp, isConsentPath, newCspNonce } from '@/lib/consent-csp'
+import { DOM_GUARD_SCRIPT_HASH, FIRST_PAINT_HINT_HASH, consentCsp, isConsentPath, newCspNonce } from '@/lib/consent-csp'
 import { DOM_MUTATION_GUARD_SOURCE } from '@/lib/dom-mutation-guard'
+import { FIRST_PAINT_HINT_SOURCE } from '@/lib/first-paint-hint'
 
 describe('consentCsp', () => {
   const policy = consentCsp('abc123')
@@ -36,6 +37,14 @@ describe('consentCsp', () => {
     expect(DOM_GUARD_SCRIPT_HASH).toBe(`'sha256-${digest}'`)
     const doc = readFileSync(join(process.cwd(), 'src/components/layout/html-document.tsx'), 'utf8')
     expect(doc).toContain('<script dangerouslySetInnerHTML={{ __html: DOM_MUTATION_GUARD_SOURCE }} />')
+  })
+
+  it('hashes the first-paint hint exactly as the consent page inlines it', () => {
+    const digest = createHash('sha256').update(FIRST_PAINT_HINT_SOURCE).digest('base64')
+    expect(FIRST_PAINT_HINT_HASH).toBe(`'sha256-${digest}'`)
+    expect(scriptSrc).toContain(FIRST_PAINT_HINT_HASH)
+    const page = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/page.tsx'), 'utf8')
+    expect(page).toContain('<script dangerouslySetInnerHTML={{ __html: FIRST_PAINT_HINT_SOURCE }} />')
   })
 
   it('makes a fresh nonce each time', () => {

@@ -11,9 +11,10 @@ import {
   consentRequestId,
   fetchConsentRequest,
   parseConsentRequest,
+  readConsentRequestOnServer,
 } from '@/lib/oauth-consent-request'
 
-const page = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/page.tsx'), 'utf8')
+const page = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/consent-screen.tsx'), 'utf8')
 
 function jsonResponse(status: number, body: unknown): Response {
   return { ok: status >= 200 && status < 300, status, json: async () => body } as Response
@@ -85,6 +86,41 @@ describe('fetchConsentRequest', () => {
   })
 })
 
+describe('readConsentRequestOnServer', () => {
+  const read = (impl: jest.Mock) => readConsentRequestOnServer('antwork.io', 'r1', impl as unknown as typeof fetch)
+
+  it('answers with a live request, and gives up rather than hold the page', async () => {
+    const live = jest.fn(async (_url: string, _init: RequestInit) => jsonResponse(200, { client_id: 'c1', client_name: 'Claude' }))
+    expect(await read(live)).toMatchObject({ clientId: 'c1', clientName: 'Claude' })
+    expect(live.mock.calls[0][1]).toMatchObject({ cache: 'no-store', signal: expect.any(AbortSignal) })
+  })
+
+  it('leaves an expired request or a failure to the browser', async () => {
+    expect(await read(jest.fn(async () => jsonResponse(400, { detail: { error: 'authorization_expired' } })))).toBeNull()
+    expect(await read(jest.fn(async () => jsonResponse(500, {})))).toBeNull()
+    expect(await read(jest.fn(async () => Promise.reject(new DOMException('slow', 'TimeoutError'))))).toBeNull()
+  })
+})
+
+describe('the card drawn from the server read', () => {
+  it('only words the card: decisions use what the browser read itself', () => {
+    expect(page).toContain("const clientId = requestInfo?.clientId ?? ''")
+    expect(page).toContain('const shownInfo = requestInfo ?? (requestLoad === null ? preview : null)')
+  })
+
+  it('has no control that works before auth and the request have answered', () => {
+    const card = page.slice(page.indexOf('const renderCard = '))
+    const disabled = [...card.matchAll(/disabled=\{([^}]*)\}/g)].map((m) => m[1])
+    expect(disabled.length).toBeGreaterThanOrEqual(9)
+    for (const expr of disabled) expect(expr).toMatch(/^pending \|\| /)
+    // Two more buttons show only after a press: another email once the link was
+    // sent, and Safari once Google was refused.
+    const afterPress = ['setLinkSent(false)', 'onClick={() => openInSafari()}']
+    for (const button of afterPress) expect(card).toContain(button)
+    expect(card.match(/<(button|input)\b/g)).toHaveLength(disabled.length + afterPress.length)
+  })
+})
+
 describe('agentServiceUrl', () => {
   it('prefers the env var, then the known origins', () => {
     expect(agentServiceUrl('https://antwork.io', 'https://tunnel.example')).toBe('https://tunnel.example')
@@ -114,7 +150,7 @@ describe('the consent page takes nothing but the request id from its URL', () =>
 
   it('names the return host from the server', () => {
     expect(page).toContain("t.rich('returnsTo'")
-    expect(page).toContain('requestInfo?.redirectHost')
+    expect(page).toContain('shownInfo?.redirectHost')
     for (const locale of ['en', 'es']) {
       const m = JSON.parse(readFileSync(join(process.cwd(), `src/messages/${locale}.json`), 'utf8'))
       expect(m.oauthConsent.returnsTo).toContain('{host}')

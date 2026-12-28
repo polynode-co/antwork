@@ -176,7 +176,8 @@ export function ConnectedAccountsList({
   const tTypes = useTranslations('socials.accountTypes');
   // The next post each account has queued, from the posts the workspace
   // context already holds — no request of its own.
-  const { scheduledPosts, currentWorkspace } = useWorkspace();
+  const { scheduledPosts, postsGlance, currentWorkspace } = useWorkspace();
+  const posts = postsGlance?.open ?? scheduledPosts;
   const tSchedule = useTranslations('socials.postingSchedule');
   const [scheduleFor, setScheduleFor] = useState<{ id: string; name: string } | null>(null);
   // Read once: "next" is relative to when the page opened, and a clock read
@@ -186,7 +187,7 @@ export function ConnectedAccountsList({
   const { nextPostAt, queued } = useMemo(() => {
     const next = new Map<string, Date>();
     const count = new Map<string, number>();
-    for (const p of scheduledPosts) {
+    for (const p of posts) {
       if (p.status !== 'scheduled' || !p.accountId || !p.scheduledFor) continue;
       const at = p.scheduledFor instanceof Date ? p.scheduledFor : new Date(p.scheduledFor);
       if (Number.isNaN(at.getTime())) continue;
@@ -196,7 +197,7 @@ export function ConnectedAccountsList({
       if (!prev || at < prev) next.set(p.accountId, at);
     }
     return { nextPostAt: next, queued: count };
-  }, [scheduledPosts, now]);
+  }, [posts, now]);
 
   // Newest first within each section: the order someone setting accounts up
   // expects. Not adjustable, on purpose.

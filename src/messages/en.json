@@ -15294,8 +15294,8 @@
     "pick": {
       "eyebrow": "{client} is connected · last step",
       "title": "Where should {client} post?",
-      "body": "Connect one account now, so the first thing you ask {client} works. Your first {free} accounts are free.",
-      "bodyIncluded": "Connect one account now, so the first thing you ask {client} works.",
+      "body": "Connect one account now, so the first thing you ask {client} works.",
+      "bodyFree": "Your first {free} accounts are free.",
       "later": "You can add more any time in Connections.",
       "skip": "Skip for now",
       "tip": "Each platform opens its own sign-in, then brings you back here.",
@@ -15303,7 +15303,7 @@
       "abandonedTiktok": "TikTok didn't send you back, so nothing was added. Log in at tiktok.com in this browser first (on a computer, TikTok's QR code log-in works with the TikTok app on your phone), then pick TikTok again. If TikTok shows an error, try connecting from your phone.",
       "checkoutCancelled": "Checkout cancelled, so that account wasn't added and nothing was charged. Pick another, or come back to it later.",
       "comingSoon": "Coming soon",
-      "bodyPlans": "Connect one account now, so the first thing you ask {client} works. Your plan includes {limit, plural, one {# account} other {# accounts}}."
+      "bodyPlans": "Your plan includes {limit, plural, one {# account} other {# accounts}}."
     },
     "connected": {
       "meta": "{platform} · connected",
