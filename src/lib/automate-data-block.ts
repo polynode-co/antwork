@@ -18,7 +18,14 @@ import data from './automate-data-block.json'
 export const DATA_BLOCK_MIN_POSTS = 50
 
 /** `<client slug>/<platform>` of the pages that carry the block, both locales. */
-export const DATA_BLOCK_PAGES = ['claude/youtube', 'claude/linkedin', 'chatgpt/facebook'] as const
+export const DATA_BLOCK_PAGES = [
+  'claude/youtube',
+  'claude/linkedin',
+  'claude/x',
+  'chatgpt/facebook',
+  'chatgpt/linkedin',
+  'chatgpt/x',
+] as const
 
 export interface DataBlockWeek {
   /** Monday the week starts, UTC, `YYYY-MM-DD`. */
