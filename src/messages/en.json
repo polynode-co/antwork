@@ -12516,11 +12516,11 @@
       "seePlans": "See plans"
     },
     "notFound": {
-      "title": "This workspace isn't in this account",
-      "body": "The link you opened belongs to a workspace this account can't open. It may belong to another account of yours.",
-      "bodyWithEmail": "You're signed in as {email}, and the link you opened belongs to a workspace this account can't open. It may belong to another account of yours.",
-      "switchAccount": "Sign in with another account",
-      "goToMyWorkspaces": "Go to my workspaces"
+      "title": "This workspace belongs to another Antwork account",
+      "body": "The account you're signed in with can't open it. If the other account is yours, switch to it.",
+      "bodyWithEmail": "You're signed in as {email}, which can't open it. If the other account is yours, switch to it.",
+      "switchAccount": "Switch account",
+      "goToMyWorkspaces": "Open my own workspace"
     }
   },
   "docsPlatforms": {

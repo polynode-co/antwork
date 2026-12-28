@@ -42,6 +42,8 @@ describe('WorkspaceNotFound', () => {
     expect(html).toContain('other@example.com')
     expect(html).toContain(locale === 'en' ? 'href="/home"' : `href="/${locale}/home"`)
     expect(html).toMatch(/<button[^>]*type="button"/)
+    expect(html).toContain(locale === 'en' ? 'belongs to another Antwork account' : 'es de otra cuenta de Antwork')
+    expect(html).toContain(locale === 'en' ? 'Switch account' : 'Cambiar de cuenta')
   })
 
   it('reads without an email', () => {

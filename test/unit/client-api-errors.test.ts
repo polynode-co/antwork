@@ -3,6 +3,8 @@
  * `/api/*`, from any fetch, with the route collapsed and the body's `code`,
  * throttled per route and status, and the caller's response untouched.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { collapseApiRoute, installClientApiErrorTracking, resetClientApiErrorTracking } from '@/lib/client-api-errors'
 
 const answer = (status: number, body?: unknown) =>
@@ -56,7 +58,31 @@ it('ignores success, other origins and non-API paths', async () => {
   expect(captured).toEqual([])
 })
 
-it('sends each route and status once a minute', async () => {
+it('names the membership refusal, and no other 404', async () => {
+  const id = 'Ex4mpleWorkspace0001'
+  const notFound = () => answer(404, { error: 'Workspace not found' })
+  const res = await call(`/api/workspace/${id}/social-accounts`, notFound())
+  expect(await res.json()).toEqual({ error: 'Workspace not found' })
+  await call(`/api/workspace/${id}/recurrences`, notFound())
+  await call(`/api/workspace/${id}/media`, notFound())
+  await call(`/api/workspace/${id}/social-accounts`, answer(500, { error: 'Failed to load social accounts.' }))
+  expect(captured.map((c) => [c.status, c.code])).toEqual([
+    [404, 'not_workspace_member'],
+    [404, 'not_workspace_member'],
+    [404, undefined],
+    [500, undefined],
+  ])
+})
+
+// `not_workspace_member` is read from the route and the status alone, which
+// holds while membership is the only thing these two routes answer 404 for.
+it.each(['social-accounts', 'recurrences'])('%s answers 404 only to a non-member', (route) => {
+  const source = readFileSync(join(process.cwd(), `src/app/api/workspace/[workspaceId]/${route}/route.ts`), 'utf8')
+  expect(source.match(/status: 404/g)).toHaveLength(1)
+  expect(source).toMatch(/if \(!\(await isWorkspaceMember\(userId, workspaceId\)\)\) \{\s*return NextResponse\.json\([^\n]*status: 404/)
+})
+
+it('sends each route and status once a minute',async () => {
   await call('/api/x', answer(500))
   await call('/api/x', answer(500))
   await call('/api/x', answer(502))

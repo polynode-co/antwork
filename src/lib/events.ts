@@ -764,7 +764,8 @@ export const EVENTS = {
    * collapsed to `:id`), `method`, `status`, the body's `code` when it sent
    * one. Every fetch, not only the ones written to report: the Connect button
    * disabled for trial users (#2903) was a silent `null` nobody reported.
-   * Throttled per route and status (`client-api-errors.ts`).
+   * Throttled per route and status (`client-api-errors.ts`), which also sets
+   * `code: not_workspace_member` on a workspace link the account cannot open.
    */
   CLIENT_API_ERROR: 'client_api_error',
 

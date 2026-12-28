@@ -12516,11 +12516,11 @@
       "seePlans": "Ver planes"
     },
     "notFound": {
-      "title": "Este espacio de trabajo no está en esta cuenta",
-      "body": "El enlace que abriste es de un espacio de trabajo al que esta cuenta no tiene acceso. Puede que sea de otra de tus cuentas.",
-      "bodyWithEmail": "Has iniciado sesión como {email}, y el enlace que abriste es de un espacio de trabajo al que esta cuenta no tiene acceso. Puede que sea de otra de tus cuentas.",
-      "switchAccount": "Entrar con otra cuenta",
-      "goToMyWorkspaces": "Ir a mis espacios de trabajo"
+      "title": "Este espacio de trabajo es de otra cuenta de Antwork",
+      "body": "La cuenta con la que has iniciado sesión no puede abrirlo. Si la otra cuenta es tuya, cambia a ella.",
+      "bodyWithEmail": "Has iniciado sesión como {email}, que no puede abrirlo. Si la otra cuenta es tuya, cambia a ella.",
+      "switchAccount": "Cambiar de cuenta",
+      "goToMyWorkspaces": "Abrir mi espacio de trabajo"
     }
   },
   "docsPlatforms": {

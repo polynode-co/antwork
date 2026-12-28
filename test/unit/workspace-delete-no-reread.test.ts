@@ -228,6 +228,20 @@ describe('a deleted workspace is not read again', () => {
 
     expect(ctx.workspaces.map((w) => w.id)).toEqual(['w2'])
   })
+
+  it('a member gets the page; a workspace of another account gets the screen, and its page never mounts', async () => {
+    expect(notFoundShown).toBe(0)
+
+    accountReads.length = 0
+    mockParam = 'someone-elses'
+    await render()
+    await flush()
+
+    expect(notFoundShown).toBeGreaterThan(0)
+    expect(accountReads).toEqual([])
+    expect(postReads).not.toContain('someone-elses')
+    expect(replaced).toEqual([])
+  })
 })
 
 describe('DeleteWorkspaceSection', () => {
