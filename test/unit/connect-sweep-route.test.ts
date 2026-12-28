@@ -9,6 +9,9 @@ jest.mock('@/lib/cron-auth', () => ({ verifyCloudSchedulerRequest: () => verify(
 const sweep = jest.fn()
 jest.mock('@/lib/socials/connect-attempts', () => ({ sweepAbandonedConnectAttempts: () => sweep() }))
 
+const countDrafts = jest.fn()
+jest.mock('@/lib/emails/waiting-drafts', () => ({ sweepWaitingDrafts: () => countDrafts() }))
+
 const logInfo = jest.fn()
 jest.mock('@/lib/log', () => ({ log: { info: (...a: unknown[]) => logInfo(...a) } }))
 
@@ -23,6 +26,7 @@ describe('connect-sweep cron', () => {
   beforeEach(() => {
     verify.mockReset()
     sweep.mockReset()
+    countDrafts.mockReset().mockResolvedValue({ quiet: 0, withDrafts: 0 })
     logInfo.mockReset()
     reportServerError.mockClear()
   })
@@ -45,10 +49,22 @@ describe('connect-sweep cron', () => {
       attempts_swept: 3,
       batch_full: false,
     })
-    const fields = logInfo.mock.calls[0][1] as Record<string, unknown>
-    for (const name of ['attempted', 'updated', 'failed', 'failure_rate_pct']) {
-      expect(fields).not.toHaveProperty(name)
+    for (const [, fields] of logInfo.mock.calls) {
+      for (const name of ['attempted', 'updated', 'failed', 'failure_rate_pct']) {
+        expect(fields).not.toHaveProperty(name)
+      }
     }
+  })
+
+  it('a failed drafts count is reported on its own and the sweep still runs', async () => {
+    verify.mockResolvedValue(true)
+    const error = new Error('count failed')
+    countDrafts.mockRejectedValue(error)
+    sweep.mockResolvedValue({ attemptsSwept: 0, batchFull: false })
+    const res = await GET()
+    expect(res.status).toBe(200)
+    expect(sweep).toHaveBeenCalled()
+    expect(reportServerError).toHaveBeenCalledWith(error, 'cron.waiting_drafts')
   })
 
   it('reports a failed sweep under a stable scope', async () => {

@@ -136,7 +136,7 @@ describe('went-quiet workflow (dry run)', () => {
 })
 
 describe('went-quiet email', () => {
-  const event = { platform: 'instagram' }
+  const event = { platform: 'instagram', post_id: 'post_1', workspace_id: 'ws_last', account_id: 'acc_1' }
   const read = (locale: 'en' | 'es', person: Props) => visibleText(renderLiquid(wentQuiet.html, event, locale, person))
 
   it('is registered and targets the email step of its workflow', () => {
@@ -151,23 +151,69 @@ describe('went-quiet email', () => {
     expect(wentQuiet.sender).toBe('iker')
   })
 
-  it('names the last platform and what is waiting, in both languages', () => {
-    const en = read('en', { social_count: 2 })
-    expect(en).toContain('your last Instagram post went out')
-    expect(en).toContain('2 connected accounts, ready to publish.')
-    expect(en).toContain('Any drafts you saved')
-    expect(en).toContain('Open Antwork')
-    expect(en).toContain('Draft my next Instagram post in my voice')
-    const es = read('es', { social_count: 1 })
-    expect(es).toContain('tu último post de Instagram')
-    expect(es).toContain('1 cuenta conectada, lista para publicar.')
-    expect(es).toContain('Abrir Antwork')
+  /** Everything the reader sees, HTML and plain text, plus the one button's link. */
+  const whole = (locale: 'en' | 'es', person: Props, props: Props = event) => {
+    const fill = (template: string) => renderLiquid(template, props, locale, person)
+    const html = fill(wentQuiet.html)
+    const text = fill(wentQuiet.text)
+    const links = [...html.matchAll(/href="([^"]*\/home\?[^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&'))
+    return { subject: fill(wentQuiet.subject), preheader: fill(wentQuiet.preheader), seen: visibleText(html), text, links }
+  }
+  const waiting = (n: number): Props => ({
+    waiting_drafts: n,
+    waiting_drafts_workspace_id: 'ws_drafts',
+    waiting_drafts_for: ['post_0', 'post_1'],
+  })
+
+  it.each([
+    ['en', 1, 'Your draft is waiting for you', '1 draft', 'Open my draft'],
+    ['en', 3, '3 drafts are waiting for you', '3 drafts', 'Open my 3 drafts'],
+    ['es', 1, 'Tu borrador te está esperando', '1 borrador', 'Abrir mi borrador'],
+    ['es', 3, 'Tienes 3 borradores esperándote', '3 borradores', 'Abrir mis 3 borradores'],
+  ] as const)('%s, %i waiting: says how many and opens them where they are', (locale, n, subject, count, cta) => {
+    const mail = whole(locale, waiting(n))
+    expect(mail.subject).toBe(subject)
+    expect(mail.preheader).toContain(String(n))
+    const url = `https://antwork.io${locale === 'es' ? '/es' : ''}/home?to=posts&status=draft&workspace=ws_drafts&utm_source=antwork&utm_medium=email&utm_campaign=went-quiet&utm_content=drafts`
+    expect(mail.links).toEqual([url])
+    expect(mail.text).toContain(`${cta}: ${url}`)
+    for (const body of [mail.seen, mail.text]) {
+      expect(body).toContain('Instagram')
+      expect(body).toContain(count)
+      expect(body).toContain(cta)
+      expect(body).not.toMatch(/<strong>|{[{%]/)
+    }
+  })
+
+  it.each([
+    ['none waiting', waiting(0)],
+    ['never counted', {}],
+    ['counted for an earlier quiet week', { ...waiting(3), waiting_drafts_for: ['post_old'] }],
+  ])('%s: no mention of saved drafts, and a new post for the last account', (_name, person) => {
+    for (const [locale, subject, cta] of [
+      ['en', 'Ready for your next post?', 'Write my next post'],
+      ['es', '¿Preparamos tu próximo post?', 'Escribir mi próximo post'],
+    ] as const) {
+      const mail = whole(locale, person)
+      expect(mail.subject).toBe(subject)
+      const url = `https://antwork.io${locale === 'es' ? '/es' : ''}/home?to=compose&workspace=ws_last&accountId=acc_1&platform=instagram&utm_source=antwork&utm_medium=email&utm_campaign=went-quiet&utm_content=new-post`
+      expect(mail.links).toEqual([url])
+      expect(mail.text).toContain(`${cta}: ${url}`)
+      for (const body of [mail.subject, mail.preheader, mail.seen, mail.text]) {
+        expect(body).not.toMatch(/\bdrafts?\b(?! (it|my next))|borrador/i)
+      }
+    }
+  })
+
+  it('a publish from before the event named its account falls back to the platform', () => {
+    const { links } = whole('en', {}, { ...event, account_id: undefined })
+    expect(links[0]).toContain('&workspace=ws_last&platform=instagram&')
   })
 
   it("says what Free still publishes only to people on Free, with Free's real numbers", () => {
     const line = `${PLANS.free.postsPerMonth} posts a month`
-    expect(read('en', { plan_tier: 'free', social_count: 1 })).toContain(`On Free you can still publish ${line}`)
-    expect(read('en', { plan_tier: 'builder', social_count: 1 })).not.toContain(line)
+    expect(read('en', { plan_tier: 'free' })).toContain(`On Free you can still publish ${line}`)
+    expect(read('en', { plan_tier: 'builder' })).not.toContain(line)
     expect(read('es', { plan_tier: 'free' })).toContain(`${PLANS.free.postsPerMonth} posts al mes`)
     const text = renderLiquid(wentQuiet.text, event, 'en', { plan_tier: 'free' })
     expect(text).toContain(`On Free you can still publish ${line}`)
@@ -178,10 +224,5 @@ describe('went-quiet email', () => {
       expect(body).not.toMatch(/[$€]|%\s*off|discount|descuento|coupon|cupón/i)
       expect(body).not.toContain('—')
     }
-  })
-
-  it('links back into the app with its own campaign', () => {
-    expect(wentQuiet.html).toContain('https://antwork.io/home?to=posts&amp;utm_source=antwork&amp;utm_medium=email&amp;utm_campaign=went-quiet')
-    expect(wentQuiet.text).toContain('https://antwork.io/es/home?to=posts&utm_source=antwork')
   })
 })

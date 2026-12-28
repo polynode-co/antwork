@@ -85,6 +85,7 @@ import { useTranslations } from 'next-intl'
 import { activation, trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { readComposeFocus, withoutComposeFocus, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
+import { accountForTarget, composeTargetFromSearch, withoutComposeTarget } from '@/lib/compose/compose-target'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { cn } from '@/lib/utils'
@@ -932,6 +933,21 @@ export default function ComposePage() {
       ? rawPlatforms
       : null
   }, [convertPlatformsToAccountIds])
+
+  // `?accountId=&platform=` (an email's "new post" button): a new post with
+  // that account selected, once this workspace's accounts are known. A post
+  // already started here is left as it is.
+  useEffect(() => {
+    const target = composeTargetFromSearch(window.location.search)
+    if (!target) return
+    const here = socialAccounts.filter(a => a.workspaceId === workspaceId && a.isActive)
+    if (here.length === 0) return
+    const accountId = accountForTarget(target, here)
+    const started = selectedPlatforms.length > 0 || Boolean(content.trim()) || mediaFiles.length > 0
+    if (accountId && !started) setSelectedPlatforms([accountId])
+    const cleared = withoutComposeTarget(window.location.href)
+    if (cleared) window.history.replaceState({}, '', cleared)
+  }, [socialAccounts, workspaceId, selectedPlatforms, content, mediaFiles])
 
   // Actually load the draft (internal function)
   // `asClone` is the Reuse path: the content comes from an existing post, but
