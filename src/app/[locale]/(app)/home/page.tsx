@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations } from 'next-intl';
 import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent';
+import { composeTargetFromSearch, composeTargetSearch } from '@/lib/compose/compose-target';
 import { SUGGESTION_KEYS } from '@/components/routines/routine-suggestions';
 import { NETWORKS_PARAM, SETUP_PARAM, firstAccountPath, parseNetworks, parseSetupClient } from '@/lib/connections/first-account-setup';
 
@@ -20,6 +21,8 @@ import { NETWORKS_PARAM, SETUP_PARAM, firstAccountPath, parseNetworks, parseSetu
  */
 /** Workspace pages `/home?to=` may forward to. */
 const HOME_TARGETS = ['agency', 'api-keys', 'compose', 'connections', 'posts', 'routines'] as const;
+/** `/home?to=…&workspace=<id>`: the workspace to open it in, when this person still has it. */
+const WORKSPACE_PARAM = 'workspace';
 
 function HomeRedirectContent() {
   const [mounted, setMounted] = useState(false);
@@ -145,6 +148,11 @@ function HomeRedirectContent() {
         }
       }
 
+      // An email about one workspace names it (the drafts waiting there). One
+      // they no longer have is ignored, so the link still opens the page.
+      const named = searchParams.get('to') ? searchParams.get(WORKSPACE_PARAM) : null;
+      targetWorkspace = workspaces.find(w => w.id === named) ?? targetWorkspace;
+
       // If still no workspace, use the first available
       if (!targetWorkspace && workspaces.length > 0) {
         targetWorkspace = workspaces[0];
@@ -247,7 +255,10 @@ function HomeRedirectContent() {
           // `status` rides along to Posts so an email can open the Drafts tab
           // (the review link a manager run ends with).
           const status = to === 'posts' ? searchParams.get('status') : null;
-          const tail = status && /^(draft|scheduled|published|failed)$/.test(status) ? `?status=${status}` : '';
+          // And the account to write for rides along to the composer.
+          const tail = status && /^(draft|scheduled|published|failed)$/.test(status)
+            ? `?status=${status}`
+            : to === 'compose' ? composeTargetSearch(composeTargetFromSearch(searchParams.toString())) : '';
           // `suggestion` opens the New routine form filled in with that ready-made routine (the day-3 Autopilot email).
           const suggestion = to === 'routines' ? searchParams.get('suggestion') : null;
           if (suggestion && (SUGGESTION_KEYS as readonly string[]).includes(suggestion)) {

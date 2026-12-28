@@ -3,8 +3,19 @@ import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { sweepAbandonedConnectAttempts } from '@/lib/socials/connect-attempts';
+import { sweepWaitingDrafts } from '@/lib/emails/waiting-drafts';
 
 export const dynamic = 'force-dynamic';
+
+/** Never fails the sweep it rides on: without a count, the email does not mention drafts. */
+async function countWaitingDraftsForEmail(): Promise<void> {
+  try {
+    const run = await sweepWaitingDrafts();
+    log.info('waiting drafts counted', { job: 'waiting_drafts', quiet: run.quiet, with_drafts: run.withDrafts });
+  } catch (error) {
+    await reportServerError(error, 'cron.waiting_drafts');
+  }
+}
 
 /**
  * Abandoned-connect sweep. Called by Cloud Scheduler every 15 minutes.
@@ -13,6 +24,9 @@ export const dynamic = 'force-dynamic';
  * minutes after it started into `social_connect_abandoned`
  * (`detected_by: 'server_sweep'`). The browser can only see an abandon in the
  * tab that started it; this sees every surface. See `connect-attempts.ts`.
+ *
+ * The drafts count for the "went quiet" email rides here too, because it has
+ * to be minutes old when the email sends. See `emails/waiting-drafts.ts`.
  */
 export async function GET() {
   try {
@@ -22,6 +36,8 @@ export async function GET() {
         { status: 401 }
       );
     }
+
+    await countWaitingDraftsForEmail();
 
     const result = await sweepAbandonedConnectAttempts();
 

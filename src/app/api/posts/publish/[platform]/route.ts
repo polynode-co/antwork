@@ -1563,6 +1563,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       EVENTS.POST_PUBLISHED,
       {
         platform,
+        // The "went quiet" email opens a new post for this account.
+        account_id: post.accountId ?? null,
         post_id: postId,
         workspace_id: workspaceId,
         created_via: post.createdVia ?? 'unknown',
