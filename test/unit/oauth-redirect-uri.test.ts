@@ -67,7 +67,7 @@ describe('the native app schemes match agent-service', () => {
 
 describe('the consent page checks before it navigates', () => {
   it('guards window.location.href with isAllowedRedirectUri', () => {
-    const page = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/page.tsx'), 'utf8')
+    const page = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/consent-screen.tsx'), 'utf8')
     const guard = page.indexOf('isAllowedRedirectUri(data.redirect_uri)')
     const navigate = page.indexOf('window.location.href = data.redirect_uri')
     expect(guard).toBeGreaterThan(-1)

@@ -77,7 +77,7 @@ describe('first-account setup', () => {
     expect(home).toContain('carry.set(SETUP_PARAM')
     expect(read('src/app/[locale]/(app)/workspace/new/page.tsx')).toContain('firstAccountPath(setupClient, undefined, undefined, undefined, true, parseNetworks(')
     // The consent page opens the tab through /home, never the step itself.
-    const consent = read('src/app/[locale]/(public)/oauth/consent/page.tsx')
+    const consent = read('src/app/[locale]/(public)/oauth/consent/consent-screen.tsx')
     expect(consent).toContain('/home?${SETUP_PARAM}=')
     expect(consent).not.toContain('/setup/first-account')
   })
@@ -106,7 +106,7 @@ describe('first-account setup', () => {
   })
 
   it('re-checks for accounts when the consent tab comes back into view', () => {
-    const consent = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/page.tsx'), 'utf8')
+    const consent = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/consent-screen.tsx'), 'utf8')
     expect(consent).toContain("window.addEventListener('focus', check)")
     expect(consent).toContain("document.addEventListener('visibilitychange', onVisible)")
   })
@@ -115,7 +115,7 @@ describe('first-account setup', () => {
     // On an iPhone (dev, 2026-10-10) the tab took over the connector's sign-in
     // view and Claude never received the hand-back. One Tap covered the page.
     const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
-    const consent = read('src/app/[locale]/(public)/oauth/consent/page.tsx')
+    const consent = read('src/app/[locale]/(public)/oauth/consent/consent-screen.tsx')
     expect(consent).toContain('const offersSetupStep = needsFirstAccount && opensTabs')
     // `offersSetupStep` is false on a touch device, so the tab never opens there.
     expect(consent).toContain('if (!offersSetupStep || !(navigator.userActivation?.isActive ?? false)) return')

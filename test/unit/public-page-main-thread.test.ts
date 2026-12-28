@@ -26,7 +26,7 @@ describe('startsPopupHelper', () => {
     // A new Google popup button elsewhere still works (the call passes the
     // resolver), but loses the warm start on a phone: add its route here.
     expect(read('src/app/[locale]/(public)/login/page.tsx')).toContain('signInWithGoogle')
-    expect(read('src/app/[locale]/(public)/oauth/consent/page.tsx')).toContain('signInWithGoogle')
+    expect(read('src/app/[locale]/(public)/oauth/consent/consent-screen.tsx')).toContain('signInWithGoogle')
   })
 })
 

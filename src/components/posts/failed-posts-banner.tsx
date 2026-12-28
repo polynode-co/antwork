@@ -38,13 +38,16 @@ function toMillis(value: unknown): number {
  * to think to open. This names the recent failures on every workspace page and
  * links there.
  *
- * Reads the posts the workspace context already loaded, so it costs no query.
+ * Reads the posts the workspace context holds, so it makes no query of its own.
  * Hidden on the posts page (the panel is right there). Dismissing remembers the
  * newest failure it was showing, so a later failure brings it back.
  */
 export function FailedPostsBanner({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations('posts.failedBanner')
-  const { scheduledPosts } = useWorkspace()
+  const { scheduledPosts, postsGlance } = useWorkspace()
+  // The glance only while the posts are on their way, so the banner is there
+  // from the page's first frame.
+  const posts = postsGlance?.open ?? scheduledPosts
   const pathname = useSafePathname()
   // Read in the first render, not an effect after it: an effect let the banner
   // in one frame late, pushing the page down under someone already reading it.
@@ -57,7 +60,7 @@ export function FailedPostsBanner({ workspaceId }: { workspaceId: string }) {
     const since = Date.now() - RECENT_MS
     let n = 0
     let latest = 0
-    for (const post of scheduledPosts) {
+    for (const post of posts) {
       if (post.status !== 'failed') continue
       const at = toMillis(post.updatedAt)
       if (at < since) continue
@@ -65,7 +68,7 @@ export function FailedPostsBanner({ workspaceId }: { workspaceId: string }) {
       latest = Math.max(latest, at)
     }
     return { count: n, newest: latest }
-  }, [scheduledPosts])
+  }, [posts])
 
   if (count === 0 || newest <= dismissedAt) return null
   // The posts page has the attention panel; compose is mid-task.

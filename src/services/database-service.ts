@@ -6,6 +6,8 @@ import {
   query,
   where,
   orderBy,
+  limit,
+  type QuerySnapshot,
   Timestamp,
   setDoc as firestoreSetDoc
 } from 'firebase/firestore';
@@ -53,6 +55,34 @@ function parseFirestoreDate(date: unknown): Date | undefined {
     if (!isNaN(parsed.getTime())) return parsed;
   }
   return undefined;
+}
+
+/** See `DatabaseService.getPostsGlance`. */
+export interface PostsGlance {
+  workspaceId: string;
+  /** The failed and the scheduled ones. */
+  open: ScheduledPost[];
+  hasPosts: boolean;
+}
+
+/**
+ * The posts in a snapshot, less the deleted ones. One without `scheduledFor`
+ * is left out too: the full read sorts by it, which already skips those.
+ */
+function livePosts(snapshot: QuerySnapshot): ScheduledPost[] {
+  return snapshot.docs
+    .filter((doc) => !doc.data().deletedAt && doc.data().scheduledFor !== undefined)
+    .map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
+        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+        publishedAt: parseFirestoreDate(data.publishedAt)
+      } as ScheduledPost;
+    });
 }
 
 export class DatabaseService {
@@ -141,21 +171,24 @@ export class DatabaseService {
     
     const snapshot = await getDocs(q);
     console.log('[DatabaseService] Found', snapshot.docs.length, 'posts for workspace', workspaceId);
-    const posts = snapshot.docs
-      .filter(doc => !doc.data().deletedAt)
-      .map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          ...data,
-          scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
-          createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-          updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-          publishedAt: parseFirestoreDate(data.publishedAt)
-        } as ScheduledPost;
-      });
+    const posts = livePosts(snapshot);
     console.log('[DatabaseService] Returning posts:', posts);
     return posts;
+  }
+
+  /**
+   * What a page that lists no posts needs to know about them before it draws:
+   * the failed ones (`FailedPostsBanner`), the scheduled ones (each account's
+   * next post on Connections) and whether there are any at all. A few
+   * documents where `getScheduledPostsByWorkspace` reads every post.
+   */
+  static async getPostsGlance(workspaceId: string): Promise<PostsGlance> {
+    const mine = where('workspaceId', '==', workspaceId);
+    const [open, some] = await Promise.all([
+      getDocs(query(collection(db, 'posts'), mine, where('status', 'in', ['failed', 'scheduled']))),
+      getDocs(query(collection(db, 'posts'), mine, limit(5))),
+    ]);
+    return { workspaceId, open: livePosts(open), hasPosts: livePosts(some).length > 0 };
   }
 
   // Hierarchy queries

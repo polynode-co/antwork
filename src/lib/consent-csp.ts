@@ -22,6 +22,7 @@
  */
 import { createHash, randomBytes } from 'crypto'
 import { DOM_MUTATION_GUARD_SOURCE } from '@/lib/dom-mutation-guard'
+import { FIRST_PAINT_HINT_SOURCE } from '@/lib/first-paint-hint'
 
 /** `/oauth/consent` and its locale-prefixed forms. */
 export function isConsentPath(pathname: string): boolean {
@@ -32,12 +33,17 @@ export function newCspNonce(): string {
   return randomBytes(16).toString('base64')
 }
 
+const scriptHash = (source: string) => `'sha256-${createHash('sha256').update(source).digest('base64')}'`
+
 /** The raw `<script>` in `HtmlDocument`'s head carries no nonce; it is allowed by hash. */
-export const DOM_GUARD_SCRIPT_HASH = `'sha256-${createHash('sha256').update(DOM_MUTATION_GUARD_SOURCE).digest('base64')}'`
+export const DOM_GUARD_SCRIPT_HASH = scriptHash(DOM_MUTATION_GUARD_SOURCE)
+
+/** The same for the raw `<script>` the consent page puts before its card (`first-paint-hint.ts`). */
+export const FIRST_PAINT_HINT_HASH = scriptHash(FIRST_PAINT_HINT_SOURCE)
 
 export function consentCsp(nonce: string, { dev = false }: { dev?: boolean } = {}): string {
   return [
-    `script-src 'nonce-${nonce}' 'strict-dynamic' ${DOM_GUARD_SCRIPT_HASH} 'self' https: 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
+    `script-src 'nonce-${nonce}' 'strict-dynamic' ${DOM_GUARD_SCRIPT_HASH} ${FIRST_PAINT_HINT_HASH} 'self' https: 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'self'",

@@ -12,6 +12,7 @@ import { SetupPromptCard } from './setup-prompt-card'
 import { FirstPromptCard } from './first-prompt-card'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
+import { headStartConnectedClients } from '@/lib/connected-clients-head-start'
 import { Link } from '@/i18n/routing'
 import { ONBOARDING_AI_CLIENT_KEY } from '@/lib/onboarding-questionnaire'
 
@@ -478,7 +479,9 @@ export function useConnectedClientsPolling(mode: InstallPanelMode, enabled = tru
     getServerSnapshot
   )
 
-  return active ? clients : null
+  if (!active || !user) return null
+  // Before the poll's first answer: the read the shell started, if it is in.
+  return clients ?? headStartConnectedClients(user.uid)
 }
 
 /* --------------------------------- modal ---------------------------------- */

@@ -64,7 +64,7 @@ import { noteAccountConnected } from '@/components/billing/trial-ending-banner'
 export default function ConnectionsPage() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
-  const { currentWorkspace, loading, scheduledPosts } = useWorkspace()
+  const { currentWorkspace, loading, scheduledPosts, postsGlance } = useWorkspace()
   const { user, userProfile } = useAuth()
   const onboardingDoneHere = useOnboardingDone(user?.uid)
   const { socialAccounts, allAccounts, loading: accountsLoading } = useSocialAccounts()
@@ -368,8 +368,10 @@ export default function ConnectionsPage() {
 
   if (loading || !currentWorkspace || (needsQuestionnaire && !midWebOnboarding && webOnboardingFlag === null)) {
     return (
-      <div className="flex items-center justify-center h-full w-full bg-paper">
-        <BrandedLoading />
+      // Inline and shrinkable: the full-height loader pushed the phone's tab
+      // bar off the screen, and it jumped back when the page came.
+      <div className="flex flex-1 min-h-0 items-center justify-center w-full bg-paper">
+        <BrandedLoading variant="inline" />
       </div>
     )
   }
@@ -379,8 +381,10 @@ export default function ConnectionsPage() {
     // same account again) is explained by the account manager, as it is
     // outside the flow; a plain success is shown by the flow's own list.
     const advice = Boolean(arrival.error || arrival.already || searchParams.get('notice'))
+    // Both flows cover the window (`fixed`), which leaves this place in the
+    // layout empty: held open, or the phone's tab bar jumps to the top.
     return (
-      <>
+      <div className="flex-1 min-h-0">
         <WebOnboardingFlow
           outcomeAdvice={advice ? <SocialsTab workspaceId={workspaceId} openRequest={openRequest} /> : undefined}
         />
@@ -393,12 +397,16 @@ export default function ConnectionsPage() {
             onConnected={handlePickerConnected}
           />
         )}
-      </>
+      </div>
     )
   }
 
   if (needsQuestionnaire) {
-    return <OnboardingQuestionnaire />
+    return (
+      <div className="flex-1 min-h-0">
+        <OnboardingQuestionnaire />
+      </div>
+    )
   }
 
   const aiRows = aiClientRows(connectedClients ?? [])
@@ -406,14 +414,19 @@ export default function ConnectionsPage() {
   // how many accounts, how many need you, when the AI last worked.
   const latestAi = aiRows.find((r) => r.lastActiveAt)
   const needYou = allAccounts.filter((a) => blockedKind(a) !== null).length
-  const subtitle = [
-    t('subtitleAccounts', { count: allAccounts.length }),
-    needYou > 0 ? t('subtitleNeedYou', { count: needYou }) : null,
-    latestAi ? t('subtitleAiUsed', { client: latestAi.name, ago: ago(latestAi.lastActiveAt) ?? '' }) : t('subtitleNoAi'),
-    currentWorkspace.name,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const subtitleAi = latestAi
+    ? t('subtitleAiUsed', { client: latestAi.name, ago: ago(latestAi.lastActiveAt) ?? '' })
+    : t('subtitleNoAi')
+  const subtitle = (
+    <>
+      {t('subtitleAccounts', { count: allAccounts.length })}
+      {needYou > 0 && ` · ${t('subtitleNeedYou', { count: needYou })}`}
+      {/* Its room only until the AI clients have been read: the words are about
+          as long either way, so the line does not wrap later. */}
+      <span className={connectedClients === null ? 'invisible' : undefined}>{` · ${subtitleAi}`}</span>
+      {` · ${currentWorkspace.name}`}
+    </>
+  )
 
   const aiSection = (
     <section id="connect-ai" className="flex flex-col gap-2.5 scroll-mt-6" aria-labelledby="your-ai-title">
@@ -432,7 +445,7 @@ export default function ConnectionsPage() {
       </div>
       <AiClientsTable
         clients={connectedClients}
-        hideFirstPrompt={socialAccounts.length > 0 && scheduledPosts.length === 0}
+        hideFirstPrompt={socialAccounts.length > 0 && scheduledPosts.length === 0 && !postsGlance?.hasPosts}
         footer={claudeConnected ? <ClaudeSkillStrip /> : undefined}
       />
     </section>

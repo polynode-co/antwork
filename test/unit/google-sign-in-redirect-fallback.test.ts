@@ -100,7 +100,7 @@ describe('the sign-in pages', () => {
   const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8')
 
   it('both take the result of a Google redirect when they load', () => {
-    for (const page of ['src/app/[locale]/(public)/login/page.tsx', 'src/app/[locale]/(public)/oauth/consent/page.tsx']) {
+    for (const page of ['src/app/[locale]/(public)/login/page.tsx', 'src/app/[locale]/(public)/oauth/consent/consent-screen.tsx']) {
       expect(read(page)).toMatch(/await completeGoogleRedirect\(\)/)
     }
   })

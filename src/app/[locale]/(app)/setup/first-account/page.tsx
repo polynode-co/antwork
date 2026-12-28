@@ -116,10 +116,15 @@ function FirstAccountStep() {
   const tPlatforms = useTranslations('firstAccount.platforms')
   const searchParams = useSearchParams()
   const router = useRouter()
-  const { user, userProfile, access } = useAuth()
+  const { user, userProfile, access, loading: authLoading } = useAuth()
   const { currentWorkspace, workspaces, setCurrentWorkspace, loading } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
-  const { subscription } = useSubscription()
+  const { subscription, loading: subscriptionLoading } = useSubscription()
+  // The auth guard draws this page while it is still checking
+  // (`paintsWhileChecking`), so the step's card is on screen from the server's
+  // HTML. Until the check has settled the card is only a picture: nothing on it
+  // can be pressed, and the effects that write or count wait too.
+  const settled = !authLoading && !!userProfile && !(subscriptionLoading && !subscription)
 
   const namedClient = parseSetupClient(searchParams.get('client'))
   const client = namedClient ?? t('yourAi')
@@ -163,13 +168,13 @@ function FirstAccountStep() {
   // screen, so that one reopens the Professional-account
   // question with the fix under it.
   //
-  // Not before the workspace is there: until then the step is a spinner, and
-  // the record is consumed as it is read, so a check made then is a notice
-  // nobody sees (#3486).
+  // Not before the step is ready: the record is consumed as it is read, so a
+  // check made for a visitor the guard then sends elsewhere is a notice nobody
+  // sees (#3486).
   const abandonCheckedRef = useRef(false)
-  const hasWorkspace = !!currentWorkspace
+  const ready = settled && !!currentWorkspace
   useEffect(() => {
-    if (!hasWorkspace || abandonCheckedRef.current) return
+    if (!ready || abandonCheckedRef.current) return
     abandonCheckedRef.current = true
     if (connected || selectParam || searchParams.get('notice')) {
       // An outcome came back, so the pending connect is accounted for.
@@ -193,14 +198,14 @@ function FirstAccountStep() {
       forgetInstagramConfirmed()
       setInstagramCheckOpen(true)
     }
-  }, [hasWorkspace, connected, selectParam, searchParams])
+  }, [ready, connected, selectParam, searchParams])
 
   // Straight from the consent page with an account already connected (the
   // consent page read "none" before the user connected one in another tab):
   // nothing to ask, so show the connected screen for that account. Only this
   // arrival: "Add another account" opens the same list on purpose.
   useEffect(() => {
-    if (!fromConsent || connected || hasPicker || !user?.uid) return
+    if (!fromConsent || connected || hasPicker || !settled || !user?.uid) return
     let cancelled = false
     void fetchOwnedAccounts(user)
       .then((accounts) => {
@@ -216,7 +221,7 @@ function FirstAccountStep() {
     return () => {
       cancelled = true
     }
-  }, [fromConsent, connected, hasPicker, user, client, router])
+  }, [fromConsent, connected, hasPicker, settled, user, client, router])
 
   // Re-armed on every visit to the list, so a second "Add another account"
   // comes back here too. The connected screen is the end: it clears it.
@@ -234,10 +239,10 @@ function FirstAccountStep() {
       : t('tabTitle.pick', { client })
   }, [client, connected, t])
 
-  // A view is the step on screen, not its loading spinner.
+  // A view is the step in use, not its picture or its loading spinner.
   const viewTracked = useRef<string | null>(null)
   useEffect(() => {
-    if (!hasWorkspace) return
+    if (!ready) return
     const key = connected ?? 'pick'
     if (viewTracked.current === key) return
     viewTracked.current = key
@@ -246,7 +251,7 @@ function FirstAccountStep() {
       state: connected ? 'connected' : 'pick',
       ...(connected ? { platform: connected } : {}),
     })
-  }, [hasWorkspace, client, connected])
+  }, [ready, client, connected])
 
   // How many free accounts are left, owner-wide, for "N more free". Same rule
   // the picker prices with; the server is still the authority on the charge.
@@ -285,14 +290,16 @@ function FirstAccountStep() {
   // with none and would spin forever. Pick the last-used workspace, else
   // the first; with none at all, /home is what creates one, so go back through it.
   useEffect(() => {
-    if (loading || currentWorkspace) return
+    // Selecting writes the last-used workspace to the profile, so not before
+    // the profile is there.
+    if (!settled || loading || currentWorkspace) return
     if (workspaces.length === 0) {
       router.replace(`/home?${SETUP_PARAM}=${encodeURIComponent(client)}`)
       return
     }
     const last = workspaces.find((w) => w.id === userProfile?.lastWorkspaceId)
     void setCurrentWorkspace(last ?? workspaces[0])
-  }, [loading, currentWorkspace, workspaces, userProfile?.lastWorkspaceId, setCurrentWorkspace, router, client])
+  }, [settled, loading, currentWorkspace, workspaces, userProfile?.lastWorkspaceId, setCurrentWorkspace, router, client])
 
   const startConnect = async (platform: ConnectPlatform) => {
     if (!user || !currentWorkspace || starting) return
@@ -322,10 +329,11 @@ function FirstAccountStep() {
     router.push('/home')
   }
 
-  // Only until a workspace is selected. `loading` alone must not swap the step
-  // for a spinner: WorkspaceNameField refreshes the list on mount, and
-  // unmounting it here would make it mount, and refresh, again.
-  if (!currentWorkspace) return <BrandedLoading />
+  // The connected screen names the account, so it waits for the workspace.
+  // `loading` alone must not swap the step for a spinner: WorkspaceNameField
+  // refreshes the list on mount, and unmounting it here would make it mount,
+  // and refresh, again.
+  if (connected && !currentWorkspace) return <BrandedLoading />
 
   const platformName = connected ? tPlatforms(`${connected}.name`) : ''
   const account = connected
@@ -339,7 +347,17 @@ function FirstAccountStep() {
   const title = 'font-ibm-plex text-[25px] sm:text-[30px] leading-[1.1] font-bold text-ink text-center'
   const sub = 'text-[14px] sm:text-[14.5px] leading-[1.55] text-ink-soft text-center'
 
-  return (
+  // What the user's plan adds to the sentence under the title. Its room is
+  // kept until the subscription says which, so the card does not grow.
+  const planLine = subscription?.plans
+    ? subscription.plans.accountLimit === null
+      ? null
+      : t('pick.bodyPlans', { limit: subscription.plans.accountLimit })
+    : allowance === null
+      ? null
+      : t('pick.bodyFree', { free: allowance })
+
+  const step = (
     <div className="h-svh overflow-auto bg-band">
       <div className="min-h-full flex flex-col items-center justify-center gap-5 px-4 py-6 sm:py-12">
         {connected ? (
@@ -422,13 +440,12 @@ function FirstAccountStep() {
                 <div className="w-full flex flex-col items-center gap-2">
                   <p className={`${EYEBROW} text-ok`}>{t('pick.eyebrow', { client })}</p>
                   <h1 className={title}>{t('pick.title', { client })}</h1>
-                  <p className={sub}>{subscription?.plans
-                      ? subscription.plans.accountLimit === null
-                        ? t('pick.bodyIncluded', { client })
-                        : t('pick.bodyPlans', { client, limit: subscription.plans.accountLimit })
-                      : allowance === null
-                        ? t('pick.bodyIncluded', { client })
-                        : t('pick.body', { client, free: allowance })}</p>
+                  <p className={sub}>
+                    {t('pick.body', { client })}{' '}
+                    {/* A block of its own: added to the sentence before it, the
+                        browser counts the whole paragraph as drawn again. */}
+                    {planLine && <span className={`block ${ready ? '' : 'invisible'}`}>{planLine}</span>}
+                  </p>
                 </div>
               </div>
               {checkoutCancelled && (
@@ -538,7 +555,7 @@ function FirstAccountStep() {
           </>
         )}
       </div>
-      {picker && (
+      {ready && picker && (
         <AccountPickerModal
           platform={picker.platform}
           sessionId={picker.sessionId}
@@ -548,6 +565,23 @@ function FirstAccountStep() {
         />
       )}
     </div>
+  )
+
+  // Until the step is ready: the card for a browser that holds a session, the
+  // loader for one that does not (the guard is about to send it to sign in).
+  // `first-paint-hint.ts` picks. The card keeps its place when it becomes
+  // usable, so it is not drawn again.
+  return (
+    <>
+      {!ready && (
+        <div data-paint-for="signed-out">
+          <BrandedLoading />
+        </div>
+      )}
+      <div className="contents" data-paint-for={ready ? undefined : 'signed-in'} inert={!ready}>
+        {step}
+      </div>
+    </>
   )
 }
 

@@ -6,7 +6,7 @@ import { auth } from '@/lib/firebase';
 import { isPermissionDenied } from '@/lib/firestore-errors';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
-import { DatabaseService } from '@/services/database-service';
+import { DatabaseService, type PostsGlance } from '@/services/database-service';
 import { Workspace, ScheduledPost } from '@/types/database';
 
 interface WorkspaceContextType {
@@ -28,6 +28,12 @@ interface WorkspaceContextType {
   goneWorkspaceIds: ReadonlySet<string>;
   loading: boolean;
   postsLoading: boolean;
+  /**
+   * What is known of the current workspace's posts while the first full read
+   * is still on its way, on a page that asked for it (`startWorkspaceReads`).
+   * `null` once the posts are here.
+   */
+  postsGlance: PostsGlance | null;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefined);
@@ -46,6 +52,7 @@ const HEAD_START_MS = 10_000;
 type HeadStart<T> = { key: string; at: number; promise: Promise<T> };
 let listHeadStart: HeadStart<Workspace[]> | null = null;
 let postsHeadStart: HeadStart<ScheduledPost[]> | null = null;
+let glanceHeadStart: HeadStart<PostsGlance> | null = null;
 
 function startRead<T>(key: string, read: () => Promise<T>): HeadStart<T> {
   const promise = read();
@@ -63,11 +70,40 @@ function takeRead<T>(hit: HeadStart<T> | null, key: string, read: () => Promise<
   });
 }
 
-export function startWorkspaceReads(uid: string, workspaceId: string | null): void {
+/**
+ * `glanceFirst`: for a page that lists no posts (Connections). It opens on the
+ * glance (`postsGlance`), and the full read, which grows with the workspace,
+ * follows it instead of competing with it for the connection.
+ */
+export function startWorkspaceReads(
+  uid: string,
+  workspaceId: string | null,
+  { glanceFirst = false }: { glanceFirst?: boolean } = {}
+): void {
   listHeadStart = startRead(uid, () => DatabaseService.getWorkspacesByUser(uid));
-  if (workspaceId) {
-    postsHeadStart = startRead(workspaceId, () => DatabaseService.getScheduledPostsByWorkspace(workspaceId));
+  glanceHeadStart = null;
+  if (!workspaceId) return;
+  const readPosts = () => DatabaseService.getScheduledPostsByWorkspace(workspaceId);
+  if (!glanceFirst) {
+    postsHeadStart = startRead(workspaceId, readPosts);
+    return;
   }
+  const glance = startRead(workspaceId, () => DatabaseService.getPostsGlance(workspaceId));
+  glanceHeadStart = glance;
+  const glanceDone = glance.promise.catch(() => {
+    // error-reporting: log-only — the posts are read next either way, and that read reports its own failure.
+  });
+  postsHeadStart = startRead(workspaceId, () => glanceDone.then(readPosts));
+}
+
+function takePostsGlance(workspaceId: string): Promise<PostsGlance | null> | null {
+  const hit = glanceHeadStart;
+  glanceHeadStart = null;
+  if (!hit || hit.key !== workspaceId || Date.now() - hit.at >= HEAD_START_MS) return null;
+  return hit.promise.catch(() => {
+    // error-reporting: log-only — without it the page waits for the posts, whose read reports its own failure.
+    return null;
+  });
 }
 
 function takeWorkspaceList(uid: string): Promise<Workspace[]> | null {
@@ -89,6 +125,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [postsLoading, setPostsLoading] = useState(false);
+  const [postsGlance, setPostsGlance] = useState<PostsGlance | null>(null);
   // The user whose workspaces have loaded at least once. `loading` means "no
   // list yet", not "a refresh is in flight": pages render a spinner in place of
   // their content while it is true, so a refresh that set it again unmounted
@@ -207,6 +244,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         // costs a redirect on the next visit.
         console.error('Error updating last workspace ID:', profileError);
       });
+      let postsSettled = false;
+      setPostsGlance(null);
+      void takePostsGlance(workspace.id)?.then((glance) => {
+        if (!postsSettled) setPostsGlance(glance);
+      });
       try {
         // Fetch all posts for this workspace, or take the read started
         // early (`startWorkspaceReads`).
@@ -215,6 +257,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         reportClientFailure(error, 'workspace_context.fetch_posts');
       } finally {
+        postsSettled = true;
+        setPostsGlance(null);
         setPostsLoading(false);
       }
     }
@@ -259,6 +303,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         goneWorkspaceIds,
         loading,
         postsLoading,
+        postsGlance,
       }}
     >
       {children}

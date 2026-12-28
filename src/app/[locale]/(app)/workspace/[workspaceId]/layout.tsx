@@ -33,6 +33,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     refreshData,
     goneWorkspaceIds,
     postsLoading,
+    postsGlance,
   } = useWorkspace()
   const params = useParams()
   const router = useRouter()
@@ -121,7 +122,9 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
       live = false
     }
   }, [user])
-  const bannersSettled = isCurrent && !postsLoading && trialReadyFor === user?.uid
+  // Connections lists no posts, so there the glance is enough.
+  const postsKnown = !postsLoading || postsGlance?.workspaceId === workspaceId
+  const bannersSettled = isCurrent && postsKnown && trialReadyFor === user?.uid
   const [opened, setOpened] = useState(false)
   // Latched during render, React's pattern for state that follows a prop.
   if (bannersSettled && !opened) setOpened(true)

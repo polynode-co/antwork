@@ -49,7 +49,7 @@ describe('where storage can vanish', () => {
   const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 
   it('the consent page swaps a refused close without storage for a reload card', () => {
-    const page = read('src/app/[locale]/(public)/oauth/consent/page.tsx')
+    const page = read('src/app/[locale]/(public)/oauth/consent/consent-screen.tsx')
     const notNow = page.slice(page.indexOf('const handleNotNow = '), page.indexOf('// Swap to the restart screen'))
     expect(notNow).toContain('setStorageLost(localStorageLost())')
     expect(page).toContain('if (storageLost) {')

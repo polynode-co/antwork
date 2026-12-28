@@ -10,16 +10,20 @@
  * Renders the real provider through React DOM's reconciler (a consumer that
  * renders nothing, so a stub container is enough), with Firestore mocked.
  */
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 
 const getWorkspacesByUser = jest.fn()
 const getScheduledPostsByWorkspace = jest.fn()
+const getPostsGlance = jest.fn()
 jest.mock('@/services/database-service', () => ({
   DatabaseService: {
     getWorkspacesByUser: (...a: unknown[]) => getWorkspacesByUser(...a),
     getScheduledPostsByWorkspace: (...a: unknown[]) => getScheduledPostsByWorkspace(...a),
+    getPostsGlance: (...a: unknown[]) => getPostsGlance(...a),
   },
 }))
 const user = { uid: 'u1' }
@@ -125,6 +129,52 @@ it('does not use an early posts read made for another workspace', async () => {
   const root = await mount()
   expect(getScheduledPostsByWorkspace.mock.calls.map((c) => c[0])).toEqual(['other', 'w1'])
   await act(async () => root.unmount())
+})
+
+describe('a page that lists no posts opens on the glance', () => {
+  const GLANCE = { workspaceId: 'w1', open: [{ id: 'p1', status: 'failed' }], hasPosts: true }
+
+  it('gives the glance while the posts are on their way, then drops it', async () => {
+    let answerPosts!: (posts: unknown[]) => void
+    getPostsGlance.mockReset().mockResolvedValue(GLANCE)
+    getScheduledPostsByWorkspace.mockReset().mockReturnValue(new Promise((resolve) => (answerPosts = resolve)))
+    startWorkspaceReads('u1', 'w1', { glanceFirst: true })
+    // The full read waits its turn.
+    expect(getScheduledPostsByWorkspace).not.toHaveBeenCalled()
+
+    const root = await mount()
+    expect(getScheduledPostsByWorkspace).toHaveBeenCalledTimes(1)
+    expect(seen?.postsLoading).toBe(true)
+    expect(seen?.postsGlance).toEqual(GLANCE)
+
+    await act(async () => answerPosts([{ id: 'p1', status: 'failed' }, { id: 'p2', status: 'draft' }]))
+    expect(seen?.postsLoading).toBe(false)
+    expect(seen?.postsGlance).toBeNull()
+    expect(seen?.scheduledPosts.map((p) => p.id)).toEqual(['p1', 'p2'])
+    await act(async () => root.unmount())
+  })
+
+  it('still reads the posts when the glance failed', async () => {
+    getPostsGlance.mockReset().mockRejectedValue(new Error('unavailable'))
+    startWorkspaceReads('u1', 'w1', { glanceFirst: true })
+    const root = await mount()
+    expect(getScheduledPostsByWorkspace).toHaveBeenCalledTimes(1)
+    expect(seen?.postsGlance).toBeNull()
+    expect(seen?.scheduledPosts.map((p) => p.id)).toEqual(['p1'])
+    await act(async () => root.unmount())
+  })
+
+  it('is asked for on Connections only', async () => {
+    startWorkspaceReads('u1', 'w1')
+    getPostsGlance.mockReset()
+    const root = await mount()
+    expect(getPostsGlance).not.toHaveBeenCalled()
+    expect(seen?.postsGlance).toBeNull()
+    await act(async () => root.unmount())
+    const shell = readFileSync(join(process.cwd(), 'src/components/layout/app-layout-client.tsx'), 'utf8')
+    expect(shell).toContain("const onConnections = pathname.endsWith('/connections')")
+    expect(shell).toContain('{ glanceFirst: onConnections }')
+  })
 })
 
 it('finds the workspace id in a signed-in address', () => {
