@@ -28,8 +28,18 @@ const auth = { name: 'auth' } as unknown as Auth
 const provider = { providerId: 'google.com' } as unknown as AuthProvider
 const firebaseError = (code: string) => Object.assign(new Error(`Firebase: Error (${code}).`), { code })
 
+// The helper iframe's own recovery is `auth-iframe-recovery.test.ts`.
+const g = globalThis as { document?: unknown; window?: unknown }
+
 beforeEach(() => {
   jest.resetAllMocks()
+  g.document = { querySelector: () => null }
+  g.window = { location: { origin: 'https://antwork.io' } }
+})
+
+afterEach(() => {
+  delete g.document
+  delete g.window
 })
 
 describe('signInWithGooglePopupOrRedirect', () => {

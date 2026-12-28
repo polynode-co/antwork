@@ -134,7 +134,8 @@ describe('Firebase web config', () => {
 
     it('proxies the handler paths to the project’s firebaseapp.com, past the locale proxy', () => {
       const config = read('next.config.mjs')
-      expect(config).toMatch(/source: '\/__\/auth\/:path\*', destination: `\$\{firebaseHandler\}\/__\/auth\/:path\*`/)
+      // Through our own route, which retries (`firebase-auth-helper.test.ts`).
+      expect(config).toMatch(/source: '\/__\/auth\/:path\*', destination: '\/api\/firebase-auth\/:path\*'/)
       expect(config).toMatch(/source: '\/__\/firebase\/init\.json'/)
       expect(config).toMatch(/const firebaseHandler = `https:\/\/\$\{firebaseProject\}\.firebaseapp\.com`/)
 
