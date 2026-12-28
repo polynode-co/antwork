@@ -1,4 +1,4 @@
-"""`get_more_tools` answers (#2638): asks the networks' APIs cannot do hear where to do them by hand."""
+"""`find_other_options` answers (#2638): asks the networks' APIs cannot do hear where to do them by hand."""
 
 import pytest
 

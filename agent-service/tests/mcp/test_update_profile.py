@@ -91,6 +91,6 @@ async def test_a_timeout_is_retryable(monkeypatch, calls):
     assert out["error"] == "temporarily_unavailable"
 
 
-def test_get_more_tools_names_the_tool_and_the_networks_own_app():
+def test_find_other_options_names_the_tool_and_the_networks_own_app():
     text = answer_for("Change my Instagram bio and profile picture")
     assert "update_profile" in text and "network's app" in text

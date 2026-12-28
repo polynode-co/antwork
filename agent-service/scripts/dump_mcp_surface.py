@@ -6,7 +6,7 @@ description, each `inputSchema` description at any depth, and its annotations;
 then prompts and resources, when there are any.
 
 Read over the real route (`MCPRoutingMiddleware`), not from the tool registry:
-the analytics layer adds a tool (`get_more_tools`) and three arguments to every
+the analytics layer adds a tool (`find_other_options`) and three arguments to every
 tool after registration, and a model reads those too.
 
     cd agent-service && uv run python -m scripts.dump_mcp_surface --write

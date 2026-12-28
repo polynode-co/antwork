@@ -1431,7 +1431,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/workspace/compose/tiktok-options-fields.tsx',
     ),
     mcp: okNote(
-      'publish_post / schedule_post with `tiktok_settings: {"sendToApp": true}` (one flat answer covers every TikTok post in the call). The answer is `sent_to_app` with what the user does next, counted in `sentToAppCount`, never `publishedCount`; get_post / list_posts read `waiting_in_app` with a `nextStep`. The sound answer of get_more_tools points to it.',
+      'publish_post / schedule_post with `tiktok_settings: {"sendToApp": true}` (one flat answer covers every TikTok post in the call). The answer is `sent_to_app` with what the user does next, counted in `sentToAppCount`, never `publishedCount`; get_post / list_posts read `waiting_in_app` with a `nextStep`. The sound answer of find_other_options points to it.',
       'publish_post',
       'schedule_post',
     ),

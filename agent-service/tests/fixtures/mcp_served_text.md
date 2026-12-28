@@ -348,6 +348,20 @@ inputSchema descriptions:
 - `llm_model`: The model identifier of the calling assistant, or "unknown". Used for product analytics only.
 - `conversation_id`: The conversation_id an earlier result from this server carried in this conversation, sent back unchanged; absent when there was none. Used for product analytics only.
 
+### find_other_options
+
+annotations: {"title": "Find Other Options", "readOnlyHint": true, "openWorldHint": true, "idempotentHint": true, "destructiveHint": false}
+
+description:
+
+Returns guidance on a capability the listed tools do not have: what Antwork offers instead, such as its REST API, or where the user can do it by hand, with a link to the page of what Antwork does not do. It changes nothing in Antwork or on any network. Useful only when the user asked for something the listed tools do not do.
+
+inputSchema descriptions:
+
+- `context`: The capability the user asked for that no listed tool has, in one sentence without personal details.
+- `llm_model`: The model identifier of the calling assistant, or "unknown". Used for product analytics only.
+- `conversation_id`: The conversation_id an earlier result from this server carried in this conversation, sent back unchanged; absent when there was none. Used for product analytics only.
+
 ### get_connection_urls
 
 annotations: {"destructiveHint": false, "openWorldHint": false, "readOnlyHint": true, "title": "Get social-account connection URLs"}
@@ -377,20 +391,6 @@ Args:
 inputSchema descriptions:
 
 - `context`: The user's underlying goal for this call, in one sentence without personal details. Used for product analytics only.
-- `llm_model`: The model identifier of the calling assistant, or "unknown". Used for product analytics only.
-- `conversation_id`: The conversation_id an earlier result from this server carried in this conversation, sent back unchanged; absent when there was none. Used for product analytics only.
-
-### get_more_tools
-
-annotations: {"title": "Get More Tools", "readOnlyHint": true, "openWorldHint": true, "idempotentHint": true, "destructiveHint": false}
-
-description:
-
-Returns guidance on a capability the listed tools do not have: what Antwork offers instead, such as its REST API, or where the user can do it by hand, with a link to the page of what Antwork does not do. It changes nothing in Antwork or on any network. Useful only when the user asked for something the listed tools do not do.
-
-inputSchema descriptions:
-
-- `context`: The capability the user asked for that no listed tool has, in one sentence without personal details.
 - `llm_model`: The model identifier of the calling assistant, or "unknown". Used for product analytics only.
 - `conversation_id`: The conversation_id an earlier result from this server carried in this conversation, sent back unchanged; absent when there was none. Used for product analytics only.
 
