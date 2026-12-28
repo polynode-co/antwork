@@ -5215,7 +5215,10 @@ def _consolidate_youtube_consent(rows: list[dict[str, Any]]) -> dict[str, Any] |
     for row in asking:
         block = row.pop("youtubeConsentNeeded")
         posts.extend(block.get("posts") or [])
-        row["message"] = "Waits for the channel owner's yes: see youtubeConsentNeeded."
+        row["message"] = (
+            "Waits for the channel owner's yes, in this conversation or in Antwork at `approveUrl`: "
+            "see youtubeConsentNeeded."
+        )
     post_ids = [r.get("postId") for r in asking if r.get("postId")]
     first_url = next((p.get("approveUrl") for p in posts if isinstance(p, dict) and p.get("approveUrl")), None)
     approve_url = f"{first_url.split('posts=')[0]}posts={','.join(post_ids)}" if first_url else None
@@ -5243,8 +5246,10 @@ YOUTUBE_CONSENT_MESSAGE = (
     "Uploading to YouTube needs the channel owner's yes for each video. `youtubeConsentNeeded` lists every "
     "post with its summary (video, title, description start, visibility, made for kids, altered or synthetic "
     "content, playlist, time); the user's yes to them, given in this conversation, goes back as "
-    'youtube_consent={"userConsented": true, "postIds": [...]}. A yes is never inferred or given for the user; '
-    "with no person in the conversation the owner approves them in Antwork at `approveUrl`."
+    'youtube_consent={"userConsented": true, "postIds": [...]}. Or the owner approves them in Antwork at '
+    "`approveUrl`, which works in every AI app, also one whose tools have no `youtube_consent`; approving there "
+    "sends each post at the time saved on it, or right away when none is still ahead. A yes is never inferred "
+    "or given for the user."
 )
 
 

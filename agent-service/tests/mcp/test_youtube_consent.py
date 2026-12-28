@@ -108,9 +108,13 @@ async def test_a_batch_without_a_yes_asks_once_naming_every_post(sent):
     assert ask["postIds"] == ["y1", "y2"]
     assert [p["postId"] for p in ask["posts"]] == ["y1", "y2"]
     assert ask["approveUrl"].endswith("posts=y1,y2")
+    # A chat caller reads both ways to say yes: some apps' tools have no `youtube_consent`.
+    assert "`approveUrl`" in answer["message"] and "youtube_consent=" in answer["message"]
+    assert "no person" not in answer["message"]
     # The rows keep the code, without a block each; LinkedIn went out untouched.
     rows = {r["postId"]: r for r in answer["posts"]}
     assert rows["y1"]["error"] == "youtube_consent_needed" and "youtubeConsentNeeded" not in rows["y1"]
+    assert "`approveUrl`" in rows["y1"]["message"]
     assert rows["li"]["status"] == "scheduled"
     assert dict(sent)["li"] is None
 

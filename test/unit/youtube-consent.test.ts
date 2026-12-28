@@ -129,7 +129,14 @@ describe('youtubeSendGate', () => {
   it('refuses the AI without a yes, with the summary to show', async () => {
     const error = await refusal(gate('y1', 'internal_schedule', { onMissing: 'refuse' }))
     expect(error.code).toBe('youtube_consent_needed')
-    const payload = postingGuardRefusalPayload(error) as unknown as { youtubeConsentNeeded: { posts: Doc[]; approveUrl: string } }
+    const payload = postingGuardRefusalPayload(error) as unknown as {
+      message: string
+      youtubeConsentNeeded: { posts: Doc[]; approveUrl: string }
+    }
+    // Both ways to say yes, for every caller: some AI apps' tools have no `youtube_consent`.
+    expect(payload.message).toContain('`approveUrl`')
+    expect(payload.message).toContain('youtube_consent=')
+    expect(payload.message).not.toContain('no person')
     const summary = payload.youtubeConsentNeeded.posts[0]
     expect(summary).toMatchObject({
       postId: 'y1',
