@@ -76,10 +76,29 @@ describe('founding-offer-ending email', () => {
 })
 
 describe('pro-trial-ending email', () => {
-  it('leads with the last call when an offer is open, else the plain reminder', () => {
-    expect(proTrialEnding.subject).toContain(
-      `{% if event.properties.founding_offer_active and event.properties.offer_percent %}Last call: {{ event.properties.offer_percent }}% off your first year ends in {% if event.properties.founding_offer_days_left == 1 %}1 day{% else %}{{ event.properties.founding_offer_days_left }} days{% endif %}{% else %}Your {{ event.properties.trial_plan_name }} trial ends {% if event.properties.trial_end_on_en != blank %}{{ event.properties.trial_end_on_en }}{% else %}{{ event.properties.trial_ends_on_en }}{% endif %}: keep unlimited posts and analytics{% endif %}`
-    )
+  const trial = { trial_plan_name: 'Pro', trial_end_on_en: 'December 9', trial_end_on_es: '9 de diciembre' }
+  const offerOpen = (days: number) => ({ ...trial, founding_offer_active: true, offer_percent: 40, founding_offer_days_left: days })
+
+  it.each([
+    ['no offer', trial],
+    ['an offer open', offerOpen(3)],
+  ])('says the trial is ending in the subject, with %s', (_case, props) => {
+    expect(renderLiquid(proTrialEnding.subject, props, 'en')).toBe('Your Pro trial ends December 9: keep unlimited posts and analytics')
+    expect(renderLiquid(proTrialEnding.subject, props, 'es')).toBe('Tu prueba de Pro termina el 9 de diciembre: conserva posts ilimitados y analíticas')
+  })
+
+  it('names an open offer and its days left in the preheader, and nothing about one otherwise', () => {
+    const preheader = (props: Record<string, unknown>, locale: 'en' | 'es') => renderLiquid(proTrialEnding.preheader, props, locale)
+    const used = { en: 'Here is what you used, and what changes on Free.', es: 'Esto es lo que has usado y lo que cambia en el plan Free.' }
+    expect(preheader(offerOpen(3), 'en')).toBe(`40% off your first year ends in 3 days. ${used.en}`)
+    expect(preheader(offerOpen(1), 'en')).toBe(`40% off your first year ends in 1 day. ${used.en}`)
+    expect(preheader(offerOpen(3), 'es')).toBe(`Tu 40% de descuento en el primer año termina en 3 días. ${used.es}`)
+    expect(preheader(offerOpen(1), 'es')).toBe(`Tu 40% de descuento en el primer año termina en 1 día. ${used.es}`)
+    expect(preheader(trial, 'en')).toBe(used.en)
+    expect(preheader(trial, 'es')).toBe(used.es)
+  })
+
+  it('leads the body with the last call when an offer is open', () => {
     for (const body of bodies(proTrialEnding)) {
       expect(body).toContain(`{% if event.properties.founding_offer_active and event.properties.offer_percent %}`)
       expect(body).toContain('Last call: {{ event.properties.offer_percent }}% off your first year ends in')
@@ -92,17 +111,16 @@ describe('pro-trial-ending email', () => {
     const LAUNCH = OFF === 35 ? 40 : 35
     const props = { founding_offer_active: true, founding_offer_days_left: 3, offer_percent: LAUNCH, trial_plan_name: 'Pro', trial_end_on_en: 'December 9', trial_end_at_en: 'Dec 9, 10:00', trial_end_at_es: '9 dic, 10:00' }
     for (const locale of ['en', 'es'] as const) {
-      const subject = renderLiquid(proTrialEnding.subject, props, locale)
+      const preheader = renderLiquid(proTrialEnding.preheader, props, locale)
       const text = renderLiquid(proTrialEnding.text, props, locale)
-      for (const out of [subject, text]) {
+      for (const out of [preheader, text]) {
         expect(out).toContain(`${LAUNCH}%`)
         expect(out).not.toContain(`${OFF}%`)
       }
     }
-    expect(renderLiquid(proTrialEnding.subject, props)).toBe(`Last call: ${LAUNCH}% off your first year ends in 3 days`)
     // An event from before the percentage was sent: the plain reminder, no number.
     const { offer_percent: _omit, ...old } = props
-    expect(renderLiquid(proTrialEnding.subject, old)).toBe('Your Pro trial ends December 9: keep unlimited posts and analytics')
+    expect(renderLiquid(proTrialEnding.preheader, old)).not.toContain('% off')
     expect(renderLiquid(proTrialEnding.text, old)).not.toContain('% off')
   })
 
