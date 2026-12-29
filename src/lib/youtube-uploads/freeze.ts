@@ -1,7 +1,7 @@
-import { getAdminStorage } from '@/lib/firebase-admin';
+import { canSignUrls, getAdminStorage } from '@/lib/firebase-admin';
 import { firebaseDownloadUrl, storageObjectPathFromDownloadUrl } from '@/lib/media/storage-origin';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
-import { FROZEN_PREFIX } from './types';
+import { FROZEN_PREFIX, type YouTubeUpload } from './types';
 
 /**
  * The private copy an approval makes of the video and its cover, so what was
@@ -71,3 +71,17 @@ async function deleteFrozenUnder(prefix: string): Promise<void> {
   for (const file of files) await file.delete({ ignoreNotFound: true });
 }
 
+
+const PREVIEW_TTL_MS = 60 * 60 * 1000;
+
+/** Short-lived links to the private copy for a reviewer. Null where the server cannot sign, or once the copy is gone. */
+export async function previewLinks(upload: YouTubeUpload): Promise<{ previewUrl: string | null; coverUrl: string | null }> {
+  const { frozen } = upload;
+  if (!frozen || frozen.deletedAt || !(await canSignUrls())) return { previewUrl: null, coverUrl: null };
+  const sign = async (path: string | null) =>
+    path
+      ? (await getAdminStorage().bucket().file(path).getSignedUrl({ version: 'v4', action: 'read', expires: Date.now() + PREVIEW_TTL_MS }))[0]
+      : null;
+  const [previewUrl, coverUrl] = await Promise.all([sign(frozen.videoPath), sign(frozen.coverPath)]);
+  return { previewUrl, coverUrl };
+}

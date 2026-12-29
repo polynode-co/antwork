@@ -115,6 +115,8 @@ export function sourceVersion(source: Pick<VideoSource, 'title' | 'description' 
     .slice(0, 24);
 }
 
+const GONE_OUT = new Set(['published', 'failed']);
+
 const newest = (a: SourcePost, b: SourcePost) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0);
 
 /** Group library videos and posts by file. Pure, so the rules above can be tested without a database. */
@@ -144,7 +146,8 @@ export function buildSources(workspaceId: string, media: { id: string; data: Jso
     const fromLibrary = Boolean(details.title) || !textPost;
     const title = fromLibrary ? (details.title ?? '') : str(textPost?.config.title) || titleFromText(textPost?.text ?? '');
     const description = fromLibrary ? (details.description ?? '') : str(textPost?.config.description) || (textPost?.text ?? '');
-    const postTime = own.find((p) => p.scheduledFor)?.scheduledFor?.toISOString() ?? null;
+    // A post that already went out says nothing about when this should.
+    const postTime = own.find((p) => p.scheduledFor && !GONE_OUT.has(p.status))?.scheduledFor?.toISOString() ?? null;
     const suggestedAt = details.suggestedAt ?? postTime;
     const duration = file.media?.durationSeconds;
     return {

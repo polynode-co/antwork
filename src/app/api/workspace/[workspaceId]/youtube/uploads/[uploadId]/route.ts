@@ -3,6 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { isDocumentId } from '@/lib/firestore-ids';
 import { parseAnswers } from '@/lib/youtube-uploads/answers';
 import { approveAgain, cancelUpload, moveUpload } from '@/lib/youtube-uploads/approve';
+import { previewLinks } from '@/lib/youtube-uploads/freeze';
 import { openYouTubeRoute, readJson, refusalResponse } from '@/lib/youtube-uploads/http';
 import { getUpload } from '@/lib/youtube-uploads/store';
 import { uploadView } from '@/lib/youtube-uploads/view';
@@ -10,6 +11,22 @@ import { uploadView } from '@/lib/youtube-uploads/view';
 type Props = { params: Promise<{ workspaceId: string; uploadId: string }> };
 
 const notFound = () => NextResponse.json({ code: 'gone' }, { status: 404 });
+
+/** GET: links to the private copy, so an edit shows the video that will go up even if the library file changed. */
+export async function GET(request: NextRequest, props: Props) {
+  const { workspaceId, uploadId } = await props.params;
+  let userId: string | undefined;
+  try {
+    const opened = await openYouTubeRoute(request, workspaceId);
+    if (opened instanceof NextResponse) return opened;
+    userId = opened.person.uid;
+    const upload = isDocumentId(uploadId) ? await getUpload(workspaceId, uploadId) : null;
+    if (!upload) return notFound();
+    return NextResponse.json({ upload: uploadView(upload), ...(await previewLinks(upload)) });
+  } catch (error) {
+    return serverErrorResponse(error, 'api.workspace.youtube.preview', { distinctId: userId, workspaceId, body: { error: 'Failed to load the video.' } });
+  }
+}
 
 /**
  * PATCH changes an approved video that has not gone up. `{at}` alone moves it
