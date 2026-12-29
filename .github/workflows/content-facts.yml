@@ -20,7 +20,7 @@ name: content-facts
 
 on:
   schedule:
-    - cron: '17 6 * * 2-7' # daily, Tuesday to Sunday
+    - cron: '17 6 * * 0,2-6' # daily, Tuesday to Sunday
     - cron: '17 6 * * 1' # weekly, Monday
   workflow_dispatch:
     inputs:
