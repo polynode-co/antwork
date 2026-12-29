@@ -92,8 +92,9 @@ const CLIENT_NAME = 'person.properties.mcp_client_name'
 
 const CHAT_COPY = {
   en: {
-    subject: `${client('Your AI')} is connected. Now send it one message.`,
-    preheader: 'Antwork works inside the chat. One message gets you the link to connect the account you post on.',
+    // The subject names the result; the preheader says how to get there.
+    subject: 'Your first post is one message away',
+    preheader: `One message to ${client('your AI')} gets you the link to connect the account you post on. Then it can draft your first post.`,
     lead: `${client('Your AI')} is connected to Antwork, but it has not been asked anything yet. Antwork works inside the chat: start a new chat and send the message below. It replies with the link to connect the account you post on, and that works from your phone too.`,
     /** Names Antwork, so the AI reaches for its tools rather than answering from memory. */
     prompt: 'Use Antwork to give me the links that connect my social accounts.',
@@ -103,9 +104,9 @@ const CHAT_COPY = {
     web: 'Or connect it on the web',
   },
   es: {
+    subject: 'Tu primer post está a un mensaje',
     // No adjective on the name: "Claude" and "tu IA" would need different genders.
-    subject: `Ya has conectado ${client('tu IA')}. Ahora envíale un mensaje.`,
-    preheader: 'Antwork funciona dentro del chat. Un mensaje y tienes el enlace para conectar la cuenta en la que publicas.',
+    preheader: `Un mensaje a ${client('tu IA')} y tienes el enlace para conectar la cuenta en la que publicas. Después puede escribir el borrador de tu primer post.`,
     lead: `Has conectado ${client('tu IA')} a Antwork, pero aún no le has pedido nada. Antwork funciona dentro del chat: abre un chat nuevo y envía el mensaje de abajo. Te responde con el enlace para conectar la cuenta en la que publicas, también desde el móvil.`,
     prompt: 'Usa Antwork para darme los enlaces que conectan mis redes sociales.',
     open: (name: string) => `Abrir ${name} con este mensaje`,
