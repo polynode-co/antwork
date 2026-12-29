@@ -166,7 +166,7 @@ export async function approveVideo(input: ApproveInput): Promise<ApproveResult> 
       upload: { id: ref.id, accountId: answers.accountId },
       updatedAt: now,
     });
-    return { ok: true as const, carried: (current?.prefill ?? source.draftConfig ?? undefined) as YouTubePostConfig | undefined };
+    return { ok: true as const, carried: source.draftConfig ?? undefined };
   });
   if (!taken.ok) return no(taken.refusal);
 

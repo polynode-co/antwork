@@ -3,7 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { canInWorkspace } from '@/lib/workspace-access';
 import { publishPostById, scheduleStoredPost, type SendRefusalKind } from '@/lib/posts/publish-post';
 import { isBeyondOwnerHorizon } from '@/lib/posts/schedule-horizon';
-import { loadChannel, mayApprove, reviewWorkspace } from '@/lib/youtube-uploads/approver';
+import { ownsYouTubeApproval } from '@/lib/youtube-uploads/approver';
 import { youtubePageEnabled } from '@/lib/youtube-uploads/switch';
 import { isYouTubePost, youtubeConsentSummary, type YouTubeConsentSummary } from './consent';
 
@@ -70,12 +70,6 @@ export type YouTubeApproveResult =
   | { postId: string; ok: true; sent: 'scheduled' | 'published_now' | 'pending_approval'; at: string }
   | { postId: string; ok: false; reason: 'not_found' | 'not_youtube' | 'not_sendable' | 'not_allowed' | 'send'; refusal?: SendRefusalKind };
 
-/** With the YouTube page on, the yes is the owner's, or the person's who connected the channel, here as there. */
-async function ownsApproval(uid: string, workspaceId: string, accountId: string): Promise<boolean> {
-  const [workspace, channel] = await Promise.all([reviewWorkspace(uid, workspaceId), accountId ? loadChannel(workspaceId, accountId) : null]);
-  return workspace !== null && mayApprove(uid, workspace, channel ?? undefined);
-}
-
 /** Approve each post and send it; one refused post does not stop the rest. Null: not allowed in this workspace. */
 export async function approveYouTubePosts(uid: string, workspaceId: string, postIds: string[]): Promise<YouTubeApproveResult[] | null> {
   if (!(await canInWorkspace(uid, workspaceId, 'send_post'))) return null;
@@ -98,7 +92,7 @@ export async function approveYouTubePosts(uid: string, workspaceId: string, post
       results.push({ postId, ok: false, reason: 'not_sendable' });
       continue;
     }
-    if (perVideo && !(await ownsApproval(uid, workspaceId, String(post.accountId ?? '')))) {
+    if (perVideo && !(await ownsYouTubeApproval(uid, workspaceId, String(post.accountId ?? '')))) {
       results.push({ postId, ok: false, reason: 'not_allowed' });
       continue;
     }

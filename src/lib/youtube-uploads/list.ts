@@ -2,8 +2,8 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { readYouTubeConfig, type YouTubePostConfig } from '@/lib/platforms/youtube/config';
 import { channelConnected, mayApprove, type ReviewWorkspace } from './approver';
 import { storagePathOf } from './freeze';
-import { loadSources, type VideoSource } from './sources';
-import { readUpload, stateCollection, uploadsCollection, type FileState } from './store';
+import { loadSources, readStates, type VideoSource } from './sources';
+import { readUpload, uploadsCollection } from './store';
 import type { YouTubeUpload } from './types';
 import { uploadView, type UploadView } from './view';
 
@@ -14,10 +14,10 @@ type Json = Record<string, unknown>;
 /** Videos per page of the list; the page asks for more as it scrolls. */
 export const PAGE_SIZE = 25;
 
-export interface ReviewVideo extends Omit<VideoSource, 'draftConfig'> {
+export interface ReviewVideo extends Omit<VideoSource, 'draftConfig' | 'forAccountId'> {
   /** Settings to start from: the composer's, or a YouTube draft's. "AI-made or altered" is never among them. */
   settings: Partial<Pick<YouTubePostConfig, 'privacyStatus' | 'madeForKids' | 'categoryId' | 'playlist' | 'tags' | 'thumbnailUrl'>>;
-  /** The channel the composer or the draft was for. */
+  /** The channel the composer had it for. */
   accountId: string | null;
 }
 
@@ -55,17 +55,13 @@ function startingSettings(config: YouTubePostConfig): ReviewVideo['settings'] {
   );
 }
 
-export async function readStates(workspaceId: string): Promise<Map<string, FileState>> {
-  const snap = await stateCollection().where('workspaceId', '==', workspaceId).get();
-  return new Map(snap.docs.map((doc) => [doc.id, doc.data() as FileState]));
-}
-
 /** The videos waiting for an answer, or with `hidden` the ones marked "Not for YouTube". */
 export async function reviewList(
   workspaceId: string,
   options: { limit: number; include?: string | null; hidden?: boolean },
 ): Promise<ReviewList> {
-  const [sources, states] = await Promise.all([loadSources(workspaceId), readStates(workspaceId)]);
+  const reading = readStates(workspaceId);
+  const [sources, states] = await Promise.all([loadSources(workspaceId, reading), reading]);
   // A file outside our storage cannot be copied, so it cannot be approved either.
   const open = sources.filter((s) => !s.onYouTube && !states.get(s.fileId)?.upload && storagePathOf(s.url));
   const waiting = open.filter((s) => !states.get(s.fileId)?.mark);
@@ -73,14 +69,11 @@ export async function reviewList(
   const list = (options.hidden ? marked : waiting).sort(byTime);
   const wanted = options.include ? list.findIndex((s) => s.fileId === options.include) + 1 : 0;
   return {
-    videos: list.slice(0, Math.max(options.limit, wanted)).map(({ draftConfig, ...source }) => {
-      const prefill = states.get(source.fileId)?.prefill as { accountId?: unknown; config?: YouTubePostConfig } | null | undefined;
-      return {
-        ...source,
-        settings: startingSettings(prefill?.config ?? draftConfig ?? {}),
-        accountId: typeof prefill?.accountId === 'string' ? prefill.accountId : null,
-      };
-    }),
+    videos: list.slice(0, Math.max(options.limit, wanted)).map(({ draftConfig, forAccountId, ...source }) => ({
+      ...source,
+      settings: startingSettings(draftConfig ?? {}),
+      accountId: forAccountId,
+    })),
     total: list.length,
     hidden: marked.length,
   };

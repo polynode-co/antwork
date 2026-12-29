@@ -32,9 +32,7 @@ jest.mock('@/services/cloud-tasks-service', () => ({ CloudTasksService: { cancel
 jest.mock('@/lib/platforms/youtube/consent-notify', () => ({ notifyYouTubeConsentPending: jest.fn(async () => true) }))
 jest.mock('@/lib/youtube-uploads/switch', () => ({ youtubePageEnabled: jest.fn(() => false) }))
 jest.mock('@/lib/youtube-uploads/approver', () => ({
-  reviewWorkspace: jest.fn(async () => ({ ownerId: 'owner-1' })),
-  loadChannel: jest.fn(async () => ({ userId: 'connector-1' })),
-  mayApprove: jest.fn((uid: string) => uid === 'owner-1' || uid === 'connector-1'),
+  ownsYouTubeApproval: jest.fn(async (uid: string) => uid === 'owner-1' || uid === 'connector-1'),
 }))
 
 import { youtubePageEnabled } from '@/lib/youtube-uploads/switch'

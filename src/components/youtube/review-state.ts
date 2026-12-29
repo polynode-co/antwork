@@ -59,7 +59,7 @@ export function pickChannel(channels: ReviewChannel[], ...wanted: (string | null
 export function draftOf(video: ReviewVideo, channel: ReviewChannel | null, now = Date.now()): Draft {
   const { settings } = video
   const defaults = channel?.defaults ?? {}
-  const passed = hasPassed(video.suggestedAt, now)
+  const passed = video.now || hasPassed(video.suggestedAt, now)
   return {
     accountId: channel?.id ?? null,
     title: video.title,

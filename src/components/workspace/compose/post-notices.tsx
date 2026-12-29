@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { AlertTriangle, Hourglass, Loader2 } from 'lucide-react'
+import { AlertTriangle, Hourglass, Loader2, RectangleHorizontalPlay } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 
 /** Shown while a post opened by link is fetched, instead of an empty composer. */
@@ -74,5 +74,16 @@ export function WaitingPostNotice({ at }: { at: Date }) {
         <p className="text-ink-soft break-words">{t('waitingBody', { time })}</p>
       </div>
     </div>
+  )
+}
+
+/** The YouTube version is not sent from here: it opens on the YouTube page for its own approval. */
+export function YouTubeReviewNotice({ alone }: { alone: boolean }) {
+  const t = useTranslations('compose.editor.postNotice')
+  return (
+    <p data-testid="compose-youtube-review" className="flex items-start gap-2 font-sans text-[13px] leading-[1.45] text-ink-soft">
+      <RectangleHorizontalPlay className="mt-px h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+      {t(alone ? 'youtubeAlone' : 'youtubeSome')}
+    </p>
   )
 }

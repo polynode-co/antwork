@@ -5791,6 +5791,14 @@
         "connectTitle": "¿Lo publicas también en otra red?",
         "connectDescription": "Conecta una segunda red y publica ahí el mismo post, adaptado a ella.",
         "connectAction": "Conectar una red"
+      },
+      "youtube": {
+        "oneChannel": "Elige un solo canal de YouTube. Cada vídeo va a un canal.",
+        "already_approved": "Este vídeo ya está aprobado para YouTube. Cámbialo en la página de YouTube.",
+        "already_on_youtube": "Este vídeo ya está en YouTube, o un post lo está enviando. Quita YouTube de este post para enviar el resto.",
+        "channel_not_connected": "Este canal de YouTube ya no está en este espacio de trabajo.",
+        "outside_library": "Añade este vídeo a tu biblioteca de medios y elígelo desde ahí.",
+        "other": "No se pudo preparar la versión de YouTube. Inténtalo de nuevo en un momento."
       }
     },
     "aiChat": {
@@ -6095,7 +6103,8 @@
         "shop": "Comprar",
         "sign_up": "Registrarse",
         "call": "Llamar ahora"
-      }
+      },
+      "reviewForYouTube": "Revisar para YouTube"
     },
     "sidebar": {
       "preview": "Vista Previa",
@@ -6333,7 +6342,9 @@
         "failedHint": "Corrígela aquí y luego prográmala o publícala ahora.",
         "howToFix": "Cómo arreglarlo",
         "waitingTitle": "Esperando al reinicio diario de subidas de YouTube",
-        "waitingBody": "No tienes que hacer nada: Antwork sube este vídeo solo después de {time}. Si lo vuelves a publicar ahora, solo espera de nuevo al mismo reinicio."
+        "waitingBody": "No tienes que hacer nada: Antwork sube este vídeo solo después de {time}. Si lo vuelves a publicar ahora, solo espera de nuevo al mismo reinicio.",
+        "youtubeAlone": "YouTube pide su propia aprobación. El vídeo se abre en la página de YouTube para que lo revises.",
+        "youtubeSome": "La versión de YouTube se abre en la página de YouTube para su propia aprobación. Las demás redes salen como siempre."
       },
       "mentions": {
         "openPage": "Abrir su página",
@@ -6417,7 +6428,8 @@
       "fromLibrarySub": "Archivos que ya están en este espacio",
       "yourGood": "Una de tus mejores horas",
       "antworkBest": "En las cuentas de Antwork en esta red, las publicaciones rinden {lift}× más a esta hora",
-      "antworkTime": "Una buena hora en las cuentas de Antwork en esta red"
+      "antworkTime": "Una buena hora en las cuentas de Antwork en esta red",
+      "reviewForYouTube": "Revisar para YouTube"
     },
     "slackChannel": {
       "label": "Canal de Slack",
