@@ -51,7 +51,7 @@ const youtube = {
 const videos = () => [...youtube.sessions.values()].filter((s) => s.video).map((s) => s.metadata.snippet.title)
 jest.mock('@/lib/platforms/common/http1-fetch', () => ({
   http1Fetch: async (url: string, init: { headers: Record<string, string>; body?: string }) => {
-    if (url.startsWith('https://www.googleapis.com')) {
+    if (new URL(url).hostname === 'www.googleapis.com') {
       const instead = youtube.before?.('open', false)
       if (instead) return instead
       const id = `https://upload.example/${++youtube.opens}`
@@ -146,6 +146,12 @@ it('sends the private copy with exactly the approved text and settings', async (
   expect(await stored(upload.id)).toMatchObject({ status: 'published', platformStatus: { youtube: { status: 'success', postId: 'video-1' } }, attempt: null })
   // Remembered for the next video, without the answer that is asked every time.
   expect(db.read('social_accounts', 'yt')?.postDefaults).toEqual({ privacyStatus: 'unlisted', madeForKids: false })
+})
+
+it('leaves an empty description empty', async () => {
+  const upload = await approved({ description: '' })
+  expect(await send(upload.id)).toBe('sent')
+  expect([...youtube.sessions.values()][0].metadata.snippet).toMatchObject({ title: 'Hot honey', description: '' })
 })
 
 describe('one approval, at most one video', () => {

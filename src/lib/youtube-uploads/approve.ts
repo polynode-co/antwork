@@ -147,7 +147,7 @@ export async function approveVideo(input: ApproveInput): Promise<ApproveResult> 
       fileName: source.fileName,
       sourceUrl: source.url,
       durationSeconds: source.durationSeconds,
-      content: { text: answers.description || answers.title, mediaUrls: [] },
+      content: { text: answers.description, mediaUrls: [] },
       platformMetadata: { [answers.accountId]: {} },
       approval: { by: person.uid, byName: person.name, at: now, version },
       frozen: null,
@@ -179,7 +179,7 @@ export async function approveVideo(input: ApproveInput): Promise<ApproveResult> 
       tx.update(ref, {
         status: 'scheduled',
         frozen: { videoPath: video, coverPath: cover },
-        content: { text: answers.description || answers.title, mediaUrls: [frozenUrl(video)] },
+        content: { text: answers.description, mediaUrls: [frozenUrl(video)] },
         platformMetadata: metadataFor(answers, taken.carried, cover),
         sweepAt: checked.when,
         updatedAt: new Date(),
@@ -264,7 +264,7 @@ export async function approveAgain(input: {
     tx.update(ref, {
       status: 'scheduled',
       accountId: answers.accountId,
-      content: { ...current.content, text: answers.description || answers.title },
+      content: { ...current.content, text: answers.description },
       platformMetadata: metadataFor(answers, current.platformMetadata[current.accountId], coverPath),
       approval: { by: person.uid, byName: person.name, at: now, version: current.approval.version },
       'frozen.coverPath': coverPath,
