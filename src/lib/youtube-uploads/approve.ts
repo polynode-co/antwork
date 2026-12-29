@@ -5,7 +5,7 @@ import { captureServer } from '@/lib/server-analytics';
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config';
 import { configFor } from './answers';
 import { channelConnected, loadChannel, mayApprove, type ReviewWorkspace } from './approver';
-import { deleteFrozen, freezeCover, freezeVideo, frozenUrl, isWorkspaceFile, SourceFileGone, storagePathOf } from './freeze';
+import { deleteFrozen, freezeCover, freezeVideo, frozenUrl, SourceFileGone, workspaceFilePath } from './freeze';
 import { loadSources, POST_FIELDS, postHoldsFile, readSourcePost, type VideoSource } from './sources';
 import { cancelSend, queueSend } from './queue';
 import { fileIdOf, readUpload, stateCollection, uploadsCollection, type FileState } from './store';
@@ -28,7 +28,7 @@ type Json = Record<string, unknown>;
 export const PREPARING_TTL_MS = 10 * 60 * 1000;
 
 export type ApproveRefusal =
-  /** Only the owner and whoever connected the channel. */
+  /** Only the owner and whoever connected the channel, who must be a reviewer where posts need approval. */
   | { code: 'not_allowed' }
   /** The text or the time changed since the page showed it. */
   | { code: 'changed'; source: VideoSource }
@@ -74,9 +74,7 @@ async function checkSend(
 
 /** The cover's storage path, `null` for none, or `false` when it is not one of the workspace's files. */
 function coverPathOf(workspaceId: string, url: string | null | undefined): string | null | false {
-  if (!url) return null;
-  const path = storagePathOf(url);
-  return path && isWorkspaceFile(workspaceId, path) ? path : false;
+  return url ? (workspaceFilePath(workspaceId, url) ?? false) : null;
 }
 
 function metadataFor(answers: UploadAnswers, carried: YouTubePostConfig | undefined, coverPath: string | null): YouTubeUpload['platformMetadata'] {
@@ -108,7 +106,7 @@ export async function approveVideo(input: ApproveInput): Promise<ApproveResult> 
   if (!source) return (await approvedAnswer(workspace.id, fileId)) ?? no({ code: 'gone' });
   if (source.version !== version) return (await approvedAnswer(workspace.id, fileId)) ?? no({ code: 'changed', source });
 
-  const videoPath = storagePathOf(source.url);
+  const videoPath = workspaceFilePath(workspace.id, source.url);
   if (!videoPath) return no({ code: 'gone' });
   const coverPath = coverPathOf(workspace.id, answers.thumbnailUrl);
   if (coverPath === false) return no({ code: 'bad_cover' });

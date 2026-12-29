@@ -107,6 +107,24 @@ export function isPreflightRejection(error: unknown): error is PreflightRejectio
 }
 
 /**
+ * A YouTube upload cut off after its last bytes left, with no answer since: the
+ * video may be on the channel. Sending it again could make a second one, so no
+ * retry does; its owner looks first. Branded for the reason on `isPreflightRejection`.
+ */
+export class UploadOutcomeUnknown extends Error {
+  readonly isUploadOutcomeUnknown = true as const;
+
+  constructor() {
+    super('YouTube was cut off while finishing this video, and no longer says whether it went up.');
+    this.name = 'UploadOutcomeUnknown';
+  }
+}
+
+export function isUploadOutcomeUnknown(error: unknown): error is UploadOutcomeUnknown {
+  return error instanceof Error && (error as Partial<UploadOutcomeUnknown>).isUploadOutcomeUnknown === true;
+}
+
+/**
  * Whether `parsePlatformError` understood this failure.
  *
  * Reads the parser's own output rather than re-deriving the branches, so the
@@ -647,6 +665,14 @@ export function parsePlatformError(
       status: 'failed',
       errorMessage: errorMessage.length > 200 ? errorMessage.substring(0, 200) + '...' : errorMessage,
       actionableAdvice: errorMessage,
+    };
+  }
+
+  if (isUploadOutcomeUnknown(error)) {
+    return {
+      status: 'failed',
+      errorMessage,
+      actionableAdvice: "Check your YouTube channel. If the video isn't there, publish it again.",
     };
   }
 

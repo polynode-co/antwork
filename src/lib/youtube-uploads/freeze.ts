@@ -9,17 +9,15 @@ import { FROZEN_PREFIX, type YouTubeUpload } from './types';
  * Copied inside Storage: the bytes never pass through the app.
  */
 
-/** The object behind a library or post link, or null for a file that is not in our Storage. */
-export function storagePathOf(url: string): string | null {
+/**
+ * The object behind a video's or a cover's link, or null when it is not one of
+ * this workspace's own media files. A post or a hand-over can carry any link,
+ * so a file of another workspace is never copied.
+ */
+export function workspaceFilePath(workspaceId: string, url: string): string | null {
   const direct = extractFirebaseStorageUrl(url);
   const path = direct ? storageObjectPathFromDownloadUrl(direct) : null;
-  // A private copy is never the source of another one.
-  return path && !path.startsWith(`${FROZEN_PREFIX}/`) ? path : null;
-}
-
-/** A cover is chosen by link, so it has to be one of this workspace's own files. */
-export function isWorkspaceFile(workspaceId: string, path: string): boolean {
-  return path.startsWith(`workspaces/${workspaceId}/media/`);
+  return path?.startsWith(`workspaces/${workspaceId}/media/`) ? path : null;
 }
 
 export const frozenFolder = (workspaceId: string, uploadId: string) => `${FROZEN_PREFIX}/${workspaceId}/${uploadId}/`;

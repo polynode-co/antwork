@@ -42,6 +42,7 @@ describe('what a video starts with', () => {
 describe('what stops an approval', () => {
   it.each([
     ['not_allowed', {}, channel({ mayApprove: false })],
+    ['needs_reviewer', {}, channel({ mayApprove: false, needsReviewer: true })],
     ['no_channel', {}, channel({ connected: false })],
     ['title_missing', { title: '  ' }, channel()],
     ['title_long', { title: 'x'.repeat(101) }, channel()],

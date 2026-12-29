@@ -17,7 +17,7 @@ import { youtubeForceSslRequestedFor } from '@/lib/socials/youtube-scopes';
 import { setYouTubeThumbnail } from './thumbnail';
 import { shortsMaxDurationSeconds } from '../common/media-specs';
 
-import { MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { googleQuotaKind, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError, UploadOutcomeUnknown } from '../common/error-parser';
 import { mediaFileException, mediaFileLabel } from '../common/media-file-failure';
 import { googleErrorSummary } from '../common/google-error';
 import { buildYouTubeUploadMetadata } from './upload-metadata';
@@ -43,12 +43,44 @@ export interface YouTubeUploadHooks extends Omit<UploadProgress, 'from'> {
   readCover?: typeof ssrfSafeFetch;
 }
 
-/** An earlier attempt may have gone through, and YouTube no longer says. */
-export class UploadOutcomeUnknown extends Error {
-  constructor() {
-    super('YouTube was cut off while finishing this video, and no longer says whether it went up.');
-    this.name = 'UploadOutcomeUnknown';
+/** YouTube took the whole file and turned the video down: that upload is over, and nothing is on the channel. */
+export class VideoRejected extends PreflightRejectionError {
+  constructor(reason: string | undefined) {
+    super(`YouTube rejected this video (${reason || 'unspecified'}). It was uploaded but will not be published.`);
+    this.name = 'VideoRejected';
   }
+}
+
+/** YouTube will not answer for this session any more: gone, or refused for good. A limit is neither. */
+export function sessionLost(error: unknown): boolean {
+  return (
+    error instanceof ResumableUploadError &&
+    !error.refusedBytes &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 408 &&
+    error.status !== 429 &&
+    googleQuotaKind(error.message) === null
+  );
+}
+
+/** Between questions about an upload whose ending was cut off, when no later attempt can ask. */
+const ENDING_WAITS_MS = [2_000, 8_000, 20_000];
+
+/** The finished video, or null when YouTube is missing bytes, so there is none. Throws when it does not say. */
+async function askEnding(uploadUrl: string, size: number): Promise<string | null> {
+  for (const wait of ENDING_WAITS_MS) {
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    try {
+      const state = await queryOffset(uploadUrl, size);
+      if (state.done) return state.body;
+      if (state.offset < size) return null;
+    } catch (error) {
+      // error-reporting: log-only — asked again below; silence to the end is thrown as unknown.
+      console.warn('[youtube] no answer about how the upload ended:', error instanceof Error ? error.message : error);
+    }
+  }
+  throw new UploadOutcomeUnknown();
 }
 
 /** How far an earlier attempt's session got; null when it is gone with nothing in it. */
@@ -59,7 +91,7 @@ async function resumeSession(hooks: YouTubeUploadHooks, size: number) {
   } catch (error) {
     // error-reporting: log-only — a session YouTube forgot is started over or
     // thrown as unknown; anything else goes to the caller, which retries it.
-    if (!(error instanceof ResumableUploadError) || (error.status !== 404 && error.status !== 410)) throw error;
+    if (!sessionLost(error)) throw error;
     if (hooks.lastChunkSent) throw new UploadOutcomeUnknown();
     return null;
   }
@@ -427,13 +459,30 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   });
 
   // The bytes, one chunk at a time. Peak memory is a chunk, not the file.
-  const uploadResult = earlier?.done
-    ? (JSON.parse(earlier.body) as Record<string, unknown>)
-    : await uploadInChunks(uploadUrl, gcsRangeSource(file, videoSize), videoContentType, undefined, {
+  let uploadResult: Record<string, unknown>;
+  if (earlier?.done) {
+    uploadResult = JSON.parse(earlier.body) as Record<string, unknown>;
+  } else {
+    let ending = false;
+    try {
+      uploadResult = await uploadInChunks(uploadUrl, gcsRangeSource(file, videoSize), videoContentType, undefined, {
         from: earlier?.offset,
         onProgress: hooks?.onProgress,
-        onLastChunk: hooks?.onLastChunk,
+        onLastChunk: async () => {
+          await hooks?.onLastChunk?.();
+          ending = true;
+        },
       });
+    } catch (error) {
+      // error-reporting: log-only — thrown on, unless YouTube turns out to have the video.
+      // A caller with hooks kept the session and asks it on its next turn. For
+      // the others the next attempt is a new upload, so this one is settled first.
+      if (hooks || !ending || (error instanceof ResumableUploadError && error.refusedBytes)) throw error;
+      const body = await askEnding(uploadUrl, videoSize);
+      if (body === null) throw error;
+      uploadResult = JSON.parse(body) as Record<string, unknown>;
+    }
+  }
 
   const videoId = typeof uploadResult.id === 'string' ? uploadResult.id : undefined;
 
@@ -450,10 +499,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   };
 
   if (returnedStatus.uploadStatus === 'rejected') {
-    const reason = returnedStatus.rejectionReason || 'unspecified';
-    throw new PreflightRejectionError(
-      `YouTube rejected this video (${reason}). It was uploaded but will not be published.`
-    );
+    throw new VideoRejected(returnedStatus.rejectionReason);
   }
 
   // The visibility safety net. YouTube can store an upload as private even

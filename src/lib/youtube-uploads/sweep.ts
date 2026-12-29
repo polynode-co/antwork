@@ -4,16 +4,24 @@ import { deleteFrozen } from './freeze';
 import { releaseUpload } from './approve';
 import { queueSend } from './queue';
 import { readUpload, uploadsCollection } from './store';
+import { youtubePageEnabled } from './switch';
 
 /** How long the private copy of a published video is kept. */
 export const FROZEN_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 
 const PER_RUN = 100;
 
+/** How often an upload is looked at while the page is switched off. */
+const PAUSED_MS = 60 * 60 * 1000;
+
 type Doc = FirebaseFirestore.QueryDocumentSnapshot;
 
 async function settle(doc: Doc, now: Date): Promise<void> {
   const { status, workspaceId } = doc.data();
+  if ((status === 'scheduled' || status === 'uploading') && !youtubePageEnabled()) {
+    await doc.ref.update({ sweepAt: new Date(now.getTime() + PAUSED_MS) });
+    return;
+  }
   switch (status) {
     // The request making the copy died: the video goes back to Ready.
     case 'preparing':

@@ -47,6 +47,8 @@ const youtube = {
   sessions: new Map<string, { size: number; got: number; video: string | null; metadata: { snippet: { title: string } } }>(),
   opens: 0,
   /** Runs before each request; may throw (a cut connection) or answer in YouTube's place. */
+  /** The video of a finished session, as YouTube describes it. */
+  uploadStatus: 'uploaded',
   before: null as null | ((kind: 'open' | 'ask' | 'chunk', last: boolean) => Response | void),
   /** Runs once a chunk was stored; throwing loses the answer, not the bytes, and a promise that never ends is a dead worker. */
   after: null as null | ((last: boolean) => void | Promise<void>),
@@ -72,7 +74,7 @@ jest.mock('@/lib/platforms/common/http1-fetch', () => ({
       if (session.got === session.size) session.video = `video-${url.split('/').pop()}`
       await youtube.after?.(last)
     }
-    if (session.video) return new Response(JSON.stringify({ id: session.video, status: { uploadStatus: 'uploaded' } }), { status: 200 })
+    if (session.video) return new Response(JSON.stringify({ id: session.video, status: { uploadStatus: youtube.uploadStatus } }), { status: 200 })
     return new Response(null, { status: 308, headers: session.got ? { Range: `bytes=0-${session.got - 1}` } : {} })
   },
 }))
@@ -85,6 +87,9 @@ import { loadSources } from '@/lib/youtube-uploads/sources'
 import { fileIdOf, getUpload } from '@/lib/youtube-uploads/store'
 import { sweepYouTubeUploads } from '@/lib/youtube-uploads/sweep'
 import type { UploadAnswers } from '@/lib/youtube-uploads/types'
+import { isUploadOutcomeUnknown } from '@/lib/platforms/common/error-parser'
+import { publishToYouTube } from '@/lib/platforms/youtube/publisher'
+import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { CHUNK_BYTES } from '@/lib/platforms/youtube/resumable-upload'
 import { YOUTUBE_UPLOAD_ALLOWANCE, pacificDayKey } from '@/lib/posts/youtube-upload-allowance'
 import { nextPacificMidnight } from '@/lib/posts/our-side-failure'
@@ -123,7 +128,7 @@ beforeEach(() => {
   jest.spyOn(console, 'warn').mockImplementation(() => undefined)
   db.data.clear()
   files.clear()
-  Object.assign(youtube, { sessions: new Map(), opens: 0, before: null, after: null })
+  Object.assign(youtube, { sessions: new Map(), opens: 0, uploadStatus: 'uploaded', before: null, after: null })
   ;(CloudTasksService.scheduleYouTubeUpload as jest.Mock).mockClear()
   ;(emailFailure as jest.Mock).mockClear()
   files.set(PATH, Buffer.alloc(CHUNK_BYTES * 2 + 100, 1))
@@ -277,6 +282,195 @@ describe('one approval, at most one video', () => {
     await approveAgain({ person, workspace, upload: await stored(upload.id), answers: answers({ title: 'Fixed' }), keepCover: true })
     expect(await send(upload.id)).toBe('sent')
     expect(videos()).toEqual(['Fixed'])
+  })
+})
+
+describe('an end that made no video does not count as one', () => {
+  const again = async (id: string, over: Partial<UploadAnswers> = {}) =>
+    approveAgain({ person, workspace: (await reviewWorkspace('owner', 'ws'))!, upload: await stored(id), answers: answers(over), keepCover: true })
+
+  it('a video YouTube rejected is uploaded anew after an edit, not marked published', async () => {
+    const upload = await approved()
+    youtube.uploadStatus = 'rejected'
+    expect(await send(upload.id)).toBe('failed')
+    expect(await stored(upload.id)).toMatchObject({ problem: 'edit', attempt: null })
+    youtube.uploadStatus = 'uploaded'
+    await again(upload.id, { title: 'Fixed' })
+    expect(await send(upload.id)).toBe('sent')
+    expect(youtube.opens).toBe(2)
+    expect(await stored(upload.id)).toMatchObject({ status: 'published', platformStatus: { youtube: { postId: 'video-2' } } })
+  })
+
+  it('also when the answer that said so was lost', async () => {
+    const upload = await approved()
+    let lost = false
+    youtube.after = (last) => {
+      lost = last
+      if (last) cut()
+    }
+    youtube.before = () => {
+      if (lost) cut()
+    }
+    for (let turn = 1; turn < MAX_TURNS; turn++) expect(await send(upload.id)).toBe('again')
+    expect(await send(upload.id)).toBe('failed')
+    await again(upload.id, { title: 'Fixed' })
+    youtube.after = null
+    // The first session's video was rejected; the new one is fine.
+    youtube.before = (kind) => {
+      youtube.uploadStatus = kind === 'ask' && youtube.sessions.size === 1 ? 'rejected' : 'uploaded'
+    }
+    expect(await send(upload.id)).toBe('sent')
+    expect(await stored(upload.id)).toMatchObject({ platformStatus: { youtube: { postId: 'video-2' } } })
+  })
+
+  it('a last chunk YouTube refuses for good leaves nothing to ask: the next approval starts clean', async () => {
+    const upload = await approved()
+    youtube.before = (kind, last) => (kind === 'chunk' && last ? refuse(400, 'badRequest') : undefined)
+    expect(await send(upload.id)).toBe('failed')
+    expect(await stored(upload.id)).toMatchObject({ problem: 'edit', attempt: null })
+    youtube.before = null
+    await again(upload.id)
+    expect(await send(upload.id)).toBe('sent')
+  })
+
+  it('a session that only refuses questions is asked about once, then started over', async () => {
+    const upload = await approved()
+    let ended = false
+    youtube.after = (last) => {
+      ended = last
+      if (last) cut()
+    }
+    youtube.before = (kind) => (ended && kind === 'ask' ? refuse(400, 'badRequest') : undefined)
+    expect(await send(upload.id)).toBe('failed')
+    expect(await stored(upload.id)).toMatchObject({ problem: 'check' })
+    // The owner looked: it is not there.
+    youtube.after = null
+    await again(upload.id)
+    expect(await send(upload.id)).toBe('sent')
+    expect(youtube.opens).toBe(2)
+  })
+})
+
+describe('no second video', () => {
+  it('when a limit answers instead of the session: it is still asked after the wait', async () => {
+    const upload = await approved()
+    youtube.after = (last) => {
+      if (last) {
+        youtube.before = cut
+        cut()
+      }
+    }
+    expect(await send(upload.id)).toBe('again')
+    youtube.after = null
+    youtube.before = () => refuse(403, 'quotaExceeded', 'The request cannot be completed because you have exceeded your quota.')
+    expect(await send(upload.id)).toBe('moved')
+    youtube.before = null
+    expect(await send(upload.id, minutes(48 * 60))).toBe('sent')
+    expect(youtube.opens).toBe(1)
+  })
+
+  it("when it breaks off at the end again after the owner's look: they are asked again", async () => {
+    const upload = await approved()
+    // The last chunk never arrives, and the session stays open.
+    youtube.before = (_kind, last) => {
+      if (last) youtube.before = cut
+      if (last) cut()
+    }
+    for (let turn = 1; turn < MAX_TURNS; turn++) expect(await send(upload.id)).toBe('again')
+    expect(await send(upload.id)).toBe('failed')
+    expect(await stored(upload.id)).toMatchObject({ problem: 'check' })
+    await moveUpload({ person, workspace: (await reviewWorkspace('owner', 'ws'))!, upload: await stored(upload.id), at: null })
+
+    // This time it arrives, and the answer is lost.
+    youtube.before = null
+    youtube.after = (last) => {
+      if (last) {
+        youtube.before = cut
+        cut()
+      }
+    }
+    expect(await send(upload.id)).toBe('again')
+    expect([...youtube.sessions.values()].map((s) => s.video)).toEqual(['video-1'])
+    // Then YouTube forgets the session.
+    youtube.before = youtube.after = null
+    youtube.sessions.clear()
+    expect(await send(upload.id)).toBe('failed')
+    expect(await stored(upload.id)).toMatchObject({ problem: 'check' })
+    expect(youtube.opens).toBe(1)
+  })
+})
+
+it('gives up on an upload whose worker dies every time, and tells the owner', async () => {
+  const upload = await approved()
+  const dead = { token: 'dead', count: MAX_TURNS, heldUntil: minutes(-1), session: null, lastChunkSent: false }
+  await db.collection('youtube_uploads').doc(upload.id).update({ status: 'uploading', attempt: dead })
+  expect(await send(upload.id)).toBe('failed')
+  expect(await stored(upload.id)).toMatchObject({ status: 'failed', problem: 'retry', sweepAt: null })
+  expect(emailFailure).toHaveBeenCalledWith('ws', upload.id)
+  expect(youtube.opens).toBe(0)
+})
+
+it('sends nothing while the page is switched off, and goes on once it is back', async () => {
+  const upload = await approved()
+  const before = process.env.YOUTUBE_PAGE_ENABLED
+  try {
+    process.env.YOUTUBE_PAGE_ENABLED = 'false'
+    expect(await send(upload.id)).toBe('skipped')
+    ;(CloudTasksService.scheduleYouTubeUpload as jest.Mock).mockClear()
+    await sweepYouTubeUploads(minutes(60))
+    expect(CloudTasksService.scheduleYouTubeUpload).not.toHaveBeenCalled()
+    expect(await stored(upload.id)).toMatchObject({ status: 'scheduled', approval: { by: 'owner' } })
+    expect(youtube.opens).toBe(0)
+
+    process.env.YOUTUBE_PAGE_ENABLED = 'true'
+    await sweepYouTubeUploads(minutes(121))
+    expect(CloudTasksService.scheduleYouTubeUpload).toHaveBeenCalledWith(upload.id, upload.scheduledFor)
+    expect(await send(upload.id)).toBe('sent')
+  } finally {
+    if (before === undefined) delete process.env.YOUTUBE_PAGE_ENABLED
+    else process.env.YOUTUBE_PAGE_ENABLED = before
+  }
+})
+
+describe('a post on the older path, whose next attempt is a new upload', () => {
+  const post = { id: 'p1', workspaceId: 'ws', content: { text: 'Hot honey', mediaUrls: [link(PATH)] }, platformMetadata: {} } as unknown as ScheduledPost
+  const publish = async () => publishToYouTube({ ...db.read('social_accounts', 'yt'), id: 'yt' } as unknown as SocialAccount, post)
+  beforeEach(() => {
+    // Its pauses between questions, without the waiting.
+    const real = global.setTimeout
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => real(fn, 0)) as typeof setTimeout)
+  })
+  const loseTheAnswer = (questions: number) => {
+    let asked = 0
+    youtube.after = (last) => {
+      if (last) {
+        youtube.before = () => {
+          if (++asked <= questions) cut()
+        }
+        cut()
+      }
+    }
+  }
+
+  it('finds the finished video when YouTube answers a little later', async () => {
+    loseTheAnswer(4)
+    expect(await publish()).toMatchObject({ postId: 'video-1' })
+    expect(youtube.opens).toBe(1)
+  })
+
+  it('says nobody knows when YouTube never answers, instead of a failure to retry', async () => {
+    loseTheAnswer(Infinity)
+    expect(isUploadOutcomeUnknown(await publish().catch((e: unknown) => e))).toBe(true)
+  })
+
+  it('fails as before, to be retried, when YouTube is missing bytes', async () => {
+    let asked = 0
+    youtube.before = (kind, last) => {
+      if (last || (kind === 'ask' && ++asked <= 3)) cut()
+    }
+    const error = await publish().catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(Error)
+    expect(isUploadOutcomeUnknown(error)).toBe(false)
   })
 })
 

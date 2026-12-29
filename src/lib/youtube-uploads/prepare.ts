@@ -2,7 +2,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config';
 import { normalizeTagList } from '@/lib/platforms/youtube/tags';
 import { loadChannel, type ReviewWorkspace } from './approver';
-import { storagePathOf } from './freeze';
+import { workspaceFilePath } from './freeze';
 import { loadSources, POST_FIELDS, postHoldsFile, readSourcePost, titleFromText } from './sources';
 import { fileIdOf, stateCollection, type FileState, type Prefill } from './store';
 
@@ -47,7 +47,7 @@ function keptConfig(config: Record<string, unknown>): YouTubePostConfig {
 
 export async function prepareVideo(workspace: ReviewWorkspace, input: PrepareInput): Promise<PrepareResult> {
   if (!(await loadChannel(workspace.id, input.accountId))) return { ok: false, code: 'channel_not_connected' };
-  if (!storagePathOf(input.url)) return { ok: false, code: 'outside_library' };
+  if (!workspaceFilePath(workspace.id, input.url)) return { ok: false, code: 'outside_library' };
   const fileId = fileIdOf(workspace.id, input.url);
   const replaced = new Set(input.replaces);
   const carried = (await loadSources(workspace.id)).find((s) => s.fileId === fileId);

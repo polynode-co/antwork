@@ -86,7 +86,7 @@ async function loadOwner(workspaceId: string): Promise<Owner | null> {
   const name = typeof person.displayName === 'string' ? person.displayName : (user.displayName ?? '');
   const zone = (data.settings as { defaultPostingSchedule?: { timezone?: unknown } } | undefined)?.defaultPostingSchedule?.timezone ?? person.timeZone;
   return {
-    workspace: { id: workspaceId, ownerId, data },
+    workspace: { id: workspaceId, ownerId, data, decides: true },
     email: user.email,
     name: name.trim().split(/\s+/)[0] || null,
     locale: person.preferredLocale === 'es' ? 'es' : 'en',

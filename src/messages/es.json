@@ -18846,6 +18846,7 @@
     "blocked": {
       "no_channel": "Conecta tu canal para aprobar",
       "not_allowed": "Solo puede aprobar quien es propietario del espacio de trabajo o quien conectó este canal",
+      "needs_reviewer": "En este espacio de trabajo las publicaciones necesitan aprobación, así que este vídeo lo aprueba quien es propietario",
       "title_missing": "Añade un título para aprobar",
       "title_long": "Acorta el título para aprobar",
       "description_long": "Acorta la descripción para aprobar",
