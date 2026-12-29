@@ -4,7 +4,7 @@ import { isDocumentId } from '@/lib/firestore-ids';
 import { parseAnswers } from '@/lib/youtube-uploads/answers';
 import { approveAgain, cancelUpload, moveUpload } from '@/lib/youtube-uploads/approve';
 import { previewLinks } from '@/lib/youtube-uploads/freeze';
-import { openYouTubeRoute, readJson, refusalResponse } from '@/lib/youtube-uploads/http';
+import { openYouTubeRoute, readJson, refusalResponse, withName } from '@/lib/youtube-uploads/http';
 import { getUpload } from '@/lib/youtube-uploads/store';
 import { uploadView } from '@/lib/youtube-uploads/view';
 
@@ -54,7 +54,7 @@ export async function PATCH(request: NextRequest, props: Props) {
 
     const parsed = parseAnswers(body);
     if (!parsed.ok) return NextResponse.json({ code: 'invalid_answer', field: parsed.field }, { status: 422 });
-    const result = await approveAgain({ ...opened, upload, answers: parsed.answers, keepCover: body.keepCover === true });
+    const result = await approveAgain({ workspace: opened.workspace, person: await withName(opened.person), upload, answers: parsed.answers, keepCover: body.keepCover === true });
     return result.ok ? NextResponse.json({ upload: uploadView(result.upload) }) : refusalResponse(result);
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.youtube.change', { distinctId: userId, workspaceId, body: { error: 'Failed to change the video.' } });

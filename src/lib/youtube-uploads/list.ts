@@ -1,5 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
-import type { YouTubePostConfig } from '@/lib/platforms/youtube/config';
+import { readYouTubeConfig, type YouTubePostConfig } from '@/lib/platforms/youtube/config';
 import { channelConnected, mayApprove, type ReviewWorkspace } from './approver';
 import { storagePathOf } from './freeze';
 import { loadSources, type VideoSource } from './sources';
@@ -29,7 +29,7 @@ export interface ReviewChannel {
   connected: boolean;
   /** Whether the person looking may approve for it. */
   mayApprove: boolean;
-  /** From its last upload. */
+  /** From its last video. */
   defaults: { privacyStatus?: string; madeForKids?: boolean; categoryId?: string };
 }
 
@@ -117,6 +117,8 @@ export interface UploadLists {
   publishedTotal: number;
   /** The channel of the newest approval, preselected for the next video. */
   lastChannelId: string | null;
+  /** Per channel, the settings of its newest approval: ahead of the ones of its last published video. */
+  lastSettings: Record<string, ReviewChannel['defaults']>;
 }
 
 /** An upload that waits for a channel nobody can upload to needs the owner now, not at its time. */
@@ -131,7 +133,16 @@ export async function uploadLists(workspaceId: string, channels: ReviewChannel[]
   const of = (...statuses: YouTubeUpload['status'][]) => uploads.filter((u) => statuses.includes(u.status));
   const byWhen = (a: YouTubeUpload, b: YouTubeUpload) => a.scheduledFor.getTime() - b.scheduledFor.getTime();
   const published = of('published').sort((a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0));
-  const newest = [...uploads].sort((a, b) => b.approval.at.getTime() - a.approval.at.getTime())[0];
+  const lastSettings: UploadLists['lastSettings'] = {};
+  const byApproval = [...uploads].sort((a, b) => b.approval.at.getTime() - a.approval.at.getTime());
+  for (const upload of byApproval) {
+    const { privacyStatus, madeForKids, categoryId } = readYouTubeConfig(upload.platformMetadata, upload.accountId);
+    lastSettings[upload.accountId] ??= {
+      ...(privacyStatus ? { privacyStatus } : {}),
+      ...(typeof madeForKids === 'boolean' ? { madeForKids } : {}),
+      ...(categoryId ? { categoryId } : {}),
+    };
+  }
   return {
     scheduled: [...of('uploading').sort(byWhen), ...of('scheduled').filter((u) => !needsChannel(u, connected)).sort(byWhen)].map(uploadView),
     attention: [
@@ -140,6 +151,7 @@ export async function uploadLists(workspaceId: string, channels: ReviewChannel[]
     ],
     published: published.slice(0, publishedLimit).map(uploadView),
     publishedTotal: published.length,
-    lastChannelId: newest?.accountId ?? null,
+    lastChannelId: byApproval[0]?.accountId ?? null,
+    lastSettings,
   };
 }

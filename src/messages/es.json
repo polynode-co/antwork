@@ -169,7 +169,8 @@
     "planAndBilling": "Plan y facturación",
     "workspacesHeading": "Espacios",
     "inviteMembers": "Invitar miembros",
-    "openProfile": "Abrir los ajustes de tu perfil"
+    "openProfile": "Abrir los ajustes de tu perfil",
+    "youtube": "YouTube"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -5314,7 +5315,8 @@
         "composer": "desde el editor"
       },
       "consentNeeded": "Espera tu aprobación antes de subirse a YouTube.",
-      "openApproval": "Revisar y aprobar"
+      "openApproval": "Revisar y aprobar",
+      "notAllowed": "Solo puede aprobar quien es propietario del espacio de trabajo o quien conectó este canal."
     },
     "recurring": {
       "eyebrow": "Posts",
@@ -6670,7 +6672,8 @@
       "uploadProgress": "{percent}% subido.",
       "keepPageOpen": "Mantén esta página abierta hasta que termine.",
       "uploadTimedOut": "{count, plural, one {Una subida dejó de responder y el archivo no se añadió.} other {# subidas dejaron de responder y esos archivos no se añadieron.}}",
-      "uploadPartial": "{count, plural, one {Un archivo no se pudo subir. Los demás se añadieron.} other {# archivos no se pudieron subir. Los demás se añadieron.}}"
+      "uploadPartial": "{count, plural, one {Un archivo no se pudo subir. Los demás se añadieron.} other {# archivos no se pudieron subir. Los demás se añadieron.}}",
+      "invalidVideo": "{filename} no es un vídeo"
     },
     "uploadingShort": "Subiendo…",
     "uploadingPercent": "Subiendo {percent}%",
@@ -18722,6 +18725,202 @@
     "footer": {
       "edit": "Edita esta página en GitHub",
       "note": "Antwork es de código abierto con licencia AGPL-3.0 · Alojado en antwork.io"
+    }
+  },
+  "youtubeReview": {
+    "title": "Listos para YouTube",
+    "lede": "Revisa cada vídeo y apruébalo. Nada llega a YouTube hasta que tú lo hagas.",
+    "uploadVideo": "Subir un vídeo",
+    "uploadingPercent": "Subiendo {percent}%",
+    "loadFailed": "No hemos podido cargar tus vídeos. Inténtalo de nuevo en un momento.",
+    "forbidden": "Necesitas permiso para enviar publicaciones en este espacio de trabajo para ver esta página.",
+    "tabs": {
+      "ready": "Listos",
+      "scheduled": "Programados",
+      "published": "Publicados",
+      "attention": "Requieren atención"
+    },
+    "channel": {
+      "connect": "Conecta tu canal",
+      "change": "Cambiar",
+      "forKids": "para niños",
+      "notForKids": "no es para niños",
+      "startWith": "Los próximos vídeos empiezan con estos ajustes. Puedes cambiarlos en cada uno."
+    },
+    "row": {
+      "noTime": "Sin hora",
+      "passed": "La hora sugerida ya ha pasado"
+    },
+    "alsoOn": "También en {networks}",
+    "fromLibrary": "De tu biblioteca",
+    "approvedCopy": "La copia que aprobaste",
+    "allVideos": "Todos los vídeos",
+    "position": "{index} de {total}",
+    "play": "Reproducir el vídeo",
+    "noPreview": "No se ha podido cargar la vista previa.",
+    "shape": {
+      "vertical": "Vertical",
+      "square": "Cuadrado",
+      "horizontal": "Horizontal",
+      "verticalShort": "Vertical, será un Short",
+      "squareShort": "Cuadrado, será un Short"
+    },
+    "fields": {
+      "channel": "Canal",
+      "title": "Título",
+      "description": "Descripción",
+      "visibility": "Quién puede verlo",
+      "kids": "Contenido para niños",
+      "synthetic": "Hecho o alterado con IA",
+      "when": "Cuándo",
+      "playlist": "Lista de reproducción"
+    },
+    "visibility": {
+      "public": "Público",
+      "unlisted": "Oculto",
+      "private": "Privado"
+    },
+    "visibilityInline": {
+      "public": "público",
+      "unlisted": "oculto",
+      "private": "privado"
+    },
+    "yes": "Sí",
+    "no": "No",
+    "help": {
+      "titleMissing": "Añade un título para aprobar.",
+      "titleLong": "{over, plural, one {Sobra 1 carácter para YouTube.} other {Sobran # caracteres para YouTube.}}",
+      "kidsMissing": "Elige una opción para aprobar.",
+      "synthetic": "Escenas realistas cambiadas o generadas.",
+      "syntheticMissing": "Elige una opción para aprobar. Lo preguntamos en cada vídeo.",
+      "playlist": "El nombre de una de tus listas. Un nombre nuevo crea una lista nueva, si la conexión de tu canal lo permite.",
+      "keptCover": "La portada que aprobaste se mantiene si no eliges otra."
+    },
+    "when": {
+      "time": "A una hora",
+      "now": "Ahora",
+      "choose": "Elige día y hora",
+      "zone": "Hora de {city}.",
+      "suggested": "Sugerida al guardar el vídeo.",
+      "fromPost": "La hora de tu publicación con este vídeo.",
+      "passed": "La hora sugerida, {when}, ya ha pasado. Elige otra hora o súbelo ahora.",
+      "approvedPassed": "La hora aprobada, {when}, ya ha pasado. Elige otra hora o súbelo ahora."
+    },
+    "more": {
+      "title": "Más ajustes",
+      "phone": "Categoría, lista, etiquetas",
+      "noPlaylist": "sin lista",
+      "tags": "{count, plural, =0 {sin etiquetas} one {1 etiqueta} other {# etiquetas}}",
+      "videoCover": "portada del vídeo",
+      "ownCover": "tu propia portada",
+      "dropCover": "Usar un fotograma del vídeo"
+    },
+    "terms": "Al aprobar, confirmas que este vídeo cumple los <terms>Términos del Servicio de YouTube</terms> y las <guidelines>Normas de la Comunidad</guidelines>, y que respeta los derechos de autor y la privacidad de otras personas.",
+    "bar": {
+      "to": "A {channel}, {visibility}, {when}",
+      "now": "ahora",
+      "noTime": "sin hora todavía",
+      "exact": "Se sube este mismo vídeo con este texto, aunque el archivo de la biblioteca cambie después."
+    },
+    "blocked": {
+      "no_channel": "Conecta tu canal para aprobar",
+      "not_allowed": "Solo puede aprobar quien es propietario del espacio de trabajo o quien conectó este canal",
+      "title_missing": "Añade un título para aprobar",
+      "title_long": "Acorta el título para aprobar",
+      "description_long": "Acorta la descripción para aprobar",
+      "kids": "Responde a «Contenido para niños» para aprobar",
+      "synthetic": "Responde a «Hecho o alterado con IA» para aprobar",
+      "time_missing": "Elige una hora, o «Ahora», para aprobar",
+      "time_passed": "Elige una hora que no haya pasado",
+      "tags": "Revisa las etiquetas en Más ajustes"
+    },
+    "approveSchedule": "Aprobar y programar",
+    "approveNow": "Aprobar y subir ahora",
+    "approveAgain": "Aprobar los cambios",
+    "saveTime": "Guardar la hora",
+    "cancelUpload": "Cancelar la subida",
+    "notForYouTube": "No es para YouTube",
+    "working": "Un momento…",
+    "textChanged": "El texto o la hora de este vídeo ha cambiado mientras estabas aquí. Revísalo otra vez antes de aprobar.",
+    "toast": {
+      "scheduled": "Programado para el {when}",
+      "now": "Aprobado. Se está subiendo.",
+      "hidden": "Fuera de la lista. Sigue en tu biblioteca.",
+      "canceled": "Subida cancelada. El vídeo vuelve a Listos."
+    },
+    "undo": "Deshacer",
+    "banner": {
+      "waiting": "{count, plural, one {Te queda 1 vídeo por revisar} other {Te quedan # vídeos por revisar}}",
+      "approved": "{count, plural, one {1 aprobado hasta ahora. Se sube aunque lo dejes aquí.} other {# aprobados hasta ahora. Se suben aunque lo dejes aquí.}}",
+      "continue": "Seguir revisando"
+    },
+    "uploadingNow": "Subiendo ahora",
+    "scheduledZone": "Programados, hora de {city}",
+    "starting": "Empezando…",
+    "progress": "{percent}%, {minutes, plural, one {queda 1 min aprox.} other {quedan # min aprox.}}",
+    "goingUp": "Se sube en un momento.",
+    "approvedBy": "Aprobado por {name} {when}.",
+    "approved": "Aprobado {when}.",
+    "approvedToday": "hoy",
+    "approvedTodayAt": "hoy, {time}",
+    "moved": "Se alcanzó el límite diario de subidas, así que se ha movido desde el {when}. No tienes que hacer nada.",
+    "editOrCancel": "Editar o cancelar",
+    "edit": "Editar",
+    "tryAgain": "Reintentar",
+    "reconnect": "Reconectar canal",
+    "newTime": "Elegir otra hora",
+    "alreadyUp": "Ya está en YouTube",
+    "uploadAgain": "Subir otra vez",
+    "open": "Abrir en YouTube",
+    "showMore": "Ver más",
+    "problem": {
+      "retry": "YouTube cortó la subida a medias, así que no se publicó nada. Tu vídeo, el texto y los ajustes siguen guardados como los aprobaste.",
+      "reconnect": "YouTube ya no deja que Antwork suba vídeos a {channel}. Reconecta el canal y se subirá el {when}.",
+      "reconnectPassed": "YouTube ya no deja que Antwork suba vídeos a {channel}. Reconecta el canal y elige otra hora: {when} ya ha pasado.",
+      "reconnected": "{channel} vuelve a estar conectado. Elige otra hora para este vídeo.",
+      "edit": "YouTube no ha aceptado este vídeo.",
+      "check": "La subida se cortó justo al final y YouTube no dice si llegó. Búscalo primero en tu canal."
+    },
+    "stats": {
+      "views": "{count, plural, one {1 visualización} other {# visualizaciones}}",
+      "likes": "{count, plural, one {1 me gusta} other {# me gusta}}",
+      "comments": "{count, plural, one {1 comentario} other {# comentarios}}"
+    },
+    "nothing": {
+      "scheduled": "No hay nada programado. Los vídeos que apruebes esperan aquí hasta que se suben.",
+      "published": "Los vídeos que apruebes aparecen aquí cuando ya están en YouTube.",
+      "attention": "No hay nada pendiente."
+    },
+    "hidden": {
+      "link": "{count, plural, one {1 vídeo marcado «No es para YouTube»} other {# vídeos marcados «No es para YouTube»}}",
+      "back": "Listos",
+      "restore": "Recuperar",
+      "note": "No es para YouTube. Sigue en tu biblioteca."
+    },
+    "empty": {
+      "title": "No hay vídeos pendientes",
+      "body": "Los vídeos de tu biblioteca, y los de publicaciones para tus otras redes, aparecen aquí con el texto ya puesto. Revisa uno, apruébalo y va a YouTube.",
+      "library": "Abrir la biblioteca"
+    },
+    "finished": {
+      "title": "{count, plural, one {Tu vídeo está revisado} other {Los # vídeos están revisados}}",
+      "scheduled": "{count, plural, one {1 está programado para YouTube, el {when}.} other {# están programados para YouTube, el próximo el {when}.}}",
+      "up": "{count, plural, one {1 ya está publicado.} other {# ya están publicados.}}",
+      "see": "Ver programados"
+    },
+    "refused": {
+      "not_allowed": "Solo puede aprobar quien es propietario del espacio de trabajo o quien conectó este canal.",
+      "gone": "Este vídeo ya no está aquí.",
+      "already_approved": "Este vídeo ya está aprobado.",
+      "already_approved_by": "Ya lo aprobó {name}.",
+      "already_on_youtube": "Este vídeo ya está en YouTube, o una publicación lo está enviando.",
+      "channel_not_connected": "Este canal no está conectado. Reconéctalo y aprueba.",
+      "time_passed": "Esa hora ya ha pasado. Elige otra.",
+      "too_far": "Esa hora queda más lejos de lo que permite tu plan.",
+      "bad_cover": "Elige la portada desde tu biblioteca.",
+      "too_late": "Ya no se puede cambiar este vídeo: se está subiendo.",
+      "forbidden": "Necesitas permiso para enviar publicaciones en este espacio de trabajo.",
+      "other": "No ha funcionado. Inténtalo de nuevo en un momento."
     }
   }
 }

@@ -6,7 +6,7 @@ import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { isCurrentPage, useReselectPage } from "@/hooks/use-reselect-page"
-import { Calendar, ChartColumn, Check, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, PanelLeft, PenLine, Plug, Plane, Plus, Settings, TriangleAlert, UserPlus, Webhook } from 'lucide-react'
+import { Calendar, ChartColumn, Check, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, PanelLeft, PenLine, Plug, Plane, Plus, RectangleHorizontalPlay, Settings, TriangleAlert, UserPlus, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -22,6 +22,7 @@ import { useWorkspace } from "@/contexts/workspace-context"
 import { useAuth } from "@/components/auth/auth-context"
 import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
 import { useWorkspaceAccountCounts } from "@/hooks/use-workspace-account-counts"
+import { useYouTubeReadyCount } from "@/hooks/use-youtube-ready-count"
 import { useSubscription } from "@/hooks/use-subscription"
 import { useWorkspaceAccess } from "@/hooks/use-workspace-access"
 import { PLATFORM_BRAND, type SocialPlatform } from "@/components/socials/platform-brand"
@@ -579,6 +580,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }, [revealGroup])
   const isMobile = useIsMobile()
   const { subscription } = useSubscription()
+  const { youtubePage } = useAuth().access
+  // The one count the sidebar asks for: only with a channel, and once per workspace.
+  const youtubeReady = useYouTubeReadyCount(
+    currentWorkspace?.id,
+    youtubePage && !isMobile && socialAccounts.some((a) => a.platform === "youtube"),
+  )
   // Desktop only: a phone gets no sidebar at all (see the early return).
   // ⌘B / Ctrl+B toggles it too (SidebarProvider), and the choice is kept.
   const { state, setOpen, toggleSidebar } = useSidebar()
@@ -652,6 +659,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         // `isNew` once it has settled.
         { key: "routines", labelKey: "routines", href: `/workspace/${wsId}/routines`, match: "/routines", icon: Plane, isNew: true },
         { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
+        ...(youtubePage
+          ? [{ key: "youtube", labelKey: "youtube", href: `/workspace/${wsId}/youtube`, match: "/youtube", icon: RectangleHorizontalPlay }]
+          : []),
       ],
     },
     {
@@ -683,12 +693,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const helpItem: NavItem = { key: "help", labelKey: "help", href: "", match: "", icon: CircleHelp }
 
   // Counts come from context the sidebar already has — no request is added for
-  // a number in a nav row. Scheduled-only for the calendar: a calendar counts
+  // a number in a nav row, YouTube's aside. Scheduled-only for the calendar: a calendar counts
   // what is still coming, and published posts are the Posts page's business.
   const counts: Record<string, number | undefined> = {
     posts: scheduledPosts.length,
     calendar: scheduledPosts.filter((p) => p.status === "scheduled").length,
     connections: socialAccounts.length,
+    youtube: youtubeReady,
   }
   const needReconnect = allAccounts.filter((a) => healthOf(a) === "broken").length
   const isActive = (item: NavItem) => pathname?.includes(item.match) || false

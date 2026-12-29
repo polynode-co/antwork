@@ -12,7 +12,8 @@ const PAGE = readFileSync(
   join(process.cwd(), 'src/app/[locale]/(app)/workspace/[workspaceId]/media/page.tsx'),
   'utf8'
 )
-const uploadFiles = PAGE.slice(PAGE.indexOf('const uploadFiles = async'), PAGE.indexOf('const deleteOne = async'))
+const HOOK = readFileSync(join(process.cwd(), 'src/hooks/use-library-upload.ts'), 'utf8')
+const uploadFiles = HOOK.slice(HOOK.indexOf('const uploadFiles = async'))
 
 const okFetch = (async () =>
   new Response(JSON.stringify({ id: 'm1' }), { status: 200 })) as unknown as typeof fetch
@@ -66,7 +67,7 @@ describe('the Media page upload', () => {
   })
 
   it('asks before the page is left while an upload runs', () => {
-    expect(PAGE).toMatch(/if \(!uploading\) return[\s\S]{0,200}addEventListener\('beforeunload'/)
+    expect(HOOK).toMatch(/if \(!uploading\) return[\s\S]{0,200}addEventListener\('beforeunload'/)
   })
 
   it('reports size and stage with a failure', () => {

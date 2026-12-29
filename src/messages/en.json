@@ -169,7 +169,8 @@
     "planAndBilling": "Plan & billing",
     "workspacesHeading": "Workspaces",
     "inviteMembers": "Invite members",
-    "openProfile": "Open your profile settings"
+    "openProfile": "Open your profile settings",
+    "youtube": "YouTube"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -5314,7 +5315,8 @@
         "composer": "from the composer"
       },
       "consentNeeded": "Waiting for your approval before it uploads to YouTube.",
-      "openApproval": "Review and approve"
+      "openApproval": "Review and approve",
+      "notAllowed": "Only the workspace owner or the person who connected this channel can approve."
     },
     "recurring": {
       "eyebrow": "Posts",
@@ -6670,7 +6672,8 @@
       "uploadProgress": "{percent}% uploaded.",
       "keepPageOpen": "Keep this page open until it finishes.",
       "uploadTimedOut": "{count, plural, one {An upload stopped responding, so the file wasn't added.} other {# uploads stopped responding, so those files weren't added.}}",
-      "uploadPartial": "{count, plural, one {A file couldn't be uploaded. The others were added.} other {# files couldn't be uploaded. The others were added.}}"
+      "uploadPartial": "{count, plural, one {A file couldn't be uploaded. The others were added.} other {# files couldn't be uploaded. The others were added.}}",
+      "invalidVideo": "{filename} is not a video"
     },
     "uploadingShort": "Uploading…",
     "uploadingPercent": "Uploading {percent}%",
@@ -18722,6 +18725,202 @@
     "footer": {
       "edit": "Edit this page on GitHub",
       "note": "Antwork is open source under AGPL-3.0 · Hosted at antwork.io"
+    }
+  },
+  "youtubeReview": {
+    "title": "Ready for YouTube",
+    "lede": "Check each video and approve it. Nothing goes to YouTube until you do.",
+    "uploadVideo": "Upload a video",
+    "uploadingPercent": "Uploading {percent}%",
+    "loadFailed": "We could not load your videos. Try again in a moment.",
+    "forbidden": "You need permission to send posts in this workspace to see this page.",
+    "tabs": {
+      "ready": "Ready",
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "attention": "Needs attention"
+    },
+    "channel": {
+      "connect": "Connect your channel",
+      "change": "Change",
+      "forKids": "made for kids",
+      "notForKids": "not made for kids",
+      "startWith": "The next videos start with these settings. You can change them on each one."
+    },
+    "row": {
+      "noTime": "No time set",
+      "passed": "Suggested time has passed"
+    },
+    "alsoOn": "Also on {networks}",
+    "fromLibrary": "From your media library",
+    "approvedCopy": "The copy you approved",
+    "allVideos": "All videos",
+    "position": "{index} of {total}",
+    "play": "Play the video",
+    "noPreview": "The preview could not be loaded.",
+    "shape": {
+      "vertical": "Vertical",
+      "square": "Square",
+      "horizontal": "Horizontal",
+      "verticalShort": "Vertical, will be a Short",
+      "squareShort": "Square, will be a Short"
+    },
+    "fields": {
+      "channel": "Channel",
+      "title": "Title",
+      "description": "Description",
+      "visibility": "Who can see it",
+      "kids": "Made for kids",
+      "synthetic": "AI-made or altered",
+      "when": "When",
+      "playlist": "Playlist"
+    },
+    "visibility": {
+      "public": "Public",
+      "unlisted": "Unlisted",
+      "private": "Private"
+    },
+    "visibilityInline": {
+      "public": "public",
+      "unlisted": "unlisted",
+      "private": "private"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "help": {
+      "titleMissing": "Add a title to approve.",
+      "titleLong": "{over, plural, one {1 character too long for YouTube.} other {# characters too long for YouTube.}}",
+      "kidsMissing": "Choose one to approve.",
+      "synthetic": "Realistic scenes that were changed or generated.",
+      "syntheticMissing": "Choose one to approve. We ask for every video.",
+      "playlist": "The name of one of your playlists. A new name makes a new playlist, if your channel's connection allows it.",
+      "keptCover": "The cover you approved stays unless you choose another."
+    },
+    "when": {
+      "time": "At a time",
+      "now": "Now",
+      "choose": "Choose a day and time",
+      "zone": "{city} time.",
+      "suggested": "Suggested when the video was saved.",
+      "fromPost": "The time of your post with this video.",
+      "passed": "The suggested time, {when}, has passed. Choose a new time or upload now.",
+      "approvedPassed": "The approved time, {when}, has passed. Choose a new time or upload now."
+    },
+    "more": {
+      "title": "More settings",
+      "phone": "Category, playlist, tags",
+      "noPlaylist": "no playlist",
+      "tags": "{count, plural, =0 {no tags} one {1 tag} other {# tags}}",
+      "videoCover": "cover from the video",
+      "ownCover": "your own cover",
+      "dropCover": "Use a frame of the video instead"
+    },
+    "terms": "By approving, you confirm this video follows the <terms>YouTube Terms of Service</terms> and <guidelines>Community Guidelines</guidelines>, and respects other people's copyright and privacy.",
+    "bar": {
+      "to": "To {channel}, {visibility}, {when}",
+      "now": "now",
+      "noTime": "no time yet",
+      "exact": "This exact video and text go up, even if the library file changes later."
+    },
+    "blocked": {
+      "no_channel": "Connect your channel to approve",
+      "not_allowed": "Only the workspace owner or the person who connected this channel can approve",
+      "title_missing": "Add a title to approve",
+      "title_long": "Shorten the title to approve",
+      "description_long": "Shorten the description to approve",
+      "kids": "Answer \"Made for kids\" to approve",
+      "synthetic": "Answer \"AI-made or altered\" to approve",
+      "time_missing": "Choose a time, or \"Now\", to approve",
+      "time_passed": "Choose a time that is still ahead",
+      "tags": "Check the tags in More settings"
+    },
+    "approveSchedule": "Approve and schedule",
+    "approveNow": "Approve and upload now",
+    "approveAgain": "Approve changes",
+    "saveTime": "Save the time",
+    "cancelUpload": "Cancel upload",
+    "notForYouTube": "Not for YouTube",
+    "working": "One moment…",
+    "textChanged": "This video's text or time changed while you were here. Check it again before you approve.",
+    "toast": {
+      "scheduled": "Scheduled for {when}",
+      "now": "Approved. It is going up now.",
+      "hidden": "Taken off the list. It stays in your library.",
+      "canceled": "Upload canceled. The video is back in Ready."
+    },
+    "undo": "Undo",
+    "banner": {
+      "waiting": "{count, plural, one {1 video still needs your review} other {# videos still need your review}}",
+      "approved": "{count, plural, one {1 approved so far. It goes up even if you stop here.} other {# approved so far. These # go up even if you stop here.}}",
+      "continue": "Continue reviewing"
+    },
+    "uploadingNow": "Uploading now",
+    "scheduledZone": "Scheduled, {city} time",
+    "starting": "Starting…",
+    "progress": "{percent}%, about {minutes} min left",
+    "goingUp": "Going up in a moment.",
+    "approvedBy": "Approved by {name} {when}.",
+    "approved": "Approved {when}.",
+    "approvedToday": "today",
+    "approvedTodayAt": "today, {time}",
+    "moved": "The daily upload limit was reached, so it moved from {when}. You have nothing to do.",
+    "editOrCancel": "Edit or cancel",
+    "edit": "Edit",
+    "tryAgain": "Try again",
+    "reconnect": "Reconnect channel",
+    "newTime": "Choose a new time",
+    "alreadyUp": "It's on YouTube",
+    "uploadAgain": "Upload again",
+    "open": "Open on YouTube",
+    "showMore": "Show more",
+    "problem": {
+      "retry": "YouTube stopped the upload halfway, so nothing was published. Your video, text and settings are saved as you approved them.",
+      "reconnect": "YouTube no longer lets Antwork upload to {channel}. Reconnect the channel and it goes up on {when}.",
+      "reconnectPassed": "YouTube no longer lets Antwork upload to {channel}. Reconnect the channel, then choose a new time: {when} has passed.",
+      "reconnected": "{channel} is connected again. Choose a new time for this video.",
+      "edit": "YouTube did not accept this video.",
+      "check": "The upload broke off at the very end, and YouTube does not say whether it went through. Look for it on your channel first."
+    },
+    "stats": {
+      "views": "{count, plural, one {1 view} other {# views}}",
+      "likes": "{count, plural, one {1 like} other {# likes}}",
+      "comments": "{count, plural, one {1 comment} other {# comments}}"
+    },
+    "nothing": {
+      "scheduled": "Nothing is scheduled. Videos you approve wait here until they go up.",
+      "published": "Videos you approve show here once they are on YouTube.",
+      "attention": "Nothing needs you."
+    },
+    "hidden": {
+      "link": "{count, plural, one {1 video marked \"Not for YouTube\"} other {# videos marked \"Not for YouTube\"}}",
+      "back": "Ready",
+      "restore": "Bring back",
+      "note": "Not for YouTube. It is still in your library."
+    },
+    "empty": {
+      "title": "No videos waiting",
+      "body": "Videos in your media library, and videos in posts for your other networks, show up here with their text filled in. Check one, approve it, and it goes to YouTube.",
+      "library": "Open media library"
+    },
+    "finished": {
+      "title": "{count, plural, one {Your video is reviewed} other {All # videos reviewed}}",
+      "scheduled": "{count, plural, one {1 is scheduled for YouTube, on {when}.} other {# are scheduled for YouTube, the next one on {when}.}}",
+      "up": "{count, plural, one {1 is already up.} other {# are already up.}}",
+      "see": "See scheduled"
+    },
+    "refused": {
+      "not_allowed": "Only the workspace owner or the person who connected this channel can approve.",
+      "gone": "This video is no longer here.",
+      "already_approved": "This video is already approved.",
+      "already_approved_by": "Already approved by {name}.",
+      "already_on_youtube": "This video is already on YouTube, or a post is sending it.",
+      "channel_not_connected": "This channel is not connected. Reconnect it, then approve.",
+      "time_passed": "That time has passed. Choose another one.",
+      "too_far": "That time is further ahead than your plan allows.",
+      "bad_cover": "Choose the cover from your media library.",
+      "too_late": "It is too late to change this video: it is going up.",
+      "forbidden": "You need permission to send posts in this workspace.",
+      "other": "That did not work. Try again in a moment."
     }
   }
 }

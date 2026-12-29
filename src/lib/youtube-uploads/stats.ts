@@ -27,21 +27,26 @@ export async function uploadCounts(workspaceId: string, uploads: YouTubeUpload[]
   const counts: Record<string, VideoCounts> = {};
   await Promise.all(
     [...byChannel].map(async ([accountId, ids]) => {
-      const channel = await loadChannel(workspaceId, accountId);
-      if (!channel || !channelConnected(channel)) return;
-      const account = { ...channel, id: accountId, expiresAt: toDate(channel.expiresAt) ?? undefined } as unknown as SocialAccount;
-      const all = [...ids.keys()];
-      for (let i = 0; i < all.length; i += PER_CALL) {
-        const answer = await ytGet<{ items?: { id: string; statistics?: { viewCount?: string; likeCount?: string; commentCount?: string } }[] }>(
-          account,
-          'videos',
-          { part: 'statistics', id: all.slice(i, i + PER_CALL).join(',') },
-        );
-        for (const item of answer.items ?? []) {
-          const uploadId = ids.get(item.id);
-          const { viewCount, likeCount, commentCount } = item.statistics ?? {};
-          if (uploadId) counts[uploadId] = { views: number(viewCount), likes: number(likeCount), comments: number(commentCount) };
+      try {
+        const channel = await loadChannel(workspaceId, accountId);
+        if (!channel || !channelConnected(channel)) return;
+        const account = { ...channel, id: accountId, expiresAt: toDate(channel.expiresAt) ?? undefined } as unknown as SocialAccount;
+        const all = [...ids.keys()];
+        for (let i = 0; i < all.length; i += PER_CALL) {
+          const answer = await ytGet<{ items?: { id: string; statistics?: { viewCount?: string; likeCount?: string; commentCount?: string } }[] }>(
+            account,
+            'videos',
+            { part: 'statistics', id: all.slice(i, i + PER_CALL).join(',') },
+          );
+          for (const item of answer.items ?? []) {
+            const uploadId = ids.get(item.id);
+            const { viewCount, likeCount, commentCount } = item.statistics ?? {};
+            if (uploadId) counts[uploadId] = { views: number(viewCount), likes: number(likeCount), comments: number(commentCount) };
+          }
         }
+      } catch (error) {
+        // error-reporting: log-only — this channel's numbers are left out; the others keep theirs.
+        console.warn('[youtube-uploads] no counts for a channel:', error instanceof Error ? error.message : error);
       }
     }),
   );
