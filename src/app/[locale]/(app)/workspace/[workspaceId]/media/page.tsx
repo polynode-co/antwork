@@ -55,6 +55,7 @@ import { formatStorageGb, gbToBytes } from '@/lib/media/storage-format'
 import { useLibraryUpload } from '@/hooks/use-library-upload'
 import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
 import { VideoDetailsDialog } from '@/components/media/video-details-dialog'
+import { offersVideoDetails } from '@/lib/media/video-details'
 import { resolveLocalZone } from '@/lib/timezones'
 import { DriveImportButton } from '@/components/media/drive-import-button'
 
@@ -504,11 +505,10 @@ export default function MediaPage() {
     </div>
   )
 
-  /** A library video's title, description and time: offered with the page that uses them, and wherever one is already set. */
   const detailsFor = (file: MediaFile) =>
     file.source === 'uploaded' &&
     resolveMediaKind(file) === 'video' &&
-    (access.youtubePage || Boolean(file.title || file.description || file.suggestedAt))
+    offersVideoDetails(file, access.youtubePage === true)
       ? () => setDetailsFile(file)
       : undefined
 
@@ -525,7 +525,7 @@ export default function MediaPage() {
           onOpen={() => openPreview(file)}
           title={file.title ?? undefined}
           onEditDetails={detailsFor(file)}
-          editDetailsLabel={t('videoDetails.edit')}
+          editDetailsLabel={t(access.youtubePage ? 'videoDetails.edit' : 'videoDetails.editText')}
           onToggleSelect={() => toggleSelect(file.id)}
           onMeasure={(size) => measure(file.id, size)}
         />
@@ -775,6 +775,7 @@ export default function MediaPage() {
         <VideoDetailsDialog
           workspaceId={workspaceId}
           file={detailsFile}
+          withTime={access.youtubePage === true}
           timeZone={currentWorkspace.settings?.defaultPostingSchedule?.timezone || resolveLocalZone()}
           onClose={() => setDetailsFile(null)}
           onSaved={(id, details) => setLibraryFiles((files) => files.map((f) => (f.id === id ? { ...f, ...details } : f)))}

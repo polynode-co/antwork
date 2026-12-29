@@ -4,6 +4,7 @@
  * text, on the `media` document. Client-safe.
  */
 
+/** Counted as `String.length` does; the agent counts the same way (`_text_length`, agent-service/app/mcp/server.py). */
 export const VIDEO_TITLE_MAX = 500;
 export const VIDEO_DESCRIPTION_MAX = 5000;
 
@@ -64,6 +65,21 @@ export function parseVideoDetails(body: Record<string, unknown>): VideoDetailsRe
     }
   }
   return { ok: true, details };
+}
+
+/**
+ * Whether the library offers to edit a video's details: with the YouTube page,
+ * which uses them all, or wherever a title or a description is already set. A
+ * time on its own shows nothing while no page uses it.
+ */
+export function offersVideoDetails(video: Partial<VideoDetails>, youtubePage: boolean): boolean {
+  return youtubePage || Boolean(video.title || video.description);
+}
+
+/** The details that say something, or null when none does. */
+export function givenVideoDetails(details: Partial<VideoDetails>): Partial<VideoDetails> | null {
+  const given = Object.entries(details).filter(([, value]) => value);
+  return given.length ? (Object.fromEntries(given) as Partial<VideoDetails>) : null;
 }
 
 /** The document fields for these details, a cleared one as null. */

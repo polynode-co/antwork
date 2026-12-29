@@ -15,16 +15,18 @@ const LABEL = 'font-sans text-[13px] font-semibold text-ink'
 const FIELD =
   'w-full rounded-[6px] border border-rule-strong bg-white px-3 font-sans text-[14px] text-ink outline-none focus:border-ink'
 
-/** A library video's title, description and suggested time. */
+/** A library video's title and description, and its suggested time where a page uses it (`withTime`). */
 export function VideoDetailsDialog({
   workspaceId,
   file,
+  withTime,
   timeZone,
   onClose,
   onSaved,
 }: {
   workspaceId: string
   file: { id: string; name: string } & Partial<VideoDetails>
+  withTime: boolean
   timeZone: string
   onClose: () => void
   onSaved: (id: string, details: VideoDetails) => void
@@ -46,7 +48,8 @@ export function VideoDetailsDialog({
       const response = await fetch(`/api/workspace/${workspaceId}/media`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ mediaId: file.id, ...details }),
+        // A time that is not shown is left as it is.
+        body: JSON.stringify({ mediaId: file.id, title: details.title, description: details.description, ...(withTime ? { suggestedAt } : {}) }),
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       onSaved(file.id, details)
@@ -79,25 +82,27 @@ export function VideoDetailsDialog({
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="video-time" className={LABEL}>{t('time')}</label>
-            <ZonedTimeField
-              id="video-time"
-              value={suggestedAt}
-              onChange={setSuggestedAt}
-              timeZone={timeZone}
-              label={t('time')}
-              placeholder={t('noTime')}
-            />
-            <p className="flex justify-between gap-3 font-sans text-[12.5px] text-ink-muted">
-              {t('timeHelp', { city: zoneCity(timeZone) })}
-              {suggestedAt && (
-                <button type="button" className="shrink-0 underline underline-offset-2 hover:text-ink" onClick={() => setSuggestedAt(null)}>
-                  {t('clearTime')}
-                </button>
-              )}
-            </p>
-          </div>
+          {withTime && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="video-time" className={LABEL}>{t('time')}</label>
+              <ZonedTimeField
+                id="video-time"
+                value={suggestedAt}
+                onChange={setSuggestedAt}
+                timeZone={timeZone}
+                label={t('time')}
+                placeholder={t('noTime')}
+              />
+              <p className="flex justify-between gap-3 font-sans text-[12.5px] text-ink-muted">
+                {t('timeHelp', { city: zoneCity(timeZone) })}
+                {suggestedAt && (
+                  <button type="button" className="shrink-0 underline underline-offset-2 hover:text-ink" onClick={() => setSuggestedAt(null)}>
+                    {t('clearTime')}
+                  </button>
+                )}
+              </p>
+            </div>
+          )}
           <div className="flex justify-end gap-2">
             <button type="button" className={flatButtonClass()} onClick={onClose}>{t('cancel')}</button>
             <button type="submit" className={flatButtonClass('primary')} disabled={saving}>{t('save')}</button>

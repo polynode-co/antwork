@@ -6813,6 +6813,7 @@
     },
     "videoDetails": {
       "edit": "Título, descripción y hora",
+      "editText": "Título y descripción",
       "heading": "Detalles del vídeo",
       "title": "Título",
       "description": "Descripción",

@@ -58,7 +58,7 @@ def env(monkeypatch):
 
     def mint(wid, *, actor_id, post_ids, size=None, **kw):
         minted.append((actor_id, wid, list(post_ids or []), *([kw["details"]] if kw else [])))
-        return f"T{len(minted):042d}"
+        return {"ticketId": f"T{len(minted):042d}", **kw}
 
     monkeypatch.setattr(server, "_resolve_wid", wid)
     monkeypatch.setattr(server, "get_post_by_id", POSTS.get)
@@ -676,7 +676,7 @@ async def test_upload_mint_timeout_is_retried_once(env, monkeypatch):
         calls.append(1)
         if len(calls) == 1:
             raise server.nextjs_client.InternalServerError("Timed out after 10s (ReadTimeout)", 504)
-        return "tkt-2"
+        return {"ticketId": "tkt-2"}
 
     monkeypatch.setattr(server.nextjs_client, "mint_upload_ticket", slow_then_fine)
     result = await server.add_media(upload=server.UploadRequest())

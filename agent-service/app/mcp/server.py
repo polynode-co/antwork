@@ -8187,7 +8187,13 @@ async def add_media(
 # `VIDEO_TITLE_MAX` / `VIDEO_DESCRIPTION_MAX` in `src/lib/media/video-details.ts`.
 _VIDEO_TITLE_MAX = 500
 _VIDEO_DESCRIPTION_MAX = 5000
+_DETAILS_NOT_KEPT = "The details could not be saved. The same call with `media_ids` saves them."
 _DETAILS_VIDEO_ONLY = "Only a video keeps a title, a description and a suggested time; this file is not one."
+
+
+def _text_length(text: str) -> int:
+    """Characters as the app counts them (JavaScript's `length`): most emoji are two."""
+    return len(text.encode("utf-16-le", "surrogatepass")) // 2
 
 
 def _video_details(title: str | None, description: str | None, suggested_time: str | None) -> dict[str, Any]:
@@ -8201,8 +8207,10 @@ def _video_details(title: str | None, description: str | None, suggested_time: s
         ("description", description, _VIDEO_DESCRIPTION_MAX),
     ):
         text = (value or "").strip()
-        if len(text) > limit:
-            return _invalid_add_media(f"`{name}` is at most {limit} characters; got {len(text)}.")
+        if _text_length(text) > limit:
+            return _invalid_add_media(
+                f"`{name}` is at most {limit} characters, most emoji counting as two; got {_text_length(text)}."
+            )
         if text:
             details[name] = text
     when = (suggested_time or "").strip()
@@ -8236,11 +8244,14 @@ async def _fill_details(wid: str, media_id: Any, details: dict[str, Any]) -> dic
         # error-reporting: log-only — not a video, or gone from the library.
         if refusal.payload.get("error") == "not_a_video":
             return {"detailsNotSaved": _DETAILS_VIDEO_ONLY}
+        if refusal.payload.get("error") != "media_not_found":
+            logger.error("[MCP add_media] details refused: %s", refusal.payload.get("error"))
+            return {"detailsNotSaved": _DETAILS_NOT_KEPT}
         return {"detailsNotSaved": "The video is no longer in the library."}
     except nextjs_client.InternalServerError as exc:
         # error-reporting: log-only — the file is stored; the answer says its details are not, and how to send them again.
         logger.error("[MCP add_media] details not saved: %s", exc)
-        return {"detailsNotSaved": "The details could not be saved. The same call with `media_ids` saves them."}
+        return {"detailsNotSaved": _DETAILS_NOT_KEPT}
 
 
 async def _add_library_video(
@@ -8278,11 +8289,17 @@ def _storage_refusal(wid: str, payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def details_result(details: dict[str, Any] | None, media_type: str) -> dict[str, Any]:
-    """What a newly stored file's answer says about the details sent with it."""
+def details_result(details: dict[str, Any] | None, registered: dict[str, Any]) -> dict[str, Any]:
+    """What a newly stored file's answer says about the details sent with it.
+
+    Only what the app says it kept (`media-register`) counts as saved.
+    """
     if not details:
         return {}
-    return {"details": details} if media_type == "video" else {"detailsNotSaved": _DETAILS_VIDEO_ONLY}
+    if registered.get("type") != "video":
+        return {"detailsNotSaved": _DETAILS_VIDEO_ONLY}
+    kept = registered.get("details")
+    return {"details": kept} if kept else {"detailsNotSaved": _DETAILS_NOT_KEPT}
 
 
 async def _stored_response(
@@ -8327,7 +8344,7 @@ async def _stored_response(
         "mediaId": media_id,
         "type": media_type,
         **extra,
-        **details_result(details, media_type),
+        **details_result(details, registered),
     }
     if post_ids:
         response.update(await _attach_to_posts(wid, url, post_ids, updated_by=get_user_id()))
@@ -8920,7 +8937,7 @@ async def _add_upload_address(
 
     extra = {"details": details} if details else {}
 
-    def mint() -> str:
+    def mint() -> dict[str, Any]:
         # One more try on a timeout: the route normally answers fast, and a
         # stall of several seconds is followed by a fast answer to the very
         # next call. A ticket minted by a
@@ -8972,7 +8989,8 @@ async def _add_upload_address(
             "libraryUrl": _workspace_page_url(wid, "media"),
         }
 
-    upload_url = f"{AGENT_PUBLIC_URL}/uploads/{ticket}"
+    kept = ticket.get("details")
+    upload_url = f"{AGENT_PUBLIC_URL}/uploads/{ticket['ticketId']}"
     upload_host = urlparse(AGENT_PUBLIC_URL).hostname or AGENT_PUBLIC_URL
     logger.info(
         "[MCP add_media upload] workspace=%s posts=%d mime=%s size=%s",
@@ -8983,8 +9001,9 @@ async def _add_upload_address(
         "method": "PUT",
         "expiresInSeconds": UPLOAD_TICKET_TTL,
         "attachesTo": post_ids,
-        # Kept on the ticket, and saved with the video once its bytes arrive.
-        **({"details": details} if details else {}),
+        # What the app kept on the ticket, saved with the video once its bytes arrive.
+        **({"details": kept} if details and kept else {}),
+        **({"detailsNotSaved": _DETAILS_NOT_KEPT} if details and not kept else {}),
         "instruction": (
             "Run (in your shell or code execution sandbox): "
             f"curl -sS -X PUT --data-binary @<local_path> '{upload_url}'. "

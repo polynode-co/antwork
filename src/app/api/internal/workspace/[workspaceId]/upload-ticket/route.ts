@@ -3,7 +3,7 @@ import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { parseVideoDetails } from '@/lib/media/video-details';
+import { givenVideoDetails, parseVideoDetails } from '@/lib/media/video-details';
 import { MAX_TICKET_POSTS, mintUploadTicket } from '@/lib/media/upload-ticket';
 import { queueUploadMissCheck } from '@/lib/media/upload-miss';
 import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-limit';
@@ -19,7 +19,7 @@ import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-l
  *
  * Body: { actorId, postIds?, size?, details? } — the posts the file attaches to (the agent
  *       checked them), and the file's size when the model gave one.
- * 200:  { ticketId, expiresAt }
+ * 200:  { ticketId, expiresAt, details? } (`details`: what the ticket keeps for the video)
  * An address for posts also queues `queueUploadMissCheck`: if no file arrives
  * and the post is still without media once it expires, the user is emailed a
  * link to add it themselves (`src/lib/media/upload-miss.ts`).
@@ -63,7 +63,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
     const ticket = await mintUploadTicket({ userId: actorId, workspaceId, postIds: postIds as string[], details: details.details });
     await queueUploadMissCheck({ ticketId: ticket.ticketId, userId: actorId, workspaceId, postIds: ticket.postIds });
-    return NextResponse.json({ ticketId: ticket.ticketId, expiresAt: ticket.expiresAt.toISOString() });
+    const kept = givenVideoDetails(details.details);
+    return NextResponse.json({ ticketId: ticket.ticketId, expiresAt: ticket.expiresAt.toISOString(), ...(kept ? { details: kept } : {}) });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.upload_ticket', {
       body: { error: 'Failed to issue an upload address.' },
