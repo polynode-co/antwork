@@ -16,7 +16,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Short enough to leave days of retries inside the seven. The tokens do not
  * wait for it: a disconnect deletes them in the same write.
  */
-export const DELETION_GRACE_MS = 3 * DAY_MS;
+export const DELETION_GRACE_DAYS = 3;
+export const DELETION_GRACE_MS = DELETION_GRACE_DAYS * DAY_MS;
 
 /** A day inside the seven, because a revocation is noticed up to a day late. */
 export const DELETION_LIMIT_MS = 6 * DAY_MS;

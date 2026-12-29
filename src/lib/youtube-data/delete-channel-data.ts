@@ -7,6 +7,7 @@ import { YOUTUBE_CONSENTS } from '@/lib/platforms/youtube/consent';
 import { isGivenBackAccount } from '@/lib/socials/billable-account';
 import { deleteStoredProfilePicture } from '@/lib/socials/picker-pictures';
 import { eraseChannelUploads } from '@/lib/youtube-uploads/erase';
+import { youtubeRowsByDay, type YouTubeRollupRow } from './rollup-rows';
 
 type Json = Record<string, unknown>;
 type Doc = FirebaseFirestore.QueryDocumentSnapshot;
@@ -83,17 +84,21 @@ function postChanges(post: Json): Json {
 
 const SUMMED_FIELDS = ['likes', 'comments', 'shares', 'impressions'] as const;
 
-/** A day's rollup without YouTube, its totals added up again as `cron/daily-rollup` does; null when it has none. */
-function rollupWithoutYouTube(day: Json): Json | null {
-  const without = (value: unknown): Json => {
+/**
+ * A day's rollup with this YouTube row instead of its own, or without one, its
+ * totals added up again as `cron/daily-rollup` does; null when it has none.
+ */
+function rollupWithYouTube(day: Json, row: YouTubeRollupRow | undefined): Json | null {
+  const replaced = (value: unknown, youtube: unknown): Json => {
     const rest = { ...(isObject(value) ? value : {}) };
     delete rest.youtube;
-    return rest;
+    return youtube === undefined ? rest : { ...rest, youtube };
   };
+  const listed = (fields: string[] | undefined) => (fields?.length ? fields : undefined);
   const has = ['platforms', 'basis', 'degraded', 'rebased'].some((key) => isObject(day[key]) && 'youtube' in (day[key] as Json));
   if (!has) return null;
-  const platforms = without(day.platforms);
-  const basis = without(day.basis);
+  const platforms = replaced(day.platforms, row?.metrics);
+  const basis = replaced(day.basis, row?.basis);
   const bases = [...new Set(Object.values(basis).map(String))].sort();
   const sums: Record<string, number | null> = {};
   for (const field of SUMMED_FIELDS) {
@@ -105,22 +110,24 @@ function rollupWithoutYouTube(day: Json): Json | null {
     basis,
     bases,
     mixedBases: bases.length > 1,
-    degraded: without(day.degraded),
-    rebased: without(day.rebased),
+    degraded: replaced(day.degraded, listed(row?.degraded)),
+    rebased: replaced(day.rebased, listed(row?.rebased)),
     totals: { ...(isObject(day.totals) ? day.totals : {}), ...sums },
   };
 }
 
 /**
  * The daily rollups add every channel of the workspace into one YouTube row,
- * so one channel cannot be taken out of it: the row goes. Another channel's
- * own readings stay in `post_metric_snapshots`, which the analytics page
- * reads, and `cron/daily-rollup?days=N` rebuilds the rollups from them.
+ * so one channel cannot be taken out of it: the row is added up again from the
+ * readings of the channels that stay. A day with none of their readings left
+ * loses its YouTube row, because what it holds of the deleted channel cannot
+ * be told apart.
  */
-async function removeFromRollups(workspaceId: string): Promise<void> {
+async function removeFromRollups(workspaceId: string, staying: ReadonlySet<string>): Promise<void> {
+  const rows = await youtubeRowsByDay(workspaceId, staying);
   const days = await getAdminDb().collection('workspaces').doc(workspaceId).collection('daily_metrics').get();
   const changed = days.docs
-    .map((doc) => ({ ref: doc.ref, fields: rollupWithoutYouTube(doc.data()) }))
+    .map((doc) => ({ ref: doc.ref, fields: rollupWithYouTube(doc.data(), rows.get(doc.id)) }))
     .filter((day): day is { ref: Doc['ref']; fields: Json } => day.fields !== null);
   await inBatches(changed, (batch, day) => batch.update(day.ref, day.fields));
 }
@@ -169,7 +176,10 @@ export async function deleteYouTubeChannelData(accountDocId: string): Promise<vo
   const channels = workspaceId
     ? await db.collection('social_accounts').where('workspaceId', '==', workspaceId).where('platform', '==', 'youtube').get()
     : { docs: [] as Doc[] };
-  const others = channels.docs.filter((doc) => doc.id !== accountDocId && !isGivenBackAccount(doc.data()) && !doc.get('youtubeDataDeletedAt'));
+  const holding = channels.docs.filter((doc) => doc.id !== accountDocId && !doc.get('youtubeDataDeletedAt'));
+  // An active channel is connected whatever its billing state says: an older
+  // reconnect could leave `released` or `abandoned` on it.
+  const others = holding.filter((doc) => doc.get('isActive') === true || !isGivenBackAccount(doc.data()));
   const whole = workspaceId !== '' && others.length === 0;
 
   const posts = await db
@@ -190,7 +200,8 @@ export async function deleteYouTubeChannelData(accountDocId: string): Promise<vo
       await deleteMatching(snapshots.where('postId', 'in', postIds.slice(i, i + IN_LIMIT)));
     }
   }
-  if (workspaceId) await removeFromRollups(workspaceId);
+  // A disconnected channel still inside its grace keeps its numbers until its own turn.
+  if (workspaceId) await removeFromRollups(workspaceId, new Set(whole ? [] : holding.map((doc) => doc.id)));
 
   const changed = posts.docs
     .map((doc) => ({ ref: doc.ref, fields: postChanges(doc.data()) }))

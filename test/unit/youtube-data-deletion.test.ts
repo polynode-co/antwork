@@ -59,7 +59,7 @@ import { Timestamp } from 'firebase-admin/firestore'
 import { POST as disconnect } from '@/app/api/socials/[accountId]/disconnect/route'
 import { DELETE as deleteWorkspace } from '@/app/api/workspace/[workspaceId]/route'
 import { POST as deleteAccount } from '@/app/api/user/delete-account/route'
-import { GET as verifyRequest } from '@/app/api/data-deletion-request/verify/route'
+import { GET as openLink, POST as confirmRequest } from '@/app/api/data-deletion-request/verify/route'
 import { POST as processRequest } from '@/app/api/admin/data-deletion-request/[confirmationCode]/process/route'
 import { refreshYouTubeToken } from '@/lib/platforms/youtube/token'
 import { isReconnectTarget } from '@/lib/socials/reauth-target'
@@ -236,6 +236,57 @@ describe('disconnecting a channel', () => {
     expect(db.read('posts', 'post-second')).toMatchObject({ platformStatus: { youtube: { postId: 'vid-second' } } })
     expect(files.has('social-profiles/ws/youtube-UC-second.jpg')).toBe(true)
   })
+
+  it.each(['released', 'abandoned'])('counts an active channel with an old "%s" billing state as connected', async (billingState) => {
+    seedChannel('second', { billingState, isActive: true })
+    await callDisconnect()
+    await sweepYouTubeDeletions(after(3.1))
+    expectChannelGone()
+    expect(db.read('post_metric_snapshots', 'snap-second')).toBeDefined()
+    expect(db.read('posts', 'post-second')).toMatchObject({
+      platformMetrics: { youtube: metrics },
+      platformStatus: { youtube: { postId: 'vid-second' } },
+    })
+  })
+
+  it('keeps the daily history of the channel that stays, from its own readings', async () => {
+    seedChannel('second')
+    const publishedAt = Timestamp.fromDate(new Date('2026-01-01T10:00:00Z'))
+    for (const id of ['yt', 'second']) db.seed('posts', `post-${id}`, { ...db.read('posts', `post-${id}`), publishedAt })
+    const reading = (id: string, date: string, likes: number, impressions: number, over: Record<string, unknown> = {}) =>
+      db.seed('post_metric_snapshots', `post-${id}_youtube_${date}`, {
+        platform: 'youtube', workspaceId: 'ws', postId: `post-${id}`, accountId: id, date, likes, comments: 0, impressions, reachBasis: 'views', ...over,
+      })
+    reading('yt', '2026-01-01', 5, 100)
+    reading('second', '2026-01-01', 3, 30)
+    // An older reading, from before they named the account.
+    reading('second', '2026-01-02', 4, 50, { accountId: undefined })
+    reading('yt', '2026-01-03', 9, 300)
+    // A day without a reading before it: what the gap earned lands here, once.
+    reading('second', '2026-01-04', 10, 90, { degradedFields: ['comments'] })
+    const linkedin = { likes: 2, comments: 0, shares: 0, impressions: 10 }
+    for (const day of ['01', '02', '03', '04']) {
+      db.seed('workspaces/ws/daily_metrics', `2026-01-${day}`, {
+        platforms: { youtube: { likes: 99, comments: 9, shares: 0, impressions: 999 }, linkedin },
+        basis: { youtube: 'views', linkedin: 'impressions' }, bases: ['impressions', 'views'], mixedBases: true,
+        degraded: {}, rebased: {}, totals: { likes: 101, comments: 9, shares: 0, impressions: null },
+      })
+    }
+
+    await callDisconnect()
+    await sweepYouTubeDeletions(after(3.1))
+    expectChannelGone()
+    const day = (d: string) => db.read('workspaces/ws/daily_metrics', `2026-01-${d}`)
+    expect(day('01')).toMatchObject({
+      platforms: { youtube: { likes: 3, comments: 0, shares: 0, impressions: 30 }, linkedin },
+      basis: { youtube: 'views' }, bases: ['impressions', 'views'], mixedBases: true, totals: { likes: 5, comments: 0, impressions: null },
+    })
+    expect(day('02')).toMatchObject({ platforms: { youtube: { likes: 1, impressions: 20 } }, totals: { likes: 3 } })
+    // Only the deleted channel had a reading that day.
+    expect(day('03')!.platforms).toEqual({ linkedin })
+    expect(day('03')).toMatchObject({ bases: ['impressions'], mixedBases: false, totals: { likes: 2, impressions: 10 } })
+    expect(day('04')).toMatchObject({ platforms: { youtube: { likes: 6, impressions: 40 } }, degraded: { youtube: ['comments'] } })
+  })
 })
 
 describe('a deletion that fails part way', () => {
@@ -341,7 +392,11 @@ describe('access revoked at Google', () => {
 })
 
 describe('a data deletion request', () => {
-  const verify = () => verifyRequest(new NextRequest('https://antwork.io/api/data-deletion-request/verify?token=tok'))
+  const verify = () => {
+    const body = new FormData()
+    body.set('token', 'tok')
+    return confirmRequest(new NextRequest('https://antwork.io/api/data-deletion-request/verify', { method: 'POST', body }))
+  }
   beforeEach(() => {
     db.seed('dataDeletionVerifications', 'tok', { email: 'a@example.com', userId: 'owner', verified: false })
   })
@@ -356,6 +411,39 @@ describe('a data deletion request', () => {
     // The request that stays on record does not name the channel either.
     expectChannelGone()
     expect(JSON.stringify((sendAdminNotice as jest.Mock).mock.calls)).not.toContain('UC-yt')
+  })
+
+  it.each([
+    ['a usable link', {}],
+    ['an expired link', { expiresAt: Timestamp.fromMillis(0) }],
+  ])('changes nothing when %s is only opened', async (_name, over) => {
+    db.seed('dataDeletionVerifications', 'tok', { ...db.read('dataDeletionVerifications', 'tok'), ...over })
+    const before = everything()
+    const res = await openLink(new NextRequest('https://antwork.io/api/data-deletion-request/verify?token=tok'))
+    expect(res.headers.get('location')).toBe('https://antwork.io/data-deletion-confirm?token=tok')
+    expect(everything()).toBe(before)
+    expect(sendAdminNotice).not.toHaveBeenCalled()
+  })
+
+  it('answers the button with a GET to the status page, and works once', async () => {
+    const res = await verify()
+    expect(res.status).toBe(303)
+    expect(res.headers.get('location')).toContain('/data-deletion-status?id=')
+    const again = await verify()
+    expect(again.status).toBe(303)
+    expect(again.headers.get('location')).toBe('https://antwork.io/data-deletion-request?error=already_verified')
+    expect(sendAdminNotice).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the admin when it marks channels for a request that was already pending', async () => {
+    db.seed('dataDeletionRequests', 'code', { status: 'pending', userId: 'owner', email: 'a@example.com', confirmationCode: 'code', requestedAt: new Date() })
+    expect((await verify()).headers.get('location')).toBe('https://antwork.io/data-deletion-status?id=code')
+    expect(account().youtubeDataDeleteReason).toBe('deletion_request')
+    expect(db.data.get('dataDeletionRequests')!.size).toBe(1)
+    expect(sendAdminNotice).toHaveBeenCalledTimes(1)
+    expect(sendAdminNotice).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'data_deletion_requested', body: expect.stringContaining('youtubeDataDeleteAfter') }),
+    )
   })
 
   it('is not called off by a reconnect', async () => {

@@ -6442,6 +6442,23 @@
     }
   },
   "dataDeletion": {
+    "confirm": {
+      "title": "Confirma la eliminación de tus datos",
+      "metaDescription": "Revisa qué eliminará Antwork antes de confirmar.",
+      "lead": "Todavía no se ha eliminado nada. Esto es lo que pasa cuando confirmas.",
+      "youtubeTitle": "YouTube: se elimina automáticamente",
+      "youtubeChannels": "{count, plural, one {# canal de YouTube conectado} other {# canales de YouTube conectados}}",
+      "youtubeWhat": "Eliminamos su conexión con Antwork, los datos del canal y los enlaces y estadísticas de sus vídeos. Tus publicaciones se quedan en Antwork.",
+      "youtubeWhen": "Ocurre unos {days} días después de que confirmes, y como máximo en 7 días. Volver a conectar el canal no lo detiene.",
+      "othersTitle": "Otras cuentas: antes se revisan a mano",
+      "othersWhat": "Eliminamos las conexiones, los tokens de acceso y el contenido en caché de: {platforms}.",
+      "othersWhen": "Suele tardar entre 24 y 48 horas después de la revisión. Te avisamos por correo cuando esté hecho.",
+      "nothing": "No encontramos cuentas conectadas con esta dirección de correo, así que no hay nada que eliminar. Aun así puedes confirmar para dejar constancia de tu solicitud.",
+      "permanent": "La eliminación es permanente y no se puede deshacer. Tu cuenta de Antwork sigue activa.",
+      "confirm": "Confirmar eliminación",
+      "sending": "Confirmando...",
+      "notYou": "Si no lo has pedido tú, cierra esta página. No se eliminará nada."
+    },
     "request": {
       "eyebrow": "Privacidad",
       "formLabel": "Envía tu solicitud",
