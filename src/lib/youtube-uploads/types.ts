@@ -13,6 +13,9 @@ export const YOUTUBE_UPLOADS = 'youtube_uploads';
 /** One document per file: the owner's "Not for YouTube", and the upload that holds it. */
 export const YOUTUBE_QUEUE_STATE = 'youtube_queue_state';
 
+/** One document per workspace: when its owner was last there, and which emails went out. */
+export const YOUTUBE_REMINDERS = 'youtube_reminders';
+
 /** Where approved copies live. Not part of the library, and closed to every client by `storage.rules`. */
 export const FROZEN_PREFIX = 'youtube-uploads';
 
@@ -97,6 +100,10 @@ export interface YouTubeUpload {
   attempt?: UploadAttempt | null;
   progress?: { sent: number; total: number; startedAt: Date } | null;
   problem?: UploadProblem | null;
+  /** The owner was emailed about this failure. Cleared when it is sent again. */
+  failureEmailAt?: Date | null;
+  /** It was in a daily summary. */
+  summaryAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

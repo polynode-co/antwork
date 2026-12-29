@@ -15,6 +15,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor';
 import type { PlatformError, ScheduledPost, SocialAccount } from '@/types/database';
 import { channelConnected, loadChannel } from './approver';
+import { emailFailure } from './notify';
 import { storageObjectPathFromDownloadUrl } from '@/lib/media/storage-origin';
 import { queueSend } from './queue';
 import { FROZEN_KEEP_MS } from './sweep';
@@ -134,6 +135,7 @@ async function fail(claimed: Claimed, problem: UploadProblem, error: PlatformErr
   if (!written) return 'skipped';
   log.warn('youtube upload failed', { event: 'youtube_upload_failed', problem, uploadId: upload.id, workspaceId: upload.workspaceId });
   await captureServer(upload.approval.by, EVENTS.YOUTUBE_UPLOAD_FAILED, { upload_id: upload.id, workspace_id: upload.workspaceId, problem });
+  await emailFailure(upload.workspaceId, upload.id);
   return 'failed';
 }
 

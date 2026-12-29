@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { openYouTubeRoute } from '@/lib/youtube-uploads/http';
+import { noteOwnerLooked } from '@/lib/youtube-uploads/notify';
 import { PAGE_SIZE, reviewChannels, reviewList, uploadLists } from '@/lib/youtube-uploads/list';
 
 const FILE_ID = /^[0-9a-f]{40}$/;
@@ -12,7 +13,7 @@ function limitOf(value: string | null): number {
 }
 
 /**
- * GET: what the YouTube page shows. Reads only.
+ * GET: what the YouTube page shows. Notes that the owner looked, for the reminder.
  * - no `part`: the channels, the videos to review and the approved ones.
  * - `part=uploads`: the approved ones, asked again while one is going up.
  * - `part=videos`: the videos to review; `hidden=1` for "Not for YouTube".
@@ -39,9 +40,11 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
           hidden: query.get('hidden') === '1',
         })
       : null;
+    const looked = part === null ? noteOwnerLooked(opened.person.uid, opened.workspace) : null;
     const channels = wantsUploads ? await reviewChannels(opened.person.uid, opened.workspace) : null;
     const uploads = channels ? await uploadLists(workspaceId, channels, limitOf(query.get('published'))) : null;
-    return NextResponse.json({ ...(await list), ...(channels ? { channels } : {}), ...(uploads ?? {}) });
+    const reminders = await looked;
+    return NextResponse.json({ ...(await list), ...(channels ? { channels } : {}), ...(uploads ?? {}), ...(reminders ? { reminders } : {}) });
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.youtube.read', { distinctId: userId, workspaceId, body: { error: 'Failed to load the videos.' } });
   }

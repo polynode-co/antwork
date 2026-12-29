@@ -33,6 +33,7 @@ jest.mock('@/lib/firebase-admin', () => {
   }
 })
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
+jest.mock('@/lib/youtube-uploads/notify', () => ({ emailFailure: jest.fn(async () => true) }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 jest.mock('@/services/cloud-tasks-service', () => ({
   CloudTasksService: { scheduleYouTubeUpload: jest.fn(async () => 'task'), cancelScheduledPost: jest.fn(async () => true) },

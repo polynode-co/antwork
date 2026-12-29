@@ -56,12 +56,16 @@ export function YouTubeReviewPage({ workspaceId }: { workspaceId: string }) {
   const locale = useLocale()
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
-  const linked = useSearchParams().get('video')
+  const params = useSearchParams()
+  const linked = params.get('video')
+  const linkedTab = TABS.find((key) => key === params.get('tab'))
+  /** The link at the end of a reminder email. */
+  const turnOff = params.get('reminders') === 'off'
   const timeZone = currentWorkspace?.settings?.defaultPostingSchedule?.timezone || resolveLocalZone()
 
   const [data, setData] = React.useState<PageData | null>(null)
   const [loadFailed, setLoadFailed] = React.useState<'failed' | 'forbidden' | null>(null)
-  const [tab, setTab] = React.useState<Tab>('ready')
+  const [tab, setTab] = React.useState<Tab>(linkedTab ?? 'ready')
   const [limit, setLimit] = React.useState(PAGE)
   const [publishedLimit, setPublishedLimit] = React.useState(PAGE)
   const [selectedId, setSelectedId] = React.useState<string | null>(linked)
@@ -144,6 +148,37 @@ export function YouTubeReviewPage({ workspaceId }: { workspaceId: string }) {
     const timer = window.setTimeout(() => setToast(null), UNDO_MS)
     return () => window.clearTimeout(timer)
   }, [toast])
+
+  const setReminders = React.useCallback(
+    async (on: boolean) => {
+      if (!user) return
+      try {
+        const answer = await youtubeApi<{ on: boolean }>(user, workspaceId, '/reminders', { method: 'PUT', body: { on } })
+        if (!answer.ok) {
+          setToast({ text: t(answer.code === 'not_allowed' ? 'reminders.ownerOnly' : 'refused.other') })
+          return
+        }
+        setData((current) => (current ? { ...current, reminders: { on } } : current))
+        setToast(on ? { text: t('reminders.on') } : { text: t('reminders.off'), undo: () => void setReminders(true) })
+      } catch (err) {
+        reportClientFailure(err, 'youtube_page.reminders')
+        setToast({ text: t('refused.other') })
+      }
+    },
+    [user, workspaceId, t],
+  )
+
+  const loaded = data !== null
+  const turnedOff = React.useRef(false)
+  React.useEffect(() => {
+    if (!turnOff || !loaded || turnedOff.current) return
+    turnedOff.current = true
+    // Off the address first, so a reload does not turn them off again.
+    const url = new URL(window.location.href)
+    url.searchParams.delete('reminders')
+    window.history.replaceState(null, '', url)
+    void setReminders(false)
+  }, [turnOff, loaded, setReminders])
 
   const publishedIds = data?.published.map((u) => u.id).join(',') ?? ''
   React.useEffect(() => {
@@ -428,6 +463,8 @@ export function YouTubeReviewPage({ workspaceId }: { workspaceId: string }) {
               channels={channels}
               channel={channel}
               onChannel={setChannelId}
+              reminders={data.reminders ?? null}
+              onReminders={(on) => void setReminders(on)}
               onDefaults={(defaults) => channel && setChosenDefaults((all) => ({ ...all, [channel.id]: defaults }))}
             />
             {uploadButton('hidden md:inline-flex')}

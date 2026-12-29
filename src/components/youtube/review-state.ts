@@ -7,7 +7,11 @@ import type { UploadView } from '@/lib/youtube-uploads/view'
 
 /** The review form's rules, apart from its markup: what a video starts with, and what still stops its approval. */
 
-export type PageData = ReviewList & UploadLists & { channels: ReviewChannel[] }
+export type PageData = ReviewList & UploadLists & {
+  channels: ReviewChannel[]
+  /** The owner's reminder and summary emails. Absent for anyone else. */
+  reminders?: { on: boolean }
+}
 
 export interface Draft {
   accountId: string | null

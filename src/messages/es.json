@@ -18761,6 +18761,13 @@
       "notForKids": "no es para niños",
       "startWith": "Los próximos vídeos empiezan con estos ajustes. Puedes cambiarlos en cada uno."
     },
+    "reminders": {
+      "label": "Correos sobre tus vídeos",
+      "help": "Un recordatorio cuando hay nuevos esperándote y lo que se subió ese día.",
+      "on": "Correos activados.",
+      "off": "Recordatorios y resúmenes diarios desactivados.",
+      "ownerOnly": "Solo recibe estos correos quien es propietario del espacio de trabajo."
+    },
     "row": {
       "noTime": "Sin hora",
       "passed": "La hora sugerida ya ha pasado"

@@ -6,6 +6,7 @@ import { sweepAbandonedConnectAttempts } from '@/lib/socials/connect-attempts';
 import { sweepWaitingDrafts } from '@/lib/emails/waiting-drafts';
 import { sweepYouTubeDeletions } from '@/lib/youtube-data/sweep';
 import { sweepYouTubeUploads } from '@/lib/youtube-uploads/sweep';
+import { sweepYouTubeEmails } from '@/lib/youtube-uploads/notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +38,15 @@ async function settleYouTubeUploads(): Promise<void> {
   }
 }
 
+/** The same: an email that did not go is reported by the sweep itself. */
+async function sendYouTubeEmails(): Promise<void> {
+  try {
+    await sweepYouTubeEmails();
+  } catch (error) {
+    await reportServerError(error, 'cron.youtube_emails');
+  }
+}
+
 /**
  * Abandoned-connect sweep.Called by Cloud Scheduler every 15 minutes.
  *
@@ -50,7 +60,8 @@ async function settleYouTubeUploads(): Promise<void> {
  *
  * So does the deletion of YouTube data that is due, for its frequent retries.
  * See `youtube-data/sweep.ts`. And the clean-up of YouTube uploads
- * (`youtube-uploads/sweep.ts`).
+ * (`youtube-uploads/sweep.ts`), and the YouTube page's reminder and daily
+ * summary emails (`youtube-uploads/notify.ts`).
  */
 export async function GET() {
   try {
@@ -64,6 +75,7 @@ export async function GET() {
     await countWaitingDraftsForEmail();
     await deleteDueYouTubeData();
     await settleYouTubeUploads();
+    await sendYouTubeEmails();
 
     const result = await sweepAbandonedConnectAttempts();
 
