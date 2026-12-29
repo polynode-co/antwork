@@ -120,6 +120,7 @@ export function EventPicker({ value, onChange, disabled, t }: { value: string[];
           })}
         </div>
       ))}
+      <p className="px-3 py-2 font-sans text-[12px] text-ink-muted">{t('noYouTube')}</p>
     </div>
   )
 }

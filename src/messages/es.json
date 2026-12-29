@@ -14137,6 +14137,7 @@
           "disable": "Tras 20 eventos seguidos sin entregar, el webhook se desactiva. Arregla el receptor y vuelve a poner `status` en `active`.",
           "dedupe": "Un reintento lleva el mismo `webhook-id`; úsalo para ignorar repeticiones. Los eventos pueden llegar desordenados."
         },
+        "noYouTube": "No se envían eventos de publicaciones ni canales de YouTube, la misma regla que en la API REST. `routine.due` se sigue enviando, sin los canales de YouTube en `accountIds`.",
         "autopilotNote": "`routine.due` inicia una rutina del piloto automático.",
         "autopilotLink": "Cómo funciona el piloto automático"
       }
@@ -14149,6 +14150,7 @@
     "section": "Webhooks",
     "countOf": "{count} de {max}",
     "intro": "Antwork envía un evento firmado a tu URL en cuanto pasa algo. Haz clic en una fila para ver las entregas.",
+    "noYouTube": "No se envían eventos de publicaciones ni canales de YouTube.",
     "actionFailed": "No ha funcionado. Inténtalo de nuevo.",
     "testQueued": "Prueba enviada. Aparece en Entregas recientes en unos segundos.",
     "refusedTitle": "Los webhooks no están disponibles para ti aquí",

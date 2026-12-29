@@ -14137,6 +14137,7 @@
           "disable": "After 20 events in a row end undelivered, the webhook is switched off. Fix the receiver and set `status` back to `active`.",
           "dedupe": "A retry carries the same `webhook-id`; use it to ignore a repeat. Events can arrive out of order."
         },
+        "noYouTube": "No events are sent for YouTube posts or channels, the same rule as the REST API. `routine.due` is still sent, with any YouTube channel left out of `accountIds`.",
         "autopilotNote": "`routine.due` starts an Autopilot routine.",
         "autopilotLink": "How Autopilot works"
       }
@@ -14149,6 +14150,7 @@
     "section": "Webhooks",
     "countOf": "{count} of {max}",
     "intro": "Antwork POSTs a signed event to your URL the moment something happens. Click a row for deliveries.",
+    "noYouTube": "No events are sent for YouTube posts or channels.",
     "actionFailed": "That did not work. Try again.",
     "testQueued": "Test sent. It shows up under Recent deliveries in a few seconds.",
     "refusedTitle": "Webhooks are not available to you here",
