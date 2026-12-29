@@ -374,8 +374,12 @@ export const EVENTS = {
   // not posts and never send `post_*` events. `youtube_upload_approved`: one
   // video's approval (`now`: at once; `edited`: a new approval of one already
   // approved). `youtube_upload_canceled`: taken back before it went up.
+  // `youtube_upload_published` and `youtube_upload_failed` (`problem`: what the
+  // owner has to do) are its outcomes.
   YOUTUBE_UPLOAD_APPROVED: 'youtube_upload_approved',
   YOUTUBE_UPLOAD_CANCELED: 'youtube_upload_canceled',
+  YOUTUBE_UPLOAD_PUBLISHED: 'youtube_upload_published',
+  YOUTUBE_UPLOAD_FAILED: 'youtube_upload_failed',
 
   // Recurring posts and the evergreen queue (`src/lib/posts/recurrence/`).
   // `recurrence_created` when a post is set to repeat or marked evergreen

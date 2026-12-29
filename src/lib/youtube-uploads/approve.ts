@@ -7,8 +7,9 @@ import { configFor } from './answers';
 import { channelConnected, loadChannel, mayApprove, type ReviewWorkspace } from './approver';
 import { deleteFrozen, freezeCover, freezeVideo, frozenUrl, isWorkspaceFile, SourceFileGone, storagePathOf } from './freeze';
 import { loadSources, POST_FIELDS, postHoldsFile, readSourcePost, type VideoSource } from './sources';
+import { cancelSend, queueSend } from './queue';
 import { fileIdOf, readUpload, stateCollection, uploadsCollection, type FileState } from './store';
-import type { UploadAnswers, YouTubeUpload } from './types';
+import type { UploadAnswers, UploadAttempt, YouTubeUpload } from './types';
 
 /**
  * Approving one video, and changing one already approved. Only a person signed
@@ -146,7 +147,7 @@ export async function approveVideo(input: ApproveInput): Promise<ApproveResult> 
       fileName: source.fileName,
       sourceUrl: source.url,
       durationSeconds: source.durationSeconds,
-      content: { text: answers.description || answers.title, mediaUrls: [] },
+      content: { text: answers.description, mediaUrls: [] },
       platformMetadata: { [answers.accountId]: {} },
       approval: { by: person.uid, byName: person.name, at: now, version },
       frozen: null,
@@ -178,7 +179,7 @@ export async function approveVideo(input: ApproveInput): Promise<ApproveResult> 
       tx.update(ref, {
         status: 'scheduled',
         frozen: { videoPath: video, coverPath: cover },
-        content: { text: answers.description || answers.title, mediaUrls: [frozenUrl(video)] },
+        content: { text: answers.description, mediaUrls: [frozenUrl(video)] },
         platformMetadata: metadataFor(answers, taken.carried, cover),
         sweepAt: checked.when,
         updatedAt: new Date(),
@@ -197,6 +198,7 @@ export async function approveVideo(input: ApproveInput): Promise<ApproveResult> 
   }
 
   const upload = readUpload(ref.id, (await ref.get()).data() ?? {});
+  await queueSend(upload);
   await capture(EVENTS.YOUTUBE_UPLOAD_APPROVED, person, upload, { now: answers.at === null, edited: false });
   return { ok: true, upload };
 }
@@ -211,6 +213,23 @@ async function approvedAnswer(workspaceId: string, fileId: string): Promise<Appr
 
 /** Statuses the owner can still change or cancel. */
 const CHANGEABLE = new Set(['scheduled', 'failed']);
+
+/**
+ * What a new turn keeps of a failed one. An upload that broke off before its
+ * last chunk published nothing and starts over. One that broke off after it
+ * may be on YouTube already, so its session is asked first.
+ */
+function carriedAttempt(current: YouTubeUpload, replaced: boolean): UploadAttempt | null {
+  const { attempt } = current;
+  if (!attempt?.session || !attempt.lastChunkSent) return null;
+  return {
+    ...attempt,
+    count: 0,
+    heldUntil: null,
+    replaced: replaced || attempt.replaced === true,
+    checked: current.problem === 'check' || attempt.checked === true,
+  };
+}
 
 /**
  * New text, channel or settings for an approved video: a new approval of the
@@ -245,7 +264,7 @@ export async function approveAgain(input: {
     tx.update(ref, {
       status: 'scheduled',
       accountId: answers.accountId,
-      content: { ...current.content, text: answers.description || answers.title },
+      content: { ...current.content, text: answers.description },
       platformMetadata: metadataFor(answers, current.platformMetadata[current.accountId], coverPath),
       approval: { by: person.uid, byName: person.name, at: now, version: current.approval.version },
       'frozen.coverPath': coverPath,
@@ -253,12 +272,14 @@ export async function approveAgain(input: {
       movedFrom: null,
       sweepAt: checked.when,
       platformStatus: {},
-      attempt: null,
+      problem: null,
+      attempt: carriedAttempt(current, true),
       updatedAt: now,
     });
     tx.update(stateCollection().doc(current.fileId), { upload: { id: upload.id, accountId: answers.accountId }, updatedAt: now });
   });
   if (!changed) return no({ code: 'too_late' });
+  await queueSend(changed);
   await capture(EVENTS.YOUTUBE_UPLOAD_APPROVED, person, changed, { now: answers.at === null, edited: true });
   return { ok: true, upload: changed };
 }
@@ -273,18 +294,20 @@ export async function moveUpload(input: {
   const { person, workspace, upload, at } = input;
   const checked = await checkSend(person, workspace, upload.accountId, at);
   if (!checked.ok) return no(checked.refusal);
-  const changed = await change(upload.id, (tx, ref) => {
+  const changed = await change(upload.id, (tx, ref, current) => {
     tx.update(ref, {
       status: 'scheduled',
       scheduledFor: checked.when,
       movedFrom: null,
       sweepAt: checked.when,
       platformStatus: {},
-      attempt: null,
+      problem: null,
+      attempt: carriedAttempt(current, false),
       updatedAt: new Date(),
     });
   });
   if (!changed) return no({ code: 'too_late' });
+  await queueSend(changed);
   return { ok: true, upload: changed };
 }
 
@@ -294,13 +317,15 @@ async function change(
   write: (tx: FirebaseFirestore.Transaction, ref: FirebaseFirestore.DocumentReference, current: YouTubeUpload) => void,
 ): Promise<YouTubeUpload | null> {
   const ref = uploadsCollection().doc(uploadId);
-  const written = await getAdminDb().runTransaction(async (tx) => {
+  const before = await getAdminDb().runTransaction(async (tx) => {
     const data = (await tx.get(ref)).data();
-    if (!data || !CHANGEABLE.has(String(data.status))) return false;
+    if (!data || !CHANGEABLE.has(String(data.status))) return null;
     write(tx, ref, readUpload(uploadId, data));
-    return true;
+    return { taskName: data.cloudTaskName };
   });
-  return written ? readUpload(uploadId, (await ref.get()).data() ?? {}) : null;
+  if (!before) return null;
+  await cancelSend(before.taskName);
+  return readUpload(uploadId, (await ref.get()).data() ?? {});
 }
 
 /** Take an approval back: Undo, or Cancel on a scheduled or failed video. The video returns to Ready. */
@@ -319,17 +344,18 @@ export async function cancelUpload(person: Approver, workspace: ReviewWorkspace,
  */
 export async function releaseUpload(uploadId: string, from: YouTubeUpload['status'][]): Promise<boolean> {
   const ref = uploadsCollection().doc(uploadId);
-  const workspaceId = await getAdminDb().runTransaction(async (tx) => {
+  const released = await getAdminDb().runTransaction(async (tx) => {
     const data = (await tx.get(ref)).data();
     if (!data || !from.includes(data.status)) return null;
     const state = stateCollection().doc(String(data.fileId));
     const holder = ((await tx.get(state)).data() as FileState | undefined)?.upload;
     tx.update(ref, { status: 'canceled', sweepAt: new Date(), updatedAt: new Date() });
     if (holder?.id === uploadId) tx.update(state, { upload: null, updatedAt: new Date() });
-    return String(data.workspaceId);
+    return { workspaceId: String(data.workspaceId), taskName: data.cloudTaskName };
   });
-  if (workspaceId === null) return false;
-  await deleteFrozen(workspaceId, uploadId);
+  if (!released) return false;
+  await cancelSend(released.taskName);
+  await deleteFrozen(released.workspaceId, uploadId);
   await ref.delete();
   return true;
 }

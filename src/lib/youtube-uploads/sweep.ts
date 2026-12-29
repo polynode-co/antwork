@@ -1,7 +1,9 @@
 import { reportServerError } from '@/lib/server-error-reporting';
+import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { deleteFrozen } from './freeze';
 import { releaseUpload } from './approve';
-import { uploadsCollection } from './store';
+import { queueSend } from './queue';
+import { readUpload, uploadsCollection } from './store';
 
 /** How long the private copy of a published video is kept. */
 export const FROZEN_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
@@ -10,7 +12,7 @@ const PER_RUN = 100;
 
 type Doc = FirebaseFirestore.QueryDocumentSnapshot;
 
-async function settle(doc: Doc): Promise<void> {
+async function settle(doc: Doc, now: Date): Promise<void> {
   const { status, workspaceId } = doc.data();
   switch (status) {
     // The request making the copy died: the video goes back to Ready.
@@ -21,6 +23,15 @@ async function settle(doc: Doc): Promise<void> {
     case 'canceled':
       await deleteFrozen(String(workspaceId), doc.id);
       await doc.ref.delete();
+      return;
+    // Its task was never made or never ran, or it is near enough to queue now.
+    case 'scheduled':
+      await queueSend(readUpload(doc.id, doc.data()), now);
+      return;
+    // Its worker died, or let it go to be tried again.
+    case 'uploading':
+      await CloudTasksService.scheduleYouTubeUpload(doc.id, readUpload(doc.id, doc.data()).scheduledFor);
+      await doc.ref.update({ sweepAt: new Date(now.getTime() + 5 * 60 * 1000) });
       return;
     // Published long enough ago: the copy goes, the record stays.
     case 'published':
@@ -42,7 +53,7 @@ export async function sweepYouTubeUploads(now = new Date()): Promise<{ settled: 
   let firstError: unknown;
   for (const doc of due.docs) {
     try {
-      await settle(doc);
+      await settle(doc, now);
       settled += 1;
     } catch (error) {
       // error-reporting: log-only — counted, and reported once below.

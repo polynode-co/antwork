@@ -3,6 +3,7 @@ import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { verifyCronSecretRequest } from '@/lib/cron-secret';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
+import { sweepYouTubeUploads } from '@/lib/youtube-uploads/sweep';
 import { publishDuePosts, publishesWithoutQueue } from '@/lib/posts/queueless-publish';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,7 @@ export async function GET() {
     }
 
     const run = await publishDuePosts();
+    await sweepYouTubeUploads();
     log.info('cron run completed', { event: 'cron_run_completed', job: 'publish_due', ...run });
     return NextResponse.json({ success: true, ...run });
   } catch (error) {

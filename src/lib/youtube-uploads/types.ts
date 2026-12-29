@@ -42,6 +42,32 @@ export interface FrozenFiles {
   deletedAt?: Date;
 }
 
+/**
+ * What the owner has to do about a failed upload.
+ * - `reconnect`: the channel no longer lets Antwork upload.
+ * - `edit`: YouTube refused the video or its details; `detail` says why.
+ * - `retry`: it broke off, and nothing was published.
+ * - `check`: it broke off at the very end, and YouTube no longer says whether it went up.
+ */
+export type UploadProblem = 'reconnect' | 'edit' | 'retry' | 'check';
+
+/** One worker's turn at sending, and what the next one needs to carry on. */
+export interface UploadAttempt {
+  token: string;
+  /** How many turns this approval has had. */
+  count: number;
+  /** Until when no other worker may take it. */
+  heldUntil: Date | null;
+  /** YouTube's address for this upload, which knows how much of it arrived. */
+  session: string | null;
+  /** The last chunk was on its way: a lost answer may be a published video. */
+  lastChunkSent: boolean;
+  /** Approved again since: carry the session on only if it already finished. */
+  replaced?: boolean;
+  /** The owner was asked to look at the channel and sent it again: a session YouTube forgot starts over. */
+  checked?: boolean;
+}
+
 export interface YouTubeUpload {
   id: string;
   workspaceId: string;
@@ -68,6 +94,9 @@ export interface YouTubeUpload {
   sweepAt?: Date | null;
   platformStatus?: { youtube?: PlatformSuccess | (PlatformError & { failedAt?: Date }) };
   publishedAt?: Date | null;
+  attempt?: UploadAttempt | null;
+  progress?: { sent: number; total: number; startedAt: Date } | null;
+  problem?: UploadProblem | null;
   createdAt: Date;
   updatedAt: Date;
 }
