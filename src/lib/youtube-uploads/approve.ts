@@ -341,8 +341,9 @@ export async function cancelUpload(person: Approver, workspace: ReviewWorkspace,
  * Let an upload's file go and delete the upload with its copy. False when its
  * status is no longer one of `from`. Marked first and deleted last: if the
  * copy cannot be deleted now, the sweep finds the mark and finishes it.
+ * `mark` is the owner's answer about the file, written in the same step.
  */
-export async function releaseUpload(uploadId: string, from: YouTubeUpload['status'][]): Promise<boolean> {
+export async function releaseUpload(uploadId: string, from: YouTubeUpload['status'][], mark: FileState['mark'] = null): Promise<boolean> {
   const ref = uploadsCollection().doc(uploadId);
   const released = await getAdminDb().runTransaction(async (tx) => {
     const data = (await tx.get(ref)).data();
@@ -350,7 +351,7 @@ export async function releaseUpload(uploadId: string, from: YouTubeUpload['statu
     const state = stateCollection().doc(String(data.fileId));
     const holder = ((await tx.get(state)).data() as FileState | undefined)?.upload;
     tx.update(ref, { status: 'canceled', sweepAt: new Date(), updatedAt: new Date() });
-    if (holder?.id === uploadId) tx.update(state, { upload: null, updatedAt: new Date() });
+    if (holder?.id === uploadId) tx.update(state, { upload: null, ...(mark ? { mark } : {}), updatedAt: new Date() });
     return { workspaceId: String(data.workspaceId), taskName: data.cloudTaskName };
   });
   if (!released) return false;
