@@ -701,23 +701,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
     installRevokedSessionSignOut(() => {
       void signOut(instance).catch((error) => reportHandledError(error, 'auth.revoked_session_sign_out'));
     });
+    let latestRun = 0;
     const unsubscribe = onAuthStateChanged(instance, async (firebaseUser) => {
       const startedAt = Date.now();
       let reloading = false;
+      // True once the person signed out or switched account while this run was
+      // still loading ("Switch account" on /oauth/consent, tapped before the
+      // profile arrived). Firebase drops the token first, so the read in flight
+      // is refused with `permission-denied`: the rules working as written. The
+      // run for the new state owns everything from here, and this one must not
+      // touch it: it would clear the next user, or bring the last one's profile
+      // and analytics identity back after the sign-out. The counter covers the
+      // same account signing out and in again, which the uid alone cannot see.
+      const run = ++latestRun;
+      const superseded = () =>
+        run !== latestRun || instance.currentUser?.uid !== firebaseUser?.uid;
       try {
         // The server's decisions for this user (#2891). On dev it is also
         // the allowlist, enforced here too: onAuthStateChanged can fire
         // before a sign-in wrapper's own check.
         const accessFlags = firebaseUser ? fetchAccessFlags(firebaseUser) : null;
         if (accessFlags && getConfig().devAllowlist && !(await accessFlags).allowed) {
-          await signOut(instance);
+          if (!superseded()) await signOut(instance);
           return;
         }
+        if (superseded()) return;
 
         setUser(firebaseUser);
 
         if (firebaseUser) {
           const profile = await loadProfileFor(firebaseUser);
+          if (superseded()) return;
 
           setProfileUnavailable(false);
           setUserProfile(profile);
@@ -746,6 +760,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           );
 
           const flags = accessFlags ? await accessFlags : DEFAULT_ACCESS_FLAGS;
+          if (superseded()) return;
           setAccess(flags);
 
           hasIdentifiedUser.current = true;
@@ -768,7 +783,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
           }
         }
       } catch (error) {
-        if (firebaseUser && isTransientFirestoreError(error)) {
+        if (superseded()) {
+          // error-reporting: log-only — a sign-out or account switch, not a defect.
+          console.warn('[auth] profile load dropped: the signed-in user changed', error);
+        } else if (firebaseUser && isTransientFirestoreError(error)) {
           // Keep the user signed in. Clearing `user` here is what bounced a
           // brand-new Google signup to /login twice on 2026-09-25 while their
           // account was healthy — Firestore simply had not connected yet.
@@ -789,7 +807,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setUserProfile(null);
         }
       } finally {
-        if (!reloading) setLoading(false);
+        if (!reloading && !superseded()) setLoading(false);
       }
     });
 
@@ -805,9 +823,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await cycleFirestoreNetwork();
     try {
       const profile = await loadProfileFor(current);
-      setUserProfile(profile);
+      if (auth.currentUser?.uid === current.uid) setUserProfile(profile);
     } catch (error) {
-      if (isTransientFirestoreError(error)) {
+      if (auth.currentUser?.uid !== current.uid) {
+        // error-reporting: log-only — signed out while retrying, as in the state handler.
+        console.warn('[auth] profile retry dropped: the signed-in user changed', error);
+      } else if (isTransientFirestoreError(error)) {
         markProfileUnavailable(current, error, startedAt);
       } else {
         reportHandledError(error, 'auth.retry_profile_load');
