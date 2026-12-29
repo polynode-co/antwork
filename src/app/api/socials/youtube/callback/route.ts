@@ -20,6 +20,7 @@ import { youtubeConnectedPath } from '@/lib/socials/youtube-direct-connect';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
+import { reconnectedYouTubeFields } from '@/lib/youtube-data/stamp';
 
 const adminDb = getAdminDb();
 
@@ -260,10 +261,12 @@ export async function GET(request: NextRequest) {
         };
 
         if (updateDocId) {
-          await adminDb.collection('social_accounts').doc(updateDocId).update({
+          const existingRef = adminDb.collection('social_accounts').doc(updateDocId);
+          await existingRef.update({
             ...accountData,
             connectedAt: Timestamp.now(),
             ...reconnectedAccountBillingFields(),
+            ...reconnectedYouTubeFields((await existingRef.get()).data()),
           });
         } else {
           await adminDb.collection('social_accounts').add({

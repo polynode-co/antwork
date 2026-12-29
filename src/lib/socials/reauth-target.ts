@@ -73,6 +73,9 @@ export function isReconnectTarget(
   target: Pick<ReauthTargetDoc, 'accountId' | 'accountHandle'>,
   returned: { id: string; handle?: string | null },
 ): boolean {
+  // Emptied after its access was revoked (`youtube-data/delete-channel-data.ts`):
+  // nothing says which channel it was, so whichever comes back is the one.
+  if (target.accountId === '' && !target.accountHandle) return true;
   if (target.accountId && target.accountId === String(returned.id)) return true;
   const bare = (h: string | null | undefined) => (h ?? '').replace(/^@/, '').trim().toLowerCase();
   const handle = bare(returned.handle);

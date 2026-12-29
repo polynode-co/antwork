@@ -197,7 +197,7 @@
     "deleteWarning": "This action cannot be easily undone",
     "deleteDescription": "Deleting a workspace deactivates it. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it before permanent deletion.",
     "deleteConfirmDescription": "This will deactivate your workspace. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it.",
-    "deleteSuccess": "Workspace deleted. You have 30 days to restore it.",
+    "deleteSuccess": "Workspace deleted. You have 30 days to restore it. YouTube channel details and statistics are deleted within 7 days and do not come back.",
     "deleteError": "Failed to delete workspace",
     "deleting": "Deleting...",
     "cancel": "Cancel"
@@ -325,7 +325,7 @@
         },
         "retention": {
           "title": "4.5 Retention and deletion",
-          "content": "Comments on your YouTube videos are read from YouTube each time you open them and are not stored by Antwork. When you disconnect a YouTube channel or a Business Profile location, its tokens are deleted immediately. When you delete your Antwork account, your Google profile data, tokens and stored video statistics are deleted within 30 days. You can also revoke Antwork's access at any time on Google's security settings page at https://security.google.com/settings/security/permissions, or request deletion at iker.gonzalez@antwork.io."
+          "content": "Comments on your YouTube videos are read from YouTube each time you open them and are not stored by Antwork. When you disconnect a YouTube channel or a Business Profile location, its tokens are deleted immediately. All the YouTube data we store (tokens, channel details, video links and statistics) is deleted as soon as possible, and within 7 calendar days, when you delete your Antwork account, delete the workspace the channel is in, disconnect the channel, ask us to delete your data, or revoke Antwork's access at Google. If you reconnect a channel you disconnected, or whose access you revoked, before its data is deleted, the data is kept. A channel you connected to a workspace someone else owns stays there until it is disconnected or you revoke Antwork's access at Google. Posts and files you created in Antwork stay in your workspace until you delete them. Your Google profile data and Business Profile data are deleted within 30 days of deleting your account. You can also revoke Antwork's access at any time on Google's security settings page at https://security.google.com/settings/security/permissions, or request deletion at iker.gonzalez@antwork.io."
         },
         "limitedUse": {
           "title": "4.6 Limited Use",
@@ -433,7 +433,8 @@
             "items": [
               "All stored social account connections (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
               "Authentication tokens and access tokens",
-              "Any cached content from these platforms"
+              "Any cached content from these platforms",
+              "YouTube channel details, video links and statistics"
             ],
             "note": "Note:",
             "noteContent": "Your AntWork account and other data (workspaces, posts, campaigns) will not be affected. Only social media account connections will be removed."
@@ -443,6 +444,7 @@
             "items": [
               "Deletion requests are reviewed manually by our team to prevent unintended deletions",
               "Processing typically takes 24-48 hours after review",
+              "YouTube data does not wait for the review: it is deleted within 7 calendar days of confirming your request",
               "You will receive an email confirmation once deletion is complete",
               "You can check the status of your request using your confirmation code at our Data Deletion Status page"
             ]
@@ -460,7 +462,7 @@
           "Resolve disputes and enforce agreements",
           "Improve our services and user experience"
         ],
-        "content1": "When you delete your account, we will delete your personal information, workspaces, campaigns and scheduled posts within 30 days, except where retention is required by law. Deleted data can remain in our encrypted backups for up to 14 weeks, which exist only to restore the service, and is then removed automatically. Published posts on social media platforms will remain on those platforms unless you delete them directly through the platform.",
+        "content1": "When you delete your account, we will delete your personal information, workspaces, campaigns and scheduled posts within 30 days, and YouTube data within 7 calendar days (see section 4.5), except where retention is required by law. Deleted data can remain in our encrypted backups for up to 14 weeks, which exist only to restore the service, and is then removed automatically. Published posts on social media platforms will remain on those platforms unless you delete them directly through the platform.",
         "content2": "Usage statistics may be retained in aggregated, anonymized form for platform improvement purposes, but will not be associated with your personal information.",
         "content3": "Social media platform data (including Google/YouTube user data) is never used for AI model training or improvement purposes."
       },
@@ -6436,7 +6438,7 @@
       "whatWillBeDeletedItems": {
         "connections": "All stored social account connections (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
         "tokens": "Authentication tokens and access tokens",
-        "cached": "Any cached content from these platforms"
+        "cached": "Any cached content from these platforms, and YouTube channel details, video links and statistics"
       },
       "note": "Note:",
       "noteContent": "Your AntWork account and other data will not be affected. Only social media account connections will be removed.",
@@ -6449,7 +6451,7 @@
       "importantItems": {
         "permanent": "Data deletion is permanent and cannot be undone",
         "manual": "Requests are reviewed manually to prevent unintended deletions",
-        "processing": "Processing typically takes 24-48 hours after review",
+        "processing": "Processing typically takes 24-48 hours after review. YouTube data does not wait for it: it is deleted within 7 calendar days of confirming your request",
         "confirmation": "You will receive an email confirmation once deletion is complete",
         "reconnect": "If you wish to use our service again, you'll need to reconnect your accounts"
       },
@@ -6957,6 +6959,7 @@
       "disconnectTitle": "Disconnect Account",
       "disconnectDescription": "Are you sure you want to disconnect {accountName}? This will remove the connection and you'll need to reconnect to use it again.",
       "disconnectScheduledWarning": "{count, plural, one {# post scheduled for {accountName} will move to drafts.} other {# posts scheduled for {accountName} will move to drafts.}} They keep their text, media and time, so you can schedule them again after you reconnect.",
+      "disconnectYouTubeData": "Antwork's access to the channel is deleted now. Its channel details, video links and statistics are deleted within 7 days, unless you reconnect it first. Your posts stay.",
       "cancel": "Cancel"
     },
     "toasts": {
@@ -7142,7 +7145,7 @@
       "addMany": "Add all {count} for ${price}/month each",
       "laterHintMany": "They wait on this page for 48 hours.",
       "swapTitle": "Which account should {account} replace?",
-      "swapHint": "The one you pick is disconnected. Its posts and history stay in Antwork, and you can reconnect it later.",
+      "swapHint": "The one you pick is disconnected. Its posts stay in Antwork, and you can reconnect it later.",
       "inWorkspace": "in {workspace}",
       "back": "Back",
       "swapping": "Swapping…",

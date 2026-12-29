@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { sendAdminNotice } from '@/lib/admin-notice';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
 import { generateDeletionConfirmationCode } from '@/lib/deletion-confirmation-code';
+import { youtubeDeletionStamp } from '@/lib/youtube-data/stamp';
 
 /**
  * Data Deletion Request Verification API
@@ -77,11 +78,27 @@ export async function GET(request: NextRequest) {
     const email = verificationData.email;
     const targetUserId = verificationData.userId;
 
-    // Mark token as verified
-    await db.collection('dataDeletionVerifications').doc(token).update({
+    // Find ALL social accounts for this user (all platforms)
+    const socialAccountsQuery = targetUserId
+      ? await db.collection('social_accounts').where('ownerId', '==', targetUserId).get()
+      : null;
+
+    // Mark token as verified, and the YouTube channels for deletion in the same
+    // write: their data has a time limit, so it does not wait for the review
+    // below (`youtube-data/stamp.ts`), and a link that failed can be used again.
+    const batch = db.batch();
+    batch.update(db.collection('dataDeletionVerifications').doc(token), {
       verified: true,
       verifiedAt: new Date(),
     });
+    let youtubeChannels = 0;
+    for (const doc of socialAccountsQuery?.docs ?? []) {
+      const stamp = youtubeDeletionStamp(doc.data(), 'deletion_request');
+      if (Object.keys(stamp).length === 0) continue;
+      batch.update(doc.ref, stamp);
+      youtubeChannels += 1;
+    }
+    await batch.commit();
 
     // SECURITY: Check for existing pending request AFTER email verification
     // This ensures only the email owner can discover their pending requests
@@ -101,13 +118,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Now process the actual deletion request
-    let socialAccountsQuery;
-    if (targetUserId) {
-      // Find ALL social accounts for this user (all platforms)
-      socialAccountsQuery = await db.collection('social_accounts')
-        .where('ownerId', '==', targetUserId)
-        .get();
-    } else {
+    if (!socialAccountsQuery) {
       // No user found - still create a deletion request for audit purposes
       const confirmationCode = generateDeletionConfirmationCode(email);
       await db.collection('dataDeletionRequests').doc(confirmationCode).set({
@@ -152,6 +163,11 @@ export async function GET(request: NextRequest) {
     // Prepare account information for email notification
     const accounts = socialAccountsQuery.docs.map(doc => {
       const accountData = doc.data();
+      // The request and the notice outlive the deletion, so a YouTube channel
+      // is named in them by Antwork's own id, never by YouTube's.
+      if (accountData.platform === 'youtube') {
+        return { platform: 'youtube', accountName: 'YouTube', accountHandle: doc.id, appScopedUserId: undefined, accountId: doc.id };
+      }
       return {
         platform: accountData.platform,
         accountName: accountData.accountName || 'Unknown',
@@ -198,7 +214,13 @@ export async function GET(request: NextRequest) {
             (a.appScopedUserId ? `, app-scoped ${a.appScopedUserId}` : '')
         ),
         '',
-        'Action required: deletion is not automatic. Process it by hand:',
+        ...(youtubeChannels > 0
+          ? [
+              `YouTube data of ${youtubeChannels} channel(s) is deleted automatically in 3 days. Removing youtubeDataDeleteAfter from the account document stops it.`,
+              '',
+            ]
+          : []),
+        'Action required: the rest is not automatic. Process it by hand:',
         `node scripts/process-deletion-request.js ${confirmationCode}`,
       ].join('\n'),
     });

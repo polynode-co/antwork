@@ -197,7 +197,7 @@
     "deleteWarning": "Esta acción no se puede deshacer fácilmente",
     "deleteDescription": "Eliminar un workspace lo desactiva. Todos los posts, conexiones sociales y configuraciones serán inaccesibles. Tienes 30 días para restaurarlo antes de la eliminación permanente.",
     "deleteConfirmDescription": "Esto desactivará tu workspace. Todos los posts, conexiones sociales y configuraciones serán inaccesibles. Tienes 30 días para restaurarlo.",
-    "deleteSuccess": "Workspace eliminado. Tienes 30 días para restaurarlo.",
+    "deleteSuccess": "Workspace eliminado. Tienes 30 días para restaurarlo. Los datos y las estadísticas de los canales de YouTube se eliminan en un plazo de 7 días y no se recuperan.",
     "deleteError": "Error al eliminar el workspace",
     "deleting": "Eliminando...",
     "cancel": "Cancelar"
@@ -325,7 +325,7 @@
         },
         "retention": {
           "title": "4.5 Conservación y eliminación",
-          "content": "Los comentarios de tus vídeos de YouTube se leen de YouTube cada vez que los abres y Antwork no los guarda. Cuando desconectas un canal de YouTube o una ubicación del Perfil de Empresa, sus tokens se eliminan de inmediato. Cuando eliminas tu cuenta de Antwork, tus datos de perfil de Google, los tokens y las estadísticas de vídeos guardadas se eliminan en un plazo de 30 días. También puedes revocar el acceso de Antwork en cualquier momento en la página de configuración de seguridad de Google, https://security.google.com/settings/security/permissions, o solicitar la eliminación en iker.gonzalez@antwork.io."
+          "content": "Los comentarios de tus vídeos de YouTube se leen de YouTube cada vez que los abres y Antwork no los guarda. Cuando desconectas un canal de YouTube o una ubicación del Perfil de Empresa, sus tokens se eliminan de inmediato. Todos los datos de YouTube que guardamos (tokens, datos del canal, enlaces y estadísticas de los vídeos) se eliminan lo antes posible, y en un plazo de 7 días naturales, cuando eliminas tu cuenta de Antwork, eliminas el espacio de trabajo en el que está el canal, desconectas el canal, nos pides que eliminemos tus datos o revocas el acceso de Antwork en Google. Si vuelves a conectar un canal que desconectaste, o cuyo acceso revocaste, antes de que se eliminen sus datos, los datos se conservan. Un canal que conectaste a un espacio de trabajo de otra persona sigue allí hasta que se desconecte o revoques el acceso de Antwork en Google. Las publicaciones y los archivos que creaste en Antwork siguen en tu espacio de trabajo hasta que los elimines. Tus datos de perfil de Google y los del Perfil de Empresa se eliminan en un plazo de 30 días desde que eliminas tu cuenta. También puedes revocar el acceso de Antwork en cualquier momento en la página de configuración de seguridad de Google, https://security.google.com/settings/security/permissions, o solicitar la eliminación en iker.gonzalez@antwork.io."
         },
         "limitedUse": {
           "title": "4.6 Uso limitado",
@@ -433,7 +433,8 @@
             "items": [
               "Todas las conexiones de cuentas sociales almacenadas (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
               "Tokens de autenticación y tokens de acceso",
-              "Cualquier contenido en caché de estas plataformas"
+              "Cualquier contenido en caché de estas plataformas",
+              "Los datos del canal de YouTube y los enlaces y estadísticas de sus vídeos"
             ],
             "note": "Nota:",
             "noteContent": "Tu cuenta de AntWork y otros datos (espacios de trabajo, posts, campañas) no se verán afectados. Solo se eliminarán las conexiones de cuentas de redes sociales."
@@ -443,6 +444,7 @@
             "items": [
               "Las solicitudes de eliminación son revisadas manualmente por nuestro equipo para prevenir eliminaciones no intencionales",
               "El procesamiento generalmente tarda 24-48 horas después de la revisión",
+              "Los datos de YouTube no esperan a la revisión: se eliminan en un plazo de 7 días naturales desde que confirmas la solicitud",
               "Recibirás una confirmación por correo electrónico una vez que la eliminación esté completa",
               "Puedes verificar el estado de tu solicitud usando tu código de confirmación en nuestra página de Estado de Eliminación de Datos"
             ]
@@ -460,7 +462,7 @@
           "Resolver disputas y hacer cumplir acuerdos",
           "Mejorar nuestros servicios y experiencia del usuario"
         ],
-        "content1": "Cuando eliminas tu cuenta, eliminaremos tu información personal, espacios de trabajo, campañas y posts programados en un plazo de 30 días, excepto donde la ley exija conservarlos. Los datos eliminados pueden permanecer en nuestras copias de seguridad cifradas hasta 14 semanas, que solo sirven para restaurar el servicio, y después se eliminan automáticamente. Los posts publicados en plataformas de redes sociales permanecerán en esas plataformas a menos que los elimines directamente a través de la plataforma.",
+        "content1": "Cuando eliminas tu cuenta, eliminaremos tu información personal, espacios de trabajo, campañas y posts programados en un plazo de 30 días, y los datos de YouTube en un plazo de 7 días naturales (consulta la sección 4.5), excepto donde la ley exija conservarlos. Los datos eliminados pueden permanecer en nuestras copias de seguridad cifradas hasta 14 semanas, que solo sirven para restaurar el servicio, y después se eliminan automáticamente. Los posts publicados en plataformas de redes sociales permanecerán en esas plataformas a menos que los elimines directamente a través de la plataforma.",
         "content2": "Las estadísticas de uso pueden conservarse de forma agregada y anonimizada para mejorar la plataforma, pero no se asociarán con tu información personal.",
         "content3": "Los datos de plataformas de redes sociales (incluyendo datos de usuario de Google/YouTube) nunca se usan para entrenamiento de modelos de IA o fines de mejora."
       },
@@ -6436,7 +6438,7 @@
       "whatWillBeDeletedItems": {
         "connections": "Todas las conexiones de cuentas sociales almacenadas (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
         "tokens": "Tokens de autenticación y tokens de acceso",
-        "cached": "Cualquier contenido en caché de estas plataformas"
+        "cached": "Cualquier contenido en caché de estas plataformas, y los datos del canal de YouTube y los enlaces y estadísticas de sus vídeos"
       },
       "note": "Nota:",
       "noteContent": "Tu cuenta de AntWork y otros datos no se verán afectados. Solo se eliminarán las conexiones de cuentas de redes sociales.",
@@ -6449,7 +6451,7 @@
       "importantItems": {
         "permanent": "La eliminación de datos es permanente y no se puede deshacer",
         "manual": "Las solicitudes se revisan manualmente para prevenir eliminaciones no intencionales",
-        "processing": "El procesamiento generalmente tarda 24-48 horas después de la revisión",
+        "processing": "El procesamiento generalmente tarda 24-48 horas después de la revisión. Los datos de YouTube no la esperan: se eliminan en un plazo de 7 días naturales desde que confirmas la solicitud",
         "confirmation": "Recibirás una confirmación por correo electrónico una vez que la eliminación esté completa",
         "reconnect": "Si deseas usar nuestro servicio nuevamente, necesitarás reconectar tus cuentas"
       },
@@ -6957,6 +6959,7 @@
       "disconnectTitle": "Desconectar Cuenta",
       "disconnectDescription": "¿Estás seguro de que quieres desconectar {accountName}? Esto eliminará la conexión y necesitarás reconectar para usarla nuevamente.",
       "disconnectScheduledWarning": "{count, plural, one {# publicación programada para {accountName} pasará a borradores.} other {# publicaciones programadas para {accountName} pasarán a borradores.}} Conservan su texto, archivos y hora, así que podrás volver a programarlas cuando reconectes.",
+      "disconnectYouTubeData": "El acceso de Antwork al canal se elimina ahora. Los datos del canal y los enlaces y estadísticas de sus vídeos se eliminan en un plazo de 7 días, salvo que lo reconectes antes. Tus publicaciones se quedan.",
       "cancel": "Cancelar"
     },
     "toasts": {
@@ -7142,7 +7145,7 @@
       "addMany": "Añadir las {count} por {price} $/mes cada una",
       "laterHintMany": "Esperan en esta página durante 48 horas.",
       "swapTitle": "¿Qué cuenta debe sustituir {account}?",
-      "swapHint": "La que elijas se desconecta. Sus publicaciones e historial siguen en Antwork y puedes volver a conectarla cuando quieras.",
+      "swapHint": "La que elijas se desconecta. Sus publicaciones siguen en Antwork y puedes volver a conectarla cuando quieras.",
       "inWorkspace": "en {workspace}",
       "back": "Atrás",
       "swapping": "Cambiando…",
