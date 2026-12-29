@@ -17,6 +17,7 @@ import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
 import { ComposeCounters, ReadinessList, useComposeValidation } from './compose/validation-bar'
+import { YouTubeReviewNotice } from './compose/post-notices'
 import { ComposeSendButton } from './compose/compose-send-button'
 import { blocksInPlaceSave } from './compose/scheduled-edit'
 import { MediaSources } from './compose/media-sources'
@@ -233,6 +234,8 @@ interface ComposeCanvasProps {
    * The page's top bar, given the send button to place in it (desktop). It
    * is drawn here because the button reads this canvas's checks.
    */
+  /** The YouTube version is approved on its own page: all of this post, or one of its versions. */
+  youtubeReview?: 'only' | 'some' | null
   topbar?: (sendButton: React.ReactNode) => React.ReactNode  // 52px tall: the rail is pinned under it
   /** The title block at the head of the editor column. */
   heading?: React.ReactNode
@@ -359,6 +362,7 @@ export function ComposeCanvas({
   onInstagramFacebookPostConfigChange,
   // YouTube configuration props
   youtubeConfigs = EMPTY_YOUTUBE_CONFIGS,
+  youtubeReview = null,
   onYoutubeConfigChange,
   slackChannels,
   onSlackChannelChange,
@@ -1668,15 +1672,20 @@ export function ComposeCanvas({
   // banner above the page can never push the top bar under it.
   // The page's one orange action, in its top bar: desktop only, the phone
   // has its own bar at the bottom.
+  // The buttons count what this send does: a YouTube version among others is not sent from here.
+  const sentFromHere = youtubeReview === 'some'
+    ? editPlatforms.filter((id) => socialAccounts.find((a) => a.id === id)?.platform !== 'youtube')
+    : editPlatforms
   const sendButton = mode === 'compose' && !isMobileDevice ? (
     <ComposeSendButton
       publishMode={publishMode}
-      editPlatforms={editPlatforms}
+      editPlatforms={sentFromHere}
       platformValidations={platformValidations}
       hasAccounts={socialAccounts.length > 0}
       sendBlockedReason={sendBlockedReason}
       isReadOnly={isReadOnly}
       updatesScheduled={isScheduledPost}
+      reviewsOnYouTubePage={youtubeReview === 'only'}
       isPosting={isPosting}
       isSavingDraft={isSavingDraft}
       scheduledDate={scheduledDate}
@@ -1745,6 +1754,8 @@ export function ComposeCanvas({
               onSetAll={handlePlatformsSet}
             />
           )}
+
+          {mode === 'compose' && youtubeReview && <YouTubeReviewNotice alone={youtubeReview === 'only'} />}
 
           <Card
             ref={editorCardRef}
@@ -2028,10 +2039,11 @@ export function ComposeCanvas({
       {mode === 'compose' && isMobileDevice && (
         <>
           <MobileComposeBar
-            editPlatforms={editPlatforms}
+            editPlatforms={sentFromHere}
             accounts={socialAccounts}
             blocked={mobileBlocked}
             sendBlockedReason={sendBlockedReason}
+            reviewsOnYouTubePage={youtubeReview === 'only'}
             isPosting={isPosting}
             onSchedule={
               onSchedule

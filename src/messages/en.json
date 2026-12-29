@@ -5791,6 +5791,14 @@
         "connectTitle": "Post this on another network too?",
         "connectDescription": "Connect a second network and put the same post there, adapted for it.",
         "connectAction": "Connect a network"
+      },
+      "youtube": {
+        "oneChannel": "Choose one YouTube channel. Each video goes to one channel.",
+        "already_approved": "This video is already approved for YouTube. Change it on the YouTube page.",
+        "already_on_youtube": "This video is already on YouTube, or a post is sending it. Take YouTube off this post to send the rest.",
+        "channel_not_connected": "This YouTube channel is not in this workspace anymore.",
+        "outside_library": "Add this video to your media library, then choose it from there.",
+        "other": "The YouTube version could not be prepared. Try again in a moment."
       }
     },
     "draftSelection": {
@@ -6058,7 +6066,8 @@
         "shop": "Buy",
         "sign_up": "Sign up",
         "call": "Call now"
-      }
+      },
+      "reviewForYouTube": "Review for YouTube"
     },
     "sidebar": {
       "preview": "Preview",
@@ -6317,7 +6326,9 @@
         "failedHint": "Fix it here, then schedule it or post it now.",
         "howToFix": "How to fix this",
         "waitingTitle": "Waiting for YouTube's daily upload reset",
-        "waitingBody": "There is nothing to do: Antwork uploads this video on its own after {time}. Posting it again now only waits for the same reset."
+        "waitingBody": "There is nothing to do: Antwork uploads this video on its own after {time}. Posting it again now only waits for the same reset.",
+        "youtubeAlone": "YouTube asks for its own approval. The video opens on the YouTube page for you to check.",
+        "youtubeSome": "The YouTube version opens on the YouTube page for its own approval. The other networks go out as usual."
       },
       "mentions": {
         "openPage": "Open its page",
@@ -6417,7 +6428,8 @@
       "fromLibrarySub": "Files already in this workspace",
       "yourGood": "One of your stronger hours",
       "antworkBest": "Across Antwork accounts on this network, posts do {lift}× better at this hour",
-      "antworkTime": "A strong hour across Antwork accounts on this network"
+      "antworkTime": "A strong hour across Antwork accounts on this network",
+      "reviewForYouTube": "Review for YouTube"
     },
     "slackChannel": {
       "label": "Slack channel",

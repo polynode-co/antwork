@@ -4,12 +4,12 @@ import { detectMediaTypeFromUrl } from '@/lib/media/media-types';
 import { mediaUsageKey } from '@/lib/media/usage-key';
 import { readVideoDetails } from '@/lib/media/video-details';
 import { readYouTubeConfig, type YouTubePostConfig } from '@/lib/platforms/youtube/config';
-import { fileIdOf, toDate } from './store';
+import { fileIdOf, stateCollection, toDate, type FileState, type Prefill } from './store';
 
 /**
  * The videos of a workspace, once per file: library videos and the videos in
- * its posts. Text and time come from the library when it has a title, else
- * from the newest post that carries the file.
+ * its posts. Text and time come from what the composer handed over, else from
+ * the library when it has a title, else from the newest post that carries it.
  */
 
 type Json = Record<string, unknown>;
@@ -28,8 +28,12 @@ export interface VideoSource {
   suggestedAt: string | null;
   /** Whether the time was saved with the video or is a post's. */
   suggestedFrom: 'video' | 'post' | null;
-  /** Settings of a YouTube draft of the same file, to start the review from. */
+  /** Settings to start the review from: the composer's, or a YouTube draft's. */
   draftConfig: YouTubePostConfig | null;
+  /** The channel the composer had it for. */
+  forAccountId: string | null;
+  /** Sent with "Post now": the review starts with "Now" chosen. */
+  now: boolean;
   /** Changes when the text or the time does. Checked at approval. */
   version: string;
   /** A YouTube post already sends or sent the file. */
@@ -120,7 +124,7 @@ const GONE_OUT = new Set(['published', 'failed']);
 const newest = (a: SourcePost, b: SourcePost) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0);
 
 /** Group library videos and posts by file. Pure, so the rules above can be tested without a database. */
-export function buildSources(workspaceId: string, media: { id: string; data: Json }[], posts: SourcePost[]): VideoSource[] {
+export function buildSources(workspaceId: string, media: { id: string; data: Json }[], posts: SourcePost[], prefills: ReadonlyMap<string, Prefill> = new Map()): VideoSource[] {
   const files = new Map<string, { media?: Json; posts: SourcePost[]; url: string }>();
   for (const { data } of media) {
     const url = str(data.url);
@@ -138,17 +142,22 @@ export function buildSources(workspaceId: string, media: { id: string; data: Jso
     }
   }
 
+  for (const [fileId, prefill] of prefills) {
+    if (prefill.standalone && !files.has(fileId)) files.set(fileId, { posts: [], url: prefill.url });
+  }
+
   return [...files.entries()].map(([fileId, file]) => {
+    const written = prefills.get(fileId) ?? null;
     const details = readVideoDetails(file.media ?? {});
     const own = [...file.posts].sort(newest);
     const draft = own.find((p) => p.platform === 'youtube' && !postHoldsFile(p));
     const textPost = draft ?? own.find((p) => p.text.trim()) ?? null;
     const fromLibrary = Boolean(details.title) || !textPost;
-    const title = fromLibrary ? (details.title ?? '') : str(textPost?.config.title) || titleFromText(textPost?.text ?? '');
-    const description = fromLibrary ? (details.description ?? '') : str(textPost?.config.description) || (textPost?.text ?? '');
+    const title = written ? written.title : fromLibrary ? (details.title ?? '') : str(textPost?.config.title) || titleFromText(textPost?.text ?? '');
+    const description = written ? written.description : fromLibrary ? (details.description ?? '') : str(textPost?.config.description) || (textPost?.text ?? '');
     // A post that already went out says nothing about when this should.
     const postTime = own.find((p) => p.scheduledFor && !GONE_OUT.has(p.status))?.scheduledFor?.toISOString() ?? null;
-    const suggestedAt = details.suggestedAt ?? postTime;
+    const suggestedAt = written ? written.suggestedAt : (details.suggestedAt ?? postTime);
     const duration = file.media?.durationSeconds;
     return {
       fileId,
@@ -160,8 +169,10 @@ export function buildSources(workspaceId: string, media: { id: string; data: Jso
       title,
       description,
       suggestedAt,
-      suggestedFrom: details.suggestedAt ? 'video' : postTime ? 'post' : null,
-      draftConfig: draft ? draft.config : null,
+      suggestedFrom: !suggestedAt ? null : !written && details.suggestedAt ? 'video' : 'post',
+      draftConfig: written?.config ?? draft?.config ?? null,
+      forAccountId: written?.accountId ?? null,
+      now: written?.now === true,
       version: sourceVersion({ title, description, suggestedAt }),
       onYouTube: own.some(postHoldsFile),
       addedAt: (toDate(file.media?.uploadedAt) ?? own[own.length - 1]?.createdAt)?.toISOString() ?? null,
@@ -169,9 +180,15 @@ export function buildSources(workspaceId: string, media: { id: string; data: Jso
   });
 }
 
-export async function loadSources(workspaceId: string): Promise<VideoSource[]> {
+export async function readStates(workspaceId: string): Promise<Map<string, FileState>> {
+  const snap = await stateCollection().where('workspaceId', '==', workspaceId).get();
+  return new Map(snap.docs.map((doc) => [doc.id, doc.data() as FileState]));
+}
+
+export async function loadSources(workspaceId: string, readBefore?: Promise<Map<string, FileState>>): Promise<VideoSource[]> {
   const db = getAdminDb();
-  const [media, posts] = await Promise.all([
+  const [states, media, posts] = await Promise.all([
+    readBefore ?? readStates(workspaceId),
     db.collection('media').where('workspaceId', '==', workspaceId).where('type', '==', 'video').get(),
     db.collection('posts').where('workspaceId', '==', workspaceId).select(...POST_FIELDS).get(),
   ]);
@@ -179,5 +196,6 @@ export async function loadSources(workspaceId: string): Promise<VideoSource[]> {
     workspaceId,
     media.docs.map((doc) => ({ id: doc.id, data: doc.data() })),
     posts.docs.map((doc) => readSourcePost(doc.id, doc.data())).filter((p): p is SourcePost => p !== null),
+    new Map([...states].flatMap(([fileId, state]) => (state.prefill ? [[fileId, state.prefill] as const] : []))),
   );
 }

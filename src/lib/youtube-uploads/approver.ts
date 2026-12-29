@@ -36,6 +36,12 @@ export async function loadChannel(workspaceId: string, accountId: string): Promi
   return account && account.platform === 'youtube' && account.workspaceId === workspaceId ? account : null;
 }
 
+/** `mayApprove` from ids alone, for the older paths a person's own yes still goes through. */
+export async function ownsYouTubeApproval(uid: string, workspaceId: string, accountId: string): Promise<boolean> {
+  const [workspace, channel] = await Promise.all([reviewWorkspace(uid, workspaceId), accountId ? loadChannel(workspaceId, accountId) : null]);
+  return workspace !== null && mayApprove(uid, workspace, channel ?? undefined);
+}
+
 /** Whether a channel can take an upload now. */
 export function channelConnected(account: Json | null | undefined): boolean {
   return Boolean(

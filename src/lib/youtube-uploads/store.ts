@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { mediaUsageKey } from '@/lib/media/usage-key';
+import type { YouTubePostConfig } from '@/lib/platforms/youtube/config';
 import { YOUTUBE_QUEUE_STATE, YOUTUBE_UPLOADS, type YouTubeUpload } from './types';
 
 /**
@@ -14,14 +15,28 @@ import { YOUTUBE_QUEUE_STATE, YOUTUBE_UPLOADS, type YouTubeUpload } from './type
 
 type Json = Record<string, unknown>;
 
+/** The YouTube version of a post written in the composer: what its review starts from. */
+export interface Prefill {
+  accountId: string;
+  url: string;
+  title: string;
+  description: string;
+  /** ISO 8601, or null when it was sent with "Post now" (`now`). */
+  suggestedAt: string | null;
+  now: boolean;
+  config: YouTubePostConfig;
+  /** No library video or post carried the file, so this is what keeps it on the list. */
+  standalone: boolean;
+}
+
 export interface FileState {
   workspaceId: string;
   /** The owner's own answer about this file. */
   mark?: 'not_for_youtube' | 'already_on_youtube' | null;
   /** The upload holding the file. */
   upload?: { id: string; accountId: string } | null;
-  /** Settings the composer handed over for the review. */
-  prefill?: Json | null;
+  /** Handed over by the composer for the review. */
+  prefill?: Prefill | null;
   updatedAt?: Date;
 }
 
