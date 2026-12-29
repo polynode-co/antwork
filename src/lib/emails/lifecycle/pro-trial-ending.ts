@@ -51,9 +51,10 @@ const OFF = `{{ ${P}.offer_percent }}`
  * A yearly offer is still open (`founding_offer_active`): the founding offer,
  * any trial inside the Black Friday window (`PLANS.blackFridayOffer`,
  * 23-30 Nov) or a launch offer; the sweep sets the prop from
- * `activeYearlyOffer`, with that offer's percentage. The email then leads
- * with its last call; everyone else, and an event without the percentage,
- * gets the plain reminder.
+ * `activeYearlyOffer`, with that offer's percentage. The preheader then names
+ * it and the body leads with its last call; everyone else, and an event
+ * without the percentage, gets the plain reminder. The subject never changes:
+ * it always says the trial is ending.
  */
 const OFFER = `${P}.founding_offer_active and ${P}.offer_percent`
 const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}{% else %}${plain}{% endif %}`
@@ -84,8 +85,8 @@ const MONTHLY_OFFER = trialOfferOn(P)
  * to draft (over Free's monthly posts, or on an account that pauses), a line
  * gives this reader's exact numbers (`postsToDraftsLine`); without any, the
  * lines are left out. With the
- * founding offer still open, the subject and the first line are its last
- * call.
+ * founding offer still open, the preheader names it and the first line is its
+ * last call; the subject stays about the trial.
  *
  * The end is a time on the reader's clock, never "in N days": a count read
  * the next morning is already wrong.
@@ -113,12 +114,9 @@ const CHANGES = `${P}.accounts_over_free > 0 or ${P}.posts_to_drafts > 0 or ${P}
 
 const COPY = {
   en: {
-    subject: offerBranch(
-      `Last call: ${OFF}% off your first year ends in ${plural(`${P}.founding_offer_days_left`, '1 day', `{{ ${P}.founding_offer_days_left }} days`)}`,
-      `Your {{ ${P}.trial_plan_name }} trial ends ${END_DAY.en}: keep unlimited posts and analytics`
-    ),
+    subject: `Your {{ ${P}.trial_plan_name }} trial ends ${END_DAY.en}: keep unlimited posts and analytics`,
     preheader: offerBranch(
-      'After that, Antwork is back to its usual price. Here is what you used, and what changes on Free.',
+      `${OFF}% off your first year ends in ${plural(`${P}.founding_offer_days_left`, '1 day', `{{ ${P}.founding_offer_days_left }} days`)}. Here is what you used, and what changes on Free.`,
       'Here is what you used, and what changes on Free.'
     ),
     title: `Your ${TRIAL.en} ends on {{ ${P}.trial_end_at_en }}`,
@@ -141,12 +139,9 @@ const COPY = {
     reason: 'You get this because your Antwork trial is ending.',
   },
   es: {
-    subject: offerBranch(
-      `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en ${plural(`${P}.founding_offer_days_left`, '1 día', `{{ ${P}.founding_offer_days_left }} días`)}`,
-      `Tu prueba de {{ ${P}.trial_plan_name }} termina el ${END_DAY.es}: conserva posts ilimitados y analíticas`
-    ),
+    subject: `Tu prueba de {{ ${P}.trial_plan_name }} termina el ${END_DAY.es}: conserva posts ilimitados y analíticas`,
     preheader: offerBranch(
-      'Después, Antwork vuelve a su precio normal. Esto es lo que has usado y lo que cambia en el plan Free.',
+      `Tu ${OFF}% de descuento en el primer año termina en ${plural(`${P}.founding_offer_days_left`, '1 día', `{{ ${P}.founding_offer_days_left }} días`)}. Esto es lo que has usado y lo que cambia en el plan Free.`,
       'Esto es lo que has usado y lo que cambia en el plan Free.'
     ),
     title: `Tu ${TRIAL.es} termina el {{ ${P}.trial_end_at_es }}`,
