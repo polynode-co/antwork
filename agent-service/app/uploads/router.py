@@ -369,7 +369,9 @@ async def _register_and_attach(
 ) -> JSONResponse:
     # Late import: `app.mcp.server` builds the whole tool registry, and the
     # helpers below are the ones every MCP upload path answers with.
-    from app.mcp.server import _attach_to_posts, _measure_video_duration
+    from app.mcp.server import _attach_to_posts, _measure_video_duration, details_result
+
+    details = getattr(ticket, "details", None)
 
     duration_seconds = await _measure_video_duration(url, content_type)
     try:
@@ -383,6 +385,7 @@ async def _register_and_attach(
                 mime_type=content_type,
                 duration_seconds=duration_seconds,
                 size=size,
+                **({"details": details} if details else {}),
             )
         )
         media_id, media_type = registered["mediaId"], registered["type"]
@@ -418,6 +421,7 @@ async def _register_and_attach(
             "url": url,
             "type": media_type,
             "byteSize": size,
+            **details_result(details, media_type),
             **result,
         }
     )
