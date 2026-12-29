@@ -118,6 +118,7 @@ describe('media-register contract fixture (the old Python record)', () => {
       size: 0,
       uploadedBy: 'u1',
       usedInPosts: 0,
+      savedVia: 'ai',
       tags: [],
     })
   })

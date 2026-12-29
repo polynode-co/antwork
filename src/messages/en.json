@@ -6774,7 +6774,8 @@
       "delete": "Delete",
       "deleteBlocked": "Used in a post, can't delete",
       "showing": "Showing {shown} of {total}",
-      "showMore": "Show {count} more"
+      "showMore": "Show {count} more",
+      "editDetails": "Title, description and time"
     },
     "drive": {
       "button": "Google Drive",
@@ -6794,6 +6795,19 @@
         "storageFull": "Your media storage is full.",
         "generic": "Something went wrong adding the files from Google Drive. Try again."
       }
+    },
+    "videoDetails": {
+      "edit": "Title, description and time",
+      "heading": "Video details",
+      "title": "Title",
+      "description": "Description",
+      "time": "Suggested time",
+      "noTime": "No time set",
+      "timeHelp": "{city} time. Nothing is published by setting it.",
+      "clearTime": "Clear",
+      "cancel": "Cancel",
+      "save": "Save",
+      "failed": "Couldn't save the details. Try again in a moment."
     }
   },
   "socials": {
