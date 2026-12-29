@@ -19,7 +19,12 @@ describe('connected-ai-no-account email', () => {
   })
 
   it('keeps the connect-first copy for a reader whose AI has used Antwork', () => {
-    expect(connectedAiNoAccount.subject).toContain('Connect the account you post on. It takes a minute, even from your phone.')
+    const asked = (part: string, copy: string) =>
+      expect(part).toContain(`{% if person.properties.mcp_last_tool_at %}${copy}{% else %}`)
+    asked(connectedAiNoAccount.subject, 'Connect the account you post on. It takes a minute, even from your phone.')
+    asked(connectedAiNoAccount.subject, 'Conecta la cuenta en la que publicas. Es un minuto, también desde el móvil.')
+    asked(connectedAiNoAccount.preheader, 'Tap a platform below and sign in. Your AI can then draft for it in your voice.')
+    asked(connectedAiNoAccount.preheader, 'Toca una red e inicia sesión. Tu IA podrá escribir borradores con tu voz.')
     for (const body of bodies) {
       expect(body).toContain('Connect the account you post on most')
       expect(body).toContain('Conecta la cuenta en la que más publicas')
@@ -27,7 +32,17 @@ describe('connected-ai-no-account email', () => {
   })
 
   it('tells a reader whose AI was never asked to send it one message', () => {
-    expect(connectedAiNoAccount.subject).toContain("{{ person.properties.mcp_client_name | default: 'Your AI' }} is connected. Now send it one message.")
+    const neverAsked = (part: string, copy: string) => expect(part).toContain(`{% else %}${copy}{% endif %}`)
+    neverAsked(connectedAiNoAccount.subject, 'Your first post is one message away')
+    neverAsked(connectedAiNoAccount.subject, 'Tu primer post está a un mensaje')
+    neverAsked(
+      connectedAiNoAccount.preheader,
+      "One message to {{ person.properties.mcp_client_name | default: 'your AI' }} gets you the link to connect the account you post on. Then it can draft your first post."
+    )
+    neverAsked(
+      connectedAiNoAccount.preheader,
+      "Un mensaje a {{ person.properties.mcp_client_name | default: 'tu IA' }} y tienes el enlace para conectar la cuenta en la que publicas. Después puede escribir el borrador de tu primer post."
+    )
     for (const body of bodies) {
       expect(body).toContain(PROMPT_EN)
       expect(body).toContain(PROMPT_ES)
