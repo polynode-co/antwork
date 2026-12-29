@@ -46,12 +46,16 @@ export function toDate(value: unknown): Date | null {
 /** A stored upload with its times as dates. */
 export function readUpload(id: string, data: Json): YouTubeUpload {
   const approval = (data.approval ?? {}) as Json;
+  const attempt = data.attempt as YouTubeUpload['attempt'];
+  const progress = data.progress as YouTubeUpload['progress'];
   return {
     ...(data as unknown as YouTubeUpload),
     id,
     approval: { ...(approval as unknown as YouTubeUpload['approval']), at: toDate(approval.at) ?? new Date(0) },
     scheduledFor: toDate(data.scheduledFor) ?? new Date(0),
     movedFrom: toDate(data.movedFrom),
+    attempt: attempt ? { ...attempt, heldUntil: toDate(attempt.heldUntil) } : null,
+    progress: progress ? { ...progress, startedAt: toDate(progress.startedAt) ?? new Date(0) } : null,
     publishedAt: toDate(data.publishedAt),
     createdAt: toDate(data.createdAt) ?? new Date(0),
     updatedAt: toDate(data.updatedAt) ?? new Date(0),

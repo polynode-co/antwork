@@ -1,6 +1,6 @@
 import { CloudTasksClient } from '@google-cloud/tasks';
 import { DEFERRED_TASK_PREFIX, isDeferredTaskName, needsDeferredTask } from '@/lib/posts/schedule-window';
-import { publishNowWithoutQueue, publishesWithoutQueue } from '@/lib/posts/queueless-publish';
+import { publishNowWithoutQueue, publishesWithoutQueue, sendToLocalRoute } from '@/lib/posts/queueless-publish';
 
 const client = new CloudTasksClient();
 
@@ -150,6 +150,42 @@ export class CloudTasksService {
       `Task created for ${platform}: ${taskName} (${publishNow ? 'executing immediately' : `scheduled for ${scheduledFor.toISOString()}`})`,
     );
     return taskName;
+  }
+
+  /**
+   * Queue one approved YouTube upload (`src/lib/youtube-uploads/`), on the
+   * posts' queue and worker: the same kind of work with the same deadline.
+   * `at` travels with the task, so one left over from an earlier time does
+   * nothing. Null when there is no task to make: without a queue it is sent
+   * from here if it is due, and one beyond Cloud Tasks' window waits for the
+   * sweep to queue it nearer its time.
+   */
+  static async scheduleYouTubeUpload(uploadId: string, at: Date): Promise<string | null> {
+    const due = at.getTime() <= Date.now();
+    if (this.withoutQueue()) {
+      if (due) sendToLocalRoute('/api/youtube-uploads/send', { uploadId, at: at.getTime() });
+      return null;
+    }
+    this.validateConfig();
+    if (needsDeferredTask(at)) return null;
+
+    const parent = client.queuePath(this.projectId!, this.location!, this.queue!);
+    const { url, audience } = this.getPublishTarget('/api/youtube-uploads/send');
+    const [response] = await client.createTask({
+      parent,
+      task: {
+        httpRequest: {
+          httpMethod: 'POST' as const,
+          url,
+          headers: { 'Content-Type': 'application/json' },
+          body: Buffer.from(JSON.stringify({ uploadId, at: at.getTime() })).toString('base64'),
+          oidcToken: { serviceAccountEmail: this.getServiceAccountEmail(), audience },
+        },
+        dispatchDeadline: { seconds: PUBLISH_DISPATCH_DEADLINE_SECONDS },
+        ...(due ? {} : { scheduleTime: { seconds: Math.ceil(at.getTime() / 1000) } }),
+      },
+    });
+    return response.name!;
   }
 
   /**

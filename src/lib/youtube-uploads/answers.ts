@@ -23,6 +23,9 @@ export function titleProblem(title: string): 'missing' | 'too_long' | null {
   return length === 0 ? 'missing' : length > TITLE_MAX ? 'too_long' : null;
 }
 
+/** YouTube takes every character but these two. Swapped here, so what is stored is what goes up. */
+const safe = (text: string) => text.trim().replace(/</g, '‹').replace(/>/g, '›');
+
 export type AnswersResult = { ok: true; answers: UploadAnswers } | { ok: false; field: AnswerField };
 
 /**
@@ -34,7 +37,7 @@ export function parseAnswers(body: Record<string, unknown>): AnswersResult {
   const { accountId, title, description, privacyStatus, madeForKids, containsSyntheticMedia, at } = body;
   if (typeof accountId !== 'string' || !accountId) return no('accountId');
   if (typeof title !== 'string' || titleProblem(title)) return no('title');
-  if (typeof description !== 'string' || descriptionBytes(description.trim()) > DESCRIPTION_MAX) return no('description');
+  if (typeof description !== 'string' || descriptionBytes(safe(description)) > DESCRIPTION_MAX) return no('description');
   if (typeof privacyStatus !== 'string' || !PRIVACY.includes(privacyStatus)) return no('privacyStatus');
   if (typeof madeForKids !== 'boolean') return no('madeForKids');
   if (typeof containsSyntheticMedia !== 'boolean') return no('containsSyntheticMedia');
@@ -42,8 +45,8 @@ export function parseAnswers(body: Record<string, unknown>): AnswersResult {
 
   const answers: UploadAnswers = {
     accountId,
-    title: title.trim(),
-    description: description.trim(),
+    title: safe(title),
+    description: safe(description),
     privacyStatus: privacyStatus as UploadAnswers['privacyStatus'],
     madeForKids,
     containsSyntheticMedia,
@@ -77,7 +80,8 @@ export function configFor(answers: UploadAnswers, carried: YouTubePostConfig = {
   return {
     ...(carried.captions?.length ? { captions: carried.captions } : {}),
     ...(carried.defaultAudioLanguage ? { defaultAudioLanguage: carried.defaultAudioLanguage } : {}),
-    ...(typeof carried.shorts === 'boolean' ? { shorts: carried.shorts } : {}),
+    // The text goes up as approved: no #Shorts added to it. YouTube decides from the video's shape and length.
+    shorts: false,
     title: answers.title,
     description: answers.description,
     privacyStatus: answers.privacyStatus,

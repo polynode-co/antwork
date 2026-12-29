@@ -1,5 +1,5 @@
 import { readYouTubeConfig } from '@/lib/platforms/youtube/config';
-import type { UploadStatus, YouTubeUpload } from './types';
+import type { UploadProblem, UploadStatus, YouTubeUpload } from './types';
 
 /** An upload as the page gets it: no storage paths, no task names. */
 export interface UploadView {
@@ -27,6 +27,10 @@ export interface UploadView {
   approvedAt: string;
   publishedAt: string | null;
   url: string | null;
+  progress: { sent: number; total: number; startedAt: string } | null;
+  problem: UploadProblem | null;
+  /** YouTube's reason, for `edit`. */
+  problemDetail: string | null;
 }
 
 export function uploadView(upload: YouTubeUpload): UploadView {
@@ -55,5 +59,8 @@ export function uploadView(upload: YouTubeUpload): UploadView {
     approvedAt: upload.approval.at.toISOString(),
     publishedAt: upload.publishedAt?.toISOString() ?? null,
     url: outcome?.status === 'success' ? (outcome.publishedUrl ?? null) : null,
+    progress: upload.progress ? { ...upload.progress, startedAt: upload.progress.startedAt.toISOString() } : null,
+    problem: upload.status === 'failed' ? (upload.problem ?? 'retry') : null,
+    problemDetail: outcome?.status === 'failed' ? (outcome.actionableAdvice || null) : null,
   };
 }

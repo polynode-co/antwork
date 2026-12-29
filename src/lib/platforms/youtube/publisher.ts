@@ -8,7 +8,8 @@ import { checkDurationSeconds } from '../common/video-duration-check';
 import { readStoredVideoTrackInfo } from '../common/storage-stream';
 import { videoOrientation, type VideoTrackInfo } from '../common/video-metadata';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
-import { uploadInChunks, gcsRangeSource, CHUNK_BYTES } from './resumable-upload';
+import { uploadInChunks, gcsRangeSource, queryOffset, CHUNK_BYTES, ResumableUploadError, type UploadProgress } from './resumable-upload';
+import type { ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
 import { http1Fetch } from '../common/http1-fetch';
 import { readYouTubeConfig, youtubeVideoTags, type YouTubePostConfig } from './config';
 import { addYouTubeVideoToPlaylist, uploadYouTubeCaption } from './manage';
@@ -25,6 +26,44 @@ const adminDb = getAdminDb();
 
 /** Tries at opening the upload session when the connection itself fails. */
 const OPEN_SESSION_ATTEMPTS = 3;
+
+/**
+ * For a caller that survives being cut off mid-upload (`youtube-uploads/send.ts`).
+ * With these, a second attempt asks the first one's session how far it got
+ * and carries on from there, so it cannot make a second video.
+ */
+export interface YouTubeUploadHooks extends Omit<UploadProgress, 'from'> {
+  /** The session an earlier attempt opened for this same video and text. */
+  session?: string | null;
+  /** Whether that attempt had started its last chunk. */
+  lastChunkSent?: boolean;
+  /** Awaited before any byte is sent. */
+  onSession: (url: string) => Promise<void>;
+  /** Reads the cover, when it is not behind a public link. */
+  readCover?: typeof ssrfSafeFetch;
+}
+
+/** An earlier attempt may have gone through, and YouTube no longer says. */
+export class UploadOutcomeUnknown extends Error {
+  constructor() {
+    super('YouTube was cut off while finishing this video, and no longer says whether it went up.');
+    this.name = 'UploadOutcomeUnknown';
+  }
+}
+
+/** How far an earlier attempt's session got; null when it is gone with nothing in it. */
+async function resumeSession(hooks: YouTubeUploadHooks, size: number) {
+  if (!hooks.session) return null;
+  try {
+    return await queryOffset(hooks.session, size);
+  } catch (error) {
+    // error-reporting: log-only — a session YouTube forgot is started over or
+    // thrown as unknown; anything else goes to the caller, which retries it.
+    if (!(error instanceof ResumableUploadError) || (error.status !== 404 && error.status !== 410)) throw error;
+    if (hooks.lastChunkSent) throw new UploadOutcomeUnknown();
+    return null;
+  }
+}
 
 /**
  * Publish a video to YouTube.
@@ -45,7 +84,7 @@ const OPEN_SESSION_ATTEMPTS = 3;
  *
  * The bytes go up through `resumable-upload.ts`, one chunk at a time.
  */
-export async function publishToYouTube(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+export async function publishToYouTube(account: SocialAccount, post: ScheduledPost, hooks?: YouTubeUploadHooks): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
   // Proactively refresh token if expired or about to expire
   if (isYouTubeTokenExpired(account) && account.refreshToken) {
     console.log(`YouTube access token expired or expiring soon for account ${account.accountName}, refreshing...`);
@@ -318,63 +357,68 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     }
   };
 
-  let initiateResponse = await openSession();
-
-  if (!initiateResponse.ok) {
-    const errorText = await initiateResponse.text();
-    console.error('YouTube upload initiation failed:', {
-      status: initiateResponse.status,
-      statusText: initiateResponse.statusText,
-      error: errorText,
-    });
-
-    // Check for expired token error - try refresh first
-    const errorTextLower = errorText.toLowerCase();
-    const looksLikeDeadToken =
-      (initiateResponse.status === 401 || initiateResponse.status === 403) &&
-      errorTextLower.includes('token') &&
-      (errorTextLower.includes('expired') || errorTextLower.includes('invalid'));
-
-    if (looksLikeDeadToken) {
-      let refreshed = false;
-      if (account.refreshToken) {
-        try {
-          console.log('YouTube token expired, attempting refresh...');
-          await refreshYouTubeToken(account);
-          refreshed = true;
-        } catch (refreshError) {
-          // error-reporting: log-only — a failed refresh falls through to the
-          // reconnection marking below, which is the real report
-          console.error('YouTube token refresh failed:', refreshError);
-        }
-      }
-
-      if (refreshed) {
-        initiateResponse = await openSession();
-      }
-
-      if (!refreshed || !initiateResponse.ok) {
-        // Refresh failed, or the new token was refused too. Mark for reconnect.
-        const accountRef = adminDb.collection('social_accounts').doc(account.id);
-        await accountRef.update({
-          isActive: false,
-          accessToken: FieldValue.delete(),
-          expiresAt: FieldValue.delete(),
-        });
-
-        throw new Error('YouTube access token has expired. Please reconnect your YouTube account in Settings > Social Connections.');
-      }
-    } else {
-      // Google's body summarised, the refused field first, so the post's
-      // clipped error and the analytics event keep what was refused (#3611).
-      throw new Error(`YouTube API error (${initiateResponse.status}): ${googleErrorSummary(errorText)}`);
-    }
-  }
-
-  // Get the upload URL from Location header
-  const uploadUrl = initiateResponse.headers.get('Location');
+  const earlier = hooks ? await resumeSession(hooks, videoSize) : null;
+  let uploadUrl = earlier && hooks?.session ? hooks.session : null;
   if (!uploadUrl) {
-    throw new Error('YouTube did not return an upload URL');
+    let initiateResponse = await openSession();
+
+    if (!initiateResponse.ok) {
+      const errorText = await initiateResponse.text();
+      console.error('YouTube upload initiation failed:', {
+        status: initiateResponse.status,
+        statusText: initiateResponse.statusText,
+        error: errorText,
+      });
+
+      // Check for expired token error - try refresh first
+      const errorTextLower = errorText.toLowerCase();
+      const looksLikeDeadToken =
+        (initiateResponse.status === 401 || initiateResponse.status === 403) &&
+        errorTextLower.includes('token') &&
+        (errorTextLower.includes('expired') || errorTextLower.includes('invalid'));
+
+      if (looksLikeDeadToken) {
+        let refreshed = false;
+        if (account.refreshToken) {
+          try {
+            console.log('YouTube token expired, attempting refresh...');
+            await refreshYouTubeToken(account);
+            refreshed = true;
+          } catch (refreshError) {
+            // error-reporting: log-only — a failed refresh falls through to the
+            // reconnection marking below, which is the real report
+            console.error('YouTube token refresh failed:', refreshError);
+          }
+        }
+
+        if (refreshed) {
+          initiateResponse = await openSession();
+        }
+
+        if (!refreshed || !initiateResponse.ok) {
+          // Refresh failed, or the new token was refused too. Mark for reconnect.
+          const accountRef = adminDb.collection('social_accounts').doc(account.id);
+          await accountRef.update({
+            isActive: false,
+            accessToken: FieldValue.delete(),
+            expiresAt: FieldValue.delete(),
+          });
+
+          throw new Error('YouTube access token has expired. Please reconnect your YouTube account in Settings > Social Connections.');
+        }
+      } else {
+        // Google's body summarised, the refused field first, so the post's
+        // clipped error and the analytics event keep what was refused (#3611).
+        throw new Error(`YouTube API error (${initiateResponse.status}): ${googleErrorSummary(errorText)}`);
+      }
+    }
+
+    // Get the upload URL from Location header
+    uploadUrl = initiateResponse.headers.get('Location');
+    if (!uploadUrl) {
+      throw new Error('YouTube did not return an upload URL');
+    }
+    await hooks?.onSession(uploadUrl);
   }
 
   console.log('Initiated YouTube resumable upload, streaming video data...', {
@@ -383,11 +427,13 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   });
 
   // The bytes, one chunk at a time. Peak memory is a chunk, not the file.
-  const uploadResult = await uploadInChunks(
-    uploadUrl,
-    gcsRangeSource(file, videoSize),
-    videoContentType
-  );
+  const uploadResult = earlier?.done
+    ? (JSON.parse(earlier.body) as Record<string, unknown>)
+    : await uploadInChunks(uploadUrl, gcsRangeSource(file, videoSize), videoContentType, undefined, {
+        from: earlier?.offset,
+        onProgress: hooks?.onProgress,
+        onLastChunk: hooks?.onLastChunk,
+      });
 
   const videoId = typeof uploadResult.id === 'string' ? uploadResult.id : undefined;
 
@@ -438,6 +484,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       videoId,
       accessToken: account.accessToken,
       imageUrl: config.thumbnailUrl.trim(),
+      ...(hooks?.readCover ? { fetchImage: hooks.readCover } : {}),
     });
     if (!thumb.ok) {
       console.warn(`[youtube] custom thumbnail not set: ${thumb.reason}`, { videoId, accountId: account.id });
