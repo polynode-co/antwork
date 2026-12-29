@@ -5,6 +5,7 @@ import { log } from '@/lib/log';
 import { sweepAbandonedConnectAttempts } from '@/lib/socials/connect-attempts';
 import { sweepWaitingDrafts } from '@/lib/emails/waiting-drafts';
 import { sweepYouTubeDeletions } from '@/lib/youtube-data/sweep';
+import { sweepYouTubeUploads } from '@/lib/youtube-uploads/sweep';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,15 @@ async function deleteDueYouTubeData(): Promise<void> {
   }
 }
 
+/** The same: failed uploads are reported by the sweep itself. */
+async function settleYouTubeUploads(): Promise<void> {
+  try {
+    await sweepYouTubeUploads();
+  } catch (error) {
+    await reportServerError(error, 'cron.youtube_uploads');
+  }
+}
+
 /**
  * Abandoned-connect sweep.Called by Cloud Scheduler every 15 minutes.
  *
@@ -39,7 +49,8 @@ async function deleteDueYouTubeData(): Promise<void> {
  * to be minutes old when the email sends. See `emails/waiting-drafts.ts`.
  *
  * So does the deletion of YouTube data that is due, for its frequent retries.
- * See `youtube-data/sweep.ts`.
+ * See `youtube-data/sweep.ts`. And the clean-up of YouTube uploads
+ * (`youtube-uploads/sweep.ts`).
  */
 export async function GET() {
   try {
@@ -52,6 +63,7 @@ export async function GET() {
 
     await countWaitingDraftsForEmail();
     await deleteDueYouTubeData();
+    await settleYouTubeUploads();
 
     const result = await sweepAbandonedConnectAttempts();
 

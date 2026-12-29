@@ -102,6 +102,13 @@ function seedChannel(id: string, over: Record<string, unknown> = {}) {
     firstCommentStatus: { state: 'posted', commentId: `c-${id}` },
     platformMetadata: { [id]: { playlist: 'PL1', title: 'my title' } },
   })
+  // A video approved on the YouTube page, with its private copy.
+  db.seed('youtube_uploads', `up-${id}`, {
+    workspaceId: 'ws', ownerId: 'owner', accountId: id, status: 'published', fileId: `file-${id}`, approval: { by: 'owner', byName: 'Marta' },
+    platformStatus: { youtube: { status: 'success', postId: `vid-${id}`, publishedUrl: `https://video.example/vid-${id}` } },
+  })
+  db.seed('youtube_queue_state', `file-${id}`, { workspaceId: 'ws', upload: { id: `up-${id}`, accountId: id } })
+  files.add(`youtube-uploads/ws/up-${id}/video.mp4`)
   db.seed('post_metric_snapshots', `snap-${id}`, { platform: 'youtube', accountId: id, workspaceId: 'ws', postId: `post-${id}`, likes: 5 })
   // An older row, from before snapshots named the account.
   db.seed('post_metric_snapshots', `old-snap-${id}`, { platform: 'youtube', workspaceId: 'ws', postId: `post-${id}`, likes: 4 })
@@ -135,6 +142,8 @@ const reportedScopes = () => (reportServerError as jest.Mock).mock.calls.map(([,
 function expectChannelGone(id = 'yt') {
   const stored = everything()
   for (const trace of [`UC-${id}`, `Name ${id}`, `@${id}`, `vid-${id}`, `c-${id}`]) expect(stored).not.toContain(trace)
+  expect(db.read('youtube_uploads', `up-${id}`)).toBeUndefined()
+  expect(files.has(`youtube-uploads/ws/up-${id}/video.mp4`)).toBe(false)
   expect(db.read('post_metric_snapshots', `snap-${id}`)).toBeUndefined()
   expect(db.read('post_metric_snapshots', `old-snap-${id}`)).toBeUndefined()
   expect(db.read('account_metric_snapshots', `${id}_1`)).toBeUndefined()

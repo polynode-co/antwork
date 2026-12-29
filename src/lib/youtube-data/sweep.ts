@@ -7,6 +7,7 @@ import { YOUTUBE_CONSENTS } from '@/lib/platforms/youtube/consent';
 import { isGivenBackAccount } from '@/lib/socials/billable-account';
 import { releaseConnection } from '@/lib/socials/release-connection';
 import { isSeededAccount } from '@/lib/socials/seeded-accounts';
+import { eraseWorkspaceUploads, forgetApprover } from '@/lib/youtube-uploads/erase';
 import { deleteMatching, deleteYouTubeChannelData } from './delete-channel-data';
 import { clearedYouTubeDeletion, isErasureReason, millisOf, youtubeDeletionStamp } from './stamp';
 
@@ -162,6 +163,8 @@ export async function eraseYouTubeDataOfUser(userId: string): Promise<void> {
   await deleteMatching(db.collection(YOUTUBE_CONSENTS).where('userId', '==', userId));
   for (const workspace of workspaces.docs) {
     await deleteMatching(db.collection(YOUTUBE_CONSENTS).where('workspaceId', '==', workspace.id));
+    await eraseWorkspaceUploads(workspace.id);
   }
+  await forgetApprover(userId);
   if (failed > 0) throw new Error('YouTube data deletion did not finish');
 }

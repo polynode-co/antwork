@@ -1,0 +1,81 @@
+import { createHash } from 'crypto';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { mediaUsageKey } from '@/lib/media/usage-key';
+import { YOUTUBE_QUEUE_STATE, YOUTUBE_UPLOADS, type YouTubeUpload } from './types';
+
+/**
+ * Reads and the few writes shared by approval, sending and clean-up.
+ *
+ * `youtube_queue_state/{fileId}` is where a file is held: an approval writes
+ * `upload` there in the same transaction that creates the upload, and every
+ * path that could send the file again (a second approval, a post for YouTube)
+ * looks there first. That is what keeps a video from going up twice.
+ */
+
+type Json = Record<string, unknown>;
+
+export interface FileState {
+  workspaceId: string;
+  /** The owner's own answer about this file. */
+  mark?: 'not_for_youtube' | 'already_on_youtube' | null;
+  /** The upload holding the file. */
+  upload?: { id: string; accountId: string } | null;
+  /** Settings the composer handed over for the review. */
+  prefill?: Json | null;
+  updatedAt?: Date;
+}
+
+export const uploadsCollection = () => getAdminDb().collection(YOUTUBE_UPLOADS);
+export const stateCollection = () => getAdminDb().collection(YOUTUBE_QUEUE_STATE);
+
+/** One id per file and workspace, the same for the library's link and a post's (`mediaUsageKey`). */
+export function fileIdOf(workspaceId: string, url: string): string {
+  return createHash('sha256').update(`${workspaceId}|${mediaUsageKey(url)}`).digest('hex').slice(0, 40);
+}
+
+export function toDate(value: unknown): Date | null {
+  const date =
+    value && typeof value === 'object' && typeof (value as { toDate?: unknown }).toDate === 'function'
+      ? (value as { toDate: () => Date }).toDate()
+      : value instanceof Date || typeof value === 'string' || typeof value === 'number'
+        ? new Date(value)
+        : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
+/** A stored upload with its times as dates. */
+export function readUpload(id: string, data: Json): YouTubeUpload {
+  const approval = (data.approval ?? {}) as Json;
+  return {
+    ...(data as unknown as YouTubeUpload),
+    id,
+    approval: { ...(approval as unknown as YouTubeUpload['approval']), at: toDate(approval.at) ?? new Date(0) },
+    scheduledFor: toDate(data.scheduledFor) ?? new Date(0),
+    movedFrom: toDate(data.movedFrom),
+    publishedAt: toDate(data.publishedAt),
+    createdAt: toDate(data.createdAt) ?? new Date(0),
+    updatedAt: toDate(data.updatedAt) ?? new Date(0),
+  };
+}
+
+export async function getUpload(workspaceId: string, uploadId: string): Promise<YouTubeUpload | null> {
+  const snap = await uploadsCollection().doc(uploadId).get();
+  const data = snap.data();
+  return data && data.workspaceId === workspaceId ? readUpload(uploadId, data) : null;
+}
+
+/**
+ * Whether an upload approved on the page holds one of these files for this
+ * channel. Asked before a YouTube post is sent, and again by the worker right
+ * before it calls YouTube.
+ */
+export async function heldByUpload(workspaceId: string, accountId: string, mediaUrls: unknown): Promise<boolean> {
+  if (!workspaceId || !accountId || !Array.isArray(mediaUrls)) return false;
+  const ids = new Set(mediaUrls.filter((u): u is string => typeof u === 'string' && !!u).map((u) => fileIdOf(workspaceId, u)));
+  const states = await Promise.all([...ids].map((id) => stateCollection().doc(id).get()));
+  return states.some((snap) => (snap.data()?.upload as FileState['upload'])?.accountId === accountId);
+}
+
+/** Why a YouTube post with a held file is not sent. */
+export const HELD_BY_UPLOAD_MESSAGE =
+  'This video is already approved for this channel on the YouTube page in Antwork, so it was not uploaded a second time.';
