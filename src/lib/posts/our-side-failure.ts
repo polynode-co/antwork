@@ -169,6 +169,16 @@ export function waitingUntil(
   return waitingFor(post, now)?.until ?? null;
 }
 
+/**
+ * What `post_publish_failed` says when Antwork stops trying a YouTube upload
+ * it had been holding. Its owner was last told the video is waiting, so the
+ * failure email goes at once and once per post, whatever else was emailed that
+ * day (`first-publish-failed.ts`: the graph reads the first, the mask the second).
+ */
+export function heldGaveUpFields(gaveUp: boolean, postId: string): { held_gave_up: boolean; gave_up_post_id: string } {
+  return { held_gave_up: gaveUp, gave_up_post_id: gaveUp ? postId : '' };
+}
+
 /** Whether a marked post is still inside its retry window. */
 export function withinOurSideWindow(kind: OurSideFailureKind | null | undefined, firstAtMs: number, nowMs: number): boolean {
   const window =
