@@ -5,11 +5,19 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
-import { MAX_OUR_SIDE_RETRY_WINDOW_MS, withinOurSideWindow, type OurSideFailureKind } from '@/lib/posts/our-side-failure';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
+import {
+  MAX_OUR_SIDE_RETRY_WINDOW_MS,
+  YOUTUBE_QUOTA_RETRY_WINDOW_MS,
+  heldGaveUpFields,
+  withinOurSideWindow,
+  type OurSideFailureKind,
+} from '@/lib/posts/our-side-failure';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import type { PlatformError } from '@/types/database';
-import { UNPAID_RELEASE_DELAY_MS, releaseOrder, workspaceHasPaidPlan } from '@/lib/posts/youtube-upload-allowance';
+import { UNPAID_RELEASE_DELAY_MS, releaseOrder, workspaceHasPaidPlan, youtubeAllowanceGaveUp } from '@/lib/posts/youtube-upload-allowance';
 import { mintDueDeferredTasks, type DeferredMintRun } from '@/lib/posts/deferred-tasks';
 import { markMissedRoutineRuns } from '@/lib/routines/routines';
 import { runRecurrences, type RecurrenceRun } from '@/lib/posts/recurrence/run';
@@ -133,6 +141,79 @@ async function recordRefusedRetry(doc: QueryDocumentSnapshot, error: unknown, no
   return 'gave_up';
 }
 
+/**
+ * A held post Antwork stopped trying, already saved as such. The webhook and
+ * Slack heard nothing while it waited (#3628), and a YouTube video's owner was
+ * last emailed that it is waiting, so both hear now that it did not go out.
+ */
+async function announceGaveUp(doc: QueryDocumentSnapshot): Promise<void> {
+  const data = doc.data();
+  if ((data.ourSideFailure as OurSideMark | undefined)?.kind === 'youtube_upload_quota') {
+    await captureServer(data.ownerId as string | undefined, EVENTS.POST_PUBLISH_FAILED, {
+      platform: data.platform,
+      post_id: doc.id,
+      workspace_id: data.workspaceId,
+      reason: 'held_gave_up',
+      created_via: data.createdVia ?? 'unknown',
+      trigger: 'retry',
+      retry_surface: 'internal_retry',
+      retryable: false,
+      failure_kind: 'ours',
+      auto_retry: false,
+      retry_after: null,
+      ...heldGaveUpFields(true, doc.id),
+    });
+  }
+  await emitPostEvent('post.failed', doc.id, data.workspaceId as string);
+}
+
+/** How far past its window a held upload is still looked for: the cron being down for a while, not old posts. */
+const LAPSED_FOR_MS = 2 * 24 * 60 * 60 * 1000;
+
+/**
+ * YouTube uploads whose window ran out with no answer (their last retries hit
+ * an error, or no run came): nothing would send them or say so any more, so
+ * they stop waiting here. Saved in a transaction that reads the post again,
+ * so one its owner has just rescheduled is left alone.
+ */
+async function endLapsedHolds(now: number): Promise<number> {
+  const db = getAdminDb();
+  const cutoff = now - YOUTUBE_QUOTA_RETRY_WINDOW_MS;
+  const snap = await db
+    .collection('posts')
+    .where('ourSideFailure.firstAt', '<', Timestamp.fromMillis(cutoff))
+    .where('ourSideFailure.firstAt', '>=', Timestamp.fromMillis(cutoff - LAPSED_FOR_MS))
+    .orderBy('ourSideFailure.firstAt', 'asc')
+    .limit(BATCH)
+    .get();
+  const lapsed = (data: Record<string, unknown> | undefined) => {
+    const mark = data?.ourSideFailure as OurSideMark | undefined;
+    return (
+      data?.status === 'failed' && !data.deletedAt && mark?.kind === 'youtube_upload_quota' &&
+      Boolean(mark.firstAt) && !withinOurSideWindow(mark.kind, mark.firstAt!.toMillis(), now)
+    );
+  };
+  let ended = 0;
+  for (const doc of snap.docs) {
+    if (!lapsed(doc.data())) continue;
+    const saved = await db.runTransaction(async (tx) => {
+      if (!lapsed((await tx.get(doc.ref)).data())) return false;
+      const platformError = youtubeAllowanceGaveUp();
+      tx.update(doc.ref, {
+        'platformStatus.youtube': { ...platformError, failedAt: Timestamp.now() },
+        errorMessage: platformError.errorMessage,
+        ourSideFailure: FieldValue.delete(),
+        updatedAt: Timestamp.now(),
+      });
+      return true;
+    });
+    if (!saved) continue;
+    await announceGaveUp(doc);
+    ended++;
+  }
+  return ended;
+}
+
 export async function GET() {
   try {
     if (!(await verifyCloudSchedulerRequest())) {
@@ -200,13 +281,18 @@ export async function GET() {
         }
         if (outcome === 'gave_up') {
           gaveUp++;
-          // A held post sends no `post.failed` while it waits (#3628), so
-          // this is when the webhook and Slack hear it did not go out.
-          await emitPostEvent('post.failed', doc.id, data.workspaceId as string);
+          await announceGaveUp(doc);
         }
         log.warn('our-side retry skipped', { postId: doc.id, outcome, error: error instanceof Error ? error.message : String(error) });
         skipped++;
       }
+    }
+
+    // Its own catch, like the jobs below.
+    try {
+      gaveUp += await endLapsedHolds(now);
+    } catch (error) {
+      await reportServerError(error, 'cron.retry_our_side_failures.end_lapsed');
     }
 
     // Posts scheduled further out than Cloud Tasks accepts (paid plans

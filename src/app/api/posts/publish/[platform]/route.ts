@@ -73,7 +73,7 @@ import { googleErrorEventFields } from '@/lib/platforms/common/google-error';
 import { networkCauseFields } from '@/lib/platforms/common/network-cause';
 import { failureKind } from '@/lib/posts/failure-kind';
 import { retrySurfaceOf } from '@/lib/posts/retry-surface';
-import { isRecoverableOnOurSide, linkedInShareLimitStep, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure';
+import { heldGaveUpFields, isRecoverableOnOurSide, linkedInShareLimitStep, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure';
 import { LINKEDIN_SHARE_LIMIT_RETRIED_ADVICE, linkedInShareLimitWaitAdvice } from '@/lib/posts/linkedin-share-limit';
 import { returnYouTubeUploadSlot, takeYouTubeUploadSlot, workspaceHasPaidPlan, youtubeAllowanceGaveUp, youtubeAllowanceWait } from '@/lib/posts/youtube-upload-allowance';
 import { EVENTS } from '@/lib/events';
@@ -263,6 +263,16 @@ async function capturePublishFailure(
     ...extra,
   });
 
+  // A YouTube upload Antwork had been holding, now failed for good. The mark
+  // goes first: with it, the hourly cron would send the post again after its
+  // owner was told it did not go out. Gone already where the caller dropped it.
+  const heldGaveUp =
+    post.ourSideFailure?.kind === 'youtube_upload_quota' &&
+    extra?.retryable === false && reason !== 'already_failed' && !extra.retry_after;
+  if (heldGaveUp) {
+    await savedUnlessDeleted(postId, getAdminDb().collection('posts').doc(postId).update({ ourSideFailure: FieldValue.delete() }));
+  }
+
   await captureServer(post.ownerId, EVENTS.POST_PUBLISH_FAILED, {
     platform,
     post_id: postId,
@@ -272,6 +282,7 @@ async function capturePublishFailure(
     trigger: post.publishTrigger ?? 'scheduled',
     // Who re-queued it, when `trigger` is `retry` (#3041); null otherwise.
     retry_surface: retrySurfaceOf(post),
+    ...heldGaveUpFields(heldGaveUp, postId),
     ...extra,
   });
 
@@ -1163,8 +1174,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // Ours and clears once we fix it (our X spend cap): the hourly cron
       // retries it for the owner. Any other final failure drops the mark, so a
       // post that later fails for its own reasons is never auto-retried.
-      const autoRetry = giveUp && (isRecoverableOnOurSide(platform, parsed) || shareLimitStep === 'hold');
       const firstOurSideAt = (post.ourSideFailure?.firstAt as unknown as Timestamp | undefined) ?? Timestamp.now();
+      // A YouTube upload whose next reset falls past its window: the cron would
+      // not send it, so it stops waiting, like one held for the paid reserve.
+      const quotaKindOfPost = ourSideFailureKind(platform, parsed);
+      const quotaWaitOver =
+        quotaKindOfPost !== null &&
+        !withinOurSideWindow(quotaKindOfPost, firstOurSideAt.toMillis(), ourSideRetryAfter(quotaKindOfPost, new Date())!.getTime());
+      const autoRetry = giveUp && !quotaWaitOver && (isRecoverableOnOurSide(platform, parsed) || shareLimitStep === 'hold');
       // Some our-side failures wait for a reset rather than the next cron run:
       // a YouTube upload refused by our project's daily allowance retries after
       // midnight Pacific, when the allowance is back (#3065).
@@ -1174,6 +1191,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // paid reserve; YouTube's own message stays as the technical detail.
       if (ourSideKind === 'youtube_upload_quota' && retryAfter) {
         cleaned.actionableAdvice = youtubeAllowanceWait(retryAfter).actionableAdvice;
+      } else if (giveUp && quotaWaitOver) {
+        cleaned.actionableAdvice = youtubeAllowanceGaveUp().actionableAdvice;
       }
       // A held LinkedIn post says when it goes out; a second refusal says no
       // further send is coming. LinkedIn's own message stays as the detail.
