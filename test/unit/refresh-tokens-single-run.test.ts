@@ -40,7 +40,8 @@ jest.mock('@/lib/services/token-refresh-service', () => ({
   refreshExpiringTokens: (...a: unknown[]) => refresh(...a),
 }))
 
-jest.mock('@/lib/log', () => ({ log: { info: jest.fn(), warn: jest.fn() } }))
+jest.mock('@/lib/youtube-data/sweep', () => ({ stampRevokedChannels: jest.fn(async () => 0) }))
+jest.mock('@/lib/log', ()=> ({ log: { info: jest.fn(), warn: jest.fn() } }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => {}) }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => {}) }))
 

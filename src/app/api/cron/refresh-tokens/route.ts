@@ -6,6 +6,7 @@ import { log } from '@/lib/log';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { claimCronLease } from '@/lib/cron-lease';
+import { stampRevokedChannels } from '@/lib/youtube-data/sweep';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,6 +66,15 @@ export async function GET(request: NextRequest) {
           error: releaseError instanceof Error ? releaseError.message : String(releaseError),
         });
       }
+    }
+
+    // The YouTube channels the refresh above does not reach, asked whether
+    // Google still honours them. Never fails the refresh it rides on.
+    try {
+      const stamped = await stampRevokedChannels();
+      if (stamped > 0) log.info('revoked youtube channels found', { job: 'youtube_deletion', stamped });
+    } catch (error) {
+      await reportServerError(error, 'youtube_deletion.find_revoked');
     }
 
     // One event per connection that died, so the thing the counters below
