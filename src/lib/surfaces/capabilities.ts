@@ -1138,7 +1138,8 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/webhooks/webhooks-page.tsx',
     ),
     mcp: absent('An AI chat has no server to receive callbacks, and every MCP tool description loads into every session.', 'Webhooks plan, 2026-11-03: REST API and web app only'),
-    api: ok(
+    api: okNote(
+      'Nothing is sent about YouTube posts or channels, the same rule as the REST API (src/lib/webhooks/emit.ts); `routine.due` leaves YouTube channels out of `accountIds`.',
       'GET /api/v1/webhooks',
       'POST /api/v1/webhooks',
       'GET /api/v1/webhooks/[webhookId]',
