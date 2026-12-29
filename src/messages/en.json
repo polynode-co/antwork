@@ -18896,6 +18896,7 @@
     "showMore": "Show more",
     "problem": {
       "retry": "YouTube stopped the upload halfway, so nothing was published. Your video, text and settings are saved as you approved them.",
+      "limit": "The daily upload limit held it back for a week, so it stopped trying. Nothing was published. Your video, text and settings are saved as you approved them.",
       "reconnect": "YouTube no longer lets Antwork upload to {channel}. Reconnect the channel and it goes up on {when}.",
       "reconnectPassed": "YouTube no longer lets Antwork upload to {channel}. Reconnect the channel, then choose a new time: {when} has passed.",
       "reconnected": "{channel} is connected again. Choose a new time for this video.",

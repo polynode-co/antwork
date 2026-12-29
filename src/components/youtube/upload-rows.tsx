@@ -222,7 +222,7 @@ export function AttentionTab({
                     {t('reconnect')}
                   </Link>
                 </>
-              ) : !channel?.mayApprove ? null : problem === 'reconnected' || problem === 'edit' ? (
+              ) : !channel?.mayApprove ? null : problem === 'reconnected' || problem === 'limit' || problem === 'edit' ? (
                 <button type="button" disabled={busy} onClick={() => onEdit(u)} className={primary}>
                   {t(problem === 'edit' ? 'edit' : 'newTime')}
                 </button>

@@ -18896,6 +18896,7 @@
     "showMore": "Ver más",
     "problem": {
       "retry": "YouTube cortó la subida a medias, así que no se publicó nada. Tu vídeo, el texto y los ajustes siguen guardados como los aprobaste.",
+      "limit": "El límite diario de subidas lo ha frenado durante una semana y se dejó de intentar. No se publicó nada. Tu vídeo, el texto y los ajustes siguen guardados como los aprobaste.",
       "reconnect": "YouTube ya no deja que Antwork suba vídeos a {channel}. Reconecta el canal y se subirá el {when}.",
       "reconnectPassed": "YouTube ya no deja que Antwork suba vídeos a {channel}. Reconecta el canal y elige otra hora: {when} ya ha pasado.",
       "reconnected": "{channel} vuelve a estar conectado. Elige otra hora para este vídeo.",

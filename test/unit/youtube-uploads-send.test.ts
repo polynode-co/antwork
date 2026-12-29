@@ -6,6 +6,7 @@
 import { Readable } from 'stream'
 import type { MemoryFirestore } from '../utils/memory-firestore'
 
+const webhooks: Record<string, jest.Mock> = {}
 jest.mock('@/lib/firebase-admin', () => {
   const { MemoryFirestore: Store } = jest.requireActual('../utils/memory-firestore')
   const store = new Store()
@@ -34,6 +35,7 @@ jest.mock('@/lib/firebase-admin', () => {
 })
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 jest.mock('@/lib/youtube-uploads/notify', () => ({ emailFailure: jest.fn(async () => true) }))
+jest.mock('@/lib/webhooks/emit', () => new Proxy({}, { get: (_, name) => (name === '__esModule' ? true : (webhooks[String(name)] ??= jest.fn(async () => undefined))) }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 jest.mock('@/services/cloud-tasks-service', () => ({
   CloudTasksService: { scheduleYouTubeUpload: jest.fn(async () => 'task'), cancelScheduledPost: jest.fn(async () => true) },
@@ -75,6 +77,7 @@ jest.mock('@/lib/platforms/common/http1-fetch', () => ({
   },
 }))
 
+import { emailFailure } from '@/lib/youtube-uploads/notify'
 import { approveAgain, approveVideo, moveUpload } from '@/lib/youtube-uploads/approve'
 import { reviewWorkspace } from '@/lib/youtube-uploads/approver'
 import { HOLD_MS, MAX_TURNS, sendUpload } from '@/lib/youtube-uploads/send'
@@ -122,6 +125,7 @@ beforeEach(() => {
   files.clear()
   Object.assign(youtube, { sessions: new Map(), opens: 0, before: null, after: null })
   ;(CloudTasksService.scheduleYouTubeUpload as jest.Mock).mockClear()
+  ;(emailFailure as jest.Mock).mockClear()
   files.set(PATH, Buffer.alloc(CHUNK_BYTES * 2 + 100, 1))
   db.seed('users', 'owner', {})
   db.seed('workspaces', 'ws', { ownerId: 'owner', isActive: true, members: [] })
@@ -131,7 +135,11 @@ beforeEach(() => {
   })
   db.seed('media', 'm1', { workspaceId: 'ws', type: 'video', url: link(PATH), title: 'Hot honey', description: 'From jar to slice', durationSeconds: 34 })
 })
-afterEach(() => jest.restoreAllMocks())
+afterEach(() => {
+  // Uploads from this page never reach a webhook, however they end.
+  expect(Object.values(webhooks).flatMap((fn) => fn.mock.calls)).toEqual([])
+  jest.restoreAllMocks()
+})
 
 it('sends the private copy with exactly the approved text and settings', async () => {
   const upload = await approved()
@@ -285,6 +293,7 @@ it('waits for the owner when the channel was disconnected after the approval', a
   await db.collection('social_accounts').doc('yt').update({ isActive: false, billingState: 'released' })
   expect(await send(upload.id)).toBe('failed')
   expect(await stored(upload.id)).toMatchObject({ status: 'failed', problem: 'reconnect', approval: { by: 'owner' } })
+  expect(emailFailure).toHaveBeenCalledWith('ws', upload.id)
   expect(youtube.opens).toBe(0)
 })
 
@@ -320,6 +329,7 @@ describe('a daily limit moves the upload and keeps its approval', () => {
     await db.collection('youtube_uploads').doc(upload.id).update({ movedFrom: minutes(-7 * 24 * 60) })
     youtube.before = () => refuse(403, 'quotaExceeded', 'The request cannot be completed because you have exceeded your quota.')
     expect(await send(upload.id)).toBe('failed')
-    expect(await stored(upload.id)).toMatchObject({ problem: 'retry' })
+    expect(await stored(upload.id)).toMatchObject({ problem: 'limit' })
+    expect(emailFailure).toHaveBeenCalledWith('ws', upload.id)
   })
 })

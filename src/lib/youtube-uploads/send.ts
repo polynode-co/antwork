@@ -144,7 +144,7 @@ async function moveTo(claimed: Claimed, at: Date): Promise<SendOutcome> {
   const { upload, attempt } = claimed;
   const asked = upload.movedFrom ?? upload.scheduledFor;
   if (at.getTime() - asked.getTime() > MAX_WAIT_MS) {
-    return fail(claimed, 'retry', { status: 'failed', errorMessage: 'The daily limit was reached for a week running.', actionableAdvice: '' });
+    return fail(claimed, 'limit', { status: 'failed', errorMessage: 'The daily limit was reached for a week running.', actionableAdvice: '' });
   }
   const written = await writeAs(upload.id, attempt.token, {
     status: 'scheduled',

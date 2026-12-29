@@ -171,6 +171,11 @@ export function renderYouTubeFailure(input: FailureInput): RenderedEmail {
           body: 'La subida se cortó a medias, así que no se publicó nada. Tu vídeo, su texto y sus ajustes están guardados como los aprobaste.',
           button: 'Intentarlo otra vez',
         },
+        limit: {
+          subject: 'Tu vídeo sigue sin subirse a YouTube',
+          body: 'El límite diario de subidas lo ha frenado durante una semana, así que dejamos de intentarlo. No se publicó nada. Tu vídeo, su texto y sus ajustes están guardados como los aprobaste.',
+          button: 'Elegir otra hora',
+        },
         check: {
           subject: 'Comprueba si tu vídeo está en YouTube',
           body: 'La subida se cortó justo al final, y YouTube no dice si llegó. Búscalo primero en tu canal. Si no está, súbelo otra vez desde Antwork.',
@@ -192,6 +197,11 @@ export function renderYouTubeFailure(input: FailureInput): RenderedEmail {
           subject: 'Your video did not go up on YouTube',
           body: 'The upload broke off halfway, so nothing was published. Your video, its text and its settings are saved as you approved them.',
           button: 'Try again',
+        },
+        limit: {
+          subject: 'Your video is still not on YouTube',
+          body: 'The daily upload limit held it back for a week, so we stopped trying. Nothing was published. Your video, its text and its settings are saved as you approved them.',
+          button: 'Choose a new time',
         },
         check: {
           subject: 'Check whether your video is on YouTube',

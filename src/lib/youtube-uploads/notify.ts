@@ -182,14 +182,15 @@ async function summarize(workspaceId: string, uploads: YouTubeUpload[], now: Dat
   return true;
 }
 
-/** Reminders and summaries that are due. Rides on `cron/connect-sweep`, every 15 minutes. */
+/** Reminders and summaries that are due, and failure emails that did not go at once. Rides on `cron/connect-sweep`, every 15 minutes. */
 export async function sweepYouTubeEmails(now = new Date()): Promise<{ sent: number; failed: number }> {
   if (!youtubePageEnabled()) return { sent: 0, failed: 0 };
   const since = new Date(now.getTime() - NEW_FOR_MS);
   const db = getAdminDb();
-  const [media, published] = await Promise.all([
+  const [media, published, broken] = await Promise.all([
     db.collection('media').where('uploadedAt', '>', since).select('workspaceId', 'type', 'url', 'uploadedAt').get(),
     uploadsCollection().where('publishedAt', '>', since).get(),
+    uploadsCollection().where('status', '==', 'failed').get(),
   ]);
   const added = new Map<string, { fileId: string; at: Date }[]>();
   for (const doc of media.docs) {
@@ -204,10 +205,14 @@ export async function sweepYouTubeEmails(now = new Date()): Promise<{ sent: numb
     if (upload.status === 'published' && !upload.summaryAt) wentUp.set(upload.workspaceId, [...(wentUp.get(upload.workspaceId) ?? []), upload]);
   }
 
+  // A worker that died right after writing the failure, or an email that was refused.
+  const untold = broken.docs.map((doc) => readUpload(doc.id, doc.data())).filter((u) => !u.failureEmailAt && u.updatedAt > since);
+
   let sent = 0;
   let failed = 0;
   let firstError: unknown;
   const jobs = [
+    ...untold.map((u) => () => emailFailure(u.workspaceId, u.id)),
     ...[...added].map(([id, videos]) => () => remind(id, videos, now)),
     ...[...wentUp].map(([id, uploads]) => () => summarize(id, uploads, now)),
   ];
@@ -227,19 +232,27 @@ export async function sweepYouTubeEmails(now = new Date()): Promise<{ sent: numb
 /** Failures with one cause make one email. A refused video is a cause of its own: only its text can fix it. */
 const causeOf = (upload: YouTubeUpload) => `${upload.accountId}:${upload.problem}:${upload.problem === 'edit' ? upload.id : ''}`;
 
-/** Tell the owner about an upload that just failed. Never throws: the failure is already on the page. */
+/**
+ * Tell the owner about an upload that just failed. Never throws: the failure is
+ * already on the page, and an email that could not go is sent by the next sweep.
+ */
 export async function emailFailure(workspaceId: string, uploadId: string): Promise<boolean> {
   if (!youtubePageEnabled()) return false;
+  const ref = uploadsCollection().doc(uploadId);
+  let taken = false;
   try {
     const claimed = await getAdminDb().runTransaction(async (tx) => {
       const all = (await tx.get(uploadsCollection().where('workspaceId', '==', workspaceId))).docs.map((doc) => readUpload(doc.id, doc.data()));
       const upload = all.find((u) => u.id === uploadId);
-      if (!upload || upload.status !== 'failed' || !upload.problem) return null;
-      if (all.some((u) => u.status === 'failed' && u.failureEmailAt && causeOf(u) === causeOf(upload))) return null;
-      tx.update(uploadsCollection().doc(uploadId), { failureEmailAt: new Date() });
+      if (!upload || upload.status !== 'failed' || !upload.problem || upload.failureEmailAt) return null;
+      const told = all.some((u) => u.status === 'failed' && u.failureEmailAt && causeOf(u) === causeOf(upload));
+      // Marked either way: the email about this cause covers it.
+      tx.update(ref, { failureEmailAt: new Date() });
+      if (told) return null;
       return { upload, problem: upload.problem, alsoWaiting: all.filter((u) => u.id !== uploadId && u.accountId === upload.accountId && (u.status === 'scheduled' || (u.status === 'failed' && u.problem === 'reconnect'))).length };
     });
     if (!claimed) return false;
+    taken = true;
     const owner = await loadOwner(workspaceId);
     if (!owner) return false;
     const view = uploadView(claimed.upload);
@@ -259,6 +272,10 @@ export async function emailFailure(workspaceId: string, uploadId: string): Promi
     return true;
   } catch (error) {
     await reportServerError(error, 'youtube_uploads.failure_email', { workspaceId });
+    if (taken) {
+      // error-reporting: log-only — the failure is reported just above; without this the sweep does not try again.
+      await ref.update({ failureEmailAt: null }).catch(() => undefined);
+    }
     return false;
   }
 }

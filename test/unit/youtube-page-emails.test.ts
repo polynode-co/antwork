@@ -165,6 +165,29 @@ describe('a failure', () => {
     expect(await emailFailure('ws', 'b')).toBe(false)
     expect(reportServerError).toHaveBeenCalledTimes(1)
   })
+
+  it('that was refused, or never tried, goes with the next sweep, once', async () => {
+    upload('a', 'failed', { problem: 'retry', updatedAt: ago(5) })
+    upload('b', 'failed', { problem: 'limit', updatedAt: ago(5) })
+    upload('old', 'failed', { problem: 'check', updatedAt: ago(3 * 24 * 60) })
+    mail.mockRejectedValueOnce(new Error('down'))
+    await emailFailure('ws', 'a')
+    mail.mockClear()
+    await sweepYouTubeEmails(NOW)
+    await sweepYouTubeEmails(ahead(15))
+    expect(subjects().sort()).toEqual(['Your video did not go up on YouTube', 'Your video is still not on YouTube'])
+  })
+
+  it('covered by another one\'s email is not sent later either', async () => {
+    upload('a', 'failed', { problem: 'reconnect', updatedAt: ago(5) })
+    upload('b', 'failed', { problem: 'reconnect', updatedAt: ago(5) })
+    await emailFailure('ws', 'a')
+    await emailFailure('ws', 'b')
+    // The first one is solved; the second still waits, and the owner knows.
+    await db.collection('youtube_uploads').doc('a').update({ status: 'scheduled', failureEmailAt: null })
+    await sweepYouTubeEmails(NOW)
+    expect(mail).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('the daily summary', () => {
