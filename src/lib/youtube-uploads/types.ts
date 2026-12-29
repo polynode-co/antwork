@@ -50,9 +50,10 @@ export interface FrozenFiles {
  * - `reconnect`: the channel no longer lets Antwork upload.
  * - `edit`: YouTube refused the video or its details; `detail` says why.
  * - `retry`: it broke off, and nothing was published.
+ * - `limit`: a daily limit held it back for a week, so it is no longer tried.
  * - `check`: it broke off at the very end, and YouTube no longer says whether it went up.
  */
-export type UploadProblem = 'reconnect' | 'edit' | 'retry' | 'check';
+export type UploadProblem = 'reconnect' | 'edit' | 'retry' | 'limit' | 'check';
 
 /** One worker's turn at sending, and what the next one needs to carry on. */
 export interface UploadAttempt {
