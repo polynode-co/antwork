@@ -672,8 +672,16 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'youtube_upload_extras',
     group: 'sending',
     label: 'Add a new YouTube upload to a playlist and give it caption tracks',
-    web: missing('The composer has no playlist or caption fields. A post that carries them (from MCP or the API) shows a notice in the validation bar when the owner is not asked for `youtube.force-ssl`: the upload will go out without them (#3460).'),
+    web: missing('The YouTube page (`youtube_review`) takes a playlist, not captions. The composer has no playlist or caption fields. A post that carries them (from MCP or the API) shows a notice in the validation bar when the owner is not asked for `youtube.force-ssl`: the upload will go out without them (#3460).'),
     mcp: okNote('`platform_options` `playlist` and `captions` on create_post and update_post, applied after the upload (`applyYouTubeExtras` in `youtube/publisher.ts`) only where the owner has `youtube.force-ssl` (`inScopeReview` owners while `YOUTUBE_REPLIES_LIVE` is off). Elsewhere the video publishes without them, and the create, update, schedule and publish results say so first in `youtubeExtrasNote` + `youtubeExtrasSkipped` (`youtube/extras-notice.ts`, #3460). Never refused.', 'create_post', 'update_post'),
+    api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
+  },
+  {
+    id: 'youtube_review',
+    group: 'sending',
+    label: 'Review the videos ready for YouTube, approve each one, and follow its upload',
+    web: okNote('The YouTube page: every library video and video post with its text filled in, one approval each, by the workspace owner or whoever connected the channel (`mayApprove`, src/lib/youtube-uploads/approver.ts). Shown where `youtubePageEnabled()` says so.', 'src/app/[locale]/(app)/workspace/[workspaceId]/youtube/page.tsx', 'POST /api/workspace/[workspaceId]/youtube/uploads'),
+    mcp: absent('The approval is a person\'s, on the page. An assistant still adds a video to the library, and its YouTube posts keep their own approval.', 'GitHub #457'),
     api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
   },
   {

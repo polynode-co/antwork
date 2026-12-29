@@ -123,6 +123,7 @@ export const INTL_SCOPES = {
     'socials',
     'testimonialForm',
     'toasts',
+    'youtubeReview',
     'workspace',
     'workspaceSupport',
     'requestFeaturePage',

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { isDocumentId } from '@/lib/firestore-ids';
 import type { Approver, ApproveRefusal } from './approve';
 import { reviewWorkspace, type ReviewWorkspace } from './approver';
@@ -20,8 +21,16 @@ export async function openYouTubeRoute(
   if (auth instanceof NextResponse) return auth;
   const workspace = await reviewWorkspace(auth.userId, workspaceId);
   if (!workspace) return NextResponse.json({ error: 'You cannot send posts in this workspace.', code: 'forbidden' }, { status: 403 });
-  const name = (auth.decodedToken as { name?: unknown }).name;
-  return { person: { uid: auth.userId, name: typeof name === 'string' && name.trim() ? name.trim() : null }, workspace };
+  return { person: { uid: auth.userId, name: textOf((auth.decodedToken as { name?: unknown }).name) }, workspace };
+}
+
+const textOf = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+
+/** The name an approval shows. A magic-link sign-in carries none, so the profile's is read. */
+export async function withName(person: Approver): Promise<Approver> {
+  if (person.name) return person;
+  const profile = (await getAdminDb().collection('users').doc(person.uid).get()).data();
+  return { ...person, name: textOf(profile?.displayName) ?? textOf(profile?.name) };
 }
 
 export async function readJson(request: NextRequest): Promise<Record<string, unknown>> {
