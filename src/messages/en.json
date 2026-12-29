@@ -18759,6 +18759,13 @@
       "notForKids": "not made for kids",
       "startWith": "The next videos start with these settings. You can change them on each one."
     },
+    "reminders": {
+      "label": "Emails about your videos",
+      "help": "A reminder when new ones wait for you, and what went up that day.",
+      "on": "Emails turned on.",
+      "off": "Reminders and daily summaries turned off.",
+      "ownerOnly": "Only the workspace owner gets these emails."
+    },
     "row": {
       "noTime": "No time set",
       "passed": "Suggested time has passed"

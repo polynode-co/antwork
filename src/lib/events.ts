@@ -380,6 +380,8 @@ export const EVENTS = {
   YOUTUBE_UPLOAD_CANCELED: 'youtube_upload_canceled',
   YOUTUBE_UPLOAD_PUBLISHED: 'youtube_upload_published',
   YOUTUBE_UPLOAD_FAILED: 'youtube_upload_failed',
+  // One of the YouTube page's emails to the owner (`kind`: `reminder`, `failure` or `summary`).
+  YOUTUBE_PAGE_EMAIL_SENT: 'youtube_page_email_sent',
 
   // Recurring posts and the evergreen queue (`src/lib/posts/recurrence/`).
   // `recurrence_created` when a post is set to repeat or marked evergreen

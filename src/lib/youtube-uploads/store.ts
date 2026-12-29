@@ -2,7 +2,7 @@ import { createHash } from 'crypto';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { mediaUsageKey } from '@/lib/media/usage-key';
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config';
-import { YOUTUBE_QUEUE_STATE, YOUTUBE_UPLOADS, type YouTubeUpload } from './types';
+import { YOUTUBE_QUEUE_STATE, YOUTUBE_REMINDERS, YOUTUBE_UPLOADS, type YouTubeUpload } from './types';
 
 /**
  * Reads and the few writes shared by approval, sending and clean-up.
@@ -42,6 +42,7 @@ export interface FileState {
 
 export const uploadsCollection = () => getAdminDb().collection(YOUTUBE_UPLOADS);
 export const stateCollection = () => getAdminDb().collection(YOUTUBE_QUEUE_STATE);
+export const remindersCollection = () => getAdminDb().collection(YOUTUBE_REMINDERS);
 
 /** One id per file and workspace, the same for the library's link and a post's (`mediaUsageKey`). */
 export function fileIdOf(workspaceId: string, url: string): string {

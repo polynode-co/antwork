@@ -3,6 +3,7 @@
 import React from 'react'
 import { useTranslations } from 'next-intl'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { Link } from '@/i18n/routing'
 import type { ReviewChannel } from '@/lib/youtube-uploads/list'
@@ -28,12 +29,17 @@ export function ChannelCard({
   channel,
   onChannel,
   onDefaults,
+  reminders,
+  onReminders,
 }: {
   workspaceId: string
   channels: ReviewChannel[]
   channel: ReviewChannel | null
   onChannel: (id: string) => void
   onDefaults: (defaults: ReviewChannel['defaults']) => void
+  /** Only the owner gets the emails, so only they see the switch. */
+  reminders: { on: boolean } | null
+  onReminders: (on: boolean) => void
 }) {
   const t = useTranslations('youtubeReview')
   if (!channel) {
@@ -99,6 +105,15 @@ export function ChannelCard({
               onChange={(value) => onDefaults({ ...channel.defaults, madeForKids: value === 'yes' })}
             />
           </div>
+          {reminders && (
+            <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-rule pt-4">
+              <span className="flex flex-col gap-0.5">
+                <span className="font-sans text-[13px] font-semibold">{t('reminders.label')}</span>
+                <span className="font-sans text-[12.5px] leading-[1.45] text-ink-soft">{t('reminders.help')}</span>
+              </span>
+              <Switch checked={reminders.on} onCheckedChange={onReminders} aria-label={t('reminders.label')} />
+            </label>
+          )}
         </PopoverContent>
       </Popover>
     </div>

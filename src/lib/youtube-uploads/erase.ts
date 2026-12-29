@@ -1,6 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { deleteFrozen, deleteWorkspaceFrozen } from './freeze';
-import { stateCollection, uploadsCollection, type FileState } from './store';
+import { remindersCollection, stateCollection, uploadsCollection, type FileState } from './store';
 
 /**
  * Deleting uploads with their private copies: a channel's, a workspace's, and
@@ -41,7 +41,7 @@ export async function eraseChannelUploads(accountId: string): Promise<void> {
 /** Everything of a workspace that is being deleted. */
 export async function eraseWorkspaceUploads(workspaceId: string): Promise<void> {
   await deleteWorkspaceFrozen(workspaceId);
-  for (const collection of [uploadsCollection(), stateCollection()]) {
+  for (const collection of [uploadsCollection(), stateCollection(), remindersCollection()]) {
     await eachPage(collection.where('workspaceId', '==', workspaceId), async (doc) => {
       await doc.ref.delete();
     });

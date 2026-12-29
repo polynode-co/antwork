@@ -273,6 +273,7 @@ export async function approveAgain(input: {
       sweepAt: checked.when,
       platformStatus: {},
       problem: null,
+      failureEmailAt: null,
       attempt: carriedAttempt(current, true),
       updatedAt: now,
     });
@@ -302,6 +303,7 @@ export async function moveUpload(input: {
       sweepAt: checked.when,
       platformStatus: {},
       problem: null,
+      failureEmailAt: null,
       attempt: carriedAttempt(current, false),
       updatedAt: new Date(),
     });
