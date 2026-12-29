@@ -6,6 +6,7 @@ import { COMMENT_CACHE_COLLECTION } from '@/lib/comments/cache';
 import { YOUTUBE_CONSENTS } from '@/lib/platforms/youtube/consent';
 import { isGivenBackAccount } from '@/lib/socials/billable-account';
 import { deleteStoredProfilePicture } from '@/lib/socials/picker-pictures';
+import { eraseChannelUploads } from '@/lib/youtube-uploads/erase';
 
 type Json = Record<string, unknown>;
 type Doc = FirebaseFirestore.QueryDocumentSnapshot;
@@ -146,7 +147,7 @@ async function stripReplyConsents(workspaceId: string, postIds: Set<string>, who
 
 /**
  * Delete what Antwork stored from the YouTube API for one connected channel:
- * tokens, channel details and picture, cached videos, follower counts, video
+ * tokens, channel details and picture, videos approved on the YouTube page and their copies, cached videos, follower counts, video
  * statistics (on the post, per day and in the rollups), video, link and
  * comment ids. The posts stay, as the workspace's own writing and files, and
  * so does an empty account document: posts point at it, and a reconnect of a
@@ -195,6 +196,9 @@ export async function deleteYouTubeChannelData(accountDocId: string): Promise<vo
     .map((doc) => ({ ref: doc.ref, fields: postChanges(doc.data()) }))
     .filter((post) => Object.keys(post.fields).length > 0);
   await inBatches(changed, (batch, post) => batch.update(post.ref, post.fields));
+
+  // Videos approved on the YouTube page, with their private copies.
+  await eraseChannelUploads(accountDocId);
 
   await inBatches(accountPostCacheRefs<FirebaseFirestore.DocumentReference>(db, accountDocId), (batch, cache) => batch.delete(cache));
   await deleteMatching(db.collection(ACCOUNT_SNAPSHOTS).where('accountId', '==', accountDocId));

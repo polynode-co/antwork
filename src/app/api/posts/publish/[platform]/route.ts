@@ -24,6 +24,7 @@ import { verifyCronSecretRequest } from '@/lib/cron-secret';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSentToApp, PlatformSuccess } from '@/types/database';
 import { isTikTokPendingShareHold } from '@/lib/platforms/tiktok/pending-share-hold';
 import { TIKTOK_SEND_TO_APP } from '@/lib/platforms/tiktok/post-settings';
+import { heldByUpload, HELD_BY_UPLOAD_MESSAGE } from '@/lib/youtube-uploads/store';
 import { hasValidYouTubeConsent, holdForYouTubeConsent } from '@/lib/platforms/youtube/consent';
 import {
   publishToLinkedIn,
@@ -207,6 +208,8 @@ type PublishFailureReason =
   // A YouTube upload kept back for the paid reserve of our project's daily
   // allowance (`takeYouTubeUploadSlot`, #3493): not sent, it waits for the reset.
   | 'youtube_upload_reserve'
+  // The file is approved for this channel on the YouTube page, which sends it.
+  | 'youtube_already_approved'
   | 'platform_rejected'
   | 'transient'
   // Reached its slot already marked failed — dead on arrival, usually because
@@ -252,7 +255,7 @@ async function capturePublishFailure(
     // out of the publish-failure metric and its alert. One account hitting its cap again and
     // again would page as an X outage. The YouTube reserve's
     // holds are chosen the same way.
-    outcome: reason === 'daily_cap' || reason === 'youtube_upload_reserve' ? 'capped' : 'failed',
+    outcome: reason === 'daily_cap' || reason === 'youtube_upload_reserve' || reason === 'youtube_already_approved' ? 'capped' : 'failed',
     platform,
     reason,
     postId,
@@ -562,6 +565,29 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       });
       log.info('publish completed', { event: 'publish_completed', outcome: 'skipped', platform, reason: 'youtube_consent_needed', postId });
       return NextResponse.json({ message: 'Held for the channel owner\'s approval', postId, platform, status: 'held_for_consent' });
+    }
+
+    // The same file, approved for this channel on the YouTube page: that upload
+    // sends it, so this post does not (`youtube-uploads/store.ts`). An approval
+    // reads the posts in its own transaction and refuses a file whose post is
+    // already `scheduled`, so between the two one always sees the other.
+    if (platform === 'youtube' && (await heldByUpload(String(post.workspaceId ?? ''), String(post.accountId ?? ''), post.content?.mediaUrls))) {
+      const platformError: PlatformError = {
+        status: 'failed',
+        errorMessage: HELD_BY_UPLOAD_MESSAGE,
+        actionableAdvice: 'Nothing to do: open YouTube in Antwork to see when it goes up, or cancel it there to publish it from this post.',
+      };
+      await postRef.update({
+        [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
+        updatedAt: Timestamp.now(),
+      });
+      await capturePublishFailure(post, platform, postId, 'youtube_already_approved', { retryable: false });
+      return NextResponse.json({
+        message: platformError.errorMessage, postId, platform,
+        status: 'failed', error: platformError,
+      }, { status: RECORDED_REFUSAL });
     }
 
     // Empty-text guard, for the platforms that need a body. TikTok's caption

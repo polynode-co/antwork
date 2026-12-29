@@ -5,7 +5,8 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore'
  * documents with get / set (merge) / update (dotted paths) / delete and
  * subcollections (stored under `parent/id/name`), queries with
  * `where` (==, in, array-contains, <, <=, >, >=), `orderBy`, `limit` and `select`, a `batch`
- * and a `runTransaction` that runs once. Enough for unit tests of
+ * and a `runTransaction` that runs once, one at a time, as if each saw the
+ * others' writes. A filter field may be a dotted path. Enough for unit tests of
  * code that reads and writes a few collections; not a full emulator.
  */
 
@@ -36,7 +37,13 @@ function matches(value: unknown, op: string, target: unknown): boolean {
   }
 }
 
+/** The value at a dotted path. */
+const at = (doc: Json, path: string): unknown =>
+  path.split('.').reduce<unknown>((value, key) => (value as Json | undefined)?.[key], doc)
+
 export class MemoryFirestore {
+  private lastTransaction: Promise<unknown> = Promise.resolve()
+
   readonly data = new Map<string, Map<string, Json>>()
 
   private col(name: string): Map<string, Json> {
@@ -99,7 +106,7 @@ export class MemoryFirestore {
       /** Field masks only trim the payload; the documents returned are the same. */
       select: () => query(filters, order, max),
       async get() {
-        let rows = [...db.col(name).entries()].filter(([, d]) => filters.every(([f, op, v]) => matches(d[f], op, v)))
+        let rows = [...db.col(name).entries()].filter(([, d]) => filters.every(([f, op, v]) => matches(at(d, f), op, v)))
         if (order) {
           const [f, dir] = order
           rows.sort((x, y) => {
@@ -135,9 +142,14 @@ export class MemoryFirestore {
   }
 
   async runTransaction<T>(run: (tx: unknown) => Promise<T>): Promise<T> {
-    const batch = this.batch()
-    const result = await run({ ...batch, get: (ref: { get: () => Promise<unknown> }) => ref.get() })
-    await batch.commit()
-    return result
+    const turn = this.lastTransaction.then(async () => {
+      const batch = this.batch()
+      const result = await run({ ...batch, get: (ref: { get: () => Promise<unknown> }) => ref.get() })
+      await batch.commit()
+      return result
+    })
+    // error-reporting: log-only — the caller gets the failure; the queue only waits its turn.
+    this.lastTransaction = turn.catch(() => undefined)
+    return turn
   }
 }
