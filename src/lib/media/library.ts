@@ -107,6 +107,10 @@ export interface AgentMediaItem {
   type: unknown;
   size: unknown;
   uploadedAt: string | null;
+  /** A video's own, when it has them. */
+  title?: string;
+  description?: string;
+  suggestedAt?: string;
 }
 
 /**
@@ -198,6 +202,7 @@ export async function listMediaForAgent(input: {
         type: pyGet(data, 'type', ''),
         size: pyGet(data, 'size', 0),
         uploadedAt: pythonIsoformat(data.uploadedAt),
+        ...(Object.fromEntries(Object.entries(readVideoDetails(data)).filter(([, value]) => value)) as Partial<Record<keyof VideoDetails, string>>),
       };
     }),
     nextCursor,
@@ -269,6 +274,25 @@ export async function updateVideoDetails(
   if (data.type !== 'video') return 'not_a_video';
   await ref.update({ ...videoDetailFields(details), detailsUpdatedAt: new Date() });
   return 'updated';
+}
+
+export type FillVideoDetailsResult = { ok: true; saved: Partial<VideoDetails>; kept: (keyof VideoDetails)[] } | { ok: false; code: 'media_not_found' | 'not_a_video' };
+
+/** Set only the details a library video does not have yet, so nobody's text is replaced. The caller has checked the workspace. */
+export async function fillVideoDetails(workspaceId: string, mediaId: string, details: Partial<VideoDetails>): Promise<FillVideoDetailsResult> {
+  const db = getAdminDb();
+  const ref = db.collection(MEDIA_COLLECTION).doc(mediaId);
+  return db.runTransaction<FillVideoDetailsResult>(async (tx) => {
+    const data = (await tx.get(ref)).data();
+    if (!data || data.workspaceId !== workspaceId) return { ok: false, code: 'media_not_found' };
+    if (data.type !== 'video') return { ok: false, code: 'not_a_video' };
+    const current = readVideoDetails(data);
+    const given = (Object.keys(details) as (keyof VideoDetails)[]).filter((key) => details[key]);
+    const saved = Object.fromEntries(given.filter((key) => !current[key]).map((key) => [key, details[key]])) as Partial<VideoDetails>;
+    if (Object.keys(saved).length) tx.update(ref, { ...videoDetailFields(saved), detailsUpdatedAt: new Date() });
+    // The same text again is not a conflict.
+    return { ok: true, saved, kept: given.filter((key) => current[key] && current[key] !== details[key]) };
+  });
 }
 
 export interface PostUsingMedia {

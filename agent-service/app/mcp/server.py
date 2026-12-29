@@ -8060,6 +8060,9 @@ async def add_media(
     attach_to_post_ids: list[str] | None = None,
     workspace_id: str | None = None,
     fit: str | None = None,
+    title: str | None = None,
+    description: str | None = None,
+    suggested_time: str | None = None,
 ) -> dict[str, Any]:
     """Store files in the media library and append them to posts, in one call.
 
@@ -8072,14 +8075,12 @@ async def add_media(
     those that still cannot publish (`publishBlockers`). A file is never read
     into the call as base64.
 
-    PNG, JPEG, GIF, WebP, AVIF images up to 10 MB (converted to the platform's
-    format at publish, no re-export); MP4, MOV, WebM video and PDF up
+    PNG, JPEG, GIF, WebP, AVIF images up to 10 MB (converted at publish,
+    no re-export); MP4, MOV, WebM video and PDF up
     to 1 GB by `upload` or `file`, 100 MB by `url`.
 
-    Shorts, Reels, TikToks and stories are vertical (9:16) video, made
-    vertical from the start: a landscape video shrunk onto a blurred or padded
-    vertical frame reads as a repost; a vertical cut is native. On
-    YouTube only a vertical or square video of three minutes or less is a Short.
+    Shorts, Reels, TikToks and stories are vertical (9:16) video: a landscape
+    one shrunk onto a padded vertical frame reads as a repost.
 
     Args:
         file: A file the user attached to a ChatGPT conversation. ChatGPT
@@ -8089,8 +8090,8 @@ async def add_media(
             hosted), or a Google Drive, Docs, Slides, Dropbox or OneDrive share
             link as the user copied it. Antwork downloads it.
         urls: Up to 10 such links in one call, e.g. a carousel's slides, in
-            order; `results` has one entry per link. If any fails, none is
-            attached (stored ones are in `results`).
+            order. If any fails, none is attached; `results` has one entry
+            per link.
         upload: A file in a shell or code-execution sandbox: `{}` returns a
             one-time `uploadUrl` on this server (10 minutes; videos 1-3 at a
             time), and `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'`
@@ -8105,6 +8106,9 @@ async def add_media(
             refuses is replaced by a copy at the nearest ratio it takes (the
             original stays in the library; `fitted` lists the copies).
             Images only. With no source, it fits the posts' current media.
+        title: One video's title, kept in the library; never replaces its own.
+        description: The same, for its description.
+        suggested_time: When it could go out, ISO 8601 with offset. Schedules nothing.
     """
     if isinstance(upload, str) and not upload.strip():
         upload = None
@@ -8122,6 +8126,15 @@ async def add_media(
     if len(sources) > 1:
         return _invalid_add_media(
             f"Pass exactly one source: {_ADD_MEDIA_SOURCES}. Got: {', '.join(sources)}."
+        )
+
+    details = _video_details(title, description, suggested_time)
+    if "error" in details:
+        return details
+    if details and (fit is not None or sources == ["urls"] or media_urls or len(media_ids or []) > 1):
+        return _invalid_add_media(
+            "`title`, `description` and `suggested_time` describe one video: `file`, `url`, `upload` or "
+            "one id in `media_ids`, without `fit`."
         )
 
     wid = await _resolve_wid(workspace_id)
@@ -8155,16 +8168,92 @@ async def add_media(
 
     source = sources[0]
     if source == "file":
-        result = await _add_chatgpt_file(wid, file, post_ids)
+        result = await _add_chatgpt_file(wid, file, post_ids, details)
     elif source == "url":
         result = await _add_from_url(wid, url.strip(), post_ids)
+        if details and "error" not in result:
+            result.update(await _fill_details(wid, result.get("mediaId"), details))
     elif source == "urls":
         result = await _add_from_urls(wid, urls or [], post_ids)
     elif source == "upload":
-        result = await _add_upload_address(wid, upload, post_ids)
+        result = await _add_upload_address(wid, upload, post_ids, details)
+    elif details:
+        result = await _add_library_video(wid, (media_ids or [""])[0], post_ids, details)
     else:
         result = await _add_library_items(wid, media_ids or [], media_urls or [], post_ids)
     return await _stamp_connections(result, wid)
+
+
+# `VIDEO_TITLE_MAX` / `VIDEO_DESCRIPTION_MAX` in `src/lib/media/video-details.ts`.
+_VIDEO_TITLE_MAX = 500
+_VIDEO_DESCRIPTION_MAX = 5000
+_DETAILS_VIDEO_ONLY = "Only a video keeps a title, a description and a suggested time; this file is not one."
+
+
+def _video_details(title: str | None, description: str | None, suggested_time: str | None) -> dict[str, Any]:
+    """The details one `add_media` call gives its video, as the app stores them, or a refusal.
+
+    Checked before the file moves, so a bad time never costs an upload.
+    """
+    details: dict[str, Any] = {}
+    for name, value, limit in (
+        ("title", title, _VIDEO_TITLE_MAX),
+        ("description", description, _VIDEO_DESCRIPTION_MAX),
+    ):
+        text = (value or "").strip()
+        if len(text) > limit:
+            return _invalid_add_media(f"`{name}` is at most {limit} characters; got {len(text)}.")
+        if text:
+            details[name] = text
+    when = (suggested_time or "").strip()
+    if when:
+        try:
+            parsed = datetime.fromisoformat(when)
+        except ValueError:
+            # error-reporting: log-only — the caller's text, refused with the format.
+            parsed = None
+        if parsed is None or parsed.tzinfo is None:
+            return _invalid_add_media(
+                "`suggested_time` is an ISO 8601 date and time with its offset, such as 2027-01-14T17:00:00+01:00."
+            )
+        details["suggestedAt"] = parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    return details
+
+
+async def _fill_details(wid: str, media_id: Any, details: dict[str, Any]) -> dict[str, Any]:
+    """Give a video already in the library the details it does not have yet.
+
+    `add_media` only ever adds, so text someone wrote is kept. The file is
+    stored by now: a failure here is part of the answer, not the answer.
+    """
+    if not isinstance(media_id, str) or not media_id:
+        return {"detailsNotSaved": "The link held several files; the details describe one video."}
+    try:
+        return await asyncio.to_thread(
+            nextjs_client.fill_video_details, wid, media_id, actor_id=get_user_id(), details=details
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — not a video, or gone from the library.
+        if refusal.payload.get("error") == "not_a_video":
+            return {"detailsNotSaved": _DETAILS_VIDEO_ONLY}
+        return {"detailsNotSaved": "The video is no longer in the library."}
+    except nextjs_client.InternalServerError as exc:
+        # error-reporting: log-only — the file is stored; the answer says its details are not, and how to send them again.
+        logger.error("[MCP add_media] details not saved: %s", exc)
+        return {"detailsNotSaved": "The details could not be saved. The same call with `media_ids` saves them."}
+
+
+async def _add_library_video(
+    wid: str, media_id: str, post_ids: list[str], details: dict[str, Any]
+) -> dict[str, Any]:
+    """`add_media(media_ids=[one], title=...)`: its details, and the posts when there are any."""
+    urls, not_found = await _resolve_library_items(wid, [media_id], [])
+    if not urls:
+        return _library_items_not_found(not_found)
+    filled = await _fill_details(wid, media_id.strip(), details)
+    if not post_ids:
+        return {"success": "detailsNotSaved" not in filled, "mediaUrls": urls, **filled}
+    return {**await _add_library_items(wid, [media_id], [], post_ids), **filled}
 
 
 _STORAGE_LIMIT = "storage_limit_reached"
@@ -8189,6 +8278,13 @@ def _storage_refusal(wid: str, payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def details_result(details: dict[str, Any] | None, media_type: str) -> dict[str, Any]:
+    """What a newly stored file's answer says about the details sent with it."""
+    if not details:
+        return {}
+    return {"details": details} if media_type == "video" else {"detailsNotSaved": _DETAILS_VIDEO_ONLY}
+
+
 async def _stored_response(
     wid: str,
     url: str,
@@ -8197,6 +8293,7 @@ async def _stored_response(
     url_hint: str | None,
     *,
     size: int | None = None,
+    details: dict[str, Any] | None = None,
     **extra: Any,
 ) -> dict[str, Any]:
     """Register a stored file in the library, attach it, and say what happened."""
@@ -8213,6 +8310,7 @@ async def _stored_response(
                 url_hint=url_hint,
                 duration_seconds=duration_seconds,
                 size=size,
+                **({"details": details} if details else {}),
             )
         )
     except nextjs_client.InternalRefusal as refusal:
@@ -8229,6 +8327,7 @@ async def _stored_response(
         "mediaId": media_id,
         "type": media_type,
         **extra,
+        **details_result(details, media_type),
     }
     if post_ids:
         response.update(await _attach_to_posts(wid, url, post_ids, updated_by=get_user_id()))
@@ -8252,7 +8351,9 @@ def _delete_abandoned_transfer(transfer: asyncio.Future) -> None:
         asyncio.get_running_loop().run_in_executor(None, delete_stored_media, stored.url)
 
 
-async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) -> dict[str, Any]:
+async def _add_chatgpt_file(
+    wid: str, file: ChatGptFile, post_ids: list[str], details: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """`add_media(file=...)`: download a ChatGPT attachment server-side.
 
     The only local-file path on ChatGPT: its tool runtime has no shell holding
@@ -8373,6 +8474,7 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
             stored.content_type,
             file.file_name or None,
             size=stored.size,
+            details=details,
             fileName=file.file_name,
         )
     except Exception as e:
@@ -8775,7 +8877,7 @@ def _upload_too_large(byte_size: int, limit: int, mime_type: str | None) -> dict
 
 
 async def _add_upload_address(
-    wid: str, upload: UploadRequest, post_ids: list[str]
+    wid: str, upload: UploadRequest, post_ids: list[str], details: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     """`add_media(upload=...)`: a one-time address for one curl.
 
@@ -8816,6 +8918,8 @@ async def _add_upload_address(
 
     actor_id = get_user_id()
 
+    extra = {"details": details} if details else {}
+
     def mint() -> str:
         # One more try on a timeout: the route normally answers fast, and a
         # stall of several seconds is followed by a fast answer to the very
@@ -8823,13 +8927,13 @@ async def _add_upload_address(
         # stalled first attempt is never used and expires with its TTL.
         try:
             return nextjs_client.mint_upload_ticket(
-                wid, actor_id=actor_id, post_ids=post_ids, size=byte_size or None
+                wid, actor_id=actor_id, post_ids=post_ids, size=byte_size or None, **extra
             )
         except nextjs_client.InternalServerError as exc:
             if exc.status_code != 504:
                 raise
             return nextjs_client.mint_upload_ticket(
-                wid, actor_id=actor_id, post_ids=post_ids, size=byte_size or None
+                wid, actor_id=actor_id, post_ids=post_ids, size=byte_size or None, **extra
             )
 
     try:
@@ -8879,6 +8983,8 @@ async def _add_upload_address(
         "method": "PUT",
         "expiresInSeconds": UPLOAD_TICKET_TTL,
         "attachesTo": post_ids,
+        # Kept on the ticket, and saved with the video once its bytes arrive.
+        **({"details": details} if details else {}),
         "instruction": (
             "Run (in your shell or code execution sandbox): "
             f"curl -sS -X PUT --data-binary @<local_path> '{upload_url}'. "

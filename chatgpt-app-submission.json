@@ -243,9 +243,9 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Adds a file to the workspace media library and to the drafts the user names: a file attached in ChatGPT, a file at a public HTTPS URL, a file sent to a single-use upload address it issues, or items already in the library.",
+        "read_only_justification": "Adds a file to the workspace media library and to the drafts the user names: a file attached in ChatGPT, a file at a public HTTPS URL, a file sent to a single-use upload address it issues, or items already in the library. A title, a description and a suggested time can be kept with one video.",
         "open_world_justification": "Downloads the file from the ChatGPT attachment's OpenAI file storage or from the public HTTPS URL the user provides, which is an arbitrary external host, before saving a copy in the workspace library. Nothing is published.",
-        "destructive_justification": "Only adds: a new item to the library, and that media to each named draft after what the draft already has. Nothing is removed or overwritten; setting or clearing a draft's media is the separate attach_media tool."
+        "destructive_justification": "Only adds: a new item to the library, and that media to each named draft after what the draft already has. A title, description or suggested time only fills in what a library video does not have. Nothing is removed or overwritten; setting or clearing a draft's media is the separate attach_media tool."
       }
     },
     "delete_media": {
