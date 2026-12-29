@@ -6,6 +6,7 @@ import { canUsePlatformForUser } from '@/lib/platforms/gated-server'
 import { isComingSoonExempt } from '@/lib/connections/connect-intent-server'
 import { metaCommentReplyPlatformsFor } from '@/lib/socials/meta-comments-scopes'
 import { youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes'
+import { youtubePageEnabled } from '@/lib/youtube-uploads/switch'
 import { FIRST_COMMENT_OPEN_PLATFORMS, type AccessFlags } from './flags'
 
 /**
@@ -39,5 +40,6 @@ export function accessFlagsFor(user: { uid: string; email?: string | null }): Ac
       ...metaCommentReplyPlatformsFor(user.uid),
       ...(youtubeRepliesRequestedFor(user.uid) ? ['youtube'] : []),
     ],
+    youtubePage: youtubePageEnabled(),
   }
 }

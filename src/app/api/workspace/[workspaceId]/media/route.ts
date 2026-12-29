@@ -3,7 +3,9 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { countMedia, deleteMedia, listAllMedia, registerMedia, withCurrentUsage } from '@/lib/media/library';
+import { countMedia, deleteMedia, listAllMedia, registerMedia, updateVideoDetails, withCurrentUsage } from '@/lib/media/library';
+import { parseVideoDetails } from '@/lib/media/video-details';
+import { isDocumentId } from '@/lib/firestore-ids';
 import { checkMediaStorage, storageRefusalForWeb, workspaceOwnerStorage } from '@/lib/media/storage-limit';
 
 /**
@@ -130,6 +132,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       size,
       tags,
       durationSeconds,
+      savedVia: 'web',
     });
 
     return NextResponse.json({
@@ -140,6 +143,40 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     return serverErrorResponse(error, 'api.workspace.media_save', {
       distinctId: authenticatedUserId,
       body: { error: 'Failed to save media' },
+    });
+  }
+}
+
+/** Set a library video's title, description or suggested time. Any member may. */
+export async function PATCH(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  let authenticatedUserId: string | undefined;
+  const { workspaceId } = await props.params;
+  try {
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) return authResult;
+    authenticatedUserId = authResult.userId;
+    if (!(await isWorkspaceMember(authenticatedUserId, workspaceId))) {
+      return NextResponse.json({ error: 'Forbidden - not a member of this workspace' }, { status: 403 });
+    }
+    // error-reporting: log-only — an unreadable body is refused as invalid_body just after.
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body || typeof body.mediaId !== 'string' || !isDocumentId(body.mediaId)) {
+      return NextResponse.json({ error: 'mediaId is required.', code: 'invalid_body' }, { status: 400 });
+    }
+    const parsed = parseVideoDetails(body);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.message, code: 'invalid_details', field: parsed.field }, { status: 400 });
+    }
+    const result = await updateVideoDetails(workspaceId, body.mediaId, parsed.details);
+    if (result === 'not_found') return NextResponse.json({ error: 'Media not found' }, { status: 404 });
+    if (result === 'not_a_video') {
+      return NextResponse.json({ error: 'Only videos have a title, a description and a time.', code: 'not_a_video' }, { status: 400 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return serverErrorResponse(error, 'api.workspace.media_details', {
+      distinctId: authenticatedUserId,
+      body: { error: 'Failed to save the details' },
     });
   }
 }

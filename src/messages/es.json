@@ -6774,7 +6774,8 @@
       "delete": "Eliminar",
       "deleteBlocked": "Se usa en una publicación, no se puede eliminar",
       "showing": "Mostrando {shown} de {total}",
-      "showMore": "Mostrar {count} más"
+      "showMore": "Mostrar {count} más",
+      "editDetails": "Título, descripción y hora"
     },
     "drive": {
       "button": "Google Drive",
@@ -6794,6 +6795,19 @@
         "storageFull": "Tu almacenamiento de medios está lleno.",
         "generic": "Algo falló al añadir los archivos desde Google Drive. Inténtalo de nuevo."
       }
+    },
+    "videoDetails": {
+      "edit": "Título, descripción y hora",
+      "heading": "Detalles del vídeo",
+      "title": "Título",
+      "description": "Descripción",
+      "time": "Hora sugerida",
+      "noTime": "Sin hora",
+      "timeHelp": "Hora de {city}. Ponerla no publica nada.",
+      "clearTime": "Quitar",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "failed": "No pudimos guardar los detalles. Inténtalo de nuevo en un momento."
     }
   },
   "socials": {

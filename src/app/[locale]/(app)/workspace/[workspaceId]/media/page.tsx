@@ -65,6 +65,8 @@ import { cn } from '@/lib/utils'
 import { formatStorageGb, gbToBytes } from '@/lib/media/storage-format'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
 import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
+import { VideoDetailsDialog } from '@/components/media/video-details-dialog'
+import { resolveLocalZone } from '@/lib/timezones'
 import { DriveImportButton } from '@/components/media/drive-import-button'
 
 type MediaFile = LibraryMediaFile
@@ -95,7 +97,8 @@ export default function MediaPage() {
 
   const { currentWorkspace, scheduledPosts, refreshPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
-  const { user } = useAuth()
+  const { user, access } = useAuth()
+  const [detailsFile, setDetailsFile] = useState<MediaFile | null>(null)
 
   const [uploading, setUploading] = useState(false)
   /** Across every file of the running upload; null when none runs. */
@@ -683,6 +686,14 @@ export default function MediaPage() {
     </div>
   )
 
+  /** A library video's title, description and time: offered with the page that uses them, and wherever one is already set. */
+  const detailsFor = (file: MediaFile) =>
+    file.source === 'uploaded' &&
+    resolveMediaKind(file) === 'video' &&
+    (access.youtubePage || Boolean(file.title || file.description || file.suggestedAt))
+      ? () => setDetailsFile(file)
+      : undefined
+
   const renderGrid = (files: MediaFile[]) => (
     <div className="grid grid-cols-3 gap-x-2 gap-y-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
       {files.map((file) => (
@@ -694,6 +705,9 @@ export default function MediaPage() {
           measured={dimensions[file.id]}
           usageLabel={usageLabel(file)}
           onOpen={() => openPreview(file)}
+          title={file.title ?? undefined}
+          onEditDetails={detailsFor(file)}
+          editDetailsLabel={t('videoDetails.edit')}
           onToggleSelect={() => toggleSelect(file.id)}
           onMeasure={(size) => measure(file.id, size)}
         />
@@ -877,6 +891,7 @@ export default function MediaPage() {
               onToggle={toggleSelect}
               onToggleAll={setMany}
               onOpen={openPreview}
+              onEditDetails={detailsFor}
               onDownload={(file) => void downloadFiles([file])}
               onDelete={(file) => void deleteFiles([file])}
               onMeasure={measure}
@@ -937,6 +952,16 @@ export default function MediaPage() {
         description={t('attach.description')}
         emptyLabel={t('attach.empty')}
       />
+
+      {detailsFile && (
+        <VideoDetailsDialog
+          workspaceId={workspaceId}
+          file={detailsFile}
+          timeZone={currentWorkspace.settings?.defaultPostingSchedule?.timezone || resolveLocalZone()}
+          onClose={() => setDetailsFile(null)}
+          onSaved={(id, details) => setLibraryFiles((files) => files.map((f) => (f.id === id ? { ...f, ...details } : f)))}
+        />
+      )}
 
       {previewMediaUrls && (
         <MediaPreviewDialog

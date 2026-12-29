@@ -66,7 +66,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       );
     }
 
-    const outcome = await ingestUrl({ workspaceId, userId, sourceUrl: url });
+    const outcome = await ingestUrl({ workspaceId, userId, sourceUrl: url, savedVia: 'web' });
     if (!outcome.ok) {
       if (outcome.failure.code === 'storage_limit_reached' && outcome.failure.refusal) {
         return NextResponse.json(storageRefusalForWeb(outcome.failure.refusal), { status: 402 });

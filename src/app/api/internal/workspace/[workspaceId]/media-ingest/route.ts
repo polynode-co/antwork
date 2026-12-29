@@ -67,7 +67,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       // `disabled`: refused as `folder_link` by `ingestUrl`, as before.
     }
     const timings: IngestTimings = {};
-    const outcome = await ingestUrl({ workspaceId, userId: body.actorId, sourceUrl: body.url.trim(), timings });
+    const outcome = await ingestUrl({ workspaceId, userId: body.actorId, sourceUrl: body.url.trim(), savedVia: 'ai', timings });
     // Where the time went (reuse lookup, download, plan check, store, library
     // record), for whoever reads the response; the same phases are logged.
     const timing = serverTiming(timings);

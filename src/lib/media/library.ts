@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { decodeListCursor, encodeListCursor } from '@/lib/posts/list-posts';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { countMediaUsage, mediaUsageKey } from '@/lib/media/usage-key';
+import { readVideoDetails, videoDetailFields, type MediaSavedVia, type VideoDetails } from '@/lib/media/video-details';
 
 /**
  * The workspace media library: the `media` collection, one doc per file.
@@ -46,11 +47,15 @@ export async function countMedia(workspaceId: string): Promise<number> {
  */
 export async function listAllMedia(workspaceId: string): Promise<Array<Record<string, unknown>>> {
   const snapshot = await libraryQuery(workspaceId).get();
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-    uploadedAt: doc.data()?.uploadedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
-  }));
+  return snapshot.docs.map((doc) => {
+    const { savedVia: _savedVia, ...data } = doc.data();
+    return {
+      id: doc.id,
+      ...data,
+      ...readVideoDetails(data),
+      uploadedAt: data.uploadedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
+    };
+  });
 }
 
 export interface MediaPage {
@@ -210,6 +215,10 @@ export interface RegisterMediaInput {
   durationSeconds?: unknown;
   /** `add_media(url=…)` / `POST /api/v1/media` only: what `findRecentIngest` matches on. */
   source?: { urlHash: string; mimeType: string };
+  /** Which door the file came in through. Never returned by any surface. */
+  savedVia?: MediaSavedVia;
+  /** Videos only: what the person or their agent said about it. */
+  details?: Partial<VideoDetails>;
 }
 
 /**
@@ -240,8 +249,26 @@ export async function registerMedia(input: RegisterMediaInput): Promise<string> 
     mediaDoc.sourceUrlHash = input.source.urlHash;
     mediaDoc.mimeType = input.source.mimeType;
   }
+  if (input.savedVia) mediaDoc.savedVia = input.savedVia;
+  if (input.details && input.type === 'video') Object.assign(mediaDoc, videoDetailFields(input.details));
   const ref = await getAdminDb().collection(MEDIA_COLLECTION).add(mediaDoc);
   return ref.id;
+}
+
+export type UpdateVideoDetailsResult = 'updated' | 'not_found' | 'not_a_video';
+
+/** Set a library video's title, description or suggested time. The caller has checked the workspace. */
+export async function updateVideoDetails(
+  workspaceId: string,
+  mediaId: string,
+  details: Partial<VideoDetails>,
+): Promise<UpdateVideoDetailsResult> {
+  const ref = getAdminDb().collection(MEDIA_COLLECTION).doc(mediaId);
+  const data = (await ref.get()).data();
+  if (!data || data.workspaceId !== workspaceId) return 'not_found';
+  if (data.type !== 'video') return 'not_a_video';
+  await ref.update({ ...videoDetailFields(details), detailsUpdatedAt: new Date() });
+  return 'updated';
 }
 
 export interface PostUsingMedia {

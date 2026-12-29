@@ -72,6 +72,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       size: typeof size === 'number' ? size : undefined,
       // A length is kept for a video record only, as the agent kept it.
       durationSeconds: type === 'video' ? durationSeconds : null,
+      savedVia: 'ai',
     });
     return NextResponse.json({ mediaId, type });
   } catch (error) {
