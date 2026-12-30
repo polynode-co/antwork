@@ -25,7 +25,6 @@ import { CopyCommandCta } from '@/components/automate/copy-command-cta'
 import { HERO_BUTTON_EXTRA } from '@/components/automate/hero-button'
 import { PromptShowcase } from '@/components/automate/prompt-showcase'
 import { ConnectCta } from '@/components/automate/connect-cta'
-import { DownloadCta } from '@/components/automate/download-cta'
 import { PhoneStickyBar, PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
 import { DOT_FIELD_HERO_ID, DotFieldHero, InlineMark } from '@/components/automate/dot-field-hero'
 import { automateAccent } from '@/lib/automate-accent'
@@ -47,14 +46,13 @@ import {
 } from '@/lib/automation-pages'
 import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
-import { CLAUDE_PLUGIN_LISTING_URL, officialListingUrl } from '@/lib/official-listings'
+import { CLAUDE_PLUGIN_LISTING_URL, PERPLEXITY_LISTING_URL, officialListingUrl } from '@/lib/official-listings'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
 import { LazyPosterVideo } from '@/components/video/lazy-poster-video'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { PLANS } from '@/lib/billing/entitlements'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 import { LISTINGS } from '@/lib/distribution/listings'
-import { perplexityPluginEnabled } from '@/lib/perplexity-plugin'
 
 export const revalidate = 3600
 
@@ -173,13 +171,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   // (Antwork's official listing where the client has one, else its dialog,
   // with the server URL copied to paste there), a command or a URL is copied,
   // and Make opens its own app listing.
-  const pluginDownload = clientAngle.pluginDownload
   const heroAction = (block: boolean) => {
-    if (pluginDownload) {
-      return (
-        <DownloadCta client={client} href={pluginDownload.href} label={pluginDownload.label} surface="automate_hub" block={block} />
-      )
-    }
     if (install?.kind === 'deeplink' || install?.kind === 'deeplink-copy') {
       return (
         <ConnectCta
@@ -215,9 +207,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       />
     )
   }
-  const heroCaption = pluginDownload
-    ? pluginDownload.caption
-    : c.installKind === 'command'
+  const heroCaption =
+    c.installKind === 'command'
       ? `$ ${c.install}`
       : install?.kind === 'paste-url' && !catalogUrl
         ? c.install
@@ -412,14 +403,24 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 for "schedule Instagram posts with ChatGPT" the top AI citation
                 was a competitor's own ChatGPT directory page, and a crawler
                 only finds ours by following a link to it. */}
-            {usesChatgptPlugin(client) || client === 'claude-desktop' ? (
+            {usesChatgptPlugin(client) || client === 'claude-desktop' || client === 'perplexity' ? (
               <a
-                href={client === 'claude-desktop' ? CLAUDE_PLUGIN_LISTING_URL : CHATGPT_APP_URL}
+                href={
+                  client === 'claude-desktop'
+                    ? CLAUDE_PLUGIN_LISTING_URL
+                    : client === 'perplexity'
+                      ? PERPLEXITY_LISTING_URL
+                      : CHATGPT_APP_URL
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
               >
-                {client === 'claude-desktop' ? t.claudeListing : t.chatgptListing}
+                {client === 'claude-desktop'
+                  ? t.claudeListing
+                  : client === 'perplexity'
+                    ? t.perplexityListing
+                    : t.chatgptListing}
               </a>
             ) : null}
           </div>
@@ -453,10 +454,10 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         // The bands alternate: with the platforms moved up, this one flips.
         alt={!guidesFirst}
       >
-        {/* A plugin download needs no server URL; its fallback card has one.
-            Nor does a client added from its official listing: ChatGPT's block
-            is a link to it, and Claude's would be a URL to paste. */}
-        {!guide && !pluginDownload && (c.installKind === 'deeplink' || !officialListingUrl(client)) ? (
+        {/* A client added from its official listing needs no server URL here:
+            ChatGPT's block is a link to it, and Claude's and Perplexity's
+            would be a URL to paste. */}
+        {!guide && (c.installKind === 'deeplink' || !officialListingUrl(client)) ? (
           <InstallBlock facts={c} labels={t} />
         ) : null}
         {/* The hero card carries Claude's and ChatGPT's steps; here they would
@@ -487,26 +488,17 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                   <CopyButton value={ANTWORK_MCP_URL} label={t.copy} copiedLabel={t.copied} iconOnly />
                 </span>
               ) : null}
-              {'link' in step && step.link ? (
-                <a
-                  href={step.link.href}
-                  download
-                  className={raisedButtonClass('neutral', 'md', 'mt-auto self-start gap-1.5')}
-                >
-                  {step.link.label}
-                  <Download aria-hidden="true" className="w-[14px] h-[14px]" strokeWidth={2.5} />
-                </a>
-              ) : null}
             </li>
           ))}
         </ol>
         )}
-        {/* Other ways in (Perplexity: the GitHub import and the plain
-            connector), each with the value it asks for and Copy. */}
+        {/* Other ways in (Perplexity: the plugin's ZIP and GitHub import, and
+            the plain connector), each with its download or the value it asks
+            for and Copy. */}
         {clientAngle.otherPaths ? (
           <div className="flex flex-col gap-4">
             <h3 className="font-ibm-plex text-[20px] font-bold text-ink">{clientAngle.otherPaths.title}</h3>
-            <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <ul className={cn('grid grid-cols-1 md:grid-cols-2 gap-4', clientAngle.otherPaths.items.length >= 3 && 'lg:grid-cols-3')}>
               {clientAngle.otherPaths.items.map((item) => (
                 <li key={item.title} className="flex flex-col gap-3 p-6 bg-paper border border-[#D8D3C9] rounded-[6px]">
                   <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{item.title}</span>
@@ -516,6 +508,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                       <span className="flex-1 min-w-0 break-all font-mono text-[12px] leading-[17px] text-ink">{item.copy}</span>
                       <CopyButton value={item.copy} label={t.copy} copiedLabel={t.copied} iconOnly />
                     </span>
+                  ) : null}
+                  {item.link ? (
+                    <a
+                      href={item.link.href}
+                      download
+                      className={raisedButtonClass('neutral', 'md', 'mt-auto self-start gap-1.5')}
+                    >
+                      {item.link.label}
+                      <Download aria-hidden="true" className="w-[14px] h-[14px]" strokeWidth={2.5} />
+                    </a>
                   ) : null}
                 </li>
               ))}
@@ -730,7 +732,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           description: t.ctaBody(client),
           // The page's own action, signed in or not: the connector's OAuth
           // step is where an account gets made, so /login is never the way in.
-          action: isHeroConnectClient(client) ? (
+          action: isHeroConnectClient(client) || client === 'perplexity' ? (
             <ConnectCta
               client={client}
               label={t.connect(c.name)}
@@ -833,7 +835,7 @@ function isChatApp(client: string): boolean {
   return usesChatgptPlugin(client) || isConnectorChatApp(client)
 }
 
-type SetupStep = { title: string; body: string; copyUrl?: boolean; link?: { href: string; label: string } }
+type SetupStep = { title: string; body: string; copyUrl?: boolean }
 
 /** Fold the step after the URL step into it, so five steps fit four cards. */
 function mergeAfterUrlStep(steps: SetupStep[], title: string): SetupStep[] {
@@ -914,7 +916,7 @@ const HUB_UPDATED: Partial<Record<string, string>> = {
   // Network guides moved up, "Is it free?" added.
   'claude-desktop': '2026-12-28',
   chatgpt: '2026-11-04',
-  perplexity: '2026-11-28',
+  perplexity: '2026-12-30',
 }
 function hubUpdated(client: string, locale: 'en-GB' | 'es-ES'): string {
   const iso = HUB_UPDATED[client] ?? HUB_TEMPLATE_UPDATED
@@ -940,7 +942,7 @@ const LABELS = {
     dotFieldPrefix: 'Antwork for',
     dotFieldLede: (c: string) => `Draft, schedule and publish to every network you use, without leaving ${c}.`,
     dotFieldButton: (client: string, c: string, kind: string) =>
-      client === 'claude-desktop' || client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
+      client === 'claude-desktop' || client === 'chatgpt' || client === 'perplexity' || (kind === 'deeplink' && client === 'openai-dots')
           ? `Open Antwork in ${c}`
           : `Add Antwork to ${c}`,
     dotFieldChips: (n: number) => [`${n} networks`, 'Drafts in your voice', 'You decide what goes out'],
@@ -987,6 +989,7 @@ const LABELS = {
       usesChatgptPlugin(client) ? 'Yes, through an app.' : isConnectorChatApp(client) ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
     chatgptListing: 'Antwork in the ChatGPT app directory',
     claudeListing: 'Antwork in Claude’s plugin directory',
+    perplexityListing: 'Antwork in Perplexity’s directory',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
         usesChatgptPlugin(client) ? 'app' : isConnectorChatApp(client) ? 'connector' : 'server'
@@ -1006,9 +1009,7 @@ const LABELS = {
             : client === 'claude-duet'
               ? 'once at claude.ai as a custom connector, which Duet then uses'
             : client === 'perplexity'
-              ? perplexityPluginEnabled()
-                ? "as a plugin you upload on Perplexity's Plugins page, or as a custom connector"
-                : "as a custom remote connector on Perplexity's Plugins page"
+              ? "from its official listing in Perplexity's directory"
             : client === 'le-chat'
               ? "as a custom MCP connector on Vibe's Connectors page"
             : client === 'gemini-app'
@@ -1110,7 +1111,9 @@ const LABELS = {
     otherEyebrow: 'Other AI agents',
     otherTitle: 'Use a different assistant?',
     installHow: (id: string, kind: InstallKind) =>
-      isConnectorChatApp(id)
+      id === 'perplexity'
+        ? 'The official listing'
+        : isConnectorChatApp(id)
         ? 'One connector URL'
         : id === 'n8n'
           ? 'An MCP Client Tool node'
@@ -1177,7 +1180,7 @@ const LABELS = {
     dotFieldPrefix: 'Antwork para',
     dotFieldLede: (c: string) => `Redacta, programa y publica en todas tus redes sin salir de ${c}.`,
     dotFieldButton: (client: string, c: string, kind: string) =>
-      client === 'claude-desktop' || client === 'chatgpt' || (kind === 'deeplink' && client === 'openai-dots')
+      client === 'claude-desktop' || client === 'chatgpt' || client === 'perplexity' || (kind === 'deeplink' && client === 'openai-dots')
           ? `Abre Antwork en ${c}`
           : `Añade Antwork a ${c}`,
     dotFieldChips: (n: number) => [`${n} redes`, 'Borradores con tu voz', 'Tú decides qué sale'],
@@ -1223,6 +1226,7 @@ const LABELS = {
       usesChatgptPlugin(client) ? 'Sí, mediante una app.' : isConnectorChatApp(client) ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
     chatgptListing: 'Antwork en el directorio de apps de ChatGPT',
     claudeListing: 'Antwork en el directorio de plugins de Claude',
+    perplexityListing: 'Antwork en el directorio de Perplexity',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} no publica en redes sociales por sí solo. Antwork es ${
         usesChatgptPlugin(client) ? 'una app' : isConnectorChatApp(client) ? 'un conector' : 'un servidor'
@@ -1242,9 +1246,7 @@ const LABELS = {
             : client === 'claude-duet'
               ? 'una vez en claude.ai como conector personalizado, que Duet usa después'
             : client === 'perplexity'
-              ? perplexityPluginEnabled()
-                ? 'como un plugin que subes en la página de Plugins de Perplexity, o como conector personalizado'
-                : 'como conector remoto personalizado en la página de Plugins de Perplexity'
+              ? 'desde su ficha oficial en el directorio de Perplexity'
             : client === 'le-chat'
               ? 'como conector MCP personalizado en la página Connectors de Vibe'
             : client === 'gemini-app'
@@ -1346,7 +1348,9 @@ const LABELS = {
     otherEyebrow: 'Otros agentes de IA',
     otherTitle: '¿Usas otro asistente?',
     installHow: (id: string, kind: InstallKind) =>
-      isConnectorChatApp(id)
+      id === 'perplexity'
+        ? 'La ficha oficial'
+        : isConnectorChatApp(id)
         ? 'Una URL de conector'
         : id === 'n8n'
           ? 'Un nodo MCP Client Tool'

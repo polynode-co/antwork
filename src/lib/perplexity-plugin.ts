@@ -16,11 +16,12 @@
  */
 
 /**
- * The switch for the plugin page and its download. Both paths come from
- * polynode-co/antwork-skills#36, held unmerged, so until it ships prd serves
- * the connector-only page (`PERPLEXITY_CONNECTOR_ANGLE`) and the download
- * route answers 404. On everywhere else. To turn it on in prd once #36 is on
- * antwork-skills `main`, delete the `prd` line below (or set
+ * The switch for the plugin's two ways in and its download. The page leads
+ * with Perplexity's official listing either way (`official-listings.ts`);
+ * this only decides whether the plugin is offered below it. Off in prd, which
+ * serves `PERPLEXITY_CONNECTOR_ANGLE` and answers 404 on the download route.
+ * On everywhere else. The plugin comes from polynode-co/antwork-skills#36; to
+ * offer it in prd, make this return true there (or set
  * PERPLEXITY_PLUGIN_ENABLED=true on the app's Cloud Run service).
  */
 export function perplexityPluginEnabled(): boolean {

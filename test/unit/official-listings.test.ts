@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { CHATGPT_APP_LISTING_URL, CLAUDE_PLUGIN_LISTING_URL, officialListingUrl } from '@/lib/official-listings'
+import { CHATGPT_APP_LISTING_URL, CLAUDE_PLUGIN_LISTING_URL, PERPLEXITY_LISTING_URL, officialListingUrl } from '@/lib/official-listings'
 import { connectTarget } from '@/lib/automate-setup'
 import { CHATGPT_APP_URL, CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
 import { AUTOMATION_LEAF_PAGES, CLIENT_ANGLE, leafAngle, type AutomationLocale } from '@/lib/automation-pages'
@@ -28,7 +28,7 @@ jest.mock('next-intl/server', () => ({
 }))
 
 const LOCALES: AutomationLocale[] = ['en', 'es']
-const LISTED = ['claude-desktop', 'chatgpt', 'openai-dots']
+const LISTED = ['claude-desktop', 'chatgpt', 'openai-dots', 'perplexity']
 const CLAUDE_LEAVES = AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'claude-desktop').map((p) => p.platform)
 
 /** Wording that only describes adding the connector by hand. */
@@ -36,7 +36,9 @@ const BY_HAND =
   /custom connector|conector(es)? personalizado|Customize|server URL|URL del servidor|connector settings|ajustes de conectores|\bone URL|\buna URL|Developer mode/i
 
 describe('the listings', () => {
-  it('are Claude’s plugin directory and ChatGPT’s app directory, one URL each', () => {
+  it('are Claude’s, ChatGPT’s and Perplexity’s own directories, one URL each', () => {
+    expect(officialListingUrl('perplexity')).toBe(PERPLEXITY_LISTING_URL)
+    expect(PERPLEXITY_LISTING_URL).toBe('https://www.perplexity.ai/plugins/connectors/antwork')
     expect(officialListingUrl('claude-desktop')).toBe(CLAUDE_PLUGIN_LISTING_URL)
     expect(officialListingUrl('chatgpt')).toBe(CHATGPT_APP_LISTING_URL)
     expect(officialListingUrl('openai-dots')).toBe(CHATGPT_APP_LISTING_URL)
@@ -61,7 +63,7 @@ describe('the listings', () => {
       'src/app/[locale]/(public)/automate/[client]/page.tsx',
       'src/app/[locale]/(public)/automate/[client]/[platform]/page.tsx',
     ]) {
-      expect(read(file)).not.toMatch(/claude\.com\/marketplace|chatgpt\.com\/plugins/)
+      expect(read(file)).not.toMatch(/claude\.com\/marketplace|chatgpt\.com\/plugins|perplexity\.ai\/plugins\/connectors/)
     }
   })
 })

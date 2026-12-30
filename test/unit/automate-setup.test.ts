@@ -83,8 +83,12 @@ describe('phoneBarFor', () => {
     expect(phoneBarFor('chatgpt', 'leaf')).toEqual({ kind: 'connect', client: 'chatgpt' })
   })
 
+  it('opens the listing on Perplexity’s hub', () => {
+    expect(phoneBarFor('perplexity', 'hub')).toEqual({ kind: 'connect', client: 'perplexity' })
+  })
+
   it('sends every other client to the setup band, never a desktop-only install link', () => {
-    for (const client of MCP_CLIENTS.map((c) => c.id).filter((id) => id !== 'claude-desktop' && id !== 'chatgpt')) {
+    for (const client of MCP_CLIENTS.map((c) => c.id).filter((id) => !['claude-desktop', 'chatgpt', 'perplexity'].includes(id))) {
       // Claude Duet sets up through claude.ai's dialog like Claude, but has a
       // hub only, so its leaf case never renders.
       const pages = client === 'claude-duet' ? (['hub'] as const) : (['hub', 'leaf'] as const)
