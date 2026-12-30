@@ -70,6 +70,23 @@ export function heldClaimOutcome(attempt: number, maxAttempts: number): 'retry' 
   return attempt >= maxAttempts - 1 ? 'give_up' : 'retry';
 }
 
+/**
+ * After a call nobody can tell the end of (`isUploadOutcomeUnknown`): the claim
+ * stays, so the file still counts as this post's (`postHoldsFile`), but as an
+ * expired one, so the owner's own "publish again" can take it at once.
+ */
+export async function keepUnknownClaim(postId: string, platform: string): Promise<void> {
+  try {
+    await getAdminDb()
+      .collection('posts')
+      .doc(postId)
+      .update({ [`${PUBLISH_CLAIMS_FIELD}.${platform}.at`]: Timestamp.fromMillis(0) });
+  } catch (error) {
+    // error-reporting: log-only — the live claim stays instead, and expires on its own.
+    console.warn('[publish-claim] could not mark %s/%s as unknown:', postId, platform, error instanceof Error ? error.message : error);
+  }
+}
+
 /** Gives the claim back after a platform call that threw. Best-effort: the TTL frees it otherwise. */
 export async function releasePublishClaim(postId: string, platform: string): Promise<void> {
   try {

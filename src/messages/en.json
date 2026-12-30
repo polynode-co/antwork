@@ -18863,6 +18863,7 @@
     "blocked": {
       "no_channel": "Connect your channel to approve",
       "not_allowed": "Only the workspace owner or the person who connected this channel can approve",
+      "needs_reviewer": "Posts in this workspace need approval, so its owner has to approve this video",
       "title_missing": "Add a title to approve",
       "title_long": "Shorten the title to approve",
       "description_long": "Shorten the description to approve",

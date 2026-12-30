@@ -54,6 +54,9 @@ import { parseAnswers } from '@/lib/youtube-uploads/answers'
 import { approveAgain, approveVideo, cancelUpload, moveUpload, PREPARING_TTL_MS } from '@/lib/youtube-uploads/approve'
 import { reviewWorkspace } from '@/lib/youtube-uploads/approver'
 import { eraseChannelUploads, eraseWorkspaceUploads, forgetApprover } from '@/lib/youtube-uploads/erase'
+import { UploadOutcomeUnknown } from '@/lib/platforms/common/error-parser'
+import { reviewChannels, reviewList } from '@/lib/youtube-uploads/list'
+import { prepareVideo } from '@/lib/youtube-uploads/prepare'
 import { loadSources } from '@/lib/youtube-uploads/sources'
 import { fileIdOf, getUpload, heldByUpload } from '@/lib/youtube-uploads/store'
 import { FROZEN_KEEP_MS, sweepYouTubeUploads } from '@/lib/youtube-uploads/sweep'
@@ -136,6 +139,39 @@ describe('approving', () => {
     expect(frozen()).toHaveLength(0)
     expect(await reviewWorkspace('stranger', 'ws')).toBeNull()
     expect(await approve(connector)).toMatchObject({ ok: true })
+  })
+
+  it('needs a reviewer where the workspace requires approval: connecting the channel is not enough', async () => {
+    db.seed('users', 'owner', { billingModel: 'plans', proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency' })
+    db.seed('workspaces', 'ws', { ...db.read('workspaces', 'ws'), settings: { requireApproval: true } })
+    expect(await approve(connector)).toMatchObject({ ok: false, code: 'not_allowed' })
+    expect((await reviewChannels('connector', (await reviewWorkspace('connector', 'ws'))!))[0]).toMatchObject({ mayApprove: false, needsReviewer: true })
+    expect((await reviewChannels('editor', (await reviewWorkspace('editor', 'ws'))!))[0]).toMatchObject({ mayApprove: false, needsReviewer: false })
+
+    const result = await approve()
+    if (!result.ok) throw new Error(result.code)
+    const again = { person: connector, workspace: (await reviewWorkspace('connector', 'ws'))!, upload: result.upload }
+    expect(await approveAgain({ ...again, answers: answers({ title: 'Mine' }), keepCover: true })).toMatchObject({ code: 'not_allowed' })
+    expect(await moveUpload({ ...again, at: null })).toMatchObject({ code: 'not_allowed' })
+
+    // An admin is a reviewer. And without the plan's approvals the setting holds nothing.
+    db.seed('workspaces', 'ws', { ...db.read('workspaces', 'ws'), memberRoles: { connector: 'admin' } })
+    expect((await reviewWorkspace('connector', 'ws'))!.decides).toBe(true)
+    db.seed('workspaces', 'ws', { ...db.read('workspaces', 'ws'), memberRoles: {} })
+    db.seed('users', 'owner', {})
+    expect((await reviewWorkspace('connector', 'ws'))!.decides).toBe(true)
+  })
+
+  it("never copies another workspace's file, whichever way its link got here", async () => {
+    const theirs = link('workspaces/other/media/secret.mp4')
+    files.set('workspaces/other/media/secret.mp4', 'secret')
+    db.seed('media', 'm1', { ...db.read('media', 'm1'), url: theirs })
+    const [source] = await loadSources('ws')
+    const workspace = (await reviewWorkspace('owner', 'ws'))!
+    expect(await approveVideo({ person: owner, workspace, fileId: source.fileId, version: source.version, answers: answers() })).toMatchObject({ code: 'gone' })
+    expect(await prepareVideo(workspace, { accountId: 'yt', url: theirs, text: 'x', config: {}, at: null, replaces: [] })).toEqual({ ok: false, code: 'outside_library' })
+    expect((await reviewList('ws', { limit: 25 })).videos).toEqual([])
+    expect(frozen()).toEqual([])
   })
 
   it('is refused when the text changed while it was being reviewed, with the new text', async () => {
@@ -248,6 +284,22 @@ describe('one file goes up once', () => {
     expect(sendToYouTube).toHaveBeenCalledTimes(1)
     expect(db.read('posts', 'p1')).toMatchObject({ status: 'published' })
     expect(await approve()).toMatchObject({ code: 'already_on_youtube' })
+  })
+
+  it('a post whose upload may have gone through keeps the file, is not retried, and can be sent again by its owner', async () => {
+    seedApproved('p1')
+    sendToYouTube.mockRejectedValueOnce(new UploadOutcomeUnknown())
+    expect((await publish('p1')).status).toBeLessThan(300)
+    expect(db.read('posts', 'p1')).toMatchObject({
+      status: 'failed',
+      platformStatus: { youtube: { actionableAdvice: expect.stringContaining('Check your YouTube channel') } },
+    })
+    expect(await approve()).toMatchObject({ code: 'already_on_youtube' })
+
+    // The owner looked, and it is not there.
+    db.seed('posts', 'p1', { ...db.read('posts', 'p1'), status: 'scheduled', platformStatus: {} })
+    await publish('p1')
+    expect(db.read('posts', 'p1')).toMatchObject({ status: 'published' })
   })
 
   it('holds the file for its own channel only, and lets it go on cancel', async () => {

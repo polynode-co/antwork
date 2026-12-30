@@ -89,6 +89,8 @@ export class ResumableUploadError extends Error {
   constructor(
     readonly status: number,
     fullBody: string,
+    /** YouTube refused bytes it was sent, so this upload made no video. False for a refused question about it. */
+    readonly refusedBytes = false,
   ) {
     super(`YouTube API error (${status}): ${googleErrorSummary(fullBody)}`);
     this.name = 'ResumableUploadError';
@@ -226,7 +228,7 @@ export async function uploadInChunks(
       continue;
     }
 
-    const refusal = new ResumableUploadError(res.status, await res.text());
+    const refusal = new ResumableUploadError(res.status, await res.text(), res.status !== 404 && res.status !== 410);
     if (isRetryableStatus(res.status)) {
       const resumed = await resume(() => {
         throw refusal;

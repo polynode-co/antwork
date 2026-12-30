@@ -688,7 +688,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'youtube_review',
     group: 'sending',
     label: 'Review the videos ready for YouTube, approve each one, and follow its upload',
-    web: okNote('The YouTube page: every library video and video post with its text filled in, one approval each, by the workspace owner or whoever connected the channel (`mayApprove`, src/lib/youtube-uploads/approver.ts). The composer hands its YouTube version to it (`youtube/prepare`) and sends the other networks as usual. Shown where `youtubePageEnabled()` says so.', 'src/app/[locale]/(app)/workspace/[workspaceId]/youtube/page.tsx', 'POST /api/workspace/[workspaceId]/youtube/uploads'),
+    web: okNote('The YouTube page: every library video and video post with its text filled in, one approval each, by the workspace owner or whoever connected the channel, who must also be a reviewer where posts need approval (`mayApprove`, src/lib/youtube-uploads/approver.ts). The composer hands its YouTube version to it (`youtube/prepare`) and sends the other networks as usual. Shown where `youtubePageEnabled()` says so.', 'src/app/[locale]/(app)/workspace/[workspaceId]/youtube/page.tsx', 'POST /api/workspace/[workspaceId]/youtube/uploads'),
     mcp: absent('The approval is a person\'s, on the page. An assistant still adds a video to the library, and its YouTube posts keep their own approval.', 'GitHub #457'),
     api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
   },

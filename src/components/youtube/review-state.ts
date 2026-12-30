@@ -35,6 +35,7 @@ export interface Draft {
 export type Blocker =
   | 'no_channel'
   | 'not_allowed'
+  | 'needs_reviewer'
   | 'title_missing'
   | 'title_long'
   | 'description_long'
@@ -105,7 +106,7 @@ export function draftOfUpload(upload: UploadView, now = Date.now()): Draft {
 /** The first thing that stops the approval, in the order of the form. */
 export function blockerOf(draft: Draft, channel: ReviewChannel | null, now = Date.now()): Blocker | null {
   if (!channel?.connected) return 'no_channel'
-  if (!channel.mayApprove) return 'not_allowed'
+  if (!channel.mayApprove) return channel.needsReviewer ? 'needs_reviewer' : 'not_allowed'
   const title = titleProblem(draft.title)
   if (title) return title === 'missing' ? 'title_missing' : 'title_long'
   if (descriptionBytes(draft.description.trim()) > DESCRIPTION_MAX) return 'description_long'

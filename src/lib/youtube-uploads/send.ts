@@ -1,8 +1,8 @@
 import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { EVENTS } from '@/lib/events';
 import { log } from '@/lib/log';
-import { googleQuotaKind, isPreflightRejection, isYouTubeUploadLimit, parsePlatformError } from '@/lib/platforms/common/error-parser';
-import { publishToYouTube, UploadOutcomeUnknown, type YouTubeUploadHooks } from '@/lib/platforms/youtube/publisher';
+import { googleQuotaKind, isPreflightRejection, isUploadOutcomeUnknown, isYouTubeUploadLimit, parsePlatformError, UploadOutcomeUnknown } from '@/lib/platforms/common/error-parser';
+import { publishToYouTube, sessionLost, VideoRejected, type YouTubeUploadHooks } from '@/lib/platforms/youtube/publisher';
 import { queryOffset, ResumableUploadError } from '@/lib/platforms/youtube/resumable-upload';
 import { rememberPostDefaults } from '@/lib/platforms/post-defaults';
 import { capTierFromUser, countRecentPublishes, dailyCapFor, WINDOW_MS } from '@/lib/posts/daily-cap';
@@ -19,6 +19,7 @@ import { emailFailure } from './notify';
 import { storageObjectPathFromDownloadUrl } from '@/lib/media/storage-origin';
 import { queueSend } from './queue';
 import { FROZEN_KEEP_MS } from './sweep';
+import { youtubePageEnabled } from './switch';
 import { readUpload, toDate, uploadsCollection } from './store';
 import type { UploadAttempt, UploadProblem, YouTubeUpload } from './types';
 
@@ -120,15 +121,26 @@ async function finish(claimed: Claimed, account: SocialAccount, videoId: string,
   return 'sent';
 }
 
+/** An end nobody can confirm keeps its session, so the next turn asks it before sending anything. */
+function unsettled(attempt: UploadAttempt): UploadAttempt | null {
+  return attempt.session && attempt.lastChunkSent ? { ...attempt, heldUntil: null } : null;
+}
+
+/** That session is over and made no video: the next turn starts clean. */
+function dropSession(attempt: UploadAttempt): void {
+  attempt.session = null;
+  attempt.lastChunkSent = false;
+  delete attempt.replaced;
+  delete attempt.checked;
+}
+
 async function fail(claimed: Claimed, problem: UploadProblem, error: PlatformError): Promise<SendOutcome> {
   const { upload, attempt } = claimed;
-  // An end nobody can confirm keeps its session, so trying again asks it first.
-  const kept: UploadAttempt | null = attempt.session && attempt.lastChunkSent ? { ...attempt, heldUntil: null } : null;
   const written = await writeAs(upload.id, attempt.token, {
     status: 'failed',
     problem,
     platformStatus: { youtube: { ...error, failedAt: new Date() } },
-    attempt: kept,
+    attempt: unsettled(attempt),
     progress: null,
     sweepAt: null,
   });
@@ -143,6 +155,7 @@ async function fail(claimed: Claimed, problem: UploadProblem, error: PlatformErr
 async function moveTo(claimed: Claimed, at: Date): Promise<SendOutcome> {
   const { upload, attempt } = claimed;
   const asked = upload.movedFrom ?? upload.scheduledFor;
+  const open = unsettled(attempt);
   if (at.getTime() - asked.getTime() > MAX_WAIT_MS) {
     return fail(claimed, 'limit', { status: 'failed', errorMessage: 'The daily limit was reached for a week running.', actionableAdvice: '' });
   }
@@ -150,7 +163,7 @@ async function moveTo(claimed: Claimed, at: Date): Promise<SendOutcome> {
     status: 'scheduled',
     scheduledFor: at,
     movedFrom: asked,
-    attempt: null,
+    attempt: open && { ...open, count: 0 },
     progress: null,
     sweepAt: at,
   });
@@ -200,8 +213,10 @@ function hooksFor(claimed: Claimed): YouTubeUploadHooks {
       if (!(await writeAs(upload.id, attempt.token, { attempt }))) throw new UploadTaken();
     },
     onLastChunk: async () => {
-      if (attempt.lastChunkSent) return;
+      if (attempt.lastChunkSent && !attempt.checked) return;
       attempt.lastChunkSent = true;
+      // The owner's look at the channel was before this one: it says nothing about how it ends.
+      delete attempt.checked;
       // Also the last look before the video exists: a deleted or taken-over upload stops here.
       if (!(await writeAs(upload.id, attempt.token, { attempt }))) throw new UploadTaken();
     },
@@ -221,34 +236,48 @@ class UploadTaken extends Error {}
 /**
  * The text was approved again after a turn that broke off at its very end. If
  * that turn went through, the video is up and nothing is sent; if not, its
- * session is dropped and the new text starts clean.
+ * session is dropped and the new text starts clean. The same when YouTube took
+ * the file and rejected the video.
  */
 async function settleReplaced(claimed: Claimed, account: SocialAccount): Promise<SendOutcome | null> {
   const { upload, attempt } = claimed;
   if (!attempt.replaced || !attempt.session) return null;
   const [metadata] = await getAdminStorage().bucket().file(upload.frozen?.videoPath ?? '').getMetadata();
-  const state = await queryOffset(attempt.session, Number(metadata.size ?? 0))
+  const size = Number(metadata.size ?? 0);
+  const state = await queryOffset(attempt.session, size)
     // error-reporting: log-only — a session YouTube forgot is started over or asked about; the rest is thrown on.
     .catch((error: unknown) => {
-      if (!(error instanceof ResumableUploadError) || (error.status !== 404 && error.status !== 410)) throw error;
+      if (!sessionLost(error)) throw error;
       if (!attempt.checked) throw new UploadOutcomeUnknown();
-      return { done: false as const };
+      return { done: false as const, offset: 0 };
     });
   if (state.done) {
-    const id = String((JSON.parse(state.body) as { id?: unknown }).id ?? '');
-    return finish(claimed, account, id, constructPlatformUrl('youtube', id, account) ?? '');
+    const video = JSON.parse(state.body) as { id?: unknown; status?: { uploadStatus?: string } };
+    if (video.status?.uploadStatus !== 'rejected') {
+      const id = String(video.id ?? '');
+      return finish(claimed, account, id, constructPlatformUrl('youtube', id, account) ?? '');
+    }
+  } else if (state.offset >= size && !attempt.checked) {
+    throw new Error('YouTube has the whole video and is still finishing it.');
   }
-  attempt.session = null;
-  attempt.lastChunkSent = false;
-  delete attempt.replaced;
+  dropSession(attempt);
   return null;
 }
 
 /** Send one upload. `at` is the time its task was made for; null for the sweep, which reads the current one. */
 export async function sendUpload(uploadId: string, at: number | null, now = new Date()): Promise<SendOutcome> {
+  // Switched off, nothing goes up. The approval stays, and the sweep comes back to it.
+  if (!youtubePageEnabled()) return 'skipped';
   const claimed = await claim(uploadId, at, now);
   if (typeof claimed === 'string') return claimed;
   const { upload, attempt } = claimed;
+
+  // A turn that ends lets go or stops here itself, so one past the last means the worker died in each.
+  if (attempt.count > MAX_TURNS) {
+    const message = 'The upload stopped part-way every time.';
+    await reportServerError(new Error(message), 'youtube_uploads.worker_died', { turns: MAX_TURNS });
+    return fail(claimed, unsettled(attempt) ? 'check' : 'retry', { status: 'failed', errorMessage: message, actionableAdvice: '' });
+  }
 
   const channel = await loadChannel(upload.workspaceId, upload.accountId);
   if (!channel || !channelConnected(channel)) {
@@ -290,7 +319,9 @@ async function handleFailure(claimed: Claimed, error: unknown, now: Date): Promi
     actionableAdvice: parsed.actionableAdvice,
     ...(parsed.statusCode !== undefined ? { statusCode: parsed.statusCode } : {}),
   };
-  if (error instanceof UploadOutcomeUnknown) return fail(claimed, 'check', failure);
+  // Refused outright, there is no video. Refused a question about one that may be up, nobody knows.
+  if (error instanceof VideoRejected || (error instanceof ResumableUploadError && error.refusedBytes)) dropSession(attempt);
+  if (isUploadOutcomeUnknown(error) || (unsettled(attempt) && sessionLost(error))) return fail(claimed, 'check', failure);
 
   const message = error instanceof Error ? error.message : String(error);
   if (isYouTubeUploadLimit(message)) return moveTo(claimed, new Date(now.getTime() + YOUTUBE_UPLOAD_LIMIT_HOLD_MS));
@@ -306,7 +337,7 @@ async function handleFailure(claimed: Claimed, error: unknown, now: Date): Promi
   if (attempt.count >= MAX_TURNS) {
     // Nothing to do in the owner's hands caused this, so it is also ours to look at.
     await reportServerError(error, 'youtube_uploads.send', { turns: attempt.count });
-    return fail(claimed, attempt.session && attempt.lastChunkSent ? 'check' : 'retry', failure);
+    return fail(claimed, unsettled(attempt) ? 'check' : 'retry', failure);
   }
   // Let go, keeping the session: the next turn carries on from it.
   const kept = await writeAs(upload.id, attempt.token, { attempt: { ...attempt, heldUntil: null }, sweepAt: new Date(now.getTime() + 5 * 60 * 1000) });

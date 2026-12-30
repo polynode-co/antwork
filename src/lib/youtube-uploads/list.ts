@@ -1,7 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { readYouTubeConfig, type YouTubePostConfig } from '@/lib/platforms/youtube/config';
-import { channelConnected, mayApprove, type ReviewWorkspace } from './approver';
-import { storagePathOf } from './freeze';
+import { channelConnected, mayApprove, ownsChannel, type ReviewWorkspace } from './approver';
+import { workspaceFilePath } from './freeze';
 import { loadSources, readStates, type VideoSource } from './sources';
 import { readUpload, uploadsCollection } from './store';
 import type { YouTubeUpload } from './types';
@@ -29,6 +29,8 @@ export interface ReviewChannel {
   connected: boolean;
   /** Whether the person looking may approve for it. */
   mayApprove: boolean;
+  /** They connected it, but posts in this workspace need a reviewer's approval, which they cannot give. */
+  needsReviewer: boolean;
   /** From its last video. */
   defaults: { privacyStatus?: string; madeForKids?: boolean; categoryId?: string };
 }
@@ -62,8 +64,8 @@ export async function reviewList(
 ): Promise<ReviewList> {
   const reading = readStates(workspaceId);
   const [sources, states] = await Promise.all([loadSources(workspaceId, reading), reading]);
-  // A file outside our storage cannot be copied, so it cannot be approved either.
-  const open = sources.filter((s) => !s.onYouTube && !states.get(s.fileId)?.upload && storagePathOf(s.url));
+  // A file that is not this workspace's cannot be copied, so it cannot be approved either.
+  const open = sources.filter((s) => !s.onYouTube && !states.get(s.fileId)?.upload && workspaceFilePath(workspaceId, s.url));
   const waiting = open.filter((s) => !states.get(s.fileId)?.mark);
   const marked = open.filter((s) => states.get(s.fileId)?.mark === 'not_for_youtube');
   const list = (options.hidden ? marked : waiting).sort(byTime);
@@ -94,6 +96,7 @@ export async function reviewChannels(uid: string, workspace: ReviewWorkspace): P
         avatarUrl: text(data.profileImageUrl),
         connected: channelConnected(data),
         mayApprove: mayApprove(uid, workspace, data),
+        needsReviewer: ownsChannel(uid, workspace, data) && !mayApprove(uid, workspace, data),
         defaults: {
           ...(text(kept.privacyStatus) ? { privacyStatus: kept.privacyStatus as string } : {}),
           ...(typeof kept.madeForKids === 'boolean' ? { madeForKids: kept.madeForKids } : {}),

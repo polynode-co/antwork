@@ -44,6 +44,7 @@ import {
   parsePlatformError,
   wasRecognised,
   isPreflightRejection,
+  isUploadOutcomeUnknown,
   isInstagramContainerNotReady,
   googleQuotaKind,
   isTikTokUnauditedClient,
@@ -65,7 +66,7 @@ import {
 import { FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE, isFacebookPageTokenMismatch } from '@/lib/platforms/common/error-parser';
 import { isRepeatedFacebookPageTokenRefusal } from '@/lib/platforms/facebook/page-token-refusal';
 import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs';
-import { claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts/publish-claim';
+import { claimPublish, heldClaimOutcome, keepUnknownClaim, releasePublishClaim } from '@/lib/posts/publish-claim';
 import { isPostGoneError, savedUnlessDeleted } from '@/lib/posts/post-gone';
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
@@ -1026,8 +1027,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     try {
       result = await publishWithPlatform(platform, account, postToPublish);
     } catch (rawErr) {
-      // Nothing went out: a retry may take the platform call again.
-      await releasePublishClaim(postId, platform);
+      // Nothing went out: a retry may take the platform call again. Unless
+      // YouTube has every byte and never said how it ended: then no retry does.
+      const isUnknownOutcome = isUploadOutcomeUnknown(rawErr);
+      if (isUnknownOutcome) await keepUnknownClaim(postId, platform);
+      else await releasePublishClaim(postId, platform);
       // Our own pre-flight refused it before YouTube was called: the upload
       // used none of the allowance.
       if (isPreflightRejection(rawErr)) await returnYouTubeUploadSlot(adminDb, youtubeSlotDay);
@@ -1157,7 +1161,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isPreflight = isPreflightRejection(publishError);
 
       const isPermanent =
-        isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission ||
+        isUnknownOutcome || isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission ||
         isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isXContent || isXRestricted || isPinterestLink ||
         isPinterestAppAccess || isQuotaDaily || isLinkedInShareCap || isFacebookLimited;
 
@@ -1357,7 +1361,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       let statusCode: number;
       if (reconnectRequired) {
         statusCode = 410; // reconnect required
-      } else if (isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isQuotaDaily) {
+      } else if (isUnknownOutcome || isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isQuotaDaily) {
         statusCode = 400;
       } else {
         // Non-2xx so Cloud Tasks retries. Still 500 on the final attempt: the
@@ -1408,6 +1412,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         post,
         platform,
         postId,
+        isUnknownOutcome ? 'publish_interrupted' :
         isPendingShareHold ? 'platform_hold' :
         statusCode === 500 ? 'transient' : reconnectRequired ? 'token_invalid' : 'platform_rejected',
         {
