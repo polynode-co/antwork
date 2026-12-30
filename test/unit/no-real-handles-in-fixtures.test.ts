@@ -62,7 +62,7 @@ const NOT_HANDLES = new Set([
 const HANDLE = /(?<![\p{L}\p{N}_.@/+-])@([\p{L}\p{N}_][\p{L}\p{N}_.@-]{0,60})/gu
 const SOCIAL = /(?<![\w.-])(?:https?:\/\/)?(?:www\.|m\.)?(instagram\.com|x\.com|twitter\.com|linkedin\.com|facebook\.com|tiktok\.com|youtube\.com|youtu\.be|pinterest\.com|threads\.net|threads\.com|bsky\.app|t\.me|mastodon\.social)\/([^\s'"`)<>\]\\,]*)/g
 /** Path heads that are the network's own pages, not an account. */
-const SITE_PATHS = /^(?:oauth|dialog|v\d|docs?|legal|help|pages\/create|create_channel|verify|i\/|home|share|rest|xrpc|2\/|scl\/|sh\/|s\/abc|x-api|video-upload|boards|joinchat|c\/\d|\+|\$\{|\{|watch\?v=abc123|channel\/\$|privacy|reel\/(?:VID\d|abc|m\d|DAbCdEf12gh)|p\/(?:abc|m\d|x|ig)|feed\/|li\d|p\/r\d|s\/acmenews|api\/v1|showcase\/Acme|company\/\d+|next|[a-z]\.(?:png|jpe?g|webp)|a\/b|a\/status|1$|ig\d|ig\$)/
+const SITE_PATHS = /^(?:oauth|dialog|v\d|docs?|legal|help|pages\/create|create_channel|verify|i\/|home|share|rest|xrpc|2\/|scl\/|sh\/|s\/abc|x-api|video-upload|boards|joinchat|c\/\d|\+|\$\{|\{|watch\?v=abc123|channel\/\$|privacy|reel\/(?:VID\d|abc|m\d|DAbCdEf12gh|\d{1,3}(?!\d))|watch\/\?v=\d{1,3}(?!\d)|p\/(?:abc|m\d|x|ig)|feed\/|li\d|p\/r\d|s\/acmenews|api\/v1|showcase\/Acme|company\/\d+|next|[a-z]\.(?:png|jpe?g|webp)|a\/b|a\/status|1$|ig\d|ig\$)/
 
 function walk(dir: string, out: string[]): void {
   if (!fs.existsSync(dir)) return

@@ -66,7 +66,8 @@ export async function getRefreshFn(
 export type FetcherModule = {
   fetchHistoricalPosts: (
     account: SocialAccount,
-    options?: { maxPosts?: number; sinceDate?: Date }
+    /** `includeCaptionless`: posts with no text too. Facebook only; the others ignore it. */
+    options?: { maxPosts?: number; sinceDate?: Date; includeCaptionless?: boolean }
   ) => Promise<PlatformPost[]>;
   /**
    * One page of the account's posts, newest first, after the network's own
