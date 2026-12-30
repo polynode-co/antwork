@@ -501,6 +501,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('Paged, newest first, `type` filter; src/lib/media/library.ts.', 'GET /api/v1/media'),
   },
   {
+    id: 'media_details',
+    group: 'media',
+    label: 'Give a library video a title, a description and a suggested time',
+    web: okNote('"Title, description and time" on a video in the media library. A suggested time schedules nothing.', 'PATCH /api/workspace/[workspaceId]/media', 'src/components/media/video-details-dialog.tsx'),
+    mcp: okNote('`title`, `description` and `suggested_time` on add_media, for one video. On a video the library already has, only what is missing is filled in (`fillVideoDetails`, through the internal media-details route); replacing text is done in the web app.', 'add_media'),
+    api: missing('Not on POST /api/v1/media yet (2026-12-29): built for the web and MCP first.'),
+  },
+  {
     id: 'media_delete',
     group: 'media',
     label: 'Delete from the media library',
@@ -672,8 +680,16 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'youtube_upload_extras',
     group: 'sending',
     label: 'Add a new YouTube upload to a playlist and give it caption tracks',
-    web: missing('The composer has no playlist or caption fields. A post that carries them (from MCP or the API) shows a notice in the validation bar when the owner is not asked for `youtube.force-ssl`: the upload will go out without them (#3460).'),
+    web: missing('The YouTube page (`youtube_review`) takes a playlist, not captions. The composer has no playlist or caption fields. A post that carries them (from MCP or the API) shows a notice in the validation bar when the owner is not asked for `youtube.force-ssl`: the upload will go out without them (#3460).'),
     mcp: okNote('`platform_options` `playlist` and `captions` on create_post and update_post, applied after the upload (`applyYouTubeExtras` in `youtube/publisher.ts`) only where the owner has `youtube.force-ssl` (`inScopeReview` owners while `YOUTUBE_REPLIES_LIVE` is off). Elsewhere the video publishes without them, and the create, update, schedule and publish results say so first in `youtubeExtrasNote` + `youtubeExtrasSkipped` (`youtube/extras-notice.ts`, #3460). Never refused.', 'create_post', 'update_post'),
+    api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
+  },
+  {
+    id: 'youtube_review',
+    group: 'sending',
+    label: 'Review the videos ready for YouTube, approve each one, and follow its upload',
+    web: okNote('The YouTube page: every library video and video post with its text filled in, one approval each, by the workspace owner or whoever connected the channel (`mayApprove`, src/lib/youtube-uploads/approver.ts). The composer hands its YouTube version to it (`youtube/prepare`) and sends the other networks as usual. Shown where `youtubePageEnabled()` says so.', 'src/app/[locale]/(app)/workspace/[workspaceId]/youtube/page.tsx', 'POST /api/workspace/[workspaceId]/youtube/uploads'),
+    mcp: absent('The approval is a person\'s, on the page. An assistant still adds a video to the library, and its YouTube posts keep their own approval.', 'GitHub #457'),
     api: absent(YOUTUBE_API_REASON, YOUTUBE_API_DECISION),
   },
   {
@@ -1130,7 +1146,8 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/webhooks/webhooks-page.tsx',
     ),
     mcp: absent('An AI chat has no server to receive callbacks, and every MCP tool description loads into every session.', 'Webhooks plan, 2026-11-03: REST API and web app only'),
-    api: ok(
+    api: okNote(
+      'Nothing is sent about YouTube posts or channels, the same rule as the REST API (src/lib/webhooks/emit.ts); `routine.due` leaves YouTube channels out of `accountIds`.',
       'GET /api/v1/webhooks',
       'POST /api/v1/webhooks',
       'GET /api/v1/webhooks/[webhookId]',

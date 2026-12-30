@@ -118,6 +118,7 @@ describe('media-register contract fixture (the old Python record)', () => {
       size: 0,
       uploadedBy: 'u1',
       usedInPosts: 0,
+      savedVia: 'ai',
       tags: [],
     })
   })
@@ -125,6 +126,21 @@ describe('media-register contract fixture (the old Python record)', () => {
   it('keeps the size the upload endpoint measured', async () => {
     await call(registerRoute, { ...fixture.cases[0].request, size: 1234 })
     expect(added[0].size).toBe(1234)
+  })
+
+  it('keeps the details of a video, not of an image, and refuses ones it cannot read', async () => {
+    const details = { title: 'Hot honey', suggestedAt: '2027-01-14T16:00:00.000Z' }
+    const video = fixture.cases.find((c) => c.expectedType === 'video')!
+    await call(registerRoute, { ...video.request, details })
+    expect(added[0]).toMatchObject({ title: 'Hot honey', suggestedAt: new Date(details.suggestedAt) })
+    await call(registerRoute, { ...fixture.cases[0].request, details })
+    expect(added[1]).not.toHaveProperty('title')
+    expect((await call(registerRoute, { ...video.request, details: { suggestedAt: 'tomorrow' } })).status).toBe(400)
+    expect(added).toHaveLength(2)
+    await call(ticketRoute, { actorId: 'u1', details })
+    expect(created[0].data.details).toEqual(details)
+    await call(ticketRoute, { actorId: 'u1' })
+    expect(created[1].data).not.toHaveProperty('details')
   })
 
   it("refuses a file past the owner's media storage, writing no record (the agent removes the file)", async () => {

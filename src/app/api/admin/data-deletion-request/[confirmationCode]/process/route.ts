@@ -5,13 +5,14 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
 import { Timestamp } from 'firebase-admin/firestore';
 import crypto from 'crypto';
+import { eraseYouTubeChannels } from '@/lib/youtube-data/sweep';
 
 /**
  * Admin API Endpoint to Process Data Deletion Requests
  * 
  * This endpoint allows admins to process pending deletion requests.
  * It:
- * 1. Deletes all social accounts for the user
+ * 1. Deletes the stored YouTube data, then all social accounts for the user
  * 2. Deletes all OAuth sessions for the user (contains access tokens, refresh tokens, etc.)
  * 3. Updates deletion request status to 'completed'
  * 4. Sends confirmation email to user
@@ -144,6 +145,17 @@ export async function POST(
       const socialAccountsQuery = await db.collection('social_accounts')
         .where('ownerId', '==', userId)
         .get();
+
+      // YouTube data outlives the account documents deleted below, and is found
+      // through them, so it goes first. On a failure nothing else is deleted
+      // and the request stays pending, to be processed again.
+      const failedChannels = await eraseYouTubeChannels(socialAccountsQuery.docs, 'deletion_request');
+      if (failedChannels > 0) {
+        return NextResponse.json(
+          { error: 'YouTube data could not be fully deleted. The request is still pending: process it again.' },
+          { status: 500 }
+        );
+      }
 
       if (!socialAccountsQuery.empty) {
         // Delete all social accounts

@@ -285,9 +285,10 @@ describeInfra('publish path observability', () => {
     // plan's limit, and the eighth, an account Instagram blocked (2026-11-02), the ninth, a
     // publish interrupted mid-call whose claim outlived every retry (#2924),
     // and the tenth, a YouTube upload held for the shared daily allowance
-    // (#3493), which also marks the document while it waits.
+    // (#3493), which also marks the document while it waits, and the eleventh,
+    // a YouTube post whose file is approved on the YouTube page.
     const permanentBranches = route.match(/errorMessage: platformError\.errorMessage,/g) ?? [];
-    expect(permanentBranches.length).toBe(10);
+    expect(permanentBranches.length).toBe(11);
   });
 
   it('reports retryable from the decision, not from the status code', () => {

@@ -17,6 +17,7 @@ import {
   reconnectedAccountBillingFields,
 } from '@/lib/socials/account-billing';
 import { includedSlotsLeft, resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
+import { reconnectedYouTubeFields } from '@/lib/youtube-data/stamp';
 
 const adminDb = getAdminDb();
 
@@ -306,10 +307,12 @@ export async function POST(request: NextRequest) {
 
       if (updateDocId) {
         // Update existing account
-        await adminDb.collection('social_accounts').doc(updateDocId).update({
+        const existingRef = adminDb.collection('social_accounts').doc(updateDocId);
+        await existingRef.update({
           ...accountData,
           connectedAt: Timestamp.now(),
           ...(parking ? parkedAccountBillingFields() : reconnectedAccountBillingFields()),
+          ...reconnectedYouTubeFields((await existingRef.get()).data()),
         });
         if (parking) pendingAccountIds.push(updateDocId);
       } else {

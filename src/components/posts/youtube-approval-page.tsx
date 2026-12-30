@@ -43,7 +43,7 @@ function duration(sec: number | null): string {
 
 export function YouTubeApprovalPage({ workspaceId, postIds }: { workspaceId: string; postIds: string[] }) {
   const t = useTranslations('posts.youtubeApproval')
-  const { user } = useAuth()
+  const { user, access } = useAuth()
   const [rows, setRows] = React.useState<Row[] | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -115,7 +115,7 @@ export function YouTubeApprovalPage({ workspaceId, postIds }: { workspaceId: str
         title={t('title')}
         description={t('lede')}
         actions={
-          approvable.length > 1 ? (
+          approvable.length > 1 && !access.youtubePage ? (
             <button
               type="button"
               className={flatButtonClass('primary')}
@@ -188,7 +188,9 @@ export function YouTubeApprovalPage({ workspaceId, postIds }: { workspaceId: str
                     >
                       {s.scheduledFor ? t('approveSchedule') : t('approvePublish')}
                     </button>
-                    {result && !result.ok && <span className="text-[13px] text-danger">{result.error ?? t('approveFailed')}</span>}
+                    {result && !result.ok && (
+                      <span className="text-[13px] text-danger">{result.reason === 'not_allowed' ? t('notAllowed') : (result.error ?? t('approveFailed'))}</span>
+                    )}
                   </>
                 )}
               </div>

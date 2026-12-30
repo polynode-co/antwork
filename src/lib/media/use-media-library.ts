@@ -40,9 +40,16 @@ export interface LibraryMediaFile {
    * the platform duration check treats unknown as "do not block".
    */
   durationSeconds?: number
+  /** Library videos only (`video-details.ts`). */
+  title?: string | null
+  description?: string | null
+  suggestedAt?: string | null
 }
 
 interface MediaApiItem {
+  title?: string | null
+  description?: string | null
+  suggestedAt?: string | null
   id: string
   url: string
   name: string
@@ -108,6 +115,9 @@ export function useMediaLibrary(
             source: 'uploaded',
             tags: m.tags || [],
             durationSeconds: m.durationSeconds,
+            title: m.title,
+            description: m.description,
+            suggestedAt: m.suggestedAt,
           })
         })
       }

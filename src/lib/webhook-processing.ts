@@ -32,6 +32,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { abandonedAccountFields } from '@/lib/socials/account-billing';
+import { youtubeDeletionStamp } from '@/lib/youtube-data/stamp';
 import {
   ACCOUNT_BILLING_FLOW,
   getLiveAccountSubscription,
@@ -1441,7 +1442,7 @@ async function handleCheckoutExpired(checkoutSession: Stripe.Checkout.Session): 
     if (doc.data().pendingCheckoutSessionId !== checkoutSession.id) {
       continue;
     }
-    await doc.ref.update(abandonedAccountFields());
+    await doc.ref.update({ ...abandonedAccountFields(), ...youtubeDeletionStamp(doc.data(), 'disconnected') });
     const platform = doc.data()?.platform as string | undefined;
     if (platform) platforms.push(platform);
     released += 1;

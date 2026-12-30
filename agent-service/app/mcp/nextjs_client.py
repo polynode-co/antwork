@@ -445,13 +445,15 @@ def register_media(
     url_hint: str | None = None,
     duration_seconds: float | None = None,
     size: int | None = None,
+    details: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Add a file this service stored to the workspace's media library.
 
     `registerMedia` in `src/lib/media/library.ts` behind the internal
     `media-register` route: the record the web's upload and the URL ingest
     write, typed and named from *url_hint* and *mime_type*; *duration_seconds*
-    is kept for a video. Answers `{mediaId, type}`.
+    and *details* (title, description, suggestedAt) are kept for a video.
+    Answers `{mediaId, type}`.
     """
     url_ = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/media-register"
     payload: dict[str, Any] = {"actorId": actor_id, "url": url, "mimeType": mime_type}
@@ -461,11 +463,31 @@ def register_media(
         payload["durationSeconds"] = duration_seconds
     if size is not None:
         payload["size"] = size
+    if details:
+        payload["details"] = details
     return _call(url_, payload, timeout=15)
 
 
+def fill_video_details(
+    workspace_id: str, media_id: str, *, actor_id: str, details: dict[str, Any]
+) -> dict[str, Any]:
+    """Give a library video the *details* it does not have yet.
+
+    `fillVideoDetails` in `src/lib/media/library.ts` behind the internal
+    `media-details` route. Answers `{details, detailsKept?}`; `not_a_video` and
+    `media_not_found` raise `InternalRefusal`.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/media-details"
+    return _call(url, {"actorId": actor_id, "mediaId": media_id, "details": details}, timeout=10)
+
+
 def mint_upload_ticket(
-    workspace_id: str, *, actor_id: str, post_ids: list[str], size: int | None = None
+    workspace_id: str,
+    *,
+    actor_id: str,
+    post_ids: list[str],
+    size: int | None = None,
+    details: dict[str, Any] | None = None,
 ) -> str:
     """A one-time ticket for `PUT /uploads/{ticket}`, written by Next.js.
 
@@ -479,6 +501,8 @@ def mint_upload_ticket(
     payload: dict[str, Any] = {"actorId": actor_id, "postIds": list(post_ids)}
     if size:
         payload["size"] = size
+    if details:
+        payload["details"] = details
     return _call(url, payload, timeout=10)["ticketId"]
 
 

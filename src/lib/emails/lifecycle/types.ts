@@ -130,6 +130,8 @@ export interface LifecycleWorkflow {
     filters: {
       events: Array<{ id: string; name: string; type: 'events'; properties: Array<{ key: string; type: string; value: unknown; operator: string }> }>
       source: 'events'
+      /** Filters on the person, beside each event's own. */
+      properties?: Array<{ key: string; type: 'person'; value: unknown; operator: string }>
       filter_test_accounts: boolean
     }
   }

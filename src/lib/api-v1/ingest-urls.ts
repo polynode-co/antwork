@@ -107,7 +107,7 @@ export async function ingestUrlList(input: {
       continue;
     }
 
-    const outcome = await ingestUrl({ workspaceId, userId, sourceUrl });
+    const outcome = await ingestUrl({ workspaceId, userId, sourceUrl, savedVia: 'api' });
     if (outcome.ok) {
       releaseRateLimit(limitKey);
       results.push({ sourceUrl, status: 'stored', media: outcome.media, reused: outcome.reused });

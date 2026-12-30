@@ -106,10 +106,10 @@ const isRetryableStatus = (status: number) =>
  * says the upload is already complete — which happens when a response was lost
  * in transit rather than the request.
  */
-async function queryOffset(
+export async function queryOffset(
   uploadUrl: string,
   total: number,
-  send: UploadSend,
+  send: UploadSend = http1Fetch,
 ): Promise<{ done: true; body: string } | { done: false; offset: number }> {
   const res = await send(uploadUrl, {
     method: 'PUT',
@@ -129,6 +129,15 @@ async function queryOffset(
   return { done: false, offset: match ? parseInt(match[1], 10) + 1 : 0 };
 }
 
+export interface UploadProgress {
+  /** Bytes the session already holds, when an earlier attempt is carried on. */
+  from?: number;
+  /** After each stored chunk. */
+  onProgress?: (sent: number, total: number) => void;
+  /** Awaited before the chunk that completes the video. Past it, a lost answer may be a published video. */
+  onLastChunk?: () => Promise<void>;
+}
+
 /**
  * Send the file to an already-initiated session and return the video resource.
  *
@@ -140,13 +149,14 @@ export async function uploadInChunks(
   source: RangeSource,
   contentType: string,
   send: UploadSend = http1Fetch,
+  progress: UploadProgress = {},
 ): Promise<Record<string, unknown>> {
   const total = source.size;
   if (total <= 0) {
     throw new Error('Cannot upload an empty video file to YouTube.');
   }
 
-  let offset = 0;
+  let offset = progress.from ?? 0;
   let attempts = 0;
 
   /**
@@ -175,6 +185,7 @@ export async function uploadInChunks(
   while (offset < total) {
     const end = Math.min(offset + CHUNK_BYTES, total) - 1;
     const chunk = await source.readRange(offset, end);
+    if (end === total - 1) await progress.onLastChunk?.();
 
     let res: Response;
     try {
@@ -211,6 +222,7 @@ export async function uploadInChunks(
       attempts = 0;
       const match = res.headers.get('Range')?.match(/bytes=0-(\d+)/);
       offset = match ? parseInt(match[1], 10) + 1 : end + 1;
+      progress.onProgress?.(offset, total);
       continue;
     }
 

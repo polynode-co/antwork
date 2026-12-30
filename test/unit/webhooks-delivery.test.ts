@@ -55,7 +55,13 @@ jest.mock('@/lib/ssrf-safe-fetch', () => {
   return { ...actual, ssrfSafePost: (...a: unknown[]) => post(...a) }
 })
 
-import { emitPostEvent, forgetWebhookEndpoints } from '@/lib/webhooks/emit'
+const slack = jest.fn(async () => {})
+jest.mock('@/lib/slack/deliver', () => ({
+  queueSlack: (...a: unknown[]) => slack(...(a as [])),
+  syncSlackForPost: jest.fn(async () => {}),
+}))
+
+import { emitAccountEvent, emitPostEvent, forgetWebhookEndpoints } from '@/lib/webhooks/emit'
 import { deliverWebhook } from '@/lib/webhooks/deliver'
 import { sealWebhookSecret, generateWebhookSecret } from '@/lib/webhooks/secret'
 import { DISABLE_AFTER_CONSECUTIVE_FAILURES, MAX_DELIVERY_ATTEMPTS } from '@/lib/webhooks/types'
@@ -77,7 +83,7 @@ beforeEach(() => {
   for (const k of Object.keys(store)) delete store[k]
   for (const k of Object.keys(added)) delete added[k]
   updates.length = 0
-  enqueue.mockClear(); capture.mockClear(); post.mockReset()
+  enqueue.mockClear(); slack.mockClear(); capture.mockClear(); post.mockReset()
   forgetWebhookEndpoints('ws1')
 })
 
@@ -109,6 +115,48 @@ describe('emitPostEvent', () => {
     store.posts = { p1: { workspaceId: 'ws1', status: 'published' } }
     forgetWebhookEndpoints('ws1')
     await expect(emitPostEvent('post.published', 'p1', 'ws1')).resolves.toBeUndefined()
+  })
+})
+
+describe('YouTube is left out, as on the REST API', () => {
+  const POST_EVENTS = ['post.scheduled', 'post.published', 'post.failed'] as const
+  const ACCOUNT_EVENTS = ['account.needs_reconnect', 'account.disconnected'] as const
+
+  it.each(POST_EVENTS)('%s goes out for LinkedIn and not for YouTube', async (type) => {
+    store.webhook_endpoints = { a: endpoint({ events: [type] }) }
+    const status = type.slice('post.'.length)
+    store.posts = { yt: { workspaceId: 'ws1', status, platform: 'youtube' }, li: { workspaceId: 'ws1', status, platform: 'linkedin' } }
+    await emitPostEvent(type, 'yt', 'ws1')
+    expect(enqueue).not.toHaveBeenCalled()
+    await emitPostEvent(type, 'li', 'ws1')
+    expect(enqueue).toHaveBeenCalledWith({ endpointId: 'a', event: expect.objectContaining({ type, data: { post: expect.objectContaining({ id: 'li', platform: 'linkedin' }) } }) })
+  })
+
+  it.each(ACCOUNT_EVENTS)('%s goes out for LinkedIn and not for YouTube', async (type) => {
+    store.webhook_endpoints = { a: endpoint({ events: [type] }) }
+    store.social_accounts = { yt: { workspaceId: 'ws1', platform: 'youtube' }, li: { workspaceId: 'ws1', platform: 'linkedin' } }
+    await emitAccountEvent(type, 'yt', 'ws1')
+    expect(enqueue).not.toHaveBeenCalled()
+    await emitAccountEvent(type, 'li', 'ws1')
+    expect(enqueue).toHaveBeenCalledWith({ endpointId: 'a', event: expect.objectContaining({ type, data: { account: expect.objectContaining({ id: 'li', platform: 'linkedin' }) } }) })
+  })
+
+  it('still tells Slack about YouTube', async () => {
+    store.posts = { yt: { workspaceId: 'ws1', status: 'failed', platform: 'youtube' } }
+    await emitPostEvent('post.failed', 'yt', 'ws1')
+    await emitPostEvent('post.published', 'yt', 'ws1')
+    await emitAccountEvent('account.needs_reconnect', 'acc', 'ws1')
+    expect(slack.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['failure', 'published', 'reconnect'])
+  })
+
+  it.each(['post', 'account'])('drops an already queued YouTube %s event, retries included', async (key) => {
+    store.webhook_endpoints = { ep1: endpoint() }
+    post.mockResolvedValue({ status: 200, body: Buffer.alloc(0) })
+    const queued = (platform: string) => ({ endpointId: 'ep1', event: { ...(task() as { event: Doc }).event, data: { [key]: { platform } } } }) as never
+    await expect(deliverWebhook(queued('youtube'), 2)).resolves.toEqual({ retry: false, outcome: 'skipped' })
+    expect(post).not.toHaveBeenCalled()
+    expect(added.webhook_deliveries).toBeUndefined()
+    expect((await deliverWebhook(queued('linkedin'), 2)).outcome).toBe('delivered')
   })
 })
 
