@@ -4,6 +4,15 @@ import type { SocialAccount } from '@/types/database'
 type InstagramLike = { id?: unknown; platform?: unknown; loginType?: unknown }
 
 /**
+ * What the reconnect needs, said by the refusal and by `get_post_context`.
+ * The link opens Unified Login, which Meta documents as needing a Business
+ * portfolio and no Facebook Page:
+ * https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login
+ */
+export const INSTAGRAM_CREATOR_READS_NEEDS =
+  'the Facebook-based Instagram login, which requires access to the Meta Business portfolio that holds the Instagram account'
+
+/**
  * The Instagram account a reconnect would unlock creator reads for, or null.
  *
  * Business Discovery runs on graph.facebook.com only, so any Unified or

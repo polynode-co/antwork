@@ -6,6 +6,8 @@
  * for a paid owner.
  */
 import { instagramCreatorReadsReconnectTarget } from '@/lib/platforms/discovery/instagram-reconnect'
+import en from '@/messages/en.json'
+import es from '@/messages/es.json'
 
 let rows: Array<{ id: string; data: Record<string, unknown> }> = []
 const hasDiscovery = jest.fn(async (_owner?: string) => true)
@@ -58,6 +60,20 @@ describe('instagramCreatorReadsReconnectTarget', () => {
 
   it('is null without Instagram', () => {
     expect(instagramCreatorReadsReconnectTarget([{ id: 'x', platform: 'x' }])).toBeNull()
+  })
+})
+
+describe('what the reconnect needs', () => {
+  it('names the Business portfolio, and no Facebook Page, in the notice and the API docs of every locale', () => {
+    for (const messages of [en, es]) {
+      for (const text of [
+        messages.socials.creatorReadsNotice.body,
+        JSON.stringify(messages).match(/"instagram_reconnect_for_discovery":"((?:[^"\\]|\\.)*)"/)?.[1],
+      ]) {
+        expect(text).toMatch(/Meta Business portfolio|portfolio empresarial de Meta/)
+        expect(text).not.toMatch(/Facebook Page|[Pp]ágina de Facebook/)
+      }
+    }
   })
 })
 

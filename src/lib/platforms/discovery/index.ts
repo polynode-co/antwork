@@ -8,6 +8,7 @@ import { tokenCanPublish } from '@/lib/socials/account-attention'
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads'
 import { log } from '@/lib/log'
 import { usesInstagramGraph } from '@/lib/platforms/instagram/graph-host'
+import { INSTAGRAM_CREATOR_READS_NEEDS } from './instagram-reconnect'
 import { instagramCreatorReadsReauthUrl } from './instagram-reconnect-link'
 import type { SocialAccount } from '@/types/database'
 import { rankDiscovered } from './rank'
@@ -185,13 +186,13 @@ export function discoveryUnsupportedReason(platform: string, source: DiscoverySo
  */
 async function instagramReconnectRefusal(workspaceId: string, accountId: string, actorId: string | undefined): Promise<DiscoveryOutcome> {
   const url = actorId ? await instagramCreatorReadsReauthUrl(workspaceId, accountId, actorId) : null
-  const lead = 'Reading other Instagram creators needs the Facebook-based Instagram login.'
+  const lead = `Reading other Instagram creators needs ${INSTAGRAM_CREATOR_READS_NEEDS}.`
   return refuse(
     'instagram_reconnect_for_discovery',
     409,
     url
-      ? `${lead} Reconnect this account with it (one step, your posts and schedule stay): ${url}`
-      : `${lead} Reconnect this account with it in Antwork (Connections, the account's menu, "Reconnect with Facebook login"; one step, your posts and schedule stay).`,
+      ? `${lead} Reconnect this account with it (your posts and schedule stay): ${url}`
+      : `${lead} Reconnect this account with it in Antwork (Connections, the account's menu, "Reconnect with Facebook login"; your posts and schedule stay).`,
     { accountId, ...(url ? { reauthUrl: url } : {}) },
   )
 }

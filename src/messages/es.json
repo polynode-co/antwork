@@ -7568,7 +7568,7 @@
     },
     "creatorReadsNotice": {
       "title": "Tu IA ya puede leer a otros creadores de Instagram.",
-      "body": "Vuelve a conectar {accountName} con el inicio de sesión de Facebook una vez para activarlo. Sus posts y su calendario se mantienen.",
+      "body": "Hace falta volver a conectar {accountName} con el inicio de sesión de Facebook y tener acceso al portfolio empresarial de Meta al que pertenece la cuenta. Sus posts y su calendario se mantienen.",
       "cta": "Reconectar",
       "dismiss": "Descartar"
     }
@@ -13699,7 +13699,7 @@
         "discovery_requires_upgrade": "`402`: leer publicaciones de otras personas (`platform-posts:fetch` con `source`) está en todos los planes de pago, y el dueño del espacio está en Free. El mensaje incluye el enlace para mejorar el plan y, si la lectura encontró publicaciones sin coste para nosotros (no una búsqueda nueva en X), cuántas y sus temas principales, nunca las publicaciones.",
         "discovery_x_weekly_limit": "`429`: el dueño del espacio ya usó las búsquedas de X sin caché de esta semana. Las que ya hizo se guardan un día y siguen respondiendo; las nuevas se abren el lunes (UTC), indicado en `X-Discovery-Resets-At`.",
         "creator_not_found": "`404`: la red no tiene ninguna cuenta con ese `handle` (en Instagram, ninguna cuenta pública de empresa o de creador).",
-        "instagram_reconnect_for_discovery": "`409`: leer creadores de Instagram necesita una cuenta de Instagram conectada con el inicio de sesión de Facebook, y esta usa el de Instagram. Vuelve a conectarla con \"Reconectar con el inicio de sesión de Facebook\" en el menú de la cuenta en Conexiones; sus posts y su calendario se mantienen.",
+        "instagram_reconnect_for_discovery": "`409`: leer creadores de Instagram necesita una cuenta de Instagram conectada con el inicio de sesión de Facebook, y esta usa el de Instagram. Vuelve a conectarla con \"Reconectar con el inicio de sesión de Facebook\" en el menú de la cuenta en Conexiones, para lo que hace falta acceso al portfolio empresarial de Meta al que pertenece la cuenta de Instagram; sus posts y su calendario se mantienen.",
         "remote_http_error": "`400` — el servidor del enlace respondió con un error HTTP en vez del archivo.",
         "not_a_file": "`400` — el enlace es una página web, no un archivo.",
         "unsupported_type": "`400` — el archivo no es una imagen, un vídeo o un PDF admitido.",

@@ -24,7 +24,7 @@ import { didYouMean } from '@/lib/connections/closest-account';
 import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
 import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
 import { ownerHasDiscovery } from '@/lib/billing/analytics-access';
-import { instagramCreatorReadsReconnectTarget } from '@/lib/platforms/discovery/instagram-reconnect';
+import { INSTAGRAM_CREATOR_READS_NEEDS, instagramCreatorReadsReconnectTarget } from '@/lib/platforms/discovery/instagram-reconnect';
 import { instagramCreatorReadsReauthUrl } from '@/lib/platforms/discovery/instagram-reconnect-link';
 
 /**
@@ -570,8 +570,8 @@ async function creatorReadsContext(workspaceId: string, actorId: string, inPlay:
         creatorReads: {
           available: false,
           note:
-            'Reading other Instagram creators (fetch_platform_posts with source "account") needs this account on the Facebook-based Instagram login. ' +
-            'One reconnect turns it on; its posts and schedule stay.' +
+            `Reading other Instagram creators (fetch_platform_posts with source "account") needs this account on ${INSTAGRAM_CREATOR_READS_NEEDS}. ` +
+            'Moving it takes a reconnect; its posts and schedule stay.' +
             (url ? '' : ' In Antwork: Connections, the account\'s menu, "Reconnect with Facebook login".'),
           ...(url ? { reauthUrl: url } : {}),
         },
