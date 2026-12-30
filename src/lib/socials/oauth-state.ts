@@ -85,13 +85,15 @@ export function readExpiredConnectState(
  */
 export function readConnectStateOwner(
   raw: string | null | undefined
-): { workspaceId?: string; userId?: string; loginType?: string } | null {
+): { workspaceId?: string; userId?: string; loginType?: string; creatorReadsAccountId?: string } | null {
   const decoded = decodeConnectState(raw);
   if (!decoded) return null;
-  const { workspaceId, userId, loginType } = decoded.claims as {
+  const { workspaceId, userId, loginType, creatorReads, reauthAccountId } = decoded.claims as {
     workspaceId?: unknown;
     userId?: unknown;
     loginType?: unknown;
+    creatorReads?: unknown;
+    reauthAccountId?: unknown;
   };
   return {
     workspaceId: typeof workspaceId === 'string' && workspaceId ? workspaceId : undefined,
@@ -99,6 +101,10 @@ export function readConnectStateOwner(
     // The Meta flow the connect signed (Facebook's split), so a decline or an
     // expired state still says which dialog it came back from.
     loginType: typeof loginType === 'string' && loginType ? loginType : undefined,
+    // The Instagram account a "Reconnect with Facebook login" was for, so a
+    // decline can offer that same reconnect again.
+    creatorReadsAccountId:
+      creatorReads === true && typeof reauthAccountId === 'string' && reauthAccountId ? reauthAccountId : undefined,
   };
 }
 

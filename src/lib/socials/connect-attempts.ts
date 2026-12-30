@@ -84,6 +84,8 @@ export async function recordConnectAttempt(args: {
    * first leg's link carried.
    */
   continuesAttempt?: boolean
+  /** The Instagram reconnect that turns creator reads on, for `nextStepForFailure`. */
+  creatorReads?: boolean
 }): Promise<ConnectDevice | null> {
   // What the started event reports: the given device, with an inherited
   // `client` once the superseded attempt is read.
@@ -108,6 +110,7 @@ export async function recordConnectAttempt(args: {
         surface: args.surface,
         ...(args.loginType ? { loginType: args.loginType } : {}),
         ...(device ? { device } : {}),
+        ...(args.creatorReads ? { creatorReads: true } : {}),
         startedAt,
         status: 'open',
         expireAt: Timestamp.fromMillis(startedAt.toMillis() + ATTEMPT_TTL_MS),
@@ -391,8 +394,19 @@ const FACEBOOK_DECLINED =
 const INSTAGRAM_DECLINED =
   'Instagram reported the sign-in as declined, which usually means a step in Facebook\'s window was missed rather than a no. Two ways on: in Antwork\'s Connections page, "Connect with Instagram\'s own login" (it needs a Professional account, but no Facebook Page or Business portfolio); or a fresh link from get_connection_urls, where in Facebook\'s window, if it offers to continue with previous settings, the user presses Edit settings (or Edit previous settings), not Continue, picks the Business portfolio, ticks the Page linked to their Instagram and the Instagram account itself, and leaves every permission on: Antwork cannot post without them.'
 
-const nextStepForFailure = (platform: string, reason: string | undefined): string =>
+/**
+ * The same decline on "Reconnect with Facebook login", the move that lets an
+ * account read other creators. Instagram's own login cannot do that, so it is
+ * not a way on here (#496). Unified Login needs the Business portfolio that
+ * owns the Instagram account and no Facebook Page:
+ * https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login
+ */
+const INSTAGRAM_CREATOR_READS_DECLINED =
+  'Facebook reported the dialog as declined, which usually means a step in it was missed rather than a no. The Instagram account is still connected as it was; reading other creators stays off, because only the Facebook login allows it and Instagram\'s own login does not. The way on is the same reconnect: "Reconnect with Facebook login" in the account\'s menu on Antwork\'s Connections page. In Facebook\'s window, if it offers to continue with previous settings, the user presses Edit settings (or Edit previous settings), not Continue, picks the Business portfolio that owns their Instagram account (no Facebook Page is needed), ticks the Instagram account itself, and leaves every permission on: Antwork cannot post without them.'
+
+const nextStepForFailure = (platform: string, reason: string | undefined, creatorReads: boolean): string =>
   (reason === 'user_denied' && platform === 'facebook' && FACEBOOK_DECLINED) ||
+  (reason === 'user_denied' && platform === 'instagram' && creatorReads && INSTAGRAM_CREATOR_READS_DECLINED) ||
   (reason === 'user_denied' && platform === 'instagram' && INSTAGRAM_DECLINED) ||
   (reason && FAILURE_NEXT_STEP[reason]) ||
   GENERIC_FAILURE
@@ -491,7 +505,7 @@ export async function recentConnectAttempts(
           outcome: 'failed',
           ...(reason ? { reason } : {}),
           at: isoOf(data.resolvedAt),
-          nextStep: nextStepForFailure(platform, reason),
+          nextStep: nextStepForFailure(platform, reason, data.creatorReads === true),
         })
       } else if (status === 'abandoned') {
         latest.set(platform, { platform, outcome: 'abandoned', at: isoOf(data.resolvedAt), nextStep: nextStepForAbandon(platform) })

@@ -231,8 +231,33 @@ describe('Connect Instagram, tester gate', () => {
     expect(dialog.origin).toBe('https://www.facebook.com')
     expect(verifyConnectState(dialog.searchParams.get('state'))).toMatchObject({ reauthAccountId: 'igl' })
     expect(captureStarted).toHaveBeenCalledWith(
-      expect.objectContaining({ isReconnect: true, loginType: 'unified', loginVariantSource: 'opt_in' }),
+      expect.objectContaining({ isReconnect: true, loginType: 'unified', loginVariantSource: 'opt_in', creatorReads: true }),
     )
+  })
+
+  it('brings a cancelled creator-reads reconnect back naming its account, and no other connect (#496)', async () => {
+    principalUser = 'someone'
+    flagOn = true
+    docs.push({ id: 'igl', workspaceId: 'ws1', platform: 'instagram', loginType: 'instagram_business_login' })
+    docs.push({ id: 'uni', workspaceId: 'ws1', platform: 'instagram', loginType: 'unified_login' })
+    const cancel = async (query: string) => {
+      const first = await instagramConnect(req(`/api/socials/instagram/connect?workspaceId=ws1${query}`))
+      const hop = new URL(first.headers.get('location')!)
+      const dialog = new URL((await unifiedConnect(req(`${hop.pathname}${hop.search}`))).headers.get('location')!)
+      const state = encodeURIComponent(dialog.searchParams.get('state')!)
+      const back = await unifiedCallback(
+        req(`/api/socials/instagram/unified/callback?error=access_denied&error_reason=user_denied&state=${state}`),
+      )
+      return new URL(back.headers.get('location')!).searchParams
+    }
+    const moved = await cancel('&reauthenticate=true&accountId=igl&loginVia=unified')
+    expect(moved.get('declinedVia')).toBe('unified')
+    expect(moved.get('accountId')).toBe('igl')
+    for (const query of ['', '&loginVia=unified', '&reauthenticate=true&accountId=uni']) {
+      const other = await cancel(query)
+      expect(other.get('declinedVia')).toBe('unified')
+      expect(other.get('accountId')).toBeNull()
+    }
   })
 
   it('ignores loginVia=unified on a client link', async () => {

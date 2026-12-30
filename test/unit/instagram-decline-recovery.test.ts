@@ -26,22 +26,31 @@ describe('Instagram decline recovery', () => {
     const cancelled = tab.slice(tab.indexOf("case 'connect_cancelled':"), tab.indexOf("case 'connect_expired':"))
     const guard = cancelled.indexOf("searchParams.get(INSTAGRAM_DECLINED_VIA_PARAM) === 'unified'")
     expect(guard).toBeGreaterThan(-1)
-    expect(cancelled.slice(guard)).toMatch(/^searchParams\.get\(INSTAGRAM_DECLINED_VIA_PARAM\) === 'unified'\) \{\s*setInstagramDeclined\(true\);\s*break;/)
+    expect(cancelled.slice(guard)).toMatch(/^searchParams\.get\(INSTAGRAM_DECLINED_VIA_PARAM\) === 'unified'\) \{\s*setInstagramDeclined\(\{ reconnectId: parseReconnectTarget\(searchParams\.get\('accountId'\)\) \}\);\s*break;/)
     expect(guard).toBeLessThan(cancelled.indexOf('preferInstagramLoginNext()'))
     expect(tab).toContain('cleanParams.delete(INSTAGRAM_DECLINED_VIA_PARAM)')
   })
 
   it('offers Instagram\'s own login first and Facebook again second', () => {
     expect(tab).toContain("handleConnect('instagram', { instagramLogin: true })")
-    expect(tab).toMatch(/onFacebookAgain=\{\(\) => \{\s*setInstagramDeclined\(false\);\s*void handleConnect\('instagram'\);/)
-    expect(panel.indexOf("t('instagramLogin')")).toBeLessThan(panel.indexOf("t('facebookAgain')"))
+    const again = tab.slice(tab.indexOf('onFacebookAgain={() => {'), tab.indexOf('const openPanel ='))
+    expect(again).toMatch(/return;\s*\}\s*void handleConnect\('instagram'\);/)
+    const newConnect = panel.slice(panel.indexOf("title={t('title')}"))
+    expect(newConnect.indexOf("t('instagramLogin')")).toBeGreaterThan(-1)
+    expect(newConnect.indexOf("t('instagramLogin')")).toBeLessThan(newConnect.indexOf("t('facebookAgain')"))
     expect(tab.match(/instagramDeclined && instagramDeclinePanel/g)?.length).toBe(2)
+  })
+
+  it('tries a creator-reads reconnect again as that same reconnect (#496)', () => {
+    const again = tab.slice(tab.indexOf('onFacebookAgain={() => {'), tab.indexOf('const openPanel ='))
+    expect(again).toMatch(/if \(reconnectId\) \{[\s\S]*handleReauthenticateAccount\(reconnectId, name, 'instagram', \{\s*loginVia: 'unified',/)
+    expect(tab).toContain('creatorReads={Boolean(instagramDeclined?.reconnectId)}')
   })
 
   it('ships the copy in both locales, with no em dash', () => {
     for (const messages of [en, es]) {
       const r = messages.socials.instagramDeclineRecovery
-      for (const value of [r.title, r.body, r.instagramLogin, r.facebookIntro, r.step1, r.step2, r.step3, r.facebookAgain, r.dismiss]) {
+      for (const value of [r.title, r.body, r.instagramLogin, r.facebookIntro, r.step1, r.step2, r.step3, r.facebookAgain, r.dismiss, r.creatorReadsTitle, r.creatorReadsBody, r.creatorReadsStep2]) {
         expect(typeof value).toBe('string')
         expect(value.length).toBeGreaterThan(0)
         expect(value).not.toContain('—')

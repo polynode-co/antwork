@@ -71,12 +71,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Facebook client ID not configured' }, { status: 500 });
   }
 
+  // "Reconnect with Facebook login": an account on Instagram's own login moving
+  // here to read other creators, which that login can never do. Kept on the
+  // state and the attempt so a decline offers this reconnect again (#496).
+  const creatorReads = source === 'opt_in' && reauthAccountId !== null;
+
   const state = signConnectState({
     clientLinkId,
     workspaceId,
     userId,
     onboarding,
     reauthAccountId,
+    ...(creatorReads ? { creatorReads } : {}),
   });
   if (!state) {
     return NextResponse.json({ error: 'Server not configured' }, { status: 500 });
@@ -100,6 +106,7 @@ export async function GET(request: NextRequest) {
     switchAccount,
     loginType: 'unified',
     loginVariantSource: source,
+    creatorReads,
     device,
   });
 

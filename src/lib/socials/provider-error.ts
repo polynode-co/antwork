@@ -68,6 +68,8 @@ export function sanitizeProviderCode(error: string | null | undefined): string {
 export function readConnectState(state: string | null | undefined): {
   workspaceId?: string
   userId?: string
+  /** Signed states only: see `readConnectStateOwner`. */
+  creatorReadsAccountId?: string
 } {
   if (!state) return {}
   // Signed `payload.signature` states (every connect since the state was
@@ -108,7 +110,7 @@ export async function respondToProviderError(args: {
   /** Instagram and Facebook only: which Meta flow's callback this is (`login_type`). */
   loginType?: MetaLoginType
 }): Promise<NextResponse> {
-  const { workspaceId, userId } = readConnectState(args.state)
+  const { workspaceId, userId, creatorReadsAccountId } = readConnectState(args.state)
   const denied = isUserDenial(args.error, args.errorReason)
 
   const code = denied ? 'connect_cancelled' : args.failureCode
@@ -127,7 +129,12 @@ export async function respondToProviderError(args: {
   // An Instagram decline in Facebook's dialog (Unified Login) is answered with
   // its own guide (#3067), so Connections needs to know which dialog it was.
   const instagramViaFacebook = denied && args.platform === 'instagram' && args.loginType === 'unified'
-  const query = `error=${code}&platform=${args.platform}${instagramViaFacebook ? `&${INSTAGRAM_DECLINED_VIA_PARAM}=unified` : ''}`
+  // The creator-reads reconnect also names its account, so trying again is that
+  // reconnect and not a new connect (#496).
+  const declined = instagramViaFacebook
+    ? `&${INSTAGRAM_DECLINED_VIA_PARAM}=unified${creatorReadsAccountId ? `&accountId=${encodeURIComponent(creatorReadsAccountId)}` : ''}`
+    : ''
+  const query = `error=${code}&platform=${args.platform}${declined}`
   const redirectUrl = workspaceId
     ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?${query}`
     : `${process.env.APP_URL}/home?${query}`
