@@ -7751,6 +7751,9 @@
       "skipForNow": "Saltar por ahora",
       "skipStep": "Saltar este paso",
       "failed": "No se ha guardado. Revisa tu conexión y vuelve a intentarlo.",
+      "saving": "Guardando…",
+      "slow": "Está tardando más de lo normal. Puedes seguir esperando o volver a intentarlo.",
+      "retry": "Reintentar",
       "yourAi": "tu IA",
       "about": {
         "title": "¿Para quién vas a publicar?",

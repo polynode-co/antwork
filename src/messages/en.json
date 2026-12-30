@@ -7751,6 +7751,9 @@
       "skipForNow": "Skip for now",
       "skipStep": "Skip this step",
       "failed": "That didn't save. Check your connection and try again.",
+      "saving": "Saving…",
+      "slow": "This is taking longer than usual. You can keep waiting or try again.",
+      "retry": "Try again",
       "yourAi": "your AI",
       "about": {
         "title": "Who are you posting for?",

@@ -10,6 +10,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Loader2,
   Moon,
   Sun,
   Sunrise,
@@ -98,6 +99,8 @@ import {
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 const POSTS_POLL_MS = 5000
+/** How long a save may stay pending before Continue offers a retry. */
+const SLOW_SAVE_MS = 8000
 
 const localKey = (uid: string) => `antwork:onboarding-flow:${uid}`
 
@@ -153,10 +156,24 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
 
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-
-  const setAnswers = useCallback((patch: Partial<FlowAnswers>) => {
-    setProgress((p) => (p ? { ...p, answers: { ...p.answers, ...patch } } : p))
+  // A page's answers on their way to the workspace: `slow` once the save has
+  // been pending for SLOW_SAVE_MS, when Continue becomes a retry.
+  const [saving, setSaving] = useState<'saving' | 'slow' | null>(null)
+  // Only the newest save may move the flow on. A retry, an edited answer or
+  // leaving the page makes an older one stale.
+  const saveAttempt = useRef(0)
+  const dropPendingSave = useCallback(() => {
+    saveAttempt.current += 1
+    setSaving(null)
   }, [])
+
+  const setAnswers = useCallback(
+    (patch: Partial<FlowAnswers>) => {
+      dropPendingSave()
+      setProgress((p) => (p ? { ...p, answers: { ...p.answers, ...patch } } : p))
+    },
+    [dropPendingSave]
+  )
 
   /** Saves where they are, here and on the user document; `saved` names an answer just given. */
   const persist = useCallback(
@@ -181,6 +198,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
   const go = useCallback(
     (to: FlowStep, mark?: { skipped?: FlowStep; saved?: FlowStep }) => {
       setFailed(false)
+      dropPendingSave()
       setProgress((p) => {
         if (!p) return p
         const skipped = mark?.skipped
@@ -191,7 +209,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
         return next
       })
     },
-    [persist]
+    [persist, dropPendingSave]
   )
 
   // A plain connect success needs nothing beyond the list's green tick, so the
@@ -243,6 +261,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
       if (!user || !progress || busy) return
       setBusy(true)
       setFailed(false)
+      dropPendingSave()
       if (outcome === 'skipped') {
         trackEvent(EVENTS.ONBOARDING_SKIPPED, { flow: 'v2', step, step_number: index + 1, via: 'skip_for_now' })
       } else {
@@ -272,7 +291,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
         setBusy(false)
       }
     },
-    [user, progress, busy, step, index, steps.length, refreshUserProfile]
+    [user, progress, busy, step, index, steps.length, refreshUserProfile, dropPendingSave]
   )
 
   // ---- What the setup pages wait for -------------------------------------------------------------------------------
@@ -294,6 +313,9 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
 
   // ---- Continue, per page ------------------------------------------------------------------------------------------
 
+  // The saves do not wait for `refreshData`: it reads every workspace and post
+  // again, no later page needs that to open, and it reports its own failures.
+
   const saveAbout = useCallback(async () => {
     if (!currentWorkspace) return
     const website = answers.website ? websiteUrl(answers.website) : ''
@@ -305,7 +327,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
     if (website && website !== currentWorkspace.website) edit.website = website
     if (!Object.keys(edit).length) return
     await DatabaseService.updateWorkspace(currentWorkspace.id, edit)
-    await refreshData()
+    void refreshData()
   }, [answers.website, currentWorkspace, refreshData])
 
   const saveCadence = useCallback(async () => {
@@ -314,20 +336,29 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
       timezone: answers.timezone ?? browserTimeZone(),
       preferredTimes: preferredTimes(answers.slots),
     })
-    await refreshData()
+    void refreshData()
   }, [answers.timezone, answers.slots, currentWorkspace, refreshData])
 
   const withSave = useCallback(
     async (save: () => Promise<void>, extra: Record<string, unknown>) => {
-      setBusy(true)
+      const attempt = ++saveAttempt.current
+      const current = () => saveAttempt.current === attempt
+      setFailed(false)
+      setSaving('saving')
+      const slow = window.setTimeout(() => {
+        if (current()) setSaving('slow')
+      }, SLOW_SAVE_MS)
       try {
         await save()
-        complete(extra)
+        if (current()) complete(extra)
       } catch (error) {
         reportClientFailure(error, 'web_onboarding.save_answers', { step })
-        setFailed(true)
+        if (current()) {
+          setSaving(null)
+          setFailed(true)
+        }
       } finally {
-        setBusy(false)
+        window.clearTimeout(slow)
       }
     },
     [complete, step]
@@ -335,6 +366,8 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
 
   const plan = aiConnectPlan(answers.ai)
   const aiName = plan.kind === 'prompt' ? t('yourAi') : plan.client.name
+
+  const saveLabel = saving === 'saving' ? t('saving') : saving === 'slow' ? t('retry') : t('continue')
 
   // `unlocks` says what enables a Continue that waits on the outside world (shown beside it while disabled).
   const primary: { label: string; icon: 'arrow' | 'check'; disabled: boolean; run: () => void; unlocks?: string } = (() => {
@@ -348,9 +381,9 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
         }
       case 'about':
         return {
-          label: t('continue'),
+          label: saveLabel,
           icon: 'arrow',
-          disabled: busy,
+          disabled: busy || saving === 'saving',
           run: () =>
             answers.kinds?.length || answers.website
               ? void withSave(saveAbout, { value: answers.kinds ?? [] })
@@ -373,9 +406,9 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
         }
       case 'cadence':
         return {
-          label: t('continue'),
+          label: saveLabel,
           icon: 'arrow',
-          disabled: busy,
+          disabled: busy || saving === 'saving',
           run: () => void withSave(saveCadence, { value: answers.postsPerWeek ?? null }),
         }
       case 'connect_ai':
@@ -440,7 +473,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
         if (!primary.disabled) primary.run()
         return
       }
-      if (typing || e.key.length !== 1) return
+      if (typing || e.key.length !== 1 || saving === 'saving') return
       const i = LETTERS.indexOf(e.key.toUpperCase())
       if (i >= 0 && i < letterOptions.length) {
         e.preventDefault()
@@ -449,7 +482,7 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [primary, letterOptions])
+  }, [primary, letterOptions, saving])
 
   if (!progress || !currentWorkspace) return null
 
@@ -763,7 +796,13 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 sm:px-8">
         <div className="mx-auto my-auto flex w-full max-w-[760px] flex-col gap-8 py-8">
-          {page}
+          {/* The answers being saved cannot change under the save. */}
+          <div inert={saving === 'saving'}>{page}</div>
+          {saving === 'slow' && (
+            <p role="status" className="font-sans text-[12.5px] text-ink-soft">
+              {t('slow')}
+            </p>
+          )}
           {failed && (
             <p role="alert" className="font-sans text-[12.5px] text-danger">
               {t('failed')}
@@ -807,11 +846,17 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
           type="button"
           onClick={primary.run}
           disabled={primary.disabled}
+          aria-busy={saving === 'saving'}
           aria-describedby={primary.disabled && primary.unlocks ? 'onboarding-continue-unlocks' : undefined}
-          className="inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-ink bg-flame px-[22px] py-3 font-sans text-[15px] font-semibold text-ink shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)] transition-[transform,box-shadow] duration-100 hover:-translate-y-[1px] hover:shadow-[0_4px_0_0_theme(colors.ink.DEFAULT)] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)]"
+          className={cn(
+            'inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-ink bg-flame px-[22px] py-3 font-sans text-[15px] font-semibold text-ink shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)] transition-[transform,box-shadow] duration-100 hover:-translate-y-[1px] hover:shadow-[0_4px_0_0_theme(colors.ink.DEFAULT)] active:translate-y-[3px] active:shadow-none disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)]',
+            saving === 'saving' ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed disabled:opacity-50'
+          )}
         >
           {primary.label}
-          {primary.icon === 'check' ? (
+          {saving === 'saving' ? (
+            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} aria-hidden />
+          ) : primary.icon === 'check' ? (
             <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden />
           ) : (
             <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden />
