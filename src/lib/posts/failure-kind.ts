@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isTikTokPostingBlocked, isTikTokPendingShareLimit, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookPageTokenMismatch, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isTikTokPostingBlocked, isTikTokPendingShareLimit, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookIdentityCheck, isFacebookPageTokenMismatch, FACEBOOK_CHECKPOINT_ADVICE, FACEBOOK_IDENTITY_CHECK_ADVICE, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -66,7 +66,11 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   // A 400 the user clears in Instagram or Threads, not in the post: neither fix nor reconnect.
   if ((platform === 'instagram' || platform === 'threads') && isInstagramCheckpoint(error.errorMessage || '')) return 'retry';
   // The same on the Facebook login behind a Page (`isFacebookCheckpoint`, #3619), cleared on facebook.com.
-  if (platform === 'facebook' && isFacebookCheckpoint(error.errorMessage || '')) return 'retry';
+  // Also by its advice: a localised message is stored without the subcode that identified it.
+  if (platform === 'facebook' && (error.actionableAdvice === FACEBOOK_CHECKPOINT_ADVICE || isFacebookCheckpoint(error.errorMessage || ''))) return 'retry';
+  // Facebook asking the Page's admin to confirm their identity (`isFacebookIdentityCheck`), cleared in the
+  // Facebook app. Its advice says "reconnecting will not help", so it must beat the reconnect line below.
+  if (platform === 'facebook' && (error.actionableAdvice === FACEBOOK_IDENTITY_CHECK_ADVICE || isFacebookIdentityCheck(error.errorMessage || ''))) return 'retry';
   // An Instagram container still processing (`isInstagramContainerNotReady`): a 400 about timing, not the post.
   if (platform === 'instagram' && isInstagramContainerNotReady(error.errorMessage || '')) return 'retry';
   // Threads losing the container it was asked to publish (`isThreadsContainerNotReady`):

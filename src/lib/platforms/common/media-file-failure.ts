@@ -138,7 +138,25 @@ export function mediaFileAnswerError(platformName: string, file: string, status:
     const code = status === 429 || status >= 500 ? `(${status})` : `HTTP ${status}`;
     return transientError(platformName, file, `a temporary server error or network problem ${code}`);
   }
-  return new MediaFileError(`${platformName} refused ${file} (${status}): ${body.slice(0, 500)}`);
+  return new MediaFileError(`${platformName} refused ${file} (${status}): ${withoutGraphErrorData(body).slice(0, 500)}`);
+}
+
+/**
+ * A Graph error body without `error_data`. Meta puts it before
+ * `error_subcode`, and with code 368 it holds an opaque blob long enough to
+ * push the subcode past the cut above, while the classifiers read the subcode
+ * when the message is not in English. Any other body is returned as it is.
+ */
+function withoutGraphErrorData(body: string): string {
+  try {
+    const parsed = JSON.parse(body) as { error?: { error_data?: unknown } } | null;
+    if (!parsed?.error || typeof parsed.error !== 'object' || !('error_data' in parsed.error)) return body;
+    const { error_data: _dropped, ...error } = parsed.error;
+    return JSON.stringify({ ...parsed, error });
+  } catch {
+    // error-reporting: log-only — a body that is not JSON is kept as it is
+    return body;
+  }
 }
 
 /**

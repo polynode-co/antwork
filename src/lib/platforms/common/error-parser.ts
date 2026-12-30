@@ -280,10 +280,25 @@ export function isFacebookMissingPagePermission(message: string): boolean {
  * Facebook app on your phone…" (reported by a user's AI with
  * report_issue). Nothing in the post is wrong and the connection is fine, so it
  * must not read as bad content (the 400 branch) or as a reconnect.
+ *
+ * Facebook words it in the account's language, so it is read from code 368's
+ * subcode, 4854002, the same in every language. The English wording stays for
+ * a stored message, which is cut before the subcode.
  */
 export function isFacebookIdentityCheck(message: string): boolean {
   const lower = message.toLowerCase()
-  return lower.includes('confirm your identity') && lower.includes('page')
+  return graphSubcode(message) === 4854002 ||
+    (lower.includes('confirm your identity') && lower.includes('page'))
+}
+
+/** The advice for `isFacebookIdentityCheck`. `failureKind` compares against it: a stored localised message has no subcode left to read. */
+export const FACEBOOK_IDENTITY_CHECK_ADVICE =
+  "Facebook is asking this Page's admin to confirm their identity before anything can be published as the Page. Nothing is wrong with the post, and reconnecting will not help. Open the Facebook app on your phone, follow the identity confirmation it shows, then publish again.";
+
+/** The `error_subcode` in a Graph API error body, wherever the body sits in the message; null without one. */
+function graphSubcode(message: string): number | null {
+  const match = message.match(/"error_subcode"\s*:\s*(\d+)/)
+  return match ? Number(match[1]) : null
 }
 
 /**
@@ -359,10 +374,30 @@ export function isInstagramCheckpoint(message: string): boolean {
  * arrived on the photo upload, so it was wrapped as a refusal of the file and
  * told the person to replace an image that was fine. The owner clears it on
  * facebook.com; the token works again once they do, so a reconnect does nothing.
+ * Its subcode, 459, says it in any language.
  */
 export function isFacebookCheckpoint(message: string): boolean {
-  return message.toLowerCase().includes('log in to www.facebook.com')
+  return message.toLowerCase().includes('log in to www.facebook.com') ||
+    (isMetaTokenError(message) && graphSubcode(message) === 459)
 }
+
+/** The advice for `isFacebookCheckpoint`; `failureKind` compares against it, as with `FACEBOOK_IDENTITY_CHECK_ADVICE`. */
+export const FACEBOOK_CHECKPOINT_ADVICE =
+  "Facebook is asking you to confirm something on your Facebook account before apps can post to this Page. Nothing is wrong with the post, and your connection is fine, so reconnecting will not help. Open facebook.com or the Facebook app, follow the notice there, then publish again.";
+
+/** Meta's OAuth code 190, any subcode: the token was not accepted. */
+function isMetaTokenError(message: string): boolean {
+  return /"code"\s*:\s*190\b/.test(message)
+}
+
+/**
+ * The subcodes of code 190 for a token Meta will never accept again:
+ *   460  the password behind it changed,
+ *   463  the session expired,
+ *   467  the person logged out, or the token was otherwise invalidated,
+ *   492  the person is no longer an admin of the Page.
+ */
+export const META_REVOKED_TOKEN_SUBCODES: ReadonlySet<number> = new Set([460, 463, 467, 492]);
 
 /**
  * Meta refusing a token whose session is over: 400, OAuth code 190, "Error
@@ -375,9 +410,13 @@ export function isFacebookCheckpoint(message: string): boolean {
  * Instagram's checkpoint opens with the same words and is not a dead token
  * (`isInstagramCheckpoint`, and Facebook's `isFacebookCheckpoint`): the owner
  * clears a notice, a reconnect does nothing.
+ *
+ * In another language it is read from the subcode (`META_REVOKED_TOKEN_SUBCODES`).
  */
 export function isMetaSessionExpired(message: string): boolean {
-  return message.toLowerCase().includes('error validating access token') &&
+  const subcode = graphSubcode(message)
+  const revoked = isMetaTokenError(message) && subcode !== null && META_REVOKED_TOKEN_SUBCODES.has(subcode)
+  return (revoked || message.toLowerCase().includes('error validating access token')) &&
     !isInstagramCheckpoint(message) && !isFacebookCheckpoint(message)
 }
 
@@ -748,7 +787,7 @@ export function parsePlatformError(
   // Before the expired session below, and before the file refusal it arrives
   // wrapped in (`mediaFileRefusalAdvice`), which would blame the image.
   else if (platform === 'facebook' && isFacebookCheckpoint(errorMessage)) {
-    actionableAdvice = "Facebook is asking you to confirm something on your Facebook account before apps can post to this Page. Nothing is wrong with the post, and your connection is fine, so reconnecting will not help. Open facebook.com or the Facebook app, follow the notice there, then publish again.";
+    actionableAdvice = FACEBOOK_CHECKPOINT_ADVICE;
   }
   // Before the 400 branch, which would call it bad content. After the
   // checkpoint, which opens with the same words (`isMetaSessionExpired`).
@@ -758,7 +797,7 @@ export function parsePlatformError(
   }
   // Before the 400 branch, which would call it bad content.
   else if (platform === 'facebook' && isFacebookIdentityCheck(errorMessage)) {
-    actionableAdvice = "Facebook is asking this Page's admin to confirm their identity before anything can be published as the Page. Nothing is wrong with the post, and reconnecting will not help. Open the Facebook app on your phone, follow the identity confirmation it shows, then publish again.";
+    actionableAdvice = FACEBOOK_IDENTITY_CHECK_ADVICE;
   }
   // Before the 400 branch, which would call it bad content.
   else if (platform === 'facebook' && isFacebookMissingPagePermission(errorMessage)) {
