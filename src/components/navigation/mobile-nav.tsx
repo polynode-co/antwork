@@ -13,13 +13,11 @@ import {
   KeyRound,
   Menu,
   Plus,
-  RectangleHorizontalPlay,
   Settings,
   Share2,
   Webhook,
   type LucideIcon,
 } from 'lucide-react'
-import { useAuth } from '@/components/auth/auth-context'
 import { Link } from '@/i18n/routing'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { isCurrentPage, useReselectPage } from '@/hooks/use-reselect-page'
@@ -46,7 +44,7 @@ import { cn } from '@/lib/utils'
  * billing.
  */
 
-type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'youtube' | 'support' | 'api-keys' | 'webhooks' | 'slack' | 'settings'
+type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support' | 'api-keys' | 'webhooks' | 'slack' | 'settings'
 
 const TITLE_KEYS: Record<Section, string> = {
   home: 'home',
@@ -56,7 +54,6 @@ const TITLE_KEYS: Record<Section, string> = {
   analytics: 'analytics',
   connections: 'connections',
   media: 'media',
-  youtube: 'youtube',
   support: 'support',
   'api-keys': 'apiKeys',
   webhooks: 'webhooks',
@@ -81,7 +78,7 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
   // Compose brings its own bottom bar (Schedule / Post), so the tabs step aside.
   if (section === 'compose') return null
 
-  const moreSections: Section[] = ['analytics', 'connections', 'media', 'youtube', 'support', 'api-keys', 'webhooks', 'slack', 'settings']
+  const moreSections: Section[] = ['analytics', 'connections', 'media', 'support', 'api-keys', 'webhooks', 'slack', 'settings']
   const moreActive = section !== null && moreSections.includes(section)
 
   return (
@@ -167,13 +164,11 @@ function MoreSheet({
   const ts = useTranslations('sidebar')
   const { counts: accountCounts } = useWorkspaceAccountCounts()
   const { subscription } = useSubscriptionContext()
-  const { access: flags } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
   const items: Array<{ key: Section; icon: LucideIcon }> = [
     { key: 'analytics', icon: ChartColumn },
     { key: 'connections', icon: Share2 },
     { key: 'media', icon: ImageIcon },
-    ...(flags.youtubePage ? [{ key: 'youtube' as const, icon: RectangleHorizontalPlay }] : []),
     { key: 'api-keys', icon: KeyRound },
     { key: 'webhooks', icon: Webhook },
   ]

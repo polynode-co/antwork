@@ -2,8 +2,6 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { ownerHasWebhooks } from '@/lib/billing/analytics-access';
 import { buildWebhookEvent, enqueueWebhookEvent } from '@/lib/webhooks/emit';
 import { WEBHOOK_ENDPOINTS_COLLECTION, type WebhookEndpointDoc } from '@/lib/webhooks/types';
-import { isYouTubePlatform } from '@/lib/api-v1/youtube-off-api';
-import { accountPlatforms } from './describe';
 import type { RoutineDoc } from './routines';
 
 /**
@@ -13,9 +11,6 @@ import type { RoutineDoc } from './routines';
  *
  * Read fresh rather than through `emit.ts`'s one-minute cache: this runs once
  * per due time, and an endpoint added a moment ago must get it.
- *
- * `accountIds` leaves YouTube channels out, the same rule as the REST API. The
- * event still goes when that empties the list: the routine is due either way.
  */
 export async function emitRoutineDueWebhook(input: {
   routineId: string;
@@ -31,14 +26,13 @@ export async function emitRoutineDueWebhook(input: {
     .get();
   const targets = snap.docs.filter((d) => ((d.data() as WebhookEndpointDoc).events ?? []).includes('routine.due')).map((d) => d.id);
   if (targets.length === 0) return { queued: 0, reason: 'no_endpoints' };
-  const platforms = await accountPlatforms(doc.accountIds ?? []);
   const event = buildWebhookEvent('routine.due', doc.workspaceId, {
     routine: {
       object: 'routine',
       id: input.routineId,
       name: doc.name,
       brief: doc.brief,
-      accountIds: (doc.accountIds ?? []).filter((id) => !isYouTubePlatform(platforms.get(id))),
+      accountIds: doc.accountIds,
       mode: doc.mode,
       maxPostsPerRun: doc.maxPostsPerRun,
     },

@@ -2,11 +2,9 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 
 /**
  * A small in-memory stand-in for the Admin SDK's Firestore: collections of
- * documents with get / set (merge) / update (dotted paths) / delete and
- * subcollections (stored under `parent/id/name`), queries with
- * `where` (==, in, array-contains, <, <=, >, >=), `orderBy`, `limit` and `select`, a `batch`
- * and a `runTransaction` that runs once, one at a time, as if each saw the
- * others' writes. A filter field may be a dotted path. Enough for unit tests of
+ * documents with get / set (merge) / update / delete, and queries with
+ * `where` (==, in, <, <=, >, >=), `orderBy`, `limit` and `select`, and a
+ * delete-only `batch`. Enough for unit tests of
  * code that reads and writes a few collections; not a full emulator.
  */
 
@@ -22,8 +20,6 @@ function matches(value: unknown, op: string, target: unknown): boolean {
       return a === b
     case 'in':
       return (target as unknown[]).includes(value)
-    case 'array-contains':
-      return Array.isArray(value) && value.includes(target)
     case '<':
       return a !== undefined && a !== null && a < b
     case '<=':
@@ -37,13 +33,7 @@ function matches(value: unknown, op: string, target: unknown): boolean {
   }
 }
 
-/** The value at a dotted path. */
-const at = (doc: Json, path: string): unknown =>
-  path.split('.').reduce<unknown>((value, key) => (value as Json | undefined)?.[key], doc)
-
 export class MemoryFirestore {
-  private lastTransaction: Promise<unknown> = Promise.resolve()
-
   readonly data = new Map<string, Map<string, Json>>()
 
   private col(name: string): Map<string, Json> {
@@ -78,24 +68,15 @@ export class MemoryFirestore {
           if (!prev) throw new Error(`memory-firestore: no document ${name}/${id}`)
           const next: Json = { ...prev }
           for (const [key, value] of Object.entries(patch)) {
-            // `a.b.c` reaches into nested maps, copied on the way down.
-            const path = key.split('.')
-            const field = path.pop()!
-            let target = next
-            for (const step of path) {
-              target[step] = { ...(target[step] as Json | undefined) }
-              target = target[step] as Json
-            }
             // `FieldValue.delete()` removes the field, as the real store does.
-            if (value instanceof FieldValue && value.isEqual(FieldValue.delete())) delete target[field]
-            else target[field] = value
+            if (value instanceof FieldValue && value.isEqual(FieldValue.delete())) delete next[key]
+            else next[key] = value
           }
           db.col(name).set(id, next)
         },
         async delete() {
           db.col(name).delete(id)
         },
-        collection: (sub: string): ReturnType<MemoryFirestore['collection']> => db.collection(`${name}/${id}/${sub}`),
       }
       return ref
     }
@@ -106,7 +87,7 @@ export class MemoryFirestore {
       /** Field masks only trim the payload; the documents returned are the same. */
       select: () => query(filters, order, max),
       async get() {
-        let rows = [...db.col(name).entries()].filter(([, d]) => filters.every(([f, op, v]) => matches(at(d, f), op, v)))
+        let rows = [...db.col(name).entries()].filter(([, d]) => filters.every(([f, op, v]) => matches(d[f], op, v)))
         if (order) {
           const [f, dir] = order
           rows.sort((x, y) => {
@@ -129,27 +110,9 @@ export class MemoryFirestore {
       delete: (ref: { delete: () => Promise<void> }) => {
         pending.push(() => ref.delete())
       },
-      update: (ref: { update: (patch: Json) => Promise<void> }, patch: Json) => {
-        pending.push(() => ref.update(patch))
-      },
-      set: (ref: { set: (doc: Json) => Promise<void> }, doc: Json) => {
-        pending.push(() => ref.set(doc))
-      },
       commit: async () => {
         for (const run of pending) await run()
       },
     }
-  }
-
-  async runTransaction<T>(run: (tx: unknown) => Promise<T>): Promise<T> {
-    const turn = this.lastTransaction.then(async () => {
-      const batch = this.batch()
-      const result = await run({ ...batch, get: (ref: { get: () => Promise<unknown> }) => ref.get() })
-      await batch.commit()
-      return result
-    })
-    // error-reporting: log-only — the caller gets the failure; the queue only waits its turn.
-    this.lastTransaction = turn.catch(() => undefined)
-    return turn
   }
 }

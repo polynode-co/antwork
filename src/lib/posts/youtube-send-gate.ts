@@ -9,8 +9,6 @@ import {
   type YouTubeConsentGrant,
   type YouTubeConsentWrite,
 } from '@/lib/platforms/youtube/consent';
-import { ownsYouTubeApproval } from '@/lib/youtube-uploads/approver';
-import { youtubePageEnabled } from '@/lib/youtube-uploads/switch';
 import { PostingGuardRefusal } from './posting-guards';
 
 /**
@@ -24,9 +22,7 @@ import { PostingGuardRefusal } from './posting-guards';
  *   consent or not: YouTube is not reachable through the API;
  * - a person in the web app (the composer's Publish or Schedule, the Posts
  *   list's Retry: `web_*`; the YouTube approval page: `approval_app`): that
- *   click is the consent, recorded with source `composer` or `app`. With the
- *   YouTube page on, it has to be the owner's click, or the one of whoever
- *   connected the channel;
+ *   click is the consent, recorded with source `composer` or `app`;
  * - a send that carries a consent (`options.consent`: the user's yes in their
  *   AI chat): recorded with source `chat`;
  * - Antwork's own sends (a repeat, a plan restore, the retry of a failure on
@@ -88,9 +84,6 @@ export async function youtubeSendGate(input: {
   if (hasValidYouTubeConsent(post)) return null;
   const person = PERSON_SOURCES[surface];
   const actor = input.actorId || (typeof post.updatedBy === 'string' ? post.updatedBy : '') || input.ownerId;
-  if (person && youtubePageEnabled() && !(await ownsYouTubeApproval(actor, workspaceId, String(post.accountId ?? '')))) {
-    throw new PostingGuardRefusal({ code: 'youtube_approver_only', platform: 'youtube' });
-  }
   if (person) return { write: youtubeConsentWrite(post, { source: person, userId: actor }) };
 
   if (input.options?.onMissing === 'hold') return { hold: 'routine' };

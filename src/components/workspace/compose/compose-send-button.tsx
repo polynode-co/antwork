@@ -26,7 +26,6 @@ export function ComposeSendButton({
   sendBlockedReason,
   isReadOnly,
   updatesScheduled = false,
-  reviewsOnYouTubePage = false,
   isPosting,
   isSavingDraft,
   scheduledDate,
@@ -44,8 +43,6 @@ export function ComposeSendButton({
   isReadOnly: boolean
   /** A scheduled post is open: in schedule mode the send saves it in place ("Update"). */
   updatesScheduled?: boolean
-  /** Only a YouTube version: the press opens it on the YouTube page, and sends nothing. */
-  reviewsOnYouTubePage?: boolean
   isPosting: boolean
   isSavingDraft: boolean
   scheduledDate?: string
@@ -113,8 +110,8 @@ export function ComposeSendButton({
   // the longest label its mode can show, two-digit counts included. When the
   // label grew with the count, "Save draft" beside it slid left, and a click
   // where it had been landed on this button and published (2026-11-20).
-  const widestLabels = [...(reviewsOnYouTubePage ? [t('reviewForYouTube')] : []), t(single), t(all, { count: 88 }), t(partial, { count: 88, total: 88 })]
-  const label = reviewsOnYouTubePage ? t('reviewForYouTube') : sendLabel(single, all, partial)
+  const widestLabels = [t(single), t(all, { count: 88 }), t(partial, { count: 88, total: 88 })]
+  const label = sendLabel(single, all, partial)
 
   const Icon = !scheduling && isPosting ? Loader2 : scheduling ? CalendarClock : Send
   const button = (

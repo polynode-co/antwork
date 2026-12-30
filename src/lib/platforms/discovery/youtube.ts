@@ -34,7 +34,7 @@ interface ChannelItem {
   contentDetails?: { relatedPlaylists?: { uploads?: string } }
 }
 
-export async function ytGet<T>(account: SocialAccount, path: string, params: Record<string, string>): Promise<T> {
+async function ytGet<T>(account: SocialAccount, path: string, params: Record<string, string>): Promise<T> {
   let token = account.accessToken ?? ''
   if (!token || isYouTubeTokenExpired(account)) token = await refreshYouTubeToken(account)
   const url = `${API}/${path}?${new URLSearchParams(params)}`

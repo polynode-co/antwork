@@ -58,24 +58,19 @@ export function publishesWithoutQueue(): boolean {
  * `local-dev` token `oidc-auth.ts` accepts off Cloud Run outside production.
  */
 export function sendToPublishRoute(postId: string, platform: string, attempt: number): void {
-  sendToLocalRoute(`/api/posts/publish/${platform}`, { postId }, attempt);
-}
-
-/** One task's request, sent to this app itself. Nobody waits for it. */
-export function sendToLocalRoute(path: string, body: Record<string, unknown>, attempt = 0): void {
   const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
-  fetch(`${base}${path}`, {
+  fetch(`${base}/api/posts/publish/${platform}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${cronSecret() ?? 'local-dev'}`,
       'X-CloudTasks-TaskRetryCount': String(attempt),
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ postId }),
   }).catch((error: unknown) => {
     // error-reporting: log-only — the next publish-due run sends it again,
     // and gives up on the post once its attempts are spent.
-    console.warn('A task for %s did not reach %s:', path, base, error);
+    console.warn('Publish of %s did not reach %s:', postId, base, error);
   });
 }
 

@@ -62,8 +62,6 @@ export interface SyncWorkflow {
 interface TriggerFilters {
   events?: Array<{ id: string; name?: string; type?: string; properties?: unknown[] }>
   source?: string
-  /** Filters on the person. */
-  properties?: unknown[]
   filter_test_accounts?: boolean
 }
 
@@ -180,9 +178,6 @@ function triggerShape(filters: TriggerFilters | undefined): string {
 export function compareWorkflow(expected: SyncWorkflow, live: Flow): string[] {
   const problems: string[] = []
   if (triggerShape(live.trigger?.filters) !== triggerShape(expected.trigger.filters)) problems.push('trigger differs')
-  // Only where the repo lists them: a workflow it says nothing about keeps its own.
-  const people = expected.trigger.filters.properties
-  if (people && canonical(people) !== canonical(live.trigger?.filters?.properties ?? [])) problems.push('person filters differ')
   const mask = live.trigger_masking ?? null
   const want = expected.trigger_masking
   const same =

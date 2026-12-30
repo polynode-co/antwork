@@ -7,7 +7,6 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { syncAccountQuantity } from '@/lib/billing/account-subscription';
 import { syncExtraAccounts } from '@/lib/billing/pro-subscription';
 import { abandonedAccountFields } from '@/lib/socials/account-billing';
-import { youtubeDeletionStamp } from '@/lib/youtube-data/stamp';
 import { captureAccountCheckoutAbandoned } from '@/lib/billing-analytics';
 import { log } from '@/lib/log';
 import { isBillingOff, stripeSecretKey } from '@/lib/billing/billing-off';
@@ -217,7 +216,7 @@ async function releaseStalePending(dryRun: boolean): Promise<number> {
 
   for (const doc of stale) {
     try {
-      await doc.ref.update({ ...abandonedAccountFields(), ...youtubeDeletionStamp(doc.data(), 'disconnected') });
+      await doc.ref.update(abandonedAccountFields());
       released += 1;
 
       const data = doc.data();

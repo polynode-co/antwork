@@ -31,7 +31,7 @@ export async function generateMetadata({
  * page claimed a fresh revision every month whether or not anything changed.
  * Bump it with any edit to the policy's substance.
  */
-const LAST_UPDATED = new Date('2026-12-29T12:00:00Z');
+const LAST_UPDATED = new Date('2026-12-12T12:00:00Z');
 
 export default async function PrivacyPolicyPage({
   params,

@@ -15,7 +15,6 @@ import { workspaceAccess } from '@/lib/workspace-access';
 import { can } from '@/lib/workspace-roles';
 import { emitAccountEvent } from '@/lib/webhooks/emit';
 import { draftScheduledPostsForAccount } from '@/lib/socials/draft-stranded-posts';
-import { youtubeDeletionStamp } from '@/lib/youtube-data/stamp';
 
 const adminDb = getAdminDb();
 
@@ -89,13 +88,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     // billing state they record.
     const wasPending = account?.billingState === 'pending_payment';
 
-    // A YouTube channel's data is deleted a few days later, unless it is
-    // reconnected (`youtube-data/stamp.ts`). In this write, so a disconnect
-    // cannot succeed without it.
-    await accountRef.update({
-      ...(wasPending ? abandonedAccountFields() : releasedAccountFields()),
-      ...youtubeDeletionStamp(account, 'disconnected'),
-    });
+    await accountRef.update(wasPending ? abandonedAccountFields() : releasedAccountFields());
     if (!alreadyReleased) await emitAccountEvent('account.disconnected', accountId, account?.workspaceId);
 
     // Its scheduled posts can no longer publish; as drafts they wait for a

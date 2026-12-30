@@ -94,7 +94,7 @@ describe('POST /api/v1/media {url}', () => {
     expect(auth).toHaveBeenCalledWith(expect.anything(), { scope: 'media' })
     expect(res.status).toBe(201)
     expect(res.headers.get('X-RateLimit-Limit')).toBe('10000')
-    expect(ingest).toHaveBeenCalledWith({ workspaceId: 'ws-1', userId: 'user-1', sourceUrl: 'https://cdn.example.com/launch.png', savedVia: 'api' })
+    expect(ingest).toHaveBeenCalledWith({ workspaceId: 'ws-1', userId: 'user-1', sourceUrl: 'https://cdn.example.com/launch.png' })
     expect(await res.json()).toEqual({
       object: 'media', id: 'm1', workspaceId: 'ws-1', url: STORED, name: 'launch.png', type: 'image', size: 2048, durationSec: null,
       uploadedAt: '2026-10-22T10:00:00.000Z',

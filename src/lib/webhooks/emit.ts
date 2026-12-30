@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto';
 import { ownerHasWebhooks } from '@/lib/billing/analytics-access';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { serializeAccount, serializePost } from '@/lib/api-v1/serialize';
-import { isYouTubePlatform } from '@/lib/api-v1/youtube-off-api';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { log } from '@/lib/log';
 import { queueSlack, syncSlackForPost } from '@/lib/slack/deliver';
@@ -26,9 +25,6 @@ import {
  *     one read of the workspace's endpoints, cached per instance for a
  *     minute, and nothing else. The post or account is read only when an
  *     endpoint wants the event.
- *
- * YouTube posts and channels send no webhook, the same rule as the REST API
- * (`youtube-off-api.ts`). Slack messages about them are not webhooks and still go.
  *
  * The cache means an endpoint created a moment ago can miss events on another
  * instance for up to `CACHE_TTL_MS`. Acceptable: registration answers with
@@ -151,7 +147,7 @@ function webhookPostEvent(
     const snap = await getAdminDb().collection('posts').doc(postId).get();
     if (!snap.exists) return null;
     const data = snap.data() as Record<string, unknown>;
-    if (data.status !== expected || data.deletedAt || isYouTubePlatform(data.platform)) return null;
+    if (data.status !== expected || data.deletedAt) return null;
     return { post: serializePost(postId, data) };
   });
 }
@@ -165,9 +161,7 @@ export function emitAccountEvent(
   const slack = type === 'account.needs_reconnect' ? queueSlack('reconnect', workspaceId, { accountId }) : Promise.resolve();
   const webhook = emit(type, workspaceId, async () => {
     const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
-    if (!snap.exists) return null;
-    const data = snap.data() as Record<string, unknown>;
-    return isYouTubePlatform(data.platform) ? null : { account: serializeAccount(accountId, data) };
+    return snap.exists ? { account: serializeAccount(accountId, snap.data() as Record<string, unknown>) } : null;
   });
   return Promise.all([webhook, slack]).then(() => undefined);
 }

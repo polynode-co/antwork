@@ -4,9 +4,6 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { sweepAbandonedConnectAttempts } from '@/lib/socials/connect-attempts';
 import { sweepWaitingDrafts } from '@/lib/emails/waiting-drafts';
-import { sweepYouTubeDeletions } from '@/lib/youtube-data/sweep';
-import { sweepYouTubeUploads } from '@/lib/youtube-uploads/sweep';
-import { sweepYouTubeEmails } from '@/lib/youtube-uploads/notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,35 +17,8 @@ async function countWaitingDraftsForEmail(): Promise<void> {
   }
 }
 
-/** Reports its own failed channels; this catch is for a run that could not start. */
-async function deleteDueYouTubeData(): Promise<void> {
-  try {
-    await sweepYouTubeDeletions();
-  } catch (error) {
-    await reportServerError(error, 'cron.youtube_deletion');
-  }
-}
-
-/** The same: failed uploads are reported by the sweep itself. */
-async function settleYouTubeUploads(): Promise<void> {
-  try {
-    await sweepYouTubeUploads();
-  } catch (error) {
-    await reportServerError(error, 'cron.youtube_uploads');
-  }
-}
-
-/** The same: an email that did not go is reported by the sweep itself. */
-async function sendYouTubeEmails(): Promise<void> {
-  try {
-    await sweepYouTubeEmails();
-  } catch (error) {
-    await reportServerError(error, 'cron.youtube_emails');
-  }
-}
-
 /**
- * Abandoned-connect sweep.Called by Cloud Scheduler every 15 minutes.
+ * Abandoned-connect sweep. Called by Cloud Scheduler every 15 minutes.
  *
  * Turns every `social_connect_attempts` document still `open` or `picker` 30
  * minutes after it started into `social_connect_abandoned`
@@ -57,11 +27,6 @@ async function sendYouTubeEmails(): Promise<void> {
  *
  * The drafts count for the "went quiet" email rides here too, because it has
  * to be minutes old when the email sends. See `emails/waiting-drafts.ts`.
- *
- * So does the deletion of YouTube data that is due, for its frequent retries.
- * See `youtube-data/sweep.ts`. And the clean-up of YouTube uploads
- * (`youtube-uploads/sweep.ts`), and the YouTube page's reminder and daily
- * summary emails (`youtube-uploads/notify.ts`).
  */
 export async function GET() {
   try {
@@ -73,9 +38,6 @@ export async function GET() {
     }
 
     await countWaitingDraftsForEmail();
-    await deleteDueYouTubeData();
-    await settleYouTubeUploads();
-    await sendYouTubeEmails();
 
     const result = await sweepAbandonedConnectAttempts();
 
