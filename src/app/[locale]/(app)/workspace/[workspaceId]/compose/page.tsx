@@ -67,8 +67,6 @@ import { blocksInPlaceSave, saveScheduledEdit } from '@/components/workspace/com
 import { selectionForLoadedPost } from '@/components/workspace/compose/loaded-selection'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
-import { accountsForYouTubePage, videoOf, withoutHandedOver } from '@/components/workspace/compose/youtube-handover'
-import { youtubeApi } from '@/components/youtube/youtube-api'
 import { FailedPostNotice, LoadingPostNotice, WaitingPostNotice } from '@/components/workspace/compose/post-notices'
 import { failureAdviceOf, failureHelpOf } from '@/lib/posts/failure-advice'
 import { waitingUntil } from '@/lib/posts/our-side-failure'
@@ -195,7 +193,7 @@ export default function ComposePage() {
   const params = useParams()
   const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string
-  const { user, access } = useAuth()
+  const { user } = useAuth()
 
   const tToasts = useTranslations('compose.toasts')
   const tStorage = useTranslations('media.storage')
@@ -2096,57 +2094,12 @@ export default function ComposePage() {
     [campaignEdit, draftId],
   )
 
-  /**
-   * With the YouTube page on, a YouTube version is handed to that page for its
-   * own approval, and the send goes on with the other accounts. Runs first and
-   * throws when it cannot be handed over, so nothing is sent and nothing typed
-   * is lost. A version without a video stays in the send, which refuses it alone.
-   */
-  const handOverToYouTube = useCallback(async (
-    mediaUrls: string[],
-    at: Date | null,
-    scheduledIn: string[] = [],
-  ): Promise<{ accountIds: string[]; rest: string[]; text: string; texts: Record<string, string>; open: () => void }> => {
-    const nothing = { accountIds: [], rest: selectedPlatforms, text: content, texts: forkedTexts, open: () => {} }
-    const accountIds = accountsForYouTubePage({ enabled: access.youtubePage, accountIds: selectedPlatforms, accounts: socialAccounts, scheduledIn })
-    const video = videoOf(mediaUrls)
-    if (!user || !accountIds.length || !video) return nothing
-    const [accountId, another] = accountIds
-    if (another) throw new ApiResponseError(tToasts('youtube.oneChannel'), 400)
-    const answer = await youtubeApi<{ fileId: string }>(user, workspaceId, '/prepare', {
-      method: 'POST',
-      body: {
-        accountId,
-        url: video,
-        text: forkedTexts[accountId] ?? content,
-        config: editor.buildPlatformMetadata([accountId])[accountId] ?? {},
-        at: at?.toISOString() ?? null,
-        replaces: campaignEdit ? Object.values(campaignEdit.postIdByAccount) : draftId ? [draftId] : [],
-      },
-    })
-    if (!answer.ok) {
-      const known = ['already_approved', 'already_on_youtube', 'channel_not_connected', 'outside_library']
-      throw new ApiResponseError(tToasts(`youtube.${known.includes(answer.code) ? answer.code : 'other'}`), 400, undefined, answer.code)
-    }
-    const rest = selectedPlatforms.filter((id) => id !== accountId)
-    // One account left sends the shared text, so its own copy becomes it.
-    const alone = rest.length === 1
-    return {
-      accountIds,
-      rest,
-      text: alone ? (forkedTexts[rest[0]] ?? content) : content,
-      texts: alone ? {} : Object.fromEntries(Object.entries(forkedTexts).filter(([id]) => id !== accountId)),
-      open: () => router.push(`/workspace/${workspaceId}/youtube?video=${answer.fileId}`),
-    }
-  }, [access.youtubePage, selectedPlatforms, content, forkedTexts, socialAccounts, user, workspaceId, campaignEdit, draftId, editor, router, tToasts])
-
   const handleSuccess = useCallback(async (
     isScheduled: boolean = false,
     result?: CreatePostResponse,
     // The send wrote over the loaded documents (a scheduled post published in
     // place): nothing was replaced, so nothing is deleted.
-    // `handedOver`: accounts whose version went to the YouTube page, so their drafts go.
-    { inPlace = false, handedOver = [] }: { inPlace?: boolean; handedOver?: string[] } = {},
+    { inPlace = false }: { inPlace?: boolean } = {},
   ) => {
     // The same hint MCP and the API give: this copy reads nearly like another
     // recent post on the account. Informational; the post is already saved.
@@ -2168,12 +2121,10 @@ export default function ComposePage() {
           .filter((p) => p.status === 'queued' && p.accountId)
           .map((p) => p.accountId as string)
       : selectedPlatforms
-    const savedVersions: CampaignEdit | null = campaignEdit
-      ?? (draftId ? { campaignId: '', postIdByAccount: { [draftAccountIdRef.current ?? loadedPostRef.current?.accountId ?? '']: draftId } } : null)
     const sourceIds = inPlace
-      ? (savedVersions ? draftsRetiredBySend(savedVersions, handedOver) : [])
+      ? []
       : campaignEdit
-        ? draftsRetiredBySend(campaignEdit, [...sentAccountIds, ...handedOver])
+        ? draftsRetiredBySend(campaignEdit, sentAccountIds)
         : (draftId ? [draftId] : [])
     if (inPlace) {
       statusCheckRef.current = null
@@ -2662,21 +2613,13 @@ export default function ComposePage() {
       }
       const loadedAt = loaded?.scheduledFor ? new Date(loaded.scheduledFor) : null
 
-      // Versions already scheduled are saved in place, YouTube included.
-      const handed = await handOverToYouTube(mediaUrls, publishNow ? null : (wanted ?? loadedAt), sendDraft ? [] : Object.keys(edit.postIdByAccount))
-      if (sendDraft && handed.rest.length === 0) {
-        await handleSuccess(true, { posts: [] }, { inPlace: true, handedOver: handed.accountIds })
-        handed.open()
-        return
-      }
-
       const result = await saveScheduledEdit({
-        edit: sendDraft ? (withoutHandedOver(edit, handed.accountIds) ?? { campaignId: '', postIdByAccount: {} }) : edit,
-        accountIds: handed.rest,
-        text: handed.text,
-        texts: handed.texts,
+        edit,
+        accountIds: selectedPlatforms,
+        text: content,
+        texts: forkedTexts,
         mediaUrls,
-        platformMetadata: editor.buildPlatformMetadata(handed.rest),
+        platformMetadata: editor.buildPlatformMetadata(selectedPlatforms),
         userTags: userTagsRef.current,
         socialAccounts: socialAccountsRef.current,
         stored,
@@ -2722,8 +2665,7 @@ export default function ComposePage() {
         const url = new URL(window.location.href)
         url.searchParams.delete('postId')
         window.history.replaceState({}, '', url.toString())
-        await handleSuccess(!publishNow, sent, { inPlace: true, handedOver: handed.accountIds })
-        handed.open()
+        await handleSuccess(!publishNow, sent, { inPlace: true })
         return
       }
 
@@ -2751,7 +2693,6 @@ export default function ComposePage() {
         url.searchParams.delete('postId')
         window.history.replaceState({}, '', url.toString())
         await handleSuccess(false, sent, { inPlace: true })
-        handed.open()
         return
       }
 
@@ -2778,7 +2719,6 @@ export default function ComposePage() {
       // big workspace that wait read as no answer at all.
       toast.success(tToasts('scheduledPostUpdated', { count: Math.max(ids.length, 1) }))
       await refreshPosts()
-      handed.open()
     } catch (error) {
       if (sendDraft && publishNow) reportClientFailure(error, 'compose.publish_draft_in_place')
       else if (sendDraft) reportClientFailure(error, 'compose.schedule_draft_in_place')
@@ -2805,7 +2745,7 @@ export default function ComposePage() {
     } finally {
       setBusy(false)
     }
-  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, handleSuccess, handOverToYouTube, tToasts, tActions, tOutcome, tAlreadyPublished, router])
+  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, handleSuccess, tToasts, tActions, tOutcome, tAlreadyPublished, router])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {
@@ -2900,15 +2840,8 @@ export default function ComposePage() {
         currentMediaUrlsCount: currentMediaUrls.length
       })
 
-      const handed = await handOverToYouTube(finalMediaUrls, null)
-      if (handed.rest.length === 0) {
-        await handleSuccess(true, { posts: [] }, { handedOver: handed.accountIds })
-        handed.open()
-        return
-      }
-
       // Build platformMetadata from platform-specific configs
-      const platformMetadata = editor.buildPlatformMetadata(handed.rest)
+      const platformMetadata = editor.buildPlatformMetadata(selectedPlatforms)
 
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
@@ -2923,13 +2856,13 @@ export default function ComposePage() {
           userId: user.uid,
           workspaceId,
             content: {
-            text: handed.text,
+            text: content,
             ...(finalMediaUrls.length > 0 && { mediaUrls: finalMediaUrls }),
             // Scoped per target by `createPosts`: only LinkedIn posts keep them.
             ...(userTags.length > 0 && { userTags }),
           },
-          accountIds: handed.rest,
-          ...(Object.keys(handed.texts).length > 0 && { texts: handed.texts }),
+          accountIds: selectedPlatforms,
+          ...(Object.keys(forkedTexts).length > 0 && { texts: forkedTexts }),
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
           publishNow: true, // Execute Cloud Task immediately
@@ -2983,8 +2916,7 @@ export default function ComposePage() {
       // (src/app/api/posts/publish/[platform]/route.ts) owns it now.
       emitPostCreated(result, 'published', finalMediaUrls.length)
 
-      await handleSuccess(false, result, { handedOver: handed.accountIds })
-      handed.open()
+      await handleSuccess(false, result)
     } catch (error) {
       // Only reports when the failure is ours. A 429 plan limit, a 400 from any
       // of the create route's ten validation branches, or "Please reconnect"
@@ -3005,7 +2937,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, editsScheduledSet, draftId, loadedPostStatus, handleUpdateScheduled, uploadMediaFiles, handleSuccess, handOverToYouTube, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, editsScheduledSet, draftId, loadedPostStatus, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
 
   // One send at a time. Each call creates fresh post documents, so a second
   // tap while the first request is in flight is a second post, not a retry:
@@ -3114,15 +3046,8 @@ export default function ComposePage() {
       // Create scheduled post
       const scheduledFor = new Date(`${scheduledDate}T${scheduledTime}:00`)
 
-      const handed = await handOverToYouTube(finalMediaUrls, scheduledFor)
-      if (handed.rest.length === 0) {
-        await handleSuccess(true, { posts: [] }, { handedOver: handed.accountIds })
-        handed.open()
-        return
-      }
-
       // Build platformMetadata from platform-specific configs
-      const platformMetadata = editor.buildPlatformMetadata(handed.rest)
+      const platformMetadata = editor.buildPlatformMetadata(selectedPlatforms)
 
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
@@ -3137,12 +3062,12 @@ export default function ComposePage() {
           userId: user.uid,
           workspaceId,
             content: {
-            text: handed.text,
+            text: content,
             mediaUrls: finalMediaUrls,
             ...(userTags.length > 0 && { userTags }),
           },
-          accountIds: handed.rest,
-          ...(Object.keys(handed.texts).length > 0 && { texts: handed.texts }),
+          accountIds: selectedPlatforms,
+          ...(Object.keys(forkedTexts).length > 0 && { texts: forkedTexts }),
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
@@ -3212,8 +3137,7 @@ export default function ComposePage() {
 
       emitPostCreated(result, 'scheduled', finalMediaUrls.length)
 
-      await handleSuccess(true, result, { handedOver: handed.accountIds })
-      handed.open()
+      await handleSuccess(true, result)
     } catch (error) {
       reportClientFailure(error, 'compose.schedule')
       if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
@@ -3230,7 +3154,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, editsScheduledSet, draftId, loadedPostStatus, handleUpdateScheduled, uploadMediaFiles, handleSuccess, handOverToYouTube, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, editsScheduledSet, draftId, loadedPostStatus, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
 
   const guardedSchedule = useCallback(() => sendOnce(handleSchedule), [sendOnce, handleSchedule])
   const guardedPostNow = useCallback(() => sendOnce(handlePostNow), [sendOnce, handlePostNow])
@@ -3291,12 +3215,6 @@ export default function ComposePage() {
   const dirtySetScheduledDate = useCallback((date: string) => { isDirtyRef.current = true; dropDayFromUrl(); setScheduledDate(date) }, [])
   const dirtySetScheduledTime = useCallback((time: string) => { isDirtyRef.current = true; setScheduledTime(time) }, [])
   const handleUserTagsChange = useCallback((tags: UserTag[]) => { isDirtyRef.current = true; setUserTags(tags) }, [setUserTags])
-
-  // What of this send goes to the YouTube page first: all of it, a version of it, or nothing.
-  const forYouTubePage = editsScheduledSet
-    ? []
-    : accountsForYouTubePage({ enabled: access.youtubePage, accountIds: selectedPlatforms, accounts: socialAccounts })
-  const youtubeReview = !forYouTubePage.length ? null : forYouTubePage.length === selectedPlatforms.length ? 'only' : 'some'
 
   // "Edit post" once the post exists (opened, or saved once); "New post" before.
   const isEditingPost = loadedPostStatus !== null
@@ -3509,7 +3427,6 @@ export default function ComposePage() {
                   : !content.trim() ? <AiDraftingHint workspaceId={workspaceId} />
                   : null
               }
-              youtubeReview={youtubeReview}
               onUnschedule={handleUnschedule}
               isUnscheduling={isUnscheduling}
               chatResetKey={chatResetKey}

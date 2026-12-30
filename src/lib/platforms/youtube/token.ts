@@ -1,67 +1,8 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
-import { reportServerError } from '@/lib/server-error-reporting';
-import { youtubeDeletionStamp } from '@/lib/youtube-data/stamp';
 
 const adminDb = getAdminDb();
-
-function requestToken(refreshToken: string): Promise<Response> {
-  const clientId = process.env.YOUTUBE_CLIENT_ID;
-  const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
-
-  if (!clientId || !clientSecret) {
-    throw new Error('YouTube client configuration missing');
-  }
-
-  return fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      grant_type: 'refresh_token',
-      refresh_token: refreshToken,
-    }),
-  });
-}
-
-/**
- * Whether Google still honours the channel's permission. Writes nothing, so it
- * can ask about a paused account without waking it. `revoked` only on Google's
- * `invalid_grant`: an error about Antwork's own client says nothing about the
- * user's permission, and is `unknown` like an outage.
- */
-export async function youtubeGrantState(refreshToken: string | undefined | null): Promise<'valid' | 'revoked' | 'unknown'> {
-  if (!refreshToken) return 'revoked';
-  try {
-    const response = await requestToken(refreshToken);
-    if (response.ok) return 'valid';
-    const body = (await response.json()) as { error?: string };
-    return body.error === 'invalid_grant' ? 'revoked' : 'unknown';
-  } catch (error) {
-    // error-reporting: log-only — Google did not answer; the caller asks again on its next run.
-    console.warn('[youtube] permission check failed:', error);
-    return 'unknown';
-  }
-}
-
-/**
- * The permission is gone at Google: schedule the deletion of what was stored
- * under it. Never throws, the refresh's own error is what the caller needs; a
- * stamp that did not write is made by the daily `stampRevokedChannels`.
- */
-async function stampRevoked(accountId: string): Promise<void> {
-  try {
-    const ref = adminDb.collection('social_accounts').doc(accountId);
-    const stamp = youtubeDeletionStamp((await ref.get()).data(), 'revoked');
-    if (Object.keys(stamp).length > 0) await ref.update(stamp);
-  } catch (error) {
-    await reportServerError(error, 'youtube_deletion.stamp_revoked');
-  }
-}
 
 /**
  * Refresh YouTube access token using refresh token
@@ -72,7 +13,25 @@ export async function refreshYouTubeToken(account: SocialAccount): Promise<strin
     throw new Error('No refresh token available for YouTube account. Please reconnect your account.');
   }
 
-  const tokenResp = await requestToken(account.refreshToken);
+  const clientId = process.env.YOUTUBE_CLIENT_ID;
+  const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    throw new Error('YouTube client configuration missing');
+  }
+
+  const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: 'refresh_token',
+      refresh_token: account.refreshToken,
+    }),
+  });
 
   if (!tokenResp.ok) {
     const errorText = await tokenResp.text();
@@ -97,8 +56,6 @@ export async function refreshYouTubeToken(account: SocialAccount): Promise<strin
       rawResponse: errorText,
     });
     
-    if (errorData.error === 'invalid_grant') await stampRevoked(account.id);
-
     // Check for non-retryable errors
     if (errorData.error === 'unauthorized_client' || 
         errorData.error === 'invalid_grant' ||

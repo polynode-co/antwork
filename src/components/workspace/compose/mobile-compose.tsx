@@ -131,7 +131,6 @@ export function MobileComposeBar({
   accounts,
   blocked,
   sendBlockedReason = null,
-  reviewsOnYouTubePage = false,
   isPosting,
   onSchedule,
   onPostNow,
@@ -146,8 +145,6 @@ export function MobileComposeBar({
    * `onSendBlockChange`): Schedule and Post are disabled, for every account.
    */
   sendBlockedReason?: string | null
-  /** Only a YouTube version: the press opens it on the YouTube page, and sends nothing. */
-  reviewsOnYouTubePage?: boolean
   isPosting: boolean
   onSchedule?: () => void
   onPostNow?: () => void
@@ -171,8 +168,6 @@ export function MobileComposeBar({
 
   const postLabel = !hasTargets
     ? t('post')
-    : reviewsOnYouTubePage
-    ? t('reviewForYouTube')
     : blocked.length > 0
       ? sendableNames.length === 1
         ? t('postTo', { name: sendableNames[0] })

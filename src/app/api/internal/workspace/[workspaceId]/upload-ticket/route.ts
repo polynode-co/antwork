@@ -3,7 +3,6 @@ import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { parseVideoDetails } from '@/lib/media/video-details';
 import { MAX_TICKET_POSTS, mintUploadTicket } from '@/lib/media/upload-ticket';
 import { queueUploadMissCheck } from '@/lib/media/upload-miss';
 import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-limit';
@@ -17,7 +16,7 @@ import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-l
  * The agent still reads and spends the ticket when the bytes reach its
  * `PUT /uploads/{ticket}`, and builds the address from its own origin.
  *
- * Body: { actorId, postIds?, size?, details? } — the posts the file attaches to (the agent
+ * Body: { actorId, postIds?, size? } — the posts the file attaches to (the agent
  *       checked them), and the file's size when the model gave one.
  * 200:  { ticketId, expiresAt }
  * An address for posts also queues `queueUploadMissCheck`: if no file arrives
@@ -51,9 +50,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         { status: 400 }
       );
     }
-    const details = parseVideoDetails((body.details ?? {}) as Record<string, unknown>);
-    // error-reporting: log-only — details the agent checks before it asks, refused with a code.
-    if (!details.ok) return NextResponse.json({ error: 'invalid_arguments', message: details.message }, { status: 400 });
     if (!(await isWorkspaceMember(actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
@@ -61,7 +57,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!storage.ok) {
       return NextResponse.json(await withWorkspaceOffer(storageRefusalForAgent(storage.refusal), workspaceId, storage.refusal.nextPlan), { status: 402 });
     }
-    const ticket = await mintUploadTicket({ userId: actorId, workspaceId, postIds: postIds as string[], details: details.details });
+    const ticket = await mintUploadTicket({ userId: actorId, workspaceId, postIds: postIds as string[] });
     await queueUploadMissCheck({ ticketId: ticket.ticketId, userId: actorId, workspaceId, postIds: ticket.postIds });
     return NextResponse.json({ ticketId: ticket.ticketId, expiresAt: ticket.expiresAt.toISOString() });
   } catch (error) {

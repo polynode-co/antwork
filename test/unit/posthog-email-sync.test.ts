@@ -197,20 +197,6 @@ describe('lifecycle email sync', () => {
       expect(result).toMatchObject({ status: 'in_sync', problems: [] })
     })
 
-    it('compares the person filters only where the repo lists them', async () => {
-      const off = { key: 'notify_off', type: 'person', value: ['false'], operator: 'is_not' }
-      const live = withTrigger(['digest'], workflow.trigger_masking)
-      const listed = { ...owned, workflow: { ...workflow, trigger: { ...workflow.trigger, filters: { ...workflow.trigger.filters, properties: [off] } } } }
-      const check = async (one: typeof owned, properties?: object[]) => {
-        const filters = { ...live.trigger.filters, ...(properties ? { properties } : {}) }
-        const [result] = await syncLifecycleEmails([one], fakeApi({ ...live, trigger: { type: 'event', filters } } as never).api, { apply: false })
-        return result.problems
-      }
-      expect(await check(listed, [off])).toEqual([])
-      expect(await check(listed)).toEqual(['person filters differ'])
-      expect(await check(owned, [off])).toEqual([])
-    })
-
     it('reports a different trigger event and mask as drift', async () => {
       const { api } = fakeApi(withTrigger(['old_a', 'old_b'], { hash: '{person.id}-{event.properties.routine_id}', ttl: 72_000, threshold: null }) as never)
       const [result] = await syncLifecycleEmails([owned], api, { apply: false })

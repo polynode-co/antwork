@@ -22,7 +22,7 @@ export const createWebhook: EndpointSpec = {
   path: '/webhooks',
   summary: 'Register an https URL to receive signed events. Answers the signing secret once.',
   description:
-    'Deliveries are POSTs with Standard Webhooks headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`). Failed deliveries are retried with backoff for about an hour; 20 undelivered events in a row disable the endpoint. At most 5 per workspace. Nothing is sent about YouTube posts or channels, which are not on this API.',
+    'Deliveries are POSTs with Standard Webhooks headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`). Failed deliveries are retried with backoff for about an hour; 20 undelivered events in a row disable the endpoint. At most 5 per workspace.',
   scope: 'write',
   docs: DOCS,
   body: {

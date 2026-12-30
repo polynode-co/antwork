@@ -3,7 +3,6 @@ import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { EmailService } from '@/services/email-service';
-import { youtubePageEnabled } from '@/lib/youtube-uploads/switch';
 import { youtubeApprovalUrl } from './approval-url';
 
 /**
@@ -62,10 +61,6 @@ function titleOf(post: Record<string, unknown>): string {
   return (title || text).slice(0, 100);
 }
 
-async function localeOf(userId: string): Promise<'en' | 'es'> {
-  return (await getAdminDb().collection('users').doc(userId).get()).data()?.preferredLocale === 'es' ? 'es' : 'en';
-}
-
 export async function notifyYouTubeConsentPending(workspaceId: string, now = Date.now()): Promise<boolean> {
   try {
     const posts = await pendingYouTubeConsentPosts(workspaceId);
@@ -80,7 +75,7 @@ export async function notifyYouTubeConsentPending(workspaceId: string, now = Dat
       workspaceName: typeof workspace.name === 'string' && workspace.name ? workspace.name : 'Antwork',
       posts: posts.map(({ id, data }) => ({ title: titleOf(data), approveUrl: youtubeApprovalUrl(workspaceId, [id]) })),
       batchUrl: youtubeApprovalUrl(workspaceId, posts.map((p) => p.id)),
-      ...(youtubePageEnabled() ? { oneByOne: true, locale: await localeOf(ownerId) } : { locale: 'en' as const }),
+      locale: 'en',
     });
     await captureServer(ownerId, EVENTS.YOUTUBE_CONSENT_EMAIL_SENT, { workspace_id: workspaceId, posts_count: posts.length });
     return true;

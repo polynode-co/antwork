@@ -170,7 +170,7 @@ export async function importRow(input: {
   // Media first: a post without the picture it was planned with is not the post.
   const mediaUrls: string[] = []
   for (const sourceUrl of row.mediaUrls) {
-    const got = await ingestUrl({ workspaceId, userId: ownerId, sourceUrl, savedVia: 'web' })
+    const got = await ingestUrl({ workspaceId, userId: ownerId, sourceUrl })
     if (!got.ok) {
       return { ...base, status: 'failed', code: 'media_failed', mediaCode: got.failure.code }
     }

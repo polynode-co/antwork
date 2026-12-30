@@ -38,7 +38,7 @@ it('stores the link and answers the library file', async () => {
   const res = await call({ url: ' https://cdn.example.com/a.png ' })
   expect(res.status).toBe(201)
   expect(await res.json()).toEqual({ ...media, reused: false })
-  expect(ingest).toHaveBeenCalledWith({ workspaceId: 'ws1', userId: 'u1', sourceUrl: 'https://cdn.example.com/a.png', savedVia: 'web' })
+  expect(ingest).toHaveBeenCalledWith({ workspaceId: 'ws1', userId: 'u1', sourceUrl: 'https://cdn.example.com/a.png' })
 })
 
 it('answers the link\'s own failure with its code', async () => {

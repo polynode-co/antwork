@@ -137,9 +137,7 @@ module.exports = {
     '/en/brand-setup/*',
     '/es/brand-setup/*',
     '/en/data-deletion-status',
-    '/en/data-deletion-confirm',
     '/es/data-deletion-status',
-    '/es/data-deletion-confirm',
     '/en/usage',
     '/es/usage',
     // Also exclude non-locale paths (will be redirected)
@@ -152,7 +150,6 @@ module.exports = {
     '/workspace/*',
     '/brand-setup/*',
     '/data-deletion-status',
-    '/data-deletion-confirm',
     '/usage',
     // Exclude /en/* public routes since English is the default locale (localePrefix: 'as-needed')
     // These URLs redirect to the non-prefixed versions and should not be in sitemap
@@ -223,7 +220,6 @@ module.exports = {
           '/settings/*',
           '/usage',
           '/data-deletion-status',
-          '/data-deletion-confirm',
           '/verify-email',
         ],
       }] : []),
@@ -261,7 +257,6 @@ module.exports = {
             '/settings/*',
             '/usage',
             '/data-deletion-status',
-            '/data-deletion-confirm',
             // Client links: the URL is the access, so a leaked one must not
             // be fetched by crawlers at all, whatever its noindex says.
             '/client/',
@@ -367,7 +362,6 @@ module.exports = {
         // Routes to exclude from sitemap (authenticated/private pages)
         const excludedRoutes = [
           '/data-deletion-status',
-          '/data-deletion-confirm',
           '/reset-password',
           '/verify-email',
           '/oauth/consent',

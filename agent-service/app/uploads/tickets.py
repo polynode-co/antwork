@@ -82,22 +82,19 @@ class UploadTicket:
     wid: str
     post_ids: tuple[str, ...]
     expire_at: datetime
-    # Title, description and suggested time for a video, checked when the ticket was minted.
-    details: dict | None = None
 
 
 def _parse(ticket_id: str, data: dict | None) -> UploadTicket:
     if not data:
         raise InvalidTicket("unknown")
     uid, wid, post_ids, expire_at = data.get("uid"), data.get("wid"), data.get("post_ids") or [], data.get("expireAt")
-    details = data.get("details")
     if not (isinstance(uid, str) and uid and isinstance(wid, str) and wid):
         raise InvalidTicket("missing owner")
     if not isinstance(post_ids, list) or not all(isinstance(p, str) for p in post_ids):
         raise InvalidTicket("bad post_ids")
     if not isinstance(expire_at, datetime):
         raise InvalidTicket("no expiry")
-    return UploadTicket(ticket_id, uid, wid, tuple(post_ids[:MAX_TICKET_POSTS]), expire_at, details if isinstance(details, dict) else None)
+    return UploadTicket(ticket_id, uid, wid, tuple(post_ids[:MAX_TICKET_POSTS]), expire_at)
 
 
 def get_upload_ticket(ticket_id: str, *, now: float | None = None) -> UploadTicket:

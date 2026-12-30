@@ -89,7 +89,7 @@ describe('POST /api/v1/media {urls}', () => {
     expect(auth).toHaveBeenCalledWith(expect.anything(), { scope: 'media' })
     expect(status).toBe(201)
     expect(ingest.mock.calls.map((c) => c[0].sourceUrl)).toEqual(links(1, 2, 3))
-    expect(ingest).toHaveBeenCalledWith({ workspaceId: 'ws-1', userId: 'user-1', sourceUrl: links(1)[0], savedVia: 'api' })
+    expect(ingest).toHaveBeenCalledWith({ workspaceId: 'ws-1', userId: 'user-1', sourceUrl: links(1)[0] })
     expect(body.object).toBe('media_batch')
     expect(body.media.map((m: { id: string }) => m.id)).toEqual(['m1', 'm2', 'm3'])
     expect(body.results[0]).toMatchObject({ sourceUrl: links(1)[0], status: 'stored', reused: false, media: { object: 'media', id: 'm1', url: stored(1) } })
