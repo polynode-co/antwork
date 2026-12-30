@@ -1,8 +1,8 @@
 /**
- * The Perplexity plugin switch (`perplexityPluginEnabled`): the plugin page
- * and its ZIP depend on polynode-co/antwork-skills#36, so prd serves the
- * connector-only page and the download 404s until that PR ships. On
- * everywhere else, and PERPLEXITY_PLUGIN_ENABLED overrides either way.
+ * The Perplexity plugin switch (`perplexityPluginEnabled`): the page leads
+ * with the official listing either way, and the switch decides whether the
+ * plugin and its ZIP are offered under it. Off in prd, where the download
+ * 404s, on everywhere else; PERPLEXITY_PLUGIN_ENABLED overrides either way.
  */
 import { PERPLEXITY_PLUGIN_DOWNLOAD_PATH, perplexityPluginEnabled } from '@/lib/perplexity-plugin'
 import { resetPerplexityPluginCache } from '@/lib/perplexity-plugin-zip'
@@ -54,13 +54,12 @@ describe('off (prd until antwork-skills#36)', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it.each(['en', 'es'] as const)('the %s page is the custom connector, with nothing pointing at the download', async (locale) => {
+  it.each(['en', 'es'] as const)('the %s page is the listing and the custom connector, with nothing pointing at the download', async (locale) => {
     const angle = await resolveClientAngle('perplexity', locale)
-    expect(angle.pluginDownload).toBeUndefined()
-    expect(angle.otherPaths).toBeUndefined()
+    expect(angle.steps[1].title).toContain('Connect')
+    expect(angle.otherPaths?.items.map((i) => i.copy)).toEqual([ANTWORK_MCP_URL])
     expect(angle.metaTitle).toBeUndefined()
     expect(angle.heroPrefix).toBeUndefined()
-    expect(angle.steps.some((s) => s.body.includes(ANTWORK_MCP_URL))).toBe(true)
     const text = JSON.stringify(angle)
     expect(text).not.toContain(PERPLEXITY_PLUGIN_DOWNLOAD_PATH)
     expect(text).not.toContain('antwork-perplexity-plugin.zip')
@@ -78,9 +77,10 @@ describe('on (dev, and prd once #36 ships)', () => {
     expect(res.headers.get('Content-Type')).toBe('application/zip')
   })
 
-  it.each(['en', 'es'] as const)('the %s page leads with the plugin download', async (locale) => {
+  it.each(['en', 'es'] as const)('the %s page offers the plugin under the listing', async (locale) => {
     const angle = await resolveClientAngle('perplexity', locale)
-    expect(angle.pluginDownload?.href).toBe(PERPLEXITY_PLUGIN_DOWNLOAD_PATH)
-    expect(angle.otherPaths?.items).toHaveLength(2)
+    expect(angle.steps[1].title).toContain('Connect')
+    expect(angle.otherPaths?.items).toHaveLength(3)
+    expect(angle.otherPaths?.items[0].link?.href).toBe(PERPLEXITY_PLUGIN_DOWNLOAD_PATH)
   })
 })

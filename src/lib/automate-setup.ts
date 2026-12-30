@@ -66,8 +66,8 @@ export function automateHeroHref(client: string, page: AutomatePage): string {
  * again, same label, same link, same `ai_connect_attempted` (only `ConnectCta`
  * sends one; the plain links send nothing, here as in the hero).
  *
- * - `connect`: Claude and ChatGPT, a `ConnectCta` (claude.ai's dialog with the
- *   URL copied, ChatGPT's official app listing).
+ * - `connect`: Claude, ChatGPT and Perplexity's hub, a `ConnectCta` to the
+ *   client's official listing.
  * - `link`: everyone else, always `#connect`, the setup band. Deliberately NOT
  *   `automateHeroHref`: on a Cursor or VS Code hub that is the `cursor://` /
  *   `vscode:` install link, which does nothing on a phone, and the bar only
@@ -76,12 +76,13 @@ export function automateHeroHref(client: string, page: AutomatePage): string {
  * - null: a Claude leaf, whose setup card owns its bar (`ClaudeLeafSetup`,
  *   with the "Back to the Claude app" return state), or an unknown client.
  */
-export type PhoneBar = { kind: 'connect'; client: 'claude-desktop' | 'chatgpt' } | { kind: 'link'; href: string }
+export type PhoneBar = { kind: 'connect'; client: 'claude-desktop' | 'chatgpt' | 'perplexity' } | { kind: 'link'; href: string }
 
 export function phoneBarFor(client: string, page: AutomatePage): PhoneBar | null {
   if (!MCP_CLIENTS.some((c) => c.id === client)) return null
   if (page === 'leaf' && claudeAiSetupHref(client) !== null) return null
   if (client === 'claude-desktop' || client === 'chatgpt') return { kind: 'connect', client }
+  if (client === 'perplexity' && page === 'hub') return { kind: 'connect', client }
   return { kind: 'link', href: '#connect' }
 }
 

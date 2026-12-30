@@ -5,9 +5,9 @@
  * by hand.
  *
  * A listing belongs here only while its public URL opens signed out. Checked
- * 2026-12-23: both below open; Cursor's marketplace, Perplexity's plugin
- * directory and ClawHub have no Antwork page, so those clients keep their
- * own steps.
+ * 2026-12-23 (Claude, ChatGPT) and 2026-12-30 (Perplexity): all below open.
+ * On 2026-12-23 Cursor's marketplace and ClawHub had no Antwork page, so
+ * those clients keep their own steps.
  *
  * This module imports nothing, so `mcp-install.ts` and client components can
  * both read it.
@@ -28,6 +28,15 @@ export const CLAUDE_PLUGIN_LISTING_URL = 'https://claude.com/marketplace/plugins
 export const CHATGPT_APP_LISTING_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80'
 
 /**
+ * Antwork's connector in Perplexity's directory. Its button connects it
+ * ("Sign in to connect" when signed out of Perplexity). The listing carries
+ * Antwork's tools, not the workflow skills, which only the plugin adds
+ * (`perplexity-plugin.ts`). An unknown name there still answers 200, with
+ * "This connector is unavailable" drawn by script, so check it in a browser.
+ */
+export const PERPLEXITY_LISTING_URL = 'https://www.perplexity.ai/plugins/connectors/antwork'
+
+/**
  * Listing per client id (`McpClientId`). OpenAI dots use the plugins enabled
  * in ChatGPT, so they share ChatGPT's listing.
  */
@@ -35,6 +44,7 @@ export const OFFICIAL_LISTING_URLS: Readonly<Record<string, string>> = {
   'claude-desktop': CLAUDE_PLUGIN_LISTING_URL,
   chatgpt: CHATGPT_APP_LISTING_URL,
   'openai-dots': CHATGPT_APP_LISTING_URL,
+  perplexity: PERPLEXITY_LISTING_URL,
 }
 
 /** The client's official listing, or null when it has none. */
