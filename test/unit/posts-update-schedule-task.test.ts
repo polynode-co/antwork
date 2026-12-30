@@ -238,6 +238,36 @@ describe('PUT /api/posts/update scheduling', () => {
     expect(stored.status).toBe('draft')
   })
 
+  describe('a post that failed before', () => {
+    const failure = {
+      platformStatus: { instagram: { status: 'failed', errorMessage: 'Refused', actionableAdvice: 'Wait' } },
+      errorMessage: 'Refused',
+    }
+    const at = () => new Date(Date.now() + 5 * DAY).toISOString()
+
+    it('loses its old failure when it is rescheduled', async () => {
+      stored = { ...stored, ...failure, status: 'failed' }
+      const res = await send({ status: 'scheduled', scheduledFor: at() })
+      expect(res.status).toBe(200)
+      expect(stored).toMatchObject({ status: 'scheduled', platformStatus: '__delete__', errorMessage: '__delete__' })
+    })
+
+    it('gets it back when the task cannot be minted', async () => {
+      stored = { ...stored, ...failure, status: 'failed' }
+      mint.mockRejectedValueOnce(new Error('PERMISSION_DENIED'))
+      const res = await send({ status: 'scheduled', scheduledFor: at() })
+      expect(res.status).toBe(500)
+      expect(stored).toMatchObject({ status: 'failed', ...failure })
+    })
+
+    it('keeps it when the post is committed again on the task it has', async () => {
+      stored = { ...stored, ...failure, status: 'scheduled', cloudTaskName: 'tasks/old' }
+      await send({ status: 'scheduled' })
+      expect(mint).not.toHaveBeenCalled()
+      expect(stored).toMatchObject(failure)
+    })
+  })
+
   it('cancels the task when a scheduled post moves back to draft (changed: the task stayed queued)', async () => {
     stored = { ...stored, status: 'scheduled', cloudTaskName: 'tasks/old' }
     const res = await send({ status: 'draft' })

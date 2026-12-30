@@ -38,8 +38,29 @@ export interface SchedulePostResult {
 }
 
 /**
+ * The last attempt's failure stored on the post (`platformStatus`,
+ * `errorMessage`), or null when there is none to clear. A post with any
+ * `success` entry is left alone: the publish worker reads that entry to never
+ * send the post twice.
+ */
+function lastFailure(post: Record<string, unknown>): { platformStatus?: unknown; errorMessage?: unknown } | null {
+  const { platformStatus, errorMessage } = post;
+  const entries = platformStatus && typeof platformStatus === 'object' ? Object.values(platformStatus) : [];
+  if (entries.some((e) => e === 'success' || (e as { status?: unknown } | null)?.status === 'success')) return null;
+  const failure = {
+    ...(entries.length > 0 ? { platformStatus } : {}),
+    ...(errorMessage ? { errorMessage } : {}),
+  };
+  return Object.keys(failure).length > 0 ? failure : null;
+}
+
+/**
  * Commit an existing post to `scheduled` (or `published`) and give it the Cloud
  * Task that publishes it.
+ *
+ * A post that failed before is a new send: its old failure is cleared in the
+ * same write as the commit, as a retry does (`requeueFailedPost`), so no
+ * surface shows the failure, or offers a Retry, on a post that is scheduled.
  *
  * The one sequence behind every "schedule this post" on the server: the agent's
  * `schedule-post` route, a web edit that schedules or reschedules
@@ -68,6 +89,10 @@ export async function schedulePostById(input: SchedulePostInput): Promise<Schedu
   const toStatus = input.toStatus ?? 'scheduled';
   const postRef = getAdminDb().collection('posts').doc(postId);
 
+  // Only for a new send. A re-commit that keeps its task (`mintTask: false`)
+  // is the same one, so what its attempts recorded stays.
+  const failure = toStatus === 'scheduled' && input.mintTask !== false ? lastFailure(previous) : null;
+
   const committed = await commitPost({
     postId,
     ownerId,
@@ -77,6 +102,7 @@ export async function schedulePostById(input: SchedulePostInput): Promise<Schedu
     surface,
     actorId: input.actorId,
     movingPostIds: input.movingPostIds,
+    ...(failure ? { fields: { platformStatus: FieldValue.delete(), errorMessage: FieldValue.delete() } } : {}),
     ...(input.youtube ? { youtube: input.youtube } : {}),
   });
   // Optional chaining: a mocked `commitPost` in older tests answers nothing.
@@ -92,6 +118,7 @@ export async function schedulePostById(input: SchedulePostInput): Promise<Schedu
       await postRef.update({
         status: previous.status ?? 'draft',
         scheduledFor: previous.scheduledFor ?? FieldValue.delete(),
+        ...(failure ?? {}),
         updatedAt: new Date(),
       });
       throw error;
