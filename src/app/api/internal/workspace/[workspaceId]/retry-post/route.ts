@@ -12,6 +12,7 @@ import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { agentPendingApprovalBody } from '@/lib/posts/send-refusal-payload';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
+import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
 import { agentYouTubeOptions } from '@/lib/platforms/youtube/consent-input';
 
 const adminDb = getAdminDb();
@@ -147,6 +148,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       scheduledFor: scheduledFor.toISOString(),
       platform,
       message: 'Post rescheduled for retry',
+      // A first comment the publish will not post, said as on a first send (#493).
+      ...((await firstCommentCheck(params.workspaceId, {
+        actorId: typeof actorId === 'string' && actorId ? actorId : null,
+      })(postData.platformMetadata, postAccountId(postData))) ?? {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.retry_post', {

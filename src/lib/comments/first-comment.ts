@@ -96,6 +96,25 @@ export function firstCommentReconnectNote(platform: string): string {
 }
 
 /**
+ * Said to an AI or an API caller who sets a first comment where Antwork cannot
+ * comment for this account and no reconnect changes that: the publish would
+ * skip it as `unsupported`. Null when the publish would try it, or when a
+ * reconnect fixes it (`firstCommentNeedsReconnect`). The setting is kept.
+ */
+export function firstCommentUnavailableNote(
+  platform: string,
+  account: Pick<SocialAccount, 'accountType'> & Partial<SocialAccount>,
+): string | null {
+  if (!supportsFirstComment(platform) || !('skip' in firstCommentCommenter(platform, account))) return null;
+  const name = nameOf(platform);
+  return (
+    `firstComment was saved, but it will not be posted: commenting on ${name} needs a permission Antwork does not ask for on ` +
+    'this account yet, so neither a reconnect nor a plan change makes it post. The post itself publishes as usual. Once it is live, ' +
+    `the comment can be added by hand in ${platform === 'youtube' ? 'YouTube Studio' : `the ${name} app`}.`
+  );
+}
+
+/**
  * Waits, in seconds, before each new try when the network answers "no such
  * post" to a post it has just published. LinkedIn does not show a video post
  * to the comments API until it has processed the video, and answers 404 until

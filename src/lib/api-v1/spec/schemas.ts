@@ -343,7 +343,8 @@ export const schemas: { [name: string]: JsonSchema } = {
           'Set when the post has `options.<platform>.firstComment` that will not post. The workspace owner is on Free (with `upgradeUrl`): ' +
           'the setting is kept, but the first comment is a paid-plan feature, so the post publishes without it until the owner upgrades. ' +
           'Or the account was connected before Antwork asked the network for permission to comment (with `reconnectUrl`): the post ' +
-          'publishes, and the network refuses the comment until the account is reconnected.',
+          'publishes, and the network refuses the comment until the account is reconnected. ' +
+          'Or, with neither link, Antwork cannot comment on that network for the account yet: the post publishes without it.',
       },
       upgradeUrl: { type: 'string', description: 'With a Free `firstCommentNote`: the plan page.' },
       reconnectUrl: { type: 'string', description: 'With a permission `firstCommentNote`: the Connections page, where the account is reconnected.' },

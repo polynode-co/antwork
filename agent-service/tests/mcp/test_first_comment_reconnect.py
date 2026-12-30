@@ -45,3 +45,65 @@ async def test_each_scheduled_entry_of_a_batch_carries_the_note(monkeypatch):
     assert first["firstCommentNote"] == NOTE["firstCommentNote"]
     assert first["reconnectUrl"] == NOTE["reconnectUrl"]
     assert "firstCommentNote" not in second and "reconnectUrl" not in second
+
+
+#: An account Antwork cannot comment for yet (#493): the note alone, no link.
+UNAVAILABLE = {"firstCommentNote": "firstComment was saved, but it will not be posted: ..."}
+
+
+async def _no_stamp(payload, _wid, **_):
+    return payload
+
+
+async def _no_offer(response, _wid, _ids):
+    return response
+
+
+def _yt(post_id: str) -> dict:
+    return {"id": post_id, "platform": "youtube", "status": "draft"}
+
+
+def test_a_schedules_row_keeps_the_note():
+    assert {"firstCommentNote", "upgradeUrl", "reconnectUrl"} <= set(server._SCHEDULE_ROW_KEYS)
+
+
+async def test_a_single_publish_carries_the_note(monkeypatch):
+    async def queue(_wid, _post_id, _settings):
+        return {"success": True, **UNAVAILABLE}
+
+    async def wait(_post_id, _platforms, timeout_seconds=0):
+        return {"complete": True, "platformStatus": {"youtube": {"status": "success", "publishedUrl": "https://youtu.be/v1"}}}
+
+    monkeypatch.setattr(server, "_queue_publish", queue)
+    monkeypatch.setattr(server, "_wait_for_publish_completion", wait)
+    monkeypatch.setattr(server, "_with_first_publish_offers", _no_offer)
+    monkeypatch.setattr(server, "_stamp_connections", _no_stamp)
+    out = await server._publish_single(_yt("p1"), "ws1")
+    assert out["firstCommentNote"] == UNAVAILABLE["firstCommentNote"]
+    assert "reconnectUrl" not in out and "upgradeUrl" not in out
+
+
+async def test_each_published_entry_of_a_batch_carries_the_note(monkeypatch):
+    async def resolve(_wid=None):
+        return "ws1"
+
+    async def targets(_wid, ids, _campaign):
+        return [_yt(i) for i in ids], []
+
+    async def queue(_wid, post_id, _settings):
+        return {"success": True, **UNAVAILABLE} if post_id == "p1" else {"success": True}
+
+    async def wait(live):
+        return {pid: {"youtube": {"status": "success", "publishedUrl": f"https://youtu.be/{pid}"}} for pid in live}
+
+    monkeypatch.setattr(server, "_resolve_wid", resolve)
+    monkeypatch.setattr(server, "_resolve_campaign_targets", targets)
+    monkeypatch.setattr(server, "_queue_publish", queue)
+    monkeypatch.setattr(server, "_wait_for_campaign_completion", wait)
+    monkeypatch.setattr(server, "_with_first_publish_offers", _no_offer)
+    monkeypatch.setattr(server, "_stamp_connections", _no_stamp)
+    context.set_user_context("u1", ["read", "write", "publish"])
+    out = await server.publish_post(post_ids=["p1", "p2"])
+    first, second = out["posts"]
+    assert first["firstCommentNote"] == UNAVAILABLE["firstCommentNote"]
+    assert "firstCommentNote" not in second
