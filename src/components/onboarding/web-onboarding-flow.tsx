@@ -1012,15 +1012,19 @@ function TimeZoneSelect({ value, onChange }: { value: string; onChange: (value: 
   )
 }
 
-/** The live check: a pulsing wait that turns green when the thing lands. */
+/**
+ * The live check: a pulsing wait that turns green when the thing lands. The wait
+ * is plain text, since a box around it reads as a button or a field. Its border
+ * is transparent so the line keeps its height when the green box appears.
+ */
 function LiveStatus({ done, waiting, doneText }: { done: boolean; waiting: string; doneText: string }) {
   return (
     <div
       role="status"
       aria-live="polite"
       className={cn(
-        'flex items-center gap-2.5 rounded-[6px] border-[1.5px] px-3.5 py-3 font-sans text-[14px]',
-        done ? 'border-ok bg-[#E8F3EC] font-semibold text-ink' : 'border-rule-strong bg-white text-ink-soft'
+        'flex items-center gap-2.5 rounded-[6px] border-[1.5px] py-3 font-sans text-[14px]',
+        done ? 'border-ok bg-[#E8F3EC] px-3.5 font-semibold text-ink' : 'border-transparent text-ink-soft'
       )}
     >
       {done ? (
