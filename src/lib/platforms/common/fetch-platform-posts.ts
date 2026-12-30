@@ -5,6 +5,7 @@ import { previewUrlFor } from '@/lib/media/preview-url'
 import { getFetcher, getRefreshFn } from '@/lib/platforms/common/post-fetchers'
 import { ensureValidToken } from '@/lib/platforms/common/token-utils'
 import { isPlatformReadError } from '@/lib/platforms/common/platform-read-error'
+import { facebookPostRef, findOwnFacebookReel, findPublishedFacebookPost, isFacebookRow } from '@/lib/platforms/facebook/own-post'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 
 /**
@@ -238,6 +239,8 @@ export async function fetchPlatformPosts(input: {
   platform: string
   maxPosts: number
   cursor?: string
+  /** Facebook: posts with no caption too, for finding a post rather than reading its text. */
+  includeCaptionless?: boolean
 }): Promise<FetchPlatformPostsOutcome> {
   const { workspaceId, accountId, platform, maxPosts } = input
   const db = getAdminDb()
@@ -292,7 +295,7 @@ export async function fetchPlatformPosts(input: {
       posts = page.posts
       if (page.nextCursor) nextCursor = encodePostsCursor(accountId, platform, page.nextCursor)
     } else {
-      posts = await fetcher.fetchHistoricalPosts(refreshedAccount, { maxPosts })
+      posts = await fetcher.fetchHistoricalPosts(refreshedAccount, { maxPosts, ...(input.includeCaptionless ? { includeCaptionless: true } : {}) })
     }
   } catch (error) {
     // error-reporting: log-only — the platform said no (a lock, a limit, its
@@ -376,6 +379,11 @@ function samePermalink(a: unknown, b: string): boolean {
  * and the AI has usually just listed them); otherwise the newest
  * `ownPostLookupMax(platform)` are read, a page of 25 at a time where reads
  * page back. A post older than those is not found.
+ *
+ * Facebook: a post is also known by its bare id, and a Reel by its video id,
+ * which the feed does not carry (`facebook/own-post.ts`). What Antwork
+ * published from the account is looked at first, at any age, and the Page's
+ * own Reels last.
  */
 export async function findOwnPlatformPost(input: {
   workspaceId: string
@@ -385,13 +393,21 @@ export async function findOwnPlatformPost(input: {
 }): Promise<OwnPlatformPostLookup> {
   const { workspaceId, accountId, platform, idOrPermalink } = input
   const wanted = idOrPermalink.trim()
+  const facebookRef = platform === 'facebook' ? facebookPostRef(wanted) : null
   const match = (posts: unknown[]): string | null => {
     for (const post of posts) {
       const row = post as Partial<PlatformPostRow> | null
       const id = typeof row?.id === 'string' ? row.id : ''
-      if (id && (id === wanted || samePermalink(row?.permalink, wanted))) return id
+      if (!id) continue
+      if (facebookRef ? isFacebookRow(facebookRef, { id, permalink: row?.permalink }) : id === wanted || samePermalink(row?.permalink, wanted)) return id
     }
     return null
+  }
+
+  if (facebookRef) {
+    const account = await ownAccount(workspaceId, accountId)
+    const published = account ? await findPublishedFacebookPost(account, facebookRef) : null
+    if (published) return { ok: true, id: published }
   }
 
   const kept = await keptRead(accountId, platform)
@@ -400,14 +416,39 @@ export async function findOwnPlatformPost(input: {
 
   let cursor: string | undefined
   for (let page = 0; page < OWN_POST_LOOKUP_PAGES; page++) {
-    const outcome = await fetchPlatformPosts({ workspaceId, accountId, platform, maxPosts: OWN_POST_LOOKUP_PAGE, ...(cursor ? { cursor } : {}) })
+    const outcome = await fetchPlatformPosts({ workspaceId, accountId, platform, maxPosts: OWN_POST_LOOKUP_PAGE, includeCaptionless: true, ...(cursor ? { cursor } : {}) })
     if (!outcome.ok) return { ok: false, reason: 'unreadable', outcome }
     const found = match(outcome.posts)
     if (found) return { ok: true, id: found }
     if (!outcome.nextCursor) break
     cursor = outcome.nextCursor
   }
+
+  if (facebookRef) {
+    try {
+      const account = await ownAccount(workspaceId, accountId)
+      const reel = account ? await findOwnFacebookReel(account, facebookRef) : null
+      if (reel) return { ok: true, id: reel }
+    } catch (error) {
+      // error-reporting: log-only — Facebook did not answer: "could not check",
+      // never "not yours". Anything else is rethrown for the caller to report.
+      if (!isPlatformReadError(error)) throw error
+      return {
+        ok: false,
+        reason: 'unreadable',
+        outcome: { ok: false, reason: 'platform_error', status: error.status, message: error.message },
+      }
+    }
+  }
   return { ok: false, reason: 'not_own_post' }
+}
+
+/** The account's document, when it is the workspace's. */
+async function ownAccount(workspaceId: string, accountId: string): Promise<SocialAccount | null> {
+  if (!isDocumentId(accountId)) return null
+  const doc = await getAdminDb().collection('social_accounts').doc(accountId).get()
+  const account = doc.exists ? ({ id: doc.id, ...doc.data() } as SocialAccount) : null
+  return account?.workspaceId === workspaceId ? account : null
 }
 
 /**

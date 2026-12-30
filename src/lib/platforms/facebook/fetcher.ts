@@ -20,9 +20,15 @@ function attachmentImages(attachments: Attachment[] | undefined): unknown[] {
 }
 
 
+/**
+ * The Page's posts, newest first. A post with no caption is left out, as it
+ * has no text to learn from, unless `includeCaptionless`: then it is returned
+ * too and does not count towards `maxPosts`, so the read reaches as far back
+ * either way.
+ */
 export async function fetchHistoricalPosts(
   account: SocialAccount,
-  options?: { maxPosts?: number; sinceDate?: Date }
+  options?: { maxPosts?: number; sinceDate?: Date; includeCaptionless?: boolean }
 ): Promise<PlatformPost[]> {
   const maxPosts = options?.maxPosts || 50;
 
@@ -34,12 +40,13 @@ export async function fetchHistoricalPosts(
   }
 
   const posts: PlatformPost[] = [];
+  let captioned = 0;
   let afterCursor: string | undefined;
 
-  while (posts.length < maxPosts) {
+  while (captioned < maxPosts) {
     const params = new URLSearchParams({
       fields: 'id,message,created_time,permalink_url,shares,attachments{media,subattachments}',
-      limit: String(Math.min(50, maxPosts - posts.length)),
+      limit: String(Math.min(50, maxPosts - captioned)),
       access_token: accessToken,
     });
     if (afterCursor) params.set('after', afterCursor);
@@ -69,7 +76,8 @@ export async function fetchHistoricalPosts(
 
     for (const item of items) {
       const message = item.message || '';
-      if (!message.trim()) continue;
+      if (message.trim()) captioned++;
+      else if (!options?.includeCaptionless) continue;
 
       posts.push({
         id: '',
@@ -89,7 +97,7 @@ export async function fetchHistoricalPosts(
         ...previewOf(firstHttpsUrl(attachmentImages(item.attachments?.data))),
       });
 
-      if (posts.length >= maxPosts) break;
+      if (captioned >= maxPosts) break;
     }
 
     afterCursor = data.paging?.cursors?.after;
