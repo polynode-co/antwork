@@ -195,7 +195,9 @@ export const EVENTS = {
   // directory (`src/lib/official-listings.ts`: Claude's plugin directory,
   // ChatGPT's app directory) was clicked. `client` is the client id and
   // `location` the button's place (`automate_hub`, `automate_hub_footer`,
-  // `automate_leaf`, `automate_leaf_footer`, `socials_all_at_once`). Sent next
+  // `automate_leaf`, `automate_leaf_footer`, `socials_all_at_once`; in the app
+  // `app_onboarding` and `app_install_panel`, the same values as `surface` in
+  // that button's `ai_connect_attempted`, see `install-attempt.ts`). Sent next
   // to `ai_connect_attempted`, which also counts the buttons that open a
   // dialog or copy a URL.
   OFFICIAL_LISTING_CLICKED: 'official_listing_clicked',

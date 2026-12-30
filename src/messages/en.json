@@ -11765,6 +11765,7 @@
       "waitingFor": "Waiting for {name} to finish connecting…",
       "stalledTitle": "Still nothing from {name}",
       "stalledBody": "Usually the connector was added but not authorized (finish the sign-in step in {name}), or the server URL was pasted with a character missing. Antwork keeps listening — this panel updates the moment it connects.",
+      "stalledBodyClaudeListing": "Claude hasn't reached Antwork yet, so the connection isn't finished. Check that you clicked Add to Claude on Antwork's page in Claude's directory, and that you then signed in to Antwork and approved the permissions. If it still doesn't connect, open Claude's steps here again and add only the connector, with the address below.",
       "stalledBodyChatgpt": "ChatGPT hasn't reached Antwork yet, so the connection isn't finished. Check that you clicked Connect on Antwork's listing in ChatGPT's app directory, and that you then signed in to Antwork and approved the permissions. If it still doesn't connect, Claude connects in one click.",
       "stalledOtherAccount": "Or {name} already has Antwork connected under another Antwork account. Here you're signed in as {email}. Remove Antwork in {name} and add it again, and if Antwork's approval screen shows a different email, press Switch account there.",
       "stalledOtherAccountNoEmail": "Or {name} already has Antwork connected under another Antwork account. Remove Antwork in {name} and add it again, and if Antwork's approval screen shows a different email from the one you use here, press Switch account there.",
@@ -11792,7 +11793,9 @@
       "learnMore": "Learn more",
       "urlCopied": "URL copied. Paste it into the server URL field.",
       "requirementTag": "Requirement",
-      "walkthroughTitle": "Watch it done first"
+      "walkthroughTitle": "Watch it done first",
+      "formToggle": "Or add only the connector, with Claude's form",
+      "formButton": "Connect with the form"
     },
     "mcpInstall": {
       "cursor": {

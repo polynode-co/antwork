@@ -12,6 +12,7 @@ import { SetupPromptCard } from './setup-prompt-card'
 import { FirstPromptCard } from './first-prompt-card'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
+import { recordInstallAttempt } from '@/lib/install-attempt'
 import { headStartConnectedClients } from '@/lib/connected-clients-head-start'
 import { Link } from '@/i18n/routing'
 import { ONBOARDING_AI_CLIENT_KEY } from '@/lib/onboarding-questionnaire'
@@ -129,7 +130,7 @@ export function InstallPanel({
   // Single place the handoff is recorded, so the instructions component stays
   // presentational and the event cannot be double-fired from two call sites.
   const handleAttempt = (client: McpClientMeta): OnInstallAttempt => (method) => {
-    activation.aiConnectAttempted(client.id, method)
+    recordInstallAttempt(client, method, 'app_install_panel')
     setAttempt({
       clientId: client.id,
       clientName: client.name,
@@ -804,12 +805,15 @@ function StalledStatus({ attempt }: { attempt: InstallAttempt }) {
           <span className="font-sans text-[12.5px] text-[#5C4A1F] leading-[1.5]">
             {/* ChatGPT gets its own advice: through its app directory the
                 step that stalls is Connect on the directory listing, not a
-                server URL the generic copy talks about. */}
+                server URL the generic copy talks about. Claude's plugin page
+                stalls the same way; its connector form keeps the generic copy. */}
             {attempt.clientId === 'chatgpt'
               ? t('stalledBodyChatgpt')
               : isGeminiCli
                 ? t('stalledBodyGeminiCli')
-                : t('stalledBody', { name: attempt.clientName })}
+                : attempt.clientId === 'claude-desktop' && attempt.method === 'deeplink'
+                  ? t('stalledBodyClaudeListing')
+                  : t('stalledBody', { name: attempt.clientName })}
           </span>
           <span className="font-sans text-[12.5px] text-[#5C4A1F] leading-[1.5]">
             {email

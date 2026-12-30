@@ -11,7 +11,7 @@
  * follow the same install flow.
  */
 
-import { CHATGPT_APP_LISTING_URL } from '@/lib/official-listings'
+import { CHATGPT_APP_LISTING_URL, CLAUDE_PLUGIN_LISTING_URL } from '@/lib/official-listings'
 
 export const ANTWORK_MCP_URL =
   process.env.NEXT_PUBLIC_MCP_URL || 'https://api.antwork.io/mcp'
@@ -78,6 +78,14 @@ export interface McpClientMeta {
   install: InstallMethod
   /** 1-indexed step the install action visually attaches to. Default 1. */
   attachInstallAfterStep?: number
+  /**
+   * The client's official listing, as the signed-in app's main way in: a
+   * button to the listing (on step 1) and the listing's own steps, with
+   * `install` and its steps offered below as the second option. Only
+   * `InstallInstructions` reads it. The public pages choose their own link
+   * (`connectTarget`, `claudeAiSetupHref`) and keep reading `install`.
+   */
+  appListing?: { url: string; labelKey: string; stepKeys: string[] }
   /** Plan / feature gate the user must already have. Translation keys for label/detail
    *  (under `aiNative.mcpInstall.<id>.prereqLabel/prereqDetail`). */
   prerequisite?: { labelKey: string; detailKey: string; learnMoreUrl?: string }
@@ -177,7 +185,10 @@ export function claudeAddConnectorUrl(name: string, mcpUrl: string): string {
   return `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(name)}&connectorUrl=${encodeURIComponent(mcpUrl)}`
 }
 
-/** Every "Add to Claude" link in the app and on the site. Built once, here. */
+/**
+ * Every link to that dialog, built once, here. In the signed-in app it is the
+ * second option, under the plugin page (`appListing`).
+ */
 export const CLAUDE_AI_ADD_CONNECTOR_URL = claudeAddConnectorUrl(CLAUDE_CONNECTOR_NAME, ANTWORK_MCP_URL)
 
 // Antwork's official app in ChatGPT's app directory, under the name this
@@ -220,6 +231,15 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       ],
     },
     attachInstallAfterStep: 1,
+    appListing: {
+      url: CLAUDE_PLUGIN_LISTING_URL,
+      labelKey: 'aiNative.mcpInstall.claudeDesktop.buttonLabel',
+      stepKeys: [
+        'aiNative.mcpInstall.claudeListing.step1',
+        'aiNative.mcpInstall.claudeListing.step2',
+        'aiNative.mcpInstall.claudeListing.step3',
+      ],
+    },
     prerequisite: {
       labelKey: 'aiNative.mcpInstall.claudeDesktop.prereqLabel',
       detailKey: 'aiNative.mcpInstall.claudeDesktop.prereqDetail',
@@ -398,7 +418,8 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // (MacRumors, Computerworld, 2026-10-21), so Antwork is added the way it
     // is for claude.ai, as a custom connector, and Duet picks it up. Anthropic
     // has published no Duet-specific connector notes, and we have not run it
-    // end to end in Duet.
+    // end to end in Duet. No `appListing`: Claude's help center does not name
+    // Duet among the places plugins work (read 2026-12-30).
     install: {
       kind: 'deeplink-copy',
       deeplinkUrl: CLAUDE_AI_ADD_CONNECTOR_URL,
