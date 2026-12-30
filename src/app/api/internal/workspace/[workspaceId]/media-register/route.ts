@@ -3,7 +3,7 @@ import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { parseVideoDetails } from '@/lib/media/video-details';
+import { givenVideoDetails, parseVideoDetails } from '@/lib/media/video-details';
 import { mediaKindFromSource, mediaNameFromSource, registerMedia } from '@/lib/media/library';
 import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-limit';
 
@@ -21,7 +21,7 @@ import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-l
  *
  * Body: { actorId, url, mimeType, urlHint?, durationSeconds?, size?, details? } (`details`: a video's
  *       title, description and suggestedAt)
- * 200:  { mediaId, type }
+ * 200:  { mediaId, type, details? } (`details`: what the record keeps of them; the agent reports only that)
  * 402:  { error: 'storage_limit_reached', ... } — the backstop: the agent asks
  *       `storage-check` before it stores, so this answers only a race, and
  *       the agent then removes the file it stored.
@@ -80,7 +80,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       savedVia: 'ai',
       details: details.details,
     });
-    return NextResponse.json({ mediaId, type });
+    const kept = type === 'video' ? givenVideoDetails(details.details) : null;
+    return NextResponse.json({ mediaId, type, ...(kept ? { details: kept } : {}) });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.media_register', {
       body: { error: 'Failed to add the file to the library.' },

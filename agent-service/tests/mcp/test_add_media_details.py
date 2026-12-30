@@ -22,15 +22,18 @@ STORED = {"title": "Hot honey", "description": "From jar to slice", "suggestedAt
 def app(monkeypatch):
     """The app's internal routes: what each was sent, and what it answers."""
     token = context._scopes.set(frozenset({"read", "write", "media"}))
-    state = SimpleNamespace(calls=[], type="video", details={"details": STORED}, ingest={"url": VIDEO, "mediaId": "m1", "type": "video"})
+    state = SimpleNamespace(calls=[], keeps=True, type="video", details={"details": STORED}, ingest={"url": VIDEO, "mediaId": "m1", "type": "video"})
+
+    def _kept(payload, media_type):
+        return {"details": payload["details"]} if state.keeps and "details" in payload and media_type == "video" else {}
 
     def _call(url, payload, *, timeout=30):
         route = url.rsplit("/", 1)[-1]
         state.calls.append((route, payload))
         if route == "media-register":
-            return {"mediaId": "m1", "type": state.type}
+            return {"mediaId": "m1", "type": state.type, **_kept(payload, state.type)}
         if route == "upload-ticket":
-            return {"ticketId": "T" * 43}
+            return {"ticketId": "T" * 43, **_kept(payload, "video")}
         if route == "media-ingest":
             return state.ingest
         if route == "media-details":
@@ -88,6 +91,34 @@ async def test_an_upload_carries_them_on_its_ticket_to_the_record(app):
     body = json.loads((await router._register_and_attach(ticket, VIDEO, "video/mp4", 9)).body)
     assert _sent(app, "media-register")[0]["details"] == STORED
     assert body["details"] == STORED
+
+
+async def test_details_the_app_does_not_say_it_kept_are_not_reported_as_saved(app):
+    # An app from before the details answers without them.
+    app.keeps = False
+    for out in (
+        await server.add_media(file=_file(), **GIVEN),
+        await server.add_media(upload=server.UploadRequest(), **GIVEN),
+        json.loads((await router._register_and_attach(
+            SimpleNamespace(uid="u1", wid=WID, post_ids=(), details=STORED), VIDEO, "video/mp4", 9
+        )).body),
+    ):
+        assert "details" not in out
+        assert "could not be saved" in out["detailsNotSaved"]
+
+
+async def test_a_refusal_of_the_details_is_not_a_missing_video(app):
+    app.details = nextjs_client.InternalRefusal({"error": "invalid_arguments"})
+    out = await server.add_media(url="https://example.com/b.mp4", title="x")
+    assert out["success"] is True and "could not be saved" in out["detailsNotSaved"]
+
+
+async def test_characters_are_counted_as_the_app_counts_them(app):
+    # `video-details.test.ts` holds the app to the same two texts.
+    out = await server.add_media(url="https://example.com/b.mp4", title="😀" * 251)
+    assert out["error"] == "invalid_arguments" and "got 502" in out["message"]
+    assert app.calls == []
+    assert "error" not in await server.add_media(url="https://example.com/b.mp4", title="😀" * 250)
 
 
 @pytest.mark.parametrize("source", [{"url": "https://example.com/b.mp4"}, {"media_ids": ["m1"]}])

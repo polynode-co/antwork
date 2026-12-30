@@ -421,7 +421,7 @@ async def _register_and_attach(
             "url": url,
             "type": media_type,
             "byteSize": size,
-            **details_result(details, media_type),
+            **details_result(details, registered),
             **result,
         }
     )

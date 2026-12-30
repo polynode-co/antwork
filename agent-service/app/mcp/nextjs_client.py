@@ -453,7 +453,7 @@ def register_media(
     `media-register` route: the record the web's upload and the URL ingest
     write, typed and named from *url_hint* and *mime_type*; *duration_seconds*
     and *details* (title, description, suggestedAt) are kept for a video.
-    Answers `{mediaId, type}`.
+    Answers `{mediaId, type, details?}`, `details` being what the record keeps.
     """
     url_ = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/media-register"
     payload: dict[str, Any] = {"actorId": actor_id, "url": url, "mimeType": mime_type}
@@ -488,12 +488,13 @@ def mint_upload_ticket(
     post_ids: list[str],
     size: int | None = None,
     details: dict[str, Any] | None = None,
-) -> str:
+) -> dict[str, Any]:
     """A one-time ticket for `PUT /uploads/{ticket}`, written by Next.js.
 
     `mintUploadTicket` in `src/lib/media/upload-ticket.ts`, the writer behind
-    `POST /api/v1/media` `{upload}` too. Returns the ticket id; the caller
-    builds the address from this service's own origin. A full media storage
+    `POST /api/v1/media` `{upload}` too. Answers `{ticketId, details?}`,
+    `details` being what the ticket keeps for the video; the caller builds the
+    address from this service's own origin. A full media storage
     (or *size* that would overfill it) raises `InternalRefusal`
     (`storage_limit_reached`).
     """
@@ -503,7 +504,7 @@ def mint_upload_ticket(
         payload["size"] = size
     if details:
         payload["details"] = details
-    return _call(url, payload, timeout=10)["ticketId"]
+    return _call(url, payload, timeout=10)
 
 
 def check_media_storage(workspace_id: str, *, actor_id: str, size: int) -> None:

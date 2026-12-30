@@ -504,7 +504,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'media_details',
     group: 'media',
     label: 'Give a library video a title, a description and a suggested time',
-    web: okNote('"Title, description and time" on a video in the media library. A suggested time schedules nothing.', 'PATCH /api/workspace/[workspaceId]/media', 'src/components/media/video-details-dialog.tsx'),
+    web: okNote('"Title, description and time" on a video in the media library. A suggested time schedules nothing, and is shown only where the YouTube page is on (`youtubePageEnabled()`).', 'PATCH /api/workspace/[workspaceId]/media', 'src/components/media/video-details-dialog.tsx'),
     mcp: okNote('`title`, `description` and `suggested_time` on add_media, for one video. On a video the library already has, only what is missing is filled in (`fillVideoDetails`, through the internal media-details route); replacing text is done in the web app.', 'add_media'),
     api: missing('Not on POST /api/v1/media yet (2026-12-29): built for the web and MCP first.'),
   },

@@ -131,15 +131,16 @@ describe('media-register contract fixture (the old Python record)', () => {
   it('keeps the details of a video, not of an image, and refuses ones it cannot read', async () => {
     const details = { title: 'Hot honey', suggestedAt: '2027-01-14T16:00:00.000Z' }
     const video = fixture.cases.find((c) => c.expectedType === 'video')!
-    await call(registerRoute, { ...video.request, details })
+    // The answer says what was kept: the agent reports only that as saved.
+    expect((await call(registerRoute, { ...video.request, details })).body.details).toEqual(details)
     expect(added[0]).toMatchObject({ title: 'Hot honey', suggestedAt: new Date(details.suggestedAt) })
-    await call(registerRoute, { ...fixture.cases[0].request, details })
+    expect((await call(registerRoute, { ...fixture.cases[0].request, details })).body).not.toHaveProperty('details')
     expect(added[1]).not.toHaveProperty('title')
     expect((await call(registerRoute, { ...video.request, details: { suggestedAt: 'tomorrow' } })).status).toBe(400)
     expect(added).toHaveLength(2)
-    await call(ticketRoute, { actorId: 'u1', details })
+    expect((await call(ticketRoute, { actorId: 'u1', details })).body.details).toEqual(details)
     expect(created[0].data.details).toEqual(details)
-    await call(ticketRoute, { actorId: 'u1' })
+    expect((await call(ticketRoute, { actorId: 'u1' })).body).not.toHaveProperty('details')
     expect(created[1].data).not.toHaveProperty('details')
   })
 

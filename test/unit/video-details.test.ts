@@ -19,6 +19,11 @@ describe('parseVideoDetails', () => {
     expect(parseVideoDetails({ suggestedAt: 'tomorrow' })).toMatchObject({ ok: false, field: 'suggestedAt' })
   })
 
+  it('counts characters as the agent does (`test_add_media_details.py`): most emoji are two', () => {
+    expect(parseVideoDetails({ title: '😀'.repeat(250) }).ok).toBe(true)
+    expect(parseVideoDetails({ title: '😀'.repeat(251) })).toMatchObject({ ok: false, field: 'title' })
+  })
+
   it('refuses text over the limit or of another type', () => {
     expect(parseVideoDetails({ title: 'x'.repeat(501) })).toMatchObject({ ok: false, field: 'title' })
     expect(parseVideoDetails({ description: 5 })).toMatchObject({ ok: false, field: 'description' })
