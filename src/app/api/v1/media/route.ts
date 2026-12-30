@@ -371,7 +371,7 @@ async function handlePost(request: NextRequest) {
     }
 
     return await withIdempotency(request, ownerId, { action: 'media', ...body }, headers, async () => {
-      const outcome = await ingestUrl({ workspaceId, userId: ownerId!, sourceUrl, savedVia: 'api' });
+      const outcome = await ingestUrl({ workspaceId, userId: ownerId!, sourceUrl });
       if (!outcome.ok) {
         // error-reporting: log-only — the caller's link (the store failure was
         // reported inside `ingestUrl`).

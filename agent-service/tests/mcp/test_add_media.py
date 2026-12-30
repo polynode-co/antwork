@@ -56,8 +56,8 @@ def env(monkeypatch):
     def append(pid, urls, by):
         appended.append((pid, tuple([urls] if isinstance(urls, str) else urls)))
 
-    def mint(wid, *, actor_id, post_ids, size=None, **kw):
-        minted.append((actor_id, wid, list(post_ids or []), *([kw["details"]] if kw else [])))
+    def mint(wid, *, actor_id, post_ids, size=None):
+        minted.append((actor_id, wid, list(post_ids or [])))
         return f"T{len(minted):042d}"
 
     monkeypatch.setattr(server, "_resolve_wid", wid)
@@ -148,7 +148,6 @@ def test_annotations_scope_and_file_param():
     props = tool.parameters["properties"]
     assert set(props) == {
         "file", "url", "urls", "upload", "media_ids", "media_urls", "attach_to_post_ids", "workspace_id", "fit",
-        "title", "description", "suggested_time",
     }
     assert "required" not in tool.parameters
 

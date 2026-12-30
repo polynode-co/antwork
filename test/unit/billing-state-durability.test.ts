@@ -103,9 +103,6 @@ describe('billingState durability', () => {
       // MCP list_social_accounts' read: queries `paused` to list the accounts
       // above the plan limit with the picker link (#2629). Names no state to write.
       'src/lib/workspaces/agent-workspace-reads.ts',
-      // Rewrites the account document without its YouTube data and carries the
-      // state over as it was. Names no state to write.
-      'src/lib/youtube-data/delete-channel-data.ts',
     ]
     const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>
       readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')

@@ -540,18 +540,4 @@ describe('the routine.due webhook', () => {
     expect(webhookQueued[0].endpointIds).toEqual(['ep1'])
     expect(webhookQueued[0].event).toMatchObject({ type: 'routine.due', data: { routine: { id: r.routine.id, mode: 'schedule' } } })
   })
-
-  it.each([
-    [['acc1', 'yt'], ['acc1']],
-    [['yt'], []],
-  ])('leaves YouTube channels out of accountIds and still sends the event (%j)', async (accountIds, sent) => {
-    coll('social_accounts').set('acc1', { workspaceId: 'ws1', platform: 'linkedin' })
-    coll('social_accounts').set('yt', { workspaceId: 'ws1', platform: 'youtube' })
-    coll('webhook_endpoints').set('ep1', { workspaceId: 'ws1', status: 'active', events: ['routine.due'] })
-    const r = await createRoutine('user1', 'ws1', base({ trigger: { kind: 'webhook' }, accountIds }))
-    if (!r.ok) throw new Error('create failed')
-    const due = enqueued[0].task.dueAt as number
-    expect(await fireRoutineDue({ routineId: r.routine.id, dueAt: due, gen: 0 }, due)).toMatchObject({ outcome: 'fired' })
-    expect(webhookQueued[0].event).toMatchObject({ type: 'routine.due', data: { routine: { id: r.routine.id, accountIds: sent } } })
-  })
 })

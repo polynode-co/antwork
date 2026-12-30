@@ -171,6 +171,6 @@ describe('the publish route', () => {
   })
 
   it('logs a capped post outside the publish-failure metric', () => {
-    expect(PUBLISH).toMatch(/outcome: reason === 'daily_cap' \|\| reason === 'youtube_upload_reserve' \|\| reason === 'youtube_already_approved' \? 'capped' : 'failed'/)
+    expect(PUBLISH).toMatch(/outcome: reason === 'daily_cap' \|\| reason === 'youtube_upload_reserve' \? 'capped' : 'failed'/)
   })
 })

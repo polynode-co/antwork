@@ -43,8 +43,8 @@ export function isWorkerService(service: string | undefined): boolean {
   return /-worker-run-/.test(service ?? '')
 }
 
-/** The routes the worker serves: Cloud Tasks' publishes, deletes and YouTube uploads, Cloud Scheduler's jobs. */
-const WORKER_ROUTE_PREFIXES = ['/api/posts/publish/', '/api/posts/delete/', '/api/youtube-uploads/', '/api/cron/']
+/** The routes the worker serves: Cloud Tasks' publishes and deletes, Cloud Scheduler's jobs. */
+const WORKER_ROUTE_PREFIXES = ['/api/posts/publish/', '/api/posts/delete/', '/api/cron/']
 
 /** The worker's routes among the keys of Next's `app-paths-manifest.json`. */
 export function workerRoutes(manifest: Record<string, string>): string[] {

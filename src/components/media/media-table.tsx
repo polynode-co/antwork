@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Download, Eye, MoreHorizontal, Pencil, Play, Trash2 } from 'lucide-react'
+import { Download, Eye, MoreHorizontal, Play, Trash2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -79,7 +79,6 @@ export function MediaTable<T extends MediaFileLike>({
   onToggle,
   onToggleAll,
   onOpen,
-  onEditDetails,
   onDownload,
   onDelete,
   onMeasure,
@@ -94,8 +93,6 @@ export function MediaTable<T extends MediaFileLike>({
   onToggle: (id: string) => void
   onToggleAll: (ids: string[], select: boolean) => void
   onOpen: (file: T) => void
-  /** What opens this file's title, description and time, for a file that has them. */
-  onEditDetails?: (file: T) => (() => void) | undefined
   onDownload: (file: T) => void
   onDelete: (file: T) => void
   onMeasure: (id: string, size: MediaMeasure) => void
@@ -140,7 +137,6 @@ export function MediaTable<T extends MediaFileLike>({
                 const size = measured[file.id]
                 const duration = kind === 'video' ? formatDuration(file.durationSeconds ?? size?.duration) : null
                 const used = file.usedInPosts > 0
-                const editDetails = onEditDetails?.(file)
                 return (
                   <div
                     role="row"
@@ -203,12 +199,6 @@ export function MediaTable<T extends MediaFileLike>({
                             <Eye className="h-3.5 w-3.5" />
                             {t('preview')}
                           </DropdownMenuItem>
-                          {editDetails && (
-                            <DropdownMenuItem onSelect={editDetails}>
-                              <Pencil className="h-3.5 w-3.5" />
-                              {t('editDetails')}
-                            </DropdownMenuItem>
-                          )}
                           <DropdownMenuItem onSelect={() => onDownload(file)}>
                             <Download className="h-3.5 w-3.5" />
                             {t('download')}

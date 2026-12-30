@@ -2,7 +2,6 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { accountPostCacheRefs } from '@/lib/platforms/account-post-caches';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { StorageAdminService } from '@/services/storage-admin-service';
-import { eraseWorkspaceUploads } from '@/lib/youtube-uploads/erase';
 import { deleteWorkspaceInvites } from '@/lib/workspaces/invites';
 
 const adminDb = getAdminDb();
@@ -35,15 +34,6 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
     // error-reporting: log-only — best-effort teardown; the remaining deletions
     // still run and the workspace doc is removed either way
     console.warn('[Hard Delete] Error deleting workspace media:', error);
-  }
-
-  // Delete the videos approved for YouTube, with their private copies
-  try {
-    await eraseWorkspaceUploads(workspaceId);
-  } catch (error) {
-    // error-reporting: log-only — best-effort teardown; the remaining deletions
-    // still run and the workspace doc is removed either way
-    console.warn('[Hard Delete] Error deleting YouTube uploads:', error);
   }
 
   // Delete all social accounts

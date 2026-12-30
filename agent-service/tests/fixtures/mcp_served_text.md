@@ -54,12 +54,14 @@ that got it (`attached`), those that did not and why (`notAttached`), and
 those that still cannot publish (`publishBlockers`). A file is never read
 into the call as base64.
 
-PNG, JPEG, GIF, WebP, AVIF images up to 10 MB (converted at publish,
-no re-export); MP4, MOV, WebM video and PDF up
+PNG, JPEG, GIF, WebP, AVIF images up to 10 MB (converted to the platform's
+format at publish, no re-export); MP4, MOV, WebM video and PDF up
 to 1 GB by `upload` or `file`, 100 MB by `url`.
 
-Shorts, Reels, TikToks and stories are vertical (9:16) video: a landscape
-one shrunk onto a padded vertical frame reads as a repost.
+Shorts, Reels, TikToks and stories are vertical (9:16) video, made
+vertical from the start: a landscape video shrunk onto a blurred or padded
+vertical frame reads as a repost; a vertical cut is native. On
+YouTube only a vertical or square video of three minutes or less is a Short.
 
 Args:
     file: A file the user attached to a ChatGPT conversation. ChatGPT
@@ -69,8 +71,8 @@ Args:
         hosted), or a Google Drive, Docs, Slides, Dropbox or OneDrive share
         link as the user copied it. Antwork downloads it.
     urls: Up to 10 such links in one call, e.g. a carousel's slides, in
-        order. If any fails, none is attached; `results` has one entry
-        per link.
+        order; `results` has one entry per link. If any fails, none is
+        attached (stored ones are in `results`).
     upload: A file in a shell or code-execution sandbox: `{}` returns a
         one-time `uploadUrl` on this server (10 minutes; videos 1-3 at a
         time), and `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'`
@@ -85,9 +87,6 @@ Args:
         refuses is replaced by a copy at the nearest ratio it takes (the
         original stays in the library; `fitted` lists the copies).
         Images only. With no source, it fits the posts' current media.
-    title: One video's title, kept in the library; never replaces its own.
-    description: The same, for its description.
-    suggested_time: When it could go out, ISO 8601 with offset. Schedules nothing.
 
 
 inputSchema descriptions:

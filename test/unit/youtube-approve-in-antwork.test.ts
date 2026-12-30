@@ -30,12 +30,7 @@ jest.mock('@/lib/media/media-durations', () => ({ getMediaDurationsByUrl: jest.f
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 jest.mock('@/services/cloud-tasks-service', () => ({ CloudTasksService: { cancelScheduledPost: jest.fn() } }))
 jest.mock('@/lib/platforms/youtube/consent-notify', () => ({ notifyYouTubeConsentPending: jest.fn(async () => true) }))
-jest.mock('@/lib/youtube-uploads/switch', () => ({ youtubePageEnabled: jest.fn(() => false) }))
-jest.mock('@/lib/youtube-uploads/approver', () => ({
-  ownsYouTubeApproval: jest.fn(async (uid: string) => uid === 'owner-1' || uid === 'connector-1'),
-}))
 
-import { youtubePageEnabled } from '@/lib/youtube-uploads/switch'
 import { approveYouTubePosts, youtubeApprovalRows } from '@/lib/platforms/youtube/approve-youtube'
 import { publishPostById, scheduleStoredPost } from '@/lib/posts/publish-post'
 import { canInWorkspace } from '@/lib/workspace-access'
@@ -61,7 +56,6 @@ function yt(extra: Doc = {}): Doc {
 
 beforeEach(() => {
   jest.clearAllMocks()
-  ;(youtubePageEnabled as jest.Mock).mockReturnValue(false)
   ;(canInWorkspace as jest.Mock).mockResolvedValue(true)
   publish.mockImplementation(async () => ({ ok: true, platform: 'youtube', at: new Date(), cloudTaskName: 't' }))
   schedule.mockImplementation(async ({ at }: { at: Date }) => ({ ok: true, platform: 'youtube', at, cloudTaskName: 't' }))
@@ -115,24 +109,6 @@ describe('approveYouTubePosts', () => {
   it('shows each post\'s summary on the page', async () => {
     const rows = await youtubeApprovalRows('user-1', 'ws-1', ['held'])
     expect(rows?.[0]).toMatchObject({ ok: true, summary: { postId: 'held', title: 'Bread', scheduledFor: LATER.toISOString() } })
-  })
-})
-
-describe('with the YouTube page on', () => {
-  beforeEach(() => (youtubePageEnabled as jest.Mock).mockReturnValue(true))
-
-  it('takes the yes of the owner or of whoever connected the channel, and of no other member', async () => {
-    expect(await approveYouTubePosts('member-1', 'ws-1', ['draft'])).toEqual([{ postId: 'draft', ok: false, reason: 'not_allowed' }])
-    expect(publish).not.toHaveBeenCalled()
-    expect((await approveYouTubePosts('owner-1', 'ws-1', ['draft']))?.[0].ok).toBe(true)
-    expect((await approveYouTubePosts('connector-1', 'ws-1', ['held']))?.[0].ok).toBe(true)
-  })
-
-  it('approves one video at a time', async () => {
-    const results = await approveYouTubePosts('owner-1', 'ws-1', ['held', 'draft'])
-    expect(results?.map((r) => r.ok)).toEqual([false, false])
-    expect(publish).not.toHaveBeenCalled()
-    expect(schedule).not.toHaveBeenCalled()
   })
 })
 

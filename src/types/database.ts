@@ -602,13 +602,6 @@ export interface SocialAccount {
   /** Settings of the account's last published post that pre-fill the next. See `lib/platforms/post-defaults.ts`. */
   postDefaults?: Record<string, string | boolean>;
   lastHealthCheckAt?: Date; // Last time token health was validated
-  /** YouTube only: its stored data goes from this moment (`lib/youtube-data/stamp.ts`). Removed once it has. */
-  youtubeDataDeleteAfter?: Date;
-  /** The day it has to be gone by. */
-  youtubeDataDeleteBy?: Date;
-  youtubeDataDeleteReason?: string;
-  /** Set when it was deleted; cleared by a reconnect. */
-  youtubeDataDeletedAt?: Date;
   /** When a reader last pressed Refresh for this account's metrics (`manualRefreshAccounts`); its rest is counted from here. */
   metricsRefreshRequestedAt?: Date;
   /**

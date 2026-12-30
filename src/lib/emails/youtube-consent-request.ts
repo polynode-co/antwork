@@ -22,8 +22,6 @@ export interface YouTubeConsentRequestInput {
   /** All of them on one page. */
   batchUrl: string;
   locale: 'en' | 'es';
-  /** Each video gets its own approval, so no button approves them all. */
-  oneByOne?: boolean;
 }
 
 const COPY = {
@@ -35,9 +33,6 @@ const COPY = {
       `Your routine prepared YouTube videos for ${ws}. Nothing is uploaded to YouTube until you approve it: check each one and tap Approve in Antwork.`,
     button: (n: number) => (n === 1 ? 'Approve in Antwork' : 'Approve all in Antwork'),
     each: 'Approve one',
-    reviewBody: (ws: string) => `There are YouTube videos waiting in ${ws}. Nothing is uploaded to YouTube until you approve it: check each one in Antwork.`,
-    reviewButton: 'Review in Antwork',
-    reviewEach: 'Review this one',
     reason: 'You get this email because every YouTube upload from Antwork waits for the channel owner\'s approval.',
   },
   es: {
@@ -48,9 +43,6 @@ const COPY = {
       `Tu rutina preparó vídeos de YouTube para ${ws}. Nada se sube a YouTube hasta que lo apruebes: revisa cada uno y pulsa Aprobar en Antwork.`,
     button: (n: number) => (n === 1 ? 'Aprobar en Antwork' : 'Aprobar todos en Antwork'),
     each: 'Aprobar este',
-    reviewBody: (ws: string) => `Hay vídeos de YouTube esperando en ${ws}. Nada se sube a YouTube hasta que lo apruebes: revisa cada uno en Antwork.`,
-    reviewButton: 'Revisar en Antwork',
-    reviewEach: 'Revisar este',
     reason: 'Recibes este correo porque cada subida a YouTube desde Antwork espera la aprobación del dueño del canal.',
   },
 } as const;
@@ -60,9 +52,6 @@ const MAX_LISTED = 10;
 export function renderYouTubeConsentRequest(data: YouTubeConsentRequestInput): { subject: string; html: string; text: string } {
   const copy = COPY[data.locale];
   const n = data.posts.length;
-  const intro = data.oneByOne ? copy.reviewBody : copy.body;
-  const button = data.oneByOne ? copy.reviewButton : copy.button(n);
-  const each = data.oneByOne ? copy.reviewEach : copy.each;
   const listed = data.posts.slice(0, MAX_LISTED);
   const rows = listed
     .map(
@@ -70,27 +59,27 @@ export function renderYouTubeConsentRequest(data: YouTubeConsentRequestInput): {
         // The panel cell sets no font, so each row names its own: without it
         // the titles fell back to the client's serif.
         `<div style="margin:0 0 10px;font-family:${SANS};font-size:14px;line-height:1.5;color:${surfaceColors.ink};"><strong style="font-weight:600;">${escapeHtml(p.title || '(untitled)')}</strong><br />` +
-        `<a href="${escapeHtml(p.approveUrl)}" style="color:${surfaceColors.inkSoft};text-decoration:underline;">${each}</a></div>`,
+        `<a href="${escapeHtml(p.approveUrl)}" style="color:${surfaceColors.inkSoft};text-decoration:underline;">${copy.each}</a></div>`,
     )
     .join('');
   const body = [
     emailEyebrow(copy.eyebrow),
     emailHeading(copy.heading(n)),
-    emailText(intro(`<strong style="font-weight:600;">${escapeHtml(data.workspaceName)}</strong>`)),
+    emailText(copy.body(`<strong style="font-weight:600;">${escapeHtml(data.workspaceName)}</strong>`)),
     emailPanel(rows),
-    emailButton(data.batchUrl, button),
+    emailButton(data.batchUrl, copy.button(n)),
   ].join('\n');
   return {
     subject: copy.subject(n),
-    html: emailShell({ preheader: intro(data.workspaceName), body, reason: escapeHtml(copy.reason) }),
+    html: emailShell({ preheader: copy.body(data.workspaceName), body, reason: escapeHtml(copy.reason) }),
     text: [
       copy.heading(n),
       '',
-      intro(data.workspaceName),
+      copy.body(data.workspaceName),
       '',
       ...listed.map((p) => `${p.title || '(untitled)'}: ${p.approveUrl}`),
       '',
-      `${button}: ${data.batchUrl}`,
+      `${copy.button(n)}: ${data.batchUrl}`,
       '',
       copy.reason,
     ].join('\n'),

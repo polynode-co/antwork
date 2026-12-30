@@ -62,31 +62,6 @@ describe('publish-failed email', () => {
     })
   })
 
-  describe('a held YouTube video Antwork stopped trying', () => {
-    const gaveUp = {
-      ...youtubeQuota, auto_retry: false, retry_after: null, held_gave_up: true, gave_up_post_id: 'p1', post_id: 'p1', workspace_id: 'w1',
-    }
-
-    it.each([
-      ['en', 'Your YouTube post did not go out', 'choose a new time or try again', 'Open the post', 'https://antwork.io/workspace/w1/posts/p1?'],
-      ['es', 'Tu post de YouTube no se ha publicado', 'elige otra hora o vuelve a intentarlo', 'Abrir el post', 'https://antwork.io/es/workspace/w1/posts/p1?'],
-    ] as const)('says it did not go out and what to do, with a link to it (%s)', (locale, subject, next, button, url) => {
-      const r = render(gaveUp, locale)
-      expect(r.subject).toBe(subject)
-      for (const body of [r.html, r.text]) {
-        expect(body).toContain(next)
-        expect(body).toContain(button)
-      }
-      expect(r.text).toContain(url)
-      expect(Object.values(r).join('\n')).not.toMatch(/waiting to go out|nothing for you to do|en espera para|No tienes que hacer nada/)
-    })
-
-    it('that needs a reconnect says that instead', () => {
-      const r = render({ ...gaveUp, reason: 'account_unhealthy', failure_kind: undefined }, 'en')
-      expect(r.html).toContain('Reconnect YouTube')
-    })
-  })
-
   describe('every other failure keeps its wording', () => {
     it('an X spend-cap retry (auto_retry, no retry_after) says Antwork is fixing it', () => {
       const props = { platform: 'x', reason: 'token_invalid', failure_kind: 'ours', auto_retry: true, retry_after: null }
@@ -157,24 +132,8 @@ describe('publish-failed workflow graph', () => {
     expect(waitPlatforms('wait_for_recovery')).toEqual([{ event: 'post_published', platforms: [] }])
   })
 
-  it('emails a held upload given up at once, and only that', () => {
-    expect(step('branch_held_gave_up').config.conditions).toEqual([
-      { filters: { source: 'events', properties: [{ key: 'held_gave_up', type: 'event', value: ['true'], operator: 'exact' }] } },
-    ])
-    expect(out('branch_held_gave_up')).toEqual([
-      { from: 'branch_held_gave_up', to: 'email_user', type: 'branch', index: 0 },
-      { from: 'branch_held_gave_up', to: 'branch_platform', type: 'continue' },
-    ])
-  })
-
-  it('counts a given-up post apart from the day\'s email, and keeps the Settings switch', () => {
-    const { trigger, trigger_masking } = firstPublishFailed.workflow!
-    expect(trigger_masking).toEqual({ hash: '{person.id}-{event.properties.platform}-{event.properties.gave_up_post_id}', ttl: 86_400, threshold: null })
-    expect(trigger.filters.properties).toEqual([{ key: 'notify_publish_failed', type: 'person', value: ['false'], operator: 'is_not' }])
-  })
-
   it('starts at the trigger, keeps the email step and points every edge at a step that exists', () => {
-    expect(out('trigger')).toEqual([{ from: 'trigger', to: 'branch_held_gave_up', type: 'continue' }])
+    expect(out('trigger')).toEqual([{ from: 'trigger', to: 'branch_platform', type: 'continue' }])
     expect(out('email_user')).toEqual([{ from: 'email_user', to: 'exit', type: 'continue' }])
     const ids = new Set(['trigger', 'email_user', ...steps.map((s) => s.id)])
     for (const e of edges) {
