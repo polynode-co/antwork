@@ -36,6 +36,7 @@ import { CONNECT_PLATFORMS, isConnectComingSoon, type ConnectPlatform } from '@/
 import { canUsePlatform } from '@/lib/platforms/gated'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { matchMcpClient } from '@/lib/mcp-install'
+import { recordInstallAttempt } from '@/lib/install-attempt'
 import { isPlaceholderWorkspaceName } from '@/lib/workspace-name-limit'
 import {
   AI_TOOLS,
@@ -679,7 +680,10 @@ export function WebOnboardingFlow({ outcomeAdvice }: { outcomeAdvice?: ReactNode
             <SetupPromptCard />
           ) : (
             <div className="rounded-[6px] border-[1.5px] border-rule-strong bg-white px-4 py-5 sm:px-6">
-              <InstallInstructions client={plan.client} />
+              <InstallInstructions
+                client={plan.client}
+                onAttempt={(method) => recordInstallAttempt(plan.client, method, 'app_onboarding')}
+              />
             </div>
           )}
           <button

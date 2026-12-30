@@ -1,8 +1,8 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Copy, Check, ExternalLink, AlertTriangle, PlayCircle } from 'lucide-react'
+import { Copy, Check, ChevronDown, ExternalLink, AlertTriangle, PlayCircle } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { HandoffFallback, useHandoff } from '@/components/ui/handoff'
@@ -113,11 +113,14 @@ function InstallAction({
   install,
   appName,
   onAttempt,
+  second = false,
 }: {
   install: InstallMethod
   /** The client's name, for the line shown when its link led nowhere. */
   appName: string
   onAttempt?: OnInstallAttempt
+  /** The form under a main button (`appListing`). */
+  second?: boolean
 }) {
   const t = useTranslations('aiNative.installInstructions')
   const { phase, onTap } = useHandoff()
@@ -151,7 +154,7 @@ function InstallAction({
   }
 
   if (install.kind === 'deeplink-copy') {
-    return <DeeplinkCopyAction install={install} appName={appName} onAttempt={onAttempt} />
+    return <DeeplinkCopyAction install={install} appName={appName} onAttempt={onAttempt} second={second} />
   }
 
   if (install.kind === 'command') {
@@ -247,10 +250,12 @@ function DeeplinkCopyAction({
   install,
   appName,
   onAttempt,
+  second,
 }: {
   install: Extract<InstallMethod, { kind: 'deeplink-copy' }>
   appName: string
   onAttempt?: OnInstallAttempt
+  second: boolean
 }) {
   const t = useTranslations('aiNative.installInstructions')
   const tMessages = useTranslations()
@@ -282,10 +287,10 @@ function DeeplinkCopyAction({
         target="_blank"
         rel="noopener noreferrer"
         onClick={handleClick}
-        className={raisedButtonClass('primary', 'md', 'self-start')}
+        className={raisedButtonClass(second ? 'neutral' : 'primary', second ? 'sm' : 'md', 'self-start')}
       >
         <ExternalLink className="w-3.5 h-3.5" />
-        {phase === 'opening' ? t('opening', { app: appName }) : tMessages(install.labelKey)}
+        {phase === 'opening' ? t('opening', { app: appName }) : second ? t('formButton') : tMessages(install.labelKey)}
       </a>
       {phase === 'stalled' && <HandoffFallback url={install.deeplinkUrl} app={appName} />}
       {copied && (
@@ -323,10 +328,7 @@ function WalkthroughPlayer({
   const locale = useLocale()
   const [played, setPlayed] = useState(false)
   return (
-    // Bleeds to the dialog's edges (the modal body's 26px/22px padding): framed
-    // inside the padding the recording read as a box within a box, and it is
-    // the one thing in the dialog that wants every pixel of width.
-    <figure className="flex flex-col gap-2.5 -mx-[26px] -mt-[22px]">
+    <figure className="flex flex-col gap-2.5">
       <video
         controls
         playsInline
@@ -338,7 +340,7 @@ function WalkthroughPlayer({
           setPlayed(true)
           activation.aiWalkthroughPlayed(clientId)
         }}
-        className="w-full bg-band border-b-[1.5px] border-rule-strong"
+        className="w-full rounded-[4px] bg-band border-[1.5px] border-rule-strong"
         style={{ aspectRatio: media.aspect ?? 16 / 9 }}
       >
         <source src={walkthroughVideoSrc(media.file)} type="video/mp4" />
@@ -353,7 +355,7 @@ function WalkthroughPlayer({
           />
         ))}
       </video>
-      <figcaption className="flex items-center gap-1.5 px-[26px] font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm">
+      <figcaption className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm">
         <PlayCircle className="w-3 h-3 text-flame" />
         {title} · {Math.round(media.duration)}s
       </figcaption>
@@ -361,6 +363,44 @@ function WalkthroughPlayer({
   )
 }
 
+/** Numbered steps, with the install action under the one it belongs to. */
+function Steps({
+  stepKeys,
+  attachAfter,
+  action,
+}: {
+  stepKeys: string[]
+  attachAfter: number
+  action: React.ReactNode
+}) {
+  const tMessages = useTranslations()
+  return (
+    <ol className="flex flex-col gap-[18px]">
+      {stepKeys.map((stepKey, i) => (
+        <li key={stepKey} className="flex gap-3.5">
+          <span className="w-6 shrink-0 font-mono text-[13px] font-bold leading-5 text-flame">
+            {(i + 1).toString().padStart(2, '0')}
+          </span>
+          {/* min-w-0 so a long unbroken URL inside the action scrolls in its
+              own field instead of widening the step and the modal with it. */}
+          <div className="flex flex-col gap-[13px] flex-1 min-w-0">
+            <span className="font-sans text-[14.5px] leading-[22px] text-ink">
+              {tMessages(stepKey)}
+            </span>
+            {attachAfter === i + 1 && action}
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/**
+ * How to connect *client*, in the signed-in app. A client with an official
+ * listing to lead with (`appListing`: Claude's plugin page) shows that button
+ * and its steps, and keeps its own install, the connector form with its
+ * fields to copy, folded below as the second option.
+ */
 export function InstallInstructions({
   client,
   onAttempt,
@@ -369,9 +409,60 @@ export function InstallInstructions({
   onAttempt?: OnInstallAttempt
 }) {
   const t = useTranslations('aiNative.installInstructions')
+  const [formOpen, setFormOpen] = useState(false)
+  const formId = useId()
+  const { appListing } = client
+
+  if (!appListing) return <ClientInstall client={client} onAttempt={onAttempt} />
+
+  return (
+    <div className="flex flex-col gap-[18px]">
+      <Steps
+        stepKeys={appListing.stepKeys}
+        attachAfter={1}
+        action={
+          <InstallAction
+            install={{ kind: 'deeplink', url: appListing.url, labelKey: appListing.labelKey }}
+            appName={client.name}
+            onAttempt={onAttempt}
+          />
+        }
+      />
+      <div className="flex flex-col gap-[18px] border-t border-rule pt-4">
+        {/* A button, not <details>: the onboarding flow takes Enter as
+            Continue everywhere but on buttons and links. */}
+        <button
+          type="button"
+          aria-expanded={formOpen}
+          aria-controls={formId}
+          onClick={() => setFormOpen((open) => !open)}
+          className="inline-flex items-center gap-1.5 self-start text-left font-sans text-[13px] font-semibold text-ink-soft underline-offset-2 hover:text-ink hover:underline"
+        >
+          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${formOpen ? '' : '-rotate-90'}`} aria-hidden />
+          {t('formToggle')}
+        </button>
+        <div id={formId} hidden={!formOpen}>
+          {formOpen && <ClientInstall client={client} onAttempt={onAttempt} second />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** The client's own install (`install`): its video, requirement, steps and action. */
+function ClientInstall({
+  client,
+  onAttempt,
+  second = false,
+}: {
+  client: McpClientMeta
+  onAttempt?: OnInstallAttempt
+  /** Shown under another main button, so its own is the quieter one. */
+  second?: boolean
+}) {
+  const t = useTranslations('aiNative.installInstructions')
   const tMessages = useTranslations()
   const { install, prerequisite, stepKeys, walkthrough } = client
-  const attachAfter = client.attachInstallAfterStep ?? 1
 
   return (
     <div className="flex flex-col gap-[18px]">
@@ -410,25 +501,11 @@ export function InstallInstructions({
         </div>
       )}
 
-      <ol className="flex flex-col gap-[18px]">
-        {stepKeys.map((stepKey, i) => (
-          <li key={i} className="flex gap-3.5">
-            <span className="w-6 shrink-0 font-mono text-[13px] font-bold leading-5 text-flame">
-              {(i + 1).toString().padStart(2, '0')}
-            </span>
-            {/* min-w-0 so a long unbroken URL inside the action scrolls in its
-                own field instead of widening the step and the modal with it. */}
-            <div className="flex flex-col gap-[13px] flex-1 min-w-0">
-              <span className="font-sans text-[14.5px] leading-[22px] text-ink">
-                {tMessages(stepKey)}
-              </span>
-              {attachAfter === i + 1 && (
-                <InstallAction install={install} appName={client.name} onAttempt={onAttempt} />
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
+      <Steps
+        stepKeys={stepKeys}
+        attachAfter={client.attachInstallAfterStep ?? 1}
+        action={<InstallAction install={install} appName={client.name} onAttempt={onAttempt} second={second} />}
+      />
 
       {walkthrough && !walkthrough.media && (
         <Link
