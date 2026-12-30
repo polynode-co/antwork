@@ -1,5 +1,6 @@
 import { FieldPath, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { isDocumentId } from '@/lib/firestore-ids';
 import { decodeListCursor, encodeListCursor } from '@/lib/posts/list-posts';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { countMediaUsage, mediaUsageKey } from '@/lib/media/usage-key';
@@ -364,6 +365,7 @@ export async function deleteMedia(
   mediaId: string,
   options: { refuseInUse: boolean; formatDate?: (value: unknown) => string | null },
 ): Promise<DeleteMediaResult> {
+  if (!isDocumentId(mediaId)) return { status: 'not_found' };
   const ref = getAdminDb().collection(MEDIA_COLLECTION).doc(mediaId);
   const snap = await ref.get();
   if (!snap.exists) return { status: 'not_found' };
@@ -383,6 +385,7 @@ export async function deleteMedia(
 
 /** Read one library doc, or null. */
 export async function getMedia(mediaId: string): Promise<Record<string, unknown> | null> {
+  if (!isDocumentId(mediaId)) return null;
   const snap = await getAdminDb().collection(MEDIA_COLLECTION).doc(mediaId).get();
   return snap.exists ? ((snap.data() ?? {}) as Record<string, unknown>) : null;
 }

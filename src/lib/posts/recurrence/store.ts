@@ -1,5 +1,6 @@
 import { Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { isDocumentId } from '@/lib/firestore-ids';
 import { canInWorkspace, workspaceBillingOwner } from '@/lib/workspace-access';
 import { ownerHasRecurring } from '@/lib/billing/analytics-access';
 import { billingUrl } from '@/lib/billing/limit-reply';
@@ -162,6 +163,7 @@ export function recurrenceRefusalAnswer(refusal: RecurrenceRefusal): {
 
 async function loadPost(postId: string, post?: Json): Promise<Json | null> {
   if (post) return post;
+  if (!isDocumentId(postId)) return null;
   const snap = await getAdminDb().collection('posts').doc(postId).get();
   return snap.exists ? (snap.data() ?? null) : null;
 }
@@ -368,6 +370,7 @@ async function applyPaceToAccount(accountId: string, workspaceId: string, perWee
 }
 
 export async function getRecurrence(postId: string): Promise<RecurrenceView | null> {
+  if (!isDocumentId(postId)) return null;
   const snap = await getAdminDb().collection(RECURRENCES).doc(postId).get();
   return snap.exists ? withSlotsNotice(recurrenceView(snap.id, snap.data() ?? {})) : null;
 }
@@ -394,6 +397,7 @@ export async function setRecurrenceStatus(input: {
   now?: Date;
 }): Promise<RecurrenceOutcome> {
   const now = input.now ?? new Date();
+  if (!isDocumentId(input.id)) return { ok: false, refusal: { kind: 'recurrence_not_found' } };
   const ref = getAdminDb().collection(RECURRENCES).doc(input.id);
   const snap = await ref.get();
   if (!snap.exists) return { ok: false, refusal: { kind: 'recurrence_not_found' } };
@@ -418,6 +422,7 @@ export async function setRecurrenceStatus(input: {
 }
 
 export async function deleteRecurrence(input: { id: string; actorId: string; workspaceId?: string }): Promise<RecurrenceOutcome> {
+  if (!isDocumentId(input.id)) return { ok: false, refusal: { kind: 'recurrence_not_found' } };
   const ref = getAdminDb().collection(RECURRENCES).doc(input.id);
   const snap = await ref.get();
   if (!snap.exists) return { ok: false, refusal: { kind: 'recurrence_not_found' } };
