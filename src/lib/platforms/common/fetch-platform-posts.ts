@@ -361,11 +361,28 @@ export type OwnPlatformPostLookup =
   /** The account could not be read: `fetchPlatformPosts`'s refusal, as it gave it. */
   | { ok: false; reason: 'unreadable'; outcome: Extract<FetchPlatformPostsOutcome, { ok: false }> }
 
-/** A permalink as written by the network or pasted by a person: no trailing slash, no query. */
+/** The query parameters that say which post a link is, on the networks that keep the id there. */
+const POST_ID_PARAMS: ReadonlyArray<{ host: RegExp; params: readonly string[] }> = [
+  { host: /^https?:\/\/(?:[^/?#]+\.)?youtube\.com(?=[/?#]|$)/i, params: ['v'] },
+  { host: /^https?:\/\/(?:[^/?#]+\.)?facebook\.com(?=[/?#]|$)/i, params: ['v', 'story_fbid', 'fbid'] },
+]
+
+/** The post id in a link's query, as written: ids are case-sensitive. Empty when the link keeps none there. */
+function queryPostId(link: string): string {
+  const params = POST_ID_PARAMS.find(({ host }) => host.test(link))?.params ?? []
+  const query = new URLSearchParams(/\?([^#]*)/.exec(link)?.[1] ?? '')
+  return params.map((name) => query.get(name) ?? '').join('&')
+}
+
+/**
+ * Whether two links are the same post: one written by the network, one perhaps
+ * pasted by a person. A trailing slash and the query (tracking) are ignored,
+ * except the parameters that hold the post's id (`POST_ID_PARAMS`).
+ */
 function samePermalink(a: unknown, b: string): boolean {
   if (typeof a !== 'string' || !a || !/^https?:\/\//i.test(b)) return false
   const norm = (u: string) => u.trim().replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase()
-  return norm(a) === norm(b)
+  return norm(a) === norm(b) && queryPostId(a.trim()) === queryPostId(b.trim())
 }
 
 /**
