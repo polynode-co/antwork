@@ -9,6 +9,7 @@ import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
 import { routineAgentRefusal } from '@/lib/routines/http';
+import { firstCommentCheck } from '@/lib/comments/first-comment-plan';
 import { youtubeExtrasCheck } from '@/lib/platforms/youtube/extras-notice';
 import { holdBeforeSend, holdOnRefusal } from '@/lib/posts/awaiting-media';
 import { agentYouTubeOptions } from '@/lib/platforms/youtube/consent-input';
@@ -128,6 +129,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       message: 'Post queued for immediate publishing',
       // At 80% of the X fair-use ceiling or past it (#2725).
       ...(platform === 'x' ? await xUsageNotice(postData.ownerId as string | undefined) : {}),
+      // A first comment the publish will not post, said as on a schedule (#493).
+      ...((await firstCommentCheck(params.workspaceId, {
+        actorId: typeof actorId === 'string' && actorId ? actorId : null,
+      })(postData.platformMetadata, postAccountId(postData))) ?? {}),
       // A playlist or captions the publisher will skip (no youtube.force-ssl yet, #3460).
       ...((await youtubeExtrasCheck(params.workspaceId)(platform, postData.platformMetadata, postAccountId(postData))) ?? {}),
     });

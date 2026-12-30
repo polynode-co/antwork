@@ -6,14 +6,16 @@ import { reauthUrl, resumeCheckoutUrl } from '@/lib/posts/account-guard';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { firstCommentFor, FIRST_COMMENT_PAID_PLAN_NOTE } from '@/lib/platforms/common/first-comment';
 import type { SocialAccount } from '@/types/database';
-import { firstCommentNeedsReconnect, firstCommentReconnectNote } from './first-comment';
+import { firstCommentNeedsReconnect, firstCommentReconnectNote, firstCommentUnavailableNote } from './first-comment';
 
 /**
- * What a draft, edit or schedule result carries when its first comment will
- * not post: on Free (`upgradeUrl`), or on an account whose grant lacks the
- * comment permission (`reconnectUrl`).
+ * What a draft, edit, schedule or publish result carries when its first
+ * comment will not post: on Free (`upgradeUrl`), on an account whose grant
+ * lacks the comment permission (`reconnectUrl`), or, with no link, on one
+ * Antwork cannot comment for yet.
  */
 export type FirstCommentNotice =
+  | { firstCommentNote: string }
   | { firstCommentNote: string; upgradeUrl: string }
   | { firstCommentNote: string; reconnectUrl: string };
 
@@ -28,8 +30,10 @@ type CheckedAccount = Pick<SocialAccount, 'accountType'> & Partial<SocialAccount
  * `paid_plan` until the workspace owner upgrades. On a paid plan, an account
  * connected before Antwork asked for the comment permission would fail it with
  * `missing_permission` once the post is live (#3371); the caller hears that
- * with the account's reconnect link. Free is said first: a reconnect there
- * would post nothing either.
+ * with the account's reconnect link. Free is said before that: a reconnect
+ * there would post nothing either. An account Antwork cannot comment for yet
+ * (YouTube without `youtube.force-ssl`, #493) is said before both, since
+ * neither an upgrade nor a reconnect would post it.
  *
  * One per request: the owner's plan is read once, and only when a post in
  * the request has a first comment. `actorId` signs the reconnect link for the
@@ -83,6 +87,10 @@ export function firstCommentCheck(workspaceId: string, opts: { actorId?: string 
     account?: CheckedAccount | null,
   ): Promise<FirstCommentNotice | null> => {
     if (!accountId || !firstCommentFor(platformMetadata, accountId)) return null;
+    const checked = account ?? (await loadAccount(accountId));
+    const platform = typeof checked?.platform === 'string' ? checked.platform : '';
+    const unavailable = checked && platform ? firstCommentUnavailableNote(platform, checked) : null;
+    if (unavailable) return { firstCommentNote: unavailable };
     locked ??= isLocked();
     if (await locked) {
       return {
@@ -90,8 +98,6 @@ export function firstCommentCheck(workspaceId: string, opts: { actorId?: string 
         upgradeUrl: billingUrl('first_comment', { plan: 'builder', reason: 'comments', workspaceId }),
       };
     }
-    const checked = account ?? (await loadAccount(accountId));
-    const platform = typeof checked?.platform === 'string' ? checked.platform : '';
     if (!checked || !platform || !firstCommentNeedsReconnect(platform, checked)) return null;
     return { firstCommentNote: firstCommentReconnectNote(platform), reconnectUrl: await reconnectUrl(platform, accountId) };
   };

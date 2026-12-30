@@ -3491,7 +3491,7 @@ async def create_post(
         user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}] (on an Instagram account a tag without type is one too); a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public; `recentTags` in get_post_context lists handles tagged before. The result's `tagChecks` shows each handle as found on Instagram or `unchecked` (personal accounts can't be looked up; still taggable). Each tag in a result carries its page as `url` when one can be built.
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
         slack_channel: Slack only: a channel id or #name from `slackChannels` in get_post_context. Omitted = the account's last channel (`defaultSlackChannel`); with none the post cannot publish.
-        platform_options: The settings the user asked for; the rest keep the platform's defaults. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, a JPEG or PNG at https, never the video itself), collaborators (up to 3 Instagram usernames invited as co-authors of a feed post, Reel or carousel, never a story; each invited account has to accept on Instagram), aiGenerated (true labels it made or edited with AI, so Instagram shows its AI info label; off by default). Facebook: publishType ("timeline" | "story" | "reel"; a story is one photo or one video, its text is not shown; a reel is one vertical 9:16 video of 3-90s with the text as its caption), coverUrl (a Reel's cover image, https). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel), tags (list of video tags viewers do not see, ≤500 chars in all; used instead of hashtags). Google Business Profile: callToAction, a button on the post ("learn_more" | "book" | "order" | "shop" | "sign_up" | "call"), and callToActionUrl, the https page it opens (required except for "call", which dials the profile's phone; a link alone is "learn_more"). X: threadParts, the replies after the post as a list (each ≤280, at most 24, a link in one post at most), published as a thread; each counts as an X post. Threads: topicTag, the post's one topic, shown on it (≤50, spaces allowed, no . or &; instead of hashtags), and replyControl (who can reply). LinkedIn, Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon: firstComment, a comment Antwork posts on the post right after it goes live (not on a story; links in YouTube Shorts comments are not clickable; paid plans only: on Free it is saved but not posted, and the result says so in `firstCommentNote`). TikTok settings are set by the user at `settingsUrl`, not here.
+        platform_options: The settings the user asked for; the rest keep the platform's defaults. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, a JPEG or PNG at https, never the video itself), collaborators (up to 3 Instagram usernames invited as co-authors of a feed post, Reel or carousel, never a story; each invited account has to accept on Instagram), aiGenerated (true labels it made or edited with AI, so Instagram shows its AI info label; off by default). Facebook: publishType ("timeline" | "story" | "reel"; a story is one photo or one video, its text is not shown; a reel is one vertical 9:16 video of 3-90s with the text as its caption), coverUrl (a Reel's cover image, https). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel), tags (list of video tags viewers do not see, ≤500 chars in all; used instead of hashtags). Google Business Profile: callToAction, a button on the post ("learn_more" | "book" | "order" | "shop" | "sign_up" | "call"), and callToActionUrl, the https page it opens (required except for "call", which dials the profile's phone; a link alone is "learn_more"). X: threadParts, the replies after the post as a list (each ≤280, at most 24, a link in one post at most), published as a thread; each counts as an X post. Threads: topicTag, the post's one topic, shown on it (≤50, spaces allowed, no . or &; instead of hashtags), and replyControl (who can reply). LinkedIn, Instagram, Bluesky, Mastodon: firstComment, a comment Antwork posts on the post right after it goes live (not on a story; paid plans only). Where it will not be posted (on Free, and for most accounts on YouTube, Facebook and Threads, where Antwork cannot comment yet) it is saved and the result says so in `firstCommentNote`. TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): this workspace's library URLs (another workspace's are refused until add_media(url=...) copies the file here), or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
@@ -5524,6 +5524,14 @@ def _copy_youtube_extras(answer: Any, entry: dict[str, Any]) -> None:
                 entry[key] = answer[key]
 
 
+def _copy_first_comment_note(answer: Any, entry: dict[str, Any]) -> None:
+    """A first comment that will not post (Free, no comment permission #3371, or not available yet #493): the route's note, onto `entry`."""
+    if isinstance(answer, dict) and answer.get("firstCommentNote"):
+        for key in ("firstCommentNote", "upgradeUrl", "reconnectUrl"):
+            if answer.get(key):
+                entry.setdefault(key, answer[key])
+
+
 #: Keys only a `pending` publish answer carries; a settled task answer drops them.
 _PENDING_KEYS = ("pending", "message", "checkAfterSeconds")
 
@@ -5677,6 +5685,7 @@ async def _publish_single(
         # At 80% of the X fair-use ceiling or past it (#2725): tell the user once.
         response["xUsage"] = queue_result["xUsage"]
     _copy_youtube_extras(queue_result, response)
+    _copy_first_comment_note(queue_result, response)
     if per_platform.get(target_platform, {}).get("status") == "sent_to_app":
         response.update(sentToApp=True, published=False, message=SENT_TO_APP_MESSAGE)
     if per_platform.get(target_platform, {}).get("status") == "success":
@@ -5802,14 +5811,14 @@ async def publish_post(
         if isinstance(answer, dict) and isinstance(answer.get("xUsage"), dict):
             x_usage.append(answer["xUsage"])
         held = _pending_approval_entry(post["id"], answer, post.get("platform"))
-        if not held and isinstance(answer, dict) and answer.get("youtubeExtrasNote"):
-            extras_by_post[post["id"]] = answer
+        if not held and isinstance(answer, dict):
+            answers_by_post[post["id"]] = answer
         return held or {"postId": post["id"], "status": "queued"}
 
     # The owner's X ceiling warning (#2725), once for the call: it is per owner, not per post.
     x_usage: list[dict[str, Any]] = []
-    # A YouTube post's playlist or captions the publisher will skip (#3460), by post.
-    extras_by_post: dict[str, dict[str, Any]] = {}
+    # Each queued post's route answer: its notes on what the publish will skip (#3460, #493).
+    answers_by_post: dict[str, dict[str, Any]] = {}
     queued = list(await asyncio.gather(*[_queue(p) for p in dispatchable]))
     queued = _place_guard_refusals(results, early, queued)
     by_id = {p["id"]: p for p in dispatchable}
@@ -5836,7 +5845,8 @@ async def publish_post(
             check_after = max(check_after, hint["checkAfterSeconds"])
         urls.extend(u for u in post_urls if u not in urls)
         published_entry = {"postId": pid, "platform": platform, **detail}
-        _copy_youtube_extras(extras_by_post.get(pid), published_entry)
+        _copy_youtube_extras(answers_by_post.get(pid), published_entry)
+        _copy_first_comment_note(answers_by_post.get(pid), published_entry)
         results.append(published_entry)
 
     published = [r for r in results if r.get("status") == "success"]
@@ -6439,11 +6449,7 @@ async def schedule_post(
         if isinstance(answer, dict) and answer.get("slotFallback"):
             # No posting slots: the time came from preferred times or the limits.
             entry["slotFallback"] = answer["slotFallback"]
-        if isinstance(answer, dict) and answer.get("firstCommentNote"):
-            # A first comment that will not post (Free, or no comment permission, #3371).
-            for key in ("firstCommentNote", "upgradeUrl", "reconnectUrl"):
-                if answer.get(key):
-                    entry[key] = answer[key]
+        _copy_first_comment_note(answer, entry)
         _copy_youtube_extras(answer, entry)
         if isinstance(answer, dict) and isinstance(answer.get("xUsage"), dict):
             x_usage.append(answer["xUsage"])
@@ -6664,6 +6670,7 @@ async def _run_batch(
 #: What a `schedules` row keeps of the one-post answer.
 _SCHEDULE_ROW_KEYS = (
     "platform", "scheduledFor", "slot", "requestedFor", "editUrl", "youtubeExtrasNote", "youtubeExtrasSkipped",
+    "firstCommentNote", "upgradeUrl", "reconnectUrl",
 )
 
 

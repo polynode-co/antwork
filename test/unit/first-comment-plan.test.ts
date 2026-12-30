@@ -42,7 +42,12 @@ const accounts: Record<string, Record<string, unknown>> = {
     loginType: 'instagram_business_login',
     grantedPermissions: ['instagram_business_basic'],
   },
+  yt: { workspaceId: 'paid', ownerId: 'owner-paid', platform: 'youtube' },
+  'yt-review': { workspaceId: 'paid', ownerId: 'owner-review', platform: 'youtube' },
 }
+jest.mock('@/lib/socials/scope-review', () => ({
+  inScopeReview: (userId: string | null | undefined) => userId === 'owner-review',
+}))
 const reads: string[] = []
 const accountReads: string[] = []
 jest.mock('@/lib/firebase-admin', () => ({
@@ -70,7 +75,12 @@ jest.mock('@/lib/mcp-connect-token', () => ({
 }))
 
 import { firstCommentCheck } from '@/lib/comments/first-comment-plan'
-import { firstCommentNeedsReconnect, firstCommentReconnectNote } from '@/lib/comments/first-comment'
+import {
+  firstCommentCommenter,
+  firstCommentNeedsReconnect,
+  firstCommentReconnectNote,
+  firstCommentUnavailableNote,
+} from '@/lib/comments/first-comment'
 import { FIRST_COMMENT_PAID_PLAN_NOTE } from '@/lib/platforms/common/first-comment'
 import type { SocialAccount } from '@/types/database'
 import { readFileSync } from 'fs'
@@ -147,8 +157,10 @@ describe('firstCommentCheck: an account without the comment permission (#3371)',
     expect(await firstCommentCheck('paid', { actorId: 'member-1' })(commentOn('ig-new'), 'ig-new')).toBeNull()
   })
 
-  it('says nothing where a reconnect cannot help (Unified Login, #3283)', async () => {
-    expect(await firstCommentCheck('paid', { actorId: 'member-1' })(commentOn('ig-unified'), 'ig-unified')).toBeNull()
+  it('offers no reconnect where one cannot help (Unified Login, #3283)', async () => {
+    const notice = await firstCommentCheck('paid', { actorId: 'member-1' })(commentOn('ig-unified'), 'ig-unified')
+    expect(Object.keys(notice ?? {})).toEqual(['firstCommentNote'])
+    expect(notice?.firstCommentNote).toContain('in the Instagram app')
   })
 
   it("says nothing about an account outside the workspace, or one it cannot read", async () => {
@@ -160,6 +172,35 @@ describe('firstCommentCheck: an account without the comment permission (#3371)',
     const notice = await firstCommentCheck('free', { actorId: 'member-1' })(commentOn('ig-old'), 'ig-old', accounts['ig-old'] as never)
     expect(notice?.firstCommentNote).toBe(FIRST_COMMENT_PAID_PLAN_NOTE)
     expect(notice && 'reconnectUrl' in notice).toBe(false)
+  })
+})
+
+describe('firstCommentCheck: an account Antwork cannot comment for yet (#493)', () => {
+  it('says a YouTube first comment will not be posted, and where to add it', async () => {
+    const notice = await firstCommentCheck('paid', { actorId: 'member-1' })(commentOn('yt'), 'yt')
+    // No link: neither an upgrade nor a reconnect would post it.
+    expect(Object.keys(notice ?? {})).toEqual(['firstCommentNote'])
+    expect(notice?.firstCommentNote).toContain('will not be posted')
+    expect(notice?.firstCommentNote).toContain('YouTube Studio')
+  })
+
+  it('says it on Free too, instead of an upgrade that would not post it', async () => {
+    const notice = await firstCommentCheck('free')(commentOn('yt'), 'yt', accounts.yt as never)
+    expect(Object.keys(notice ?? {})).toEqual(['firstCommentNote'])
+    expect(notice?.firstCommentNote).toContain('YouTube Studio')
+  })
+
+  it('says nothing for a channel whose owner is asked for the comment permission', async () => {
+    expect(await firstCommentCheck('paid')(commentOn('yt-review'), 'yt-review')).toBeNull()
+  })
+
+  it('agrees with what the publish does', async () => {
+    for (const id of ['yt', 'yt-review', 'ig-old', 'ig-new', 'ig-unified']) {
+      const account = accounts[id] as unknown as SocialAccount
+      expect(firstCommentUnavailableNote(account.platform, account) !== null).toBe('skip' in firstCommentCommenter(account.platform, account))
+    }
+    // X takes no first comment at all: the settings check answers that.
+    expect(firstCommentUnavailableNote('x', { accountType: 'personal' } as SocialAccount)).toBeNull()
   })
 })
 
@@ -182,7 +223,9 @@ describe('the routes', () => {
     expect(source).toMatch(/!\(await ownerHasComments\(workspaceOwnerId\)\)\s*\?\s*\{ status: 'skipped', reason: 'paid_plan'/)
   })
 
-  it('say it on create, update and schedule, MCP and API', () => {
+  it('say it on create, update, schedule, publish and retry, MCP and API', () => {
+    expect(read('src/app/api/internal/workspace/[workspaceId]/publish-post/route.ts')).toMatch(/firstCommentCheck\(params\.workspaceId/)
+    expect(read('src/app/api/internal/workspace/[workspaceId]/retry-post/route.ts')).toMatch(/firstCommentCheck\(params\.workspaceId/)
     expect(read('src/app/api/internal/workspace/[workspaceId]/drafts/route.ts')).toMatch(/firstCommentCheck\(workspaceId, \{ actorId: ownerId \}\)/)
     expect(read('src/app/api/internal/workspace/[workspaceId]/update-post/route.ts')).toMatch(/firstCommentCheck\(workspaceId, \{ actorId \}\)/)
     expect(read('src/app/api/internal/workspace/[workspaceId]/schedule-post/route.ts')).toMatch(/firstCommentCheck\(params\.workspaceId/)
