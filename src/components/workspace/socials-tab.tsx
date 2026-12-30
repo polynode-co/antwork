@@ -273,7 +273,9 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // `declinedVia=unified`, only ever on Instagram): `InstagramDeclineRecovery`,
   // the choice in the open instead of the silent one-try fallback, which left people back in
   // the same dialog, again and again (#3067).
-  const [instagramDeclined, setInstagramDeclined] = useState(false);
+  // `reconnectId` is set when it was "Reconnect with Facebook login" (creator
+  // reads): the way on is that same reconnect, never Instagram's own login (#496).
+  const [instagramDeclined, setInstagramDeclined] = useState<{ reconnectId: string | null } | null>(null);
   // A connect or reconnect came back with an account other than the one meant
   // (`already=`, `reconnect_wrong_account`): `AccountSwitchNoticePanel`, inline
   // until dismissed or a connect starts, since a toast left with the way out.
@@ -694,7 +696,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             // portfolio the user may not have or want to use, so the next try
             // is Instagram's own login.
             if (searchParams.get(INSTAGRAM_DECLINED_VIA_PARAM) === 'unified') {
-              setInstagramDeclined(true);
+              setInstagramDeclined({ reconnectId: parseReconnectTarget(searchParams.get('accountId')) });
               break;
             }
             if (searchParams.get('platform') === 'instagram') preferInstagramLoginNext();
@@ -1654,13 +1656,24 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const showPanel = panelOpen || instagramCheckOpen || noAccountsYet;
   const instagramDeclinePanel = (
     <InstagramDeclineRecovery
-      onDismiss={() => setInstagramDeclined(false)}
+      creatorReads={Boolean(instagramDeclined?.reconnectId)}
+      onDismiss={() => setInstagramDeclined(null)}
       onInstagramLogin={() => {
-        setInstagramDeclined(false);
+        setInstagramDeclined(null);
         void handleConnect('instagram', { instagramLogin: true });
       }}
       onFacebookAgain={() => {
-        setInstagramDeclined(false);
+        const reconnectId = instagramDeclined?.reconnectId;
+        setInstagramDeclined(null);
+        if (reconnectId) {
+          const name = accounts.find((account) => account.id === reconnectId)?.accountName || 'Instagram';
+          // A reconnect link from an AI's chat still ends on "go back to your AI".
+          void handleReauthenticateAccount(reconnectId, name, 'instagram', {
+            loginVia: 'unified',
+            chatOrigin: readMcpConnectOrigin(),
+          });
+          return;
+        }
         void handleConnect('instagram');
       }}
     />

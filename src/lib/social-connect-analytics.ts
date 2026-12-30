@@ -196,6 +196,8 @@ export async function captureSocialConnectStarted(args: {
   device?: ConnectDevice | null
   /** Continues the attempt it supersedes (Facebook's business leg): inherit its `client`. */
   continuesAttempt?: boolean
+  /** Instagram only: the reconnect that turns creator reads on. Kept on the attempt, not the event. */
+  creatorReads?: boolean
 }): Promise<void> {
   const isMeta = args.platform === 'instagram' || args.platform === 'facebook'
   // The server-side half of abandonment: the sweep in /api/cron/connect-sweep
@@ -210,6 +212,7 @@ export async function captureSocialConnectStarted(args: {
       loginType: isMeta ? args.loginType : undefined,
       device: isMeta ? args.device : undefined,
       continuesAttempt: args.continuesAttempt,
+      ...(args.creatorReads ? { creatorReads: true } : {}),
     })) ?? null
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_STARTED, {

@@ -7251,6 +7251,9 @@
       "step2": "Pick the Business portfolio, then tick the Page linked to your Instagram and the Instagram account itself.",
       "step3": "Leave every permission on. Antwork can't post without them.",
       "facebookAgain": "Try Facebook again",
+      "creatorReadsTitle": "The reconnect with Facebook login didn't finish",
+      "creatorReadsBody": "Your Instagram is still connected as it was. Reading other creators only works through Facebook login, and Facebook's window counts any step left unfinished as a cancel. On the next try:",
+      "creatorReadsStep2": "Pick the Business portfolio that owns your Instagram account, then tick the account itself. You don't need a Facebook Page.",
       "dismiss": "Dismiss"
     },
     "facebookRecovery": {
@@ -16173,7 +16176,8 @@
           "why": "Facebook's window counts any step left unfinished as a cancel: closing it at the Business portfolio or Page step, or unticking a permission.",
           "fix": [
             "The quickest way on is \"Connect with Instagram's own login\" on the notice. It needs a Professional account but no Facebook Page or Business portfolio.",
-            "To go through Facebook again: press Edit settings if Facebook shows it, pick the Business portfolio, tick the Page linked to your Instagram and the Instagram account itself, and leave every permission on."
+            "To go through Facebook again: press Edit settings if Facebook shows it, pick the Business portfolio, tick the Page linked to your Instagram and the Instagram account itself, and leave every permission on.",
+            "Reconnecting with Facebook login to read other creators? Only Facebook's window can turn that on, so press \"Try Facebook again\" and pick the Business portfolio that owns the Instagram account. The account stays connected as it was until you finish."
           ]
         },
         {

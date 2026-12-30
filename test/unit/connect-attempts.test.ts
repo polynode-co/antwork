@@ -503,6 +503,18 @@ describe('connect attempts', () => {
       expect(ig.nextStep).toContain('every permission')
     })
 
+    it('points a declined creator-reads reconnect at that reconnect, not Instagram\'s own login (#496)', async () => {
+      await recordConnectAttempt({ userId: 'u1', workspaceId: 'w1', platform: 'instagram', isReconnect: true, surface: 'mcp', creatorReads: true })
+      expect(state.added[0]).toMatchObject({ creatorReads: true })
+      state.docs = [
+        doc({ platform: 'instagram', status: 'failed', failureReason: 'user_denied', creatorReads: true, startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+      ]
+      const [ig] = await recentConnectAttempts('w1', NOW)
+      expect(ig.nextStep).toContain('Reconnect with Facebook login')
+      expect(ig.nextStep).toContain('Business portfolio that owns their Instagram account')
+      expect(ig.nextStep).not.toContain("Connect with Instagram's own login")
+    })
+
     it('says a YouTube connect that granted the channel already here, and how to pick the other one', async () => {
       state.docs = [
         doc({ platform: 'youtube', status: 'connected', connectedNote: 'same_channel_again', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),

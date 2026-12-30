@@ -8,6 +8,10 @@
  * own login (`preferInstagramLoginNext`) did not reach them. Connections shows a
  * panel with that choice in the open.
  *
+ * "Reconnect with Facebook login" (creator reads) is the exception: Instagram's
+ * own login can never read other creators, so its decline comes back with the
+ * account's id (`accountId`) and the panel offers only that reconnect again (#496).
+ *
  * Stamped on `social_connect_failed` as `recovery_shown`. Its own module, not
  * an export of the component: the callbacks are server code.
  */

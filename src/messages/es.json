@@ -7251,6 +7251,9 @@
       "step2": "Elige el portfolio comercial y marca la Página vinculada a tu Instagram y la propia cuenta de Instagram.",
       "step3": "Deja todos los permisos activados. Sin ellos Antwork no puede publicar.",
       "facebookAgain": "Volver a intentarlo con Facebook",
+      "creatorReadsTitle": "La reconexión con el inicio de sesión de Facebook no terminó",
+      "creatorReadsBody": "Tu Instagram sigue conectado como estaba. Leer a otros creadores solo funciona con el inicio de sesión de Facebook, y la ventana de Facebook cuenta cualquier paso sin terminar como una cancelación. En el próximo intento:",
+      "creatorReadsStep2": "Elige el portfolio comercial al que pertenece tu cuenta de Instagram y marca la propia cuenta. No necesitas una Página de Facebook.",
       "dismiss": "Cerrar"
     },
     "facebookRecovery": {
@@ -16173,7 +16176,8 @@
           "why": "La ventana de Facebook cuenta cualquier paso sin terminar como una cancelación: cerrarla en el paso del portfolio comercial o de la página, o desmarcar un permiso.",
           "fix": [
             "Lo más rápido es \"Conecta con el inicio de sesión de Instagram\" en el aviso. Necesita una cuenta profesional, pero ni página de Facebook ni portfolio comercial.",
-            "Para volver por Facebook: pulsa Editar configuración si Facebook lo muestra, elige el portfolio comercial, marca la página vinculada a tu Instagram y la propia cuenta de Instagram, y deja activados todos los permisos."
+            "Para volver por Facebook: pulsa Editar configuración si Facebook lo muestra, elige el portfolio comercial, marca la página vinculada a tu Instagram y la propia cuenta de Instagram, y deja activados todos los permisos.",
+            "¿Estabas reconectando con el inicio de sesión de Facebook para leer a otros creadores? Solo se activa desde la ventana de Facebook, así que pulsa \"Volver a intentarlo con Facebook\" y elige el portfolio comercial al que pertenece la cuenta de Instagram. La cuenta sigue conectada como estaba hasta que termines."
           ]
         },
         {
