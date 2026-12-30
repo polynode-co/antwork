@@ -7568,7 +7568,7 @@
     },
     "creatorReadsNotice": {
       "title": "Your AI can now read other Instagram creators.",
-      "body": "Reconnect {accountName} with Facebook login once to turn it on. Its posts and schedule stay.",
+      "body": "It needs {accountName} reconnected with Facebook login, and access to the Meta Business portfolio that holds the account. Its posts and schedule stay.",
       "cta": "Reconnect",
       "dismiss": "Dismiss"
     }
@@ -13699,7 +13699,7 @@
         "discovery_requires_upgrade": "`402`: reading other people's posts (`platform-posts:fetch` with `source`) is part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link and, when the read found posts at no cost to us (not a new X search), how many and their top topics, never the posts.",
         "discovery_x_weekly_limit": "`429`: the workspace owner has used this week's uncached X searches. Searches already made are kept for a day and still answer; new ones open on Monday (UTC), named in `X-Discovery-Resets-At`.",
         "creator_not_found": "`404`: the network has no account with that `handle` (on Instagram, no public Business or Creator account).",
-        "instagram_reconnect_for_discovery": "`409`: reading Instagram creators needs an Instagram account connected through the Facebook-based login, and this one uses the Instagram login. Reconnect it with \"Reconnect with Facebook login\" in the account's menu on Connections; its posts and schedule stay.",
+        "instagram_reconnect_for_discovery": "`409`: reading Instagram creators needs an Instagram account connected through the Facebook-based login, and this one uses the Instagram login. Reconnect it with \"Reconnect with Facebook login\" in the account's menu on Connections, which requires access to the Meta Business portfolio that holds the Instagram account; its posts and schedule stay.",
         "remote_http_error": "`400` — the link's host answered with an HTTP error instead of the file.",
         "not_a_file": "`400` — the link is a web page, not a file.",
         "unsupported_type": "`400` — the file is not a supported image, video or PDF.",

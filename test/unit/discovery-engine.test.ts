@@ -307,6 +307,8 @@ describe('Instagram, creators only', () => {
     })
     expect(url.searchParams.get('mcpToken')).toBeTruthy()
     expect(outcome.message).toContain('needs the Facebook-based Instagram login')
+    expect(outcome.message).toContain('Meta Business portfolio')
+    expect(outcome.message).not.toMatch(/Facebook Page/)
     expect(outcome.message).toContain(outcome.reauthUrl!)
     expect(discoverInstagram).not.toHaveBeenCalled()
   })
@@ -318,6 +320,7 @@ describe('Instagram, creators only', () => {
     if (outcome.ok) throw new Error('unreachable')
     expect(outcome.reauthUrl).toBeUndefined()
     expect(outcome.message).toContain('Reconnect with Facebook login')
+    expect(outcome.message).toContain('Meta Business portfolio')
   })
 
   it('no Instagram account at all is no_connected_account', async () => {
