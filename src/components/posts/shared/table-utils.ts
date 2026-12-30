@@ -56,9 +56,11 @@ export const getPlatformStatus = (post: ScheduledPost, platform: string): 'succe
   // Check if scheduled time has passed
   const isPastScheduledTime = post.scheduledFor <= new Date()
   
-  // If post is scheduled and not yet published, check if platform has status
+  // Scheduled for a time still to come: a failure on it is from an earlier
+  // send (the post was rescheduled), so it is not this one's result.
   if (post.status === 'scheduled' && !isPastScheduledTime) {
-    if (!status) return 'scheduled'
+    const succeeded = status === 'success' || (typeof status === 'object' && status !== null && status.status === 'success')
+    return succeeded ? 'success' : 'scheduled'
   }
   
   // Handle explicit string status

@@ -114,8 +114,14 @@ export function metricsFor(post: ScheduledPost, platform: string, override?: str
   return (platform ? metrics?.[platform] : undefined) || Object.values(metrics || {})[0]
 }
 
-/** The platform's refusal stored on the post, when it failed there. */
+/**
+ * The platform's refusal stored on the post, when it failed there. Null on a
+ * draft, a post held for approval and one scheduled for later: a refusal still
+ * stored on those is from an earlier send, and Retry would be refused.
+ */
 export function platformError(post: ScheduledPost, platform: string): PlatformError | null {
+  if (post.status === 'draft' || post.status === 'pending_approval') return null
+  if (post.status === 'scheduled' && post.scheduledFor > new Date()) return null
   const entry = post.platformStatus?.[platform as keyof NonNullable<ScheduledPost['platformStatus']>]
   return typeof entry === 'object' && entry !== null && 'status' in entry && entry.status === 'failed'
     ? (entry as PlatformError)

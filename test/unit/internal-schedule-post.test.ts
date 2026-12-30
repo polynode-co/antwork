@@ -45,8 +45,8 @@ jest.mock('@/lib/posts/pinterest-board-gate', () => ({
   PINTEREST_BOARD_REQUIRED: 'pinterest_board_required',
 }))
 jest.mock('@/lib/posts/commit-post', () => ({
-  commitPost: jest.fn(async (input: { deliverAt: Date }) => {
-    stored = { ...stored, status: 'scheduled', scheduledFor: input.deliverAt }
+  commitPost: jest.fn(async (input: { deliverAt: Date; fields?: Record<string, unknown> }) => {
+    stored = { ...stored, ...input.fields, status: 'scheduled', scheduledFor: input.deliverAt }
     return { postId: 'post-1', quota: {} }
   }),
   PostQuotaExceededError: class extends Error {},
@@ -135,6 +135,18 @@ describe('POST /api/internal/workspace/[workspaceId]/schedule-post', () => {
     expect(res.status).toBe(200)
     expect(stored.status).toBe('scheduled')
     expect(stored.cloudTaskName).toBe('tasks/new')
+  })
+
+  it('clears the old failure of a post that failed before', async () => {
+    stored = {
+      ...stored,
+      status: 'failed',
+      platformStatus: { instagram: { status: 'failed', errorMessage: 'Refused' } },
+      errorMessage: 'Refused',
+    }
+    const res = await schedule(new Date(Date.now() + 2 * DAY))
+    expect(res.status).toBe(200)
+    expect(stored).toMatchObject({ status: 'scheduled', platformStatus: '__delete__', errorMessage: '__delete__' })
   })
 
   it('puts a draft back when the task cannot be created', async () => {

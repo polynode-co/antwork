@@ -11,7 +11,9 @@ import {
   countdown,
   mediaExtension,
   mediaSummary,
+  detailsStatus,
   metricsFor,
+  platformError,
   postKind,
   postTitle,
   relativeDay,
@@ -64,6 +66,30 @@ describe('toDate never invents a time', () => {
     const revived = revivePost(post({ scheduledFor: '2026-11-11T12:00:00Z' as unknown as Date, publishedAt: 'x' as unknown as Date }))
     expect(revived.scheduledFor).toBeInstanceOf(Date)
     expect(revived.publishedAt).toBeUndefined()
+  })
+})
+
+describe('a failure left over from an earlier send', () => {
+  const HOUR = 60 * 60 * 1000
+  const refusal = { status: 'failed' as const, errorMessage: 'Refused', actionableAdvice: 'Wait' }
+  const failedBefore = (over: Partial<ScheduledPost>) =>
+    post({ platform: 'youtube', platformStatus: { youtube: refusal }, ...over })
+
+  it('is not shown on a post scheduled for later, which reads scheduled', () => {
+    const p = failedBefore({ status: 'scheduled', scheduledFor: new Date(Date.now() + HOUR) })
+    expect(platformError(p, 'youtube')).toBeNull()
+    expect(detailsStatus(p)).toBe('scheduled')
+  })
+
+  it('is not shown on a draft or a post held for approval', () => {
+    expect(platformError(failedBefore({ status: 'draft' }), 'youtube')).toBeNull()
+    expect(platformError(failedBefore({ status: 'pending_approval' }), 'youtube')).toBeNull()
+  })
+
+  it('is shown while the post is failed', () => {
+    const p = failedBefore({ status: 'failed', scheduledFor: new Date(Date.now() - HOUR) })
+    expect(platformError(p, 'youtube')).toEqual(refusal)
+    expect(detailsStatus(p)).toBe('failed')
   })
 })
 
