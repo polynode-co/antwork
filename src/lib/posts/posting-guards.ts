@@ -61,8 +61,6 @@ export type PostingGuardCode =
   | 'x_link_credits_needed'
   /** YouTube: this version has no consent from the channel's owner (`platforms/youtube/consent.ts`). */
   | 'youtube_consent_needed'
-  /** YouTube: the person sending is neither the workspace's owner nor whoever connected the channel. */
-  | 'youtube_approver_only'
   /** YouTube is not reachable through the public REST API. */
   | 'youtube_not_available_via_api';
 
@@ -130,7 +128,6 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
   const name = PLATFORM_NAME[refusal.platform] ?? refusal.platform;
   if (refusal.code === 'youtube_not_available_via_api') return YOUTUBE_NOT_ON_API_MESSAGE;
   if (refusal.code === 'youtube_consent_needed') return YOUTUBE_CONSENT_MESSAGE;
-  if (refusal.code === 'youtube_approver_only') return 'Only the workspace owner or the person who connected this YouTube channel can send a video to it.';
   if (refusal.code === 'x_link_requires_paid') {
     return 'Links in X posts are included on paid plans, because X charges about 13 times more for a post with a link. Remove the link (your profile bio is the usual place for it) or upgrade to post it.';
   }

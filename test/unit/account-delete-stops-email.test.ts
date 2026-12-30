@@ -56,8 +56,7 @@ jest.mock('@/lib/api-auth', () => ({
   verifyAuthOrRespond: jest.fn(async () => ({ userId: 'uid-leaving' })),
 }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
-jest.mock('@/lib/youtube-data/sweep', () => ({ eraseYouTubeDataOfUser: jest.fn(async () => undefined) }))
-jest.mock('@/lib/workspace-hard-delete',() => ({ hardDeleteWorkspace: jest.fn(async () => undefined) }))
+jest.mock('@/lib/workspace-hard-delete', () => ({ hardDeleteWorkspace: jest.fn(async () => undefined) }))
 jest.mock('@/services/subscription-service', () => ({
   SubscriptionService: { getUserSubscription: jest.fn(async () => null) },
 }))

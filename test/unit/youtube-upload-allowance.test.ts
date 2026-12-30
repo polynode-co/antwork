@@ -352,7 +352,7 @@ describe('the publish route', () => {
   })
 
   it("keeps a hold out of the publish-failure alert", () => {
-    expect(PUBLISH).toMatch(/reason === 'daily_cap' \|\| reason === 'youtube_upload_reserve' \|\| reason === 'youtube_already_approved' \? 'capped'/)
+    expect(PUBLISH).toMatch(/reason === 'daily_cap' \|\| reason === 'youtube_upload_reserve' \? 'capped'/)
   })
 
   it('only holds YouTube uploads', () => {

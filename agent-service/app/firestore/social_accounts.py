@@ -7,6 +7,7 @@ from typing import Any
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
+from .ids import is_document_id
 from .posts import _timestamp_to_iso
 
 
@@ -117,6 +118,8 @@ def get_social_accounts_by_ids(account_ids: list[str]) -> dict[str, dict[str, An
 
 def get_social_account(account_id: str) -> dict[str, Any] | None:
     """Retrieve the full social account document by ID."""
+    if not is_document_id(account_id):
+        return None
     doc = get_db().collection("social_accounts").document(account_id).get()
     if not doc.exists:
         return None

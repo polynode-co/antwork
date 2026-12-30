@@ -12,9 +12,6 @@ import { checkRequireApproval } from '@/lib/workspaces/approval-setting';
 import { enforcePlanAccountLimit } from '@/lib/billing/pro-subscription';
 import { syncAccountQuantity } from '@/lib/billing/account-subscription';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { releasedAccountFields } from '@/lib/socials/account-billing';
-import { isGivenBackAccount } from '@/lib/socials/billable-account';
-import { youtubeDeletionStamp } from '@/lib/youtube-data/stamp';
 
 const PURGE_AFTER_DAYS = 30;
 
@@ -170,29 +167,13 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
     );
   }
 
-  // Its YouTube channels are disconnected in the same write: their tokens go
-  // now, the rest of their data with the sweep (`youtube-data/stamp.ts`).
-  const channels = await adminDb
-    .collection('social_accounts')
-    .where('workspaceId', '==', workspaceId)
-    .where('platform', '==', 'youtube')
-    .get();
-  const batch = adminDb.batch();
-  batch.update(workspaceRef, {
+  await workspaceRef.update({
     isActive: false,
     deletedAt: now,
     deletedBy: userId,
     purgeAfter,
     updatedAt: now,
   });
-  for (const channel of channels.docs) {
-    const fields = {
-      ...(isGivenBackAccount(channel.data()) ? {} : releasedAccountFields()),
-      ...youtubeDeletionStamp(channel.data(), 'workspace_deleted'),
-    };
-    if (Object.keys(fields).length > 0) batch.update(channel.ref, fields);
-  }
-  await batch.commit();
 
   // Its accounts stop counting against the owner's limit from here
   // (`withoutDeletedWorkspaces`, #3583), so give the room back as a

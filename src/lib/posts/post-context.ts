@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { isDocumentId } from '@/lib/firestore-ids';
 import { pausedAccountRefusal } from '@/lib/socials/paused-account-refusal';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { bestTimesFor } from '@/lib/best-times/server';
@@ -88,6 +89,7 @@ export function resetPostContextCaches(): void {
 // ---------------------------------------------------------------------------
 
 async function getAccount(accountId: string): Promise<Doc | null> {
+  if (!isDocumentId(accountId)) return null;
   const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
   if (!snap.exists) return null;
   return { ...((snap.data() ?? {}) as Doc), id: snap.id };

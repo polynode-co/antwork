@@ -3,23 +3,17 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { emitAccountEvent } from '@/lib/webhooks/emit';
-import { isFacebookCheckpoint } from '@/lib/platforms/common/error-parser';
+import { isFacebookCheckpoint, META_REVOKED_TOKEN_SUBCODES } from '@/lib/platforms/common/error-parser';
 import type { SocialAccount } from '@/types/database';
 
 /**
- * Facebook's answer for a Page token it will never accept again: OAuth code
- * 190 with no subcode (the token is invalid) or one of
- *   460  the password behind the Page changed,
- *   463  the session expired,
- *   467  the person logged out, or the token was otherwise invalidated,
- *   492  the person is no longer an admin of the Page.
+ * A Page token Facebook will never accept again: OAuth code 190 with no
+ * subcode (the token is invalid) or one of `META_REVOKED_TOKEN_SUBCODES`.
  * Nothing refreshes a Page token, so only a reconnect brings it back.
  *
  * Not the checkpoint (190/459, "log in to www.facebook.com"): the owner clears
  * that on facebook.com and the same token works again.
  */
-export const FACEBOOK_REVOKED_TOKEN_SUBCODES: ReadonlySet<number> = new Set([460, 463, 467, 492]);
-
 type GraphError = { code?: number; error_subcode?: number; message?: string };
 
 function graphError(body: string): GraphError | undefined {
@@ -41,7 +35,7 @@ export function facebookRevokedTokenReason(body: string): string | null {
   if (error?.code !== 190) return null;
   if (isFacebookCheckpoint(error.message ?? '')) return null;
   const subcode = error.error_subcode;
-  if (subcode !== undefined && !FACEBOOK_REVOKED_TOKEN_SUBCODES.has(subcode)) return null;
+  if (subcode !== undefined && !META_REVOKED_TOKEN_SUBCODES.has(subcode)) return null;
   return subcode === undefined ? '190' : `190/${subcode}`;
 }
 

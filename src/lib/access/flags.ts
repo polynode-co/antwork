@@ -22,8 +22,6 @@ export interface AccessFlags {
    * says so instead of offering a box whose text never goes out.
    */
   firstCommentPlatforms: string[]
-  /** The "Ready for YouTube" page is on in this deployment (`youtube-uploads/switch.ts`). */
-  youtubePage: boolean
 }
 
 /** Platforms whose first comment needs no gated permission. */
@@ -47,5 +45,4 @@ export const DEFAULT_ACCESS_FLAGS: AccessFlags = {
   gatedPlatforms: [],
   comingSoonExempt: false,
   firstCommentPlatforms: FIRST_COMMENT_OPEN_PLATFORMS,
-  youtubePage: false,
 }

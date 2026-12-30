@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Check, FileText, Pencil, Play } from 'lucide-react'
+import { Check, FileText, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatBytes,
@@ -275,9 +275,6 @@ export function MediaCard({
   onMeasure,
   onPlay,
   playLabel,
-  title,
-  onEditDetails,
-  editDetailsLabel,
 }: {
   file: MediaFileLike
   selected: boolean
@@ -297,11 +294,6 @@ export function MediaCard({
   onPlay?: () => void
   /** The play button's accessible name; needed with `onPlay`. */
   playLabel?: string
-  /** A video's own title, shown in place of its file name. */
-  title?: string
-  /** Opens the video's title, description and time. */
-  onEditDetails?: () => void
-  editDetailsLabel?: string
 }) {
   const kind = resolveMediaKind(file)
   const used = file.usedInPosts > 0
@@ -374,21 +366,6 @@ export function MediaCard({
               </span>
             </>
           )}
-          {onEditDetails && (
-            <button
-              type="button"
-              aria-label={editDetailsLabel}
-              title={editDetailsLabel}
-              onClick={(event) => {
-                event.stopPropagation()
-                onEditDetails()
-              }}
-              onKeyDown={(event) => event.stopPropagation()}
-              className="absolute right-1.5 top-1.5 z-[2] flex h-6 w-6 items-center justify-center rounded-[4px] bg-ink/70 text-white transition-colors hover:bg-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-flame"
-            >
-              <Pencil aria-hidden className="h-3 w-3" />
-            </button>
-          )}
           <SelectBox
             selected={selected}
             label={file.name}
@@ -402,7 +379,7 @@ export function MediaCard({
 
         <div className="hidden min-w-0 flex-col gap-1 border-t border-rule px-2.5 pb-2 pt-2 sm:flex">
           <span className="truncate font-sans text-[13px] text-ink" title={file.name}>
-            {title || file.name}
+            {file.name}
           </span>
           <span className="flex items-center justify-between gap-2">
             <MetaLine file={file} measured={measured} />

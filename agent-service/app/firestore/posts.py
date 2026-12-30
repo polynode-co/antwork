@@ -8,6 +8,7 @@ from typing import Any
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
+from .ids import is_document_id
 
 logger = logging.getLogger(__name__)
 
@@ -184,6 +185,8 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
     """
     from app.storage.firebase_storage import ensure_firebase_token
 
+    if not is_document_id(post_id):
+        return None
     doc = get_db().collection("posts").document(post_id).get()
     if not doc.exists:
         return None
@@ -407,6 +410,8 @@ def get_media_by_id(media_id: str) -> dict[str, Any] | None:
     """Retrieve a single media item by ID. Plain URL, no inline thumbnail."""
     from app.storage.firebase_storage import ensure_firebase_token
 
+    if not is_document_id(media_id):
+        return None
     doc = get_db().collection("media").document(media_id).get()
     if not doc.exists:
         return None

@@ -24,7 +24,6 @@ import { verifyCronSecretRequest } from '@/lib/cron-secret';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSentToApp, PlatformSuccess } from '@/types/database';
 import { isTikTokPendingShareHold } from '@/lib/platforms/tiktok/pending-share-hold';
 import { TIKTOK_SEND_TO_APP } from '@/lib/platforms/tiktok/post-settings';
-import { heldByUpload, HELD_BY_UPLOAD_MESSAGE } from '@/lib/youtube-uploads/store';
 import { hasValidYouTubeConsent, holdForYouTubeConsent } from '@/lib/platforms/youtube/consent';
 import {
   publishToLinkedIn,
@@ -73,7 +72,7 @@ import { googleErrorEventFields } from '@/lib/platforms/common/google-error';
 import { networkCauseFields } from '@/lib/platforms/common/network-cause';
 import { failureKind } from '@/lib/posts/failure-kind';
 import { retrySurfaceOf } from '@/lib/posts/retry-surface';
-import { heldGaveUpFields, isRecoverableOnOurSide, linkedInShareLimitStep, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure';
+import { isRecoverableOnOurSide, linkedInShareLimitStep, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure';
 import { LINKEDIN_SHARE_LIMIT_RETRIED_ADVICE, linkedInShareLimitWaitAdvice } from '@/lib/posts/linkedin-share-limit';
 import { returnYouTubeUploadSlot, takeYouTubeUploadSlot, workspaceHasPaidPlan, youtubeAllowanceGaveUp, youtubeAllowanceWait } from '@/lib/posts/youtube-upload-allowance';
 import { EVENTS } from '@/lib/events';
@@ -208,8 +207,6 @@ type PublishFailureReason =
   // A YouTube upload kept back for the paid reserve of our project's daily
   // allowance (`takeYouTubeUploadSlot`, #3493): not sent, it waits for the reset.
   | 'youtube_upload_reserve'
-  // The file is approved for this channel on the YouTube page, which sends it.
-  | 'youtube_already_approved'
   | 'platform_rejected'
   | 'transient'
   // Reached its slot already marked failed — dead on arrival, usually because
@@ -255,23 +252,13 @@ async function capturePublishFailure(
     // out of the publish-failure metric and its alert. One account hitting its cap again and
     // again would page as an X outage. The YouTube reserve's
     // holds are chosen the same way.
-    outcome: reason === 'daily_cap' || reason === 'youtube_upload_reserve' || reason === 'youtube_already_approved' ? 'capped' : 'failed',
+    outcome: reason === 'daily_cap' || reason === 'youtube_upload_reserve' ? 'capped' : 'failed',
     platform,
     reason,
     postId,
     workspaceId: post.workspaceId,
     ...extra,
   });
-
-  // A YouTube upload Antwork had been holding, now failed for good. The mark
-  // goes first: with it, the hourly cron would send the post again after its
-  // owner was told it did not go out. Gone already where the caller dropped it.
-  const heldGaveUp =
-    post.ourSideFailure?.kind === 'youtube_upload_quota' &&
-    extra?.retryable === false && reason !== 'already_failed' && !extra.retry_after;
-  if (heldGaveUp) {
-    await savedUnlessDeleted(postId, getAdminDb().collection('posts').doc(postId).update({ ourSideFailure: FieldValue.delete() }));
-  }
 
   await captureServer(post.ownerId, EVENTS.POST_PUBLISH_FAILED, {
     platform,
@@ -282,7 +269,6 @@ async function capturePublishFailure(
     trigger: post.publishTrigger ?? 'scheduled',
     // Who re-queued it, when `trigger` is `retry` (#3041); null otherwise.
     retry_surface: retrySurfaceOf(post),
-    ...heldGaveUpFields(heldGaveUp, postId),
     ...extra,
   });
 
@@ -576,29 +562,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       });
       log.info('publish completed', { event: 'publish_completed', outcome: 'skipped', platform, reason: 'youtube_consent_needed', postId });
       return NextResponse.json({ message: 'Held for the channel owner\'s approval', postId, platform, status: 'held_for_consent' });
-    }
-
-    // The same file, approved for this channel on the YouTube page: that upload
-    // sends it, so this post does not (`youtube-uploads/store.ts`). An approval
-    // reads the posts in its own transaction and refuses a file whose post is
-    // already `scheduled`, so between the two one always sees the other.
-    if (platform === 'youtube' && (await heldByUpload(String(post.workspaceId ?? ''), String(post.accountId ?? ''), post.content?.mediaUrls))) {
-      const platformError: PlatformError = {
-        status: 'failed',
-        errorMessage: HELD_BY_UPLOAD_MESSAGE,
-        actionableAdvice: 'Nothing to do: open YouTube in Antwork to see when it goes up, or cancel it there to publish it from this post.',
-      };
-      await postRef.update({
-        [`platformStatus.${platform}`]: platformError,
-        status: 'failed',
-        errorMessage: platformError.errorMessage,
-        updatedAt: Timestamp.now(),
-      });
-      await capturePublishFailure(post, platform, postId, 'youtube_already_approved', { retryable: false });
-      return NextResponse.json({
-        message: platformError.errorMessage, postId, platform,
-        status: 'failed', error: platformError,
-      }, { status: RECORDED_REFUSAL });
     }
 
     // Empty-text guard, for the platforms that need a body. TikTok's caption
@@ -1174,14 +1137,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // Ours and clears once we fix it (our X spend cap): the hourly cron
       // retries it for the owner. Any other final failure drops the mark, so a
       // post that later fails for its own reasons is never auto-retried.
+      const autoRetry = giveUp && (isRecoverableOnOurSide(platform, parsed) || shareLimitStep === 'hold');
       const firstOurSideAt = (post.ourSideFailure?.firstAt as unknown as Timestamp | undefined) ?? Timestamp.now();
-      // A YouTube upload whose next reset falls past its window: the cron would
-      // not send it, so it stops waiting, like one held for the paid reserve.
-      const quotaKindOfPost = ourSideFailureKind(platform, parsed);
-      const quotaWaitOver =
-        quotaKindOfPost !== null &&
-        !withinOurSideWindow(quotaKindOfPost, firstOurSideAt.toMillis(), ourSideRetryAfter(quotaKindOfPost, new Date())!.getTime());
-      const autoRetry = giveUp && !quotaWaitOver && (isRecoverableOnOurSide(platform, parsed) || shareLimitStep === 'hold');
       // Some our-side failures wait for a reset rather than the next cron run:
       // a YouTube upload refused by our project's daily allowance retries after
       // midnight Pacific, when the allowance is back (#3065).
@@ -1191,8 +1148,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // paid reserve; YouTube's own message stays as the technical detail.
       if (ourSideKind === 'youtube_upload_quota' && retryAfter) {
         cleaned.actionableAdvice = youtubeAllowanceWait(retryAfter).actionableAdvice;
-      } else if (giveUp && quotaWaitOver) {
-        cleaned.actionableAdvice = youtubeAllowanceGaveUp().actionableAdvice;
       }
       // A held LinkedIn post says when it goes out; a second refusal says no
       // further send is coming. LinkedIn's own message stays as the detail.

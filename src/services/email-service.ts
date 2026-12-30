@@ -235,19 +235,6 @@ export class EmailService {
     }
   }
 
-  /** The YouTube page's emails to the workspace owner (`youtube-uploads/notify.ts`). Throws when Resend refuses. */
-  static async sendYouTubePageEmail(to: string, email: { subject: string; html: string; text: string }): Promise<void> {
-    const { error } = await this.getResendClient().emails.send({
-      from: senderFrom('Antwork'),
-      replyTo: this.replyToEmail,
-      to,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-    });
-    if (error) throw new Error(`Resend refused a YouTube page email: ${error.message}`);
-  }
-
   /** Last month's client report is ready (`lib/client-links/report-email.ts`). Throws when Resend refuses. */
   static async sendClientReport(to: string, data: ClientReportEmailInput): Promise<void> {
     const email = renderClientReport(data);

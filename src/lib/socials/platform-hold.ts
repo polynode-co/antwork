@@ -1,5 +1,6 @@
 import {
   isFacebookCheckpoint,
+  isFacebookIdentityCheck,
   isInstagramAccountRestricted,
   isInstagramActionBlocked,
   isInstagramCheckpoint,
@@ -19,7 +20,9 @@ import {
  * - `facebook_checkpoint`: the same Meta checkpoint on the Facebook login
  *   behind a Page ("log in to www.facebook.com and follow the instructions",
  *   `isFacebookCheckpoint`, #3619), the same mark again; the owner clears it on
- *   facebook.com.
+ *   facebook.com. Also Facebook asking the Page's admin to confirm their
+ *   identity (`isFacebookIdentityCheck`): every post on the Page fails until
+ *   they do, and a reconnect does nothing.
  * - `instagram_action_blocked`: Instagram blocked the account's actions
  *   ("to protect our community"). Posting again while blocked can extend it,
  *   so the account's posts are held for a day without calling Instagram.
@@ -147,7 +150,7 @@ export function platformHoldKindFor(platform: string, message: string): Platform
   if ((platform === 'x' || platform === 'twitter') && isXAccountRestricted(message)) return 'x_account_restricted';
   if (platform === 'pinterest') return isPinterestAppAccessRefused(message) ? 'pinterest_app_access' : null;
   if (platform === 'threads') return isInstagramCheckpoint(message) ? 'threads_checkpoint' : null;
-  if (platform === 'facebook') return isFacebookCheckpoint(message) ? 'facebook_checkpoint' : null;
+  if (platform === 'facebook') return isFacebookCheckpoint(message) || isFacebookIdentityCheck(message) ? 'facebook_checkpoint' : null;
   if (platform !== 'instagram') return null;
   if (isInstagramActionBlocked(message)) return 'instagram_action_blocked';
   if (isInstagramCheckpoint(message)) return 'instagram_checkpoint';
