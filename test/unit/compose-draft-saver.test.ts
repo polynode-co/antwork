@@ -24,6 +24,7 @@ function harness(opts: { background?: number[]; interactive?: number[] } = {}) {
   const calls: Call[] = []
   const sleeps: Array<{ ms: number; done: () => void }> = []
   const statuses: DraftSaverStatus[] = []
+  const published: DraftSaveRequest[] = []
   const fetchImpl = jest.fn((_url: string, init: RequestInit) =>
     new Promise<Response>((resolve, reject) => {
       calls.push({ method: String(init.method), body: JSON.parse(String(init.body)), resolve, reject })
@@ -40,8 +41,9 @@ function harness(opts: { background?: number[]; interactive?: number[] } = {}) {
     backgroundDelays: opts.background ?? [10, 20],
     interactiveDelays: opts.interactive ?? [5],
     onStatus: (s) => statuses.push(s),
+    onAlreadyPublished: (req) => published.push(req),
   })
-  return { saver, calls, sleeps, statuses }
+  return { saver, calls, sleeps, statuses, published }
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0))
@@ -128,6 +130,41 @@ describe('draft saver', () => {
     const r = await refused
     expect(r).toMatchObject({ ok: false, reason: 'refused' })
     expect(calls).toHaveLength(4)
+  })
+
+  it('says once that a post already published, and sends no more saves of it (#519)', async () => {
+    const { saver, calls, sleeps, published } = harness()
+    const first = saver.save(update('a'))
+    await flush()
+    const queued = saver.save(update('ab'))
+    calls[0].resolve(new Response(JSON.stringify({ error: 'no', code: 'post_already_published' }), { status: 409 }))
+    expect(await first).toMatchObject({ ok: false, reason: 'refused', error: { code: 'post_already_published' } })
+    expect(await queued).toBe(await first)
+    expect(await saver.save(update('abc'), { interactive: true })).toBe(await first)
+    saver.retryFailed()
+    await flush()
+    expect(calls).toHaveLength(1)
+    expect(sleeps).toHaveLength(0)
+    expect(published).toEqual([update('a')])
+    expect(saver.hasUnsaved()).toBe(false)
+
+    // Another post is still saved.
+    const other = saver.save(update('b', 'p2'))
+    await flush()
+    calls[1].resolve(ok('p2'))
+    expect(await other).toMatchObject({ ok: true })
+  })
+
+  it('keeps sending a post refused for another reason', async () => {
+    const { saver, calls, published } = harness()
+    const first = saver.save(update('a'))
+    await flush()
+    calls[0].resolve(new Response(JSON.stringify({ error: 'no', code: 'post_not_draft' }), { status: 409 }))
+    await first
+    void saver.save(update('ab'))
+    await flush()
+    expect(calls).toHaveLength(2)
+    expect(published).toEqual([])
   })
 
   it('answers gone for a post deleted under the composer', async () => {

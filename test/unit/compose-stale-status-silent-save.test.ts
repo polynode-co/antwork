@@ -60,6 +60,9 @@ describe('compose page', () => {
   it('reads an opened post again before a silent save', () => {
     expect(page).toContain('readPostStatuses(listed.map(post => post.id), readStoredPost)')
     const autosave = page.slice(page.indexOf('const autosaveExisting = useCallback'), page.indexOf('draftSaver.save({'))
-    expect(autosave).toContain('draftSavableTargets(live, await statusCheck)')
+    expect(autosave).toContain('const statuses = await statusCheck')
+    expect(autosave).toContain('draftSavableTargets(live, statuses)')
+    // A post that read says is out is named, not silently skipped (#519).
+    expect(autosave).toContain('tellAlreadyPublished(published.postId)')
   })
 })

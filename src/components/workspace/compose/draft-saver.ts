@@ -1,4 +1,5 @@
 import { ApiResponseError } from '@/lib/client-failure'
+import { POST_ALREADY_PUBLISHED } from '@/lib/posts/already-published'
 import type { DraftAssessment } from '@/lib/posts/post-readiness'
 import type { PublishVerdict } from '@/lib/posts/publish-verdict'
 import type { TargetDraftPayload } from './draft-payload'
@@ -23,6 +24,9 @@ import type { TargetDraftPayload } from './draft-payload'
  *   keep the text either way.
  * - **Refusals are not retried**: 404 is `gone` (deleted under the composer),
  *   any other 4xx is `refused`.
+ * - **A published post is final.** Once the route answers that a post already
+ *   published, `onAlreadyPublished` runs once and every later save of it gets
+ *   that same refusal without a request.
  *
  * No React in here, so the queue is tested with a fake fetch and clock.
  */
@@ -82,6 +86,8 @@ export interface DraftSaverOptions {
    * for that state (`server-readiness.ts`).
    */
   onSaved?: (req: DraftSaveRequest, result: Extract<DraftSaveResult, { ok: true }>) => void
+  /** The first save refused because its post already published (#519). */
+  onAlreadyPublished?: (req: DraftSaveRequest) => void
 }
 
 export const BACKGROUND_DELAYS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000] as const
@@ -118,6 +124,8 @@ interface Slot {
   next: Job | null
   /** The newest state, when its save ran out of retries. */
   stranded: DraftSaveRequest | null
+  /** The route's refusal, once it said the post already published. */
+  published: DraftSaveResult | null
   wake: AbortController | null
 }
 
@@ -223,7 +231,7 @@ export function createDraftSaver(options: DraftSaverOptions) {
       const delays = job.interactive ? interactiveDelays : backgroundDelays
       let result: DraftSaveResult | null = null
       for (let i = 0; ; i++) {
-        const outcome = await attempt(job.req)
+        const outcome = slot.published ?? await attempt(job.req)
         if (!('retry' in outcome)) {
           result = outcome
           break
@@ -257,6 +265,9 @@ export function createDraftSaver(options: DraftSaverOptions) {
       if (result.ok) {
         everSaved = true
         options.onSaved?.(job.req, result)
+      } else if (!slot.published && result.error instanceof ApiResponseError && result.error.code === POST_ALREADY_PUBLISHED) {
+        slot.published = result
+        options.onAlreadyPublished?.(job.req)
       }
       for (const resolve of job.waiters) resolve(result)
     }
@@ -268,7 +279,7 @@ export function createDraftSaver(options: DraftSaverOptions) {
     const key = keyOf(req)
     let slot = slots.get(key)
     if (!slot) {
-      slot = { running: false, retrying: false, next: null, stranded: null, wake: null }
+      slot = { running: false, retrying: false, next: null, stranded: null, published: null, wake: null }
       slots.set(key, slot)
     }
     return new Promise<DraftSaveResult>((resolve) => {
