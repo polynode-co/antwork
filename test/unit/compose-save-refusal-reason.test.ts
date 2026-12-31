@@ -21,6 +21,13 @@ describe('a refused draft save shows its reason', () => {
     expect(PAGE.match(/throw await apiResponseError\(response, 'Failed to /g)?.length).toBeGreaterThanOrEqual(4)
   })
 
+  it('names an already published post on silent and clicked saves alike (#519)', () => {
+    expect(PAGE).toContain('onAlreadyPublished: (req) => alreadyPublishedRef.current(')
+    // Send, Save draft and save-before-switching.
+    expect(PAGE.match(/code === POST_ALREADY_PUBLISHED\)/g)).toHaveLength(3)
+    expect(PAGE.match(/tellAlreadyPublished\(draftId\)/g)).toHaveLength(3)
+  })
+
   it('puts the reason under every "Failed to save draft" toast', () => {
     const toasts = PAGE.match(/toast\.error\(tToasts\('failedToSaveDraft'\)[^\n]*/g) ?? []
     expect(toasts.length).toBeGreaterThan(0)

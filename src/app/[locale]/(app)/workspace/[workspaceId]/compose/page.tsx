@@ -732,6 +732,21 @@ export default function ComposePage() {
     showAwaitingSendToast(notice, tToasts)
     void refreshPosts()
   }
+  /**
+   * The post went out while this copy of it was open: say so, read the posts
+   * again, and point at its page, which shows it published (#3613). The
+   * composer keeps what was typed; "saved just now" goes, since it is not.
+   */
+  const tellAlreadyPublished = useCallback((postId: string | null) => {
+    sayAlreadyPublished(
+      tAlreadyPublished,
+      postId ? () => router.push(`/workspace/${workspaceId}/posts/${postId}`) : undefined
+    )
+    setLastSavedAt(null)
+    void refreshPosts()
+  }, [tAlreadyPublished, router, workspaceId, refreshPosts])
+  const alreadyPublishedRef = React.useRef(tellAlreadyPublished)
+  alreadyPublishedRef.current = tellAlreadyPublished
   const [draftSaver] = useState(() => createDraftSaver({
     // The signed-in user at send time, as DatabaseService reads it.
     getToken: async () => {
@@ -739,14 +754,14 @@ export default function ComposePage() {
       if (!current) throw new Error('Not signed in')
       return current.getIdToken()
     },
-    onStatus: (status) => {
-      setSaveStatus(status)
-      if (status === 'saved') setLastSavedAt(Date.now())
-    },
+    onStatus: setSaveStatus,
     onSaved: (req, result) => {
+      // Here and not on the `saved` status, which a refused save also returns to.
+      setLastSavedAt(Date.now())
       setServerAnswers(prev => recordSavedReadiness(prev, req, result))
       if (result.awaitingSend) awaitingSendRef.current(result.awaitingSend)
     },
+    onAlreadyPublished: (req) => alreadyPublishedRef.current(req.kind === 'update' ? req.postId : null),
   }))
   // The live check: typing does not save, so the post on screen is sent to
   // the read-only `/api/posts/check` once the user pauses (`post-checker.ts`).
@@ -1373,7 +1388,13 @@ export default function ComposePage() {
     // Just opened from the workspace list: only what the database still holds
     // as a draft is saved as one (a scheduled post answered `post_not_draft`).
     const statusCheck = statusCheckRef.current
-    if (statusCheck && live.length > 0) live = draftSavableTargets(live, await statusCheck)
+    if (statusCheck && live.length > 0) {
+      const statuses = await statusCheck
+      // Out already: the edit is not saved, and saying nothing would hide it.
+      const published = live.find(target => statuses.get(target.postId) === 'published')
+      if (published) tellAlreadyPublished(published.postId)
+      live = draftSavableTargets(live, statuses)
+    }
     if (live.length === 0) return []
 
     const platformMetadata = buildPlatformMetadata(selectedPlatforms)
@@ -1409,7 +1430,7 @@ export default function ComposePage() {
       }
     }
     return results
-  }, [user?.uid, workspaceId, campaignEdit, selectedPlatforms, workspacePosts, draftId, loadedPostStatus, buildPlatformMetadata, forkedTexts, socialAccounts, draftSaver])
+  }, [user?.uid, workspaceId, campaignEdit, selectedPlatforms, workspacePosts, draftId, loadedPostStatus, buildPlatformMetadata, forkedTexts, socialAccounts, draftSaver, tellAlreadyPublished])
 
   // Handle post selection from the sidebar — auto-saves current content silently
   const handleSidebarPostSelect = useCallback(async (postId: string) => {
@@ -1905,12 +1926,17 @@ export default function ComposePage() {
       setPendingDraftToLoad(null)
       toast.success(tToasts('contentSavedAndDraftLoaded'))
     } catch (error) {
+      if ((error as { code?: unknown } | null)?.code === POST_ALREADY_PUBLISHED) {
+        // error-reporting: log-only — a stale copy of a post that went out.
+        tellAlreadyPublished(draftId)
+        return
+      }
       reportHandledError(error, 'compose.save_draft_before_switch')
       toast.error(tToasts('failedToSaveDraft'), { description: saveRefusalReason(error) })
     } finally {
       setIsSaving(false)
     }
-  }, [pendingDraftToLoad, user?.uid, workspaceId, mediaFiles, workspaceMediaUrls, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, persistDraft, clearPersistedState, performLoadDraft, isPendingReuse, tToasts])
+  }, [pendingDraftToLoad, user?.uid, workspaceId, mediaFiles, workspaceMediaUrls, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, persistDraft, clearPersistedState, performLoadDraft, isPendingReuse, tToasts, tellAlreadyPublished, draftId])
 
   // Manual save draft function
   const handleSaveDraft = async () => {
@@ -2070,6 +2096,10 @@ export default function ComposePage() {
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
       reportClientFailure(error, 'compose.save_draft');
+      if ((error as { code?: unknown } | null)?.code === POST_ALREADY_PUBLISHED) {
+        tellAlreadyPublished(draftId)
+        return
+      }
       toast.error(tToasts('failedToSaveDraft'), { description: saveRefusalReason(error) })
     } finally {
       setIsSaving(false)
@@ -2724,15 +2754,8 @@ export default function ComposePage() {
       else if (sendDraft) reportClientFailure(error, 'compose.schedule_draft_in_place')
       else if (publishNow) reportClientFailure(error, 'compose.publish_now_in_place')
       else reportClientFailure(error, 'compose.update_scheduled')
-      // The post went out while this copy of it was open: say so, read the
-      // posts again, and point at its page, which shows it published (#3613).
       if ((error as { code?: unknown } | null)?.code === POST_ALREADY_PUBLISHED) {
-        const publishedId = draftId
-        sayAlreadyPublished(
-          tAlreadyPublished,
-          publishedId ? () => router.push(`/workspace/${workspaceId}/posts/${publishedId}`) : undefined
-        )
-        void refreshPosts()
+        tellAlreadyPublished(draftId)
         return
       }
       if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
@@ -2745,7 +2768,7 @@ export default function ComposePage() {
     } finally {
       setBusy(false)
     }
-  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, handleSuccess, tToasts, tActions, tOutcome, tAlreadyPublished, router])
+  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, handleSuccess, tToasts, tActions, tOutcome, tellAlreadyPublished, router])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {
