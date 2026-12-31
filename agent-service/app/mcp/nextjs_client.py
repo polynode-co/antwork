@@ -394,7 +394,9 @@ def platform_posts(workspace_id: str, *, actor_id: str, **selection: Any) -> dic
     totalPosts, activeAccounts}`; nothing matching is an `InternalRefusal`
     `no_connected_account` whose `message` the tool returns, and a cursor no
     read returned is one with `invalid_cursor`. 25s: one platform
-    read per account, in parallel.
+    read per account, in parallel, each given up on after 20s
+    (`ACCOUNT_READ_TIMEOUT_MS`), so a slow account answers with its
+    `fetchError` rather than timing this call out.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/platform-posts"
     return _call(url, {"actorId": actor_id, **selection}, timeout=25)

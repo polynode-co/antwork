@@ -58,6 +58,23 @@ function isPlatformUnreachable(error: unknown): boolean {
   return name === 'TimeoutError' || name === 'AbortError';
 }
 
+/**
+ * How long one account's read may take before its entry says it did not
+ * answer. Under the agent's 25 s for the whole call
+ * (`nextjs_client.platform_posts`), so one slow account never costs the
+ * others their posts.
+ */
+export const ACCOUNT_READ_TIMEOUT_MS = 20_000;
+
+/** `promise`, or a `TimeoutError` (`isPlatformUnreachable`) once `ms` have passed. */
+function withinTime<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new DOMException(`no answer after ${ms} ms`, 'TimeoutError')), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 function errorText(error: unknown): string {
   const cause = (error as { cause?: { code?: unknown; message?: unknown } } | null)?.cause;
   const base = error instanceof Error ? error.message : String(error);
@@ -131,13 +148,16 @@ export async function fetchWorkspacePlatformPosts(
       };
     }
     try {
-      const outcome = await fetchPlatformPosts({
-        workspaceId,
-        accountId: id,
-        platform: String(account.platform),
-        maxPosts,
-        ...(cursor !== undefined ? { cursor } : {}),
-      });
+      const outcome = await withinTime(
+        fetchPlatformPosts({
+          workspaceId,
+          accountId: id,
+          platform: String(account.platform),
+          maxPosts,
+          ...(cursor !== undefined ? { cursor } : {}),
+        }),
+        ACCOUNT_READ_TIMEOUT_MS
+      );
       if (outcome.ok) {
         return {
           posts: outcome.posts,
