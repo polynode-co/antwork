@@ -54,7 +54,7 @@ jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(as
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
 
 import { decodePostsCursor, encodePostsCursor, fetchPlatformPosts } from '@/lib/platforms/common/fetch-platform-posts'
-import { fetchWorkspacePlatformPosts } from '@/lib/platforms/common/workspace-platform-posts'
+import { ACCOUNT_READ_TIMEOUT_MS, fetchWorkspacePlatformPosts } from '@/lib/platforms/common/workspace-platform-posts'
 import { POST as internalRoute } from '@/app/api/internal/workspace/[workspaceId]/platform-posts/route'
 import { POST as restRoute } from '@/app/api/v1/accounts/[accountId]/platform-posts:fetch/route'
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
@@ -201,6 +201,104 @@ describe('MCP: fetchWorkspacePlatformPosts and the internal route', () => {
     }
     expect((await route({ actorId: 'user-1', maxPosts: 10, cursor: 5 })).status).toBe(400)
     expect(global.fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('a network that is slow to answer (#518)', () => {
+  let now: number
+  let clock: jest.SpyInstance
+  beforeEach(() => {
+    now = 1_790_000_000_000
+    clock = jest.spyOn(Date, 'now').mockImplementation(() => now)
+  })
+  afterEach(() => {
+    clock.mockRestore()
+    jest.useRealTimers()
+  })
+
+  /** Instagram answering each page after `ms(limit)`, or running out its signal after `PAGE_TIMEOUT_MS`. */
+  const slowInstagram = (ms: (limit: number) => number, page: (url: URL) => Doc = instagramPage) => {
+    ;(global.fetch as jest.Mock).mockImplementation(async (input: string, init?: RequestInit) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal)
+      const url = new URL(input)
+      const limit = Number(url.searchParams.get('limit'))
+      calls.push(`after=${url.searchParams.get('after')} limit=${limit}`)
+      if (ms(limit) > 8_000) {
+        now += 8_000
+        throw new DOMException('timed out', 'TimeoutError')
+      }
+      now += ms(limit)
+      return new Response(JSON.stringify(page(url)), { status: 200 })
+    })
+  }
+
+  it('Instagram: a feed that takes many pages stops in time, and its cursor continues where it stopped', async () => {
+    // One caption per page: 25 posts would take 25 pages of 3 s.
+    slowInstagram(
+      () => 3_000,
+      (url) => {
+        const offset = Number((url.searchParams.get('after') ?? 'c0').slice(1))
+        return {
+          data: [{ id: `ig${offset}`, caption: `post ${offset}`, timestamp: '2026-10-01T00:00:00+0000' }, { id: `none${offset}`, timestamp: '2026-10-01T00:00:00+0000' }],
+          paging: { cursors: { after: `c${offset + 1}` }, next: 'https://graph.instagram.com/next' },
+        }
+      },
+    )
+    const started = now
+    const first = await read('acc-ig', 25)
+    if (!first.ok) throw new Error('read failed')
+    expect(now - started).toBeLessThanOrEqual(15_000)
+    expect(texts(first.posts)).toEqual(['post 0', 'post 1', 'post 2', 'post 3', 'post 4'])
+    const second = await read('acc-ig', 25, first.nextCursor)
+    if (!second.ok) throw new Error('read failed')
+    expect(texts(second.posts)[0]).toBe('post 5')
+  })
+
+  it('Instagram: a page too slow to read whole is asked again smaller', async () => {
+    slowInstagram((limit) => (limit > 5 ? 60_000 : 4_000))
+    const outcome = await read('acc-ig', 25)
+    if (!outcome.ok) throw new Error('read failed')
+    expect(calls).toEqual(['after=null limit=25', 'after=null limit=5', 'after=c5 limit=5'])
+    expect(outcome.posts).toHaveLength(10)
+    expect(decodePostsCursor(outcome.nextCursor!)?.cursor).toBe('c10')
+  })
+
+  it.each([
+    ['never answers', 504, () => slowInstagram(() => 60_000)],
+    ['throttles the first page', 429, () => (global.fetch as jest.Mock).mockImplementation(async () => new Response('{}', { status: 429 }))],
+  ])('Instagram: one that %s is a platform_error, not an empty account', async (_name, status, arrange) => {
+    arrange()
+    const outcome = await read('acc-ig', 25)
+    expect(outcome).toMatchObject({ ok: false, reason: 'platform_error', status, message: expect.stringContaining('not an empty account') })
+  })
+
+  it('Instagram: a throttle on a later page keeps the posts so far', async () => {
+    let page = 0
+    ;(global.fetch as jest.Mock).mockImplementation(async () =>
+      page++
+        ? new Response('{}', { status: 429 })
+        : new Response(
+            JSON.stringify({ data: [{ id: 'a', caption: 'a', timestamp: '2026-10-01T00:00:00+0000' }], paging: { cursors: { after: 'c1' }, next: 'n' } }),
+          ),
+    )
+    const outcome = await read('acc-ig', 25)
+    if (!outcome.ok) throw new Error('read failed')
+    expect(texts(outcome.posts)).toEqual(['a'])
+    expect(decodePostsCursor(outcome.nextCursor!)?.cursor).toBe('c1')
+  })
+
+  it('MCP: an account that never answers says so, and the others keep their posts', async () => {
+    clock.mockRestore()
+    jest.useFakeTimers()
+    facebookPosts.mockReturnValue(new Promise(() => undefined))
+    const pending = fetchWorkspacePlatformPosts('ws-1', { maxPosts: 5, actorId: 'user-1' })
+    await jest.advanceTimersByTimeAsync(ACCOUNT_READ_TIMEOUT_MS)
+    const all = await pending
+    if (!all.ok) throw new Error('read failed')
+    const byId = Object.fromEntries(all.entries.map((e) => [e.accountId, e]))
+    expect(byId['acc-fb']).toMatchObject({ posts: [], fetchError: { reason: 'platform_error', message: expect.stringContaining('did not answer in time') } })
+    expect(byId['acc-ig'].postCount).toBe(5)
+    expect(byId['acc-tt'].postCount).toBe(5)
   })
 })
 
