@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isTikTokUrlUnverified, isTikTokPostingBlocked, isTikTokPendingShareLimit, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookIdentityCheck, isFacebookPageTokenMismatch, FACEBOOK_CHECKPOINT_ADVICE, FACEBOOK_IDENTITY_CHECK_ADVICE, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isTikTokUrlUnverified, isTikTokPostingBlocked, isTikTokPendingShareLimit, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isInstagramMediaDownloadFailure, INSTAGRAM_MEDIA_DOWNLOAD_ADVICE, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookIdentityCheck, isFacebookPageTokenMismatch, FACEBOOK_CHECKPOINT_ADVICE, FACEBOOK_IDENTITY_CHECK_ADVICE, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -75,6 +75,9 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   if (platform === 'facebook' && (error.actionableAdvice === FACEBOOK_IDENTITY_CHECK_ADVICE || isFacebookIdentityCheck(error.errorMessage || ''))) return 'retry';
   // An Instagram container still processing (`isInstagramContainerNotReady`): a 400 about timing, not the post.
   if (platform === 'instagram' && isInstagramContainerNotReady(error.errorMessage || '')) return 'retry';
+  // Instagram failing to download the file (`isInstagramMediaDownloadFailure`): a 400 about the download, not the
+  // post. Also by its advice: the stored message is clipped and can lose the code.
+  if (platform === 'instagram' && (error.actionableAdvice === INSTAGRAM_MEDIA_DOWNLOAD_ADVICE || isInstagramMediaDownloadFailure(error.errorMessage || ''))) return 'retry';
   // Threads losing the container it was asked to publish (`isThreadsContainerNotReady`):
   // a 400 whose localised message says "media", while the post needs no change, only another send.
   if (platform === 'threads' && isThreadsContainerNotReady(error.errorMessage || '')) return 'retry';
