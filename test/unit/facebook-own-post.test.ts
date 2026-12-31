@@ -28,7 +28,9 @@ jest.mock('@/lib/webhooks/emit', () => ({ emitAccountEvent: async () => undefine
 jest.mock('@/lib/server-analytics', () => ({ captureServer: async () => undefined }))
 
 import { fetchPlatformPosts, findOwnPlatformPost } from '@/lib/platforms/common/fetch-platform-posts'
+import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
 import { facebookPostRef } from '@/lib/platforms/facebook/own-post'
+import type { SocialAccount } from '@/types/database'
 
 let feed: Doc[] = []
 let reels: () => Response
@@ -95,8 +97,23 @@ describe("a post made on Facebook", () => {
   })
 })
 
+describe('a link ending in <pageId>_<postId>', () => {
+  // The link Antwork itself gives for a published Facebook post.
+  const link = constructPlatformUrl('facebook', '100_1', account as unknown as SocialAccount)!
+
+  it('finds the post Antwork published, with no Facebook read', async () => {
+    posts = [published('100_1')]
+    expect(await find(link)).toEqual({ ok: true, id: '100_1' })
+    expect(calls).toEqual([])
+  })
+
+  it('finds the post in the feed', async () => {
+    expect(await find(link)).toEqual({ ok: true, id: '100_1' })
+  })
+})
+
 describe('anything else', () => {
-  it.each(['999', '200_1', '200_55', 'https://www.facebook.com/reel/999', 'https://www.facebook.com/watch/?v=999'])('%s is not an own post', async (wanted) => {
+  it.each(['999', '200_1', '200_55', 'https://www.facebook.com/acme/posts/200_1', 'https://www.facebook.com/reel/999', 'https://www.facebook.com/watch/?v=999'])('%s is not an own post', async (wanted) => {
     expect(await find(wanted)).toEqual({ ok: false, reason: 'not_own_post' })
   })
 
@@ -120,6 +137,7 @@ describe('anything else', () => {
 it('facebookPostRef reads ids and facebook.com links only', () => {
   expect(facebookPostRef('100_5')).toEqual({ pageId: '100', id: '5' })
   expect(facebookPostRef('https://www.facebook.com/acme/videos/title/5/')).toEqual({ pageId: null, id: '5' })
+  expect(facebookPostRef('https://www.facebook.com/acme/posts/100_5')).toEqual({ pageId: '100', id: '5' })
   expect(facebookPostRef('https://notfacebook.com/reel/5')).toBeNull()
   expect(facebookPostRef('https://www.facebook.com/acme/posts/pfbid0')).toBeNull()
   expect(facebookPostRef(undefined)).toBeNull()
