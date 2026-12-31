@@ -242,7 +242,7 @@ export const ASK_CARDS: Record<string, Record<AutomationLocale, AskCards>> = {
     en: {
       attach: {
         ask: 'Write a caption for this clip of the kitchen prep and post it tonight.',
-        caption: "TikTok needs a video on every post. Attach it in the chat, or add it from the draft's link in Antwork.",
+        caption: "TikTok needs a video or photos on every post. Attach it in the chat, or add it from the draft's link in Antwork.",
         media: { kind: 'video', poster: 'kitchen', vertical: true },
       },
       voice: {
@@ -268,7 +268,7 @@ export const ASK_CARDS: Record<string, Record<AutomationLocale, AskCards>> = {
     es: {
       attach: {
         ask: 'Escribe el texto de este clip de la preparación en cocina y publícalo esta noche.',
-        caption: 'TikTok necesita un vídeo en cada publicación. Adjúntalo en el chat o añádelo desde el enlace del borrador en Antwork.',
+        caption: 'TikTok necesita un vídeo o fotos en cada publicación. Adjúntalo en el chat o añádelo desde el enlace del borrador en Antwork.',
         media: { kind: 'video', poster: 'kitchen', vertical: true },
       },
       voice: {

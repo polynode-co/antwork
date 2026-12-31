@@ -64,18 +64,19 @@ export function isTikTokProcessing(entry: unknown): boolean {
 
 /** What a processing TikTok post says, wherever it is reported (`isTikTokProcessing`). */
 export const TIKTOK_PROCESSING_NOTE =
-  'Processing on TikTok: TikTok accepted the video and is still processing or reviewing it, so it has no link yet ' +
-  "and does not appear in the account's TikTok videos. Antwork checks TikTok again and adds the link once the " +
-  'video is public. It is not failed: do not publish it again. If TikTok refuses it, or has not made it public a ' +
+  'Processing on TikTok: TikTok accepted the post and is still processing or reviewing it, so it has no link yet ' +
+  "and does not appear among the account's TikTok posts. Antwork checks TikTok again and adds the link once the " +
+  'post is public. It is not failed: do not publish it again. If TikTok refuses it, or has not made it public a ' +
   'day after the publish, the post turns failed with that reason.';
 
 /**
  * A TikTok publish id, never a video id. Video ids are all digits. Direct
  * Post's start `v_pub_`; an upload to the creator's inbox (`sendToApp`)
- * answers `v_inbox_file~…` / `v_inbox_url~…`.
+ * answers `v_inbox_file~…` / `v_inbox_url~…`. A photo post's start with `p_`
+ * (`p_pub_url~…`).
  */
 export function isTikTokPublishId(id: string | null | undefined): boolean {
-  return typeof id === 'string' && (id.startsWith('v_pub_') || id.startsWith('v_inbox_'));
+  return typeof id === 'string' && /^[vp]_(pub|inbox)_/.test(id);
 }
 
 /**

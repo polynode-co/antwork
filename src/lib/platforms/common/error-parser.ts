@@ -591,7 +591,17 @@ export const TIKTOK_POSTING_BLOCKED_ADVICE =
  * preflight, so the route never retries it; the owner clears it in TikTok.
  */
 export function isTikTokPendingShareLimit(message: string): boolean {
-  return /^TikTok holds at most \d+ videos waiting in your TikTok app/.test(message)
+  // `videos` until photo posts existed: failures stored with that wording stay recognised.
+  return /^TikTok holds at most \d+ (posts|videos) waiting in your TikTok app/.test(message)
+}
+
+/**
+ * TikTok refusing to download a photo post's images because the domain Antwork
+ * serves them from (`photo-links.ts`) is not verified for the app. A 403 about
+ * our setup: never the user's connection, and no retry changes it.
+ */
+export function isTikTokUrlUnverified(message: string): boolean {
+  return message.includes('url_ownership_unverified')
 }
 
 export function isTikTokApiRateLimit(message: string): boolean {
@@ -723,7 +733,11 @@ export function parsePlatformError(
   }
   // Before the 403 auth branch, for the reason on `isTikTokUnauditedClient`.
   else if (platform === 'tiktok' && isTikTokUnauditedClient(errorMessage)) {
-    actionableAdvice = 'TikTok refused to post this publicly from Antwork. This is on Antwork\'s side, and your connection is fine. Publish it again with the audience set to Only me (private), or post this video directly on TikTok.';
+    actionableAdvice = 'TikTok refused to post this publicly from Antwork. This is on Antwork\'s side, and your connection is fine. Publish it again with the audience set to Only me (private), or post it directly on TikTok.';
+  }
+  // Before the 403 auth branch, for the reason on `isTikTokUrlUnverified`.
+  else if (platform === 'tiktok' && isTikTokUrlUnverified(errorMessage)) {
+    actionableAdvice = 'TikTok refused to download the photos from Antwork. This is on Antwork\'s side, and your connection and the post are fine. Post the photos directly on TikTok for now.';
   }
   // Before the 400 branch below: its message contains "media" (localised) and
   // would be read as a bad media file on a post that may have none.
@@ -844,7 +858,12 @@ export function parsePlatformError(
   // `publish:tiktok:unclassified` (2026-11-03), though nothing in our code can
   // change it and publishing again worked 13 seconds later.
   else if (platform === 'tiktok' && /tiktok upload failed: internal\b/.test(lowerError)) {
-    actionableAdvice = 'TikTok had an internal error while processing this video. This is on TikTok\'s side and usually clears quickly: publish it again in a minute.';
+    actionableAdvice = 'TikTok had an internal error while processing this post. This is on TikTok\'s side and usually clears quickly: publish it again in a minute.';
+  }
+  // TikTok downloads a photo post's images itself (`photo-links.ts`), and did
+  // not get one. Publishing again makes new links.
+  else if (platform === 'tiktok' && /tiktok upload failed: photo_pull_failed\b/.test(lowerError)) {
+    actionableAdvice = 'TikTok could not download the photos from Antwork, so nothing was posted. Your connection and the photos are fine: publish it again.';
   }
   // TikTok's publish status answered FAILED because the video itself failed
   // one of its checks (`fail_reason: *_check_failed`). The file is the cause,
@@ -855,13 +874,13 @@ export function parsePlatformError(
     actionableAdvice = 'TikTok refused this video because of its frame rate: it accepts 23 to 60 frames per second. Export the video again at 30 fps, then attach it and publish again.';
   }
   else if (platform === 'tiktok' && /tiktok upload failed: picture_size_check_failed\b/.test(lowerError)) {
-    actionableAdvice = 'TikTok refused this video because of its resolution: each side must be between 360 and 4096 pixels. Export it again at 1080 x 1920, then attach it and publish again.';
+    actionableAdvice = 'TikTok refused this post because of the resolution of its video or photos: each side of a video must be between 360 and 4096 pixels. Export the file again at 1080 x 1920, then attach it and publish again.';
   }
   else if (platform === 'tiktok' && /tiktok upload failed: duration_check_failed\b/.test(lowerError)) {
     actionableAdvice = 'TikTok refused this video because of its length: it is too short, or longer than TikTok allows this account to post. Trim it, then attach it and publish again.';
   }
   else if (platform === 'tiktok' && /tiktok upload failed: file_format_check_failed\b/.test(lowerError)) {
-    actionableAdvice = 'TikTok could not read this video file. Export it again as an MP4 (H.264), then attach it and publish again.';
+    actionableAdvice = 'TikTok could not read the file. Export the video again as an MP4 (H.264), or the photos as JPEG, then attach them and publish again.';
   }
   // TikTok's upload URL answered 404 twice: it expired or was used before the
   // video arrived, and the publisher already retried with a fresh one

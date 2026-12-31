@@ -3,7 +3,7 @@ import { EVENTS } from '@/lib/events';
 import { captureServer } from '@/lib/server-analytics';
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
-import { detectMediaTypeFromUrl } from '@/lib/media/media-types';
+import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
 import { loadTikTokCreatorInfo } from './creator-info-server';
 import { TikTokCreatorInfoError, type TikTokCreatorInfo, type TikTokCreatorInfoFailure } from './creator-info';
 import { TIKTOK_LAST_SETTINGS_FIELD, rememberTikTokSettings } from './last-settings';
@@ -14,6 +14,8 @@ import {
   tiktokChoices,
   tiktokConfigToInput,
   tiktokLastUsed,
+  tiktokMediaKind,
+  type TikTokMediaKind,
 } from './post-settings';
 
 /**
@@ -34,7 +36,7 @@ import {
  * - Valid answers are remembered on the account for the next post's offer.
  * - None given, but the owner already chose them in the composer: the post
  *   goes as before; the publisher re-checks them against creator info.
- * - `{sendToApp: true}`: the video goes to the creator's TikTok app to finish
+ * - `{sendToApp: true}`: the post goes to the creator's TikTok app to finish
  *   there (`TIKTOK_SEND_TO_APP`); no other choice is asked or taken, and no
  *   creator info is read.
  * - TikTok will not let the creator post now: `tiktok_creator_unavailable`,
@@ -92,6 +94,17 @@ export async function longestVideo(workspaceId: string, mediaUrls: string[]): Pr
 }
 
 /**
+ * What the post is to TikTok, a video or photos, which decides the choices it
+ * is asked (`interactionsFor`). A file whose URL shows no extension is looked
+ * up in the library.
+ */
+async function postMediaKind(workspaceId: string, mediaUrls: string[]): Promise<TikTokMediaKind> {
+  const unknown = mediaUrls.filter((u) => detectMediaTypeFromUrl(u) === null);
+  const known = unknown.length ? await getMediaTypesByUrl(workspaceId, unknown) : null;
+  return tiktokMediaKind(mediaUrls.map((u) => classifyMedia(u, known)));
+}
+
+/**
  * The choices a TikTok draft's `settingsRequired` carries (`tiktokChoices`),
  * the ones a send without settings would refuse with, so the AI asks while
  * the user reviews the draft instead of learning them from a failing send
@@ -105,9 +118,10 @@ export async function draftTikTokChoices(accountId: string, workspaceId: string,
     if (!snap.exists) return null;
     const accountData = (snap.data() ?? {}) as Json;
     const creator = await loadTikTokCreatorInfo(accountId, accountData);
-    const videoDurationSec = await longestVideo(workspaceId, mediaUrls);
-    const lastUsed = tiktokLastUsed(accountData[TIKTOK_LAST_SETTINGS_FIELD], creator, { mediaKind: 'video' });
-    const choices = tiktokChoices(creator, { mediaKind: 'video', videoDurationSec, preview: { text: '', mediaUrls: [] }, caller: 'mcp', lastUsed });
+    const mediaKind = await postMediaKind(workspaceId, mediaUrls);
+    const videoDurationSec = mediaKind === 'photo' ? null : await longestVideo(workspaceId, mediaUrls);
+    const lastUsed = tiktokLastUsed(accountData[TIKTOK_LAST_SETTINGS_FIELD], creator, { mediaKind });
+    const choices = tiktokChoices(creator, { mediaKind, videoDurationSec, preview: { text: '', mediaUrls: [] }, caller: 'mcp', lastUsed });
     delete choices.preview;
     delete choices.nextStep;
     return choices;
@@ -240,9 +254,10 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
   }
 
   const { text, mediaUrls } = postContent(post);
-  const videoDurationSec = await longestVideo(workspaceId, mediaUrls);
-  const lastUsed = tiktokLastUsed(accountData[TIKTOK_LAST_SETTINGS_FIELD], creator, { mediaKind: 'video' });
-  const choices = tiktokChoices(creator, { mediaKind: 'video', videoDurationSec, preview: { text, mediaUrls }, caller, lastUsed });
+  const mediaKind = await postMediaKind(workspaceId, mediaUrls);
+  const videoDurationSec = mediaKind === 'photo' ? null : await longestVideo(workspaceId, mediaUrls);
+  const lastUsed = tiktokLastUsed(accountData[TIKTOK_LAST_SETTINGS_FIELD], creator, { mediaKind });
+  const choices = tiktokChoices(creator, { mediaKind, videoDurationSec, preview: { text, mediaUrls }, caller, lastUsed });
   const nickname = creator.nickname ? ` as ${creator.nickname}` : '';
   const askAgain = `Calling again without \`${param}\` returns this same answer; stop and ask the user.`;
   // One call per video would ask the user once per video (#3047).
@@ -293,10 +308,10 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
         },
       };
     }
-    answers = { ...tiktokConfigToInput(lastUsed, { mediaKind: 'video' }), userConsented: true };
+    answers = { ...tiktokConfigToInput(lastUsed, { mediaKind }), userConsented: true };
   }
 
-  const parsed = parseTikTokSettings(answers, creator, { mediaKind: 'video', videoDurationSec });
+  const parsed = parseTikTokSettings(answers, creator, { mediaKind, videoDurationSec });
   if (!parsed.ok) {
     return {
       ok: false,
@@ -316,7 +331,7 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
   // This post's TikTok entry, and the account's offer for the next post.
   const metadata = isObject(post.platformMetadata) ? { ...post.platformMetadata } : {};
   metadata[accountId] = parsed.config;
-  await rememberTikTokSettings(accountId, parsed.config);
+  await rememberTikTokSettings(accountId, parsed.config, mediaKind);
   const actor = typeof post.createdBy === 'string' ? post.createdBy : typeof post.ownerId === 'string' ? post.ownerId : null;
   void captureServer(actor, EVENTS.TIKTOK_SETTINGS_CONFIRMED, {
     via: reused ? 'reuse' : 'answered',

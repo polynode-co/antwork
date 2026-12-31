@@ -22,7 +22,7 @@ type FormValues = {
 
 /** TikTok needs per-post choices and these need a file: both are finished in Antwork, so they save as drafts. */
 const DRAFT_ONLY_REASON: Record<string, string> = {
-  tiktok: "TikTok posts need a video and your TikTok choices, so this saves a draft to finish in Antwork.",
+  tiktok: "TikTok posts need a video or photos and your TikTok choices, so this saves a draft to finish in Antwork.",
 };
 
 function inAnHour(): Date {

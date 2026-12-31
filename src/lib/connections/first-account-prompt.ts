@@ -19,13 +19,13 @@ export type FirstAccountIntent =
 
 /**
  * The media a first post on `platform` cannot publish without. Mirrors the
- * required media in `media-specs.ts`: TikTok and YouTube take only video,
- * Instagram and Pinterest an image or a video.
+ * required media in `media-specs.ts`: YouTube takes only video,
+ * Instagram, Pinterest and TikTok an image or a video.
  */
 const REQUIRED_MEDIA: Partial<Record<ConnectPlatform, 'photo_or_video' | 'video'>> = {
   instagram: 'photo_or_video',
   pinterest: 'photo_or_video',
-  tiktok: 'video',
+  tiktok: 'photo_or_video',
   youtube: 'video',
 }
 

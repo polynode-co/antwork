@@ -1258,7 +1258,7 @@
             {
               "id": "post-needs-media",
               "title": "Instagram, Pinterest, TikTok o YouTube no publican sin contenido multimedia",
-              "body": "Estas plataformas necesitan multimedia: una imagen o un vídeo en Instagram y Pinterest, y un vídeo en TikTok y YouTube. Si tu IA no puede subir un archivo que adjuntaste en el chat, abre el `mediaUrl` del post: abre el post en el editor de Antwork con el selector de multimedia abierto, donde subes el archivo desde tu dispositivo y queda adjunto."
+              "body": "Estas plataformas necesitan multimedia: una imagen o un vídeo en Instagram, Pinterest y TikTok, y un vídeo en YouTube. Si tu IA no puede subir un archivo que adjuntaste en el chat, abre el `mediaUrl` del post: abre el post en el editor de Antwork con el selector de multimedia abierto, donde subes el archivo desde tu dispositivo y queda adjunto."
             },
             {
               "id": "post-not-found",
@@ -3227,7 +3227,7 @@
           },
           "byGroup": {
             "title": "Por longitud del texto",
-            "sub": "En TikTok todo es vídeo, así que se divide por el texto, ordenado por visualizaciones",
+            "sub": "Publicaciones de TikTok según la longitud del texto, ordenadas por visualizaciones",
             "group": "Texto",
             "posts": "Vídeos",
             "note": "Mejor vídeo"
@@ -4678,7 +4678,7 @@
       "timelineProposed": "Hora propuesta (sin programar)",
       "proposalPassed": "La hora propuesta ya pasó y no se envió nada. Esta publicación sigue siendo un borrador: prográmala o elige otra hora.",
       "timelinePublished": "Publicado",
-      "timelineProcessingOnTikTok": "Procesando en TikTok: TikTok aún está revisando el vídeo. Su enlace aparecerá aquí cuando TikTok lo haga público.",
+      "timelineProcessingOnTikTok": "Procesando en TikTok: TikTok aún está revisando la publicación. Su enlace aparecerá aquí cuando TikTok la haga pública.",
       "timelineSynced": "Métricas sincronizadas",
       "refreshCadence": {
         "sixHourly": "Se actualiza cada 6 horas",
@@ -4761,7 +4761,7 @@
       "noReading": "Sin lectura este día",
       "retryQuota": "Has usado todas las publicaciones de este ciclo de facturación, así que esta no se ha reintentado.",
       "postLimitUpgrade": "Ver planes",
-      "tiktokAudience": "Antes, elige quién puede ver este vídeo de TikTok",
+      "tiktokAudience": "Antes, elige quién puede ver esta publicación de TikTok",
       "tiktokAudienceAction": "Elegir audiencia",
       "supportPlaceholder": "¿Qué intentabas hacer? (opcional)",
       "supportSend": "Enviar",
@@ -5900,7 +5900,7 @@
       "tiktokBrandOrganic": "Promoción de tu propia marca",
       "tiktokAiGenerated": "Contenido generado con IA",
       "tiktokSendToApp": "Terminar en la app de TikTok",
-      "tiktokSendToAppNote": "Antwork envía el vídeo a tu app de TikTok en lugar de publicarlo. Abre la notificación de TikTok, añade un sonido y el texto (TikTok no lo recibe con el vídeo), elige quién lo ve y publícalo allí. TikTok guarda hasta 5 vídeos en espera cada 24 horas. La publicación aparece como esperando en TikTok, no como publicada.",
+      "tiktokSendToAppNote": "Antwork envía la publicación a tu app de TikTok en lugar de publicarla. Abre la notificación de TikTok, añade un sonido y, si es un vídeo, el texto (TikTok solo lo recibe con fotos), elige quién la ve y publícala allí. TikTok guarda hasta 5 publicaciones en espera cada 24 horas. La publicación aparece como esperando en TikTok, no como publicada.",
       "tiktokBrandedNotPrivate": "TikTok no permite publicar contenido de colaboración pagada en privado. Elige otra audiencia.",
       "tiktokConsent": "Al publicar, aceptas la Confirmación de Uso de Música de TikTok.",
       "tiktokConsentBranded": "Al publicar, aceptas la Política de Contenido de Marca y la Confirmación de Uso de Música de TikTok.",
@@ -5928,16 +5928,16 @@
         "publishPost": "Una publicación por cuenta. Cada plataforma decide el formato a partir de lo que adjuntas: un vídeo vertical se convierte en Reel o Short por sí solo.",
         "pinterestBoard": "Los tableros organizan tus pins por tema o categoría, como carpetas para tu contenido. Selecciona un tablero existente o crea uno nuevo.",
         "pinterestPinTitle": "Agrega un título descriptivo para ayudar a los usuarios a encontrar tu pin (máx. 100 caracteres, SEO-friendly). Esto es opcional pero recomendado.",
-        "tiktokPrivacyFollowers": "Solo quienes te siguen pueden ver tu vídeo.",
+        "tiktokPrivacyFollowers": "Solo quienes te siguen pueden ver tu publicación.",
         "tiktokCommentsOffByCreator": "Tienes los comentarios desactivados en los ajustes de tu cuenta de TikTok, así que no se pueden activar para esta publicación.",
         "tiktokBrandedContent": "Actívalo si te pagaron por esta publicación o recibiste algo de valor por ella. TikTok la etiqueta como colaboración pagada.",
         "tiktokBrandOrganic": "Actívalo si promocionas tu propio negocio o tus productos. TikTok la etiqueta como contenido promocional.",
-        "tiktokAiGenerated": "Actívalo si el vídeo se creó o editó sustancialmente con IA. TikTok añade una etiqueta de contenido generado con IA.",
-        "tiktokSendToApp": "Actívalo para añadir un sonido de TikTok o terminar la publicación tú: el vídeo llega a tu app de TikTok como borrador y lo publicas desde allí.",
-        "tiktokPrivacyPublic": "Cualquiera puede ver tu video. Mejor para máximo alcance y engagement.",
-        "tiktokPrivacyFriends": "Solo las personas que sigues y que te siguen pueden ver tu video.",
-        "tiktokPrivacyPrivate": "Solo tú puedes ver tu video. Útil para borradores o contenido personal.",
-        "tiktokAllowComments": "Cuando está habilitado, los espectadores pueden comentar en tu video. Deshabilita para prevenir comentarios.",
+        "tiktokAiGenerated": "Actívalo si el vídeo o las fotos se crearon o editaron sustancialmente con IA. TikTok añade una etiqueta de contenido generado con IA.",
+        "tiktokSendToApp": "Actívalo para añadir un sonido de TikTok o terminar la publicación tú: llega a tu app de TikTok como borrador y la publicas desde allí.",
+        "tiktokPrivacyPublic": "Cualquiera puede ver tu publicación. Mejor para máximo alcance y engagement.",
+        "tiktokPrivacyFriends": "Solo las personas que sigues y que te siguen pueden ver tu publicación.",
+        "tiktokPrivacyPrivate": "Solo tú puedes ver tu publicación. Útil para borradores o contenido personal.",
+        "tiktokAllowComments": "Cuando está habilitado, los espectadores pueden comentar en tu publicación. Deshabilita para prevenir comentarios.",
         "tiktokAllowDuet": "Si está activado, otras personas pueden hacer un Dúo con tu video.",
         "tiktokAllowStitch": "Si está activado, otras personas pueden usar fragmentos de tu video en los suyos con Stitch.",
         "tiktokDuetOffByCreator": "Tienes el Dúo desactivado en los ajustes de tu cuenta de TikTok, así que no se puede activar para esta publicación.",
@@ -6113,6 +6113,7 @@
       "previewYoutubeTitle": "Añade un título en Opciones, o se usarán los primeros 100 caracteres",
       "previewPinTitle": "Añade un título al pin en Opciones",
       "previewVideoRequired": "Añade un vídeo: esta plataforma solo publica vídeo.",
+      "previewVideoOrPhotosRequired": "Añade un vídeo o fotos: TikTok no publica solo texto.",
       "previewImageRequired": "Añade una imagen o un vídeo para crear el pin.",
       "previewActions": {
         "like": "Me gusta",
@@ -12580,7 +12581,7 @@
         "instagram": "El contenido multimedia es obligatorio, e imagen y vídeo pueden compartir un mismo carrusel.",
         "threads": "Veinte elementos en una publicación, más que en ningún otro sitio, con un límite de 500 caracteres.",
         "youtube": "Antwork sube vídeo a tu canal, largo o Shorts. No existe una marca de Short en la API: YouTube clasifica según la duración y la relación de aspecto, así que un vídeo vertical de menos de tres minutos se archiva como Short y cualquiera más largo es un vídeo normal.",
-        "tiktok": "Un vídeo por publicación, y el texto solo no se publica.",
+        "tiktok": "Un vídeo o hasta 35 fotos por publicación, y el texto solo no se publica.",
         "pinterest": "Una imagen o vídeo por pin, y la única plataforma con una resolución mínima además de una máxima.",
         "bluesky": "Cuenta sus 300 caracteres como grafemas, así que un emoji cuenta como uno, y una publicación lleva hasta cuatro imágenes, un vídeo o una tarjeta de enlace, nunca una mezcla.",
         "discord": "Publica en un canal mediante su webhook: hasta 2.000 caracteres y diez imágenes o vídeos de hasta 10 MB cada uno. Las publicaciones nunca mencionan a @everyone, @here ni a roles.",
@@ -13576,7 +13577,7 @@
         "published": "`published` — publicada en la plataforma. `publishedUrl` y `platformPostId` están rellenos.",
         "failed": "`failed` — no se publicó. `error` explica por qué.",
         "pending_approval": "`pending_approval` — el espacio de trabajo exige aprobación y nadie la ha aprobado todavía. No está en cola; sale cuando una persona la aprueba en Antwork.",
-        "waiting_in_app": "`waiting_in_app` — una publicación de TikTok enviada con `tiktokSettings: {sendToApp: true}`: el vídeo está en la app de TikTok del creador, sin publicar. Allí añade un sonido y el texto y lo publica. Nunca es `published` ni cuenta como publicada."
+        "waiting_in_app": "`waiting_in_app` — una publicación de TikTok enviada con `tiktokSettings: {sendToApp: true}`: está en la app de TikTok del creador, sin publicar. Allí añade un sonido y, si es un vídeo, el texto, y la publica. Nunca es `published` ni cuenta como publicada."
       },
       "notFoundBody": "Una publicación que no existe, es de otra persona o se ha eliminado responde `404` con `post_not_found`. Necesita el permiso `read`.",
       "linksBody": "`editUrl` abre la publicación en el editor web de Antwork y `settingsUrl` la abre con los ajustes de su plataforma a la vista. Manda ahí a una persona para corregir lo que tu integración no puede. Quien no tenga la sesión iniciada entra y llega a la misma página.",
@@ -14026,7 +14027,7 @@
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` devuelve una publicación programada a borrador y cancela su publicación en cola, igual que `PATCH /api/v1/posts/{id}` con `status: \"draft\"`. Responde `200` con la publicación al momento, y `unscheduled: false` si no estaba programada. Basta con `write`, porque solo saca trabajo de la cola.",
         "refusalsTitle": "Cuando una publicación no se envía",
         "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino. Una publicación que incumple una regla de la plataforma es un `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); corrígela con `PATCH /api/v1/posts/{id}` o en su `editUrl`. Cuando tu plan o la cuenta no tiene hueco, es un `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). Una publicación ya publicada es un `409` `post_already_published`. En ninguno de estos casos se pone nada en cola.",
-        "tiktokBody": "TikTok exige que el usuario elija los ajustes de cada publicación, entre las opciones actuales de su cuenta, sin valores por defecto. Envía sus respuestas como `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (indexado por id de publicación en los endpoints de campaña). Sin ellos, salvo que el usuario ya los eligiera en el editor, la publicación se rechaza con `tiktok_choices_needed` y el `tiktokChoices` del que preguntar. Se aplican a esa publicación y nunca se reutilizan. Para que el usuario termine la publicación en la app de TikTok (y añada allí un sonido de TikTok), envía `tiktokSettings: {sendToApp: true}`: el vídeo llega a su app de TikTok sin el texto, no se pregunta ningún otro ajuste y la publicación queda en `waiting_in_app`, nunca en `published`. TikTok guarda como máximo 5 de estos vídeos en espera por cuenta cada 24 horas.",
+        "tiktokBody": "TikTok exige que el usuario elija los ajustes de cada publicación, entre las opciones actuales de su cuenta, sin valores por defecto. Envía sus respuestas como `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (indexado por id de publicación en los endpoints de campaña). Sin ellos, salvo que el usuario ya los eligiera en el editor, la publicación se rechaza con `tiktok_choices_needed` y el `tiktokChoices` del que preguntar. Se aplican a esa publicación y nunca se reutilizan. Para que el usuario termine la publicación en la app de TikTok (y añada allí un sonido de TikTok), envía `tiktokSettings: {sendToApp: true}`: un vídeo llega a su app de TikTok sin el texto, las fotos con él, no se pregunta ningún otro ajuste y la publicación queda en `waiting_in_app`, nunca en `published`. Una publicación de fotos no lleva `allowDuet` ni `allowStitch`: TikTok no los ofrece en fotos. TikTok guarda como máximo 5 de estas publicaciones en espera por cuenta cada 24 horas.",
         "campaignsTitle": "Campañas",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` envía todas las publicaciones de una campaña (el `campaignId` que devuelve una creación), cada una por su cuenta: una rechazada no frena a las demás, y una fallida se reintenta. Como mucho {max} publicaciones por campaña. La respuesta es el lote de la creación: un `post_result` por publicación, `202` si se aceptó alguna y un `400` con el primer motivo si no se aceptó ninguna. Consulta cada publicación.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` con `{\"scheduledFor\": \"...\"}` las programa todas a la misma hora. Una campaña que no es tuya responde `404` `campaign_not_found`."
@@ -16438,7 +16439,7 @@
           "body": [
             "TikTok pide tus elecciones en cada post: quién puede verlo, si los comentarios, dúos y stitches están activados, y si es promocional. Tu IA te pregunta cada vez, o las eliges en los ajustes de TikTok del post; Antwork nunca elige por ti. Hasta que estén elegidas, el post se rechaza con \"Needs the account owner's TikTok choices\" (tiktok_choices_needed).",
             "TikTok decide para qué público puede publicar cada cuenta, así que las opciones que ves vienen de TikTok para esa cuenta. Una cuenta privada de TikTok no puede publicar para todo el mundo: elige un público que TikTok ofrezca, o haz pública la cuenta en TikTok.",
-            "TikTok rechaza un vídeo que no puede procesar (fotogramas por segundo, resolución, duración o formato). El post fallido dice cuál; volver a exportar el vídeo como MP4 (H.264) a 30 fps y 1080 x 1920 resuelve la mayoría. Un post de TikTok necesita un vídeo.",
+            "TikTok rechaza un vídeo que no puede procesar (fotogramas por segundo, resolución, duración o formato). El post fallido dice cuál; volver a exportar el vídeo como MP4 (H.264) a 30 fps y 1080 x 1920 resuelve la mayoría. Un post de TikTok necesita un vídeo o fotos (hasta 35), no ambos.",
             "\"Este creador de TikTok ha publicado demasiados posts\": TikTok limita cada creador a unos 15 posts al día, contando todas las apps. Espera y espacia los siguientes. \"TikTok tuvo un error interno\" se resuelve solo: vuelve a publicarlo en un minuto."
           ]
         },
@@ -16649,7 +16650,7 @@
           "id": "required",
           "title": "Algunas plataformas necesitan el archivo primero",
           "body": [
-            "TikTok y YouTube necesitan un vídeo; Instagram y Pinterest, una imagen o un vídeo. Un borrador sin él no se puede programar ni publicar, así que añade el archivo antes de escribir el texto."
+            "YouTube necesita un vídeo; Instagram, Pinterest y TikTok, una imagen o un vídeo. Un borrador sin él no se puede programar ni publicar, así que añade el archivo antes de escribir el texto."
           ]
         },
         {

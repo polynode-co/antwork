@@ -4,7 +4,8 @@ import { resolveNextSlot } from '@/lib/posts/next-slot';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { storedTikTokChoice } from '@/lib/platforms/tiktok/dispatch-settings';
-import { tiktokConfigToInput } from '@/lib/platforms/tiktok/post-settings';
+import { detectMediaTypeFromUrl } from '@/lib/media/media-types';
+import { tiktokConfigToInput, tiktokMediaKind } from '@/lib/platforms/tiktok/post-settings';
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info';
 
 export const MAX_BACKLOG_BATCH = 25;
@@ -51,7 +52,13 @@ export function backlogTikTokSettingsFor(post: Json, byAccount: Map<string, Json
   if (String(post.platform ?? '').toLowerCase() !== 'tiktok') return undefined;
   const accountId = typeof post.accountId === 'string' ? post.accountId : '';
   if (!accountId || storedTikTokChoice(post)) return undefined;
-  return byAccount.get(accountId);
+  const answer = byAccount.get(accountId);
+  const urls = (post.content as { mediaUrls?: unknown } | undefined)?.mediaUrls;
+  const types = Array.isArray(urls) ? urls.map((u) => detectMediaTypeFromUrl(String(u))) : [];
+  if (!answer || tiktokMediaKind(types) === 'video') return answer;
+  // One panel answers for the account's videos and photo posts alike, and TikTok has no Duet or Stitch on photos.
+  const { allowDuet: _duet, allowStitch: _stitch, ...photoAnswer } = answer;
+  return photoAnswer;
 }
 
 export type BacklogScheduleResult =

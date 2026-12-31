@@ -370,7 +370,7 @@ describe('needs you', () => {
   })
 
   it('says whether a video or any media is missing', () => {
-    expect(missingMedia(post({ id: 'tt', platform: 'tiktok', status: 'draft' }))).toBe('video')
+    expect(missingMedia(post({ id: 'tt', platform: 'tiktok', status: 'draft' }))).toBe('media')
     expect(missingMedia(post({ id: 'yt', platform: 'youtube' }))).toBe('video')
     expect(missingMedia(post({ id: 'ig', platform: 'instagram' }))).toBe('media')
     expect(missingMedia(post({ id: 'ok', platform: 'tiktok', content: { text: 't', mediaUrls: ['https://x/v.mp4'] } }))).toBeNull()

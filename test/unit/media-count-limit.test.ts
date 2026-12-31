@@ -84,7 +84,7 @@ describe('the shared rule', () => {
   })
 
   it('leaves the platforms whose publisher takes more alone', () => {
-    expect(rules.maxTotalItemsEnforced).toEqual(['telegram', 'discord', 'slack', 'google_business', 'bluesky', 'mastodon'])
+    expect(rules.maxTotalItemsEnforced).toEqual(['telegram', 'discord', 'slack', 'google_business', 'bluesky', 'mastodon', 'tiktok'])
     for (const platform of ['instagram', 'threads', 'facebook', 'linkedin', 'x', 'pinterest']) {
       expect(findMediaCountProblem(platform, 21)).toBeNull()
     }

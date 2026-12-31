@@ -1771,12 +1771,12 @@
                 "values": {}
               },
               "mediaRequired": {
-                "mediaRequirement": "video",
-                "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+                "mediaRequirement": "media",
+                "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
                 "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
                 "blocksPublish": true,
                 "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=85cf450f6ab783d00f90&focus=media",
-                "nextStep": "Tell the user, in one line, that TikTok needs a video on this post before it can go out. https://antwork.io/workspace/ws1/compose?postId=85cf450f6ab783d00f90&focus=media opens this post in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime."
+                "nextStep": "Tell the user, in one line, that TikTok needs an image or video on this post before it can go out. https://antwork.io/workspace/ws1/compose?postId=85cf450f6ab783d00f90&focus=media opens this post in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime."
               },
               "settingsRequired": {
                 "setting": "privacyLevel",
@@ -1790,12 +1790,22 @@
                 "platform": "tiktok",
                 "displayName": "TikTok",
                 "mediaRequired": true,
-                "requiredMedia": "video",
+                "requiredMedia": "media",
                 "supportedMedia": [
+                  "image",
                   "video"
                 ],
-                "maxMediaItems": 1,
+                "maxMediaItems": 35,
                 "limits": {
+                  "image": {
+                    "maxSize": "20 MB",
+                    "maxSizeBytes": 20971520,
+                    "formats": [
+                      ".jpg",
+                      ".jpeg",
+                      ".webp"
+                    ]
+                  },
                   "video": {
                     "maxSize": "4 GB",
                     "maxSizeBytes": 4294967296,
@@ -5277,32 +5287,34 @@
               "mediaUrls": [
                 "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
               ],
-              "mediaRequired": {
-                "mediaRequirement": "video",
-                "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
-                "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
-                "blocksPublish": true,
-                "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=bb28373d45c1142bc681&focus=media",
-                "nextStep": "Tell the user, in one line, that TikTok needs a video on this post before it can go out. https://antwork.io/workspace/ws1/compose?postId=bb28373d45c1142bc681&focus=media opens this post in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime."
-              },
               "settingsRequired": {
                 "setting": "privacyLevel",
                 "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
                 "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
                 "blocksPublish": true,
                 "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=bb28373d45c1142bc681&focus=settings",
-                "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws1/compose?postId=bb28373d45c1142bc681&focus=settings."
+                "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws1/compose?postId=bb28373d45c1142bc681&focus=settings."
               },
               "platformMediaRules": {
                 "platform": "tiktok",
                 "displayName": "TikTok",
                 "mediaRequired": true,
-                "requiredMedia": "video",
+                "requiredMedia": "media",
                 "supportedMedia": [
+                  "image",
                   "video"
                 ],
-                "maxMediaItems": 1,
+                "maxMediaItems": 35,
                 "limits": {
+                  "image": {
+                    "maxSize": "20 MB",
+                    "maxSizeBytes": 20971520,
+                    "formats": [
+                      ".jpg",
+                      ".jpeg",
+                      ".webp"
+                    ]
+                  },
                   "video": {
                     "maxSize": "4 GB",
                     "maxSizeBytes": 4294967296,
@@ -5700,12 +5712,22 @@
                 "platform": "tiktok",
                 "displayName": "TikTok",
                 "mediaRequired": true,
-                "requiredMedia": "video",
+                "requiredMedia": "media",
                 "supportedMedia": [
+                  "image",
                   "video"
                 ],
-                "maxMediaItems": 1,
+                "maxMediaItems": 35,
                 "limits": {
+                  "image": {
+                    "maxSize": "20 MB",
+                    "maxSizeBytes": 20971520,
+                    "formats": [
+                      ".jpg",
+                      ".jpeg",
+                      ".webp"
+                    ]
+                  },
                   "video": {
                     "maxSize": "4 GB",
                     "maxSizeBytes": 4294967296,

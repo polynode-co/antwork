@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isTikTokPostingBlocked, isTikTokPendingShareLimit, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookIdentityCheck, isFacebookPageTokenMismatch, FACEBOOK_CHECKPOINT_ADVICE, FACEBOOK_IDENTITY_CHECK_ADVICE, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isTikTokUrlUnverified, isTikTokPostingBlocked, isTikTokPendingShareLimit, isInstagramCheckpoint, isInstagramAccountRestricted, isInstagramContainerNotReady, isThreadsContainerNotReady, isXSpendCap, isXContentRefusal, isXAccountRestricted, isPinterestLinkBlocked, isPinterestAppAccessRefused, isYouTubeProjectUploadQuota, isYouTubeUploadLimit, isFacebookActionLimit, isFacebookCheckpoint, isFacebookIdentityCheck, isFacebookPageTokenMismatch, FACEBOOK_CHECKPOINT_ADVICE, FACEBOOK_IDENTITY_CHECK_ADVICE, FACEBOOK_PAGE_TOKEN_REPEATED_ADVICE } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -42,6 +42,8 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   // TikTok's app-level restriction (`isTikTokUnauditedClient`), not the user's
   // connection. It is a 403, so it must beat the reconnect line below.
   if (platform === 'tiktok' && isTikTokUnauditedClient(error.errorMessage || '')) return 'ours';
+  // TikTok not accepting the domain our photo links are on (`isTikTokUrlUnverified`), a 403 too.
+  if (platform === 'tiktok' && isTikTokUrlUnverified(error.errorMessage || '')) return 'ours';
   // TikTok holding the account back from posting (`isTikTokPostingBlocked`):
   // nothing in the post or the connection to fix, and sending again now gets the same answer.
   if (platform === 'tiktok' && isTikTokPostingBlocked(error.errorMessage || '')) return 'wait';

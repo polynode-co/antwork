@@ -30,10 +30,10 @@ import type { TikTokPublishStatus } from './post-url';
 /** Twice the life of TikTok's upload URL; the three-hour early read is the first to act on it. */
 export const TIKTOK_PROCESSING_GIVE_UP_MS = 2 * 60 * 60 * 1000;
 
-export const TIKTOK_NEVER_PROCESSED_MESSAGE = 'TikTok did not finish processing the video';
+export const TIKTOK_NEVER_PROCESSED_MESSAGE = 'TikTok did not finish processing the post';
 
 export const TIKTOK_NEVER_PROCESSED_ADVICE =
-  'TikTok accepted the upload but never finished processing the video, so it was not published and is not on the ' +
+  'TikTok accepted the upload but never finished processing it, so it was not published and is not on the ' +
   "TikTok profile. This is on TikTok's side, and your connection is fine: publish it again.";
 
 /**
@@ -43,10 +43,10 @@ export const TIKTOK_NEVER_PROCESSED_ADVICE =
  */
 export const TIKTOK_MODERATION_GIVE_UP_MS = 24 * 60 * 60 * 1000;
 
-export const TIKTOK_NOT_MADE_PUBLIC_MESSAGE = 'TikTok did not make the video public';
+export const TIKTOK_NOT_MADE_PUBLIC_MESSAGE = 'TikTok did not make the post public';
 
 export const TIKTOK_NOT_MADE_PUBLIC_ADVICE =
-  'TikTok accepted the video but had not made it public a day later, so it has no link and is not on the public ' +
+  'TikTok accepted the post but had not made it public a day later, so it has no link and is not on the public ' +
   'TikTok profile. TikTok may have kept it back in moderation or shown it only to you: look for it in the TikTok app ' +
   '(your profile, or a notice in your inbox) before publishing it again, so it does not go out twice.';
 

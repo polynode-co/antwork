@@ -1,0 +1,1353 @@
+{
+ "draft_media_notice/tiktok/none": {
+  "mediaRequirement": "media",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/image": null,
+ "draft_media_notice/tiktok/two_images": null,
+ "draft_media_notice/tiktok/gif": {
+  "mediaRequirement": "unsupported_media",
+  "message": "TikTok does not support gif files. Remove the attachment or target a platform that accepts it.",
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/two_videos": {
+  "mediaRequirement": "unsupported_media",
+  "message": "TikTok posts take photos or one video, and this one has 2 videos. Keep one video.",
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/image_and_video": {
+  "mediaRequirement": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/pdf": {
+  "mediaRequirement": "media",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/pdf_and_image": {
+  "mediaRequirement": "unsupported_media",
+  "message": "TikTok does not support document files. Remove the attachment or target a platform that accepts it.",
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/plain_image": null,
+ "draft_media_notice/tiktok/no_ext_video_in_library": {
+  "mediaRequirement": "media",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/no_ext_image_in_library": {
+  "mediaRequirement": "media",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/no_ext_document_in_library": {
+  "mediaRequirement": "media",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/no_ext_unknown": {
+  "mediaRequirement": "media",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+  "blocksPublish": true
+ },
+ "draft_media_notice/tiktok/no_ext_video_and_image": null,
+ "check_media_for_publish/tiktok/none": {
+  "error": "media_required",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "platform": "tiktok",
+  "requiredMedia": "media",
+  "attachedMedia": 0,
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+ },
+ "check_media_for_publish/tiktok/image": null,
+ "check_media_for_publish/tiktok/two_images": null,
+ "check_media_for_publish/tiktok/gif": {
+  "error": "unsupported_media",
+  "message": "TikTok does not support gif files. Remove the attachment or target a platform that accepts it.",
+  "platform": "tiktok",
+  "unsupportedTypes": [
+   "gif"
+  ],
+  "supportedMedia": [
+   "image",
+   "video"
+  ]
+ },
+ "check_media_for_publish/tiktok/two_videos": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, and this one has 2 videos. Keep one video.",
+  "platform": "tiktok",
+  "mediaMix": "multiple_videos",
+  "videoCount": 2,
+  "photoCount": 0,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/two_videos/library": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, and this one has 2 videos. Keep one video.",
+  "platform": "tiktok",
+  "mediaMix": "multiple_videos",
+  "videoCount": 2,
+  "photoCount": 0,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/image_and_video": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "platform": "tiktok",
+  "mediaMix": "photos_and_video",
+  "videoCount": 1,
+  "photoCount": 1,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/image_and_video/library": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "platform": "tiktok",
+  "mediaMix": "photos_and_video",
+  "videoCount": 1,
+  "photoCount": 1,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/gif_and_video": {
+  "error": "unsupported_media",
+  "message": "TikTok does not support gif files. Remove the attachment or target a platform that accepts it.",
+  "platform": "tiktok",
+  "unsupportedTypes": [
+   "gif"
+  ],
+  "supportedMedia": [
+   "image",
+   "video"
+  ]
+ },
+ "check_media_for_publish/tiktok/gif_and_video/library": {
+  "error": "unsupported_media",
+  "message": "TikTok does not support gif files. Remove the attachment or target a platform that accepts it.",
+  "platform": "tiktok",
+  "unsupportedTypes": [
+   "gif"
+  ],
+  "supportedMedia": [
+   "image",
+   "video"
+  ]
+ },
+ "check_media_for_publish/tiktok/pdf": {
+  "error": "media_required",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "platform": "tiktok",
+  "requiredMedia": "media",
+  "attachedMedia": 1,
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+ },
+ "check_media_for_publish/tiktok/pdf_and_image": {
+  "error": "unsupported_media",
+  "message": "TikTok does not support document files. Remove the attachment or target a platform that accepts it.",
+  "platform": "tiktok",
+  "unsupportedTypes": [
+   "document"
+  ],
+  "supportedMedia": [
+   "image",
+   "video"
+  ]
+ },
+ "check_media_for_publish/tiktok/pdf_and_video": {
+  "error": "unsupported_media",
+  "message": "TikTok does not support document files. Remove the attachment or target a platform that accepts it.",
+  "platform": "tiktok",
+  "unsupportedTypes": [
+   "document"
+  ],
+  "supportedMedia": [
+   "image",
+   "video"
+  ]
+ },
+ "check_media_for_publish/tiktok/pdf_and_video/library": {
+  "error": "unsupported_media",
+  "message": "TikTok does not support document files. Remove the attachment or target a platform that accepts it.",
+  "platform": "tiktok",
+  "unsupportedTypes": [
+   "document"
+  ],
+  "supportedMedia": [
+   "image",
+   "video"
+  ]
+ },
+ "check_media_for_publish/tiktok/plain_image": null,
+ "check_media_for_publish/tiktok/no_ext_video_in_library": {
+  "error": "media_required",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "platform": "tiktok",
+  "requiredMedia": "media",
+  "attachedMedia": 1,
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+ },
+ "check_media_for_publish/tiktok/no_ext_image_in_library": {
+  "error": "media_required",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "platform": "tiktok",
+  "requiredMedia": "media",
+  "attachedMedia": 1,
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+ },
+ "check_media_for_publish/tiktok/no_ext_image_in_library/library": null,
+ "check_media_for_publish/tiktok/no_ext_document_in_library": {
+  "error": "media_required",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "platform": "tiktok",
+  "requiredMedia": "media",
+  "attachedMedia": 1,
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+ },
+ "check_media_for_publish/tiktok/no_ext_document_in_library/library": {
+  "error": "media_required",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "platform": "tiktok",
+  "requiredMedia": "media",
+  "attachedMedia": 1,
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+ },
+ "check_media_for_publish/tiktok/no_ext_unknown": {
+  "error": "media_required",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "platform": "tiktok",
+  "requiredMedia": "media",
+  "attachedMedia": 1,
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+ },
+ "check_media_for_publish/tiktok/no_ext_unknown/library": {
+  "error": "media_required",
+  "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+  "platform": "tiktok",
+  "requiredMedia": "media",
+  "attachedMedia": 1,
+  "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+ },
+ "check_media_for_publish/tiktok/no_ext_video_and_image": null,
+ "check_media_for_publish/tiktok/no_ext_video_and_image/library": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "platform": "tiktok",
+  "mediaMix": "photos_and_video",
+  "videoCount": 1,
+  "photoCount": 1,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/image_and_video/unmeasured": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "platform": "tiktok",
+  "mediaMix": "photos_and_video",
+  "videoCount": 1,
+  "photoCount": 1,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/image_and_video/short": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "platform": "tiktok",
+  "mediaMix": "photos_and_video",
+  "videoCount": 1,
+  "photoCount": 1,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/image_and_video/inside_slack": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "platform": "tiktok",
+  "mediaMix": "photos_and_video",
+  "videoCount": 1,
+  "photoCount": 1,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/image_and_video/over_cap": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "platform": "tiktok",
+  "mediaMix": "photos_and_video",
+  "videoCount": 1,
+  "photoCount": 1,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/image_and_video/over_cap_half_second": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "platform": "tiktok",
+  "mediaMix": "photos_and_video",
+  "videoCount": 1,
+  "photoCount": 1,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "check_media_for_publish/tiktok/image_and_video/no_ext_over_cap": {
+  "error": "unsupported_media",
+  "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+  "platform": "tiktok",
+  "mediaMix": "photos_and_video",
+  "videoCount": 1,
+  "photoCount": 1,
+  "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+ },
+ "media_next_step/tiktok/with_url": "Tell the user, in one line, that TikTok needs an image or video on this post before it can go out. https://antwork.io/x opens this post in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime.",
+ "media_next_step/tiktok/without_url": "Tell the user, in one line, that TikTok needs an image or video on this post before it can go out. The post's `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime.",
+ "media_rules_for/tiktok": {
+  "platform": "tiktok",
+  "displayName": "TikTok",
+  "mediaRequired": true,
+  "requiredMedia": "media",
+  "supportedMedia": [
+   "image",
+   "video"
+  ],
+  "maxMediaItems": 35,
+  "limits": {
+   "image": {
+    "maxSize": "20 MB",
+    "maxSizeBytes": 20971520,
+    "formats": [
+     ".jpg",
+     ".jpeg",
+     ".webp"
+    ]
+   },
+   "video": {
+    "maxSize": "4 GB",
+    "maxSizeBytes": 4294967296,
+    "formats": [
+     ".mp4",
+     ".mov",
+     ".mpeg",
+     ".3gp",
+     ".avi"
+    ],
+    "maxDurationSeconds": 600
+   }
+  }
+ },
+ "publish_blockers/tiktok/text/none": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 0,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "publish_blockers/tiktok/text/image": {
+  "result": null,
+  "lookups": []
+ },
+ "publish_blockers/tiktok/text/gif": {
+  "result": {
+   "error": "unsupported_media",
+   "message": "TikTok does not support gif files. Remove the attachment or target a platform that accepts it.",
+   "platform": "tiktok",
+   "unsupportedTypes": [
+    "gif"
+   ],
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "publish_blockers/tiktok/text/pdf": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 1,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "publish_blockers/tiktok/text/image_and_video": {
+  "result": {
+   "error": "unsupported_media",
+   "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+   "platform": "tiktok",
+   "mediaMix": "photos_and_video",
+   "videoCount": 1,
+   "photoCount": 1,
+   "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": [
+   {
+    "kind": "durations",
+    "workspaceId": "ws-contract",
+    "urls": [
+     "https://firebasestorage.googleapis.com/v0/b/bkt/o/w%2Fclip.mp4?alt=media&token=t4"
+    ]
+   }
+  ]
+ },
+ "publish_blockers/tiktok/text/two_videos": {
+  "result": {
+   "error": "unsupported_media",
+   "message": "TikTok posts take photos or one video, and this one has 2 videos. Keep one video.",
+   "platform": "tiktok",
+   "mediaMix": "multiple_videos",
+   "videoCount": 2,
+   "photoCount": 0,
+   "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": [
+   {
+    "kind": "durations",
+    "workspaceId": "ws-contract",
+    "urls": [
+     "https://firebasestorage.googleapis.com/v0/b/bkt/o/w%2Fclip.mp4?alt=media&token=t4",
+     "https://firebasestorage.googleapis.com/v0/b/bkt/o/w%2Fother.MOV?alt=media&token=t5"
+    ]
+   }
+  ]
+ },
+ "publish_blockers/tiktok/text/pdf_and_image": {
+  "result": {
+   "error": "unsupported_media",
+   "message": "TikTok does not support document files. Remove the attachment or target a platform that accepts it.",
+   "platform": "tiktok",
+   "unsupportedTypes": [
+    "document"
+   ],
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "publish_blockers/tiktok/text/no_ext_image_in_library": {
+  "result": null,
+  "lookups": [
+   {
+    "kind": "types",
+    "workspaceId": "ws-contract",
+    "urls": [
+     "https://cdn.example.com/media/def456"
+    ]
+   }
+  ]
+ },
+ "publish_blockers/tiktok/text/no_ext_unknown": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 1,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": [
+   {
+    "kind": "types",
+    "workspaceId": "ws-contract",
+    "urls": [
+     "https://cdn.example.com/media/zzz000"
+    ]
+   }
+  ]
+ },
+ "publish_blockers/tiktok/text/plain_image": {
+  "result": null,
+  "lookups": []
+ },
+ "publish_blockers/tiktok/content_shape_top_level_empty_list": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 0,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "publish_blockers/tiktok/no_ids/none": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 0,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+  },
+  "lookups": []
+ },
+ "publish_blockers/tiktok/no_privacy/image": {
+  "result": {
+   "error": "tiktok_privacy_required",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "platform": "tiktok",
+   "postId": "post-contract",
+   "howToFix": "The user chooses who can see it in the Antwork composer: `settingsUrl` opens this post there with its TikTok settings open. Retrying before they have chosen fails the same way.",
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings"
+  },
+  "lookups": []
+ },
+ "dispatch_guards/tiktok/text/none": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 0,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "dispatch_guards/tiktok/text/image": {
+  "result": null,
+  "lookups": []
+ },
+ "dispatch_guards/tiktok/text/gif": {
+  "result": {
+   "error": "unsupported_media",
+   "message": "TikTok does not support gif files. Remove the attachment or target a platform that accepts it.",
+   "platform": "tiktok",
+   "unsupportedTypes": [
+    "gif"
+   ],
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "dispatch_guards/tiktok/text/pdf": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 1,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "dispatch_guards/tiktok/text/image_and_video": {
+  "result": {
+   "error": "unsupported_media",
+   "message": "TikTok posts take photos or one video, not both. Remove the video or the photos.",
+   "platform": "tiktok",
+   "mediaMix": "photos_and_video",
+   "videoCount": 1,
+   "photoCount": 1,
+   "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": [
+   {
+    "kind": "durations",
+    "workspaceId": "ws-contract",
+    "urls": [
+     "https://firebasestorage.googleapis.com/v0/b/bkt/o/w%2Fclip.mp4?alt=media&token=t4"
+    ]
+   }
+  ]
+ },
+ "dispatch_guards/tiktok/text/two_videos": {
+  "result": {
+   "error": "unsupported_media",
+   "message": "TikTok posts take photos or one video, and this one has 2 videos. Keep one video.",
+   "platform": "tiktok",
+   "mediaMix": "multiple_videos",
+   "videoCount": 2,
+   "photoCount": 0,
+   "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": [
+   {
+    "kind": "durations",
+    "workspaceId": "ws-contract",
+    "urls": [
+     "https://firebasestorage.googleapis.com/v0/b/bkt/o/w%2Fclip.mp4?alt=media&token=t4",
+     "https://firebasestorage.googleapis.com/v0/b/bkt/o/w%2Fother.MOV?alt=media&token=t5"
+    ]
+   }
+  ]
+ },
+ "dispatch_guards/tiktok/text/pdf_and_image": {
+  "result": {
+   "error": "unsupported_media",
+   "message": "TikTok does not support document files. Remove the attachment or target a platform that accepts it.",
+   "platform": "tiktok",
+   "unsupportedTypes": [
+    "document"
+   ],
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "dispatch_guards/tiktok/text/no_ext_image_in_library": {
+  "result": null,
+  "lookups": [
+   {
+    "kind": "types",
+    "workspaceId": "ws-contract",
+    "urls": [
+     "https://cdn.example.com/media/def456"
+    ]
+   }
+  ]
+ },
+ "dispatch_guards/tiktok/text/no_ext_unknown": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 1,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": [
+   {
+    "kind": "types",
+    "workspaceId": "ws-contract",
+    "urls": [
+     "https://cdn.example.com/media/zzz000"
+    ]
+   }
+  ]
+ },
+ "dispatch_guards/tiktok/text/plain_image": {
+  "result": null,
+  "lookups": []
+ },
+ "dispatch_guards/tiktok/content_shape_top_level_empty_list": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 0,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media"
+  },
+  "lookups": []
+ },
+ "dispatch_guards/tiktok/no_ids/none": {
+  "result": {
+   "error": "media_required",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "platform": "tiktok",
+   "requiredMedia": "media",
+   "attachedMedia": 0,
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+  },
+  "lookups": []
+ },
+ "dispatch_guards/tiktok/no_privacy/image": {
+  "result": {
+   "error": "tiktok_privacy_required",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "platform": "tiktok",
+   "postId": "post-contract",
+   "howToFix": "The user chooses who can see it in the Antwork composer: `settingsUrl` opens this post there with its TikTok settings open. Retrying before they have chosen fails the same way.",
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings"
+  },
+  "lookups": []
+ },
+ "draft_assessment/tiktok/none": {
+  "chars": {
+   "characterCount": 10,
+   "characterLimit": 2200,
+   "charactersRemaining": 2190
+  },
+  "mediaRequired": {
+   "mediaRequirement": "media",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "blocksPublish": true,
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media",
+   "nextStep": "Tell the user, in one line, that TikTok needs an image or video on this post before it can go out. https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media opens this post in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime."
+  },
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/image": {
+  "chars": {
+   "characterCount": 10,
+   "characterLimit": 2200,
+   "charactersRemaining": 2190
+  },
+  "mediaRequired": null,
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/video": {
+  "chars": {
+   "characterCount": 10,
+   "characterLimit": 2200,
+   "charactersRemaining": 2190
+  },
+  "mediaRequired": null,
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/pdf": {
+  "chars": {
+   "characterCount": 10,
+   "characterLimit": 2200,
+   "charactersRemaining": 2190
+  },
+  "mediaRequired": {
+   "mediaRequirement": "media",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "blocksPublish": true,
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media",
+   "nextStep": "Tell the user, in one line, that TikTok needs an image or video on this post before it can go out. https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media opens this post in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime."
+  },
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/no_ext_video_in_library": {
+  "chars": {
+   "characterCount": 10,
+   "characterLimit": 2200,
+   "charactersRemaining": 2190
+  },
+  "mediaRequired": null,
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/over_limit": {
+  "chars": {
+   "characterCount": 2201,
+   "characterLimit": 2200,
+   "charactersRemaining": -1,
+   "overLimit": true,
+   "characterLimitWarning": "This text is 2201 characters — 1 over tiktok's 2200-character limit. Trim it before publishing or scheduling; tiktok will reject it as-is."
+  },
+  "mediaRequired": {
+   "mediaRequirement": "media",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "blocksPublish": true,
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media",
+   "nextStep": "Tell the user, in one line, that TikTok needs an image or video on this post before it can go out. https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media opens this post in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime."
+  },
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/mentions": {
+  "chars": {
+   "characterCount": 38,
+   "characterLimit": 2200,
+   "charactersRemaining": 2162
+  },
+  "mediaRequired": {
+   "mediaRequirement": "media",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "blocksPublish": true,
+   "mediaUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media",
+   "nextStep": "Tell the user, in one line, that TikTok needs an image or video on this post before it can go out. https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=media opens this post in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime."
+  },
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/twenty_one_mentions/video": {
+  "chars": {
+   "characterCount": 157,
+   "characterLimit": 2200,
+   "charactersRemaining": 2043
+  },
+  "mediaRequired": null,
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/long_title/video": {
+  "chars": {
+   "characterCount": 180,
+   "characterLimit": 2200,
+   "charactersRemaining": 2020
+  },
+  "mediaRequired": null,
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/long_title_chosen/video": {
+  "chars": {
+   "characterCount": 180,
+   "characterLimit": 2200,
+   "charactersRemaining": 2020
+  },
+  "mediaRequired": null,
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "settingsUrl": "https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings",
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws-contract/compose?postId=post-contract&focus=settings."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ },
+ "draft_assessment/tiktok/privacy_set/video": {
+  "chars": {
+   "characterCount": 4,
+   "characterLimit": 2200,
+   "charactersRemaining": 2196
+  },
+  "mediaRequired": null,
+  "settingsRequired": null,
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": false
+ },
+ "draft_assessment/tiktok/no_post_id": {
+  "chars": {
+   "characterCount": 1,
+   "characterLimit": 2200,
+   "charactersRemaining": 2199
+  },
+  "mediaRequired": {
+   "mediaRequirement": "media",
+   "message": "TikTok requires an image or video — this post has no media attached, so TikTok would reject it.",
+   "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+   "blocksPublish": true,
+   "mediaUrl": null,
+   "nextStep": "Tell the user, in one line, that TikTok needs an image or video on this post before it can go out. The post's `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call. Do not draft another version in the meantime."
+  },
+  "settingsRequired": {
+   "setting": "privacyLevel",
+   "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+   "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
+   "blocksPublish": true,
+   "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them."
+  },
+  "platformMediaRules": {
+   "platform": "tiktok",
+   "displayName": "TikTok",
+   "mediaRequired": true,
+   "requiredMedia": "media",
+   "supportedMedia": [
+    "image",
+    "video"
+   ],
+   "maxMediaItems": 35,
+   "limits": {
+    "image": {
+     "maxSize": "20 MB",
+     "maxSizeBytes": 20971520,
+     "formats": [
+      ".jpg",
+      ".jpeg",
+      ".webp"
+     ]
+    },
+    "video": {
+     "maxSize": "4 GB",
+     "maxSizeBytes": 4294967296,
+     "formats": [
+      ".mp4",
+      ".mov",
+      ".mpeg",
+      ".3gp",
+      ".avi"
+     ],
+     "maxDurationSeconds": 600
+    }
+   }
+  },
+  "derivedTitle": null,
+  "mentions": null,
+  "blocked": true
+ }
+}

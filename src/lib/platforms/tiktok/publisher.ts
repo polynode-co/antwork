@@ -6,22 +6,23 @@ import { refreshTikTokToken } from './token';
 import { fetchTikTokPublishStatus } from './publish-status';
 import { parseTikTokStatusJson, TIKTOK_NON_PUBLIC_PRIVACY, type StatusBody } from './post-url';
 import { planTikTokChunks, TIKTOK_MAX_VIDEO_BYTES } from './chunk-plan';
-import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { findMediaCountProblem, isPathMediaType, mediaCountMessage, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { checkDurationSeconds } from '../common/video-duration-check';
 import { readStoredVideoDurationSeconds, readStoredVideoTrackInfo, storageRangeBody, streamedInit } from '../common/storage-stream';
 import { checkVideoPicture } from '@/lib/platforms/common/video-picture-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
-import { mediaFileException, mediaFileLabel } from '../common/media-file-failure';
+import { mediaFileException, mediaFileLabel, mediaFileRefused } from '../common/media-file-failure';
 import {
   fetchTikTokCreatorInfo,
   TIKTOK_PRIVACY_LABELS,
   type TikTokPostConfig,
 } from './creator-info';
 import { rememberTikTokSettings } from './last-settings';
-import { isTikTokSendToApp, tiktokConfigProblems } from './post-settings';
+import { isTikTokSendToApp, tiktokConfigProblems, type TikTokMediaKind } from './post-settings';
 import { assertNoPendingShareHold, markPendingShareLimit, TIKTOK_PENDING_SHARE_LIMIT_MESSAGE } from './pending-share-hold';
+import { prepareTikTokPhotos, TIKTOK_PHOTO_INIT_URL, tiktokPhotoInitBody, type TikTokPhoto, type TikTokPhotoChoices } from './photo-post';
 import { uploadWithFreshUrlOn404, type TikTokChunkUploadResult, type TikTokUploadTarget } from './upload-retry';
 
 const adminDb = getAdminDb();
@@ -30,8 +31,8 @@ const adminDb = getAdminDb();
 const TIKTOK_ACCESS_TOKEN_REFRESH_AFTER_MS = 20 * 60 * 60 * 1000;
 
 /**
- * Publish to TikTok
- * TikTok Content Posting API requires video upload
+ * Publish to TikTok: one video, uploaded here in chunks, or a photo post of 1
+ * to 35 images, which TikTok downloads itself (`photo-post.ts`).
  * Docs: https://developers.tiktok.com/doc/content-posting-api-overview/
  */
 
@@ -47,7 +48,7 @@ type PollStatusBody = StatusBody & {
   data?: StatusBody['data'] & { video_id?: string | number; post_id?: string | number };
 };
 
-/** What a TikTok publish answers: the published video, or one sent to the creator's TikTok app. */
+/** What a TikTok publish answers: the published post, or one sent to the creator's TikTok app. */
 export type TikTokPublishOutcome =
   | { postId?: string; publishedUrl?: string; publishId?: string; processing?: true; sentToApp?: undefined }
   | { sentToApp: true; publishId: string };
@@ -57,10 +58,10 @@ const SEND_TO_APP_MAX_POLLS = 12;
 
 /**
  * After an inbox upload: wait for TikTok to say the notification went out
- * (`SEND_TO_USER_INBOX`), or that the video failed its checks (`FAILED`,
- * thrown as the Direct Post path throws it). The video is uploaded either way,
- * so a status read that fails or a slow answer still reads as sent: TikTok
- * notifies the creator once it has processed the video.
+ * (`SEND_TO_USER_INBOX`), or that the media failed its checks (`FAILED`,
+ * thrown as the Direct Post path throws it). TikTok has the video, or the
+ * photos' links, either way, so a status read that fails or a slow answer
+ * still reads as sent: TikTok notifies the creator once it has processed them.
  */
 async function confirmSentToApp(account: SocialAccount, publishId: string): Promise<TikTokPublishOutcome> {
   for (let attempt = 0; attempt < SEND_TO_APP_MAX_POLLS; attempt++) {
@@ -81,6 +82,83 @@ async function confirmSentToApp(account: SocialAccount, publishId: string): Prom
   }
   console.log(`✓ Sent to the TikTok app of account: ${account.accountName}, publish id: ${publishId}`);
   return { sentToApp: true, publishId };
+}
+
+/** The error for a refused `init` call, video or photo. An expired token is renewed, or the account marked for reconnection. */
+async function initRefusal(account: SocialAccount, response: Response, sendToApp: boolean): Promise<Error> {
+  const errorText = await response.text();
+  console.error('TikTok upload initialization failed:', {
+    status: response.status,
+    statusText: response.statusText,
+    error: errorText,
+  });
+
+  // TikTok holds at most 5 posts waiting in a creator's app per 24 hours.
+  // Nothing was uploaded, and a retry before they post or delete one
+  // meets the same answer. Marked here, before anything else is written, so
+  // the account's other posts stop as soon as possible.
+  if (sendToApp && errorText.includes('spam_risk_too_many_pending_share')) {
+    await markPendingShareLimit(account.id);
+    return new PreflightRejectionError(TIKTOK_PENDING_SHARE_LIMIT_MESSAGE);
+  }
+
+  // Check for expired token error
+  if (response.status === 401 || response.status === 403) {
+    const errorTextLower = errorText.toLowerCase();
+    if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+      // Try to refresh token before marking as needing reconnection
+      if (account.refreshToken) {
+        try {
+          console.log('TikTok token expired, attempting refresh...');
+          await refreshTikTokToken(account);
+          // Retried at a higher level, with the new token.
+          return new Error('TikTok token was refreshed, please retry the request');
+        } catch (refreshError) {
+          // error-reporting: log-only — falling through marks the account
+          // inactive just below, which is the product outcome that tells the
+          // user to reconnect.
+          console.error('TikTok token refresh failed:', refreshError);
+        }
+      }
+      // If refresh failed or no refresh token, mark as needing reconnection
+      const accountRef = adminDb.collection('social_accounts').doc(account.id);
+      await accountRef.update({
+        isActive: false,
+        accessToken: FieldValue.delete(),
+        expiresAt: FieldValue.delete(),
+      });
+
+      return new Error('TikTok access token has expired. Please reconnect your TikTok account in Settings > Social Connections.');
+    }
+  }
+
+  return new Error(`TikTok API error (${response.status}): ${errorText}`);
+}
+
+/** Hand TikTok a photo post: the converted copies' links, the caption and the choices. Answers its publish id. */
+async function initPhotoPost(
+  account: SocialAccount,
+  photos: TikTokPhoto[],
+  caption: string,
+  choices: TikTokPhotoChoices | null
+): Promise<string> {
+  const links = await prepareTikTokPhotos(photos);
+  // Last thing before the call, as for a video.
+  if (!choices) await assertNoPendingShareHold(account.id);
+  const response = await fetch(TIKTOK_PHOTO_INIT_URL, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${account.accessToken}`,
+      'Content-Type': 'application/json; charset=UTF-8',
+    },
+    body: JSON.stringify(tiktokPhotoInitBody(links, caption, choices)),
+  });
+  if (!response.ok) throw await initRefusal(account, response, !choices);
+  const data = await response.json();
+  const publishId = data.data?.publish_id;
+  if (!publishId) throw new Error('TikTok did not return a publish ID');
+  console.log('TikTok photo post initialized:', { publishId, photos: links.length });
+  return publishId;
 }
 
 export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<TikTokPublishOutcome> {
@@ -136,8 +214,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   const accountMetadata: TikTokPostConfig = metadata[account.id] || {};
 
   // Sent to the creator's TikTok app to finish there (TikTok's "upload to
-  // inbox" flow): the video goes alone, and the creator adds the caption,
-  // sound, audience and every other choice in the app (`TIKTOK_SEND_TO_APP`).
+  // inbox" flow): a video goes alone, photos with their caption, and the
+  // creator adds the sound, audience and every other choice in the app
+  // (`TIKTOK_SEND_TO_APP`).
   const sendToApp = isTikTokSendToApp(accountMetadata);
 
   // Opt-in, per TikTok's guidelines: unset is off. See TikTokPostConfig.
@@ -195,12 +274,12 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     maxDurationSec: creatorInfo?.maxVideoPostDurationSec ?? null,
   });
 
-  // TikTok requires video content - check if we have video media
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
-    throw new Error('TikTok requires video content. Please add a video file to your post.');
+    throw new Error('TikTok requires a video or photos. Please add a video, or 1 to 35 images, to your post.');
   }
 
-  // Find the first video file
+  // Find the first video file, or every photo when there is no video
+  const photos: TikTokPhoto[] = [];
   let videoPath: string | null = null;
   let videoContentType: string = 'video/mp4';
   let videoSize = 0;
@@ -208,7 +287,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
 
   // A file that cannot be read stops the publish: it used to be skipped for
   // the next video in the post, which then went out in its place (#3556,
-  // `media-file-failure.ts`). Files that are not videos are still passed over.
+  // `media-file-failure.ts`). TikTok takes one video or photos, never both.
   const mediaUrls = post.content.mediaUrls;
   for (const [index, mediaUrl] of mediaUrls.entries()) {
     const label = mediaFileLabel(mediaUrl, index, mediaUrls.length);
@@ -243,19 +322,20 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       const isVideo = isVideoFromPath || isVideoFromContentType;
       
       if (!isVideo) {
-        console.log(`Skipping non-video file: ${path} (contentType: ${metadata.contentType || 'unknown'})`);
+        if (!isPathMediaType(path, 'image') && !metadata.contentType?.startsWith('image/')) {
+          throw mediaFileRefused('TikTok', label, 'TikTok takes one video, or photos');
+        }
+        photos.push({ path, label });
         continue;
       }
 
-      const extension = path.split('.').pop();
-      const contentType = resolveMediaContentType(metadata.contentType, extension, true);
-
       // Use the first video file found
+      if (videoPath) continue;
+      const extension = path.split('.').pop();
       videoPath = path;
-      videoContentType = contentType;
+      videoContentType = resolveMediaContentType(metadata.contentType, extension, true);
       videoSize = Number(metadata.size ?? 0);
       videoMediaUrl = mediaUrl;
-      break;
     } catch (error) {
       // error-reporting: log-only — rethrown to the publish route, which
       // classifies and reports it; nothing has been uploaded yet
@@ -264,8 +344,21 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     }
   }
 
+  if (videoPath && photos.length) {
+    throw new PreflightRejectionError('TikTok takes one video or photos in a post, not both. Remove the video or the photos, then publish again.');
+  }
   if (!videoPath) {
-    throw new Error('No video file found in post media. TikTok requires video content.');
+    const tooMany = findMediaCountProblem('tiktok', photos.length);
+    if (tooMany) throw new PreflightRejectionError(mediaCountMessage('tiktok', tooMany));
+    const publishId = await initPhotoPost(
+      account,
+      photos,
+      postText,
+      sendToApp ? null : { privacyLevel, disableComment, brandedContent, brandOrganic, aiGenerated }
+    );
+    if (sendToApp) return confirmSentToApp(account, publishId);
+    await rememberTikTokSettings(account.id, accountMetadata, 'photo');
+    return awaitTikTokPost(account, publishId, { privacyLevel, mediaKind: 'photo' });
   }
 
   console.log('Found video file:', { videoPath, videoContentType });
@@ -365,59 +458,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       }
     );
 
-    if (!initUploadResponse.ok) {
-      const errorText = await initUploadResponse.text();
-      console.error('TikTok upload initialization failed:', {
-        status: initUploadResponse.status,
-        statusText: initUploadResponse.statusText,
-        error: errorText,
-      });
-
-      // TikTok holds at most 5 videos waiting in a creator's app per 24 hours.
-      // Nothing was uploaded, and a retry before they post or delete one
-      // meets the same answer. Marked here, before anything else is written, so
-      // the account's other posts stop as soon as possible.
-      if (sendToApp && errorText.includes('spam_risk_too_many_pending_share')) {
-        await markPendingShareLimit(account.id);
-        throw new PreflightRejectionError(TIKTOK_PENDING_SHARE_LIMIT_MESSAGE);
-      }
-
-      // Check for expired token error
-      if (initUploadResponse.status === 401 || initUploadResponse.status === 403) {
-        const errorTextLower = errorText.toLowerCase();
-        if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
-          // Try to refresh token before marking as needing reconnection
-          if (account.refreshToken) {
-            try {
-              console.log('TikTok token expired, attempting refresh...');
-              await refreshTikTokToken(account);
-              // Retry the request with new token - would need to reconstruct the request
-              // For now, throw error to retry at higher level
-              throw new Error('TikTok token was refreshed, please retry the request');
-            } catch (refreshError) {
-              // error-reporting: log-only — on the branch that does NOT rethrow.
-              // Falling through marks the account inactive just below, which is
-              // the product outcome that tells the user to reconnect.
-              if (refreshError instanceof Error && refreshError.message.includes('refreshed')) {
-                throw refreshError; // Re-throw to allow retry
-              }
-              console.error('TikTok token refresh failed:', refreshError);
-            }
-          }
-          // If refresh failed or no refresh token, mark as needing reconnection
-          const accountRef = adminDb.collection('social_accounts').doc(account.id);
-          await accountRef.update({
-            isActive: false,
-            accessToken: FieldValue.delete(),
-            expiresAt: FieldValue.delete(),
-          });
-
-          throw new Error('TikTok access token has expired. Please reconnect your TikTok account in Settings > Social Connections.');
-        }
-      }
-
-      throw new Error(`TikTok API error (${initUploadResponse.status}): ${errorText}`);
-    }
+    if (!initUploadResponse.ok) throw await initRefusal(account, initUploadResponse, sendToApp);
 
     const initData = await initUploadResponse.json();
     const uploadUrl = initData.data?.upload_url || initData.upload_url;
@@ -474,7 +515,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   if (sendToApp) return confirmSentToApp(account, publishId);
   // TikTok took the post with these answers: the next post on this account
   // offers them in one tap (the composer's own posts included).
-  await rememberTikTokSettings(account.id, accountMetadata);
+  await rememberTikTokSettings(account.id, accountMetadata, 'video');
 
   // Check if upload response contains video_id (some TikTok endpoints return it)
   let videoIdFromUpload: string | null = null;
@@ -494,8 +535,20 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   }
 
   console.log('Video uploaded to TikTok successfully');
+  return awaitTikTokPost(account, publishId, { privacyLevel, mediaKind: 'video', videoIdFromUpload });
+}
 
-  // Step 3: Try to get video ID and status
+/**
+ * Step 3, for a video or a photo post: poll TikTok until it has the post's id,
+ * refuses it, or five minutes pass. TikTok downloads photos only after the init
+ * call, so a status read that fails says nothing about them: such a photo post
+ * is `processing`, and the metrics refresh asks again.
+ */
+async function awaitTikTokPost(
+  account: SocialAccount,
+  publishId: string,
+  { privacyLevel, mediaKind, videoIdFromUpload = null }: { privacyLevel: string; mediaKind: TikTokMediaKind; videoIdFromUpload?: string | null }
+): Promise<TikTokPublishOutcome> {
   // IMPORTANT: Video upload success means the video IS published
   // Video ID retrieval is only for URL construction - failures here should not mark post as failed
   // For direct post flow, the video is published immediately after upload
@@ -539,9 +592,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
         const errorData = await statusResponse.json().catch(() => null);
         const errorCode = errorData?.error?.code;
         if (errorCode === 'invalid_publish_id') {
-          console.log('Publish ID not found yet (may need more processing time). Video upload succeeded, treating as published.');
+          console.log('Publish ID not found yet (may need more processing time).');
           statusCheckAvailable = false;
-          uploadStatus = 'PUBLISH_COMPLETE';
+          if (mediaKind === 'video') uploadStatus = 'PUBLISH_COMPLETE';
           break;
         }
         // For other 400 errors, log but continue - upload succeeded
@@ -555,9 +608,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
         // If status check fails but upload succeeded, assume success for direct post flow
         // This prevents marking successful posts as failed due to status API issues
         if (statusResponse.status >= 500) {
-          console.log('Status check returned server error, but upload succeeded. Treating as published.');
+          console.log('Status check returned server error after TikTok took the post.');
           statusCheckAvailable = false;
-          uploadStatus = 'PUBLISH_COMPLETE';
+          if (mediaKind === 'video') uploadStatus = 'PUBLISH_COMPLETE';
           break;
         }
         // For other errors, log but don't fail - upload succeeded

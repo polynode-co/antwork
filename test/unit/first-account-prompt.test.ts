@@ -17,7 +17,7 @@ describe('firstAccountIntent', () => {
   it.each([
     ['instagram', 'postPromptMedia'],
     ['pinterest', 'postPromptMedia'],
-    ['tiktok', 'postPromptVideo'],
+    ['tiktok', 'postPromptMedia'],
     ['youtube', 'postPromptVideo'],
     ['linkedin', 'postPrompt'],
     ['x', 'postPrompt'],

@@ -21,8 +21,8 @@ import { TIKTOK_SEND_TO_APP } from './post-settings';
 export const PENDING_SHARE_HOLD_MS = 60 * 1000;
 
 export const TIKTOK_PENDING_SHARE_LIMIT_MESSAGE =
-  `TikTok holds at most ${TIKTOK_SEND_TO_APP.pendingLimit} videos waiting in your TikTok app in any 24 hours, and this ` +
-  'account has reached that. Open the TikTok app and post or delete the videos waiting there, then send this one again ' +
+  `TikTok holds at most ${TIKTOK_SEND_TO_APP.pendingLimit} posts waiting in your TikTok app in any 24 hours, and this ` +
+  'account has reached that. Open the TikTok app and post or delete the ones waiting there, then send this one again ' +
   'later, or post it directly from Antwork instead.';
 
 /** A post stopped by the mark: TikTok was not called for it. */

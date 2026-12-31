@@ -158,11 +158,10 @@ describe('audited formats', () => {
 })
 
 describe('media requirements', () => {
-  // These four drive every publish guard in both surfaces. TikTok and YouTube
-  // want a video specifically — an image does not satisfy them, which is the
-  // distinction posts/create gets wrong and the compose bar gets right.
+  // These four drive every publish guard in both surfaces. YouTube wants a
+  // video specifically — an image does not satisfy it.
   it.each([
-    ['tiktok', ['video']],
+    ['tiktok', ['image', 'video']],
     ['youtube', ['video']],
     ['instagram', ['image', 'video']],
     ['pinterest', ['image', 'video']],

@@ -1258,7 +1258,7 @@
             {
               "id": "post-needs-media",
               "title": "Instagram, Pinterest, TikTok or YouTube won't publish without media",
-              "body": "These platforms need media: an image or video for Instagram and Pinterest, a video for TikTok and YouTube. If your AI can't upload a file you attached in the chat, open the post's `mediaUrl`: it opens the post in the Antwork composer with the media picker open, where you upload the file from your device and it attaches."
+              "body": "These platforms need media: an image or video for Instagram, Pinterest and TikTok, a video for YouTube. If your AI can't upload a file you attached in the chat, open the post's `mediaUrl`: it opens the post in the Antwork composer with the media picker open, where you upload the file from your device and it attaches."
             },
             {
               "id": "post-not-found",
@@ -3227,7 +3227,7 @@
           },
           "byGroup": {
             "title": "By caption length",
-            "sub": "Every TikTok post is a video, so this splits by caption, ranked by views",
+            "sub": "TikTok posts split by the length of their caption, ranked by views",
             "group": "Caption",
             "posts": "Videos",
             "note": "Top video"
@@ -4678,7 +4678,7 @@
       "timelineProposed": "Proposed time (not scheduled)",
       "proposalPassed": "The proposed time has passed and nothing was sent. This post is still a draft: schedule it or pick a new time.",
       "timelinePublished": "Published",
-      "timelineProcessingOnTikTok": "Processing on TikTok: TikTok is still reviewing the video. Its link appears here once TikTok makes it public.",
+      "timelineProcessingOnTikTok": "Processing on TikTok: TikTok is still reviewing the post. Its link appears here once TikTok makes it public.",
       "timelineSynced": "Metrics synced",
       "refreshCadence": {
         "sixHourly": "Updates every 6 hours",
@@ -4761,7 +4761,7 @@
       "noReading": "No reading this day",
       "retryQuota": "You've used every post in this billing cycle, so this one wasn't retried.",
       "postLimitUpgrade": "See plans",
-      "tiktokAudience": "Choose who can see this TikTok video first",
+      "tiktokAudience": "Choose who can see this TikTok post first",
       "tiktokAudienceAction": "Choose audience",
       "supportPlaceholder": "What were you trying to do? (optional)",
       "supportSend": "Send",
@@ -5883,7 +5883,7 @@
       "tiktokBrandOrganic": "Promoting your own brand",
       "tiktokAiGenerated": "AI-generated content",
       "tiktokSendToApp": "Finish in the TikTok app",
-      "tiktokSendToAppNote": "Antwork sends the video to your TikTok app instead of posting it. Open the TikTok notification, add a sound and the caption (TikTok does not take it with the video), choose who sees it and post it there. TikTok holds up to 5 videos waiting per 24 hours. The post shows as waiting in TikTok, not published.",
+      "tiktokSendToAppNote": "Antwork sends the post to your TikTok app instead of posting it. Open the TikTok notification, add a sound and, for a video, the caption (TikTok takes it with photos only), choose who sees it and post it there. TikTok holds up to 5 posts waiting per 24 hours. The post shows as waiting in TikTok, not published.",
       "tiktokBrandedNotPrivate": "TikTok does not allow paid partnership content to be posted privately. Choose a different audience.",
       "tiktokConsent": "By posting, you agree to TikTok's Music Usage Confirmation.",
       "tiktokConsentBranded": "By posting, you agree to TikTok's Branded Content Policy and Music Usage Confirmation.",
@@ -5910,16 +5910,16 @@
         "publishPost": "One post per account. Each platform decides the format from what you attach — a vertical video becomes a Reel or a Short on its own.",
         "pinterestBoard": "Boards organize your pins by theme or topic, like folders for your content. Select an existing board or create a new one.",
         "pinterestPinTitle": "Add a descriptive title to help users find your pin (max 100 characters, SEO-friendly). This is optional but recommended.",
-        "tiktokPrivacyFollowers": "Only people who follow you can view your video.",
+        "tiktokPrivacyFollowers": "Only people who follow you can view your post.",
         "tiktokCommentsOffByCreator": "You have comments turned off in your TikTok account settings, so they cannot be enabled for this post.",
         "tiktokBrandedContent": "Turn this on if you were paid to make this post, or received anything of value for it. TikTok labels it as a paid partnership.",
         "tiktokBrandOrganic": "Turn this on if you are promoting your own business or products. TikTok labels it as promotional content.",
-        "tiktokAiGenerated": "Turn this on if the video was made or substantially edited with AI. TikTok adds an \"AI-generated\" label.",
-        "tiktokSendToApp": "Turn this on to add a TikTok sound or finish the post yourself: the video goes to your TikTok app as a draft, and you post it from there.",
-        "tiktokPrivacyPublic": "Anyone can view your video. Best for maximum reach and engagement.",
-        "tiktokPrivacyFriends": "Only people you follow who follow you back can view your video.",
-        "tiktokPrivacyPrivate": "Only you can view your video. Useful for drafts or personal content.",
-        "tiktokAllowComments": "When enabled, viewers can comment on your video. Disable to prevent comments.",
+        "tiktokAiGenerated": "Turn this on if the video or photos were made or substantially edited with AI. TikTok adds an \"AI-generated\" label.",
+        "tiktokSendToApp": "Turn this on to add a TikTok sound or finish the post yourself: it goes to your TikTok app as a draft, and you post it from there.",
+        "tiktokPrivacyPublic": "Anyone can view your post. Best for maximum reach and engagement.",
+        "tiktokPrivacyFriends": "Only people you follow who follow you back can view your post.",
+        "tiktokPrivacyPrivate": "Only you can view your post. Useful for drafts or personal content.",
+        "tiktokAllowComments": "When enabled, viewers can comment on your post. Disable to prevent comments.",
         "tiktokAllowDuet": "When enabled, other people can make a Duet with your video.",
         "tiktokAllowStitch": "When enabled, other people can Stitch clips of your video into theirs.",
         "tiktokDuetOffByCreator": "You have Duet turned off in your TikTok account settings, so it cannot be enabled for this post.",
@@ -6076,6 +6076,7 @@
       "previewYoutubeTitle": "Add a title in Options, or the first 100 characters become it",
       "previewPinTitle": "Add a pin title in Options",
       "previewVideoRequired": "Add a video: this platform only publishes video.",
+      "previewVideoOrPhotosRequired": "Add a video or photos: TikTok does not publish text alone.",
       "previewImageRequired": "Add an image or video to make a pin.",
       "previewActions": {
         "like": "Like",
@@ -12580,7 +12581,7 @@
         "instagram": "Media is mandatory, and image and video can share a single carousel.",
         "threads": "Twenty items in one post, more than anywhere else, on a 500 character limit.",
         "youtube": "Antwork uploads video to your channel, long-form or Shorts. There is no Shorts flag in the API: YouTube classifies from duration and aspect ratio, so a vertical video under three minutes is filed as a Short and anything longer is a regular video.",
-        "tiktok": "One video per post, and text alone will not publish.",
+        "tiktok": "One video or up to 35 photos per post, and text alone will not publish.",
         "pinterest": "One image or video per pin, and the only platform with a minimum resolution rather than just a maximum.",
         "bluesky": "Counts its 300 characters as graphemes, so an emoji is one, and a post carries up to four images, one video or a link card, never a mix.",
         "discord": "Posts into one channel through its webhook: up to 2,000 characters and ten images or videos, each up to 10 MB. Posts never ping @everyone, @here or roles.",
@@ -13576,7 +13577,7 @@
         "published": "`published` — live on the platform. `publishedUrl` and `platformPostId` are set.",
         "failed": "`failed` — did not go out. `error` says why.",
         "pending_approval": "`pending_approval` — the workspace requires approval and nobody has approved it yet. It is not queued; it goes out once a person approves it in Antwork.",
-        "waiting_in_app": "`waiting_in_app` — a TikTok post sent with `tiktokSettings: {sendToApp: true}`: the video is in the creator's TikTok app, not posted. They add a sound and the caption and post it there. It is never `published` and never counted as published."
+        "waiting_in_app": "`waiting_in_app` — a TikTok post sent with `tiktokSettings: {sendToApp: true}`: it is in the creator's TikTok app, not posted. They add a sound and, for a video, the caption, and post it there. It is never `published` and never counted as published."
       },
       "notFoundBody": "A post that does not exist, belongs to someone else or has been deleted answers `404` with `post_not_found`. Needs the `read` scope.",
       "linksBody": "`editUrl` opens the post in the Antwork web composer and `settingsUrl` opens it with its platform settings showing. Send a person there to fix what your integration cannot. A signed-out person signs in and lands on the same page.",
@@ -14026,7 +14027,7 @@
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` moves a scheduled post back to draft and cancels its queued publish, the same as `PATCH /api/v1/posts/{id}` with `status: \"draft\"`. It answers `200` with the post at once, and `unscheduled: false` when it was not scheduled. Only `write` is needed, since it takes work out of the queue.",
         "refusalsTitle": "When a post is not sent",
         "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target. A post that breaks a platform rule is a `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); fix it with `PATCH /api/v1/posts/{id}` or at its `editUrl`. When your plan or the account has no room, it is a `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). A published post is a `409` `post_already_published`. Nothing is queued in any of these cases.",
-        "tiktokBody": "TikTok requires the user to choose each post's settings, from their account's live options, with no defaults. Send the user's answers as `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (keyed by post id on the campaign endpoints). Without them, unless the user already chose them in the composer, the post is refused with `tiktok_choices_needed` and the `tiktokChoices` to ask from. They apply to that one post and are never reused. To let the user finish the post in the TikTok app instead (to add a TikTok sound there), send `tiktokSettings: {sendToApp: true}`: the video goes to their TikTok app without its caption, no other choice is asked, and the post reads `waiting_in_app`, never `published`. TikTok holds at most 5 such videos waiting per account in 24 hours.",
+        "tiktokBody": "TikTok requires the user to choose each post's settings, from their account's live options, with no defaults. Send the user's answers as `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (keyed by post id on the campaign endpoints). Without them, unless the user already chose them in the composer, the post is refused with `tiktok_choices_needed` and the `tiktokChoices` to ask from. They apply to that one post and are never reused. To let the user finish the post in the TikTok app instead (to add a TikTok sound there), send `tiktokSettings: {sendToApp: true}`: a video goes to their TikTok app without its caption, photos with it, no other choice is asked, and the post reads `waiting_in_app`, never `published`. A photo post takes no `allowDuet` or `allowStitch`: TikTok has neither on photos. TikTok holds at most 5 such posts waiting per account in 24 hours.",
         "campaignsTitle": "Campaigns",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` sends every post of a campaign (the `campaignId` a create returns), each on its own: one refused post does not hold the others back, and a failed one is retried. At most {max} posts per campaign. The answer is the create's batch: a `post_result` per post, `202` when any was accepted, and a `400` with the first reason when none was. Poll each post.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` with `{\"scheduledFor\": \"...\"}` schedules them all at one time. A campaign that is not yours answers `404` `campaign_not_found`."
@@ -16438,7 +16439,7 @@
           "body": [
             "TikTok asks for your choices on every post: who can see it, whether comments, duets and stitches are on, and whether it is promotional. Your AI asks you each time, or you pick them in the post's TikTok settings; Antwork never picks them for you. Until they are chosen, the post is refused with \"Needs the account owner's TikTok choices\" (tiktok_choices_needed).",
             "TikTok decides which audiences each account can post to, so the choices you see come from TikTok for that account. A private TikTok account cannot post to Everyone: pick an audience TikTok offers, or make the account public in TikTok.",
-            "TikTok refuses a video it cannot process (frame rate, resolution, length or file format). The failed post says which; exporting the video again as an MP4 (H.264) at 30 fps and 1080 x 1920 fixes most of them. A TikTok post needs a video.",
+            "TikTok refuses a video it cannot process (frame rate, resolution, length or file format). The failed post says which; exporting the video again as an MP4 (H.264) at 30 fps and 1080 x 1920 fixes most of them. A TikTok post needs a video or photos (up to 35), not both.",
             "\"This TikTok creator has made too many posts\": TikTok limits each creator to about 15 posts a day, counting every app. Wait, then space the next posts out. \"TikTok had an internal error\" clears on its own: publish again in a minute."
           ]
         },
@@ -16649,7 +16650,7 @@
           "id": "required",
           "title": "Some platforms need media first",
           "body": [
-            "TikTok and YouTube need a video; Instagram and Pinterest need an image or a video. A draft without it cannot be scheduled or published, so add the media before writing the caption."
+            "YouTube needs a video; Instagram, Pinterest and TikTok need an image or a video. A draft without it cannot be scheduled or published, so add the media before writing the caption."
           ]
         },
         {

@@ -762,7 +762,7 @@ export function ComposeCanvas({
     }
   }, [workspaceId, instagramFacebookPostConfigs, mode, tMedia])
 
-  // What the post carries, for the picker's per-post limits (TikTok: one video).
+  // What the post carries, for the picker's per-post limits (TikTok: one video or photos).
   const attachedTypesForPicker = React.useMemo(
     () => attachedMediaTypes(keptMediaUrls),
     [keptMediaUrls]
@@ -1112,19 +1112,9 @@ export function ComposeCanvas({
     // Check what media we have
     const hasVideo = hasVideoMedia(keptUrls, newFiles)
 
-    // Instagram and Pinterest are always selectable - validation bar will warn if media is missing
-    if (platform === 'instagram' || platform === 'pinterest') {
+    // Instagram, Pinterest and TikTok are always selectable - validation bar will warn if media is missing
+    if (platform === 'instagram' || platform === 'pinterest' || platform === 'tiktok') {
       return { canSelect: true }
-    }
-
-    // TikTok requires video only
-    if (platform === 'tiktok') {
-      if (!hasVideo) {
-        return {
-          canSelect: false,
-          reason: `${specs.displayName} requires a video to be attached`
-        }
-      }
     }
 
     // YouTube requires video only

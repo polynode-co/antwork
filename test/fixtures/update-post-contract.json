@@ -2763,17 +2763,21 @@
       "expected": {
         "status": 200,
         "body": {
-          "refused": {
-            "error": "media_required",
-            "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+          "success": true,
+          "postId": "p_tt_image",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 14,
+          "characterLimit": 2200,
+          "charactersRemaining": 2186,
+          "platformOptions": {
             "platform": "tiktok",
-            "requiredMedia": "video",
-            "attachedMedia": 1,
-            "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
-            "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=p_tt_image&focus=media",
-            "postId": "p_tt_image"
-          },
-          "guard": true
+            "fields": [],
+            "values": {
+              "privacyLevel": "PUBLIC_TO_EVERYONE"
+            }
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -2783,7 +2787,7 @@
           "createdVia": "mcp",
           "platform": "tiktok",
           "accountId": "acc_tt",
-          "status": "draft",
+          "status": "scheduled",
           "content": {
             "text": "Shipping today",
             "hashtags": [],
@@ -2792,7 +2796,7 @@
             ]
           },
           "scheduledFor": {
-            "__ts": "2026-10-30T10:00:00.000Z"
+            "__ts": "2026-11-05T10:00:00.000Z"
           },
           "createdAt": {
             "__ts": "2026-10-30T10:00:00.000Z"
@@ -2804,7 +2808,8 @@
             "acc_tt": {
               "privacyLevel": "PUBLIC_TO_EVERYONE"
             }
-          }
+          },
+          "cloudTaskName": "tasks/new"
         }
       }
     },

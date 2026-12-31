@@ -105,7 +105,7 @@ module.exports = {
         required: false,
         helpText:
           'Public links to images, videos or PDFs. Antwork downloads each into the media library (needs the `media` scope). ' +
-          'Instagram and Pinterest need an image or video; TikTok and YouTube need a video.',
+          'Instagram, Pinterest and TikTok need an image or video; YouTube needs a video.',
       },
       {
         key: 'proposed_time',

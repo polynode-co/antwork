@@ -18,7 +18,7 @@ Drafting:
 
 Platform rules (refused at publish, flagged at draft):
 - Character limits are hard: X (Twitter) 280 (25000 with X Premium), Bluesky 300, Mastodon 500, Threads 500, Pinterest 800, Google Business Profile 1500, Discord 2000, Instagram 2200, TikTok 2200, LinkedIn 3000, Slack 4000, Telegram 4096 (1024 with media), YouTube 5000, Facebook 63206. `overLimit: true` means the text cannot publish until trimmed.
-- TikTok and YouTube need a video; Instagram and Pinterest an image or video. A draft without it carries `mediaRequired`, and dispatch refuses with `media_required` until media is attached, so these posts start from the user's file (add_media takes it from the chat, a URL or an upload), and a series of them with nothing attached cannot go out. With no file in reach, one draft still saves, and its `mediaUrl` is where the user adds the file later.
+- YouTube needs a video; Instagram, Pinterest and TikTok an image or video. A draft without it carries `mediaRequired`, and dispatch refuses with `media_required` until media is attached, so these posts start from the user's file (add_media takes it from the chat, a URL or an upload), and a series of them with nothing attached cannot go out. With no file in reach, one draft still saves, and its `mediaUrl` is where the user adds the file later.
 - X: a link only when the user gave one. X link posts are limited by plan; `x_link_requires_paid`, `x_link_credits_needed` and `x_fair_use_reached` name the limit a post met, and `xUsage` (get_post_context) holds the counts.
 - TikTok settings are the user's, per post, never the assistant's: they answer each choice in `settingsRequired.tiktokChoices` (no defaults), with its declaration, while reviewing the draft with the post and creator in view; `tiktok_settings` with `userConsented: true` carries their answers. With `lastUsed`, one question covers it: their usual settings? A yes is `{"useLast": true, "userConsented": true}`.
 - A pin goes to a board (`pinterest_board_id`), a Slack post to a channel (`slack_channel`, else the last one used), from `boards` / `slackChannels` in get_post_context.
@@ -136,8 +136,8 @@ one entry per draft, each with its own copy. Entries on different
 accounts are one post with a version per account (sent together with
 `post_ids`); entries repeating an account are separate posts. The result carries `characterCount` /
 `characterLimit` (`overLimit` when the text cannot publish), and, when
-they apply: `mediaRequired` (TikTok and YouTube need a video, Instagram
-and Pinterest an image or video), `derivedTitle` (YouTube takes the first
+they apply: `mediaRequired` (YouTube needs a video, Instagram,
+Pinterest and TikTok an image or video), `derivedTitle` (YouTube takes the first
 100 characters unless `platform_options.title` is set), `settingsRequired`
 (TikTok: the choices the user answers, `tiktokChoices`),
 `pinterestBoard`, and `similarRecent`: this account's posts from the last
@@ -659,7 +659,7 @@ by time (a draft only with a proposed time), `calendarUrl` is the calendar page,
 Monday of this week through 30 days ahead.
 
 Args:
-    status: "draft", "scheduled", "published", "failed", "pending_approval" (waiting for a person to approve), "waiting_in_app" (a TikTok video in the user's TikTok app for them to post there; not published), or "idea" (saved ideas with no account yet, oldest first; create_post(idea_id=…) writes drafts from one).
+    status: "draft", "scheduled", "published", "failed", "pending_approval" (waiting for a person to approve), "waiting_in_app" (a TikTok post in the user's TikTok app for them to post there; not published), or "idea" (saved ideas with no account yet, oldest first; create_post(idea_id=…) writes drafts from one).
     query: Keyword matched against post text, case-insensitive.
     platform: e.g. "linkedin", "x".
     campaign_id: Only the versions of one post (its `campaignId` from create_post with `posts`).
@@ -839,9 +839,10 @@ Args:
         brandedContent}, userConsented: true}, or {useLast: true,
         userConsented: true} once the user said yes to the `lastUsed`
         settings offered, or {sendToApp: true} when the user wants to
-        finish it in their TikTok app (add a sound there): the video goes
-        there without its caption, no choice is asked, and the post ends
-        `sent_to_app` / `waiting_in_app`, not published. Flat, one answer
+        finish it in their TikTok app (add a sound there): a video goes
+        there without its caption, photos with it, no choice is asked, and
+        the post ends `sent_to_app` / `waiting_in_app`, not published. A
+        photo post takes no allowDuet or allowStitch. Flat, one answer
         covers every TikTok post in the call on one account; keyed by
         post id otherwise. Only the user's own answers, for the posts
         they were shown.

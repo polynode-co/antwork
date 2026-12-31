@@ -111,8 +111,8 @@ describe('PostsTable', () => {
   it('says what state each row is in, with the reason a post failed', () => {
     const html = render('en', rows)
     expect(html).toContain('Failed · duplicate')
-    expect(html).toContain('Needs video')
-    expect(html).toContain('Add a video')
+    expect(html).toContain('Needs media')
+    expect(html).toContain('Add media')
     expect(html).toContain('+1')
   })
 

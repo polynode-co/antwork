@@ -558,16 +558,12 @@
         }
       },
       "tt_image": {
-        "status": 400,
+        "status": 200,
         "body": {
-          "error": "media_required",
-          "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+          "success": true,
+          "postId": "tt_image",
           "platform": "tiktok",
-          "requiredMedia": "video",
-          "attachedMedia": 1,
-          "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
-          "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=tt_image&focus=media",
-          "postId": "tt_image"
+          "message": "Post queued for immediate publishing"
         }
       },
       "x_video_too_long": {
@@ -698,16 +694,12 @@
         }
       },
       "tt_image": {
-        "status": 400,
+        "status": 200,
         "body": {
-          "error": "media_required",
-          "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
-          "platform": "tiktok",
-          "requiredMedia": "video",
-          "attachedMedia": 1,
-          "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
-          "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=tt_image&focus=media",
-          "postId": "tt_image"
+          "success": true,
+          "postId": "tt_image",
+          "scheduledFor": "2026-11-05T10:00:00.000Z",
+          "platform": "tiktok"
         }
       },
       "x_video_too_long": {
