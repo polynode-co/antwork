@@ -16,7 +16,7 @@ import { facebookRevokedTokenReason, markFacebookTokenRevoked } from './token-re
  */
 
 export interface FacebookPostRef {
-  /** The Page in `<pageId>_<id>`; null for a bare id or a link, which name none. */
+  /** The Page in `<pageId>_<id>`, alone or ending a link (`constructPlatformUrl` builds those); null when only `<id>` is given. */
   pageId: string | null;
   id: string;
 }
@@ -30,10 +30,10 @@ export function facebookPostRef(value: unknown): FacebookPostRef | null {
   if (!/^https?:\/\//i.test(text) || !URL.canParse(text)) return null;
   const url = new URL(text);
   if (!/(^|\.)facebook\.com$/i.test(url.hostname)) return null;
-  const inPath = /\/(?:reel|videos|posts)\/(?:[^/]+\/)?(\d+)\/?$/i.exec(url.pathname)?.[1];
+  const inPath = /\/(?:reel|videos|posts)\/(?:[^/]+\/)?(?:(\d+)_)?(\d+)\/?$/i.exec(url.pathname);
+  if (inPath) return { pageId: inPath[1] ?? null, id: inPath[2] };
   const inQuery = /^\/watch\/?$/i.test(url.pathname) ? url.searchParams.get('v') : null;
-  const id = inPath ?? inQuery;
-  return id && /^\d+$/.test(id) ? { pageId: null, id } : null;
+  return inQuery && /^\d+$/.test(inQuery) ? { pageId: null, id: inQuery } : null;
 }
 
 /** Whether a row of the Page's feed is the post `ref` names, by either of its ids. */
