@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Check, ClipboardCopy } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
+import { copyOnTap } from './copy-on-tap'
 
 /**
  * What to say once the client is connected.
@@ -42,7 +43,14 @@ export function FirstPromptCard({ clientId, clientName }: { clientId: string; cl
           {t('title', { name: clientName })}
         </span>
       </div>
-      <blockquote className="px-3.5 py-3 rounded-[3px] bg-paper border border-rule font-sans text-[13.5px] leading-[21px] text-ink select-all">
+      {/* No `select-all` here: it selects the text on every click, and a click
+          that leaves a selection does not copy. */}
+      <blockquote
+        data-copy-prompt
+        title={t('copy')}
+        onClick={copyOnTap(handleCopy)}
+        className="cursor-pointer px-3.5 py-3 rounded-[3px] bg-paper border border-rule font-sans text-[13.5px] leading-[21px] text-ink"
+      >
         {prompt}
       </blockquote>
       <button

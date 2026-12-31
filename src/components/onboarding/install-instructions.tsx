@@ -9,6 +9,7 @@ import { HandoffFallback, useHandoff } from '@/components/ui/handoff'
 import { activation } from '@/lib/analytics'
 import { walkthroughVideoSrc } from '@/components/video/walkthrough-video'
 import type { McpClientMeta, InstallMethod, WalkthroughMedia } from '@/lib/mcp-install'
+import { copyOnTap } from './copy-on-tap'
 
 /** Called when the user takes the action that hands them to the AI client.
  *  The install methods differ in what "taking it" means — opening a deeplink,
@@ -202,13 +203,6 @@ function InstallAction({
   return null
 }
 
-/** A text selection made inside `el`, which a click ending a drag leaves. */
-function selectsTextIn(el: HTMLElement): boolean {
-  const selection = window.getSelection()
-  if (!selection || selection.isCollapsed || !selection.toString()) return false
-  return selection.anchorNode != null && el.contains(selection.anchorNode)
-}
-
 /** A shell command in a dark box. A tap anywhere on the box copies it, as the
  *  corner icon does; a drag that selects part of it is left as a selection. */
 function CommandBox({
@@ -230,10 +224,7 @@ function CommandBox({
         <pre
           data-copy-command
           title={copyLabel}
-          onClick={(e) => {
-            if (selectsTextIn(e.currentTarget)) return
-            void state.copy()
-          }}
+          onClick={copyOnTap(state.copy)}
           className="px-4 py-3 pr-14 font-mono text-[12.5px] text-paper overflow-x-auto whitespace-pre cursor-pointer"
         >
           <code>$ {command}</code>
