@@ -7,6 +7,7 @@ import { Bot, Check, Copy, Share2, Sparkles, type LucideIcon } from 'lucide-reac
 
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { copyOnTap } from '@/components/onboarding/copy-on-tap'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { Anty } from '@/components/brand/anty'
 import { AppEmptyState } from '@/components/ui/app-surface'
@@ -93,7 +94,15 @@ function StarterPrompt({ className }: { className?: string }) {
         className
       )}
     >
-      <p className="flex-1 font-mono text-[12.5px] leading-[19px] text-ink">&ldquo;{prompt}&rdquo;</p>
+      {/* The negative margins take the tap target out to the box's border. */}
+      <p
+        data-copy-prompt
+        title={t('copy')}
+        onClick={copyOnTap(copy)}
+        className="-my-3 -ml-3.5 flex-1 cursor-pointer self-stretch py-3 pl-3.5 font-mono text-[12.5px] leading-[19px] text-ink"
+      >
+        &ldquo;{prompt}&rdquo;
+      </p>
       <button
         type="button"
         onClick={copy}

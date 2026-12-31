@@ -7,6 +7,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import { buildSetupPrompt } from '@/lib/mcp-setup-prompt'
 import { activation } from '@/lib/analytics'
+import { copyOnTap } from './copy-on-tap'
 
 /**
  * "Your AI isn't in the grid" — answered by handing the job to the AI.
@@ -103,7 +104,10 @@ export function SetupPromptCard({ className }: { className?: string }) {
       {open && (
         <pre
           id="antwork-setup-prompt"
-          className="max-h-[320px] overflow-auto px-4 py-3.5 rounded-[4px] bg-ink font-mono text-[11.5px] leading-[19px] text-paper whitespace-pre-wrap break-words"
+          data-copy-prompt
+          title={t('copy')}
+          onClick={copyOnTap(handleCopy)}
+          className="cursor-pointer max-h-[320px] overflow-auto px-4 py-3.5 rounded-[4px] bg-ink font-mono text-[11.5px] leading-[19px] text-paper whitespace-pre-wrap break-words"
         >
           {prompt}
         </pre>
