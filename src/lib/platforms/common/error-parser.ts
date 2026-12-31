@@ -236,6 +236,20 @@ export function isInstagramContainerNotReady(message: string): boolean {
 }
 
 /**
+ * Instagram failing to download the file from the URL it was given: 400, code
+ * 9004, subcode 2207052, while creating the media container. Its `message`
+ * ("Only photo or video can be accepted as media type") reads as a wrong file
+ * type; only `error_user_msg` names the download. It can be temporary, so the
+ * publisher asks again (`MEDIA_DOWNLOAD_RETRY_DELAYS_MS`) before this is final.
+ */
+export function isInstagramMediaDownloadFailure(message: string): boolean {
+  return graphSubcode(message) === 2207052 || /"code"\s*:\s*9004\b/.test(message)
+}
+
+export const INSTAGRAM_MEDIA_DOWNLOAD_ADVICE =
+  "Instagram could not download this post's media file from Antwork, so nothing was posted. This is usually temporary, and your connection is fine: publish it again in a few minutes.";
+
+/**
  * Instagram blocking an action on the account: 403, code 4, subcode 2207051,
  * "Application request limit reached" with a localised "action blocked to
  * protect our community". A restriction Instagram puts
@@ -747,6 +761,10 @@ export function parsePlatformError(
   // Before the 400 branch, for the reason on `isInstagramContainerNotReady`.
   else if (platform === 'instagram' && isInstagramContainerNotReady(errorMessage)) {
     actionableAdvice = INSTAGRAM_CONTAINER_NOT_READY_ADVICE;
+  }
+  // Before the 400 branch, for the reason on `isInstagramMediaDownloadFailure`.
+  else if (platform === 'instagram' && isInstagramMediaDownloadFailure(errorMessage)) {
+    actionableAdvice = INSTAGRAM_MEDIA_DOWNLOAD_ADVICE;
   }
   // Before the 401/403 auth branch, for the reason on `isPinterestAppAccessRefused`.
   else if (platform === 'pinterest' && isPinterestAppAccessRefused(errorMessage)) {

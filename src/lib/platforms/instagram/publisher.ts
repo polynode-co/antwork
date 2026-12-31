@@ -2,7 +2,7 @@ import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
-import { INSTAGRAM_CONTAINER_NOT_READY, isPreflightRejection, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { INSTAGRAM_CONTAINER_NOT_READY, isInstagramMediaDownloadFailure, isPreflightRejection, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { mentionLimitMessage, mentionLimitProblem } from '../common/mention-rules';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
@@ -488,6 +488,30 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     }
   };
 
+  /**
+   * Asks Instagram for one file's container, again with back-off when it could
+   * not download the file (`isInstagramMediaDownloadFailure`). A refused
+   * request made no container and `media_publish` comes later, so asking again
+   * cannot duplicate the post. The delays are shared by the whole post, so a
+   * carousel waits no longer than a single file. Any other answer, or the last
+   * refusal, goes back to the caller unread.
+   */
+  const downloadRetryDelays = [...MEDIA_DOWNLOAD_RETRY_DELAYS_MS];
+  const requestMediaContainer = async (payload: Record<string, string>): Promise<Response> => {
+    for (;;) {
+      const response = await fetch(`${apiHost}/v18.0/${instagramAccountId}/media`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (response.ok || !isInstagramMediaDownloadFailure(await response.clone().text())) return response;
+      const delay = downloadRetryDelays.shift();
+      if (delay === undefined) return response;
+      console.warn(`Instagram could not download the media file; asking again in ${delay / 1000}s`);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  };
+
   if (isCarousel) {
     // Step 1a: Create individual carousel item containers
     const imageCount = mediaItems.filter(m => m.type === 'image').length;
@@ -517,16 +541,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       }
 
       const itemId = await withOneProcessingRetry(async () => {
-        const itemResponse = await fetch(
-          `${apiHost}/v18.0/${instagramAccountId}/media`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(itemPayload),
-          }
-        );
+        const itemResponse = await requestMediaContainer(itemPayload);
 
         if (!itemResponse.ok) {
           const errorText = await itemResponse.text();
@@ -707,16 +722,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     });
 
     creationId = await withOneProcessingRetry(async () => {
-      const containerResponse = await fetch(
-        `${apiHost}/v18.0/${instagramAccountId}/media`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(containerPayload),
-        }
-      );
+      const containerResponse = await requestMediaContainer(containerPayload);
 
       if (!containerResponse.ok) {
         const errorText = await containerResponse.text();
@@ -914,6 +920,9 @@ const OUT_OF_SPEC_PROCESSING_CODES = ['2207004', '2207005', '2207009', '2207026'
 
 /** Pause before the second container, so Instagram's processing is not asked again at once. */
 const PROCESSING_RETRY_DELAY_MS = 15_000;
+
+/** Pauses before asking again for a file Instagram could not download, for one publish. */
+const MEDIA_DOWNLOAD_RETRY_DELAYS_MS = [5_000, 15_000, 30_000];
 
 /**
  * Whether a container's processing failure names a file problem. Anything
