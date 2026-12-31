@@ -23,6 +23,7 @@ import {
 import type { AccountPostRef, CommentsPostRef } from './post-ref';
 import { canModerateComments, MODERATION_UNAVAILABLE_MESSAGE } from './moderation';
 import { invalidateCachedComments, readCachedComments, writeCachedComments } from './cache';
+import { isDroppedConnection, readWithReconnect } from './read-retry';
 import {
   isCommentsPlatformError,
   type Comment,
@@ -352,7 +353,8 @@ async function loadAccountPostTarget(
     return refuse('reconnect_for_comments', 'This account needs to be reconnected before its comments can be read or answered.');
   }
 
-  const own = await findOwnPlatformPost({ workspaceId, accountId, platform, idOrPermalink: wanted });
+  // A read even before a reply: nothing is sent until the post is known to be the account's own.
+  const own = await readWithReconnect(platform, () => findOwnPlatformPost({ workspaceId, accountId, platform, idOrPermalink: wanted }));
   if (!own.ok && own.reason === 'not_own_post') {
     return refuse(
       'not_own_post',
@@ -448,7 +450,10 @@ async function loadPostTarget(
 /** A network's refusal as a refusal code, counted; anything else rethrows. */
 function platformRefusal(error: unknown, target: Target, action: 'list' | 'reply' | 'hide', actor: CommentsActor): CommentsRefusal {
   const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-  if (!isCommentsPlatformError(error) && !timedOut) throw error;
+  // A list that dropped twice (`readWithReconnect`) is the network not answering.
+  // A dropped reply or hide still throws: it may have gone through, so "try again" would be wrong.
+  const dropped = action === 'list' && isDroppedConnection(error);
+  if (!isCommentsPlatformError(error) && !timedOut && !dropped) throw error;
   const kind = isCommentsPlatformError(error) ? error.kind : 'unavailable';
   const status = isCommentsPlatformError(error) ? error.status : 504;
   console.warn(`[comments] ${target.platform} ${action} refused (${status}, ${kind}) for post ${target.postId ?? `${target.account.id}/${target.platformPostId}`}`);
@@ -604,7 +609,9 @@ async function readPostComments(
     page = cached.page;
   } else {
     try {
-      page = await target.support.adapter!.listComments(target.account, target.platformPostId, { cursor, limit, ...(moderation ? { moderation } : {}) });
+      page = await readWithReconnect(target.platform, () =>
+        target.support.adapter!.listComments(target.account, target.platformPostId, { cursor, limit, ...(moderation ? { moderation } : {}) }),
+      );
     } catch (error) {
       // error-reporting: log-only — a network's refusal is a product event (platformRefusal); our own throws rethrow
       return platformRefusal(error, target, 'list', actor);

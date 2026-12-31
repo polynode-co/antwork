@@ -225,6 +225,41 @@ describe('listPostComments', () => {
   it('rethrows a failure in our own code', async () => {
     mockMastodon.listComments.mockRejectedValue(new TypeError('cannot read x of undefined'))
     await expect(listPostComments(POST_ID, actor)).rejects.toThrow(TypeError)
+    expect(mockMastodon.listComments).toHaveBeenCalledTimes(1)
+  })
+
+  describe('a dropped connection (#504)', () => {
+    const dropped = () =>
+      Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }) })
+
+    it('reads again once, and answers the comments with no refusal counted', async () => {
+      mockMastodon.listComments.mockRejectedValueOnce(dropped()).mockResolvedValueOnce({ comments: [comment('1')], nextCursor: null })
+      expect(await listPostComments(POST_ID, actor)).toMatchObject({ ok: true, comments: [{ id: '1' }] })
+      expect(mockMastodon.listComments).toHaveBeenCalledTimes(2)
+      expect(captured.map((c) => c.event)).toEqual(['post_comments_viewed'])
+    })
+
+    it('that drops twice answers platform_error, not a throw', async () => {
+      mockMastodon.listComments.mockImplementation(async () => { throw dropped() })
+      expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'platform_error', status: 502 })
+      expect(mockMastodon.listComments).toHaveBeenCalledTimes(2)
+      expect(captured[0]).toMatchObject({ event: 'comments_platform_refused', props: { action: 'list', kind: 'unavailable' } })
+    })
+
+    it('is the only failure read again: a refusal and a timeout are not', async () => {
+      // An adapter wraps a failed token refresh in its own error, whose text can still say `fetch failed`.
+      mockMastodon.listComments.mockRejectedValueOnce(new CommentsPlatformError('mastodon', 'unavailable', 503, 'fetch failed'))
+      expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'platform_error' })
+      mockMastodon.listComments.mockRejectedValueOnce(Object.assign(new Error('timed out'), { name: 'TimeoutError' }))
+      expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'platform_error' })
+      expect(mockMastodon.listComments).toHaveBeenCalledTimes(2)
+    })
+
+    it('never sends a reply again', async () => {
+      mockMastodon.replyToComment.mockImplementation(async () => { throw dropped() })
+      await expect(replyToPostComment(POST_ID, '1', 'thanks', actor)).rejects.toThrow('fetch failed')
+      expect(mockMastodon.replyToComment).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('YouTube says comments are unavailable without force-ssl, without calling it or asking for a reconnect (#2770)', async () => {

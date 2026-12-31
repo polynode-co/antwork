@@ -117,6 +117,15 @@ beforeEach(() => {
 })
 
 describe('reading the comments on an outside post', () => {
+  it("reads the account's posts again when that connection drops (#504)", async () => {
+    fetchHistoricalPosts.mockRejectedValueOnce(
+      Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }) }),
+    )
+    mockMastodon.listComments.mockResolvedValue({ comments: [comment('c1')], nextCursor: null })
+    expect(await listPostComments({ accountId: 'accMasto', platformPostId: '222' }, actor)).toMatchObject({ ok: true, platformPostId: '222' })
+    expect(fetchHistoricalPosts).toHaveBeenCalledTimes(2)
+  })
+
   it('reads them by the id fetch_platform_posts gave, and says replies are open', async () => {
     mockMastodon.listComments.mockResolvedValue({ comments: [comment('c1')], nextCursor: null })
     const out = await listPostComments({ accountId: 'accMasto', platformPostId: '222' }, actor)
