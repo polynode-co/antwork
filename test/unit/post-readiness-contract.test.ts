@@ -19,8 +19,9 @@
  * and its cases and states the new answer; the fixture keeps the Python's.
  */
 
-import { readFileSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
+import { isDeepStrictEqual } from 'util';
 
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => {
@@ -188,7 +189,7 @@ const CLAPPER = '\u{1F3AC}';
 interface ExpectedDifference {
   bug: string;
   ids: string[];
-  expected: (python: unknown, args: Args) => unknown;
+  expected: (python: unknown, args: Args, id: string) => unknown;
 }
 
 /** Platforms that publish media with no caption (2026-11-09, `captionOptionalWithMedia`). */
@@ -356,6 +357,25 @@ EXPECTED_DIFFERENCES.push(
   },
 );
 
+/**
+ * TikTok takes photos too (#506): 1 to 35 images or one video, never both. The
+ * Python knew video only, so every TikTok answer about media changed. They are
+ * recorded in `tiktok-photos-write-contract.json`, by case id;
+ * `TIKTOK_PHOTOS_CONTRACT_WRITE=1 npx jest post-readiness-contract` rewrites it.
+ */
+const TIKTOK_PHOTOS_PATH = join(process.cwd(), 'test/fixtures/tiktok-photos-write-contract.json');
+const recordTikTokPhotos = process.env.TIKTOK_PHOTOS_CONTRACT_WRITE === '1';
+const tiktokPhotos: Record<string, unknown> = recordTikTokPhotos ? {} : JSON.parse(readFileSync(TIKTOK_PHOTOS_PATH, 'utf8'));
+// First, as it covers cases listed above for another reason too.
+EXPECTED_DIFFERENCES.unshift({
+  bug: '#506: TikTok takes photos or one video, not only video',
+  ids: Object.keys(tiktokPhotos),
+  expected: (_python, _args, id) => tiktokPhotos[id],
+});
+if (recordTikTokPhotos) {
+  afterAll(() => writeFileSync(TIKTOK_PHOTOS_PATH, `${JSON.stringify(tiktokPhotos, null, 1)}\n`));
+}
+
 const differenceFor = (id: string) => EXPECTED_DIFFERENCES.find((d) => d.ids.includes(id));
 
 /** Through JSON, as a tool result travels: `undefined` drops, Maps never leak. */
@@ -384,11 +404,16 @@ describe('MCP write contract (Python → TypeScript)', () => {
     it.each(byFn.get(fn)!.map((c) => [c.id, c] as const))('%s', async (_id, c) => {
       const got = await RUNNERS[c.fn](expand(c.args) as Args);
       const difference = differenceFor(c.id);
+      if (recordTikTokPhotos && c.id.split('/')[1] === 'tiktok') {
+        const before = difference ? asJson(difference.expected(c.expected, expand(c.args) as Args, c.id)) : c.expected;
+        if (!isDeepStrictEqual(asJson(got), asJson(before))) tiktokPhotos[c.id] = asJson(got);
+        return;
+      }
       if (!difference) {
         expect(asJson(got)).toStrictEqual(c.expected);
         return;
       }
-      const fixed = asJson(difference.expected(c.expected, expand(c.args) as Args));
+      const fixed = asJson(difference.expected(c.expected, expand(c.args) as Args, c.id));
       // The case really shows the bug: the Python answered otherwise.
       expect(fixed).not.toStrictEqual(c.expected);
       expect(asJson(got)).toStrictEqual(fixed);

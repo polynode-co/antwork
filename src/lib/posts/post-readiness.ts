@@ -80,7 +80,7 @@ import { getMediaFactsByUrl } from '@/lib/media/media-facts';
 import { googleBusinessCallToAction } from '@/lib/platforms/google-business/call-to-action';
 import { spokenLanguageProblem } from '@/lib/platforms/youtube/captions';
 import { TIKTOK_LAST_SETTINGS_FIELD } from '@/lib/platforms/tiktok/last-settings';
-import { isTikTokSendToApp, tiktokLastUsed, tiktokLastUsedSummary } from '@/lib/platforms/tiktok/post-settings';
+import { isTikTokSendToApp, tiktokLastUsed, tiktokLastUsedSummary, tiktokMediaKind, type TikTokMediaKind } from '@/lib/platforms/tiktok/post-settings';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
 import { readXTextLimit } from '@/lib/platforms/x/subscription';
 import { HASHTAG_FIELD_PLATFORMS, foldHashtags } from './fold-hashtags';
@@ -223,7 +223,8 @@ const FIRESTORE_LOOKUPS: MediaLookups = {
 export function tiktokDraftNextStep(
   lastUsedSummary: string | null,
   settingsUrl?: string | null,
-  hasChoices = false
+  hasChoices = false,
+  mediaKind: TikTokMediaKind = 'video'
 ): string {
   const link = settingsUrl ? ` They can also choose them at ${settingsUrl}.` : '';
   const options = hasChoices
@@ -247,7 +248,7 @@ export function tiktokDraftNextStep(
   }
   return (
     'When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post ' +
-    '(who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post ' +
+    `(who can see it, comments, ${mediaKind === 'photo' ? '' : 'duet, stitch, '}commercial disclosure): the first publish_post or schedule_post ` +
     'answers `tiktok_choices_needed` with the exact options to ask. Never choose for them.' + link
   );
 }
@@ -278,15 +279,19 @@ export async function tiktokSettingsRequired(
   if (!notice || platform.toLowerCase() !== 'tiktok' || !post.accountId) return notice;
   const read = lookups.tiktokLastSettings ?? readTikTokLastSettings;
   // Checked against no creator info here: the send re-checks them against TikTok's current options.
-  const last = tiktokLastUsed(await read(post.accountId), null);
-  const summary = last ? tiktokLastUsedSummary(last) : null;
+  const urls = postMediaUrls(post);
+  const unclassifiable = urls.filter((u) => detectMediaTypeFromUrl(u) === null);
+  const knownTypes = unclassifiable.length ? await lookups.mediaTypes(workspaceId || '', unclassifiable) : null;
+  const mediaKind = tiktokMediaKind(urls.map((u) => classifyMedia(u, knownTypes)));
+  const last = tiktokLastUsed(await read(post.accountId), null, { mediaKind });
+  const summary = last ? tiktokLastUsedSummary(last, { mediaKind }) : null;
   if (summary) notice.lastUsed = { summary };
   const choices =
     withChoices && workspaceId
-      ? await (lookups.tiktokChoices ?? draftTikTokChoices)(post.accountId, workspaceId, postMediaUrls(post))
+      ? await (lookups.tiktokChoices ?? draftTikTokChoices)(post.accountId, workspaceId, urls)
       : null;
   if (choices) notice.tiktokChoices = choices;
-  notice.nextStep = tiktokDraftNextStep(summary, links.settingsUrl, Boolean(choices));
+  notice.nextStep = tiktokDraftNextStep(summary, links.settingsUrl, Boolean(choices), mediaKind);
   return notice;
 }
 
@@ -419,8 +424,8 @@ interface MediaRule {
 
 /**
  * The composer's three-way branch: an image requirement means any image or
- * video satisfies it (Instagram, Pinterest); a video requirement alone means
- * only a video does (TikTok, YouTube).
+ * video satisfies it (Instagram, Pinterest, TikTok); a video requirement alone
+ * means only a video does (YouTube).
  */
 function mediaRule(platform: string | null | undefined): MediaRule | null {
   const specs = getPlatformSpecs(platform || '');

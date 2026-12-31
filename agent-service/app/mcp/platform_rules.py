@@ -9,7 +9,7 @@ disables the publish button, and `src/app/api/posts/create/route.ts` returns a
 The MCP surface had none of that. The host LLM could draft a text-only TikTok
 post, call publish_post, get a queued response, and only learn about the
 problem when the Cloud Task failed minutes later with
-"TikTok requires video content" — a message no one is around to read. One user hit this repeatedly within seconds and never came back.
+"TikTok requires a video or photos" — a message no one is around to read. One user hit this repeatedly within seconds and never came back.
 
 Nothing in this module is hand-maintained. The rules load from
 `platform_rules.json`, a generated copy of the web app's canonical

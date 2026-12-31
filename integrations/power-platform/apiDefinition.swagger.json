@@ -1271,7 +1271,7 @@
         },
         "status": {
           "type": "string",
-          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. waiting_in_app: a TikTok video sent with tiktokSettings: {sendToApp: true} is in the creator's TikTok app, not posted; they finish and post it there. Never counted as published.",
+          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. waiting_in_app: a TikTok post sent with tiktokSettings: {sendToApp: true} is in the creator's TikTok app, not posted; they finish and post it there. Never counted as published.",
           "enum": [
             "draft",
             "scheduled",
@@ -1323,7 +1323,7 @@
         },
         "processing": {
           "type": "boolean",
-          "description": "True on a published TikTok video that TikTok is still processing or reviewing: publishedUrl is null and platformPostId is TikTok's publish id until TikTok makes the video public, after which both are filled in. Not failed.",
+          "description": "True on a published TikTok post that TikTok is still processing or reviewing: publishedUrl is null and platformPostId is TikTok's publish id until TikTok makes the post public, after which both are filled in. Not failed.",
           "x-ms-summary": "Processing"
         },
         "error": {
@@ -1532,7 +1532,7 @@
         },
         "status": {
           "type": "string",
-          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. waiting_in_app: a TikTok video sent with tiktokSettings: {sendToApp: true} is in the creator's TikTok app, not posted; they finish and post it there. Never counted as published.",
+          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. waiting_in_app: a TikTok post sent with tiktokSettings: {sendToApp: true} is in the creator's TikTok app, not posted; they finish and post it there. Never counted as published.",
           "enum": [
             "draft",
             "scheduled",
@@ -1584,7 +1584,7 @@
         },
         "processing": {
           "type": "boolean",
-          "description": "True on a published TikTok video that TikTok is still processing or reviewing: publishedUrl is null and platformPostId is TikTok's publish id until TikTok makes the video public, after which both are filled in. Not failed.",
+          "description": "True on a published TikTok post that TikTok is still processing or reviewing: publishedUrl is null and platformPostId is TikTok's publish id until TikTok makes the post public, after which both are filled in. Not failed.",
           "x-ms-summary": "Processing"
         },
         "error": {
@@ -1787,7 +1787,7 @@
         },
         "status": {
           "type": "string",
-          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. waiting_in_app: a TikTok video sent with tiktokSettings: {sendToApp: true} is in the creator's TikTok app, not posted; they finish and post it there. Never counted as published.",
+          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. waiting_in_app: a TikTok post sent with tiktokSettings: {sendToApp: true} is in the creator's TikTok app, not posted; they finish and post it there. Never counted as published.",
           "enum": [
             "draft",
             "scheduled",
@@ -1839,7 +1839,7 @@
         },
         "processing": {
           "type": "boolean",
-          "description": "True on a published TikTok video that TikTok is still processing or reviewing: publishedUrl is null and platformPostId is TikTok's publish id until TikTok makes the video public, after which both are filled in. Not failed.",
+          "description": "True on a published TikTok post that TikTok is still processing or reviewing: publishedUrl is null and platformPostId is TikTok's publish id until TikTok makes the post public, after which both are filled in. Not failed.",
           "x-ms-summary": "Processing"
         },
         "error": {

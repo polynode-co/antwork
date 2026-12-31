@@ -46,6 +46,7 @@ import {
   isInstagramContainerNotReady,
   googleQuotaKind,
   isTikTokUnauditedClient,
+  isTikTokUrlUnverified,
   isTikTokApiRateLimit,
   isInstagramActionBlocked,
   isInstagramUntaggableUser,
@@ -1081,6 +1082,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // A 403 TikTok gives an unaudited client, not about the user's token. Without the
       // exclusion it reads as `token_invalid` and tells them to reconnect.
       const isTikTokUnaudited = platform === 'tiktok' && isTikTokUnauditedClient(publishError.message);
+      // A 403 about our photo links' domain (`isTikTokUrlUnverified`), never the user's token.
+      const isTikTokUrlRefused = platform === 'tiktok' && isTikTokUrlUnverified(publishError.message);
       // Instagram's block on the account (`isInstagramActionBlocked`): a 403
       // that is not about the token. Permanent for this post (no retry, which
       // would extend the block), never a reconnect.
@@ -1111,7 +1114,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isFacebookLimited = platform === 'facebook' && isFacebookActionLimit(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
-        !isFacebookLimited && !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null && !isXContent && !isXRestricted && !isPinterestAppAccess;
+        !isFacebookLimited && !isValidation && !isTikTokUrlRefused && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null && !isXContent && !isXRestricted && !isPinterestAppAccess;
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it
@@ -1412,7 +1415,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       }, { status: answerStatus });
     }
 
-    // TikTok's inbox flow (`sendToApp`): the video is in the creator's TikTok
+    // TikTok's inbox flow (`sendToApp`): the post is in the creator's TikTok
     // app, not posted. Recorded as waiting there, never as published: no
     // `publishedAt`, no first comment, no metrics reads, no `post_published`
     // (so no published email, webhook or Slack message), and nothing that

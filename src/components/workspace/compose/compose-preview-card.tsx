@@ -651,16 +651,21 @@ function GoogleBusinessCard({ account, name, text, media, t }: CardProps) {
 
 function TikTokCard({ account, name, handle, text, media, t }: CardProps) {
   return (
-    // 9:16 is the frame the video fills. Without one there is nothing to fill
-    // it with, and a full-height black box would push everything else out of
-    // the rail.
+    // 9:16 is the frame the video, or the first photo, fills. Without one there
+    // is nothing to fill it with, and a full-height black box would push
+    // everything else out of the rail.
     <div className={cn('relative bg-black overflow-hidden', media[0] ? 'aspect-[9/16]' : 'aspect-[4/5]')}>
       {media[0] ? (
         <PreviewMedia url={media[0]} className="absolute inset-0 bg-black" showPlay={false} />
       ) : (
         <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-8 text-center font-sans text-[12px] text-white/60">
-          {t('previewVideoRequired')}
+          {t('previewVideoOrPhotosRequired')}
         </p>
+      )}
+      {media.length > 1 && (
+        <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 font-sans text-[12px] text-white">
+          1/{media.length}
+        </span>
       )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-b from-transparent to-black/70" />
       <div className="pointer-events-none absolute inset-x-0 top-3.5 flex justify-center gap-4 font-sans text-[14px]">

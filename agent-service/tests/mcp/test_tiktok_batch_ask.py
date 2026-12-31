@@ -135,6 +135,42 @@ async def test_no_answer_asks_once_for_the_whole_batch(sent):
         assert "tiktokChoices" not in row
 
 
+def _asking_row(post_id: str, *, photo: bool) -> dict:
+    keys = ["allowComment"] if photo else ["allowComment", "allowDuet", "allowStitch"]
+    choices = {**_choices(post_id), "interactions": [{"key": k} for k in keys]}
+    if photo:
+        del choices["videoDurationSec"]
+    return {"postId": post_id, "error": "tiktok_choices_needed", "tiktokChoices": choices}
+
+
+@pytest.mark.parametrize("order", [("photo", "video"), ("video", "photo")])
+async def test_photos_and_a_video_are_asked_once_and_the_photos_take_no_duet(sent, monkeypatch, order):
+    rows = {pid: _asking_row(pid, photo=kind == "photo") for pid, kind in zip(("c1", "c2"), order, strict=True)}
+
+    def refuse(_wid, post_id, when, *, actor_id, **_extra):
+        raise nextjs_client.InternalRefusal({"message": "m", "platform": "tiktok", **copy.deepcopy(rows[post_id])})
+
+    monkeypatch.setattr(nextjs_client, "schedule_post", refuse)
+    out = await server.schedule_post(post_ids=["c1", "c2"], scheduled_for=WHEN)
+    ask = out["tiktokChoicesNeeded"]
+    group = ask["accounts"][0]
+    assert [bool(p.get("photoPost")) for p in group["posts"]] == [kind == "photo" for kind in order]
+    # The block shown asks everything the video needs, whichever post came first.
+    assert [i["key"] for i in group["tiktokChoices"]["interactions"]] == ["allowComment", "allowDuet", "allowStitch"]
+    assert "keyed by post id" in ask["nextStep"] and "photoPost" in ask["nextStep"]
+
+
+async def test_a_batch_of_photo_posts_is_asked_comments_only(sent, monkeypatch):
+    def refuse(_wid, post_id, when, *, actor_id, **_extra):
+        raise nextjs_client.InternalRefusal({"message": "m", "platform": "tiktok", **_asking_row(post_id, photo=True)})
+
+    monkeypatch.setattr(nextjs_client, "schedule_post", refuse)
+    out = await server.schedule_post(post_ids=["c1", "c2"], scheduled_for=WHEN)
+    next_step = out["tiktokChoicesNeeded"]["nextStep"]
+    assert "one flat tiktok_settings {privacyLevel, allowComment, commercialContent" in next_step
+    assert "allowDuet" not in next_step
+
+
 async def test_the_ask_groups_two_accounts_and_never_offers_one_answer_for_both(sent):
     out = await server.publish_post(post_ids=["c1", "c2", "b1"])
     ask = out["tiktokChoicesNeeded"]

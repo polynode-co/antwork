@@ -34,7 +34,7 @@
             "type": "text",
             "label": "Media ID"
         },
-        "help": "IDs from Upload media from a URL. Instagram and Pinterest need an image or video; TikTok and YouTube need a video."
+        "help": "IDs from Upload media from a URL. Instagram, Pinterest and TikTok need an image or video; YouTube needs a video."
     },
     {
         "name": "proposedTime",

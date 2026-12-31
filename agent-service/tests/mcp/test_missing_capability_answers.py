@@ -87,6 +87,16 @@ def test_tiktok_sound_asks_hear_the_send_to_app_choice(ask):
     assert "direct messages" not in text
 
 
+@pytest.mark.parametrize("ask", [
+    "Post a photo carousel to TikTok",
+    "Publicar varias fotos en TikTok",
+])
+def test_tiktok_photo_asks_hear_that_photo_posts_work(ask):
+    text = answer_for(ask)
+    assert "1 to 35 images" in text
+    assert "not Duet or Stitch" in text
+
+
 def test_a_dm_inbox_still_hears_about_direct_messages():
     assert "direct messages" in answer_for("Read my Instagram inbox")
 

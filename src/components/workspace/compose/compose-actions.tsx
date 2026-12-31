@@ -47,6 +47,7 @@ import { Anty } from '@/components/brand/anty'
 import { isPinterestLink, PINTEREST_LINK_MAX } from '@/lib/platforms/pinterest/link'
 import { CoverImageField } from '@/components/workspace/compose/cover-image-field'
 import { attachedMediaTypes } from '@/lib/media/attached-media'
+import { tiktokMediaKind } from '@/lib/platforms/tiktok/post-settings'
 import type { GoogleBusinessCtaConfig, InstagramReelConfig } from '@/hooks/use-post-editor'
 import {
   GOOGLE_BUSINESS_CTA_ACTIONS,
@@ -1289,6 +1290,7 @@ export function ComposeActions({
                       onRetry={() => retryTiktokCreatorInfo(account.id)}
                       onChange={onTiktokConfigChange ? (change) => onTiktokConfigChange(account.id, change) : undefined}
                       isReadOnly={isReadOnly}
+                      photoPost={tiktokMediaKind(attachedMediaTypes(mediaUrls)) === 'photo'}
                       reuseVia="composer_reuse"
                     />
                   </PlatformOptionSection>

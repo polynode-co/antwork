@@ -1150,8 +1150,8 @@ mcp = MCPServer(
         "Platform rules (refused at publish, flagged at draft):\n"
         f"- Character limits are hard: {_char_limit_sentence()}. "
         "`overLimit: true` means the text cannot publish until trimmed.\n"
-        "- TikTok and YouTube need a video; Instagram and Pinterest an image "
-        "or video. A draft without it carries `mediaRequired`, and dispatch "
+        "- YouTube needs a video; Instagram, Pinterest and TikTok an image or "
+        "video. A draft without it carries `mediaRequired`, and dispatch "
         "refuses with `media_required` until media is attached, so these "
         "posts start from the user's file (add_media takes it from the chat, "
         "a URL or an upload), and a series of them with nothing "
@@ -1591,7 +1591,7 @@ async def list_posts(
     Monday of this week through 30 days ahead.
 
     Args:
-        status: "draft", "scheduled", "published", "failed", "pending_approval" (waiting for a person to approve), "waiting_in_app" (a TikTok video in the user's TikTok app for them to post there; not published), or "idea" (saved ideas with no account yet, oldest first; create_post(idea_id=…) writes drafts from one).
+        status: "draft", "scheduled", "published", "failed", "pending_approval" (waiting for a person to approve), "waiting_in_app" (a TikTok post in the user's TikTok app for them to post there; not published), or "idea" (saved ideas with no account yet, oldest first; create_post(idea_id=…) writes drafts from one).
         query: Keyword matched against post text, case-insensitive.
         platform: e.g. "linkedin", "x".
         campaign_id: Only the versions of one post (its `campaignId` from create_post with `posts`).
@@ -3471,8 +3471,8 @@ async def create_post(
     accounts are one post with a version per account (sent together with
     `post_ids`); entries repeating an account are separate posts. The result carries `characterCount` /
     `characterLimit` (`overLimit` when the text cannot publish), and, when
-    they apply: `mediaRequired` (TikTok and YouTube need a video, Instagram
-    and Pinterest an image or video), `derivedTitle` (YouTube takes the first
+    they apply: `mediaRequired` (YouTube needs a video, Instagram,
+    Pinterest and TikTok an image or video), `derivedTitle` (YouTube takes the first
     100 characters unless `platform_options.title` is set), `settingsRequired`
     (TikTok: the choices the user answers, `tiktokChoices`),
     `pinterestBoard`, and `similarRecent`: this account's posts from the last
@@ -4777,25 +4777,25 @@ async def _delete_one(
 
 
 #: A `platformStatus` entry's statuses that end a publish. `sent_to_app` is a
-#: TikTok video sent to the creator's TikTok app (`tiktok_settings:
+#: TikTok post sent to the creator's TikTok app (`tiktok_settings:
 #: {"sendToApp": true}`): done on Antwork's side, but not published.
 _TERMINAL_PUBLISH_STATUSES = ("success", "failed", "sent_to_app")
 
 #: What a post sent to the TikTok app answers, wherever it is reported.
 SENT_TO_APP_MESSAGE = (
     "Sent to the user's TikTok app, not published. They open the TikTok app, tap the "
-    "notification about the video from Antwork, add a sound, paste the caption (TikTok "
-    "does not take it with a video sent this way) and post it there. Tell the user "
+    "notification about the post from Antwork, add a sound, paste the caption if it is a "
+    "video (TikTok takes it with photos only) and post it there. Tell the user "
     "exactly that; do not report it as published and do not publish it again."
 )
 
-#: A public TikTok video TikTok accepted but has not made public yet
+#: A public TikTok post TikTok accepted but has not made public yet
 #: (`processing` on its `platformStatus` entry; `TIKTOK_PROCESSING_NOTE` in
 #: src/lib/platforms/tiktok/post-url.ts says the same).
 TIKTOK_PROCESSING_MESSAGE = (
-    "Processing on TikTok: TikTok accepted the video and is still processing or reviewing it, so it has no "
-    "link yet and does not appear in the account's TikTok videos. Antwork checks TikTok again and adds the "
-    "link once the video is public. It is not failed: do not publish it again. If TikTok refuses it, or has "
+    "Processing on TikTok: TikTok accepted the post and is still processing or reviewing it, so it has no "
+    "link yet and does not appear among the account's TikTok posts. Antwork checks TikTok again and adds the "
+    "link once the post is public. It is not failed: do not publish it again. If TikTok refuses it, or has "
     "not made it public a day after the publish, the post turns failed with that reason."
 )
 
@@ -5087,6 +5087,13 @@ def _consolidate_tiktok_choices(
             group = groups[key] = {"creator": creator.get("nickname"), "posts": [], "tiktokChoices": shared}
         preview = choices.get("preview") if isinstance(choices.get("preview"), dict) else {}
         entry: dict[str, Any] = {"postId": row.get("postId"), "text": _clip_caption(preview.get("text"))}
+        # A photo post is asked comments only: the block shown is a video's when
+        # the batch has one, and the photo posts say what they do not take.
+        interactions = choices.get("interactions") or []
+        if len(interactions) > len(group["tiktokChoices"].get("interactions") or []):
+            group["tiktokChoices"]["interactions"] = interactions
+        if interactions and not any(i.get("key") == "allowDuet" for i in interactions):
+            entry["photoPost"] = True
         if choices.get("videoDurationSec"):
             entry["videoDurationSec"] = choices["videoDurationSec"]
         group["posts"].append(entry)
@@ -5095,8 +5102,13 @@ def _consolidate_tiktok_choices(
     post_ids = [r.get("postId") for r in asking]
     one = len(groups) == 1
     reuse = all("lastUsed" in g["tiktokChoices"] for g in groups.values())
+    photo_posts = [bool(p.get("photoPost")) for g in groups.values() for p in g["posts"]]
+    interactions_keys = "allowComment" if all(photo_posts) else "allowComment, allowDuet, allowStitch"
     answer = (
-        "one flat tiktok_settings {privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: "
+        "tiktok_settings keyed by post id, each post with that one answer; the ones marked `photoPost` go without "
+        "allowDuet and allowStitch, which TikTok does not have on photos"
+        if one and any(photo_posts) and not all(photo_posts)
+        else f"one flat tiktok_settings {{privacyLevel, {interactions_keys}, commercialContent: "
         "{enabled, yourBrand, brandedContent}, userConsented: true}: it covers every one of them"
         if one
         else "tiktok_settings keyed by post id, each post with its account's answer (one answer never covers two accounts)"
@@ -5736,9 +5748,10 @@ async def publish_post(
             brandedContent}, userConsented: true}, or {useLast: true,
             userConsented: true} once the user said yes to the `lastUsed`
             settings offered, or {sendToApp: true} when the user wants to
-            finish it in their TikTok app (add a sound there): the video goes
-            there without its caption, no choice is asked, and the post ends
-            `sent_to_app` / `waiting_in_app`, not published. Flat, one answer
+            finish it in their TikTok app (add a sound there): a video goes
+            there without its caption, photos with it, no choice is asked, and
+            the post ends `sent_to_app` / `waiting_in_app`, not published. A
+            photo post takes no allowDuet or allowStitch. Flat, one answer
             covers every TikTok post in the call on one account; keyed by
             post id otherwise. Only the user's own answers, for the posts
             they were shown.

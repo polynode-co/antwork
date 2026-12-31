@@ -79,7 +79,7 @@ export const schemas: { [name: string]: JsonSchema } = {
         enum: ['draft', 'scheduled', 'published', 'failed', 'pending_approval', 'waiting_in_app'],
         description:
           '`pending_approval`: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app. ' +
-          '`waiting_in_app`: a TikTok video sent with `tiktokSettings: {sendToApp: true}` is in the creator\'s TikTok app, not posted; they finish and post it there. Never counted as published.',
+          '`waiting_in_app`: a TikTok post sent with `tiktokSettings: {sendToApp: true}` is in the creator\'s TikTok app, not posted; they finish and post it there. Never counted as published.',
       },
       text: { type: 'string' },
       mediaUrls: { type: 'array', items: { type: 'string' } },
@@ -95,8 +95,8 @@ export const schemas: { [name: string]: JsonSchema } = {
       processing: {
         type: 'boolean',
         description:
-          'True on a published TikTok video that TikTok is still processing or reviewing: `publishedUrl` is null and ' +
-          '`platformPostId` is TikTok\'s publish id until TikTok makes the video public, after which both are filled in. Not failed.',
+          'True on a published TikTok post that TikTok is still processing or reviewing: `publishedUrl` is null and ' +
+          '`platformPostId` is TikTok\'s publish id until TikTok makes the post public, after which both are filled in. Not failed.',
       },
       error: {
         type: ['object', 'null'],
@@ -728,9 +728,9 @@ export const schemas: { [name: string]: JsonSchema } = {
   TikTokSendToApp: {
     type: 'object',
     description:
-      'Send the video to the creator\'s TikTok app instead of posting it (TikTok\'s "upload to inbox" flow), for them to add a ' +
-      'sound and the caption and post it there. No other choice is asked: the creator makes them in the app. TikTok does not ' +
-      'take a caption with it. The post ends `waiting_in_app`, never `published`. TikTok holds at most 5 videos waiting in a ' +
+      'Send the post to the creator\'s TikTok app instead of posting it (TikTok\'s "upload to inbox" flow), for them to add a ' +
+      'sound and post it there. No other choice is asked: the creator makes them in the app. TikTok takes the caption with ' +
+      'photos, not with a video. The post ends `waiting_in_app`, never `published`. TikTok holds at most 5 posts waiting in a ' +
       'creator\'s app in any 24 hours.',
     required: ['sendToApp'],
     additionalProperties: false,

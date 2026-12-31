@@ -33,6 +33,11 @@ type Json = Record<string, unknown>;
 
 export type TikTokMediaKind = 'video' | 'photo';
 
+/** What a TikTok post is, from its files' types: photos when it has images and no video. With nothing attached yet, a video. */
+export function tiktokMediaKind(types: ReadonlyArray<string | null | undefined>): TikTokMediaKind {
+  return types.includes('image') && !types.includes('video') ? 'photo' : 'video';
+}
+
 /** TikTok's legal pages the declaration links to. */
 export const TIKTOK_LEGAL_LINKS = {
   musicUsageConfirmation: 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en',
@@ -68,12 +73,13 @@ export const TIKTOK_DISCLOSURES = {
 
 /**
  * The other way a TikTok post goes (`TikTokPostConfig.sendToApp`): TikTok's
- * "upload to inbox" flow. The video lands in the creator's TikTok app, where
- * they add a sound, write the caption and make every choice above, then post.
+ * "upload to inbox" flow. The post lands in the creator's TikTok app, where
+ * they add a sound and make every choice above, then post.
  *
  * https://developers.tiktok.com/doc/content-posting-api-reference-upload-video
- * - the init call takes the video only: no caption, audience, interactions or
- *   disclosure, so none of them is asked here;
+ * https://developers.tiktok.com/doc/content-posting-api-reference-photo-post
+ * - the init call takes a video alone, or photos with their caption: no
+ *   audience, interactions or disclosure, so none of them is asked here;
  * - "at most 5 pending shares within any 24-hour period", refused with
  *   `spam_risk_too_many_pending_share`;
  * - the status reads `SEND_TO_USER_INBOX` until the creator posts it
@@ -84,16 +90,16 @@ export const TIKTOK_DISCLOSURES = {
 export const TIKTOK_SEND_TO_APP = {
   label: 'Finish in the TikTok app',
   description:
-    'Send the video to your TikTok app instead of posting it. Open the TikTok notification, add a sound, write the caption ' +
-    'and choose who sees it there, then post it in the app. TikTok does not take a caption with a video sent this way.',
-  /** TikTok's cap on videos waiting in a creator's inbox, per 24 hours. */
+    'Send the post to your TikTok app instead of posting it. Open the TikTok notification, add a sound, check the caption ' +
+    'and choose who sees it there, then post it in the app. TikTok takes the caption with photos, not with a video sent this way.',
+  /** TikTok's cap on posts waiting in a creator's inbox, per 24 hours. */
   pendingLimit: 5,
   nextStep:
-    'Antwork sent the video to your TikTok app; it is not posted yet. Open the TikTok app, tap the notification about ' +
-    'the video from Antwork, add a sound, paste the caption and post it there.',
+    'Antwork sent the post to your TikTok app; it is not posted yet. Open the TikTok app, tap the notification about ' +
+    'the post from Antwork, add a sound, paste the caption if it is a video (photos arrive with it) and post it there.',
 } as const;
 
-/** Whether a post's TikTok entry sends the video to the creator's TikTok app. */
+/** Whether a post's TikTok entry sends it to the creator's TikTok app. */
 export function isTikTokSendToApp(config: TikTokPostConfig | Json | null | undefined): boolean {
   return !!config && (config as Json).sendToApp === true;
 }
@@ -443,7 +449,7 @@ export function tiktokChoices(
       options: (['yourBrand', 'brandedContent'] as const).map((key) => ({ key, ...TIKTOK_DISCLOSURES[key] })),
     },
     aiGenerated: { default: false, label: 'AI-generated content' },
-    maxVideoPostDurationSec: creator.maxVideoPostDurationSec,
+    ...(mediaKind === 'photo' ? {} : { maxVideoPostDurationSec: creator.maxVideoPostDurationSec }),
     ...(videoDurationSec ? { videoDurationSec } : {}),
     declaration: {
       text: TIKTOK_DECLARATION.standard,
@@ -476,7 +482,9 @@ export function tiktokChoices(
       `{privacyLevel, allowComment${mediaKind === 'photo' ? '' : ', allowDuet, allowStitch'}, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true} ` +
       `only after they answer. Never pick for them, and never apply earlier answers without the user's yes for this post. ` +
       `If the user would rather finish the post in the TikTok app (to add a sound or music there), send ${param}={"sendToApp": true} ` +
-      `instead and ask none of these: the video goes to their TikTok app without its caption, and they post it there.`,
+      `instead and ask none of these: ${
+        mediaKind === 'photo' ? 'the photos go to their TikTok app with the caption' : 'the video goes to their TikTok app without its caption'
+      }, and they post it there.`,
   };
 }
 

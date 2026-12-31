@@ -29,6 +29,7 @@ export function TiktokOptionsFields({
   onRetry,
   onChange,
   isReadOnly = false,
+  photoPost = false,
   reuseVia,
 }: {
   config: TikTokPostConfig
@@ -39,6 +40,8 @@ export function TiktokOptionsFields({
   /** A change to merge into the config. Absent on a surface that only shows them. */
   onChange?: (change: TikTokPostConfig) => void
   isReadOnly?: boolean
+  /** The post is photos: TikTok has no Duet or Stitch on them, so neither is asked. */
+  photoPost?: boolean
   /** Which surface the "use my last settings" tap is counted under. */
   reuseVia: 'composer_reuse' | 'bulk_reuse'
 }) {
@@ -50,11 +53,11 @@ export function TiktokOptionsFields({
   const privacyLevel = config.privacyLevel
   // Opt-in: TikTok's guidelines forbid any interaction being
   // checked by default.
-  const interactions = [
+  const interactions = ([
     { key: 'allowComments', label: t('allowComments'), disabledByCreator: creatorInfo?.commentDisabled, hint: t('tooltips.tiktokAllowComments'), offHint: t('tooltips.tiktokCommentsOffByCreator') },
     { key: 'allowDuet', label: t('allowDuet'), disabledByCreator: creatorInfo?.duetDisabled, hint: t('tooltips.tiktokAllowDuet'), offHint: t('tooltips.tiktokDuetOffByCreator') },
     { key: 'allowStitch', label: t('allowStitch'), disabledByCreator: creatorInfo?.stitchDisabled, hint: t('tooltips.tiktokAllowStitch'), offHint: t('tooltips.tiktokStitchOffByCreator') },
-  ] as const
+  ] as const).filter((item) => !photoPost || item.key === 'allowComments')
   const brandedNotPrivate = config.brandedContent === true && privacyLevel === 'SELF_ONLY'
   const sendToApp = config.sendToApp === true
 
@@ -88,8 +91,8 @@ export function TiktokOptionsFields({
         </div>
       )}
 
-      {/* The other way a TikTok post goes (`TIKTOK_SEND_TO_APP`): the video
-          lands in the creator's TikTok app, where they add a sound, the
+      {/* The other way a TikTok post goes (`TIKTOK_SEND_TO_APP`): it lands
+          in the creator's TikTok app, where they add a sound, a video's
           caption and every choice below, then post it. Off unless turned on;
           with it on, none of the Direct Post choices is asked. */}
       <PlatformOptionToggle

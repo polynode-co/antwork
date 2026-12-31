@@ -130,7 +130,7 @@ describe('resolveTikTokDispatch with last settings', () => {
     const outcome = (await dispatch({ useLast: true, userConsented: true })) as Loose
     expect(outcome.ok).toBe(true)
     expect(outcome.platformMetadata.acc_tt).toMatchObject({ privacyLevel: 'PUBLIC_TO_EVERYONE', allowComments: true, allowDuet: false })
-    expect(rememberTikTokSettings).toHaveBeenCalledWith('acc_tt', outcome.platformMetadata.acc_tt)
+    expect(rememberTikTokSettings).toHaveBeenCalledWith('acc_tt', outcome.platformMetadata.acc_tt, 'video')
   })
 
   it('remembers explicit answers for the next post', async () => {
@@ -144,7 +144,7 @@ describe('resolveTikTokDispatch with last settings', () => {
     }
     const outcome = (await dispatch(answers)) as Loose
     expect(outcome.ok).toBe(true)
-    expect(rememberTikTokSettings).toHaveBeenCalledWith('acc_tt', expect.objectContaining({ privacyLevel: 'SELF_ONLY' }))
+    expect(rememberTikTokSettings).toHaveBeenCalledWith('acc_tt', expect.objectContaining({ privacyLevel: 'SELF_ONLY' }), 'video')
   })
 })
 

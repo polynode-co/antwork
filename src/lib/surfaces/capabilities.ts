@@ -1195,7 +1195,7 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'publish_tiktok',
     group: 'platforms',
-    label: 'Publish to TikTok',
+    label: 'Publish to TikTok (a video, or a photo post of 1 to 35 images)',
     web: ok('POST /api/posts/create'),
     mcp: okNote(
       "Drafts with create_post; publish_post / schedule_post answer `tiktok_choices_needed` with the creator's live options, and send once the user's answers come back as `tiktok_settings` (or the owner already chose them in the composer).",
@@ -1400,7 +1400,7 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'tiktok_settings',
     group: 'platforms',
-    label: 'TikTok post settings (privacy level, interactions, disclosure)',
+    label: 'TikTok post settings (privacy level, interactions, disclosure; a photo post has comments only)',
     web: okNote(
       'The panel offers "Use my last settings" when the account has answers that still apply (`lastSettings` from creator-info); a press fills them, nothing is preselected. One-tap reuse, decided by Iker 2026-10-30. The Drafts tab\'s "Schedule into free slots" asks once for a batch (#3053): when the selection holds TikTok drafts without settings, the bar opens the same panel (`TiktokOptionsFields`, one per TikTok account, nothing preselected) and sends the answers as `tiktokSettings` keyed by account id to POST /api/workspace/[workspaceId]/backlog/schedule, which gives each such draft its own account\'s answer, still checked against live creator info and refused alone when it does not fit; a draft with settings chosen in the composer keeps them, and one account\'s answer never covers another.',
       'src/components/workspace/compose/use-tiktok-creator-info.ts',
@@ -1425,7 +1425,7 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'tiktok_send_to_app',
     group: 'platforms',
-    label: 'Send a TikTok video to the TikTok app to finish there (add a sound)',
+    label: 'Send a TikTok post to the TikTok app to finish there (add a sound)',
     web: okNote(
       'The TikTok panel\'s "Finish in the TikTok app" toggle (`sendToApp` on the post\'s TikTok settings); with it on, none of the Direct Post choices is asked. The post then reads "Waiting in TikTok" in Posts (Needs you), the calendar and the post page, never Published (#3573).',
       'src/components/workspace/compose/tiktok-options-fields.tsx',

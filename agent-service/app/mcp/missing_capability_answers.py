@@ -141,19 +141,26 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "No network lets an app add music from its own library (Instagram Reels audio, "
         "TikTok sounds, YouTube Shorts audio): Antwork publishes the video with the audio "
         "already in the file. To use a platform sound, the user adds it in that network's "
-        "app when posting from there. On TikTok Antwork can hand the video over for that: "
+        "app when posting from there. On TikTok Antwork can hand the post over for that: "
         "publish_post or schedule_post with tiktok_settings={\"sendToApp\": true} sends it to "
         "the user's TikTok app instead of posting it (no other TikTok choice is asked); they "
-        "open the TikTok notification, add the sound and the caption, and post it there.",
+        "open the TikTok notification, add the sound and, for a video, the caption, and post it there.",
     ),
     (
         # 2026-11-28: "send the video to my TikTok app as a draft".
         (r"\btiktok\b", r"\b(drafts?|inbox|borrador\w*|finish|in the (tiktok )?app|to (the|my) (tiktok )?app)\b"),
-        "Antwork can send a TikTok video to the user's TikTok app instead of posting it: "
+        "Antwork can send a TikTok post to the user's TikTok app instead of posting it: "
         "publish_post or schedule_post with tiktok_settings={\"sendToApp\": true}. It lands in "
-        "their TikTok inbox without its caption; they add a sound and the caption there and "
-        "post it. The post then reads waiting_in_app, not published. TikTok holds at most 5 "
-        "such videos waiting per account in 24 hours.",
+        "their TikTok inbox, photos with the caption and a video without it; they add a sound "
+        "there and post it. The post then reads waiting_in_app, not published. TikTok holds at "
+        "most 5 such posts waiting per account in 24 hours.",
+    ),
+    (
+        (r"\btiktok\b", r"\b(photos?|images?|pictures?|carousels?|slideshows?|fotos?|im[aá]gen(es)?|carrusel(es)?)\b"),
+        "Antwork publishes TikTok photo posts: a TikTok draft with 1 to 35 images and no video "
+        "goes out as one photo post, in the order of its media (create_post with media_urls, or "
+        "attach_media on a draft). PNG, JPEG and WebP all work. TikTok offers comments on a "
+        "photo post, not Duet or Stitch, and photos and a video cannot share a post.",
     ),
     (
         # #412: creating a poll. Which APIs take one was read in each network's

@@ -153,7 +153,7 @@ export default async function PlatformsDocsPage({
             t('platform.maxTotal', { count: String(facts.maxTotalItems) }),
             facts.canMixImageAndVideo ? t('platform.mixYes') : t('platform.mixNo'),
             ...(specs?.canMixDocumentWithMedia ? [t('platform.mixDocument')] : []),
-            ...(facts.media.some((m) => m.type === 'video' && specs?.mediaTypes.video?.required)
+            ...(facts.media.some((m) => m.type === 'video' && specs?.mediaTypes.video?.required) && !specs?.mediaTypes.image?.required
               ? [t('platform.videoRequired')]
               : []),
           ]}

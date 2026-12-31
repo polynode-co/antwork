@@ -36,10 +36,10 @@ describe('what each network needs, from the rules', () => {
     expect(rows.slice(firstOpen).every((p) => mediaNeed(p) === null)).toBe(true)
   })
 
-  it('says TikTok and YouTube need a video, Instagram and Pinterest an image or a video', () => {
-    expect(mediaNeed('tiktok')).toBe('video')
+  it('says YouTube needs a video, Instagram, Pinterest and TikTok an image or a video', () => {
+    expect(mediaNeed('tiktok')).toBe('media')
     expect(mediaNeed('youtube')).toBe('video')
-    expect(needsLabel('tiktok')).toMatch(/^A video, up to \d+ min$/)
+    expect(needsLabel('tiktok')).toBe('An image or a video')
     expect(needsLabel('youtube')).toMatch(/^A video \(Shorts up to \d+ min\)$/)
     expect(needsLabel('instagram')).toBe('An image or a video')
     expect(needsLabel('pinterest')).toBe('An image or a video')

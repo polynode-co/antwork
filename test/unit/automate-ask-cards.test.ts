@@ -20,7 +20,7 @@ describe('leaf "Then ask for anything" cards', () => {
   })
 
   it('video-only platforms show a video, never photos', () => {
-    for (const platform of ['tiktok', 'youtube']) {
+    for (const platform of ['youtube']) {
       const types = Object.keys((rules.platforms as Record<string, { mediaTypes: object }>)[platform].mediaTypes)
       expect(types).toEqual(['video'])
       for (const l of ['en', 'es'] as const) expect(ASK_CARDS[platform][l].attach.media.kind).toBe('video')

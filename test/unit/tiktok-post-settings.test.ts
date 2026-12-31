@@ -303,7 +303,7 @@ describe('send to the TikTok app (#3573): the creator finishes the post there', 
   it('the choices offer it, off by default, and the next step names it', () => {
     const choices = tiktokChoices(pub, { preview: { text: 'hi', mediaUrls: [] }, caller: 'mcp' }) as Loose
     expect(choices.sendToApp).toMatchObject({ default: false, settings: { sendToApp: true }, pendingLimit: 5 })
-    expect(choices.sendToApp.description).toContain('does not take a caption')
+    expect(choices.sendToApp.description).toContain('takes the caption with photos, not with a video')
     expect(choices.nextStep).toContain('tiktok_settings={"sendToApp": true}')
     const api = tiktokChoices(pub, { preview: { text: 'hi', mediaUrls: [] }, caller: 'api' }) as Loose
     expect(api.nextStep).toContain('tiktokSettings={"sendToApp": true}')

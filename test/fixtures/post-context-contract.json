@@ -2905,8 +2905,8 @@
                 "remaining": 15
               },
               "media": {
-                "requires": "video",
-                "whenNoFileYet": "TikTok posts need a video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
+                "requires": "image or video",
+                "whenNoFileYet": "TikTok posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
               }
             },
             "recentPosts": [
@@ -3037,8 +3037,8 @@
             "remaining": 15
           },
           "media": {
-            "requires": "video",
-            "whenNoFileYet": "TikTok posts need a video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
+            "requires": "image or video",
+            "whenNoFileYet": "TikTok posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
           }
         },
         "recentPosts": [
@@ -3139,8 +3139,8 @@
           "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
         },
         "mediaFirst": {
-          "requires": "video",
-          "message": "TikTok only publishes posts with a video. One post saves as a draft without a video, and its `mediaUrl` opens it where the file is added later; the user's Antwork library (`list_media`) or the media of their recent posts may already hold it. A series of drafts with nothing attached cannot publish.",
+          "requires": "media",
+          "message": "TikTok only publishes posts with an image or video. One post saves as a draft without an image or video, and its `mediaUrl` opens it where the file is added later; the user's Antwork library (`list_media`) or the media of their recent posts may already hold it. A series of drafts with nothing attached cannot publish.",
           "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
         }
       }

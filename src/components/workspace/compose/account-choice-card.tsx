@@ -16,7 +16,7 @@ import { displayHandle } from '@/lib/platforms/display-handle'
  * to, in two visual languages; and the split itself turned out to be fiction,
  * since no platform lets you choose the format (see the note on
  * `postAccounts` in compose-actions). What the reels list did carry, and this
- * card carries instead, is the requirement: TikTok and YouTube need a video.
+ * card carries instead, is the requirement: YouTube needs a video.
  *
  * Sizes are in explicit px, not Tailwind's rem scale: the app sets
  * html { font-size: 14px }, so every rem utility renders at 7/8 of its nominal
@@ -43,8 +43,8 @@ export function AccountChoiceCard({
   invalid?: boolean
   invalidLabel?: string
   /**
-   * What this platform needs before it can publish — "Video only" for TikTok
-   * and YouTube, "Needs media" for Instagram and Pinterest.
+   * What this platform needs before it can publish — "Video only" for
+   * YouTube, "Needs media" for Instagram, Pinterest and TikTok.
    *
    * Shown whether or not the account is selected, because the point is to be
    * readable BEFORE you pick it. The reels/shorts list used to imply this by

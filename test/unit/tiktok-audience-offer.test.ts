@@ -88,7 +88,7 @@ describe('offerTikTokAudience', () => {
     expect(tiktokAudienceHref('w1', 'p1')).toBe('/workspace/w1/compose?postId=p1&focus=settings')
     offerTikTokAudience({ message: WEB, workspaceId: 'w1', postId: 'p1', label: en.posts.details.tiktokAudienceAction })
     const [message, opts] = toastError.mock.calls[0]
-    expect(message).toBe('Choose who can see this TikTok video first')
+    expect(message).toBe('Choose who can see this TikTok post first')
     expect(opts.action.label).toBe('Choose audience')
     opts.action.onClick()
     expect(assign).toHaveBeenCalledWith('/workspace/w1/compose?postId=p1&focus=settings')

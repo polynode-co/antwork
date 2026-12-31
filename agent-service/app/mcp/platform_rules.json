@@ -404,6 +404,32 @@
       "platform": "tiktok",
       "displayName": "TikTok",
       "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/webp"
+          ],
+          "maxSizeBytes": 20971520,
+          "maxSizeHuman": "20 MB",
+          "maxResolution": {
+            "width": 1080,
+            "height": 1920
+          },
+          "aspectRatios": [
+            "9:16",
+            "4:5",
+            "1:1"
+          ],
+          "maxItemsPerPost": 35,
+          "canMixWith": [],
+          "required": true
+        },
         "video": {
           "extensions": [
             ".mp4",
@@ -442,7 +468,7 @@
       },
       "canMixImageAndVideo": false,
       "canMixDocumentWithMedia": false,
-      "maxTotalItems": 1
+      "maxTotalItems": 35
     },
     "pinterest": {
       "platform": "pinterest",
@@ -842,7 +868,8 @@
   "photosOrOneVideo": [
     "facebook",
     "bluesky",
-    "mastodon"
+    "mastodon",
+    "tiktok"
   ],
   "maxTotalItemsEnforced": [
     "telegram",
@@ -850,7 +877,8 @@
     "slack",
     "google_business",
     "bluesky",
-    "mastodon"
+    "mastodon",
+    "tiktok"
   ],
   "uploadLimits": {
     "imageBytes": 10485760,
@@ -990,7 +1018,7 @@
       "name": "TikTok",
       "antwork": [],
       "where": "the TikTok app",
-      "how": "Open the video, tap ... and use Edit post where TikTok offers it. The video itself cannot be swapped."
+      "how": "Open the post, tap ... and use Edit post where TikTok offers it. The video or photos cannot be swapped."
     },
     "youtube": {
       "name": "YouTube",
