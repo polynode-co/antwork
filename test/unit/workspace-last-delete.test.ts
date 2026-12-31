@@ -58,7 +58,7 @@ const collection = jest.fn((name: string) => {
         }),
     }
   }
-  if (name === 'posts') {
+  if (name === 'posts' || name === 'social_accounts') {
     return {
       where: (field: string, op: string, value: unknown) =>
         makeQuery([[field, op, value]], { docs: [] }),
@@ -71,7 +71,13 @@ const collection = jest.fn((name: string) => {
 })
 
 jest.mock('@/lib/firebase-admin', () => ({
-  adminDb: { collection: (name: string) => collection(name) },
+  adminDb: {
+    collection: (name: string) => collection(name),
+    batch: () => ({
+      update: (ref: { update: (fields: unknown) => unknown }, fields: unknown) => ref.update(fields),
+      commit: async () => undefined,
+    }),
+  },
 }))
 jest.mock('@/lib/api-auth', () => ({
   verifyAuth: jest.fn(async () => ({ userId: 'uid-owner' })),

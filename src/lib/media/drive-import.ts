@@ -131,6 +131,7 @@ async function importOne(input: {
       nameHint: meta.name,
       sourceKey,
       logHost: 'drive.googleapis.com',
+      savedVia: 'web',
     });
     if (!stored.ok) return { fileId, ok: false, code: stored.failure.code, failure: stored.failure };
     return { fileId, ok: true, media: stored.media, reused: false };

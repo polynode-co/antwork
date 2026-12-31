@@ -169,7 +169,8 @@
     "planAndBilling": "Plan y facturación",
     "workspacesHeading": "Espacios",
     "inviteMembers": "Invitar miembros",
-    "openProfile": "Abrir los ajustes de tu perfil"
+    "openProfile": "Abrir los ajustes de tu perfil",
+    "youtube": "YouTube"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -197,7 +198,7 @@
     "deleteWarning": "Esta acción no se puede deshacer fácilmente",
     "deleteDescription": "Eliminar un workspace lo desactiva. Todos los posts, conexiones sociales y configuraciones serán inaccesibles. Tienes 30 días para restaurarlo antes de la eliminación permanente.",
     "deleteConfirmDescription": "Esto desactivará tu workspace. Todos los posts, conexiones sociales y configuraciones serán inaccesibles. Tienes 30 días para restaurarlo.",
-    "deleteSuccess": "Workspace eliminado. Tienes 30 días para restaurarlo.",
+    "deleteSuccess": "Workspace eliminado. Tienes 30 días para restaurarlo. Los datos y las estadísticas de los canales de YouTube se eliminan en un plazo de 7 días y no se recuperan.",
     "deleteError": "Error al eliminar el workspace",
     "deleting": "Eliminando...",
     "cancel": "Cancelar"
@@ -325,7 +326,7 @@
         },
         "retention": {
           "title": "4.5 Conservación y eliminación",
-          "content": "Los comentarios de tus vídeos de YouTube se leen de YouTube cada vez que los abres y Antwork no los guarda. Cuando desconectas un canal de YouTube o una ubicación del Perfil de Empresa, sus tokens se eliminan de inmediato. Cuando eliminas tu cuenta de Antwork, tus datos de perfil de Google, los tokens y las estadísticas de vídeos guardadas se eliminan en un plazo de 30 días. También puedes revocar el acceso de Antwork en cualquier momento en la página de configuración de seguridad de Google, https://security.google.com/settings/security/permissions, o solicitar la eliminación en iker.gonzalez@antwork.io."
+          "content": "Los comentarios de tus vídeos de YouTube se leen de YouTube cada vez que los abres y Antwork no los guarda. Cuando desconectas un canal de YouTube o una ubicación del Perfil de Empresa, sus tokens se eliminan de inmediato. Todos los datos de YouTube que guardamos (tokens, datos del canal, enlaces y estadísticas de los vídeos) se eliminan lo antes posible, y en un plazo de 7 días naturales, cuando eliminas tu cuenta de Antwork, eliminas el espacio de trabajo en el que está el canal, desconectas el canal, nos pides que eliminemos tus datos o revocas el acceso de Antwork en Google. Si vuelves a conectar un canal que desconectaste, o cuyo acceso revocaste, antes de que se eliminen sus datos, los datos se conservan. Un canal que conectaste a un espacio de trabajo de otra persona sigue allí hasta que se desconecte o revoques el acceso de Antwork en Google. Las publicaciones y los archivos que creaste en Antwork siguen en tu espacio de trabajo hasta que los elimines. Tus datos de perfil de Google y los del Perfil de Empresa se eliminan en un plazo de 30 días desde que eliminas tu cuenta. También puedes revocar el acceso de Antwork en cualquier momento en la página de configuración de seguridad de Google, https://security.google.com/settings/security/permissions, o solicitar la eliminación en iker.gonzalez@antwork.io."
         },
         "limitedUse": {
           "title": "4.6 Uso limitado",
@@ -433,7 +434,8 @@
             "items": [
               "Todas las conexiones de cuentas sociales almacenadas (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
               "Tokens de autenticación y tokens de acceso",
-              "Cualquier contenido en caché de estas plataformas"
+              "Cualquier contenido en caché de estas plataformas",
+              "Los datos del canal de YouTube y los enlaces y estadísticas de sus vídeos"
             ],
             "note": "Nota:",
             "noteContent": "Tu cuenta de AntWork y otros datos (espacios de trabajo, posts, campañas) no se verán afectados. Solo se eliminarán las conexiones de cuentas de redes sociales."
@@ -443,6 +445,7 @@
             "items": [
               "Las solicitudes de eliminación son revisadas manualmente por nuestro equipo para prevenir eliminaciones no intencionales",
               "El procesamiento generalmente tarda 24-48 horas después de la revisión",
+              "Los datos de YouTube no esperan a la revisión: se eliminan en un plazo de 7 días naturales desde que confirmas la solicitud",
               "Recibirás una confirmación por correo electrónico una vez que la eliminación esté completa",
               "Puedes verificar el estado de tu solicitud usando tu código de confirmación en nuestra página de Estado de Eliminación de Datos"
             ]
@@ -460,7 +463,7 @@
           "Resolver disputas y hacer cumplir acuerdos",
           "Mejorar nuestros servicios y experiencia del usuario"
         ],
-        "content1": "Cuando eliminas tu cuenta, eliminaremos tu información personal, espacios de trabajo, campañas y posts programados en un plazo de 30 días, excepto donde la ley exija conservarlos. Los datos eliminados pueden permanecer en nuestras copias de seguridad cifradas hasta 14 semanas, que solo sirven para restaurar el servicio, y después se eliminan automáticamente. Los posts publicados en plataformas de redes sociales permanecerán en esas plataformas a menos que los elimines directamente a través de la plataforma.",
+        "content1": "Cuando eliminas tu cuenta, eliminaremos tu información personal, espacios de trabajo, campañas y posts programados en un plazo de 30 días, y los datos de YouTube en un plazo de 7 días naturales (consulta la sección 4.5), excepto donde la ley exija conservarlos. Los datos eliminados pueden permanecer en nuestras copias de seguridad cifradas hasta 14 semanas, que solo sirven para restaurar el servicio, y después se eliminan automáticamente. Los posts publicados en plataformas de redes sociales permanecerán en esas plataformas a menos que los elimines directamente a través de la plataforma.",
         "content2": "Las estadísticas de uso pueden conservarse de forma agregada y anonimizada para mejorar la plataforma, pero no se asociarán con tu información personal.",
         "content3": "Los datos de plataformas de redes sociales (incluyendo datos de usuario de Google/YouTube) nunca se usan para entrenamiento de modelos de IA o fines de mejora."
       },
@@ -1122,7 +1125,7 @@
             {
               "name": "add_media",
               "kind": "write",
-              "desc": "Añade media a la biblioteca y a todos los posts indicados en una sola llamada, desde una única fuente: un archivo adjunto en ChatGPT, una URL pública (o hasta 10 en orden, como las diapositivas de un carrusel, que solo se adjuntan si todas se guardaron), una dirección de subida de un solo uso para un curl desde una shell o el sandbox de ejecución de código de Claude (permite api.antwork.io), o items que ya están en la biblioteca. Añade; no quita nada de lo que ya tiene el post."
+              "desc": "Añade media a la biblioteca y a todos los posts indicados en una sola llamada, desde una única fuente: un archivo adjunto en ChatGPT, una URL pública (o hasta 10 en orden, como las diapositivas de un carrusel, que solo se adjuntan si todas se guardaron), una dirección de subida de un solo uso para un curl desde una shell o el sandbox de ejecución de código de Claude (permite api.antwork.io), o items que ya están en la biblioteca. Añade; no quita nada de lo que ya tiene el post. Un vídeo puede llevar un título, una descripción y una hora sugerida, que se guardan con él en la biblioteca; no programan nada."
             },
             {
               "name": "attach_media",
@@ -5312,7 +5315,8 @@
         "composer": "desde el editor"
       },
       "consentNeeded": "Espera tu aprobación antes de subirse a YouTube.",
-      "openApproval": "Revisar y aprobar"
+      "openApproval": "Revisar y aprobar",
+      "notAllowed": "Solo puede aprobar quien es propietario del espacio de trabajo o quien conectó este canal."
     },
     "recurring": {
       "eyebrow": "Posts",
@@ -5787,6 +5791,14 @@
         "connectTitle": "¿Lo publicas también en otra red?",
         "connectDescription": "Conecta una segunda red y publica ahí el mismo post, adaptado a ella.",
         "connectAction": "Conectar una red"
+      },
+      "youtube": {
+        "oneChannel": "Elige un solo canal de YouTube. Cada vídeo va a un canal.",
+        "already_approved": "Este vídeo ya está aprobado para YouTube. Cámbialo en la página de YouTube.",
+        "already_on_youtube": "Este vídeo ya está en YouTube, o un post lo está enviando. Quita YouTube de este post para enviar el resto.",
+        "channel_not_connected": "Este canal de YouTube ya no está en este espacio de trabajo.",
+        "outside_library": "Añade este vídeo a tu biblioteca de medios y elígelo desde ahí.",
+        "other": "No se pudo preparar la versión de YouTube. Inténtalo de nuevo en un momento."
       }
     },
     "aiChat": {
@@ -6091,7 +6103,8 @@
         "shop": "Comprar",
         "sign_up": "Registrarse",
         "call": "Llamar ahora"
-      }
+      },
+      "reviewForYouTube": "Revisar para YouTube"
     },
     "sidebar": {
       "preview": "Vista Previa",
@@ -6330,7 +6343,9 @@
         "failedHint": "Corrígela aquí y luego prográmala o publícala ahora.",
         "howToFix": "Cómo arreglarlo",
         "waitingTitle": "Esperando al reinicio diario de subidas de YouTube",
-        "waitingBody": "No tienes que hacer nada: Antwork sube este vídeo solo después de {time}. Si lo vuelves a publicar ahora, solo espera de nuevo al mismo reinicio."
+        "waitingBody": "No tienes que hacer nada: Antwork sube este vídeo solo después de {time}. Si lo vuelves a publicar ahora, solo espera de nuevo al mismo reinicio.",
+        "youtubeAlone": "YouTube pide su propia aprobación. El vídeo se abre en la página de YouTube para que lo revises.",
+        "youtubeSome": "La versión de YouTube se abre en la página de YouTube para su propia aprobación. Las demás redes salen como siempre."
       },
       "mentions": {
         "openPage": "Abrir su página",
@@ -6414,7 +6429,8 @@
       "fromLibrarySub": "Archivos que ya están en este espacio",
       "yourGood": "Una de tus mejores horas",
       "antworkBest": "En las cuentas de Antwork en esta red, las publicaciones rinden {lift}× más a esta hora",
-      "antworkTime": "Una buena hora en las cuentas de Antwork en esta red"
+      "antworkTime": "Una buena hora en las cuentas de Antwork en esta red",
+      "reviewForYouTube": "Revisar para YouTube"
     },
     "slackChannel": {
       "label": "Canal de Slack",
@@ -6427,6 +6443,23 @@
     }
   },
   "dataDeletion": {
+    "confirm": {
+      "title": "Confirma la eliminación de tus datos",
+      "metaDescription": "Revisa qué eliminará Antwork antes de confirmar.",
+      "lead": "Todavía no se ha eliminado nada. Esto es lo que pasa cuando confirmas.",
+      "youtubeTitle": "YouTube: se elimina automáticamente",
+      "youtubeChannels": "{count, plural, one {# canal de YouTube conectado} other {# canales de YouTube conectados}}",
+      "youtubeWhat": "Eliminamos su conexión con Antwork, los datos del canal y los enlaces y estadísticas de sus vídeos. Tus publicaciones se quedan en Antwork.",
+      "youtubeWhen": "Ocurre unos {days} días después de que confirmes, y como máximo en 7 días. Volver a conectar el canal no lo detiene.",
+      "othersTitle": "Otras cuentas: antes se revisan a mano",
+      "othersWhat": "Eliminamos las conexiones, los tokens de acceso y el contenido en caché de: {platforms}.",
+      "othersWhen": "Suele tardar entre 24 y 48 horas después de la revisión. Te avisamos por correo cuando esté hecho.",
+      "nothing": "No encontramos cuentas conectadas con esta dirección de correo, así que no hay nada que eliminar. Aun así puedes confirmar para dejar constancia de tu solicitud.",
+      "permanent": "La eliminación es permanente y no se puede deshacer. Tu cuenta de Antwork sigue activa.",
+      "confirm": "Confirmar eliminación",
+      "sending": "Confirmando...",
+      "notYou": "Si no lo has pedido tú, cierra esta página. No se eliminará nada."
+    },
     "request": {
       "eyebrow": "Privacidad",
       "formLabel": "Envía tu solicitud",
@@ -6437,7 +6470,7 @@
       "whatWillBeDeletedItems": {
         "connections": "Todas las conexiones de cuentas sociales almacenadas (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
         "tokens": "Tokens de autenticación y tokens de acceso",
-        "cached": "Cualquier contenido en caché de estas plataformas"
+        "cached": "Cualquier contenido en caché de estas plataformas, y los datos del canal de YouTube y los enlaces y estadísticas de sus vídeos"
       },
       "note": "Nota:",
       "noteContent": "Tu cuenta de AntWork y otros datos no se verán afectados. Solo se eliminarán las conexiones de cuentas de redes sociales.",
@@ -6450,7 +6483,7 @@
       "importantItems": {
         "permanent": "La eliminación de datos es permanente y no se puede deshacer",
         "manual": "Las solicitudes se revisan manualmente para prevenir eliminaciones no intencionales",
-        "processing": "El procesamiento generalmente tarda 24-48 horas después de la revisión",
+        "processing": "El procesamiento generalmente tarda 24-48 horas después de la revisión. Los datos de YouTube no la esperan: se eliminan en un plazo de 7 días naturales desde que confirmas la solicitud",
         "confirmation": "Recibirás una confirmación por correo electrónico una vez que la eliminación esté completa",
         "reconnect": "Si deseas usar nuestro servicio nuevamente, necesitarás reconectar tus cuentas"
       },
@@ -6669,7 +6702,8 @@
       "uploadProgress": "{percent}% subido.",
       "keepPageOpen": "Mantén esta página abierta hasta que termine.",
       "uploadTimedOut": "{count, plural, one {Una subida dejó de responder y el archivo no se añadió.} other {# subidas dejaron de responder y esos archivos no se añadieron.}}",
-      "uploadPartial": "{count, plural, one {Un archivo no se pudo subir. Los demás se añadieron.} other {# archivos no se pudieron subir. Los demás se añadieron.}}"
+      "uploadPartial": "{count, plural, one {Un archivo no se pudo subir. Los demás se añadieron.} other {# archivos no se pudieron subir. Los demás se añadieron.}}",
+      "invalidVideo": "{filename} no es un vídeo"
     },
     "uploadingShort": "Subiendo…",
     "uploadingPercent": "Subiendo {percent}%",
@@ -6773,7 +6807,8 @@
       "delete": "Eliminar",
       "deleteBlocked": "Se usa en una publicación, no se puede eliminar",
       "showing": "Mostrando {shown} de {total}",
-      "showMore": "Mostrar {count} más"
+      "showMore": "Mostrar {count} más",
+      "editDetails": "Título, descripción y hora"
     },
     "drive": {
       "button": "Google Drive",
@@ -6793,6 +6828,19 @@
         "storageFull": "Tu almacenamiento de medios está lleno.",
         "generic": "Algo falló al añadir los archivos desde Google Drive. Inténtalo de nuevo."
       }
+    },
+    "videoDetails": {
+      "edit": "Título, descripción y hora",
+      "heading": "Detalles del vídeo",
+      "title": "Título",
+      "description": "Descripción",
+      "time": "Hora sugerida",
+      "noTime": "Sin hora",
+      "timeHelp": "Hora de {city}. Ponerla no publica nada.",
+      "clearTime": "Quitar",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "failed": "No pudimos guardar los detalles. Inténtalo de nuevo en un momento."
     }
   },
   "socials": {
@@ -6958,6 +7006,7 @@
       "disconnectTitle": "Desconectar Cuenta",
       "disconnectDescription": "¿Estás seguro de que quieres desconectar {accountName}? Esto eliminará la conexión y necesitarás reconectar para usarla nuevamente.",
       "disconnectScheduledWarning": "{count, plural, one {# publicación programada para {accountName} pasará a borradores.} other {# publicaciones programadas para {accountName} pasarán a borradores.}} Conservan su texto, archivos y hora, así que podrás volver a programarlas cuando reconectes.",
+      "disconnectYouTubeData": "El acceso de Antwork al canal se elimina ahora. Los datos del canal y los enlaces y estadísticas de sus vídeos se eliminan en un plazo de 7 días, salvo que lo reconectes antes. Tus publicaciones se quedan.",
       "cancel": "Cancelar"
     },
     "toasts": {
@@ -7143,7 +7192,7 @@
       "addMany": "Añadir las {count} por {price} $/mes cada una",
       "laterHintMany": "Esperan en esta página durante 48 horas.",
       "swapTitle": "¿Qué cuenta debe sustituir {account}?",
-      "swapHint": "La que elijas se desconecta. Sus publicaciones e historial siguen en Antwork y puedes volver a conectarla cuando quieras.",
+      "swapHint": "La que elijas se desconecta. Sus publicaciones siguen en Antwork y puedes volver a conectarla cuando quieras.",
       "inWorkspace": "en {workspace}",
       "back": "Atrás",
       "swapping": "Cambiando…",
@@ -14115,6 +14164,7 @@
           "disable": "Tras 20 eventos seguidos sin entregar, el webhook se desactiva. Arregla el receptor y vuelve a poner `status` en `active`.",
           "dedupe": "Un reintento lleva el mismo `webhook-id`; úsalo para ignorar repeticiones. Los eventos pueden llegar desordenados."
         },
+        "noYouTube": "No se envían eventos de publicaciones ni canales de YouTube, la misma regla que en la API REST. `routine.due` se sigue enviando, sin los canales de YouTube en `accountIds`.",
         "autopilotNote": "`routine.due` inicia una rutina del piloto automático.",
         "autopilotLink": "Cómo funciona el piloto automático"
       }
@@ -14127,6 +14177,7 @@
     "section": "Webhooks",
     "countOf": "{count} de {max}",
     "intro": "Antwork envía un evento firmado a tu URL en cuanto pasa algo. Haz clic en una fila para ver las entregas.",
+    "noYouTube": "No se envían eventos de publicaciones ni canales de YouTube.",
     "actionFailed": "No ha funcionado. Inténtalo de nuevo.",
     "testQueued": "Prueba enviada. Aparece en Entregas recientes en unos segundos.",
     "refusedTitle": "Los webhooks no están disponibles para ti aquí",
@@ -18716,6 +18767,210 @@
     "footer": {
       "edit": "Edita esta página en GitHub",
       "note": "Antwork es de código abierto con licencia AGPL-3.0 · Alojado en antwork.io"
+    }
+  },
+  "youtubeReview": {
+    "title": "Listos para YouTube",
+    "lede": "Revisa cada vídeo y apruébalo. Nada llega a YouTube hasta que tú lo hagas.",
+    "uploadVideo": "Subir un vídeo",
+    "uploadingPercent": "Subiendo {percent}%",
+    "loadFailed": "No hemos podido cargar tus vídeos. Inténtalo de nuevo en un momento.",
+    "forbidden": "Necesitas permiso para enviar publicaciones en este espacio de trabajo para ver esta página.",
+    "tabs": {
+      "ready": "Listos",
+      "scheduled": "Programados",
+      "published": "Publicados",
+      "attention": "Requieren atención"
+    },
+    "channel": {
+      "connect": "Conecta tu canal",
+      "change": "Cambiar",
+      "forKids": "para niños",
+      "notForKids": "no es para niños",
+      "startWith": "Los próximos vídeos empiezan con estos ajustes. Puedes cambiarlos en cada uno."
+    },
+    "reminders": {
+      "label": "Correos sobre tus vídeos",
+      "help": "Un recordatorio cuando hay nuevos esperándote y lo que se subió ese día.",
+      "on": "Correos activados.",
+      "off": "Recordatorios y resúmenes diarios desactivados.",
+      "ownerOnly": "Solo recibe estos correos quien es propietario del espacio de trabajo."
+    },
+    "row": {
+      "noTime": "Sin hora",
+      "passed": "La hora sugerida ya ha pasado"
+    },
+    "alsoOn": "También en {networks}",
+    "fromLibrary": "De tu biblioteca",
+    "approvedCopy": "La copia que aprobaste",
+    "allVideos": "Todos los vídeos",
+    "position": "{index} de {total}",
+    "play": "Reproducir el vídeo",
+    "noPreview": "No se ha podido cargar la vista previa.",
+    "shape": {
+      "vertical": "Vertical",
+      "square": "Cuadrado",
+      "horizontal": "Horizontal",
+      "verticalShort": "Vertical, será un Short",
+      "squareShort": "Cuadrado, será un Short"
+    },
+    "fields": {
+      "channel": "Canal",
+      "title": "Título",
+      "description": "Descripción",
+      "visibility": "Quién puede verlo",
+      "kids": "Contenido para niños",
+      "synthetic": "Hecho o alterado con IA",
+      "when": "Cuándo",
+      "playlist": "Lista de reproducción"
+    },
+    "visibility": {
+      "public": "Público",
+      "unlisted": "Oculto",
+      "private": "Privado"
+    },
+    "visibilityInline": {
+      "public": "público",
+      "unlisted": "oculto",
+      "private": "privado"
+    },
+    "yes": "Sí",
+    "no": "No",
+    "help": {
+      "titleMissing": "Añade un título para aprobar.",
+      "titleLong": "{over, plural, one {Sobra 1 carácter para YouTube.} other {Sobran # caracteres para YouTube.}}",
+      "kidsMissing": "Elige una opción para aprobar.",
+      "synthetic": "Escenas realistas cambiadas o generadas.",
+      "syntheticMissing": "Elige una opción para aprobar. Lo preguntamos en cada vídeo.",
+      "playlist": "El nombre de una de tus listas. Un nombre nuevo crea una lista nueva, si la conexión de tu canal lo permite.",
+      "keptCover": "La portada que aprobaste se mantiene si no eliges otra."
+    },
+    "when": {
+      "time": "A una hora",
+      "now": "Ahora",
+      "choose": "Elige día y hora",
+      "zone": "Hora de {city}.",
+      "suggested": "Sugerida al guardar el vídeo.",
+      "fromPost": "La hora de tu publicación con este vídeo.",
+      "passed": "La hora sugerida, {when}, ya ha pasado. Elige otra hora o súbelo ahora.",
+      "approvedPassed": "La hora aprobada, {when}, ya ha pasado. Elige otra hora o súbelo ahora."
+    },
+    "more": {
+      "title": "Más ajustes",
+      "phone": "Categoría, lista, etiquetas",
+      "noPlaylist": "sin lista",
+      "tags": "{count, plural, =0 {sin etiquetas} one {1 etiqueta} other {# etiquetas}}",
+      "videoCover": "portada del vídeo",
+      "ownCover": "tu propia portada",
+      "dropCover": "Usar un fotograma del vídeo"
+    },
+    "terms": "Al aprobar, confirmas que este vídeo cumple los <terms>Términos del Servicio de YouTube</terms> y las <guidelines>Normas de la Comunidad</guidelines>, y que respeta los derechos de autor y la privacidad de otras personas.",
+    "bar": {
+      "to": "A {channel}, {visibility}, {when}",
+      "now": "ahora",
+      "noTime": "sin hora todavía",
+      "exact": "Se sube este mismo vídeo con este texto, aunque el archivo de la biblioteca cambie después."
+    },
+    "blocked": {
+      "no_channel": "Conecta tu canal para aprobar",
+      "not_allowed": "Solo puede aprobar quien es propietario del espacio de trabajo o quien conectó este canal",
+      "title_missing": "Añade un título para aprobar",
+      "title_long": "Acorta el título para aprobar",
+      "description_long": "Acorta la descripción para aprobar",
+      "kids": "Responde a «Contenido para niños» para aprobar",
+      "synthetic": "Responde a «Hecho o alterado con IA» para aprobar",
+      "time_missing": "Elige una hora, o «Ahora», para aprobar",
+      "time_passed": "Elige una hora que no haya pasado",
+      "tags": "Revisa las etiquetas en Más ajustes"
+    },
+    "approveSchedule": "Aprobar y programar",
+    "approveNow": "Aprobar y subir ahora",
+    "approveAgain": "Aprobar los cambios",
+    "saveTime": "Guardar la hora",
+    "cancelUpload": "Cancelar la subida",
+    "notForYouTube": "No es para YouTube",
+    "working": "Un momento…",
+    "textChanged": "El texto o la hora de este vídeo ha cambiado mientras estabas aquí. Revísalo otra vez antes de aprobar.",
+    "toast": {
+      "scheduled": "Programado para el {when}",
+      "now": "Aprobado. Se está subiendo.",
+      "hidden": "Fuera de la lista. Sigue en tu biblioteca.",
+      "canceled": "Subida cancelada. El vídeo vuelve a Listos."
+    },
+    "undo": "Deshacer",
+    "banner": {
+      "waiting": "{count, plural, one {Te queda 1 vídeo por revisar} other {Te quedan # vídeos por revisar}}",
+      "approved": "{count, plural, one {1 aprobado hasta ahora. Se sube aunque lo dejes aquí.} other {# aprobados hasta ahora. Se suben aunque lo dejes aquí.}}",
+      "continue": "Seguir revisando"
+    },
+    "uploadingNow": "Subiendo ahora",
+    "scheduledZone": "Programados, hora de {city}",
+    "starting": "Empezando…",
+    "progress": "{percent}%, {minutes, plural, one {queda 1 min aprox.} other {quedan # min aprox.}}",
+    "goingUp": "Se sube en un momento.",
+    "approvedBy": "Aprobado por {name} {when}.",
+    "approved": "Aprobado {when}.",
+    "approvedToday": "hoy",
+    "approvedTodayAt": "hoy, {time}",
+    "moved": "Se alcanzó el límite diario de subidas, así que se ha movido desde el {when}. No tienes que hacer nada.",
+    "editOrCancel": "Editar o cancelar",
+    "edit": "Editar",
+    "tryAgain": "Reintentar",
+    "reconnect": "Reconectar canal",
+    "newTime": "Elegir otra hora",
+    "alreadyUp": "Ya está en YouTube",
+    "uploadAgain": "Subir otra vez",
+    "open": "Abrir en YouTube",
+    "showMore": "Ver más",
+    "problem": {
+      "retry": "YouTube cortó la subida a medias, así que no se publicó nada. Tu vídeo, el texto y los ajustes siguen guardados como los aprobaste.",
+      "limit": "El límite diario de subidas lo ha frenado durante una semana y se dejó de intentar. No se publicó nada. Tu vídeo, el texto y los ajustes siguen guardados como los aprobaste.",
+      "reconnect": "YouTube ya no deja que Antwork suba vídeos a {channel}. Reconecta el canal y se subirá el {when}.",
+      "reconnectPassed": "YouTube ya no deja que Antwork suba vídeos a {channel}. Reconecta el canal y elige otra hora: {when} ya ha pasado.",
+      "reconnected": "{channel} vuelve a estar conectado. Elige otra hora para este vídeo.",
+      "edit": "YouTube no ha aceptado este vídeo.",
+      "check": "La subida se cortó justo al final y YouTube no dice si llegó. Búscalo primero en tu canal."
+    },
+    "stats": {
+      "views": "{count, plural, one {1 visualización} other {# visualizaciones}}",
+      "likes": "{count, plural, one {1 me gusta} other {# me gusta}}",
+      "comments": "{count, plural, one {1 comentario} other {# comentarios}}"
+    },
+    "nothing": {
+      "scheduled": "No hay nada programado. Los vídeos que apruebes esperan aquí hasta que se suben.",
+      "published": "Los vídeos que apruebes aparecen aquí cuando ya están en YouTube.",
+      "attention": "No hay nada pendiente."
+    },
+    "hidden": {
+      "link": "{count, plural, one {1 vídeo marcado «No es para YouTube»} other {# vídeos marcados «No es para YouTube»}}",
+      "back": "Listos",
+      "restore": "Recuperar",
+      "note": "No es para YouTube. Sigue en tu biblioteca."
+    },
+    "empty": {
+      "title": "No hay vídeos pendientes",
+      "body": "Los vídeos de tu biblioteca, y los de publicaciones para tus otras redes, aparecen aquí con el texto ya puesto. Revisa uno, apruébalo y va a YouTube.",
+      "library": "Abrir la biblioteca"
+    },
+    "finished": {
+      "title": "{count, plural, one {Tu vídeo está revisado} other {Los # vídeos están revisados}}",
+      "scheduled": "{count, plural, one {1 está programado para YouTube, el {when}.} other {# están programados para YouTube, el próximo el {when}.}}",
+      "up": "{count, plural, one {1 ya está publicado.} other {# ya están publicados.}}",
+      "see": "Ver programados"
+    },
+    "refused": {
+      "not_allowed": "Solo puede aprobar quien es propietario del espacio de trabajo o quien conectó este canal.",
+      "gone": "Este vídeo ya no está aquí.",
+      "already_approved": "Este vídeo ya está aprobado.",
+      "already_approved_by": "Ya lo aprobó {name}.",
+      "already_on_youtube": "Este vídeo ya está en YouTube, o una publicación lo está enviando.",
+      "channel_not_connected": "Este canal no está conectado. Reconéctalo y aprueba.",
+      "time_passed": "Esa hora ya ha pasado. Elige otra.",
+      "too_far": "Esa hora queda más lejos de lo que permite tu plan.",
+      "bad_cover": "Elige la portada desde tu biblioteca.",
+      "too_late": "Ya no se puede cambiar este vídeo: se está subiendo.",
+      "forbidden": "Necesitas permiso para enviar publicaciones en este espacio de trabajo.",
+      "other": "No ha funcionado. Inténtalo de nuevo en un momento."
     }
   }
 }

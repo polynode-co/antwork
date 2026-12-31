@@ -43,6 +43,7 @@ import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { readVideoDurationSeconds } from '@/lib/platforms/common/video-metadata';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { SsrfError, ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
+import type { MediaSavedVia } from './video-details';
 import { MEDIA_COLLECTION, mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
 import {
   designToolLink,
@@ -390,6 +391,7 @@ export async function ingestUrl(input: {
   workspaceId: string;
   userId: string;
   sourceUrl: string;
+  savedVia: MediaSavedVia;
   /** Filled with where the time went, for a caller that answers with it (`serverTiming`). */
   timings?: IngestTimings;
 }): Promise<IngestOutcome> {
@@ -439,7 +441,7 @@ export function serverTiming(timings: IngestTimings): string | null {
 }
 
 async function ingestUrlTimed(
-  input: { workspaceId: string; userId: string; sourceUrl: string },
+  input: { workspaceId: string; userId: string; sourceUrl: string; savedVia: MediaSavedVia },
   timings: IngestTimings,
 ): Promise<IngestOutcome> {
   const { workspaceId, userId, sourceUrl } = input;
@@ -476,6 +478,7 @@ async function ingestUrlTimed(
     nameHint,
     sourceKey: sourceUrl,
     logHost: hostOf(sourceUrl),
+    savedVia: input.savedVia,
     storage,
     timings,
   });
@@ -495,6 +498,7 @@ export async function storeFetchedMedia(input: {
   sourceKey: string;
   /** For log lines only. */
   logHost: string;
+  savedVia: MediaSavedVia;
   /** The owner's storage, already being read (`checkMediaStorage`'s `storage`). */
   storage?: Promise<MediaStorage>;
   timings?: IngestTimings;
@@ -540,6 +544,7 @@ export async function storeFetchedMedia(input: {
       size: fetched.length,
       durationSeconds,
       source: { urlHash: sourceUrlHash(sourceKey), mimeType: checked },
+      savedVia: input.savedVia,
     }),
   );
   return { ok: true, media: { mediaId, url, type, mimeType: checked, size: fetched.length, durationSeconds }, reused: false };

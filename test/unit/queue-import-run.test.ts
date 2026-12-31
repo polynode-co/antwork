@@ -60,7 +60,7 @@ describe('importRows', () => {
     ingestUrl.mockResolvedValue({ ok: true, media: { url: 'https://storage/x.jpg' } })
     createPosts.mockResolvedValue(queued(['x1']))
     const [result] = await run([row({ mediaUrls: ['https://cdn.example.com/a.jpg'] })])
-    expect(ingestUrl).toHaveBeenCalledWith({ workspaceId: 'w1', userId: 'u1', sourceUrl: 'https://cdn.example.com/a.jpg' })
+    expect(ingestUrl).toHaveBeenCalledWith({ workspaceId: 'w1', userId: 'u1', sourceUrl: 'https://cdn.example.com/a.jpg', savedVia: 'web' })
     expect(createPosts).toHaveBeenCalledWith(
       expect.objectContaining({
         ownerId: 'u1',

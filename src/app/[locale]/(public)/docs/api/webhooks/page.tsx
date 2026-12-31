@@ -66,6 +66,7 @@ export default async function WebhooksPage({ params }: { params: Promise<{ local
       content: (
         <>
           <List items={EVENTS.map((e) => renderInlineCode(`\`${e}\` — ${t(`events.${e.replace('.', '_')}`)}`))} />
+          <P>{renderInlineCode(t('noYouTube'))}</P>
           <P>
             {renderInlineCode(t('autopilotNote'))}{' '}
             <Link href="/docs/autopilot#webhook" className="text-flame underline hover:no-underline">

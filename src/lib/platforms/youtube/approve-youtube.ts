@@ -3,6 +3,8 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { canInWorkspace } from '@/lib/workspace-access';
 import { publishPostById, scheduleStoredPost, type SendRefusalKind } from '@/lib/posts/publish-post';
 import { isBeyondOwnerHorizon } from '@/lib/posts/schedule-horizon';
+import { ownsYouTubeApproval } from '@/lib/youtube-uploads/approver';
+import { youtubePageEnabled } from '@/lib/youtube-uploads/switch';
 import { isYouTubePost, youtubeConsentSummary, type YouTubeConsentSummary } from './consent';
 
 /**
@@ -13,7 +15,8 @@ import { isYouTubePost, youtubeConsentSummary, type YouTubeConsentSummary } from
  * time it asked for (or now when that passed), a draft or a scheduled post at
  * its own time when it is still ahead, else now.
  *
- * Any member who may send posts in the workspace decides, on any plan: this
+ * Any member who may send posts in the workspace decides, on any plan (with the
+ * YouTube page on, its owner or whoever connected the channel): this
  * is not the Agency approval (`approve-post.ts`), which stays with its
  * reviewers. A workspace that also requires Agency approval holds the send
  * for its reviewer after this yes.
@@ -65,11 +68,14 @@ export async function youtubeApprovalRows(uid: string, workspaceId: string, post
 
 export type YouTubeApproveResult =
   | { postId: string; ok: true; sent: 'scheduled' | 'published_now' | 'pending_approval'; at: string }
-  | { postId: string; ok: false; reason: 'not_found' | 'not_youtube' | 'not_sendable' | 'send'; refusal?: SendRefusalKind };
+  | { postId: string; ok: false; reason: 'not_found' | 'not_youtube' | 'not_sendable' | 'not_allowed' | 'send'; refusal?: SendRefusalKind };
 
 /** Approve each post and send it; one refused post does not stop the rest. Null: not allowed in this workspace. */
 export async function approveYouTubePosts(uid: string, workspaceId: string, postIds: string[]): Promise<YouTubeApproveResult[] | null> {
   if (!(await canInWorkspace(uid, workspaceId, 'send_post'))) return null;
+  const perVideo = youtubePageEnabled();
+  // One approval per video: the page no longer offers more at once.
+  if (perVideo && postIds.length > 1) return postIds.map((postId) => ({ postId, ok: false, reason: 'not_allowed' }));
   const results: YouTubeApproveResult[] = [];
   const batchSize = Math.min(postIds.length, MAX_APPROVE_POSTS);
   for (const postId of postIds.slice(0, MAX_APPROVE_POSTS)) {
@@ -84,6 +90,10 @@ export async function approveYouTubePosts(uid: string, workspaceId: string, post
     }
     if (!SENDABLE.has(String(post.status))) {
       results.push({ postId, ok: false, reason: 'not_sendable' });
+      continue;
+    }
+    if (perVideo && !(await ownsYouTubeApproval(uid, workspaceId, String(post.accountId ?? '')))) {
+      results.push({ postId, ok: false, reason: 'not_allowed' });
       continue;
     }
     const wanted = intendedAt(post);

@@ -2,7 +2,7 @@ import { emailEyebrow, emailHeading, emailHero, emailText } from '../../email-la
 import type { Locale } from './blocks'
 import { emailActions, emailActionsText, emailTag, noticePanel } from './notice-blocks'
 import { LIQUID_PLATFORM_NAME, bilingualEmail, homeLink, withUtm, type LocalizedEmail } from './shell'
-import type { LifecycleEmail, LifecycleGraph } from './types'
+import type { LifecycleEmail, LifecycleGraph, LifecycleWorkflow } from './types'
 import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand'
 
 const CAMPAIGN = 'first-publish-failed'
@@ -43,10 +43,17 @@ const is = (...reasons: string[]) => reasons.map((r) => `${REASON} == '${r}'`).j
  * waits too, with its own words (`share_limit_hold`); if
  * that send is refused as well, the email that follows is the ordinary
  * `platform_rejected` one, without `retry_after`.
+ *
+ * `held_gave_up` (`heldGaveUpFields`): a YouTube upload that waited and that
+ * Antwork no longer tries. Its owner was told there is nothing to do, so this
+ * email goes at once, once per post, and its button opens that post. An `ours`
+ * one has its own line (`heldGaveUp`); any other says its own reason.
  */
 interface ReasonCopy {
   ours: string
   oursRetry: string
+  /** A YouTube upload Antwork stopped holding (`held_gave_up`). */
+  heldGaveUp: string
   reconnect: string
   disconnected: string
   unpaid: string
@@ -75,6 +82,7 @@ interface FailedCopy {
   tags: ReasonCopy
   panelHead: string
   cta: string
+  heldGaveUpCta: string
   reconnectCta: string
   unpaidCta: string
   helpLink: string
@@ -102,6 +110,7 @@ const COPY: Record<Locale, FailedCopy> = {
     lines: {
       ours: `This one is on Antwork's side, not yours: your ${P} connection is fine, so there is nothing to reconnect. Open the post and publish it again in a little while.`,
       oursRetry: `This one is on Antwork's side, not yours: your ${P} connection is fine. We are fixing it, and Antwork will publish the post for you as soon as it works again. If it has not gone out within a day, it stays in your posts to reschedule.`,
+      heldGaveUp: `Your video was waiting for ${P}'s daily upload limit, and Antwork has stopped trying, so it was not uploaded and will not go out on its own. Your ${P} connection is fine. Open the post to see why, then choose a new time or try again.`,
       reconnect: `Your ${P} connection stopped working, so Antwork could not post for you. Reconnect it, then publish or schedule the post again.`,
       disconnected: `The post is attached to a ${P} account that was disconnected. Open the post, switch it to a connected account, and schedule it again.`,
       unpaid: `Adding that ${P} account was never finished, so it cannot publish yet. Finish adding it, then publish or schedule the post again.`,
@@ -112,6 +121,7 @@ const COPY: Record<Locale, FailedCopy> = {
     tags: {
       ours: "on Antwork's side",
       oursRetry: 'Antwork is retrying',
+      heldGaveUp: 'not uploaded',
       reconnect: 'connection expired',
       disconnected: 'account disconnected',
       unpaid: 'account not finished',
@@ -121,6 +131,7 @@ const COPY: Record<Locale, FailedCopy> = {
     },
     panelHead: `${P} post`,
     cta: 'Open your posts',
+    heldGaveUpCta: 'Open the post',
     reconnectCta: `Reconnect ${P}`,
     unpaidCta: `Finish adding ${P}`,
     helpLink: 'Why posts fail',
@@ -146,6 +157,7 @@ const COPY: Record<Locale, FailedCopy> = {
     lines: {
       ours: `Esta vez el fallo es de Antwork, no tuyo: tu conexión con ${P} funciona, así que no hay nada que reconectar. Abre el post y publícalo de nuevo dentro de un rato.`,
       oursRetry: `Esta vez el fallo es de Antwork, no tuyo: tu conexión con ${P} funciona. Lo estamos arreglando y Antwork publicará el post por ti en cuanto vuelva a funcionar. Si no ha salido en un día, se queda en tus posts para reprogramarlo.`,
+      heldGaveUp: `Tu vídeo estaba en espera por el límite diario de subidas de ${P} y Antwork ha dejado de intentarlo, así que no se ha subido y no saldrá por sí solo. Tu conexión con ${P} funciona. Abre el post para ver el motivo y después elige otra hora o vuelve a intentarlo.`,
       reconnect: `Tu conexión con ${P} dejó de funcionar, así que Antwork no pudo publicar por ti. Vuelve a conectarla y después publica o programa el post de nuevo.`,
       disconnected: `El post está asociado a una cuenta de ${P} que se desconectó. Abre el post, cámbialo a una cuenta conectada y vuelve a programarlo.`,
       unpaid: `No terminaste de añadir esa cuenta de ${P}, así que todavía no puede publicar. Termina de añadirla y después publica o programa el post de nuevo.`,
@@ -156,6 +168,7 @@ const COPY: Record<Locale, FailedCopy> = {
     tags: {
       ours: 'fallo de Antwork',
       oursRetry: 'Antwork lo reintenta',
+      heldGaveUp: 'no se ha subido',
       reconnect: 'conexión caducada',
       disconnected: 'cuenta desconectada',
       unpaid: 'cuenta sin terminar',
@@ -165,6 +178,7 @@ const COPY: Record<Locale, FailedCopy> = {
     },
     panelHead: `Post de ${P}`,
     cta: 'Abrir tus posts',
+    heldGaveUpCta: 'Abrir el post',
     reconnectCta: `Volver a conectar ${P}`,
     unpaidCta: `Terminar de añadir ${P}`,
     helpLink: 'Por qué fallan los posts',
@@ -176,7 +190,7 @@ const COPY: Record<Locale, FailedCopy> = {
 /** `{% if reconnect %}…{% elsif … %}…{% else %}…{% endif %}`, decided per send. */
 function reasonBranch(lines: ReasonCopy): string {
   return [
-    `{% if ${OURS} %}{% if event.properties.auto_retry %}${lines.oursRetry}{% else %}${lines.ours}{% endif %}`,
+    `{% if ${OURS} %}{% if ${HELD_GAVE_UP} %}${lines.heldGaveUp}{% elsif event.properties.auto_retry %}${lines.oursRetry}{% else %}${lines.ours}{% endif %}`,
     `{% elsif ${is('token_invalid', 'account_unhealthy')} %}${lines.reconnect}`,
     `{% elsif ${is('account_disconnected')} %}${lines.disconnected}`,
     `{% elsif ${is('account_unpaid')} %}${lines.unpaid}`,
@@ -188,6 +202,7 @@ function reasonBranch(lines: ReasonCopy): string {
 
 const OURS = "event.properties.failure_kind == 'ours'"
 const WAITING = 'event.properties.retry_after'
+const HELD_GAVE_UP = 'event.properties.held_gave_up'
 
 const SHARE_LIMIT = 'event.properties.share_limit_hold'
 
@@ -205,9 +220,9 @@ function waitingBranch(waiting: string, otherwise: string, shareLimit: string = 
  * posts beside it; everything else opens the posts, with the help page beside.
  * Branched whole, because an `href` is escaped and cannot hold quoted Liquid.
  */
-function actionBranch(reconnect: string, unpaid: string, other: string): string {
+function actionBranch(reconnect: string, unpaid: string, heldGaveUp: string, other: string): string {
   return [
-    `{% if ${OURS} %}${other}`,
+    `{% if ${OURS} %}{% if ${HELD_GAVE_UP} %}${heldGaveUp}{% else %}${other}{% endif %}`,
     `{% elsif ${is('token_invalid', 'account_unhealthy')} %}${reconnect}`,
     `{% elsif ${is('account_unpaid')} %}${unpaid}`,
     `{% else %}${other}{% endif %}`,
@@ -229,6 +244,11 @@ function render(locale: Locale): LocalizedEmail {
   const help = { href: helpUrl, label: c.helpLink }
   const reconnect = [{ href: connectionsUrl, label: c.reconnectCta }, posts] as const
   const unpaid = [{ href: connectionsUrl, label: c.unpaidCta }, posts] as const
+  const postUrl = withUtm(
+    `https://antwork.io${locale === 'es' ? '/es' : ''}/workspace/{{ event.properties.workspace_id }}/posts/{{ event.properties.post_id }}`,
+    { campaign: CAMPAIGN, content: 'open-post' },
+  )
+  const heldGaveUp = [{ href: postUrl, label: c.heldGaveUpCta }, help] as const
   const other = [posts, help] as const
   const subject = waitingBranch(c.waiting.subject, c.subject, c.shareLimit.subject)
   const line = waitingBranch(c.waiting.line, reasonBranch(c.lines), c.shareLimit.line)
@@ -244,14 +264,14 @@ function render(locale: Locale): LocalizedEmail {
         head: c.panelHead,
         tag: waitingBranch(emailTag(c.waiting.tag, 'neutral'), emailTag(reasonBranch(c.tags), 'danger'), emailTag(c.shareLimit.tag, 'neutral')),
       }),
-      actionBranch(emailActions(...reconnect), emailActions(...unpaid), emailActions(...other)),
+      actionBranch(emailActions(...reconnect), emailActions(...unpaid), emailActions(...heldGaveUp), emailActions(...other)),
     ].join('\n'),
     text: [
       subject,
       '',
       line,
       '',
-      actionBranch(emailActionsText(...reconnect), emailActionsText(...unpaid), emailActionsText(...other)),
+      actionBranch(emailActionsText(...reconnect), emailActionsText(...unpaid), emailActionsText(...heldGaveUp), emailActionsText(...other)),
     ].join('\n'),
   }
 }
@@ -283,11 +303,22 @@ const publishedOn = (platform?: string) => ({
  * `platform`, so the branch reads it first and each network gets its own wait
  * filtered on that network. A failure without a known network (none today)
  * takes `wait_for_recovery`, which any publish ends, as every failure did
- * before. The trigger, its per person and network mask and the email step
- * stay as they are in PostHog.
+ * before.
+ *
+ * A held YouTube upload Antwork gave up on skips the wait: other held videos
+ * go out at the same reset, and one of them publishing would cancel its email.
  */
 export const PUBLISH_FAILED_GRAPH: LifecycleGraph = {
   steps: [
+    {
+      id: 'branch_held_gave_up',
+      type: 'conditional_branch',
+      name: 'Held upload given up',
+      description: 'A YouTube upload that waited for the daily limit and is no longer tried is emailed at once.',
+      config: {
+        conditions: [{ filters: { source: 'events', properties: [{ key: 'held_gave_up', type: 'event', value: ['true'], operator: 'exact' }] } }],
+      },
+    },
     {
       id: 'branch_platform',
       type: 'conditional_branch',
@@ -330,7 +361,9 @@ export const PUBLISH_FAILED_GRAPH: LifecycleGraph = {
     },
   ],
   edges: [
-    { from: 'trigger', to: 'branch_platform', type: 'continue' },
+    { from: 'trigger', to: 'branch_held_gave_up', type: 'continue' },
+    { from: 'branch_held_gave_up', to: 'email_user', type: 'branch', index: 0 },
+    { from: 'branch_held_gave_up', to: 'branch_platform', type: 'continue' },
     ...PLATFORM_ORDER.map((platform, index) => ({
       from: 'branch_platform',
       to: `wait_${platform}`,
@@ -348,6 +381,36 @@ export const PUBLISH_FAILED_GRAPH: LifecycleGraph = {
 }
 
 /**
+ * The trigger as it was in PostHog, and its mask: one email per person and
+ * network a day, and one more per held upload given up (`gave_up_post_id`,
+ * empty on every other failure). Without it the "waiting" email of the reset
+ * before would use up the day's email, and the failure would go unsaid.
+ */
+export const PUBLISH_FAILED_WORKFLOW: LifecycleWorkflow = {
+  trigger: {
+    type: 'event',
+    filters: {
+      events: [
+        {
+          id: 'post_publish_failed',
+          name: 'post_publish_failed',
+          type: 'events',
+          properties: [
+            { key: 'is_internal', type: 'event', value: ['true'], operator: 'is_not' },
+            { key: 'retryable', type: 'event', value: ['true'], operator: 'is_not' },
+          ],
+        },
+      ],
+      source: 'events',
+      // Settings → Notifications. Left out, the switch would stop working.
+      properties: [{ key: 'notify_publish_failed', type: 'person', value: ['false'], operator: 'is_not' }],
+      filter_test_accounts: true,
+    },
+  },
+  trigger_masking: { hash: '{person.id}-{event.properties.platform}-{event.properties.gave_up_post_id}', ttl: 86_400, threshold: null },
+}
+
+/**
  * Sent when one of someone's posts fails to publish for good. The key and
  * campaign keep the old "first" name so UTM history stays continuous.
  *
@@ -358,8 +421,8 @@ export const PUBLISH_FAILED_GRAPH: LifecycleGraph = {
  *
  * Triggers on `post_publish_failed` with `retryable` false, so a transient
  * attempt that Cloud Tasks will retry does not send it; masked per person and
- * platform for 24h, so one dead token failing 20 posts sends one email. It
- * waits 45 minutes first, and a publish on the same network in that time
+ * platform for 24h, so one dead token failing 20 posts sends one email
+ * ({@link PUBLISH_FAILED_WORKFLOW}). It waits 45 minutes first, and a publish on the same network in that time
  * sends nothing ({@link PUBLISH_FAILED_GRAPH}, written by the sync). No
  * unsubscribe link, like the expiry notice: it is about a post they asked to
  * go out. Settings → Notifications turns it off (`notify_publish_failed`).
@@ -369,6 +432,7 @@ export const firstPublishFailed: LifecycleEmail = {
   name: 'Service — first publish failed',
   // Workflow "Publish failed"; the prd deploy's sync writes the copy.
   target: { kind: 'hog_flow_action', id: '01a1349f-e323-0000-3445-60e16d23e769', actionId: 'email_user' },
+  workflow: PUBLISH_FAILED_WORKFLOW,
   graph: PUBLISH_FAILED_GRAPH,
   sender: 'antwork',
   ...bilingualEmail(

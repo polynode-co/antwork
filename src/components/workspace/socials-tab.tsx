@@ -2071,6 +2071,11 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
                 })}
               </p>
             )}
+            {pendingDisconnect?.platform === 'youtube' && (
+              <p className="font-sans text-[13px] leading-snug text-ink" role="note">
+                {tDialog('disconnectYouTubeData')}
+              </p>
+            )}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>

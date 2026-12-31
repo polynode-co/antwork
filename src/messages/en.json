@@ -169,7 +169,8 @@
     "planAndBilling": "Plan & billing",
     "workspacesHeading": "Workspaces",
     "inviteMembers": "Invite members",
-    "openProfile": "Open your profile settings"
+    "openProfile": "Open your profile settings",
+    "youtube": "YouTube"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -197,7 +198,7 @@
     "deleteWarning": "This action cannot be easily undone",
     "deleteDescription": "Deleting a workspace deactivates it. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it before permanent deletion.",
     "deleteConfirmDescription": "This will deactivate your workspace. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it.",
-    "deleteSuccess": "Workspace deleted. You have 30 days to restore it.",
+    "deleteSuccess": "Workspace deleted. You have 30 days to restore it. YouTube channel details and statistics are deleted within 7 days and do not come back.",
     "deleteError": "Failed to delete workspace",
     "deleting": "Deleting...",
     "cancel": "Cancel"
@@ -325,7 +326,7 @@
         },
         "retention": {
           "title": "4.5 Retention and deletion",
-          "content": "Comments on your YouTube videos are read from YouTube each time you open them and are not stored by Antwork. When you disconnect a YouTube channel or a Business Profile location, its tokens are deleted immediately. When you delete your Antwork account, your Google profile data, tokens and stored video statistics are deleted within 30 days. You can also revoke Antwork's access at any time on Google's security settings page at https://security.google.com/settings/security/permissions, or request deletion at iker.gonzalez@antwork.io."
+          "content": "Comments on your YouTube videos are read from YouTube each time you open them and are not stored by Antwork. When you disconnect a YouTube channel or a Business Profile location, its tokens are deleted immediately. All the YouTube data we store (tokens, channel details, video links and statistics) is deleted as soon as possible, and within 7 calendar days, when you delete your Antwork account, delete the workspace the channel is in, disconnect the channel, ask us to delete your data, or revoke Antwork's access at Google. If you reconnect a channel you disconnected, or whose access you revoked, before its data is deleted, the data is kept. A channel you connected to a workspace someone else owns stays there until it is disconnected or you revoke Antwork's access at Google. Posts and files you created in Antwork stay in your workspace until you delete them. Your Google profile data and Business Profile data are deleted within 30 days of deleting your account. You can also revoke Antwork's access at any time on Google's security settings page at https://security.google.com/settings/security/permissions, or request deletion at iker.gonzalez@antwork.io."
         },
         "limitedUse": {
           "title": "4.6 Limited Use",
@@ -433,7 +434,8 @@
             "items": [
               "All stored social account connections (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
               "Authentication tokens and access tokens",
-              "Any cached content from these platforms"
+              "Any cached content from these platforms",
+              "YouTube channel details, video links and statistics"
             ],
             "note": "Note:",
             "noteContent": "Your AntWork account and other data (workspaces, posts, campaigns) will not be affected. Only social media account connections will be removed."
@@ -443,6 +445,7 @@
             "items": [
               "Deletion requests are reviewed manually by our team to prevent unintended deletions",
               "Processing typically takes 24-48 hours after review",
+              "YouTube data does not wait for the review: it is deleted within 7 calendar days of confirming your request",
               "You will receive an email confirmation once deletion is complete",
               "You can check the status of your request using your confirmation code at our Data Deletion Status page"
             ]
@@ -460,7 +463,7 @@
           "Resolve disputes and enforce agreements",
           "Improve our services and user experience"
         ],
-        "content1": "When you delete your account, we will delete your personal information, workspaces, campaigns and scheduled posts within 30 days, except where retention is required by law. Deleted data can remain in our encrypted backups for up to 14 weeks, which exist only to restore the service, and is then removed automatically. Published posts on social media platforms will remain on those platforms unless you delete them directly through the platform.",
+        "content1": "When you delete your account, we will delete your personal information, workspaces, campaigns and scheduled posts within 30 days, and YouTube data within 7 calendar days (see section 4.5), except where retention is required by law. Deleted data can remain in our encrypted backups for up to 14 weeks, which exist only to restore the service, and is then removed automatically. Published posts on social media platforms will remain on those platforms unless you delete them directly through the platform.",
         "content2": "Usage statistics may be retained in aggregated, anonymized form for platform improvement purposes, but will not be associated with your personal information.",
         "content3": "Social media platform data (including Google/YouTube user data) is never used for AI model training or improvement purposes."
       },
@@ -1122,7 +1125,7 @@
             {
               "name": "add_media",
               "kind": "write",
-              "desc": "Add media to the library and to every listed post in one call, from exactly one source: a file attached in ChatGPT, a public URL (or up to 10 in order, such as a carousel's slides, attached only when every one stored), a one-time upload address for one curl from a shell or Claude's code execution sandbox (allow api.antwork.io), or items already in the library. Appends; nothing already on a post is removed."
+              "desc": "Add media to the library and to every listed post in one call, from exactly one source: a file attached in ChatGPT, a public URL (or up to 10 in order, such as a carousel's slides, attached only when every one stored), a one-time upload address for one curl from a shell or Claude's code execution sandbox (allow api.antwork.io), or items already in the library. Appends; nothing already on a post is removed. A video can carry a title, a description and a suggested time, kept with it in the library; nothing is scheduled by them."
             },
             {
               "name": "attach_media",
@@ -5312,7 +5315,8 @@
         "composer": "from the composer"
       },
       "consentNeeded": "Waiting for your approval before it uploads to YouTube.",
-      "openApproval": "Review and approve"
+      "openApproval": "Review and approve",
+      "notAllowed": "Only the workspace owner or the person who connected this channel can approve."
     },
     "recurring": {
       "eyebrow": "Posts",
@@ -5787,6 +5791,14 @@
         "connectTitle": "Post this on another network too?",
         "connectDescription": "Connect a second network and put the same post there, adapted for it.",
         "connectAction": "Connect a network"
+      },
+      "youtube": {
+        "oneChannel": "Choose one YouTube channel. Each video goes to one channel.",
+        "already_approved": "This video is already approved for YouTube. Change it on the YouTube page.",
+        "already_on_youtube": "This video is already on YouTube, or a post is sending it. Take YouTube off this post to send the rest.",
+        "channel_not_connected": "This YouTube channel is not in this workspace anymore.",
+        "outside_library": "Add this video to your media library, then choose it from there.",
+        "other": "The YouTube version could not be prepared. Try again in a moment."
       }
     },
     "draftSelection": {
@@ -6054,7 +6066,8 @@
         "shop": "Buy",
         "sign_up": "Sign up",
         "call": "Call now"
-      }
+      },
+      "reviewForYouTube": "Review for YouTube"
     },
     "sidebar": {
       "preview": "Preview",
@@ -6314,7 +6327,9 @@
         "failedHint": "Fix it here, then schedule it or post it now.",
         "howToFix": "How to fix this",
         "waitingTitle": "Waiting for YouTube's daily upload reset",
-        "waitingBody": "There is nothing to do: Antwork uploads this video on its own after {time}. Posting it again now only waits for the same reset."
+        "waitingBody": "There is nothing to do: Antwork uploads this video on its own after {time}. Posting it again now only waits for the same reset.",
+        "youtubeAlone": "YouTube asks for its own approval. The video opens on the YouTube page for you to check.",
+        "youtubeSome": "The YouTube version opens on the YouTube page for its own approval. The other networks go out as usual."
       },
       "mentions": {
         "openPage": "Open its page",
@@ -6414,7 +6429,8 @@
       "fromLibrarySub": "Files already in this workspace",
       "yourGood": "One of your stronger hours",
       "antworkBest": "Across Antwork accounts on this network, posts do {lift}× better at this hour",
-      "antworkTime": "A strong hour across Antwork accounts on this network"
+      "antworkTime": "A strong hour across Antwork accounts on this network",
+      "reviewForYouTube": "Review for YouTube"
     },
     "slackChannel": {
       "label": "Slack channel",
@@ -6427,6 +6443,23 @@
     }
   },
   "dataDeletion": {
+    "confirm": {
+      "title": "Confirm your data deletion",
+      "metaDescription": "Review what Antwork will delete before you confirm.",
+      "lead": "Nothing has been deleted yet. This is what happens when you confirm.",
+      "youtubeTitle": "YouTube: deleted automatically",
+      "youtubeChannels": "{count, plural, one {# connected YouTube channel} other {# connected YouTube channels}}",
+      "youtubeWhat": "We delete its connection to Antwork, channel details, video links and statistics. Your posts stay in Antwork.",
+      "youtubeWhen": "This happens about {days} days after you confirm, and within 7 days at the latest. Connecting the channel again does not stop it.",
+      "othersTitle": "Other accounts: reviewed by hand first",
+      "othersWhat": "We delete the connections, access tokens and cached content of: {platforms}.",
+      "othersWhen": "This typically takes 24 to 48 hours after the review. We email you when it is done.",
+      "nothing": "We found no connected accounts for this email address, so there is nothing to delete. You can still confirm to leave a record of your request.",
+      "permanent": "Deletion is permanent and cannot be undone. Your Antwork account stays active.",
+      "confirm": "Confirm deletion",
+      "sending": "Confirming...",
+      "notYou": "If you did not ask for this, close this page. Nothing will be deleted."
+    },
     "request": {
       "eyebrow": "Privacy",
       "formLabel": "Submit your request",
@@ -6437,7 +6470,7 @@
       "whatWillBeDeletedItems": {
         "connections": "All stored social account connections (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
         "tokens": "Authentication tokens and access tokens",
-        "cached": "Any cached content from these platforms"
+        "cached": "Any cached content from these platforms, and YouTube channel details, video links and statistics"
       },
       "note": "Note:",
       "noteContent": "Your AntWork account and other data will not be affected. Only social media account connections will be removed.",
@@ -6450,7 +6483,7 @@
       "importantItems": {
         "permanent": "Data deletion is permanent and cannot be undone",
         "manual": "Requests are reviewed manually to prevent unintended deletions",
-        "processing": "Processing typically takes 24-48 hours after review",
+        "processing": "Processing typically takes 24-48 hours after review. YouTube data does not wait for it: it is deleted within 7 calendar days of confirming your request",
         "confirmation": "You will receive an email confirmation once deletion is complete",
         "reconnect": "If you wish to use our service again, you'll need to reconnect your accounts"
       },
@@ -6669,7 +6702,8 @@
       "uploadProgress": "{percent}% uploaded.",
       "keepPageOpen": "Keep this page open until it finishes.",
       "uploadTimedOut": "{count, plural, one {An upload stopped responding, so the file wasn't added.} other {# uploads stopped responding, so those files weren't added.}}",
-      "uploadPartial": "{count, plural, one {A file couldn't be uploaded. The others were added.} other {# files couldn't be uploaded. The others were added.}}"
+      "uploadPartial": "{count, plural, one {A file couldn't be uploaded. The others were added.} other {# files couldn't be uploaded. The others were added.}}",
+      "invalidVideo": "{filename} is not a video"
     },
     "uploadingShort": "Uploading…",
     "uploadingPercent": "Uploading {percent}%",
@@ -6773,7 +6807,8 @@
       "delete": "Delete",
       "deleteBlocked": "Used in a post, can't delete",
       "showing": "Showing {shown} of {total}",
-      "showMore": "Show {count} more"
+      "showMore": "Show {count} more",
+      "editDetails": "Title, description and time"
     },
     "drive": {
       "button": "Google Drive",
@@ -6793,6 +6828,19 @@
         "storageFull": "Your media storage is full.",
         "generic": "Something went wrong adding the files from Google Drive. Try again."
       }
+    },
+    "videoDetails": {
+      "edit": "Title, description and time",
+      "heading": "Video details",
+      "title": "Title",
+      "description": "Description",
+      "time": "Suggested time",
+      "noTime": "No time set",
+      "timeHelp": "{city} time. Nothing is published by setting it.",
+      "clearTime": "Clear",
+      "cancel": "Cancel",
+      "save": "Save",
+      "failed": "Couldn't save the details. Try again in a moment."
     }
   },
   "socials": {
@@ -6958,6 +7006,7 @@
       "disconnectTitle": "Disconnect Account",
       "disconnectDescription": "Are you sure you want to disconnect {accountName}? This will remove the connection and you'll need to reconnect to use it again.",
       "disconnectScheduledWarning": "{count, plural, one {# post scheduled for {accountName} will move to drafts.} other {# posts scheduled for {accountName} will move to drafts.}} They keep their text, media and time, so you can schedule them again after you reconnect.",
+      "disconnectYouTubeData": "Antwork's access to the channel is deleted now. Its channel details, video links and statistics are deleted within 7 days, unless you reconnect it first. Your posts stay.",
       "cancel": "Cancel"
     },
     "toasts": {
@@ -7143,7 +7192,7 @@
       "addMany": "Add all {count} for ${price}/month each",
       "laterHintMany": "They wait on this page for 48 hours.",
       "swapTitle": "Which account should {account} replace?",
-      "swapHint": "The one you pick is disconnected. Its posts and history stay in Antwork, and you can reconnect it later.",
+      "swapHint": "The one you pick is disconnected. Its posts stay in Antwork, and you can reconnect it later.",
       "inWorkspace": "in {workspace}",
       "back": "Back",
       "swapping": "Swapping…",
@@ -14115,6 +14164,7 @@
           "disable": "After 20 events in a row end undelivered, the webhook is switched off. Fix the receiver and set `status` back to `active`.",
           "dedupe": "A retry carries the same `webhook-id`; use it to ignore a repeat. Events can arrive out of order."
         },
+        "noYouTube": "No events are sent for YouTube posts or channels, the same rule as the REST API. `routine.due` is still sent, with any YouTube channel left out of `accountIds`.",
         "autopilotNote": "`routine.due` starts an Autopilot routine.",
         "autopilotLink": "How Autopilot works"
       }
@@ -14127,6 +14177,7 @@
     "section": "Webhooks",
     "countOf": "{count} of {max}",
     "intro": "Antwork POSTs a signed event to your URL the moment something happens. Click a row for deliveries.",
+    "noYouTube": "No events are sent for YouTube posts or channels.",
     "actionFailed": "That did not work. Try again.",
     "testQueued": "Test sent. It shows up under Recent deliveries in a few seconds.",
     "refusedTitle": "Webhooks are not available to you here",
@@ -18716,6 +18767,210 @@
     "footer": {
       "edit": "Edit this page on GitHub",
       "note": "Antwork is open source under AGPL-3.0 · Hosted at antwork.io"
+    }
+  },
+  "youtubeReview": {
+    "title": "Ready for YouTube",
+    "lede": "Check each video and approve it. Nothing goes to YouTube until you do.",
+    "uploadVideo": "Upload a video",
+    "uploadingPercent": "Uploading {percent}%",
+    "loadFailed": "We could not load your videos. Try again in a moment.",
+    "forbidden": "You need permission to send posts in this workspace to see this page.",
+    "tabs": {
+      "ready": "Ready",
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "attention": "Needs attention"
+    },
+    "channel": {
+      "connect": "Connect your channel",
+      "change": "Change",
+      "forKids": "made for kids",
+      "notForKids": "not made for kids",
+      "startWith": "The next videos start with these settings. You can change them on each one."
+    },
+    "reminders": {
+      "label": "Emails about your videos",
+      "help": "A reminder when new ones wait for you, and what went up that day.",
+      "on": "Emails turned on.",
+      "off": "Reminders and daily summaries turned off.",
+      "ownerOnly": "Only the workspace owner gets these emails."
+    },
+    "row": {
+      "noTime": "No time set",
+      "passed": "Suggested time has passed"
+    },
+    "alsoOn": "Also on {networks}",
+    "fromLibrary": "From your media library",
+    "approvedCopy": "The copy you approved",
+    "allVideos": "All videos",
+    "position": "{index} of {total}",
+    "play": "Play the video",
+    "noPreview": "The preview could not be loaded.",
+    "shape": {
+      "vertical": "Vertical",
+      "square": "Square",
+      "horizontal": "Horizontal",
+      "verticalShort": "Vertical, will be a Short",
+      "squareShort": "Square, will be a Short"
+    },
+    "fields": {
+      "channel": "Channel",
+      "title": "Title",
+      "description": "Description",
+      "visibility": "Who can see it",
+      "kids": "Made for kids",
+      "synthetic": "AI-made or altered",
+      "when": "When",
+      "playlist": "Playlist"
+    },
+    "visibility": {
+      "public": "Public",
+      "unlisted": "Unlisted",
+      "private": "Private"
+    },
+    "visibilityInline": {
+      "public": "public",
+      "unlisted": "unlisted",
+      "private": "private"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "help": {
+      "titleMissing": "Add a title to approve.",
+      "titleLong": "{over, plural, one {1 character too long for YouTube.} other {# characters too long for YouTube.}}",
+      "kidsMissing": "Choose one to approve.",
+      "synthetic": "Realistic scenes that were changed or generated.",
+      "syntheticMissing": "Choose one to approve. We ask for every video.",
+      "playlist": "The name of one of your playlists. A new name makes a new playlist, if your channel's connection allows it.",
+      "keptCover": "The cover you approved stays unless you choose another."
+    },
+    "when": {
+      "time": "At a time",
+      "now": "Now",
+      "choose": "Choose a day and time",
+      "zone": "{city} time.",
+      "suggested": "Suggested when the video was saved.",
+      "fromPost": "The time of your post with this video.",
+      "passed": "The suggested time, {when}, has passed. Choose a new time or upload now.",
+      "approvedPassed": "The approved time, {when}, has passed. Choose a new time or upload now."
+    },
+    "more": {
+      "title": "More settings",
+      "phone": "Category, playlist, tags",
+      "noPlaylist": "no playlist",
+      "tags": "{count, plural, =0 {no tags} one {1 tag} other {# tags}}",
+      "videoCover": "cover from the video",
+      "ownCover": "your own cover",
+      "dropCover": "Use a frame of the video instead"
+    },
+    "terms": "By approving, you confirm this video follows the <terms>YouTube Terms of Service</terms> and <guidelines>Community Guidelines</guidelines>, and respects other people's copyright and privacy.",
+    "bar": {
+      "to": "To {channel}, {visibility}, {when}",
+      "now": "now",
+      "noTime": "no time yet",
+      "exact": "This exact video and text go up, even if the library file changes later."
+    },
+    "blocked": {
+      "no_channel": "Connect your channel to approve",
+      "not_allowed": "Only the workspace owner or the person who connected this channel can approve",
+      "title_missing": "Add a title to approve",
+      "title_long": "Shorten the title to approve",
+      "description_long": "Shorten the description to approve",
+      "kids": "Answer \"Made for kids\" to approve",
+      "synthetic": "Answer \"AI-made or altered\" to approve",
+      "time_missing": "Choose a time, or \"Now\", to approve",
+      "time_passed": "Choose a time that is still ahead",
+      "tags": "Check the tags in More settings"
+    },
+    "approveSchedule": "Approve and schedule",
+    "approveNow": "Approve and upload now",
+    "approveAgain": "Approve changes",
+    "saveTime": "Save the time",
+    "cancelUpload": "Cancel upload",
+    "notForYouTube": "Not for YouTube",
+    "working": "One moment…",
+    "textChanged": "This video's text or time changed while you were here. Check it again before you approve.",
+    "toast": {
+      "scheduled": "Scheduled for {when}",
+      "now": "Approved. It is going up now.",
+      "hidden": "Taken off the list. It stays in your library.",
+      "canceled": "Upload canceled. The video is back in Ready."
+    },
+    "undo": "Undo",
+    "banner": {
+      "waiting": "{count, plural, one {1 video still needs your review} other {# videos still need your review}}",
+      "approved": "{count, plural, one {1 approved so far. It goes up even if you stop here.} other {# approved so far. These # go up even if you stop here.}}",
+      "continue": "Continue reviewing"
+    },
+    "uploadingNow": "Uploading now",
+    "scheduledZone": "Scheduled, {city} time",
+    "starting": "Starting…",
+    "progress": "{percent}%, about {minutes} min left",
+    "goingUp": "Going up in a moment.",
+    "approvedBy": "Approved by {name} {when}.",
+    "approved": "Approved {when}.",
+    "approvedToday": "today",
+    "approvedTodayAt": "today, {time}",
+    "moved": "The daily upload limit was reached, so it moved from {when}. You have nothing to do.",
+    "editOrCancel": "Edit or cancel",
+    "edit": "Edit",
+    "tryAgain": "Try again",
+    "reconnect": "Reconnect channel",
+    "newTime": "Choose a new time",
+    "alreadyUp": "It's on YouTube",
+    "uploadAgain": "Upload again",
+    "open": "Open on YouTube",
+    "showMore": "Show more",
+    "problem": {
+      "retry": "YouTube stopped the upload halfway, so nothing was published. Your video, text and settings are saved as you approved them.",
+      "limit": "The daily upload limit held it back for a week, so it stopped trying. Nothing was published. Your video, text and settings are saved as you approved them.",
+      "reconnect": "YouTube no longer lets Antwork upload to {channel}. Reconnect the channel and it goes up on {when}.",
+      "reconnectPassed": "YouTube no longer lets Antwork upload to {channel}. Reconnect the channel, then choose a new time: {when} has passed.",
+      "reconnected": "{channel} is connected again. Choose a new time for this video.",
+      "edit": "YouTube did not accept this video.",
+      "check": "The upload broke off at the very end, and YouTube does not say whether it went through. Look for it on your channel first."
+    },
+    "stats": {
+      "views": "{count, plural, one {1 view} other {# views}}",
+      "likes": "{count, plural, one {1 like} other {# likes}}",
+      "comments": "{count, plural, one {1 comment} other {# comments}}"
+    },
+    "nothing": {
+      "scheduled": "Nothing is scheduled. Videos you approve wait here until they go up.",
+      "published": "Videos you approve show here once they are on YouTube.",
+      "attention": "Nothing needs you."
+    },
+    "hidden": {
+      "link": "{count, plural, one {1 video marked \"Not for YouTube\"} other {# videos marked \"Not for YouTube\"}}",
+      "back": "Ready",
+      "restore": "Bring back",
+      "note": "Not for YouTube. It is still in your library."
+    },
+    "empty": {
+      "title": "No videos waiting",
+      "body": "Videos in your media library, and videos in posts for your other networks, show up here with their text filled in. Check one, approve it, and it goes to YouTube.",
+      "library": "Open media library"
+    },
+    "finished": {
+      "title": "{count, plural, one {Your video is reviewed} other {All # videos reviewed}}",
+      "scheduled": "{count, plural, one {1 is scheduled for YouTube, on {when}.} other {# are scheduled for YouTube, the next one on {when}.}}",
+      "up": "{count, plural, one {1 is already up.} other {# are already up.}}",
+      "see": "See scheduled"
+    },
+    "refused": {
+      "not_allowed": "Only the workspace owner or the person who connected this channel can approve.",
+      "gone": "This video is no longer here.",
+      "already_approved": "This video is already approved.",
+      "already_approved_by": "Already approved by {name}.",
+      "already_on_youtube": "This video is already on YouTube, or a post is sending it.",
+      "channel_not_connected": "This channel is not connected. Reconnect it, then approve.",
+      "time_passed": "That time has passed. Choose another one.",
+      "too_far": "That time is further ahead than your plan allows.",
+      "bad_cover": "Choose the cover from your media library.",
+      "too_late": "It is too late to change this video: it is going up.",
+      "forbidden": "You need permission to send posts in this workspace.",
+      "other": "That did not work. Try again in a moment."
     }
   }
 }

@@ -47,7 +47,11 @@ jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => 
 jest.mock('@/lib/media/media-durations', () => ({ getMediaDurationsByUrl: jest.fn(async () => new Map([['https://cdn/x/clip.mp4', 61]])) }))
 jest.mock('@/services/cloud-tasks-service', () => ({ CloudTasksService: { cancelScheduledPost: jest.fn(async () => undefined) } }))
 jest.mock('@/lib/platforms/youtube/consent-notify', () => ({ notifyYouTubeConsentPending: jest.fn(async () => true) }))
+jest.mock('@/lib/youtube-uploads/switch', () => ({ youtubePageEnabled: jest.fn(() => false) }))
+jest.mock('@/lib/youtube-uploads/approver', () => ({ ownsYouTubeApproval: jest.fn(async (uid: string) => uid === 'owner-1') }))
 
+import { youtubePageEnabled } from '@/lib/youtube-uploads/switch'
+import { ownsYouTubeApproval } from '@/lib/youtube-uploads/approver'
 import { youtubeSendGate } from '@/lib/posts/youtube-send-gate'
 import {
   hasValidYouTubeConsent,
@@ -93,6 +97,7 @@ async function refusal(promise: Promise<unknown>) {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  ;(youtubePageEnabled as jest.Mock).mockReturnValue(false)
   posts = { y1: youtubePost(), li: { ...youtubePost(), platform: 'linkedin' } }
   consents = []
 })
@@ -175,6 +180,17 @@ describe('youtubeSendGate', () => {
   it('counts the Approve page as the yes', async () => {
     const result = await gate('y1', 'approval_app')
     expect(result && 'write' in result && result.write.field.source).toBe('app')
+  })
+
+  it('with the YouTube page on, a person\'s click counts only from the owner or whoever connected the channel', async () => {
+    ;(youtubePageEnabled as jest.Mock).mockReturnValue(true)
+    expect(await refusal(gate('y1', 'web_create'))).toMatchObject({ code: 'youtube_approver_only' })
+    expect(ownsYouTubeApproval).toHaveBeenCalledWith('user-1', 'ws-1', 'yt-1')
+    ;(ownsYouTubeApproval as jest.Mock).mockResolvedValueOnce(true)
+    expect(await gate('y1', 'web_create')).toHaveProperty('write')
+    // The yes given in an AI chat is as it was.
+    const chat = await gate('y1', 'internal_publish', agentYouTubeOptions({ youtubeConsent: { userConsented: true }, routineId: null, actorId: 'user-1' }))
+    expect(chat && 'write' in chat && chat.write.field.source).toBe('chat')
   })
 
   it('holds a routine\'s YouTube post for the owner, and never sends it', async () => {

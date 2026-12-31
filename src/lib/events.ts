@@ -372,6 +372,19 @@ export const EVENTS = {
   YOUTUBE_CONSENT_INVALIDATED: 'youtube_consent_invalidated',
   YOUTUBE_CONSENT_EMAIL_SENT: 'youtube_consent_email_sent',
 
+  // Videos approved on the YouTube page (`src/lib/youtube-uploads/`), which are
+  // not posts and never send `post_*` events. `youtube_upload_approved`: one
+  // video's approval (`now`: at once; `edited`: a new approval of one already
+  // approved). `youtube_upload_canceled`: taken back before it went up.
+  // `youtube_upload_published` and `youtube_upload_failed` (`problem`: what the
+  // owner has to do) are its outcomes.
+  YOUTUBE_UPLOAD_APPROVED: 'youtube_upload_approved',
+  YOUTUBE_UPLOAD_CANCELED: 'youtube_upload_canceled',
+  YOUTUBE_UPLOAD_PUBLISHED: 'youtube_upload_published',
+  YOUTUBE_UPLOAD_FAILED: 'youtube_upload_failed',
+  // One of the YouTube page's emails to the owner (`kind`: `reminder`, `failure` or `summary`).
+  YOUTUBE_PAGE_EMAIL_SENT: 'youtube_page_email_sent',
+
   // Recurring posts and the evergreen queue (`src/lib/posts/recurrence/`).
   // `recurrence_created` when a post is set to repeat or marked evergreen
   // (`kind`, `platform`, `set_surface`); the hourly cron then records each post

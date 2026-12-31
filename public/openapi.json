@@ -6254,7 +6254,7 @@
       "post": {
         "operationId": "createWebhook",
         "summary": "Register an https URL to receive signed events. Answers the signing secret once.",
-        "description": "Deliveries are POSTs with Standard Webhooks headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`). Failed deliveries are retried with backoff for about an hour; 20 undelivered events in a row disable the endpoint. At most 5 per workspace.\n\nScope: `write`.\n\nDocs: https://antwork.io/docs/api/webhooks",
+        "description": "Deliveries are POSTs with Standard Webhooks headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`). Failed deliveries are retried with backoff for about an hour; 20 undelivered events in a row disable the endpoint. At most 5 per workspace. Nothing is sent about YouTube posts or channels, which are not on this API.\n\nScope: `write`.\n\nDocs: https://antwork.io/docs/api/webhooks",
         "x-antwork-scope": "write",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/webhooks"

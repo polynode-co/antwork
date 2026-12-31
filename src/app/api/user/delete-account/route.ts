@@ -14,6 +14,7 @@ import { EVENTS } from '@/lib/events';
 import { parseDeletionReason } from '@/lib/account-deletion-reasons';
 import { isBillingOff, stripeSecretKey } from '@/lib/billing/billing-off';
 import { REVIEW_BONUSES_COLLECTION } from '@/lib/billing/review-bonus';
+import { eraseYouTubeDataOfUser } from '@/lib/youtube-data/sweep';
 
 /**
  * User-initiated account deletion endpoint
@@ -50,7 +51,12 @@ export async function POST(request: NextRequest) {
       source: 'user-initiated',
     });
 
-    // Before anything is deleted, while the context still exists to read.
+    // YouTube data first, and nothing else until it is gone: a failure here
+    // leaves the account in place to try again, with every channel already
+    // marked for the sweep to finish (`youtube-data/sweep.ts`).
+    await eraseYouTubeDataOfUser(userId);
+
+    // Before the rest is deleted, while the context still exists to read.
     await captureAccountDeleted(db, userId, reason, reasonOther);
 
     // Delete Stripe customer and subscriptions first (before Firestore cleanup)
@@ -281,6 +287,10 @@ async function deleteAllUserData(userId: string): Promise<void> {
 
     // Delete social accounts
     await deleteCollection(db, 'social_accounts', 'ownerId', userId);
+
+    // A connect that never finished: it holds the tokens and accounts its
+    // picker offered.
+    await deleteCollection(db, 'oauth_sessions', 'userId', userId);
 
     // Delete MCP OAuth grants (agent-service `oauth_refresh_tokens`, keyed by
     // `user_id`) so the user's AI connection is revoked on account deletion.

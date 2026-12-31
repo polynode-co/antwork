@@ -3,6 +3,7 @@ import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { parseVideoDetails } from '@/lib/media/video-details';
 import { mediaKindFromSource, mediaNameFromSource, registerMedia } from '@/lib/media/library';
 import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-limit';
 
@@ -18,7 +19,8 @@ import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-l
  * Until 2026-10-24 the agent wrote its own, thinner record
  * (`register_media_record`).
  *
- * Body: { actorId, url, mimeType, urlHint?, durationSeconds?, size? }
+ * Body: { actorId, url, mimeType, urlHint?, durationSeconds?, size?, details? } (`details`: a video's
+ *       title, description and suggestedAt)
  * 200:  { mediaId, type }
  * 402:  { error: 'storage_limit_reached', ... } — the backstop: the agent asks
  *       `storage-check` before it stores, so this answers only a race, and
@@ -48,6 +50,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         { status: 400 }
       );
     }
+    const details = parseVideoDetails((body.details ?? {}) as Record<string, unknown>);
+    // error-reporting: log-only — details the agent checks before it stores a file, refused with a code.
+    if (!details.ok) return NextResponse.json({ error: 'invalid_arguments', message: details.message }, { status: 400 });
     if (!(await isWorkspaceMember(actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
@@ -72,6 +77,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       size: typeof size === 'number' ? size : undefined,
       // A length is kept for a video record only, as the agent kept it.
       durationSeconds: type === 'video' ? durationSeconds : null,
+      savedVia: 'ai',
+      details: details.details,
     });
     return NextResponse.json({ mediaId, type });
   } catch (error) {

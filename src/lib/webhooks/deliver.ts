@@ -4,6 +4,7 @@ import { ssrfSafePost, SsrfError } from '@/lib/ssrf-safe-fetch';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { log } from '@/lib/log';
+import { isYouTubePlatform } from '@/lib/api-v1/youtube-off-api';
 import { openWebhookSecret } from './secret';
 import { webhookHeaders } from './sign';
 import { forgetWebhookEndpoints } from './emit';
@@ -46,8 +47,16 @@ function retryableStatus(status: number): boolean {
   return status === 408 || status === 429 || status >= 500;
 }
 
+/** The platform of the post or account an event carries, if it carries one. */
+function eventPlatform(data: Record<string, unknown> | undefined): unknown {
+  const subject = (data?.post ?? data?.account) as { platform?: unknown } | undefined;
+  return subject?.platform;
+}
+
 /** `attempt` is 1-based: Cloud Tasks' `X-CloudTasks-TaskRetryCount` + 1. */
 export async function deliverWebhook(task: DeliveryTask, attempt: number): Promise<DeliveryResult> {
+  // `emit.ts` queues none of these; this stops one queued earlier, or its retry.
+  if (isYouTubePlatform(eventPlatform(task.event.data))) return { retry: false, outcome: 'skipped' };
   const db = getAdminDb();
   const ref = db.collection(WEBHOOK_ENDPOINTS_COLLECTION).doc(task.endpointId);
   const snap = await ref.get();

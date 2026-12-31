@@ -19,12 +19,13 @@
  *   which is `secrets.token_urlsafe(32)` and what the agent's `_TICKET_ID` accepts;
  * - `uid`, `wid`, `post_ids` (at most `MAX_TICKET_POSTS`), `expireAt` (a
  *   Firestore timestamp `UPLOAD_TICKET_TTL_SECONDS` out), `used: false`,
- *   `createdAt` (server time).
+ *   `createdAt` (server time), and `details` when the caller described the video.
  */
 
 import { randomBytes } from 'crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
+import type { VideoDetails } from './video-details';
 import { MAX_IMAGE_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES } from './upload-limits';
 
 export const UPLOAD_TICKETS_COLLECTION = 'upload_tickets';
@@ -67,6 +68,8 @@ export async function mintUploadTicket(input: {
   userId: string;
   workspaceId: string;
   postIds: string[];
+  /** A video's title, description and suggested time, saved with it when the bytes arrive. */
+  details?: Partial<VideoDetails>;
   now?: Date;
 }): Promise<MintedTicket> {
   const ticketId = randomBytes(32).toString('base64url');
@@ -82,6 +85,7 @@ export async function mintUploadTicket(input: {
       expireAt: Timestamp.fromDate(expiresAt),
       used: false,
       createdAt: FieldValue.serverTimestamp(),
+      ...(input.details && Object.keys(input.details).length ? { details: input.details } : {}),
     });
   return { ticketId, uploadUrl: `${agentPublicUrl()}/uploads/${ticketId}`, expiresAt, postIds };
 }

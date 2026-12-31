@@ -405,6 +405,7 @@ function EventsReference({ t }: { t: T }) {
           </li>
         ))}
       </ul>
+      <p className="font-sans text-[12px] text-ink-muted">{t('noYouTube')}</p>
     </section>
   )
 }
