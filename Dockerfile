@@ -2,7 +2,7 @@
 # Active LTS line (since 2026-10-28); 26.14.0 (2026-11-30) keeps the fixes of the
 # 26.13.1 security release (HTTP/2 and TLS CVEs) and of 26.12.1 (Brotli,
 # CVE-2026-111497). Bump it on each Node security release.
-FROM node:26.14.0-alpine AS base
+FROM node:26.15.1-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
