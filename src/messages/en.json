@@ -6826,8 +6826,8 @@
         "requirement": "Requires a Professional account (Business or Creator). Personal account? Switch for free in the Instagram app: Settings > Account type and tools > Switch to professional account > Creator."
       },
       "tiktok": {
-        "description": "Connect your TikTok account to post videos",
-        "requirement": "Video posts only."
+        "description": "Connect your TikTok account to post videos and photos",
+        "requirement": "A video or photos on every post."
       },
       "pinterest": {
         "description": "Connect your Pinterest account to create pins",
@@ -7473,8 +7473,8 @@
         "guide": "Create a Page or get access to one"
       },
       "tiktok": {
-        "need": "Video posts only.",
-        "needBody": "One video per post, and text alone will not publish.",
+        "need": "A video or photos on every post.",
+        "needBody": "One video or up to 35 photos per post, never both, and text alone will not publish.",
         "step1Title": "Connect",
         "step1Body": "Press Connect TikTok and sign in with the account you want to post from.",
         "step2Title": "Authorize Antwork",

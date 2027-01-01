@@ -6826,8 +6826,8 @@
         "requirement": "Necesitas una cuenta profesional (empresa o creador). ¿Tu cuenta es personal? Cámbiala gratis en la app de Instagram: Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador."
       },
       "tiktok": {
-        "description": "Conecta tu cuenta de TikTok para publicar videos",
-        "requirement": "Solo publicaciones de vídeo."
+        "description": "Conecta tu cuenta de TikTok para publicar vídeos y fotos",
+        "requirement": "Un vídeo o fotos en cada publicación."
       },
       "pinterest": {
         "description": "Conecta tu cuenta de Pinterest para crear pines",
@@ -7473,8 +7473,8 @@
         "guide": "Crear una página o conseguir acceso"
       },
       "tiktok": {
-        "need": "Solo publicaciones de vídeo.",
-        "needBody": "Un vídeo por publicación, y el texto solo no se publica.",
+        "need": "Un vídeo o fotos en cada publicación.",
+        "needBody": "Un vídeo o hasta 35 fotos por publicación, nunca ambos, y el texto solo no se publica.",
         "step1Title": "Conecta",
         "step1Body": "Pulsa Conectar TikTok e inicia sesión con la cuenta desde la que quieres publicar.",
         "step2Title": "Autoriza Antwork",

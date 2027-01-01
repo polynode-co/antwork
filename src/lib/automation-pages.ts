@@ -2964,8 +2964,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'TikTok accepts 9:16, 16:9 and 1:1. YouTube Shorts takes 9:16 and nothing else, so a cut that posts here will not always go straight to Shorts, and the agent checks before it tries.',
         },
         {
-          title: 'One video, and that is the whole post',
-          body: 'No images, no carousel, no text-only post. If you ask for a set, the agent tells you at the drafting step rather than building something the publisher will reject.',
+          title: 'One video or up to 35 photos, never both',
+          body: 'No text-only post, and no mix of video and photos. If you ask for a mix, the agent tells you at the drafting step rather than building something the publisher will reject.',
         },
         {
           title: 'The largest frame of any platform here',
@@ -3005,7 +3005,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Delete a video once it is live',
         'Post anything you have not approved',
       ],
-      card: { who: 'Public, through Direct Post', posts: 'Video posts' },
+      card: { who: 'Public, through Direct Post', posts: 'A video or photos' },
       prompts: [
         'Write a TikTok caption for this video, with a hook in the first line.',
         'Schedule this TikTok for Friday at 6pm.',
@@ -3025,8 +3025,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'TikTok admite 9:16, 16:9 y 1:1. YouTube Shorts solo admite 9:16, así que un montaje que entra aquí no siempre sirve tal cual para Shorts, y el agente lo comprueba antes de intentarlo.',
         },
         {
-          title: 'Un vídeo, y esa es toda la publicación',
-          body: 'Ni imágenes, ni carrusel, ni publicación solo de texto. Si pides un conjunto, el agente te lo dice al redactar en vez de armar algo que el publicador va a rechazar.',
+          title: 'Un vídeo o hasta 35 fotos, nunca ambos',
+          body: 'Ni publicación solo de texto, ni mezcla de vídeo y fotos. Si pides una mezcla, el agente te lo dice al redactar en vez de armar algo que el publicador va a rechazar.',
         },
         {
           title: 'El fotograma más grande de todas las de aquí',
@@ -3066,7 +3066,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Borrar un vídeo ya publicado',
         'Publicar nada que no hayas aprobado',
       ],
-      card: { who: 'En público, con Direct Post', posts: 'Publicaciones de vídeo' },
+      card: { who: 'En público, con Direct Post', posts: 'Un vídeo o fotos' },
       prompts: [
         'Escribe un pie de TikTok para este vídeo con un gancho en la primera línea.',
         'Programa este TikTok para el viernes a las 18:00.',
