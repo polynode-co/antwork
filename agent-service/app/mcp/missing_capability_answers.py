@@ -158,6 +158,25 @@ _READ_COMMENTS = (
     r"repl(y|ies|ying)|respond\w*|leer|ver|responder)\b[^.]{0,40}\b(comments?|comentarios?)\b"
 )
 
+# Posts the user saved or bookmarked on a network. Not the bookmark count of a
+# post, and not what is saved in Antwork: a draft, an idea, a library file.
+_NETWORK = r"(instagram|ig|facebook|fb|linkedin|threads|x|twitter|tiktok|pinterest|youtube|bluesky|mastodon|reddit)"
+_COUNT = r"(counts?|metrics?|numbers|rates?|totals?|stats|analytics)"
+_SAVED_ITEMS = r"(posts?|tweets?|reels?|videos?|pins?|threads?|collections?|tab|folders?|items)"
+_SAVED_POSTS = (
+    r"^(?![\s\S]*\b(metrics?|analytics|insights?|impressions|how many)\b)[\s\S]*("
+    rf"\bbookmarks\b(?! ({_COUNT}|(on|of|for|per|from) (\S+ ){{0,3}}(posts?|tweets?))\b)"
+    rf"|\b(my|the|their|user['’]s|a|an|last|latest|newest|recent|private|saved|{_NETWORK}) bookmark\b(?! {_COUNT}\b)"
+    rf"|\bbookmarked (\w+ ){{0,2}}{_SAVED_ITEMS}\b"
+    rf"|\b{_SAVED_ITEMS} (that )?(i|we|they|the user)( have|['’]ve| has)? bookmarked\b)"
+    # "Saved posts" alone can be Antwork drafts: a read verb and a network say which.
+    r"|^(?![\s\S]*\bsaved\b[^.]{0,40}\b((in|to|from|inside) (antwork|the (media )?library)|(as|still) (a )?drafts?)\b)"
+    rf"(?=[\s\S]*\b{_NETWORK}\b)[\s\S]*\b(read\w*|retriev\w*|fetch\w*|see|view\w*|get|pull\w*|list\w*|show\w*|"
+    r"access\w*|check\w*|open\w*|browse\w*|search\w*|find|import\w*|summari[sz]\w*|analy[sz]\w*)\b[^.]{0,60}("
+    rf"\bsaved (({_NETWORK}|feed|public) ){{0,2}}{_SAVED_ITEMS}\b"
+    rf"|\b{_SAVED_ITEMS} (that )?(i|we|they|the user)( have|['’]ve| has)? saved\b)"
+)
+
 # (patterns that must all match, answer). First match wins per topic; at most
 # three topics are answered, in this order.
 _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
@@ -465,6 +484,14 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "gets instagram_reconnect_for_discovery with the reconnect link. It does not search "
         "Instagram by hashtag or keyword, read Stories, view counts or the comments "
         "themselves, or download the video or image: each post's link opens it on Instagram.",
+    ),
+    (
+        # #540: says what Antwork does, not what each network's API allows.
+        (_SAVED_POSTS,),
+        "Antwork does not read the posts a user has saved or bookmarked on a network (X "
+        "bookmarks, Instagram saved posts and collections): they are in that network's own "
+        "app. To work from one, the user opens it there and pastes the post's text or link "
+        "in this chat.",
     ),
     (
         # Asks to read the X home timeline or an account's liked posts kept
