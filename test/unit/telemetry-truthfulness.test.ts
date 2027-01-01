@@ -25,6 +25,7 @@ const PANEL = read('src/components/onboarding/install-panel.tsx');
 const PUBLISH = read('src/app/api/posts/publish/[platform]/route.ts');
 const CRON = read('src/app/api/cron/refresh-tokens/route.ts');
 const REFRESH_SERVICE = read('src/lib/services/token-refresh-service.ts');
+const TOKEN_EXPIRED = read('src/lib/socials/token-expired-event.ts');
 const EVENTS_FILE = read('src/lib/events.ts');
 
 describe('ai_connect_stalled only fires when nothing arrived', () => {
@@ -88,11 +89,15 @@ describe('post_publish_failed counts each failure once', () => {
 });
 
 describe('a connection dying is counted', () => {
-  it('emits one event per failed refresh, not just an aggregate', () => {
-    const loop = CRON.slice(CRON.indexOf('for (const r of result.results)'));
-    expect(loop).toContain('EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRED');
-    expect(loop).toContain('r.ownerId');
-    expect(loop).toContain('r.platform');
+  it('emits one event per connection that died, not one per nightly retry', () => {
+    // Recorded where the account changes state. In the cron's loop it counted
+    // the same dead account again every night (`instagram-token-revoked.test.ts`
+    // runs two nights).
+    expect(REFRESH_SERVICE).toContain('await recordTokenExpired(account, errorMessage)');
+    expect(TOKEN_EXPIRED).toContain('EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRED');
+    expect(TOKEN_EXPIRED).toContain('account.ownerId');
+    expect(TOKEN_EXPIRED).toContain('platform: account.platform');
+    expect(CRON).not.toContain('EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRED');
   });
 
   it('attributes to a person, which the aggregate could not', () => {

@@ -3,8 +3,6 @@ import { refreshExpiringTokens } from '@/lib/services/token-refresh-service';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
-import { captureServer } from '@/lib/server-analytics';
-import { EVENTS } from '@/lib/events';
 import { claimCronLease } from '@/lib/cron-lease';
 
 export const dynamic = 'force-dynamic';
@@ -67,25 +65,11 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // One event per connection that died, so the thing the counters below
-    // cannot express — WHICH users lost WHICH platform — is countable and
-    // segmentable. The aggregate `tokens_failed` alone is not acted on,
-    // because a number in a log line has no owner.
-    //
-    // Sequential rather than Promise.all: this runs nightly, and `captureServer` flushes per
-    // call, so concurrency buys
-    // nothing worth the burst.
-    for (const r of result.results) {
-      if (r.success) continue;
-      await captureServer(r.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRED, {
-        platform: r.platform,
-        account_id: r.accountId,
-        // The provider's own words, which is what says whether this is
-        // recoverable by reconnecting or something we broke.
-        reason: r.error ?? null,
-      });
-    }
-    
+    // WHICH users lost WHICH platform is `social_account_token_expired`, which
+    // `token-refresh-service` records when an account changes state. Recorded
+    // here per failed refresh, it counted the same dead account every night.
+
+
     // This job had no outcome telemetry at all, so a run where every refresh
     // failed returned 200 and emitted nothing. Its own catch block names the
     // consequence: a silent failure here quietly expires users' social

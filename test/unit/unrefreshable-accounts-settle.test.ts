@@ -31,7 +31,7 @@ describe('the state gets recorded', () => {
       // the skip below can never engage.
       const upTo = SOURCE.slice(0, SOURCE.indexOf(outcome));
       const nearby = upTo.slice(-260);
-      expect([outcome, nearby.includes('await markUnrefreshable(account)')]).toEqual([
+      expect([outcome, nearby.includes('await markUnrefreshable(account, error)')]).toEqual([
         outcome,
         true,
       ]);

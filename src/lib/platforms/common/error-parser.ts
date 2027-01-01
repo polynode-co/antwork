@@ -434,6 +434,19 @@ export function isMetaSessionExpired(message: string): boolean {
     !isInstagramCheckpoint(message) && !isFacebookCheckpoint(message)
 }
 
+/**
+ * Meta refusing to refresh a token it will never accept again, read from the
+ * Graph error body: code 190 with no subcode (Instagram also sends `0`) or a
+ * revoked one. By code, because the wordings differ and some name neither
+ * "expired" nor "invalid" ("The user has not authorized application …").
+ * Never a checkpoint, which is a 190 too but leaves the token good.
+ */
+export function isMetaRefreshRevoked(body: string): boolean {
+  if (!isMetaTokenError(body) || isInstagramCheckpoint(body) || isFacebookCheckpoint(body)) return false
+  const subcode = graphSubcode(body)
+  return !subcode || META_REVOKED_TOKEN_SUBCODES.has(subcode)
+}
+
 const META_PLATFORM_NAMES: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', threads: 'Threads' }
 
 /** `isMetaSessionExpired` on a Meta platform: the platform's name for the advice, else null. */
