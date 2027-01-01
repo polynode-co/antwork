@@ -1,5 +1,6 @@
 import { adminNotice } from './admin-notice'
 import { postApproved, postChangesRequested } from './approval-decided'
+import { checkoutReminder } from './checkout-reminder'
 import { connectAbandoned } from './connect-abandoned'
 import { connectedAiNoAccount } from './connected-ai-no-account'
 import { connectedAiNoDraft } from './connected-ai-no-draft'
@@ -68,6 +69,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   freeGraceEnding,
   freeGraceEndingToday,
   freeGraceEnded,
+  checkoutReminder,
   subscribedThankYou,
   testimonialAsk,
   proTrialEnding,
