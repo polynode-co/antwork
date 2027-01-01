@@ -614,8 +614,9 @@ export const EVENTS = {
 
   // A connection died on its own, which is different from a user ending it.
   //
-  // Emitted by the nightly refresh cron, once per account whose refresh failed.
-  // That job deliberately does NOT name its counters `attempted`/`failed`,
+  // Recorded when an account's refresh is first refused (`recordTokenExpired`),
+  // whichever job or read meets it, and not again while it stays that way.
+  // The nightly refresh cron deliberately does NOT name its counters `attempted`/`failed`,
   // because the cron dead-run and failure-rate metrics would then fire every night
   // — a user revoking our app is not this job failing, and the comment in
   // `api/cron/refresh-tokens` argues that correctly.

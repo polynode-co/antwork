@@ -2,6 +2,9 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { metaErrorReason } from '@/lib/socials/seeded-accounts';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
+import { isInstagramCheckpoint, isMetaRefreshRevoked } from '@/lib/platforms/common/error-parser';
+import { recordTokenExpired } from '@/lib/socials/token-expired-event';
+import { emitAccountEvent } from '@/lib/webhooks/emit';
 import { isUnifiedLogin } from './graph-host';
 
 const adminDb = getAdminDb();
@@ -83,7 +86,8 @@ export async function refreshInstagramToken(account: SocialAccount): Promise<str
     // If refresh fails, token might be expired (can't refresh expired tokens)
     if (refreshResponse.status === 400 || refreshResponse.status === 401) {
       const errorTextLower = errorText.toLowerCase();
-      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+      const saysExpired = errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'));
+      if (isMetaRefreshRevoked(errorText) || (saysExpired && !isInstagramCheckpoint(errorText))) {
         // Mark account as needing reconnection
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         // Flag it, do not dismantle it. Setting `isActive: false` removes the
@@ -101,7 +105,18 @@ export async function refreshInstagramToken(account: SocialAccount): Promise<str
         // Meta's reason rides along (a password change, the app removed, a
         // deleted account), so the logs say why the token died.
         const reason = metaErrorReason(errorText);
-        throw new Error(`Instagram access token has expired and cannot be refreshed. Please reconnect your Instagram account in Settings > Social Connections.${reason ? ` (Instagram said: ${reason})` : ''}`);
+        const message = `Instagram access token has expired and cannot be refreshed. Please reconnect your Instagram account in Settings > Social Connections.${reason ? ` (Instagram said: ${reason})` : ''}`;
+
+        // Announced here, because a publish or a metrics read can meet the
+        // refusal before the crons, which then skip the account. The status
+        // moves in memory too, so `token-refresh-service` does not announce
+        // the same change again.
+        if (account.tokenHealthStatus !== 'needs_reconnection') {
+          account.tokenHealthStatus = 'needs_reconnection';
+          await emitAccountEvent('account.needs_reconnect', account.id, account.workspaceId);
+          await recordTokenExpired(account, message);
+        }
+        throw new Error(message);
       }
     }
     

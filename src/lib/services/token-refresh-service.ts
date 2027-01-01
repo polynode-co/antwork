@@ -19,6 +19,7 @@ import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
 import { isInstagramTokenExpired } from '@/lib/platforms/instagram/token';
 import { isThreadsTokenExpired } from '@/lib/platforms/threads/token';
 import { emitAccountEvent } from '@/lib/webhooks/emit';
+import { recordTokenExpired } from '@/lib/socials/token-expired-event';
 
 const adminDb = getAdminDb();
 
@@ -196,7 +197,7 @@ export function needsTokenRefresh(account: SocialAccount): boolean {
  * `tokenHealthStatus: 'healthy'` again, so it self-heals the moment the user
  * reconnects.
  */
-async function markUnrefreshable(account: SocialAccount): Promise<void> {
+async function markUnrefreshable(account: SocialAccount, reason: string): Promise<void> {
   if (account.tokenHealthStatus === 'needs_reconnection') return;
   try {
     await adminDb.collection('social_accounts').doc(account.id).update({
@@ -204,6 +205,7 @@ async function markUnrefreshable(account: SocialAccount): Promise<void> {
       lastHealthCheckAt: Timestamp.now(),
     });
     await emitAccountEvent('account.needs_reconnect', account.id, account.workspaceId);
+    await recordTokenExpired(account, reason);
   } catch (error) {
     // error-reporting: log-only — failing to record the state must not turn one
     // unrefreshable account into a failed run for everyone after it.
@@ -283,12 +285,9 @@ async function attemptRefresh(
   const refreshFn = REFRESH_FUNCTIONS[account.platform];
   
   if (!refreshFn) {
-    await markUnrefreshable(account);
-    return {
-      success: false,
-      error: `Token refresh not supported for ${account.platform} accounts`,
-      outcome: 'unsupported',
-    };
+    const error = `Token refresh not supported for ${account.platform} accounts`;
+    await markUnrefreshable(account, error);
+    return { success: false, error, outcome: 'unsupported' };
   }
   
   // NOT `if (!account.refreshToken)`.
@@ -311,12 +310,9 @@ async function attemptRefresh(
   // `REFRESH_FUNCTIONS` already answers "can this platform refresh". Asking a
   // second, wrong question is what broke it.
   if (PLATFORMS_NEEDING_REFRESH_TOKEN.has(account.platform) && !account.refreshToken) {
-    await markUnrefreshable(account);
-    return {
-      success: false,
-      error: `No refresh token available for ${account.platform} account`,
-      outcome: 'no_refresh_token',
-    };
+    const error = `No refresh token available for ${account.platform} account`;
+    await markUnrefreshable(account, error);
+    return { success: false, error, outcome: 'no_refresh_token' };
   }
   
   try {
@@ -369,8 +365,13 @@ async function attemptRefresh(
     
     await accountRef.update(updateData);
     // Once per transition: the cron retries a dead account every night.
-    if (updateData.tokenHealthStatus !== 'healthy' && updateData.tokenHealthStatus !== account.tokenHealthStatus) {
+    if (updateData.tokenHealthStatus === 'healthy') {
+      // A checkpoint leaves the status `healthy`, so its mark is the state: the
+      // night that sets it is counted, the retries while it stands are not.
+      if (!account.instagramCheckpointAt) await recordTokenExpired(account, errorMessage);
+    } else if (updateData.tokenHealthStatus !== account.tokenHealthStatus) {
       await emitAccountEvent('account.needs_reconnect', account.id, account.workspaceId);
+      await recordTokenExpired(account, errorMessage);
     }
     
     return {
