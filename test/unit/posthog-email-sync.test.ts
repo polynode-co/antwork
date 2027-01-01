@@ -162,6 +162,45 @@ describe('lifecycle email sync', () => {
     expect(calls.map((c) => c.method)).toEqual(['GET', 'PATCH', 'GET'])
   })
 
+  it('writes the first copy into a switched-off workflow made from html alone, and leaves it off', async () => {
+    // PostHog wraps an email saved with only html in a one-block design, with
+    // no body background (`workflows-get` leaves the design out unless asked).
+    const placeholder = flow({ status: 'draft' })
+    Object.assign(placeholder.actions[0].config.inputs.email.value, {
+      subject: 'PLACEHOLDER',
+      preheader: '',
+      text: 'Placeholder',
+      design: {
+        body: {
+          id: 'html-wrap-body',
+          rows: [
+            {
+              id: 'html-wrap-row',
+              columns: [{ id: 'html-wrap-column', contents: [{ id: 'html-wrap-content', type: 'html', values: { html: '<p>Placeholder</p>' } }] }],
+            },
+          ],
+          values: {},
+        },
+      },
+    })
+    const { api, calls } = fakeApi(placeholder)
+    const [result] = await syncLifecycleEmails([email], api, { apply: true })
+    expect(result.status).toBe('updated')
+    // One write, to the email step only: no publish, and nothing that could carry a status.
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      'GET /hog_flows/flow-1/',
+      'PATCH /hog_flows/flow-1/actions/email_user/email/',
+      'GET /hog_flows/flow-1/',
+    ])
+    const body = calls[1].body as Record<string, unknown>
+    expect(Object.keys(body).sort()).toEqual(['base_updated_at', 'email_patch', 'operations'])
+    expect(body.operations).toEqual([
+      { op: 'update_content', id: 'html-wrap-content', patch: { values: { html: email.html } } },
+      { op: 'update_body', patch: { values: { backgroundColor: '#ffffff' } } },
+    ])
+    expect(body.email_patch).toMatchObject({ subject: email.subject, preheader: email.preheader, text: email.text })
+  })
+
   describe('a workflow whose trigger and mask git owns', () => {
     const workflow = {
       trigger: {

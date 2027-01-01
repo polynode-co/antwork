@@ -182,9 +182,15 @@ describe('checkout reminder email', () => {
     }
   }
 
-  it('is registered, from Iker, and has no workflow in PostHog yet', () => {
+  it('is registered, from Iker, and targets the email step of its workflow', () => {
     expect(LIFECYCLE_EMAILS).toContain(checkoutReminder)
-    expect(checkoutReminder.target).toEqual({ kind: 'unpublished' })
+    expect(checkoutReminder.target).toEqual({
+      kind: 'hog_flow_action',
+      id: '01a2d0ba-c498-0000-5d5f-13c5b0068a42',
+      actionId: 'email_checkout_reminder',
+    })
+    // The step the sync writes is the one the workflow definition sends from.
+    expect(checkoutReminder.target.kind === 'hog_flow_action' && actions.get(checkoutReminder.target.actionId)?.type).toBe('function_email')
     expect(checkoutReminder.sender).toBe('iker')
   })
 

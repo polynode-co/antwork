@@ -1366,7 +1366,9 @@
       "key": "checkout-reminder",
       "name": "Billing — checkout not finished",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "01a2d0ba-c498-0000-5d5f-13c5b0068a42",
+        "actionId": "email_checkout_reminder"
       },
       "subject": "{% if person.properties.locale == 'es' %}¿Sigues pensando en {% if event.properties.plan == 'builder' %}Pro{% elsif event.properties.plan == 'business' %}Business{% elsif event.properties.plan == 'scale' %}Scale{% elsif event.properties.plan == 'agency' %}Agency{% else %}mejorar tu plan{% endif %}?{% else %}Still thinking about {% if event.properties.plan == 'builder' %}Pro{% elsif event.properties.plan == 'business' %}Business{% elsif event.properties.plan == 'scale' %}Scale{% elsif event.properties.plan == 'agency' %}Agency{% else %}upgrading{% endif %}?{% endif %}",
       "preheader": "{% if person.properties.locale == 'es' %}Retómalo donde lo dejaste o cuéntame qué te frenó.{% else %}Pick up where you left off, or tell me what stopped you.{% endif %}",

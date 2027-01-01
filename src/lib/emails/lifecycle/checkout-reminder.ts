@@ -72,14 +72,14 @@ function render(locale: Locale): LocalizedEmail {
  * Iker with the way back to the same plan and period, and a question they
  * answer by replying (the sender address is his, see `SENDER_NAMES`).
  *
- * Its workflow is {@link CHECKOUT_REMINDER_WORKFLOW}. Not in PostHog yet: the
- * workflow is created there from that definition, then this target becomes its
- * address (`hog_flow_action`, `actionId: 'email_checkout_reminder'`).
+ * Its workflow is {@link CHECKOUT_REMINDER_WORKFLOW}, created in prd PostHog
+ * from that definition on 2027-01-01 as a draft. It sends nothing until Iker
+ * enables it there, which comes after a prd deploy has written this copy.
  */
 export const checkoutReminder: LifecycleEmail = {
   key: 'checkout-reminder',
   name: 'Billing — checkout not finished',
-  target: { kind: 'unpublished' },
+  target: { kind: 'hog_flow_action', id: '01a2d0ba-c498-0000-5d5f-13c5b0068a42', actionId: 'email_checkout_reminder' },
   sender: 'iker',
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }
