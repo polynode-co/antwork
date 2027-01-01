@@ -192,8 +192,6 @@ const nextConfig = {
       'recharts',
       'date-fns',
     ],
-    // Optimize CSS loading
-    optimizeCss: true,
   },
   
   // Compiler optimizations

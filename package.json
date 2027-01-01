@@ -78,7 +78,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
-    "critters": "^0.0.25",
     "date-fns": "^4.4.0",
     "domhandler": "^6.0.1",
     "dotenv": "^18.0.10",
@@ -127,6 +126,12 @@
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
+    },
+    "jsdom": {
+      "parse5": "^8.1.1"
+    },
+    "@types/jsdom": {
+      "parse5": "^8.1.1"
     },
     "@firebase/firestore": {
       "@grpc/grpc-js": "^1.14.7"

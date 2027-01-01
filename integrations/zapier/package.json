@@ -26,6 +26,9 @@
     "glob": "^14.0.8",
     "test-exclude": {
       "minimatch": "^11.0.10"
+    },
+    "zapier-platform-core": {
+      "semver": "^7.8.6"
     }
   }
 }
