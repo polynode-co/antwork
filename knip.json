@@ -18,7 +18,6 @@
     "@mdx-js/loader",
     "@mdx-js/react",
     "shiki",
-    "critters",
     "@types/mdx",
     "shadcn"
   ],
