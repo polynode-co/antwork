@@ -537,6 +537,55 @@ def test_search_ask_about_another_persons_post_still_hears_x_search():
     assert 'source="search"' in answer_for(OTHERS_X_POST_ASKS[1])
 
 
+# Reading what the user saved or bookmarked on a network is not offered (#540).
+SAVED_POSTS_ASKS = [
+    "Read the latest private X bookmark.",
+    "Read the user's Instagram Saved posts, bookmarks, or collections.",
+    "Fetch my X bookmarks and draft posts from them",
+    "List my bookmarked tweets",
+    "Summarize the tweets I bookmarked",
+    "Get the reels I saved on Instagram",
+    "Open my Instagram saved collections",
+    "List saved TikTok videos",
+]
+
+SAVED_POSTS_TEXT = "does not read the posts a user has saved or bookmarked"
+
+
+@pytest.mark.parametrize("ask", SAVED_POSTS_ASKS)
+def test_saved_posts_asks_hear_to_paste_the_post(ask):
+    text = answer_for(ask)
+    assert text.startswith(f"Antwork {SAVED_POSTS_TEXT}"), text
+    assert "pastes the post's text or link" in text
+    assert "Say so plainly" in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Save this Instagram post as a draft",
+        "List the saved drafts for Instagram",
+        "List the Instagram posts saved as drafts",
+        "Get the posts I saved in Antwork for LinkedIn",
+        "Show my saved posts",
+        "Schedule the saved posts on Instagram",
+        "Save an idea with links and photos",
+        "List my saved ideas and edit their notes",
+        "Get the videos I saved to the library for TikTok",
+        "Read saves and reach for my Instagram posts",
+        "Read likes, replies and bookmarks on my X posts",
+        "Get the bookmark count of a tweet",
+        "Get X analytics: impressions, likes, bookmarks",
+    ],
+)
+def test_drafts_ideas_and_metrics_do_not_hear_the_saved_posts_answer(ask):
+    assert SAVED_POSTS_TEXT not in answer_for(ask)
+
+
+def test_saving_an_idea_keeps_its_answer():
+    assert answer_for("List my saved ideas and edit their notes").startswith("Saved ideas are editable")
+
+
 # Reading the X home timeline or an account's liked posts is not offered.
 X_TIMELINE_ASKS = [
     "Read my X home timeline (For You) and summarize it",
