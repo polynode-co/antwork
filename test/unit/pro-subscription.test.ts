@@ -2109,6 +2109,17 @@ describe('syncProSubscription: a customer Checkout created', () => {
   })
 })
 
+describe('the event the checkout reminder starts from (#527)', () => {
+  it.each([
+    ['builder', 'month'],
+    ['business', 'year'],
+  ] as const)('opening a %s checkout by the %s says both, for the link back', async (plan, interval) => {
+    userDoc = {}
+    await createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan, interval })
+    expect(eventProps.filter((e) => e.event === 'pro_checkout_started')).toEqual([expect.objectContaining({ plan, interval })])
+  })
+})
+
 describe('EUR alongside USD (#3411)', () => {
   /** A plan item on a multi-currency price: `unit_amount` is always the USD default. */
   const item = (price: string, usdCents: number, extra: Record<string, unknown> = {}) => ({

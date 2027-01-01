@@ -480,7 +480,9 @@ export const EVENTS = {
   // tier's limit. `pro_checkout_started` and `pro_subscribed` carry
   // `offer: 'trial_end_monthly'` when the trial's first month off went on,
   // `offer: 'trial_end_yearly'` when its first year off did
-  // (`billing/trial-end-offer.ts`).
+  // (`billing/trial-end-offer.ts`). `pro_checkout_started` also starts the
+  // one reminder email a day later, whose link back is its `plan` and
+  // `interval` (`emails/lifecycle/checkout-reminder.ts`).
   // X link credits (`x-link-credits.ts`): a pack's checkout opened, and the
   // credits added once Stripe confirmed the payment (`packs`, `credits`).
   X_LINK_CREDITS_CHECKOUT_STARTED: 'x_link_credits_checkout_started',
