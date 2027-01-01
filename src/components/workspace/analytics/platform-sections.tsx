@@ -252,7 +252,7 @@ export interface PostBar {
 
 /**
  * One column per post, stacked by segment, the total on top (X's engagement
- * per post, TikTok's views by video). With a single segment the leader is ink
+ * per post, TikTok's views by post). With a single segment the leader is ink
  * and the rest grey, as the design draws it.
  */
 export function PostColumns({

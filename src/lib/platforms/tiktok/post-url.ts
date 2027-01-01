@@ -80,6 +80,18 @@ export function isTikTokPublishId(id: string | null | undefined): boolean {
 }
 
 /**
+ * Whether a `platformStatus.tiktok` entry is a photo post's: its publish id
+ * starts with `p_`. `publishId` keeps that id after `postId` becomes the
+ * public one; before then `postId` may be the only copy.
+ */
+export function isTikTokPhotoPost(entry: unknown): boolean {
+  if (!entry || typeof entry !== 'object') return false;
+  const { publishId, postId } = entry as { publishId?: unknown; postId?: unknown };
+  const id = publishId ?? postId;
+  return typeof id === 'string' && isTikTokPublishId(id) && id.startsWith('p_');
+}
+
+/**
  * A TikTok username: letters, digits, `.` and `_`, at most 24 characters.
  *
  * The connect asks only for `user.info.basic`, which has no `username`, so the
