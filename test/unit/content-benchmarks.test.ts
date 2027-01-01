@@ -144,6 +144,22 @@ describe('content benchmarks: samples', () => {
     expect(lengthBucket('a'.repeat(1000))).toBe('1000_plus')
   })
 
+  it('splits TikTok photos from TikTok videos, all of them posts with media', () => {
+    const tiktok = (mediaUrls: string[], publishId = 'v_pub_file~v2-1.1') =>
+      post({
+        platform: 'tiktok',
+        content: { text: 'x', mediaUrls },
+        platformStatus: { tiktok: { status: 'success', postId: '7611', publishId } },
+      } as Partial<ScheduledPost>)
+    expect(formatOf(tiktok(['https://s/o/a%2Fb.jpg?alt=media']))).toBe('image')
+    expect(formatOf(tiktok(['https://s/a.jpg', 'https://s/b.jpg']))).toBe('carousel')
+    expect(formatOf(tiktok(['https://s/o/a%2Fb.mp4?alt=media']))).toBe('video')
+    expect(formatOf(tiktok(['https://signed/abc']))).toBe('video')
+    expect(formatOf(tiktok(['https://signed/abc'], 'p_pub_url~v2.1'))).toBe('image')
+    expect(formatOf(post({ platform: 'youtube', content: { text: 'x', mediaUrls: ['https://s/a.jpg'] } }))).toBe('video')
+    expect(sampleOf(post({ platform: 'youtube' }), 'UTC', SINCE)).toMatchObject({ format: 'video', hasMedia: true })
+  })
+
   it("reads the hour and weekday in the workspace's time zone", () => {
     // 2026-11-10 09:00 UTC is a Tuesday, 04:00 in New York.
     expect(sampleOf(post(), 'America/New_York', SINCE)).toMatchObject({ hour: 4, weekday: 'tue' })

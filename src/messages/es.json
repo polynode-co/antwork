@@ -3185,7 +3185,7 @@
         "tiktok": {
           "name": "TikTok",
           "key": {
-            "explain": "Veces que se reprodujeron tus vídeos. TikTok se juzga primero por visualizaciones, luego por compartidos y luego por interacción. Tu agente ordena sus borradores igual."
+            "explain": "Veces que se vieron tus publicaciones. TikTok se juzga primero por visualizaciones, luego por compartidos y luego por interacción. Tu agente ordena sus borradores igual."
           },
           "tiles": {
             "followers": {
@@ -3198,11 +3198,11 @@
             },
             "likes": {
               "label": "Me gusta",
-              "caption": "Me gusta en estos {count} vídeos"
+              "caption": "Me gusta en estas {count} publicaciones"
             },
             "comments": {
               "label": "Comentarios",
-              "caption": "Comentarios en estos {count} vídeos"
+              "caption": "Comentarios en estas {count} publicaciones"
             },
             "engagement": {
               "label": "Interacción",
@@ -3213,8 +3213,8 @@
               "caption": "Interacción sobre visualizaciones"
             },
             "posts": {
-              "label": "Vídeos",
-              "caption": "Publicados con Antwork"
+              "label": "Publicaciones",
+              "caption": "Publicadas con Antwork"
             },
             "watch": {
               "label": "Tiempo de visualización",
@@ -3222,15 +3222,15 @@
             }
           },
           "chart": {
-            "title": "Visualizaciones por vídeo",
-            "note": "TikTok no da visualizaciones diarias de la cuenta, así que cada barra son las visualizaciones de por vida de un vídeo"
+            "title": "Visualizaciones por publicación",
+            "note": "TikTok no da visualizaciones diarias de la cuenta, así que cada barra son las visualizaciones de por vida de una publicación"
           },
           "byGroup": {
             "title": "Por longitud del texto",
             "sub": "Publicaciones de TikTok según la longitud del texto, ordenadas por visualizaciones",
             "group": "Texto",
-            "posts": "Vídeos",
-            "note": "Mejor vídeo"
+            "posts": "Publicaciones",
+            "note": "Mejor publicación"
           },
           "videoLength": {
             "label": "Duración del vídeo",
@@ -3241,8 +3241,8 @@
             "medium": "Textos medios",
             "long": "Textos largos"
           },
-          "topTitle": "Mejores vídeos por visualizaciones",
-          "topPost": "Vídeo",
+          "topTitle": "Mejores publicaciones por visualizaciones",
+          "topPost": "Publicación",
           "heatSub": "Tasa de interacción sobre visualizaciones, solo TikTok",
           "notReported": {
             "watchTime": {
@@ -3263,11 +3263,11 @@
             },
             "followsVisits": {
               "title": "Visitas al perfil y seguidores",
-              "body": "No se dan por vídeo"
+              "body": "No se dan por publicación"
             },
             "dailyViews": {
               "title": "Visualizaciones diarias de la cuenta",
-              "body": "No hay serie de la cuenta, así que el gráfico es por vídeo"
+              "body": "No hay serie de la cuenta, así que el gráfico es por publicación"
             }
           }
         },

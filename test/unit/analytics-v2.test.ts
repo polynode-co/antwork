@@ -2,7 +2,9 @@ import { measured, awaitingPermission, unsupported, type MetricCell } from '@/li
 import type { PerformanceAccount, PerformanceRow } from '@/lib/metrics/performance'
 import type { AccountSeries } from '@/lib/metrics/account-series'
 import type { FollowerAccountSeries } from '@/lib/metrics/follower-series'
+import { assemblePerformance } from '@/lib/metrics/performance-core'
 import { derivePostFormat, firstImageUrl, firstVideoUrl } from '@/lib/metrics/post-format'
+import type { ScheduledPost, SocialAccount } from '@/types/database'
 import {
   bucketPair,
   granularityFor,
@@ -70,9 +72,42 @@ describe('format derivation', () => {
     ).toBe('video')
   })
 
-  it('treats YouTube and TikTok as video whatever the URL says', () => {
-    expect(derivePostFormat('tiktok', ['https://signed/abc'])).toBe('video')
+  it('treats YouTube as video whatever the URL says', () => {
     expect(derivePostFormat('youtube', [])).toBe('video')
+    expect(derivePostFormat('youtube', ['https://x/a.jpg'])).toBe('video')
+  })
+
+  it('reads a TikTok post as one photo, several photos or a video', () => {
+    expect(derivePostFormat('tiktok', ['https://x/a.jpg'])).toBe('image')
+    expect(derivePostFormat('tiktok', ['https://x/a.jpg', 'https://x/b.webp'])).toBe('carousel')
+    expect(derivePostFormat('tiktok', ['https://x/a.jpg', 'https://signed/abc'])).toBe('carousel')
+    expect(derivePostFormat('tiktok', ['https://firebasestorage.googleapis.com/v0/b/x/o/ws%2Fclip.mp4?alt=media'])).toBe('video')
+  })
+
+  it('reads a TikTok URL that shows no kind as video, unless the publish id is a photo post', () => {
+    const signed = ['https://signed/abc']
+    expect(derivePostFormat('tiktok', signed)).toBe('video')
+    expect(derivePostFormat('tiktok', [])).toBe('video')
+    expect(derivePostFormat('tiktok', signed, { status: 'success', postId: '7611', publishId: 'v_pub_file~v2-1.1' })).toBe('video')
+    // `publishId` stays once `postId` is the public id; until then `postId` may be the only copy.
+    expect(derivePostFormat('tiktok', signed, { status: 'success', postId: '7611', publishId: 'p_pub_url~v2.1' })).toBe('image')
+    expect(derivePostFormat('tiktok', [...signed, 'https://signed/def'], { status: 'success', postId: 'p_pub_url~v2.1' })).toBe('carousel')
+  })
+
+  it('gives a TikTok photo post its thumbnail, in the report rows too', () => {
+    const photo = { status: 'success', postId: '7611', publishId: 'p_pub_url~v2.1' }
+    expect(firstImageUrl(['https://signed/abc'], photo)).toBe('https://signed/abc')
+    expect(firstImageUrl(['https://signed/abc'])).toBeUndefined()
+
+    const doc = (id: string, mediaUrls: string[], tiktok: unknown) =>
+      ({ id, accountId: 'tt', platform: 'tiktok', status: 'published', publishedAt: '2026-12-10T10:00:00.000Z', content: { text: 'x', mediaUrls }, platformStatus: { tiktok } }) as unknown as ScheduledPost
+    const { rows } = assemblePerformance(
+      [doc('photo', ['https://signed/abc'], photo), doc('clip', ['https://x/a.mp4'], { status: 'success', publishId: 'v_pub_file~1' })],
+      [{ id: 'tt', platform: 'tiktok' }] as unknown as SocialAccount[],
+      { from: new Date(0), to: new Date(8.64e15) },
+    )
+    expect(rows.find((r) => r.postId === 'photo')).toMatchObject({ format: 'image', imageUrl: 'https://signed/abc', videoUrl: undefined })
+    expect(rows.find((r) => r.postId === 'clip')).toMatchObject({ format: 'video', imageUrl: undefined, videoUrl: 'https://x/a.mp4' })
   })
 
   it('ignores blank entries', () => {

@@ -3185,7 +3185,7 @@
         "tiktok": {
           "name": "TikTok",
           "key": {
-            "explain": "Times your videos were played. TikTok is judged by views first, then shares, then engagement. Your agent ranks its drafts the same way."
+            "explain": "Times your posts were viewed. TikTok is judged by views first, then shares, then engagement. Your agent ranks its drafts the same way."
           },
           "tiles": {
             "followers": {
@@ -3198,11 +3198,11 @@
             },
             "likes": {
               "label": "Likes",
-              "caption": "Likes on these {count} videos"
+              "caption": "Likes on these {count} posts"
             },
             "comments": {
               "label": "Comments",
-              "caption": "Comments on these {count} videos"
+              "caption": "Comments on these {count} posts"
             },
             "engagement": {
               "label": "Engagement",
@@ -3213,7 +3213,7 @@
               "caption": "Engagement on views"
             },
             "posts": {
-              "label": "Videos",
+              "label": "Posts",
               "caption": "Published through Antwork"
             },
             "watch": {
@@ -3222,15 +3222,15 @@
             }
           },
           "chart": {
-            "title": "Views by video",
-            "note": "TikTok gives no daily account views, so each bar is one video's lifetime views"
+            "title": "Views by post",
+            "note": "TikTok gives no daily account views, so each bar is one post's lifetime views"
           },
           "byGroup": {
             "title": "By caption length",
             "sub": "TikTok posts split by the length of their caption, ranked by views",
             "group": "Caption",
-            "posts": "Videos",
-            "note": "Top video"
+            "posts": "Posts",
+            "note": "Top post"
           },
           "videoLength": {
             "label": "Video length",
@@ -3241,8 +3241,8 @@
             "medium": "Medium captions",
             "long": "Long captions"
           },
-          "topTitle": "Top videos by views",
-          "topPost": "Video",
+          "topTitle": "Top posts by views",
+          "topPost": "Post",
           "heatSub": "Engagement rate on views, TikTok only",
           "notReported": {
             "watchTime": {
@@ -3263,11 +3263,11 @@
             },
             "followsVisits": {
               "title": "Profile visits and follows",
-              "body": "Not reported per video"
+              "body": "Not reported per post"
             },
             "dailyViews": {
               "title": "Daily account views",
-              "body": "No account series, so the chart is per video"
+              "body": "No account series, so the chart is per post"
             }
           }
         },

@@ -2,6 +2,7 @@ import type { ScheduledPost } from '@/types/database'
 import { localSlot, median } from '@/lib/best-times/engine'
 import { reachBasisFor } from '@/lib/metrics/capabilities'
 import { supportsRate, type ReachBasis } from '@/lib/metrics/metric-model'
+import { tiktokPostFormat } from '@/lib/metrics/post-format'
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
 import { threadPartsFor } from '@/lib/platforms/common/thread-chain'
 
@@ -81,8 +82,8 @@ export function postingCadences(posts: ScheduledPost[], since: Date, now: Date):
 }
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
-/** Platforms whose every post is a video. */
-const VIDEO_PLATFORMS = new Set(['tiktok', 'youtube'])
+/** Platforms whose every post carries media: a video, or photos on TikTok. */
+const MEDIA_ONLY_PLATFORMS = new Set(['tiktok', 'youtube'])
 
 /** Character-count buckets of the post's text (the first part, for a thread). */
 export function lengthBucket(text: string): string {
@@ -100,7 +101,8 @@ export function lengthBucket(text: string): string {
 export function formatOf(post: ScheduledPost): Format {
   if (threadPartsFor(post.platformMetadata, post.accountId).length > 0) return 'thread'
   const media = post.content?.mediaUrls?.filter(Boolean) ?? []
-  if (post.platform && VIDEO_PLATFORMS.has(post.platform)) return 'video'
+  if (post.platform === 'youtube') return 'video'
+  if (post.platform === 'tiktok') return tiktokPostFormat(media, post.platformStatus?.tiktok)
   if (media.length === 0) return 'text'
   if (media.length > 1) return 'carousel'
   const kind = detectMediaTypeFromPath(media[0].split('?')[0])
@@ -168,7 +170,7 @@ export function sampleOf(
     length: lengthBucket(post.content?.text ?? ''),
     hour: slot.hour,
     weekday: WEEKDAYS[slot.day] ?? 'mon',
-    hasMedia: VIDEO_PLATFORMS.has(post.platform) || (post.content?.mediaUrls?.filter(Boolean).length ?? 0) > 0,
+    hasMedia: MEDIA_ONLY_PLATFORMS.has(post.platform) || (post.content?.mediaUrls?.filter(Boolean).length ?? 0) > 0,
     cadence: cadences?.get(cadenceKey(post.accountId, post.platform)) ?? null,
     views,
     reach,

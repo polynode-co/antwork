@@ -218,6 +218,7 @@ export function assemblePerformance(
       const metrics = buildMetricCells(platform, stored, variant);
       const engagement = sumCells(ENGAGEMENT_FIELDS.map((f) => metrics[f])).total;
       const reach = metrics.impressions;
+      const status = (post.platformStatus as Record<string, unknown> | undefined)?.[platform];
 
       rows.push({
         postId: post.id,
@@ -233,8 +234,8 @@ export function assemblePerformance(
         rate: rateFor(engagement, reach),
         avgWatchTimeSeconds: averageWatchSeconds(metrics.watchTimeSeconds, reach),
         degraded: stored?.degradedFields ?? [],
-        format: platform === UNATTRIBUTED ? undefined : derivePostFormat(platform, post.content?.mediaUrls),
-        imageUrl: firstImageUrl(post.content?.mediaUrls),
+        format: platform === UNATTRIBUTED ? undefined : derivePostFormat(platform, post.content?.mediaUrls, status),
+        imageUrl: firstImageUrl(post.content?.mediaUrls, status),
         videoUrl: firstVideoUrl(post.content?.mediaUrls),
       });
     }

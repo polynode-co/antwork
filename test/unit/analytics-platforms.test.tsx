@@ -263,10 +263,10 @@ describe('AccountAnalytics per network', () => {
     expect(html).toContain('Story replies')
   })
 
-  it('TikTok groups by caption length and draws views per video', () => {
+  it('TikTok groups by caption length and draws views per post', () => {
     const html = render('tiktok')
     expect(html).toContain('By caption length')
-    expect(html).toContain('Views by video')
+    expect(html).toContain('Views by post')
     expect(html).toContain('Video length')
   })
 
