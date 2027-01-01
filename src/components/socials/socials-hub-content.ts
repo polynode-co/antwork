@@ -21,7 +21,7 @@ export const HUB_PLATFORMS: { slug: SocialSlug; name: string; brand: string; lin
   { slug: 'instagram', name: 'Instagram', brand: '#E1306C', line: { en: 'Posts, Reels and Stories', es: 'Posts, Reels y Stories' } },
   { slug: 'x', name: 'X', brand: '#111111', line: { en: 'Tweets, a week at a time', es: 'Tuits, una semana de golpe' } },
   { slug: 'facebook', name: 'Facebook', brand: '#1877F2', line: { en: 'Posts to your Facebook Page', es: 'Posts en tu página de Facebook' } },
-  { slug: 'tiktok', name: 'TikTok', brand: '#111111', line: { en: 'Videos, with your own privacy choices', es: 'Vídeos, con la privacidad que tú elijas' } },
+  { slug: 'tiktok', name: 'TikTok', brand: '#111111', line: { en: 'Videos or photos, with your own privacy choices', es: 'Vídeos o fotos, con la privacidad que tú elijas' } },
   { slug: 'youtube', name: 'YouTube', brand: '#FF0000', line: { en: 'Videos and Shorts', es: 'Vídeos y Shorts' } },
   { slug: 'threads', name: 'Threads', brand: '#111111', line: { en: 'Text posts, on your schedule', es: 'Posts de texto, cuando tú digas' } },
   { slug: 'pinterest', name: 'Pinterest', brand: '#E60023', line: { en: 'Pins, straight to your boards', es: 'Pines, directos a tus tableros' } },

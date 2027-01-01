@@ -971,7 +971,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         es: 'Elige la audiencia de cada vídeo entre las opciones que TikTok da a tu cuenta y activa las etiquetas de colaboración pagada o contenido generado por IA cuando corresponda. Los comentarios están desactivados hasta que los actives.',
       },
       bullets: [
-        { en: 'One video per post, up to 10 minutes', es: 'Un vídeo por post, de hasta 10 minutos' },
+        { en: 'One video up to 10 minutes, or 1 to 35 photos', es: 'Un vídeo de hasta 10 minutos, o de 1 a 35 fotos' },
         { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
       ],
     },
@@ -997,7 +997,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       {
         q: { en: 'Can I post photos?', es: '¿Puedo publicar fotos?' },
-        a: { en: 'Not with Antwork. One video per post, up to 10 minutes.', es: 'No con Antwork. Un vídeo por post, de hasta 10 minutos.' },
+        a: { en: 'Yes. A post takes 1 to 35 photos, or one video of up to 10 minutes, never both.', es: 'Sí. Un post lleva de 1 a 35 fotos, o un vídeo de hasta 10 minutos, nunca ambos.' },
       },
       {
         q: { en: 'Does the AI make my videos?', es: '¿La IA hace mis vídeos?' },

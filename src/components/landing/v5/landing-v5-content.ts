@@ -216,8 +216,8 @@ export const LANDING_V5 = {
       open: { en: 'Open in Antwork', es: 'Abrir en Antwork' },
       approve: { en: 'Perfect. Schedule them for Friday at 19:00.', es: 'Perfecto. Prográmalos para el viernes a las 19:00.' },
       done: {
-        en: "Instagram and X are scheduled for Friday at 19:00. TikTok needs the video: attach it here and I'll schedule it too.",
-        es: 'Instagram y X están programados para el viernes a las 19:00. TikTok necesita el vídeo: adjúntalo aquí y lo programo también.',
+        en: "Instagram and X are scheduled for Friday at 19:00. TikTok is waiting for your video: attach it here and I'll schedule it too.",
+        es: 'Instagram y X están programados para el viernes a las 19:00. TikTok espera tu vídeo: adjúntalo aquí y lo programo también.',
       },
       attach: { en: "Here's the video.", es: 'Aquí tienes el vídeo.' },
       final: { en: 'All three are scheduled for Friday at 19:00.', es: 'Los tres están programados para el viernes a las 19:00.' },
@@ -321,7 +321,7 @@ export const LANDING_V5 = {
     // What each network posts, read out with its mark's name.
     formats: {
       instagram: { en: 'Reels, carousels and posts', es: 'Reels, carruseles y posts' },
-      tiktok: { en: 'Videos', es: 'Vídeos' },
+      tiktok: { en: 'Videos and photo posts', es: 'Vídeos y posts de fotos' },
       facebook: { en: 'Posts and Reels', es: 'Posts y Reels' },
       linkedin: { en: 'Posts, with image or video', es: 'Posts, con imagen o vídeo' },
       youtube: { en: 'Shorts and videos', es: 'Shorts y vídeos' },

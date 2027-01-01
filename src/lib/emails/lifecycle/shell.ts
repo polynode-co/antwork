@@ -124,8 +124,8 @@ export function liquidMediaBranch(expression: string, media: string, text: strin
 }
 
 /**
- * "video" for TikTok and YouTube, which take video only (TikTok photo posts
- * are not live), otherwise "photo or video". Offering TikTok "a photo" would
+ * "video" for YouTube, which takes video only, otherwise "photo or video"
+ * (TikTok takes one video or 1 to 35 photos). Offering YouTube "a photo" would
  * send someone to upload the wrong thing.
  */
 export function liquidMediaWord(
@@ -141,7 +141,7 @@ export function liquidMediaWord(
         ? ['videos', 'photos or videos']
         : ['video', 'photo or video']
   const [video, either] = words
-  return `{% if ${expression} == 'tiktok' or ${expression} == 'youtube' %}${video}{% else %}${either}{% endif %}`
+  return `{% if ${expression} == 'youtube' %}${video}{% else %}${either}{% endif %}`
 }
 
 /**
