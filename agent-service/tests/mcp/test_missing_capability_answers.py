@@ -935,3 +935,67 @@ async def test_the_recurring_answer_names_arguments_manage_routine_takes():
     taken = inspect.signature(server.manage_routine).parameters
     assert {"action", "name", "brief", "account_ids", "cadence", "mode", "trigger"} <= set(taken)
     assert "create" in server._ROUTINE_ACTIONS
+
+
+# #525: asks to delete posts or replies that are out on a network heard how to
+# make X threads and read comments, or the plain fallback.
+DELETE_LIVE_TEXT = "No Antwork tool deletes a post or reply published outside Antwork"
+THREADS_TEXT = "X threads: create_post("
+COMMENTS_TEXT = "Comments on the account's own published posts are read with"
+
+DELETE_LIVE_ASKS = [
+    "The user wants to delete all their older reply posts made directly on their connected X account, "
+    "while keeping the newly published thread. What supported option or manual workflow can delete "
+    "replies published directly on X rather than through Antwork?",
+    "Delete my old tweets",
+    "Delete replies I made natively on X",
+    "Remove posts already published on LinkedIn outside Antwork",
+    "Take down a live Facebook post",
+    "Delete an X thread that was posted directly on X",
+    "Borrar publicaciones publicadas en LinkedIn",
+]
+
+
+@pytest.mark.parametrize("ask", DELETE_LIVE_ASKS)
+def test_delete_live_post_asks_hear_where_they_are_deleted(ask):
+    text = answer_for(ask)
+    assert text.startswith(DELETE_LIVE_TEXT), text
+    assert "in the network's own app or site" in text
+    assert "delete_from_platforms=true" in text
+    assert THREADS_TEXT not in text
+    assert COMMENTS_TEXT not in text
+    assert "mark posts as already published" not in text
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        *OWN_COMMENT_ASKS,
+        "Reply to comments on posts published directly on X",
+        "Reply to replies on my own X posts made outside Antwork",
+        "Publish a list on X as a thread or one long post over 280 characters",
+        "Bulk-delete every draft older than a week",
+        "Delete every draft on my LinkedIn account",
+        "Delete the scheduled posts on LinkedIn",
+        "Delete the Threads account from this workspace",
+        "Remove Threads from the workspace",
+        "Remove a photo from a published Instagram post",
+        "Remove a video from the media library after the Instagram post",
+        "Edit the caption of a published Instagram post without deleting the post",
+        "Delete spam replies on my X posts",
+    ],
+)
+def test_other_asks_do_not_hear_the_delete_live_answer(ask):
+    assert DELETE_LIVE_TEXT not in answer_for(ask)
+
+
+def test_comment_asks_keep_their_answer():
+    for ask in [*OWN_COMMENT_ASKS, "Reply to replies on my own X posts made outside Antwork"]:
+        assert COMMENTS_TEXT in answer_for(ask), ask
+
+
+def test_an_ask_to_delete_and_to_do_more_hears_both():
+    text = answer_for("Delete my old tweets, then publish a new thread on X and read the comments on it")
+    assert DELETE_LIVE_TEXT in text
+    assert THREADS_TEXT in text
+    assert COMMENTS_TEXT in text

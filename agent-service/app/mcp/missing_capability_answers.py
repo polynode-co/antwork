@@ -133,6 +133,31 @@ _RECURRING = (
     r"|\b(create|generate|write|draft)\b( (?!(for|to|from|on|in|of)\b)\w+){0,5} (posts|content) automatically\b"
 )
 
+# Deleting posts or replies, as the verb's own object: not a photo from a post,
+# a draft, a scheduled post, a caption, or other people's replies to a post.
+_DELETE_POSTS = (
+    r"(?<!without )(?<!not )(?<!instead of )(?<!rather than )"
+    r"\b(delet(e|es|ing)|eras(e|ing)|remov(e|es|ing)|tak(e|ing) down|borrar|eliminar|elimina|borra) "
+    r"((?!(from|in|on|of|to|for|with|and|or|de|en|drafts?|scheduled|failed|queued|pending|comments?)\b)[\w-]+,? ){0,8}?"
+    r"(posts?|tweets?|reels?|carousels?|pins?|publicaci[oó]n(es)?|respuestas?"
+    r"|(x|twitter|published|live|old|older) threads?"
+    r"|videos?(?! (from|in) ((the|my|a|an|this|antwork|media) ){0,3}(library|drafts?|posts?)\b)"
+    r"|repl(y|ies)(?! (to|on|under) ((my|our|their|the|user['’]s) ){1,2}(\w+ )?(posts?|tweets?)\b))\b"
+    r"(?!['’]s\b| (drafts?|captions?|text|descriptions?|titles?|files?|ideas?)\b)"
+)
+# The same, where the words say the posts are out on a network.
+_DELETE_LIVE = (
+    rf"(?=[\s\S]*{_DELETE_POSTS})"
+    rf"(?=[\s\S]*(\b(published|live|native(ly)?|directly|outside (of )?antwork|publicad[oa]s?|tweets?)\b|{_SOCIAL}))"
+)
+_NOT_DELETE_LIVE = rf"^(?!{_DELETE_LIVE})"
+
+# An ask to read or answer comments.
+_READ_COMMENTS = (
+    r"\b(read\w*|see|seeing|check\w*|fetch\w*|list\w*|pull\w*|view\w*|monitor\w*|answer\w*|"
+    r"repl(y|ies|ying)|respond\w*|leer|ver|responder)\b[^.]{0,40}\b(comments?|comentarios?)\b"
+)
+
 # (patterns that must all match, answer). First match wins per topic; at most
 # three topics are answered, in this order.
 _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
@@ -362,7 +387,26 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "stays in the media library (delete_media removes it there).",
     ),
     (
-        (r"\b(x|twitter|tweets?)\b", r"\b(thread|long post|premium|280|reply to (a |the )?(specific |existing )?(root )?tweet)\w*\b"),
+        # #525: an ask to delete replies made directly on X heard how to make
+        # threads and read comments. What `delete_post` reaches on each network
+        # is `canDeleteFromPlatform` (src/lib/posts/platform-deletion.ts).
+        (rf"^{_DELETE_LIVE}",),
+        "No Antwork tool deletes a post or reply published outside Antwork: the user deletes it "
+        "in the network's own app or site (on X: the post or reply, ..., Delete). "
+        "delete_post covers posts made in Antwork: delete_post(post_id=..., "
+        "delete_from_platforms=true) removes one from Antwork and deletes the live post from "
+        "its network, which cannot be undone; without delete_from_platforms the live post "
+        "stays. Instagram and TikTok posts are deleted only in their own apps, and YouTube "
+        "videos in YouTube Studio unless the channel gave Antwork that permission.",
+    ),
+    (
+        (
+            r"\b(x|twitter|tweets?)\b",
+            r"\b(thread|long post|premium|280|reply to (a |the )?(specific |existing )?(root )?tweet)\w*\b",
+            # A thread named in an ask to delete posts is not one to make.
+            rf"{_NOT_DELETE_LIVE}|\b(creat(e|ing)|publish(ing)?|post(ing)?|schedul(e|ing)|writ(e|ing)|draft(ing)?) "
+            r"(\S+ ){0,5}threads?\b",
+        ),
         "X threads: create_post(..., platform_options={\"threadParts\": [\"second post\", ...]}), "
         "the post's text being the first. An X Premium account is detected when it connects "
         "and gets 25,000 characters; otherwise the limit is 280. Posting as a reply to "
@@ -375,14 +419,15 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         # only asks naming posts made outside Antwork matched. Asks about other
         # people's posts still fall through.
         (
-            r"\b(read\w*|see|seeing|check\w*|fetch\w*|list\w*|pull\w*|view\w*|monitor\w*|answer\w*|"
-            r"repl(y|ies|ying)|respond\w*|leer|ver|responder)\b[^.]{0,40}\b(comments?|comentarios?)\b"
+            rf"{_READ_COMMENTS}"
             r"|^(?=[\s\S]*\b(comments?|repl(y|ies)|respond\w*|answer\w*)\b)"
             r"(?=[\s\S]*\b(not (published |posted |made )?(via|through|in|with) antwork|outside (of )?antwork|directly|"
             r"(another|other|different) (scheduler|tool|app)|native(ly)?|permalinks?|external|"
             r"own (\w+ )?(posts?|reels?|videos?|tweets?|status(es)?))\b)",
             r"^(?![\s\S]*\b(other (people|users|accounts|creators|brands|pages)|someone else|"
             r"another (person|user|account|creator|brand|page)|competitors?|influencers?|people'?s posts)\b)",
+            # Replies to delete are not comments to read (#525).
+            rf"{_NOT_DELETE_LIVE}|{_READ_COMMENTS}",
         ),
         "Comments on the account's own published posts are read with "
         "get_post(post_id=..., include_comments=True) for posts made through Antwork, and "
@@ -730,8 +775,8 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (
         (
             r"\b(already published|as published|historical|archive\w*)\b",
-            # Not an ask to edit a post that is out, unless it also marks or imports.
-            rf"^(?!(?=[\s\S]*(?:{_EDIT_TEXT}))[\s\S]*(?:{_LIVE_POST}))"
+            # Not an ask to edit or delete a post that is out, unless it also marks or imports.
+            rf"^(?!(?=[\s\S]*(?:{_EDIT_TEXT}))[\s\S]*(?:{_LIVE_POST}))(?!{_DELETE_LIVE})"
             r"|\b(mark\w*|import\w*|as (already )?published|historical|archive\w*)\b",
         ),
         "Antwork cannot mark posts as already published or import history as published "
