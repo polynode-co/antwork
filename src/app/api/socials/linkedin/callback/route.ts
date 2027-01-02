@@ -4,6 +4,7 @@ import { connectActorId } from '@/lib/client-links/actor';
 import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
+import { oncePerCode } from '@/lib/socials/callback-once';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -20,13 +21,15 @@ import {
   gateReconnect,
   provisionPaidAccount,
 } from '@/lib/socials/provision-over-allowance';
-import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
+import { readProviderError, respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
-export async function GET(request: NextRequest) {
+export const GET = oncePerCode('linkedin', handleCallback);
+
+async function handleCallback(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get('code');
   const state = searchParams.get('state');
@@ -107,7 +110,24 @@ export async function GET(request: NextRequest) {
     });
 
     if (!profileResponse.ok) {
-      console.error('Failed to fetch LinkedIn profile');
+      const body = await profileResponse.text();
+      const providerError = readProviderError(body);
+      console.warn(
+        JSON.stringify({
+          severity: 'WARNING',
+          message: 'Failed to fetch LinkedIn profile',
+          platform: 'linkedin',
+          status: profileResponse.status,
+          provider_error: providerError.error ?? null,
+          provider_error_description: providerError.description ?? null,
+          // LinkedIn's refusals carry a code and a sentence. Anything else is
+          // logged short, and never with the token in it.
+          body:
+            providerError.error || providerError.description
+              ? undefined
+              : body.split(access_token).join('[token]').slice(0, 300),
+        })
+      );
       return respondToConnectFailure({ platform: 'linkedin', workspaceId, userId, code: 'profile_fetch_failed' });
     }
 
