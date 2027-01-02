@@ -334,6 +334,67 @@ async def test_get_post_account_id_with_post_ids_reads_the_posts_and_says_it_was
     assert "note" not in await server.get_post(post_ids=["a"])
 
 
+@pytest.mark.parametrize("include_comments", [True, False])
+@pytest.mark.parametrize("post_id", ["0a1b2c3d4e5f60718293", "Zk3vQ9xLm2RtY7wBn5Hc"])
+async def test_get_post_reads_an_antwork_post_id_sent_with_account_id(monkeypatch, post_id, include_comments):
+    # #542: read as a network's id, it was refused as `not_own_post`.
+    _stub_post(monkeypatch)
+    calls = []
+    monkeypatch.setattr(nextjs_client, "post_comments", lambda wid, **k: calls.append(k) or COMMENTS)
+    out = await server.get_post(post_id, account_id="acc1", include_comments=include_comments)
+    assert calls == [{"actor_id": USER, "post_id": post_id, "limit": 20}]
+    assert out["id"] == post_id
+    assert out["comments"] == COMMENTS["comments"]
+    assert "account_id was not used" in out["note"]
+
+
+@pytest.mark.parametrize(
+    "post_id",
+    ["18490000000000000001", "1849000000000000001", "urn:li:share:7400000", "dQw4w9WgXcQ", "https://x.com/a/status/1849"],
+)
+async def test_get_post_still_reads_a_network_id_on_the_account(monkeypatch, post_id):
+    monkeypatch.setattr(server, "_get_post_via_next", lambda *a, **k: pytest.fail("no Antwork post to read"))
+    calls = []
+    monkeypatch.setattr(nextjs_client, "post_comments", lambda wid, **k: calls.append(k) or OUTSIDE)
+    out = await server.get_post(post_id, account_id="acc1", include_comments=True)
+    assert calls[0]["post_id"] == post_id and calls[0]["account_id"] == "acc1"
+    assert "note" not in out
+
+
+ANTWORK_ID = "0a1b2c3d4e5f60718293"
+
+
+def _stub_read_in(monkeypatch, answer):
+    async def read(post_id, wid):
+        return answer
+
+    monkeypatch.setattr(server, "_read_post_in", read)
+
+
+async def test_reply_and_hide_on_an_antwork_post_id_drop_its_own_account_id(monkeypatch):
+    _stub_read_in(monkeypatch, {"id": ANTWORK_ID, "accountId": "acc1"})
+    calls = []
+    monkeypatch.setattr(nextjs_client, "reply_comment", lambda wid, **k: calls.append(k) or {"postId": ANTWORK_ID, "platform": "x"})
+    monkeypatch.setattr(nextjs_client, "hide_comment", lambda wid, **k: calls.append(k) or {"hidden": True})
+    out = await server.reply_to_comment(ANTWORK_ID, "thanks", comment_id="c1", account_id="acc1")
+    assert calls == [{"actor_id": USER, "post_id": ANTWORK_ID, "comment_id": "c1", "text": "thanks"}]
+    assert out["success"] is True and out["postId"] == ANTWORK_ID
+    assert "account_id was not used" in out["note"]
+    hidden = await server.reply_to_comment(ANTWORK_ID, comment_id="c1", hide=True, account_id="acc1")
+    assert hidden["hidden"] is True and len(calls) == 2
+
+
+@pytest.mark.parametrize(
+    "read, error",
+    [({"id": ANTWORK_ID, "accountId": "acc2"}, "invalid_arguments"), ({"error": "Post not found."}, "Post not found.")],
+)
+async def test_reply_never_goes_out_as_an_account_the_call_did_not_name(monkeypatch, read, error):
+    _stub_read_in(monkeypatch, read)
+    monkeypatch.setattr(nextjs_client, "reply_comment", lambda *a, **k: pytest.fail("nothing is sent"))
+    out = await server.reply_to_comment(ANTWORK_ID, "thanks", account_id="acc1")
+    assert out["error"] == error
+
+
 async def test_reply_with_account_id_answers_an_outside_post(monkeypatch):
     calls = []
 
