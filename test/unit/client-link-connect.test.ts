@@ -77,6 +77,15 @@ describe('clientConnectReturnPath', () => {
     expect(at('/home', { error: 'invalid_state' })).toBe(`/client/${TOKEN}/connected?error=invalid_state`)
   })
 
+  it('keeps the Facebook Pages a connect cut off, ids only', () => {
+    expect(at('/workspace/ws1/connections', { success: 'facebook_connected', lostPages: 'a1,<b>,c3' })).toBe(
+      `/client/${TOKEN}/connected?success=facebook_connected&lostPages=a1%2Cc3`
+    )
+    expect(at('/workspace/ws1/connections', { notice: 'facebook_no_new_page', lostPages: 'a1' })).toBe(
+      `/client/${TOKEN}/connected?lostPages=a1`
+    )
+  })
+
   it('sends a picker to the client picker', () => {
     expect(at('/workspace/ws1/connections', { select: 'linkedin', sessionId: 'abc123' })).toBe(
       `/client/${TOKEN}/select?platform=linkedin&sessionId=abc123`

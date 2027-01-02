@@ -186,8 +186,9 @@ describe('first-account setup', () => {
     // straight to Instagram's refusal with nothing here to explain it.
     const tab = readFileSync(join(process.cwd(), 'src/components/workspace/socials-tab.tsx'), 'utf8')
     const effect = tab.slice(tab.indexOf('const connectIntentRef'), tab.indexOf('const resumeCheckout'))
-    // A reconnect target (`?reconnect=`) waits for the account list too.
-    expect(effect).toContain("if ((platform === 'instagram' || reconnectId) && accountsLoading) return;")
+    // A reconnect target (`?reconnect=`) waits for the account list too, and
+    // Facebook does for the Pages to keep ticked.
+    expect(effect).toContain("if ((platform === 'instagram' || platform === 'facebook' || reconnectId) && accountsLoading) return;")
     const check = effect.indexOf("if (platform === 'instagram' && (hasInstagram || instagramCheckNeeded(false))) {")
     const start = effect.indexOf('void handleConnect(platform);')
     expect(check).toBeGreaterThan(-1)

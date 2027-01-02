@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { raisedButtonClass } from '@/components/ui/raised-button';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { FACEBOOK_CREATE_PAGE_URL } from '@/lib/socials/facebook-page-recovery';
+import { pageNamesLine } from '@/lib/socials/facebook-callback-pages';
 import { connectGuideHref, type ConnectGuideSection } from '@/lib/socials/connect-guides';
 import {
   ConnectRecoveryPanel,
@@ -24,12 +25,13 @@ export type FacebookNoPagesReason = 'no_facebook_pages' | 'no_facebook_pages_ret
  * or Page step, or unticks a permission. So instead of a "cancelled" toast,
  * the panel says what to pick before the retry.
  */
-export type FacebookRecoveryReason = FacebookNoPagesReason | 'declined' | 'no_new_page';
+export type FacebookRecoveryReason = FacebookNoPagesReason | 'declined' | 'no_new_page' | 'pages_lost';
 
 /** Where each outcome's "Read the guide" lands in the Facebook connect guide. */
 const GUIDE_SECTION: Record<FacebookRecoveryReason, ConnectGuideSection<'facebook'>> = {
   declined: 'not-finished',
   no_new_page: 'no-new-page',
+  pages_lost: 'edit-settings',
   no_facebook_pages: 'no-pages',
   no_facebook_pages_retry_business: 'business-portfolio',
 };
@@ -60,10 +62,13 @@ const GUIDE_SECTION: Record<FacebookRecoveryReason, ConnectGuideSection<'faceboo
  */
 export function FacebookPageRecovery({
   reason,
+  lostPages = [],
   onRetry,
   onDismiss,
 }: {
   reason: FacebookRecoveryReason;
+  /** `pages_lost`: the names of the Pages the grant cut off. */
+  lostPages?: readonly string[];
   onRetry: (options: { businessAccess: boolean }) => void;
   onDismiss: () => void;
 }) {
@@ -100,6 +105,32 @@ export function FacebookPageRecovery({
               shows Meta's portfolio and Page picker, the steps above. */}
           <button type="button" className={raisedButtonClass('primary', 'sm')} onClick={() => onRetry({ businessAccess: true })}>
             {t('declined.retry')}
+          </button>
+        </div>
+      </ConnectRecoveryPanel>
+    );
+  }
+
+  // The grant cut off Pages connected before (`facebook-lost-pages.ts`).
+  if (reason === 'pages_lost') {
+    const values = { count: lostPages.length, pages: pageNamesLine(lostPages) };
+    return (
+      <ConnectRecoveryPanel
+        id="facebook-recovery"
+        logo={PLATFORM_BRAND.facebook.logo}
+        title={t('pagesLost.title', values)}
+        body={t('pagesLost.body', values)}
+        dismissLabel={t('dismiss')}
+        onDismiss={onDismiss}
+        guideHref={guideHref}
+      >
+        <ol className={`${recoveryListClass} list-decimal pl-[45px]`}>
+          <RecoveryStep>{t('pagesLost.step1')}</RecoveryStep>
+          <RecoveryStep>{t('pagesLost.step2')}</RecoveryStep>
+        </ol>
+        <div className={recoveryActionsClass}>
+          <button type="button" className={raisedButtonClass('primary', 'sm')} onClick={() => onRetry({ businessAccess: true })}>
+            {t('pagesLost.retry')}
           </button>
         </div>
       </ConnectRecoveryPanel>

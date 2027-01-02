@@ -7274,6 +7274,20 @@
         "body": "Connecting again asks Facebook for business access, which lets us see it."
       },
       "retry": "Connect Facebook again",
+      "keepPages": {
+        "title": "Keep your connected Pages ticked",
+        "body": "Facebook will ask which Pages Antwork can use. Tick {count, plural, one {the Page already connected here} other {every Page already connected here}} ({pages}) as well as any you're adding. A Page you leave unticked stops posting from Antwork.",
+        "editSettings": "If Facebook offers to continue with your previous settings, press Edit settings (or Edit previous settings) to see the list.",
+        "continue": "Continue to Facebook",
+        "cancel": "Not now"
+      },
+      "pagesLost": {
+        "title": "{count, plural, one {A Page lost access to Antwork} other {# Pages lost access to Antwork}}",
+        "body": "Facebook no longer lets Antwork post to {pages}. This happens when a Page isn't ticked in Facebook's list during a new connect. Posts to {count, plural, one {it} other {them}} will fail until you restore access:",
+        "step1": "Connect again and press Edit settings (or Edit previous settings), not Continue.",
+        "step2": "Choose Opt in to current Pages only and tick every Page you want in Antwork: the ones named here and the ones that still work.",
+        "retry": "Restore access"
+      },
       "noNewPage": {
         "title": "Facebook didn't share the new Page",
         "body": "Facebook sent back only the Pages already connected here, so the Page you wanted to add didn't come through. It's usually one of two things:",
@@ -15478,7 +15492,9 @@
       "account": "Instagram connects the account signed in on instagram.com in this browser. To connect a different one, switch accounts or log out there first."
     },
     "facebook": {
-      "pages": "If Meta asks to continue with your previous settings, press \"Edit settings\" (or \"Edit previous settings\"), not Continue: Continue keeps the Pages you shared before. Choose \"Opt in to current Pages only\" and tick every Page you want, including ones you shared before."
+      "keepTitle": "Keep your connected Pages ticked",
+      "keepBody": "This workspace already has Facebook Pages connected. Facebook will ask again which Pages Antwork can use: tick those Pages as well as any you're adding.",
+      "pages": "If Meta asks to continue with your previous settings, press \"Edit settings\" (or \"Edit previous settings\"), not Continue: Continue keeps the Pages you shared before. Choose \"Opt in to current Pages only\" and tick every Page you want, including ones you shared before. A Page you leave unticked stops posting from Antwork."
     },
     "tiktok": {
       "login": "If TikTok's log-in doesn't send you back here, close that page. Type tiktok.com in this browser's address bar and log in there first, then open this link again. Once this browser is logged in, TikTok goes straight to the Authorize screen."
@@ -15666,6 +15682,7 @@
       "errorTitle": "That did not connect",
       "errorBody": "Nothing was connected. Try again from your link, and if it keeps failing, reply to the email you got the link in.",
       "rateLimited": "Too many tries in a row. Wait a few minutes and try again from your link.",
+      "pagesLost": "{count, plural, one {This Facebook Page lost access to Antwork: {pages}. To restore it,} other {These Facebook Pages lost access to Antwork: {pages}. To restore them,}} connect Facebook again from your link, press Edit settings in Facebook's window and tick every Page in the list you want the team to post to.",
       "back": "Back to your link"
     },
     "report": {

@@ -7,6 +7,7 @@ import { resolveClientLinkToken } from '@/lib/client-links/client-links';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { PLATFORM_BRAND, type SocialPlatform } from '@/components/socials/platform-brand';
 import { ClientLinkHeader } from '@/components/client-link/client-link-chrome';
+import { pageNamesLine, parseLostPages } from '@/lib/socials/facebook-callback-pages';
 
 /**
  * Where a client lands after connecting an account from their client link:
@@ -18,8 +19,28 @@ export const dynamic = 'force-dynamic';
 
 type Props = {
   params: Promise<{ locale: string; token: string }>;
-  searchParams: Promise<{ success?: string; error?: string; platform?: string }>;
+  searchParams: Promise<{ success?: string; error?: string; platform?: string; lostPages?: string | string[] }>;
 };
+
+/**
+ * Names of the Facebook Pages this connect cut off. The ids come from the URL,
+ * so only Pages of this link's workspace that do need a reconnect are named.
+ */
+async function lostPageNames(param: string | string[] | undefined, workspaceId: string): Promise<string[]> {
+  const ids = parseLostPages(typeof param === 'string' ? param : null);
+  if (ids.length === 0) return [];
+  const accounts = getAdminDb().collection('social_accounts');
+  const docs = await Promise.all(ids.map((id) => accounts.doc(id).get()));
+  return docs.flatMap((doc) => {
+    const data = doc.data();
+    return data?.workspaceId === workspaceId &&
+      data.platform === 'facebook' &&
+      data.tokenHealthStatus === 'needs_reconnection' &&
+      typeof data.accountName === 'string'
+      ? [data.accountName]
+      : [];
+  });
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -35,7 +56,7 @@ function platformOf(code: string | undefined): string | null {
 
 export default async function ClientConnectedPage({ params, searchParams }: Props) {
   const { locale: rawLocale, token } = await params;
-  const { success, error, platform } = await searchParams;
+  const { success, error, platform, lostPages } = await searchParams;
   const locale = rawLocale === 'es' ? 'es' : 'en';
   setRequestLocale(locale);
 
@@ -43,6 +64,8 @@ export default async function ClientConnectedPage({ params, searchParams }: Prop
   if (!link) notFound();
   const workspace = (await getAdminDb().collection('workspaces').doc(link.workspaceId).get()).data() ?? {};
   const t = createTranslator(getMessages(locale), 'clientLink');
+
+  const lost = await lostPageNames(lostPages, link.workspaceId);
 
   const ok = !!success && !error;
   const name = platformOf(success) ?? platformOf(platform);
@@ -68,6 +91,14 @@ export default async function ClientConnectedPage({ params, searchParams }: Prop
         <p className="font-sans text-[15px] leading-[1.6] text-ink-soft">
           {ok ? t('connected.successBody') : error === 'rate_limited' ? t('connected.rateLimited') : t('connected.errorBody')}
         </p>
+        {lost.length > 0 && (
+          <p
+            role="alert"
+            className="border-l-[3px] border-l-flame bg-flame-tint px-4 py-3 font-sans text-[15px] leading-[1.6] text-ink"
+          >
+            {t('connected.pagesLost', { count: lost.length, pages: pageNamesLine(lost) })}
+          </p>
+        )}
         <a
           href={`${back}#accounts`}
           className="mt-2 border-[1.5px] border-ink bg-paper px-4 py-[10px] font-sans text-[14px] font-semibold text-ink transition-colors hover:bg-band"

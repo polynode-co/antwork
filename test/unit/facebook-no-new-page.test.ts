@@ -309,8 +309,6 @@ describe('the no-new-Page panel', () => {
     expect(facebookPanelRecovery('declined')).toBe(FACEBOOK_DECLINE_GUIDE)
     expect(facebookPanelRecovery('no_facebook_pages')).toBe(FACEBOOK_PAGE_RECOVERY)
     const connect = read('src/app/api/socials/facebook/connect/route.ts')
-    expect(connect).toContain(
-      'const PANEL_RECOVERIES = [FACEBOOK_PAGE_RECOVERY, FACEBOOK_DECLINE_GUIDE, FACEBOOK_NO_NEW_PAGE_GUIDE] as const'
-    )
+    expect(connect).toMatch(/const PANEL_RECOVERIES = \[[^\]]*FACEBOOK_NO_NEW_PAGE_GUIDE,[^\]]*\] as const/)
   })
 })

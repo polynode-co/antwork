@@ -10,15 +10,25 @@ import {
   FACEBOOK_AUTO_BUSINESS,
   FACEBOOK_DECLINE_GUIDE,
   FACEBOOK_NO_NEW_PAGE_GUIDE,
+  FACEBOOK_PAGES_LOST_GUIDE,
   FACEBOOK_PAGE_RECOVERY,
+  KEEP_PAGES_PARAM,
+  PAGES_NOTED_PARAM,
 } from '@/lib/socials/facebook-page-recovery';
+import { hasFacebookPagesToKeep } from '@/lib/socials/facebook-lost-pages';
+import { CLIENT_CONNECT_COOKIE, parseClientConnectCookie } from '@/lib/client-links/connect-return';
 import { recentlyFoundNoFacebookPages } from '@/lib/socials/facebook-no-pages';
 import { facebookDialogUrl } from '@/lib/socials/facebook-connect-dialog';
 import { facebookLoginVariant } from '@/lib/socials/facebook-login-variant';
 import { shouldRepickFacebookPages } from '@/lib/socials/facebook-repick-pages';
 
 /** The Connections panels whose retry may name itself as `recovery`. */
-const PANEL_RECOVERIES = [FACEBOOK_PAGE_RECOVERY, FACEBOOK_DECLINE_GUIDE, FACEBOOK_NO_NEW_PAGE_GUIDE] as const;
+const PANEL_RECOVERIES = [
+  FACEBOOK_PAGE_RECOVERY,
+  FACEBOOK_DECLINE_GUIDE,
+  FACEBOOK_NO_NEW_PAGE_GUIDE,
+  FACEBOOK_PAGES_LOST_GUIDE,
+] as const;
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -46,6 +56,26 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       { error: 'Facebook client ID not configured' },
       { status: 500 }
+    );
+  }
+
+  // Meta's picker can drop the Pages already connected. Connections says so in
+  // a dialog before it comes here; a link from an AI's chat or a client link
+  // has no Antwork screen in front, so it goes by the connect page once first.
+  if (
+    surface !== 'web' &&
+    !switchAccount &&
+    searchParams.get(PAGES_NOTED_PARAM) !== '1' &&
+    (await hasFacebookPagesToKeep({ workspaceId, reauthAccountId }))
+  ) {
+    const query = new URLSearchParams(searchParams);
+    query.set(KEEP_PAGES_PARAM, '1');
+    const client =
+      surface === 'client_link'
+        ? parseClientConnectCookie(request.cookies.get(CLIENT_CONNECT_COOKIE)?.value)
+        : null;
+    return NextResponse.redirect(
+      `${process.env.APP_URL}${client?.locale === 'es' ? '/es' : ''}/connect/facebook?${query}`
     );
   }
 
