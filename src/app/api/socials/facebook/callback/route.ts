@@ -33,10 +33,13 @@ import { FACEBOOK_AUTO_CONTINUE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/fa
 import { rememberFacebookNoPages } from '@/lib/socials/facebook-no-pages';
 import {
   FACEBOOK_NO_NEW_PAGE,
+  FACEBOOK_PAGES_LOST,
   addedNoNewFacebookPage,
   facebookCallbackLogLine,
   readFacebookPermissions,
+  withLostPages,
 } from '@/lib/socials/facebook-callback-pages';
+import { markFacebookPagesLostByGrant } from '@/lib/socials/facebook-lost-pages';
 import { markConnectAttemptsAtPicker } from '@/lib/socials/connect-attempts';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 import { facebookDialogUrl, type FacebookConnectClaims } from '@/lib/socials/facebook-connect-dialog';
@@ -483,6 +486,13 @@ async function handleCallback(request: NextRequest) {
         const continued = await continueWithBusinessAccess(request, stateData);
         if (continued) return continued;
       }
+      // Every Page unticked on a repeat connect: the ones connected before are cut off.
+      const lostPages = await markFacebookPagesLostByGrant({
+        workspaceId,
+        ownerId: userId,
+        grantedPageIds: [],
+        reauthAccountId: stateData.reauthAccountId,
+      });
       // Reached normally only with business access. The retry code is the
       // fallback for a dialog we could not mint (no client id or state secret).
       const errorCode = stateData.businessAccess || unified
@@ -498,10 +508,24 @@ async function handleCallback(request: NextRequest) {
         // Connections answers both codes with the Page-recovery panel, not a
         // toast. A product event either way: nothing in our code to change.
         recoveryShown: FACEBOOK_PAGE_RECOVERY,
-        redirectUrl: `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${errorCode}`,
+        redirectUrl: withLostPages(
+          `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${errorCode}`,
+          lostPages
+        ),
         loginType,
       });
     }
+
+    // Pages connected before that this grant cut off: a Page left unticked in
+    // Meta's picker loses its token the moment the dialog ends. Marked here,
+    // before any way out below (limit, picker, checkout), because the loss does
+    // not depend on what we do with the new Pages; every landing names them.
+    const lostPages = await markFacebookPagesLostByGrant({
+      workspaceId,
+      ownerId: userId,
+      grantedPageIds: pageIds,
+      reauthAccountId: stateData.reauthAccountId,
+    });
 
     // Check account limit before saving
     const existingFacebookAccounts = await adminDb.collection('social_accounts')
@@ -604,7 +628,10 @@ async function handleCallback(request: NextRequest) {
           });
           await markConnectAttemptsAtPicker({ userId, platform: 'facebook' });
           return NextResponse.redirect(
-            `${process.env.APP_URL}/workspace/${workspaceId}/connections?select=facebook&sessionId=${sessionId}`
+            withLostPages(
+              `${process.env.APP_URL}/workspace/${workspaceId}/connections?select=facebook&sessionId=${sessionId}`,
+              lostPages
+            )
           );
         }
         if (outcome.kind === 'refused' && isSocialAccountLimitReached(error)) {
@@ -618,7 +645,7 @@ async function handleCallback(request: NextRequest) {
           // The code, not the prose. `SocialsTab` translates it; see the
           // connection-failure work in the same directory.
           return NextResponse.redirect(
-            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${error.code}`
+            withLostPages(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${error.code}`, lostPages)
           );
         }
         // The check itself failed. Bubble to the outer handler, which reports it
@@ -753,7 +780,12 @@ async function handleCallback(request: NextRequest) {
       via: 'oauth_callback',
       loginType,
       accountCount: pageIds.length,
-      ...(noNewPage ? { connectedNote: FACEBOOK_NO_NEW_PAGE } : {}),
+      // The loss comes first: it stops posts that worked a minute ago.
+      ...(lostPages.length > 0
+        ? { connectedNote: FACEBOOK_PAGES_LOST }
+        : noNewPage
+          ? { connectedNote: FACEBOOK_NO_NEW_PAGE }
+          : {}),
     })
     await nameWorkspaceAfterAccount(workspaceId);
 
@@ -773,29 +805,33 @@ async function handleCallback(request: NextRequest) {
 
       if (billing.outcome === 'paywall') {
         const params = new URLSearchParams({ paywall: pendingAccountIds[0], platform: 'facebook' });
-        return NextResponse.redirect(`${connections}?${params.toString()}`);
+        return NextResponse.redirect(withLostPages(`${connections}?${params.toString()}`, lostPages));
       }
       if (billing.outcome === 'checkout') {
         return NextResponse.redirect(billing.url);
       }
       if (billing.outcome === 'failed') {
-        return NextResponse.redirect(`${connections}?error=account_billing_unavailable`);
+        return NextResponse.redirect(withLostPages(`${connections}?error=account_billing_unavailable`, lostPages));
       }
-      return NextResponse.redirect(`${connections}?success=account_added_to_subscription`);
+      return NextResponse.redirect(withLostPages(`${connections}?success=account_added_to_subscription`, lostPages));
     }
 
     // Nothing was added, so not the "connected" toast (nor onboarding's next
     // page): Connections explains why the Page did not come and what to do.
     if (noNewPage) {
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?notice=${FACEBOOK_NO_NEW_PAGE}`
+        withLostPages(
+          `${process.env.APP_URL}/workspace/${workspaceId}/connections?notice=${FACEBOOK_NO_NEW_PAGE}`,
+          lostPages
+        )
       );
     }
 
-    const redirectUrl = isOnboarding
+    // Lost Pages are explained on Connections, so onboarding stops there too.
+    const redirectUrl = isOnboarding && lostPages.length === 0
       ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?success=facebook_connected`
       : `${process.env.APP_URL}/workspace/${workspaceId}/connections?success=facebook_connected`;
-    return NextResponse.redirect(redirectUrl);
+    return NextResponse.redirect(withLostPages(redirectUrl, lostPages));
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
     await reportSocialCallbackError({ error: error, platform: 'facebook', stage: 'callback' });

@@ -15,6 +15,7 @@
  * HttpOnly: it holds the link token, which the browser already has in the
  * page URL; nothing on the page needs to read it. Pure, so the proxy can use it.
  */
+import { LOST_PAGES_PARAM, parseLostPages } from '@/lib/socials/facebook-callback-pages'
 
 export const CLIENT_CONNECT_COOKIE = 'antwork_client_connect'
 /** Long enough for a provider login plus a picker, like the connect-origin cookie. */
@@ -73,6 +74,9 @@ export function clientConnectReturnPath(
     const value = searchParams.get(key)
     if (value && CODE.test(value)) out.set(key, value)
   }
-  if (!out.has('success') && !out.has('error')) return null
+  // Facebook Pages this connect cut off, named on the client's page.
+  const lost = parseLostPages(searchParams.get(LOST_PAGES_PARAM))
+  if (lost.length > 0) out.set(LOST_PAGES_PARAM, lost.join(','))
+  if (!out.has('success') && !out.has('error') && lost.length === 0) return null
   return `${base}/connected?${out}`
 }

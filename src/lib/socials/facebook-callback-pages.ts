@@ -13,6 +13,37 @@
 /** The notice Connections answers with `FacebookPageRecovery`'s no-new-Page panel. */
 export const FACEBOOK_NO_NEW_PAGE = 'facebook_no_new_page'
 
+/** The `ConnectedNote` of a connect whose grant cut off Pages connected before (`facebook-lost-pages.ts`). */
+export const FACEBOOK_PAGES_LOST = 'facebook_pages_lost'
+
+/**
+ * The landing's param naming the Pages a grant cut off, beside whatever outcome
+ * it carries: comma-separated `social_accounts` ids, never Page names. The page
+ * looks the names up among the accounts it may already read.
+ */
+export const LOST_PAGES_PARAM = 'lostPages'
+
+const ACCOUNT_DOC_ID = /^[A-Za-z0-9_-]{1,64}$/
+
+export function parseLostPages(value: string | null | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .filter((id) => ACCOUNT_DOC_ID.test(id))
+    .slice(0, 50)
+}
+
+/** `url` with the lost Pages on it; unchanged when there are none. */
+export function withLostPages(url: string, accountIds: readonly string[]): string {
+  if (accountIds.length === 0) return url
+  return `${url}${url.includes('?') ? '&' : '?'}${LOST_PAGES_PARAM}=${accountIds.join(',')}`
+}
+
+/** Page names in one line for a sentence: the first five, then how many more. */
+export function pageNamesLine(names: readonly string[]): string {
+  const shown = names.slice(0, 5).join(', ')
+  return names.length > 5 ? `${shown} (+${names.length - 5})` : shown
+}
+
 /** What `/me/permissions` said, permission names only. Null when it could not be read. */
 export type FacebookPermissionSummary = { granted: string[]; declined: string[] }
 

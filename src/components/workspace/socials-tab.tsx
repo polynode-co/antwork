@@ -49,7 +49,8 @@ import {
   type FacebookRecoveryReason,
 } from '@/components/socials/facebook-page-recovery';
 import { facebookPanelRecovery } from '@/lib/socials/facebook-page-recovery';
-import { FACEBOOK_NO_NEW_PAGE } from '@/lib/socials/facebook-callback-pages';
+import { FACEBOOK_NO_NEW_PAGE, LOST_PAGES_PARAM, parseLostPages } from '@/lib/socials/facebook-callback-pages';
+import { FacebookKeepPagesDialog } from '@/components/socials/facebook-keep-pages-dialog';
 import { YouTubeChannelRecovery } from '@/components/socials/youtube-channel-recovery';
 import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
 import { YOUTUBE_CHANNEL_PARAM, YOUTUBE_SAME_CHANNEL_PARAM } from '@/lib/socials/youtube-direct-connect';
@@ -266,6 +267,16 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // Facebook returned no Pages. A panel rather than a toast: see
   // `FacebookPageRecovery` for why this one outcome needs room to explain.
   const [facebookRecovery, setFacebookRecovery] = useState<FacebookRecoveryReason | null>(null);
+  // Facebook Pages the last grant cut off (`facebook-lost-pages.ts`). Read from
+  // the URL, which keeps the param until the panel is dismissed, because this
+  // page can remount on an OAuth return. Only Pages that do need a reconnect,
+  // so a reload after restoring them shows nothing.
+  const lostPageIds = new Set(parseLostPages(searchParams.get(LOST_PAGES_PARAM)));
+  const lostFacebookPages = accounts
+    .filter((a) => a.platform === 'facebook' && a.tokenHealthStatus === 'needs_reconnection' && lostPageIds.has(a.id))
+    .map((a) => a.accountName);
+  // A Facebook connect or reconnect waiting on `FacebookKeepPagesDialog`.
+  const [keepPages, setKeepPages] = useState<{ pages: string[]; go: () => void } | null>(null);
   // YouTube found no channel on the Google account picked: the same kind of
   // panel (`YouTubeChannelRecovery`).
   const [youtubeNoChannel, setYoutubeNoChannel] = useState(false);
@@ -1191,17 +1202,32 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     }
   };
 
+  /** The connected Facebook Pages Meta's picker could drop, other than the one being reconnected. */
+  const facebookPagesToKeep = (reconnectingId?: string) =>
+    accounts.filter((a) => a.platform === 'facebook' && a.id !== reconnectingId).map((a) => a.accountName);
+
   // `loginVia=unified`: Instagram's opt-in move to Unified Login (`instagram-login-variant.ts`).
   // `switchAccount`: with the provider's login screen (`reconnect_wrong_account`).
   const handleReauthenticateAccount = async (
     accountId: string,
     accountName: string,
     platform: string,
-    opts: { loginVia?: 'unified'; switchAccount?: boolean; chatOrigin?: boolean } = {},
+    opts: { loginVia?: 'unified'; switchAccount?: boolean; chatOrigin?: boolean; pagesNoted?: boolean } = {},
   ) => {
     if (!user?.uid || !currentWorkspace?.id) {
       toast.error(tToasts('mustBeLoggedInReauth'));
       return;
+    }
+    // A reconnect shows the same Page picker, where the other Pages can be dropped.
+    if (platform === 'facebook' && !opts.switchAccount && !opts.pagesNoted) {
+      const pages = facebookPagesToKeep(accountId);
+      if (pages.length > 0) {
+        setKeepPages({
+          pages,
+          go: () => void handleReauthenticateAccount(accountId, accountName, platform, { ...opts, pagesNoted: true }),
+        });
+        return;
+      }
     }
 
     try {
@@ -1300,13 +1326,22 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     // puts a portfolio wizard in front of every user. This is the escalation
     // for the ones whose page turns out to be owned by a portfolio, offered
     // only after a first attempt came back with no pages.
-    options?: { businessAccess?: boolean; switchAccount?: boolean; recovery?: string; instagramLogin?: boolean; facebookLogin?: boolean }
+    options?: { businessAccess?: boolean; switchAccount?: boolean; recovery?: string; instagramLogin?: boolean; facebookLogin?: boolean; pagesNoted?: boolean }
   ) => {
     if (!user?.uid) {
       toast.error(tToasts('mustBeLoggedIn'));
       return;
     }
     if (connectInFlightRef.current) return;
+    // Meta shows its Page picker again, and a Page left unticked there loses
+    // access: say so first (`FacebookKeepPagesDialog`).
+    if (platform === 'facebook' && !options?.switchAccount && !options?.pagesNoted) {
+      const pages = facebookPagesToKeep();
+      if (pages.length > 0) {
+        setKeepPages({ pages, go: () => void handleConnect('facebook', { ...options, pagesNoted: true }) });
+        return;
+      }
+    }
     connectInFlightRef.current = true;
     setConnectingPlatform(platform);
 
@@ -1450,7 +1485,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
     const platform = parseConnectIntent(searchParams.get(CONNECT_PARAM));
     if (!platform) return;
     const reconnectId = parseReconnectTarget(searchParams.get(RECONNECT_PARAM));
-    if ((platform === 'instagram' || reconnectId) && accountsLoading) return;
+    if ((platform === 'instagram' || platform === 'facebook' || reconnectId) && accountsLoading) return;
     connectIntentRef.current = true;
     chatOriginRef.current = readMcpConnectOrigin();
     const cleanParams = new URLSearchParams(window.location.search);
@@ -1784,7 +1819,30 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             </div>
           )}
 
-          {facebookRecovery && (
+          {/* Lost Pages first: with them, "no new Page" or "no Page" is the lesser news. */}
+          {lostFacebookPages.length > 0 && (
+            <FacebookPageRecovery
+              reason="pages_lost"
+              lostPages={lostFacebookPages}
+              onDismiss={() => {
+                setFacebookRecovery(null);
+                const params = new URLSearchParams(window.location.search);
+                params.delete(LOST_PAGES_PARAM);
+                const search = params.toString();
+                window.history.replaceState({}, '', window.location.pathname + (search ? `?${search}` : ''));
+              }}
+              onRetry={({ businessAccess }) =>
+                // The panel's own steps say to tick every Page.
+                handleConnect('facebook', {
+                  businessAccess,
+                  recovery: facebookPanelRecovery('pages_lost'),
+                  pagesNoted: true,
+                })
+              }
+            />
+          )}
+
+          {facebookRecovery && lostFacebookPages.length === 0 && (
             <FacebookPageRecovery
               reason={facebookRecovery}
               onDismiss={() => setFacebookRecovery(null)}
@@ -1994,6 +2052,16 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
           )}
         </div>
       </section>
+
+      <FacebookKeepPagesDialog
+        pages={keepPages?.pages ?? null}
+        onCancel={() => setKeepPages(null)}
+        onContinue={() => {
+          const go = keepPages?.go;
+          setKeepPages(null);
+          go?.();
+        }}
+      />
 
       <NextAccountDialog
         open={nextAccountPlatform !== null}

@@ -39,6 +39,7 @@ import {
   readFirstAccountSetup,
 } from '@/lib/connections/first-account-setup'
 import { clearMcpConnectOrigin, readMcpConnectOrigin } from '@/lib/socials/connect-origin'
+import { LOST_PAGES_PARAM } from '@/lib/socials/facebook-callback-pages'
 import { matchMcpClient } from '@/lib/mcp-install'
 import { Link } from '@/i18n/routing'
 import { ArrowUpRight, BookOpen, Plus } from 'lucide-react'
@@ -101,9 +102,14 @@ export default function ConnectionsPage() {
   // gone. On 2026-10-10 a Facebook connect from a Claude link landed here and
   // stayed, exactly that way.
   const [arrival] = useState(() => {
-    if (typeof window === 'undefined') return { success: null, error: null, already: null }
+    if (typeof window === 'undefined') return { success: null, error: null, already: null, lostPages: null }
     const q = new URLSearchParams(window.location.search)
-    return { success: q.get('success'), error: q.get('error'), already: q.get('already') }
+    return {
+      success: q.get('success'),
+      error: q.get('error'),
+      already: q.get('already'),
+      lostPages: q.get(LOST_PAGES_PARAM),
+    }
   })
   const inFinishFlow = Boolean(setupClient) || fromMcpLink
 
@@ -321,6 +327,9 @@ export default function ConnectionsPage() {
     // was connected, so stay here, where SocialsTab says so and offers the
     // switch, rather than on the step's "connected" screen.
     if (platform && alreadyParam) return
+    // The same when the grant cut off Facebook Pages connected before: the
+    // panel naming them and the way back are here.
+    if (platform && arrival.lostPages) return
     if (platform) {
       clearMcpConnectOrigin()
       router.replace(firstAccountPath(finishClient, platform))
@@ -338,7 +347,7 @@ export default function ConnectionsPage() {
     if (errorParam === 'account_billing_cancelled') {
       router.replace(firstAccountPath(finishClient, undefined, 'checkout_cancelled'))
     }
-  }, [finishClient, successParam, errorParam, alreadyParam, selectParam, sessionIdParam, router])
+  }, [finishClient, successParam, errorParam, alreadyParam, arrival.lostPages, selectParam, sessionIdParam, router])
 
   // A new account answers three questions before it sees this page — see
   // `OnboardingQuestionnaire`. The questionnaire owns the stamp; this page only

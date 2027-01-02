@@ -347,8 +347,16 @@ const RECENT_LIMIT = 30
  *
  * `facebook_no_new_page`: a Facebook connect (not a reconnect) whose Pages
  * were all connected here already (`facebook-callback-pages.ts`).
+ *
+ * `facebook_pages_lost`: the grant cut off Pages connected before, which now
+ * need a reconnect (`facebook-lost-pages.ts`).
  */
-export type ConnectedNote = 'same_channel_again' | 'pinterest_app_access' | 'same_account_again' | 'facebook_no_new_page'
+export type ConnectedNote =
+  | 'same_channel_again'
+  | 'pinterest_app_access'
+  | 'same_account_again'
+  | 'facebook_no_new_page'
+  | 'facebook_pages_lost'
 
 export interface ConnectAttemptSummary {
   platform: string
@@ -423,12 +431,16 @@ const PINTEREST_APP_ACCESS = `Connected, with a catch. ${platformHoldAdvice({ ki
 const FACEBOOK_NO_NEW_PAGE_STEP =
   'Facebook shared only Pages this workspace already had, so nothing new was connected. Either the Page was not ticked in Facebook\'s list of Pages, or the user\'s Facebook profile cannot grant it (it does not have full control of the Page, or the Page sits in a Business portfolio they do not manage). For the first, a fresh link from get_connection_urls; when Facebook offers to continue with previous settings, the user presses Edit settings (or Edit previous settings), not Continue, which keeps the earlier Pages, then chooses Opt in to current Pages only and ticks every Page, including ones already connected; for the second, a full admin of the Page gives them full control in the Page\'s settings first. Connections in the web app shows the same steps.'
 
+const FACEBOOK_PAGES_LOST_STEP =
+  'Facebook connected, but one or more Pages connected before lost access: a Page left unticked in Facebook\'s list stops posting from Antwork. They are the Facebook accounts list_social_accounts reports as needing reconnection, and posts to them fail until access is restored. The way back is a fresh link from get_connection_urls; when Facebook offers to continue with previous settings, the user presses Edit settings (or Edit previous settings), not Continue, then chooses Opt in to current Pages only and ticks every Page they want in Antwork in one go, the lost ones and the ones that still work.'
+
 /** The next step for a connect that worked but did not add what the user came for. */
 const CONNECTED_NOTE_NEXT_STEP: Record<ConnectedNote, string> = {
   same_channel_again: SAME_CHANNEL_AGAIN,
   same_account_again: SAME_ACCOUNT_AGAIN,
   pinterest_app_access: PINTEREST_APP_ACCESS,
   facebook_no_new_page: FACEBOOK_NO_NEW_PAGE_STEP,
+  facebook_pages_lost: FACEBOOK_PAGES_LOST_STEP,
 }
 
 const GENERIC_FAILURE =

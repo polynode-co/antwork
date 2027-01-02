@@ -7274,6 +7274,20 @@
         "body": "Al volver a conectar pedimos a Facebook acceso empresarial, que nos permite verla."
       },
       "retry": "Volver a conectar Facebook",
+      "keepPages": {
+        "title": "Deja marcadas las Páginas ya conectadas",
+        "body": "Facebook te preguntará qué Páginas puede usar Antwork. Marca {count, plural, one {la Página ya conectada aquí} other {todas las Páginas ya conectadas aquí}} ({pages}), además de las que quieras añadir. Si dejas una Página sin marcar, Antwork deja de poder publicar en ella.",
+        "editSettings": "Si Facebook te ofrece continuar con tu configuración anterior, pulsa Editar configuración (o Editar configuración anterior) para ver la lista.",
+        "continue": "Continuar a Facebook",
+        "cancel": "Ahora no"
+      },
+      "pagesLost": {
+        "title": "{count, plural, one {Una Página ha perdido el acceso a Antwork} other {# Páginas han perdido el acceso a Antwork}}",
+        "body": "Facebook ya no deja que Antwork publique en {pages}. Pasa cuando una Página no se marca en la lista de Facebook al volver a conectar. Los posts en {count, plural, one {ella} other {ellas}} fallarán hasta que recuperes el acceso:",
+        "step1": "Vuelve a conectar y pulsa Editar configuración (o Editar configuración anterior), no Continuar.",
+        "step2": "Elige la opción de aceptar solo las Páginas actuales y marca todas las que quieras en Antwork: las que se nombran aquí y las que siguen funcionando.",
+        "retry": "Recuperar el acceso"
+      },
       "noNewPage": {
         "title": "Facebook no compartió la Página nueva",
         "body": "Facebook devolvió solo las Páginas que ya estaban conectadas aquí, así que la Página que querías añadir no llegó. Suele ser una de estas dos cosas:",
@@ -15478,7 +15492,9 @@
       "account": "Instagram conecta la cuenta abierta en instagram.com en este navegador. Para conectar otra, cambia de cuenta o cierra sesión allí antes."
     },
     "facebook": {
-      "pages": "Si Meta te pregunta si quieres continuar con tu configuración anterior, pulsa \"Editar configuración\" (o \"Editar configuración anterior\"), no Continuar: Continuar mantiene las páginas que compartiste antes. Elige la opción de aceptar solo las páginas actuales y marca todas las que quieras, también las que ya compartiste antes."
+      "keepTitle": "Deja marcadas las páginas ya conectadas",
+      "keepBody": "Este espacio de trabajo ya tiene páginas de Facebook conectadas. Facebook volverá a preguntar qué páginas puede usar Antwork: marca esas páginas además de las que quieras añadir.",
+      "pages": "Si Meta te pregunta si quieres continuar con tu configuración anterior, pulsa \"Editar configuración\" (o \"Editar configuración anterior\"), no Continuar: Continuar mantiene las páginas que compartiste antes. Elige la opción de aceptar solo las páginas actuales y marca todas las que quieras, también las que ya compartiste antes. Si dejas una página sin marcar, Antwork deja de poder publicar en ella."
     },
     "tiktok": {
       "login": "Si el inicio de sesión de TikTok no te devuelve aquí, cierra esa página. Escribe tiktok.com en la barra de direcciones de este navegador e inicia sesión ahí primero, y vuelve a abrir este enlace. Con la sesión ya iniciada en este navegador, TikTok pasa directamente a la pantalla de Autorizar."
@@ -15666,6 +15682,7 @@
       "errorTitle": "No se ha conectado",
       "errorBody": "No se ha conectado nada. Vuelve a intentarlo desde tu enlace y, si sigue fallando, responde al correo en el que recibiste el enlace.",
       "rateLimited": "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo desde tu enlace.",
+      "pagesLost": "{count, plural, one {Esta página de Facebook ha perdido el acceso a Antwork: {pages}. Para recuperarlo,} other {Estas páginas de Facebook han perdido el acceso a Antwork: {pages}. Para recuperarlo,}} vuelve a conectar Facebook desde tu enlace, pulsa Editar configuración en la ventana de Facebook y marca todas las páginas en las que quieras que publique el equipo.",
       "back": "Volver a tu enlace"
     },
     "report": {

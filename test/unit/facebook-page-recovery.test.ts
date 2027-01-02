@@ -40,7 +40,7 @@ describe('Facebook no-Pages recovery', () => {
   })
 
   it('tags a retry from either panel, allowlisted', () => {
-    expect(connect).toContain('const PANEL_RECOVERIES = [FACEBOOK_PAGE_RECOVERY, FACEBOOK_DECLINE_GUIDE, FACEBOOK_NO_NEW_PAGE_GUIDE] as const')
+    expect(connect).toMatch(/const PANEL_RECOVERIES = \[\s*FACEBOOK_PAGE_RECOVERY,\s*FACEBOOK_DECLINE_GUIDE,/)
     expect(connect).toContain("PANEL_RECOVERIES.find((r) => r === searchParams.get('recovery'))")
     expect(FACEBOOK_PAGE_RECOVERY).toBe('facebook_page_guide')
     expect(FACEBOOK_DECLINE_GUIDE).toBe('facebook_decline_guide')
@@ -63,7 +63,7 @@ describe('Facebook no-Pages recovery', () => {
     // A plain retry re-sends the grant Meta already holds and comes back with
     // the same zero Pages, so it would only loop.
     const panel = read('src/components/socials/facebook-page-recovery.tsx')
-    expect(panel.match(/onRetry\(\{ businessAccess: true \}\)/g)?.length).toBe(4)
+    expect(panel.match(/onRetry\(\{ businessAccess: true \}\)/g)?.length).toBe(5)
     expect(panel).not.toContain('businessAccess: false')
   })
 

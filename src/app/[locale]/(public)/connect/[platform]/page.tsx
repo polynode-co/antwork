@@ -27,6 +27,7 @@ import { connectGuideHref, hasConnectGuide } from '@/lib/socials/connect-guides'
 import { markFirstAccountSetup, parseSetupClient } from '@/lib/connections/first-account-setup';
 import { markConnectStarted } from '@/lib/connections/pending-connect';
 import { watchConnectReturn } from '@/lib/connections/connect-return';
+import { KEEP_PAGES_PARAM, PAGES_NOTED_PARAM } from '@/lib/socials/facebook-page-recovery';
 
 /**
  * Meta's login does not finish inside another app's browser: the Facebook
@@ -57,6 +58,10 @@ const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 
  * user opened five Instagram links in twelve minutes, none reached our
  * callback, and they left with nothing connected. The requirement was in the
  * tool result; the assistant did not repeat it.
+ *
+ * Facebook, when the workspace already has Pages: the connect route sends the
+ * person here with `keepPages=1`, on a computer too, to say that a Page left
+ * unticked in Meta's list stops posting. Continue adds `pagesNoted=1`.
  */
 export default function ConnectHandoffPage() {
   const t = useTranslations('connectHandoff');
@@ -74,10 +79,12 @@ export default function ConnectHandoffPage() {
   const valid = PLATFORMS.has(platform);
   // Opened by our own "Open in my browser": already in the system browser.
   const handedOff = cameFromBrowserHandoff(search);
+  const keepPages = platform === 'facebook' && search.get(KEEP_PAGES_PARAM) === '1';
   const connectUrl = useMemo(() => {
     if (!valid) return null;
     const forward = new URLSearchParams(search.toString());
     forward.delete(BROWSER_HANDOFF_PARAM);
+    forward.delete(KEEP_PAGES_PARAM);
     return `/api/socials/${platform}/connect?${forward.toString()}`;
   }, [valid, platform, search]);
   const brand = PLATFORM_BRAND[platform as keyof typeof PLATFORM_BRAND];
@@ -100,7 +107,8 @@ export default function ConnectHandoffPage() {
   }, [connectUrl, platform, search]);
 
   useEffect(() => {
-    if (!connectUrl || igCheck !== 'done') return;
+    // `keepPages`: the link was already opened and counted; this is its second stop.
+    if (!connectUrl || igCheck !== 'done' || keepPages) return;
     const ua = navigator.userAgent || '';
     const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
     // Bluesky, Discord and Telegram connect on our own form, not a platform login
@@ -116,7 +124,7 @@ export default function ConnectHandoffPage() {
       action: offerHandoff ? 'shown' : 'auto_continue',
     });
     if (!offerHandoff) window.location.replace(connectUrl);
-  }, [connectUrl, igCheck, platform, search, handedOff]);
+  }, [connectUrl, igCheck, platform, search, handedOff, keepPages]);
 
   const track = (action: string) =>
     trackEvent(EVENTS.CONNECT_LINK_OPENED, {
@@ -170,9 +178,10 @@ export default function ConnectHandoffPage() {
   const continueHere = () => {
     if (!connectUrl || !tapGuard.current.take()) return;
     setOpening(true);
-    track('continue');
+    if (!keepPages) track('continue');
     if (igOnIPhone) markConnectStarted('instagram');
-    window.location.assign(connectUrl);
+    // Both Facebook screens with this button say to keep the Pages ticked.
+    window.location.assign(platform === 'facebook' ? `${connectUrl}&${PAGES_NOTED_PARAM}=1` : connectUrl);
   };
 
   // The link to copy is the one the assistant sent, without our handoff flag.
@@ -261,6 +270,28 @@ export default function ConnectHandoffPage() {
               <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('expiry')}</p>
             </>
           )}
+        </div>
+      </main>
+    );
+  }
+
+  if (keepPages) {
+    return (
+      <main className="min-h-[80vh] flex items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md flex flex-col gap-5">
+          <h1 className="font-sans text-[22px] font-semibold leading-tight text-ink">{t('facebook.keepTitle')}</h1>
+          <p className="font-sans text-[15px] leading-[1.5] text-ink">{t('facebook.keepBody')}</p>
+          <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">{t('facebook.pages')}</p>
+          <RaisedButton
+            variant="primary"
+            onClick={continueHere}
+            disabled={opening}
+            aria-busy={opening}
+            className="w-full justify-center gap-2 px-4 py-3 text-[15px] font-semibold"
+          >
+            {opening && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+            {opening ? t('opening', { platform: name }) : t('continue', { platform: name })}
+          </RaisedButton>
         </div>
       </main>
     );
