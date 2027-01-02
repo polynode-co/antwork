@@ -28,6 +28,12 @@ name: CLA
 #     only the signature file.
 #
 # The action itself is pinned to a full commit SHA (workflow-actions-pinned.test.ts).
+#
+# GitHub blocks `pull_request_target` on public repositories unless an Actions
+# policy allows it. This repository has one (Settings > Actions > Policies):
+# it targets only `.github/workflows/cla.yml` and allows the two events below.
+# Without it every run ends in startup_failure and no CLA check appears. A
+# rename of this file, or a new event under `on:`, needs the policy updated.
 
 on:
   issue_comment:
