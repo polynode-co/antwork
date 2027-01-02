@@ -113,7 +113,7 @@ async def test_a_comments_read_without_a_workspace_names_the_next_step(monkeypat
 
     monkeypatch.setattr(server, "resolve_workspace_id", none)
     _names_the_next_step((await server._post_comments(UNKNOWN, None))["commentsUnavailable"])
-    _names_the_next_step(await server.get_post(post_id=UNKNOWN, account_id="acc1"))
+    _names_the_next_step(await server.get_post(post_id="1849000000000000001", account_id="acc1"))
 
 
 async def test_a_reply_or_a_hide_on_an_unknown_id_names_the_next_step(relayed, monkeypatch):

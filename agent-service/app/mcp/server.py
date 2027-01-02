@@ -2494,6 +2494,12 @@ async def get_post(
             Antwork posts, by post_id or post_ids.
     """
     if account_id and post_ids is None:
+        if _is_antwork_post_id(post_id):
+            # An Antwork post id sent with account_id was looked up on the
+            # network and refused as `not_own_post`, post after post (#542).
+            # account_id asks for a post's comments, so they come with it.
+            post = await _get_post_with_comments(post_id, workspace_id)
+            return {**post, "note": _ACCOUNT_ID_NOT_USED}
         if not post_id:
             return {"error": "invalid_arguments", "message": "account_id reads the comments on one of the account's own network posts: its post_id (the id fetch_platform_posts gave it, or its link) is required."}
         return await _account_post_comments(account_id, post_id, workspace_id)
@@ -2523,8 +2529,15 @@ async def get_post(
         return {**batch, **ignored}
     if not post_id:
         return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
+    if include_comments:
+        return await _get_post_with_comments(post_id, workspace_id)
+    return await _get_post_via_next(post_id, workspace_id)
+
+
+async def _get_post_with_comments(post_id: str, workspace_id: str | None) -> dict[str, Any]:
+    """An Antwork post as get_post returns it, with its comments once published."""
     post = await _get_post_via_next(post_id, workspace_id)
-    if include_comments and "error" not in post and post.get("status") == "published":
+    if "error" not in post and post.get("status") == "published":
         post.update(await _post_comments(post.get("id") or post_id, workspace_id))
     return post
 
@@ -2674,6 +2687,20 @@ _POST_ID_LENGTH = 20
 #: What a post id cut short looks like: letters and digits, at least one
 #: letter (a network's own ids are mostly all digits), shorter than a post id.
 _SHORTENED_POST_ID = re.compile(r"(?=[0-9]*[A-Za-z])[A-Za-z0-9]{7,%d}" % (_POST_ID_LENGTH - 1))
+
+#: A whole post id: the same letters and digits at full length. A network's own
+#: id is all digits, another length, or holds punctuation.
+_FULL_POST_ID = re.compile(r"(?=[0-9]*[A-Za-z])[A-Za-z0-9]{%d}" % _POST_ID_LENGTH)
+
+#: Said when an Antwork post id came with an account_id (#542).
+_ACCOUNT_ID_NOT_USED = (
+    "account_id was not used: post_id has the form of an Antwork post id, and an Antwork post already names its account. "
+    "account_id is only for one of the account's own network posts, by the id fetch_platform_posts gave it."
+)
+
+
+def _is_antwork_post_id(post_id: Any) -> bool:
+    return isinstance(post_id, str) and _FULL_POST_ID.fullmatch(post_id) is not None
 
 
 def _shortened_post_id(post_id: str, network_step: str | None = None) -> dict[str, Any] | None:
@@ -6152,6 +6179,28 @@ async def reply_to_comment(
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
         return dict(_NOT_FOUND)
+    if account_id and _is_antwork_post_id(post_id):
+        # The same mix-up as get_post's (#542). A reply is public and goes out
+        # as the post's account, so account_id is dropped only when it names
+        # that account.
+        post = await _read_post_in(post_id, wid)
+        if "error" in post:
+            return post
+        if post.get("accountId") != account_id:
+            return {
+                "error": "invalid_arguments",
+                "message": (
+                    f"Nothing was sent: {post_id} is an Antwork post from another account than {account_id}. "
+                    "A reply goes out as the account that posted it; without account_id, this post's own account replies."
+                ),
+                "postId": post_id,
+                "accountId": post.get("accountId"),
+            }
+        answer = await reply_to_comment(
+            post_id, text=text, comment_id=comment_id, hide=hide,
+            workspace_id=workspace_id, youtube_consent=youtube_consent,
+        )
+        return {**answer, "note": _ACCOUNT_ID_NOT_USED}
     if hide is not None:
         if account_id:
             return {
