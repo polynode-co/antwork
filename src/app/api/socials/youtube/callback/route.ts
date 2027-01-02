@@ -5,6 +5,7 @@ import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
 import { youtubePermissionsMissing } from '@/lib/socials/youtube-permissions-missing';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
+import { oncePerCode } from '@/lib/socials/callback-once';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
@@ -23,7 +24,9 @@ import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
-export async function GET(request: NextRequest) {
+export const GET = oncePerCode('youtube', handleCallback);
+
+async function handleCallback(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get('code');
   const state = searchParams.get('state');

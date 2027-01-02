@@ -4,6 +4,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
+import { oncePerCode } from '@/lib/socials/callback-once';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import {
   captureSocialConnected,
@@ -56,7 +57,9 @@ interface StateClaims {
   v?: string;
 }
 
-export async function GET(request: NextRequest) {
+export const GET = oncePerCode('mastodon', handleCallback);
+
+async function handleCallback(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
   const state = searchParams.get('state');

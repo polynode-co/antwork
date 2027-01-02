@@ -3,6 +3,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { connectActorId } from '@/lib/client-links/actor';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
+import { oncePerCode } from '@/lib/socials/callback-once';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { captureSocialConnected, captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
@@ -31,7 +32,9 @@ const adminDb = getAdminDb();
  * per-channel account from before 2026-11-05, keep their document id (posts
  * reference it); a legacy one is upgraded in the same write.
  */
-export async function GET(request: NextRequest) {
+export const GET = oncePerCode('slack', handleCallback);
+
+async function handleCallback(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get('code');
   const state = searchParams.get('state');
